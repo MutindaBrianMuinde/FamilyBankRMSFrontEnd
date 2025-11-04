@@ -14,9 +14,10 @@ import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from "@angular/material/leg
 pdfMake.vfs = pdfFonts.pdfMake.vfs;
 
 @Component({
-  selector: "app-dialog-error",
-  templateUrl: "./dialog-error.component.html",
-  styleUrls: ["./dialog-error.component.sass"],
+    selector: "app-dialog-error",
+    templateUrl: "./dialog-error.component.html",
+    styleUrls: ["./dialog-error.component.sass"],
+    standalone: false
 })
 export class DialogErrorComponent implements OnInit {
   @ViewChild("error", { static: false }) content: ElementRef;

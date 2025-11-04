@@ -12,6 +12,7 @@ import {UserError} from "../../../../../shared/data/error";
     selector: "app-auditing",
     templateUrl: "./auditing.component.html",
     styleUrls: ["./auditing.component.sass"],
+    standalone: false
 })
 export class AuditingComponent implements OnInit {
     columns = ["user", "time", "device", "ipAddress", "module", "action"];

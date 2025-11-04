@@ -14,9 +14,10 @@ import { AccountDetailsComponent } from "../account-details/account-details.comp
 import { UnlockAccountComponent } from "../unlock-account/unlock-account.component";
 
 @Component({
-  selector: "app-locked-accounts",
-  templateUrl: "./locked-accounts.component.html",
-  styleUrls: ["./locked-accounts.component.sass"],
+    selector: "app-locked-accounts",
+    templateUrl: "./locked-accounts.component.html",
+    styleUrls: ["./locked-accounts.component.sass"],
+    standalone: false
 })
 export class LockedAccountsComponent extends BaseComponent implements OnInit {
   displayedColumns: string[] = [

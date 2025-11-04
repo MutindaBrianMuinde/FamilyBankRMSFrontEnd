@@ -3,9 +3,10 @@ import {MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDial
 import {UntypedFormBuilder} from "@angular/forms";
 
 @Component({
-  selector: 'app-exceptions-verification-response',
-  templateUrl: './exceptions-verification-response.component.html',
-  styleUrls: ['./exceptions-verification-response.component.sass']
+    selector: 'app-exceptions-verification-response',
+    templateUrl: './exceptions-verification-response.component.html',
+    styleUrls: ['./exceptions-verification-response.component.sass'],
+    standalone: false
 })
 export class ExceptionsVerificationResponseComponent implements OnInit {
   httumRecords: any;

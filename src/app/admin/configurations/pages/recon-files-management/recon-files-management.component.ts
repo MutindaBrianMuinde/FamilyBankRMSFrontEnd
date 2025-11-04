@@ -18,7 +18,8 @@ import {FileConfigService} from "../../../../data/services/file-config.service";
 @Component({
     selector: 'app-recon-files-management',
     templateUrl: './recon-files-management.component.html',
-    styleUrls: ['./recon-files-management.component.sass']
+    styleUrls: ['./recon-files-management.component.sass'],
+    standalone: false
 })
 export class ReconFilesManagementComponent extends BaseComponent implements OnInit {
     public readonly pastDateOnly = pastDateOnly;

@@ -8,7 +8,8 @@ import {UserError} from "../../../../shared/data/error";
 @Component({
     selector: 'app-reset-password',
     templateUrl: './reset-password.component.html',
-    styleUrls: ['./reset-password.component.sass']
+    styleUrls: ['./reset-password.component.sass'],
+    standalone: false
 })
 export class ResetPasswordComponent implements OnInit {
     account: Account;

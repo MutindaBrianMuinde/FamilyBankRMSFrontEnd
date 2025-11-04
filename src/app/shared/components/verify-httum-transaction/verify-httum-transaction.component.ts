@@ -3,9 +3,10 @@ import {MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDial
  import {UntypedFormBuilder} from "@angular/forms";
 
 @Component({
-  selector: 'app-verify-httum-transaction',
-  templateUrl: './verify-httum-transaction.component.html',
-  styleUrls: ['./verify-httum-transaction.component.sass']
+    selector: 'app-verify-httum-transaction',
+    templateUrl: './verify-httum-transaction.component.html',
+    styleUrls: ['./verify-httum-transaction.component.sass'],
+    standalone: false
 })
 export class VerifyHttumTransactionComponent implements OnInit {
   httumRecords: any;

@@ -9,9 +9,10 @@ import { ActiveAccountsComponent } from "../active-accounts/active-accounts.comp
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-lock-account",
-  templateUrl: "./lock-account.component.html",
-  styleUrls: ["./lock-account.component.sass"],
+    selector: "app-lock-account",
+    templateUrl: "./lock-account.component.html",
+    styleUrls: ["./lock-account.component.sass"],
+    standalone: false
 })
 export class LockAccountComponent extends BaseComponent implements OnInit {
   account: Account;

@@ -14,9 +14,10 @@ import { UnlockAccountComponent } from "../unlock-account/unlock-account.compone
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-active-accounts",
-  templateUrl: "./active-accounts.component.html",
-  styleUrls: ["./active-accounts.component.sass"],
+    selector: "app-active-accounts",
+    templateUrl: "./active-accounts.component.html",
+    styleUrls: ["./active-accounts.component.sass"],
+    standalone: false
 })
 export class ActiveAccountsComponent extends BaseComponent implements OnInit {
   displayedColumns: string[] = [

@@ -11,9 +11,10 @@ import { LockedAccountsComponent } from "../locked-accounts/locked-accounts.comp
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-unlock-account",
-  templateUrl: "./unlock-account.component.html",
-  styleUrls: ["./unlock-account.component.sass"],
+    selector: "app-unlock-account",
+    templateUrl: "./unlock-account.component.html",
+    styleUrls: ["./unlock-account.component.sass"],
+    standalone: false
 })
 export class UnlockAccountComponent extends BaseComponent implements OnInit {
   account: Account;

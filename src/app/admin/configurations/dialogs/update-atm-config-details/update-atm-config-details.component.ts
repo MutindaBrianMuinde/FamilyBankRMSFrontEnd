@@ -10,9 +10,10 @@ import { ConfigurationsComponent } from '../../pages/configurations/configuratio
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: 'app-update-atm-config-details',
-  templateUrl: './update-atm-config-details.component.html',
-  styleUrls: ['./update-atm-config-details.component.sass']
+    selector: 'app-update-atm-config-details',
+    templateUrl: './update-atm-config-details.component.html',
+    styleUrls: ['./update-atm-config-details.component.sass'],
+    standalone: false
 })
 export class UpdateAtmConfigDetailsComponent extends BaseComponent implements OnInit {
   actionItemDetails: any;

@@ -12,9 +12,10 @@ import { FilesService } from "src/app/data/fileconversion/files.service";
 import { FileConfigService } from "src/app/data/services/file-config.service";
 
 @Component({
-  selector: "app-add-recon-file-config",
-  templateUrl: "./add-recon-file-config.component.html",
-  styleUrls: ["./add-recon-file-config.component.sass"],
+    selector: "app-add-recon-file-config",
+    templateUrl: "./add-recon-file-config.component.html",
+    styleUrls: ["./add-recon-file-config.component.sass"],
+    standalone: false
 })
 export class AddReconFileConfigComponent
   extends BaseComponent

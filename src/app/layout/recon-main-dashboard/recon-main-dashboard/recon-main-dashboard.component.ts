@@ -10,9 +10,10 @@ import Swal from 'sweetalert2';
 import { ROUTES } from '../../sidebar/sidebar-items';
 
 @Component({
-  selector: 'app-recon-main-dashboard',
-  templateUrl: './recon-main-dashboard.component.html',
-  styleUrls: ['./recon-main-dashboard.component.scss']
+    selector: 'app-recon-main-dashboard',
+    templateUrl: './recon-main-dashboard.component.html',
+    styleUrls: ['./recon-main-dashboard.component.scss'],
+    standalone: false
 })
 export class ReconMainDashboardComponent implements OnInit {
 

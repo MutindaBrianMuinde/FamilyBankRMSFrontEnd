@@ -11,9 +11,10 @@ import { RolesLookupComponent } from "../dialogs/roles-lookup/roles-lookup.compo
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-add-account",
-  templateUrl: "./add-account.component.html",
-  styleUrls: ["./add-account.component.sass"],
+    selector: "app-add-account",
+    templateUrl: "./add-account.component.html",
+    styleUrls: ["./add-account.component.sass"],
+    standalone: false
 })
 export class AddAccountComponent extends BaseComponent implements OnInit {
   userForm: UntypedFormGroup;

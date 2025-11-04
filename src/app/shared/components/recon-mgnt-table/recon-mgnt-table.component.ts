@@ -6,9 +6,10 @@ import { MatLegacyTableDataSource as MatTableDataSource } from '@angular/materia
 import { BehaviorSubject } from 'rxjs';
 
 @Component({
-  selector: 'app-recon-mgnt-table',
-  templateUrl: './recon-mgnt-table.component.html',
-  styleUrls: ['./recon-mgnt-table.component.sass']
+    selector: 'app-recon-mgnt-table',
+    templateUrl: './recon-mgnt-table.component.html',
+    styleUrls: ['./recon-mgnt-table.component.sass'],
+    standalone: false
 })
 export class ReconMgntTableComponent implements OnInit {
   @Input() data: BehaviorSubject<any>;

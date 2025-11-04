@@ -6,9 +6,10 @@ import { TokenStorageService } from "../../core/service/token-storage.service";
 import { UserService } from "../../data/services/user.service";
 
 @Component({
-  selector: "app-otp",
-  templateUrl: "./otp.component.html",
-  styleUrls: ["./otp.component.sass"],
+    selector: "app-otp",
+    templateUrl: "./otp.component.html",
+    styleUrls: ["./otp.component.sass"],
+    standalone: false
 })
 export class OtpComponent implements OnInit {
   otpForm: UntypedFormGroup = new UntypedFormGroup({

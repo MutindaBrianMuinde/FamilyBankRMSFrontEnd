@@ -4,9 +4,10 @@ import {NotificationDialogData} from "../../data/notification-dialog-data";
 import Swal from "sweetalert2";
 
 @Component({
-  selector: "app-notification-dialog",
-  templateUrl: "./notification-dialog.component.html",
-  styleUrls: ["./notification-dialog.component.sass"],
+    selector: "app-notification-dialog",
+    templateUrl: "./notification-dialog.component.html",
+    styleUrls: ["./notification-dialog.component.sass"],
+    standalone: false
 })
 export class NotificationDialogComponent implements OnInit {
 

@@ -2,9 +2,10 @@ import { Component, OnInit } from '@angular/core';
 import { DirectionService } from 'src/app/core/service/direction.service';
 
 @Component({
-  selector: 'app-main-dashboard',
-  templateUrl: './main-dashboard.component.html',
-  styleUrls: ['./main-dashboard.component.sass']
+    selector: 'app-main-dashboard',
+    templateUrl: './main-dashboard.component.html',
+    styleUrls: ['./main-dashboard.component.sass'],
+    standalone: false
 })
 export class MainDashboardComponent implements OnInit {
 

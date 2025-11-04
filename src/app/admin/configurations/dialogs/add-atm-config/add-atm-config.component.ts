@@ -10,9 +10,10 @@ import { AtmConfigService } from "src/app/data/services/atm-config.service";
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-add-atm-config",
-  templateUrl: "./add-atm-config.component.html",
-  styleUrls: ["./add-atm-config.component.sass"],
+    selector: "app-add-atm-config",
+    templateUrl: "./add-atm-config.component.html",
+    styleUrls: ["./add-atm-config.component.sass"],
+    standalone: false
 })
 export class AddAtmConfigComponent extends BaseComponent implements OnInit {
   actionItemDetails: any;

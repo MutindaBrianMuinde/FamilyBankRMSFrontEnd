@@ -15,10 +15,11 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 import { DirectionService } from "src/app/core/service/direction.service";
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: "app-right-sidebar",
-  templateUrl: "./right-sidebar.component.html",
-  styleUrls: ["./right-sidebar.component.sass"],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: "app-right-sidebar",
+    templateUrl: "./right-sidebar.component.html",
+    styleUrls: ["./right-sidebar.component.sass"],
+    standalone: false
 })
 export class RightSidebarComponent
   extends UnsubscribeOnDestroyAdapter

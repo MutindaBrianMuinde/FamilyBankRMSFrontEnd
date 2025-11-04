@@ -1,7 +1,8 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 @Pipe({
-  name: 'orderedKeyValuePipe'
+    name: 'orderedKeyValuePipe',
+    standalone: false
 })
 export class OrderedKeyValuePipePipe implements PipeTransform {
 

@@ -10,9 +10,10 @@ import { ConfigurationsComponent } from "../../pages/configurations/configuratio
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-update-atm-config-status",
-  templateUrl: "./update-atm-config-status.component.html",
-  styleUrls: ["./update-atm-config-status.component.sass"],
+    selector: "app-update-atm-config-status",
+    templateUrl: "./update-atm-config-status.component.html",
+    styleUrls: ["./update-atm-config-status.component.sass"],
+    standalone: false
 })
 export class UpdateAtmConfigStatusComponent
   extends BaseComponent

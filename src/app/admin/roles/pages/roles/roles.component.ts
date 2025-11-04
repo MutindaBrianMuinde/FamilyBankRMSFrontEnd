@@ -12,9 +12,10 @@ import {UserError} from "../../../../shared/data/error";
 
 
 @Component({
-  selector: "app-roles",
-  templateUrl: "./roles.component.html",
-  styleUrls: ["./roles.component.sass"],
+    selector: "app-roles",
+    templateUrl: "./roles.component.html",
+    styleUrls: ["./roles.component.sass"],
+    standalone: false
 })
 export class RolesComponent implements OnInit {
   displayedColumns: string[] = [

@@ -4,9 +4,10 @@ import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALO
 import { RolesComponent } from "../roles/roles.component";
 
 @Component({
-  selector: "app-update-role",
-  templateUrl: "./update-role.component.html",
-  styleUrls: ["./update-role.component.sass"],
+    selector: "app-update-role",
+    templateUrl: "./update-role.component.html",
+    styleUrls: ["./update-role.component.sass"],
+    standalone: false
 })
 export class UpdateRoleComponent implements OnInit {
   updateRoleForm: UntypedFormGroup;

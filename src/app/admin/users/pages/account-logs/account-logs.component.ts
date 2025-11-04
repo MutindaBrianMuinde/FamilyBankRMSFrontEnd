@@ -15,9 +15,10 @@ import { TokenStorageService } from "src/app/core/service/token-storage.service"
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 
 @Component({
-  selector: "app-account-logs",
-  templateUrl: "./account-logs.component.html",
-  styleUrls: ["./account-logs.component.sass"],
+    selector: "app-account-logs",
+    templateUrl: "./account-logs.component.html",
+    styleUrls: ["./account-logs.component.sass"],
+    standalone: false
 })
 export class AccountLogsComponent extends BaseComponent implements OnInit {
   displayedColumns: string[] = [

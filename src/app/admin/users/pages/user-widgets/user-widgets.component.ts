@@ -11,6 +11,7 @@ import {UserError} from "../../../../shared/data/error";
     selector: "app-user-widgets",
     templateUrl: "./user-widgets.component.html",
     styleUrls: ["./user-widgets.component.sass"],
+    standalone: false
 })
 export class UserWidgetsComponent extends BaseComponent implements OnInit {
     @Input() activeAccounts;

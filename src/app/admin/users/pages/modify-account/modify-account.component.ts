@@ -11,9 +11,10 @@ import { RolesLookupComponent } from "../dialogs/roles-lookup/roles-lookup.compo
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-modify-account",
-  templateUrl: "./modify-account.component.html",
-  styleUrls: ["./modify-account.component.sass"],
+    selector: "app-modify-account",
+    templateUrl: "./modify-account.component.html",
+    styleUrls: ["./modify-account.component.sass"],
+    standalone: false
 })
 export class ModifyAccountComponent extends BaseComponent implements OnInit {
   user: any;

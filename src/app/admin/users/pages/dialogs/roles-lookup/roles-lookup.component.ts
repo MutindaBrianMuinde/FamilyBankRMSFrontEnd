@@ -13,9 +13,10 @@ import {RoleService} from "../../../../roles/data/services/role.service";
 import {UserError} from "../../../../../shared/data/error";
 
 @Component({
-  selector: 'app-roles-lookup',
-  templateUrl: './roles-lookup.component.html',
-  styleUrls: ['./roles-lookup.component.sass']
+    selector: 'app-roles-lookup',
+    templateUrl: './roles-lookup.component.html',
+    styleUrls: ['./roles-lookup.component.sass'],
+    standalone: false
 })
 export class RolesLookupComponent extends BaseComponent implements OnInit {
   roles: any;

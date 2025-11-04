@@ -27,9 +27,10 @@ interface SingleSelection {
 }
 
 @Component({
-  selector: "app-add-role",
-  templateUrl: "./add-role.component.html",
-  styleUrls: ["./add-role.component.sass"],
+    selector: "app-add-role",
+    templateUrl: "./add-role.component.html",
+    styleUrls: ["./add-role.component.sass"],
+    standalone: false
 })
 export class AddRoleComponent extends BaseComponent implements OnInit {
   loading = false;

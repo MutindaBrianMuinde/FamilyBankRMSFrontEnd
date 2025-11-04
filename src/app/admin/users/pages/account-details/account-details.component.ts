@@ -7,9 +7,10 @@ import { ActiveAccountsComponent } from '../active-accounts/active-accounts.comp
 import {Account} from "../../data/types/account";
 
 @Component({
-  selector: 'app-account-details',
-  templateUrl: './account-details.component.html',
-  styleUrls: ['./account-details.component.sass']
+    selector: 'app-account-details',
+    templateUrl: './account-details.component.html',
+    styleUrls: ['./account-details.component.sass'],
+    standalone: false
 })
 export class AccountDetailsComponent extends BaseComponent implements OnInit {
 

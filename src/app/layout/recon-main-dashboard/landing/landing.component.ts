@@ -4,24 +4,25 @@ import { TransferPointService } from 'src/app/shared/services/transfer-point.ser
 import { getCookie } from '../recon-main-dashboard/globalFxn';
 
 @Component({
-  selector: 'app-landing',
-  templateUrl: './landing.component.html',
-  styleUrls: ['./landing.component.scss'], 
-  animations: [
-    trigger('typewriterAnimation', [
-      state('in', style({ opacity: 1 })),
-      transition(':enter', [
-        style({ opacity: 0 }),
-        animate('1s', style({ opacity: 1 })),
-        // Use keyframes to animate characters one by one
-        animate('3s', keyframes([
-          style({ opacity: 0, offset: 0 }),
-          style({ opacity: 1, offset: 0.5 }),
-          style({ opacity: 1, offset: 1 }),
-        ]))
-      ])
-    ])
-  ]
+    selector: 'app-landing',
+    templateUrl: './landing.component.html',
+    styleUrls: ['./landing.component.scss'],
+    animations: [
+        trigger('typewriterAnimation', [
+            state('in', style({ opacity: 1 })),
+            transition(':enter', [
+                style({ opacity: 0 }),
+                animate('1s', style({ opacity: 1 })),
+                // Use keyframes to animate characters one by one
+                animate('3s', keyframes([
+                    style({ opacity: 0, offset: 0 }),
+                    style({ opacity: 1, offset: 0.5 }),
+                    style({ opacity: 1, offset: 1 }),
+                ]))
+            ])
+        ])
+    ],
+    standalone: false
 })
 export class LandingComponent implements OnInit {
 

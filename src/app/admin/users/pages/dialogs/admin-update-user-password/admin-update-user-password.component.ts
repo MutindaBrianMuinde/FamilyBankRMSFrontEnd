@@ -10,9 +10,10 @@ import { ActiveAccountsComponent } from '../../active-accounts/active-accounts.c
 import {UserError} from "../../../../../shared/data/error";
 
 @Component({
-  selector: 'app-admin-update-user-password',
-  templateUrl: './admin-update-user-password.component.html',
-  styleUrls: ['./admin-update-user-password.component.sass']
+    selector: 'app-admin-update-user-password',
+    templateUrl: './admin-update-user-password.component.html',
+    styleUrls: ['./admin-update-user-password.component.sass'],
+    standalone: false
 })
 export class AdminUpdateUserPasswordComponent extends BaseComponent implements OnInit {
   user: any

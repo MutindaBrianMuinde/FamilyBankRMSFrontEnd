@@ -18,9 +18,10 @@ import { TransferPointService } from "src/app/shared/services/transfer-point.ser
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 
 @Component({
-  selector: "app-sidebar",
-  templateUrl: "./sidebar.component.html",
-  styleUrls: ["./sidebar.component.scss"],
+    selector: "app-sidebar",
+    templateUrl: "./sidebar.component.html",
+    styleUrls: ["./sidebar.component.scss"],
+    standalone: false
 })
 export class SidebarComponent implements OnInit, OnDestroy {
   public sidebarItems: RouteInfo[];

@@ -14,9 +14,10 @@ import { AccountDetailsComponent } from '../account-details/account-details.comp
 import { ActivateAccountComponent } from '../activate-account/activate-account.component';
 
 @Component({
-  selector: 'app-inactive-accounts',
-  templateUrl: './inactive-accounts.component.html',
-  styleUrls: ['./inactive-accounts.component.sass']
+    selector: 'app-inactive-accounts',
+    templateUrl: './inactive-accounts.component.html',
+    styleUrls: ['./inactive-accounts.component.sass'],
+    standalone: false
 })
 export class InactiveAccountsComponent extends BaseComponent implements OnInit {
   displayedColumns: string[] = [

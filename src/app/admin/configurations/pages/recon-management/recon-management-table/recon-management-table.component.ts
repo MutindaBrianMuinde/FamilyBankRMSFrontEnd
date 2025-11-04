@@ -15,9 +15,10 @@ import { UserError } from 'src/app/shared/data/error';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 @Component({
-  selector: 'app-recon-management-table',
-  templateUrl: './recon-management-table.component.html',
-  styleUrls: ['./recon-management-table.component.sass']
+    selector: 'app-recon-management-table',
+    templateUrl: './recon-management-table.component.html',
+    styleUrls: ['./recon-management-table.component.sass'],
+    standalone: false
 })
 export class ReconManagementTableComponent extends BaseComponent implements OnInit {
   records: any[] = [];

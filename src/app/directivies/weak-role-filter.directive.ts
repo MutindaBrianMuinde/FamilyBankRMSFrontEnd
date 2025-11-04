@@ -2,7 +2,8 @@ import {Directive, Input, TemplateRef, ViewContainerRef} from '@angular/core';
 import {RolefilterService} from "../authservices/rolefilter.service";
 
 @Directive({
-    selector: '[weakRoleFilter]'
+    selector: '[weakRoleFilter]',
+    standalone: false
 })
 export class WeakRoleFilterDirective {
     @Input("weakRoleFilter") roles: string[];

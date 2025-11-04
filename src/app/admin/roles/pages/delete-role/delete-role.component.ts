@@ -3,9 +3,10 @@ import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALO
 import { RolesComponent } from '../roles/roles.component';
 
 @Component({
-  selector: 'app-delete-role',
-  templateUrl: './delete-role.component.html',
-  styleUrls: ['./delete-role.component.sass']
+    selector: 'app-delete-role',
+    templateUrl: './delete-role.component.html',
+    styleUrls: ['./delete-role.component.sass'],
+    standalone: false
 })
 export class DeleteRoleComponent implements OnInit {
 

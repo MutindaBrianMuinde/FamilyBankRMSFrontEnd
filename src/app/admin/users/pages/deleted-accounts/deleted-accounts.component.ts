@@ -14,9 +14,10 @@ import { RestoreAccountComponent } from "../restore-account/restore-account.comp
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-deleted-accounts",
-  templateUrl: "./deleted-accounts.component.html",
-  styleUrls: ["./deleted-accounts.component.sass"],
+    selector: "app-deleted-accounts",
+    templateUrl: "./deleted-accounts.component.html",
+    styleUrls: ["./deleted-accounts.component.sass"],
+    standalone: false
 })
 export class DeletedAccountsComponent extends BaseComponent implements OnInit {
   displayedColumns: string[] = [

@@ -18,9 +18,10 @@ import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFx
 const document: any = window.document;
 
 @Component({
-  selector: "app-header",
-  templateUrl: "./header.component.html",
-  styleUrls: ["./header.component.scss"],
+    selector: "app-header",
+    templateUrl: "./header.component.html",
+    styleUrls: ["./header.component.scss"],
+    standalone: false
 })
 export class HeaderComponent
   extends UnsubscribeOnDestroyAdapter

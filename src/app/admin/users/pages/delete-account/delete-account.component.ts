@@ -8,9 +8,10 @@ import { ActiveAccountsComponent } from "../active-accounts/active-accounts.comp
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-delete-account",
-  templateUrl: "./delete-account.component.html",
-  styleUrls: ["./delete-account.component.sass"],
+    selector: "app-delete-account",
+    templateUrl: "./delete-account.component.html",
+    styleUrls: ["./delete-account.component.sass"],
+    standalone: false
 })
 export class DeleteAccountComponent extends BaseComponent implements OnInit {
   account: any;

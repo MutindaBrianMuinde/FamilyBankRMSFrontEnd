@@ -8,9 +8,10 @@ import { Account } from '../../data/types/account';
 import { InactiveAccountsComponent } from '../inactive-accounts/inactive-accounts.component';
 
 @Component({
-  selector: 'app-activate-account',
-  templateUrl: './activate-account.component.html',
-  styleUrls: ['./activate-account.component.sass']
+    selector: 'app-activate-account',
+    templateUrl: './activate-account.component.html',
+    styleUrls: ['./activate-account.component.sass'],
+    standalone: false
 })
 export class ActivateAccountComponent extends BaseComponent implements OnInit {
  account: Account

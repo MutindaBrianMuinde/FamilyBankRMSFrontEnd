@@ -3,9 +3,10 @@ import { Router } from "@angular/router";
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { AuthService } from "src/app/core/service/auth.service";
 @Component({
-  selector: "app-locked",
-  templateUrl: "./locked.component.html",
-  styleUrls: ["./locked.component.scss"],
+    selector: "app-locked",
+    templateUrl: "./locked.component.html",
+    styleUrls: ["./locked.component.scss"],
+    standalone: false
 })
 export class LockedComponent implements OnInit {
   authForm: UntypedFormGroup;

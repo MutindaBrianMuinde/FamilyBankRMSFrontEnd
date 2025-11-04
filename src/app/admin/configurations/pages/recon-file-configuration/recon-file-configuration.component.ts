@@ -19,9 +19,10 @@ import { AddReconFileConfigurationComponent } from '../../dialogs/add-recon-file
 
 
 @Component({
-  selector: 'app-recon-file-configuration',
-  templateUrl: './recon-file-configuration.component.html',
-  styleUrls: ['./recon-file-configuration.component.sass']
+    selector: 'app-recon-file-configuration',
+    templateUrl: './recon-file-configuration.component.html',
+    styleUrls: ['./recon-file-configuration.component.sass'],
+    standalone: false
 })
 export class ReconFileConfigurationComponent extends BaseComponent implements OnInit {
   public readonly pastDateOnly = pastDateOnly;

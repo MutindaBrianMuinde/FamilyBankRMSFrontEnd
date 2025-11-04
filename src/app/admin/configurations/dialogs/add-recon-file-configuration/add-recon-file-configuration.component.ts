@@ -9,9 +9,10 @@ import { ReconFileConfigurationComponent } from '../../pages/recon-file-configur
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 
 @Component({
-  selector: 'app-add-recon-file-configuration',
-  templateUrl: './add-recon-file-configuration.component.html',
-  styleUrls: ['./add-recon-file-configuration.component.sass']
+    selector: 'app-add-recon-file-configuration',
+    templateUrl: './add-recon-file-configuration.component.html',
+    styleUrls: ['./add-recon-file-configuration.component.sass'],
+    standalone: false
 })
 export class AddReconFileConfigurationComponent extends BaseComponent implements OnInit {
   statusForm: UntypedFormGroup;

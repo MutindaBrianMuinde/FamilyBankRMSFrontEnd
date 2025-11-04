@@ -7,9 +7,10 @@ import { MatLegacyTableDataSource as MatTableDataSource } from "@angular/materia
 import { BehaviorSubject } from "rxjs";
 
 @Component({
-  selector: "app-balances",
-  templateUrl: "./balances.component.html",
-  styleUrls: ["./balances.component.sass"],
+    selector: "app-balances",
+    templateUrl: "./balances.component.html",
+    styleUrls: ["./balances.component.sass"],
+    standalone: false
 })
 export class BalancesComponent implements OnInit {
   @Input() data: BehaviorSubject<any>;

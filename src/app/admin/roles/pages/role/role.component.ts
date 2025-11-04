@@ -3,9 +3,10 @@ import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALO
 import { RolesComponent } from '../roles/roles.component';
 
 @Component({
-  selector: 'app-role',
-  templateUrl: './role.component.html',
-  styleUrls: ['./role.component.sass']
+    selector: 'app-role',
+    templateUrl: './role.component.html',
+    styleUrls: ['./role.component.sass'],
+    standalone: false
 })
 export class RoleComponent implements OnInit {
 

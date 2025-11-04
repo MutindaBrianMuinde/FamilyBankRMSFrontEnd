@@ -3,9 +3,10 @@ import {MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDial
  import {UntypedFormBuilder} from "@angular/forms";
 
 @Component({
-  selector: 'app-batch-file-download-response',
-  templateUrl: './batch-file-download-response.component.html',
-  styleUrls: ['./batch-file-download-response.component.sass']
+    selector: 'app-batch-file-download-response',
+    templateUrl: './batch-file-download-response.component.html',
+    styleUrls: ['./batch-file-download-response.component.sass'],
+    standalone: false
 })
 export class BatchFileDownloadResponseComponent implements OnInit {
   httumRecords: any;

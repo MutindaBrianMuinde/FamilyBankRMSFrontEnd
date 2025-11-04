@@ -11,9 +11,10 @@ import { ActiveAccountsComponent } from "../active-accounts/active-accounts.comp
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-update-account",
-  templateUrl: "./update-account.component.html",
-  styleUrls: ["./update-account.component.sass"],
+    selector: "app-update-account",
+    templateUrl: "./update-account.component.html",
+    styleUrls: ["./update-account.component.sass"],
+    standalone: false
 })
 export class UpdateAccountComponent extends BaseComponent implements OnInit {
   user: any

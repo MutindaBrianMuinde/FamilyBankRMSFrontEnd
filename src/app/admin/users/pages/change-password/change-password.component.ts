@@ -18,9 +18,10 @@ import { User } from "../../../../core/models/user";
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-change-password",
-  templateUrl: "./change-password.component.html",
-  styleUrls: ["./change-password.component.scss"],
+    selector: "app-change-password",
+    templateUrl: "./change-password.component.html",
+    styleUrls: ["./change-password.component.scss"],
+    standalone: false
 })
 export class ChangePasswordComponent extends BaseComponent implements OnInit {
   updatePassword: UntypedFormGroup;

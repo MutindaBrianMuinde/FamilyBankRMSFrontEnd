@@ -28,6 +28,7 @@ import {ResetPasswordComponent} from "../reset-password/reset-password.component
     selector: "app-users",
     templateUrl: "./users.component.html",
     styleUrls: ["./users.component.sass"],
+    standalone: false
 })
 export class UsersComponent extends BaseComponent implements OnInit {
     displayedColumns: string[] = [

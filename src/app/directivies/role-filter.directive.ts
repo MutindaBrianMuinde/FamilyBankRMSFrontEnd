@@ -10,7 +10,8 @@ import {TokenStorageService} from "../core/service/token-storage.service";
 import {RolefilterService} from "../authservices/rolefilter.service";
 
 @Directive({
-  selector: "[roleFilter]",
+    selector: "[roleFilter]",
+    standalone: false
 })
 export class RoleFilterDirective implements AfterViewInit {
   @Input("roleFilter") roles: string[];

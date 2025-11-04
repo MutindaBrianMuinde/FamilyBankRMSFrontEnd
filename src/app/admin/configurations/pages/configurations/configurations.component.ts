@@ -17,9 +17,10 @@ import { UpdateAtmConfigStatusComponent } from "../../dialogs/update-atm-config-
 import {UserError} from "../../../../shared/data/error";
 
 @Component({
-  selector: "app-configurations",
-  templateUrl: "./configurations.component.html",
-  styleUrls: ["./configurations.component.sass"],
+    selector: "app-configurations",
+    templateUrl: "./configurations.component.html",
+    styleUrls: ["./configurations.component.sass"],
+    standalone: false
 })
 export class ConfigurationsComponent extends BaseComponent implements OnInit {
   records: any[] = [];
