@@ -1,9 +1,9 @@
-import {Component, Inject, OnInit} from '@angular/core';
-import {MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA, MatLegacyDialogRef as MatDialogRef} from "@angular/material/legacy-dialog";
-import {Account} from "../../data/types/account";
-import {UserService} from "../../../../data/services/user.service";
-import {SnackbarService} from "../../../../shared/services/snackbar.service";
-import {UserError} from "../../../../shared/data/error";
+import { Component, Inject, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
+import { Account } from "../../data/types/account";
+import { UserService } from "../../../../data/services/user.service";
+import { SnackbarService } from "../../../../shared/services/snackbar.service";
+import { UserError } from "../../../../shared/data/error";
 
 @Component({
     selector: 'app-reset-password',

@@ -26,11 +26,11 @@ import { fakeBackendProvider } from "./core/interceptor/fake-backend";
 import { ErrorInterceptor } from "./core/interceptor/error.interceptor";
 import { JwtInterceptor } from "./core/interceptor/jwt.interceptor";
 import { LocationStrategy, HashLocationStrategy } from "@angular/common";
-import {
-  PerfectScrollbarModule,
-  PERFECT_SCROLLBAR_CONFIG,
-  PerfectScrollbarConfigInterface,
-} from "ngx-perfect-scrollbar";
+// import {
+//   PerfectScrollbarModule,
+//   PERFECT_SCROLLBAR_CONFIG,
+//   PerfectScrollbarConfigInterface,
+// } from "ngx-perfect-scrollbar";
 import { TranslateModule, TranslateLoader } from "@ngx-translate/core";
 import { TranslateHttpLoader } from "@ngx-translate/http-loader";
 import { ClickOutsideModule } from "ng-click-outside";
@@ -43,10 +43,10 @@ import { MainDashboardComponent } from "./layout/app-layout/main-layout/main-das
 import { LanguageService } from "./core/service/language.service";
 import { CustomDateAdapter, APP_DATE_FORMATS } from "./shared/functions/customdateadapter";
 
-const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
-  suppressScrollX: true,
-  wheelPropagation: false,
-};
+// const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
+//   suppressScrollX: true,
+//   wheelPropagation: false,
+// };
 
 export function createTranslateLoader(http: HttpClient): any {
   return new TranslateHttpLoader(http, "assets/i18n/", ".json");
@@ -65,7 +65,7 @@ export function createTranslateLoader(http: HttpClient): any {
     bootstrap: [AppComponent], imports: [BrowserModule,
         BrowserAnimationsModule,
         AppRoutingModule,
-        PerfectScrollbarModule,
+        // PerfectScrollbarModule,
         ClickOutsideModule,
         MatDatepickerModule,
         MatNativeDateModule,
@@ -81,10 +81,10 @@ export function createTranslateLoader(http: HttpClient): any {
         CoreModule,
         SharedModule], providers: [
         { provide: LocationStrategy, useClass: HashLocationStrategy },
-        {
-            provide: PERFECT_SCROLLBAR_CONFIG,
-            useValue: DEFAULT_PERFECT_SCROLLBAR_CONFIG,
-        },
+        // {
+        //     provide: PERFECT_SCROLLBAR_CONFIG,
+        //     useValue: DEFAULT_PERFECT_SCROLLBAR_CONFIG,
+        // },
         { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
         { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
         { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },

@@ -1,5 +1,5 @@
 import { Component, Inject, OnInit } from '@angular/core';
-import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from '@angular/material/legacy-dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -8,23 +8,23 @@ import { Account } from '../../data/types/account';
 import { InactiveAccountsComponent } from '../inactive-accounts/inactive-accounts.component';
 
 @Component({
-    selector: 'app-activate-account',
-    templateUrl: './activate-account.component.html',
-    styleUrls: ['./activate-account.component.sass'],
-    standalone: false
+  selector: 'app-activate-account',
+  templateUrl: './activate-account.component.html',
+  styleUrls: ['./activate-account.component.sass'],
+  standalone: false
 })
 export class ActivateAccountComponent extends BaseComponent implements OnInit {
- account: Account
+  account: Account
   userId: number;
 
   constructor(public dialogRef: MatDialogRef<InactiveAccountsComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private snackbar: SnackbarService,
     private accountService: AccountService) {
-      super();
-     }
+    super();
+  }
 
- ngOnInit(): void {
+  ngOnInit(): void {
     this.account = this.data.user;
 
     this.userId = this.data.user.id;

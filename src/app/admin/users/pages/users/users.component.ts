@@ -1,28 +1,28 @@
-import {SelectionModel} from "@angular/cdk/collections";
-import {Component, ElementRef, OnInit, TemplateRef, ViewChild} from "@angular/core";
-import {MatLegacyDialog as MatDialog, MatLegacyDialogConfig as MatDialogConfig} from "@angular/material/legacy-dialog";
-import {MatLegacyMenuTrigger as MatMenuTrigger} from "@angular/material/legacy-menu";
-import {MatLegacyPaginator as MatPaginator} from "@angular/material/legacy-paginator";
-import {MatSort} from "@angular/material/sort";
-import {MatLegacyTableDataSource as MatTableDataSource} from "@angular/material/legacy-table";
-import {Router} from "@angular/router";
-import {takeUntil, throwError} from "rxjs";
-import {UserService} from "src/app/data/services/user.service";
-import {BaseComponent} from "src/app/shared/components/base/base.component";
-import {SnackbarService} from "src/app/shared/services/snackbar.service";
-import {AccountDetailsComponent} from "../account-details/account-details.component";
-import {DeleteAccountComponent} from "../delete-account/delete-account.component";
+import { SelectionModel } from "@angular/cdk/collections";
+import { Component, ElementRef, OnInit, TemplateRef, ViewChild } from "@angular/core";
+import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
+import { MatMenuTrigger } from "@angular/material/menu";
+import { MatPaginator } from "@angular/material/paginator";
+import { MatSort } from "@angular/material/sort";
+import { MatTableDataSource } from "@angular/material/table";
+import { Router } from "@angular/router";
+import { takeUntil, throwError } from "rxjs";
+import { UserService } from "src/app/data/services/user.service";
+import { BaseComponent } from "src/app/shared/components/base/base.component";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { AccountDetailsComponent } from "../account-details/account-details.component";
+import { DeleteAccountComponent } from "../delete-account/delete-account.component";
 import {
     AdminUpdateUserPasswordComponent
 } from "../dialogs/admin-update-user-password/admin-update-user-password.component";
-import {LockAccountComponent} from "../lock-account/lock-account.component";
-import {ModifyAccountComponent} from "../modify-account/modify-account.component";
-import {RestoreAccountComponent} from "../restore-account/restore-account.component";
-import {UnlockAccountComponent} from "../unlock-account/unlock-account.component";
-import {UpdateAccountComponent} from "../update-account/update-account.component";
-import {User} from "../../../../core/models/user";
-import {UserError} from "../../../../shared/data/error";
-import {ResetPasswordComponent} from "../reset-password/reset-password.component";
+import { LockAccountComponent } from "../lock-account/lock-account.component";
+import { ModifyAccountComponent } from "../modify-account/modify-account.component";
+import { RestoreAccountComponent } from "../restore-account/restore-account.component";
+import { UnlockAccountComponent } from "../unlock-account/unlock-account.component";
+import { UpdateAccountComponent } from "../update-account/update-account.component";
+import { User } from "../../../../core/models/user";
+import { UserError } from "../../../../shared/data/error";
+import { ResetPasswordComponent } from "../reset-password/reset-password.component";
 
 @Component({
     selector: "app-users",
@@ -62,12 +62,12 @@ export class UsersComponent extends BaseComponent implements OnInit {
         super();
     }
 
-    @ViewChild(MatPaginator, {static: true}) paginator: MatPaginator;
-    @ViewChild(MatSort, {static: true}) sort: MatSort;
-    @ViewChild("filter", {static: true}) filter: ElementRef;
+    @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
+    @ViewChild(MatSort, { static: true }) sort: MatSort;
+    @ViewChild("filter", { static: true }) filter: ElementRef;
     @ViewChild(MatMenuTrigger)
     contextMenu: MatMenuTrigger;
-    contextMenuPosition = {x: "0px", y: "0px"};
+    contextMenuPosition = { x: "0px", y: "0px" };
 
     ngOnInit(): void {
         this.getAllUsers();
@@ -291,7 +291,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
         event.preventDefault();
         this.contextMenuPosition.x = event.clientX + "px";
         this.contextMenuPosition.y = event.clientY + "px";
-        this.contextMenu.menuData = {item: item};
+        this.contextMenu.menuData = { item: item };
         this.contextMenu.menu.focusFirstItem("mouse");
         this.contextMenu.openMenu();
     }

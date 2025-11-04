@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit } from "@angular/core";
 import { Event, Router, NavigationStart, NavigationEnd } from "@angular/router";
 import { BnNgIdleService } from "bn-ng-idle";
 import { AuthService } from "./core/service/auth.service";
-import * as md5 from "blueimp-md5"
+import { md5 } from "blueimp-md5"
 import { UserError } from "./shared/data/error";
 
 @Component({

@@ -1,17 +1,17 @@
 import { Component, Inject, OnInit } from "@angular/core";
-import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from "@angular/material/legacy-dialog";
+import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ActiveAccountsComponent } from "../active-accounts/active-accounts.component";
-import {UserError} from "../../../../shared/data/error";
+import { UserError } from "../../../../shared/data/error";
 
 @Component({
-    selector: "app-delete-account",
-    templateUrl: "./delete-account.component.html",
-    styleUrls: ["./delete-account.component.sass"],
-    standalone: false
+  selector: "app-delete-account",
+  templateUrl: "./delete-account.component.html",
+  styleUrls: ["./delete-account.component.sass"],
+  standalone: false
 })
 export class DeleteAccountComponent extends BaseComponent implements OnInit {
   account: any;
@@ -42,7 +42,7 @@ export class DeleteAccountComponent extends BaseComponent implements OnInit {
       .deleteUserAccount(this.data.account.email)
       .pipe(takeUntil(this.subject))
       .subscribe(
-        (res: {message: string; statusCode: number}) => {
+        (res: { message: string; statusCode: number }) => {
           console.log("Here");
 
           if (res.statusCode == 200 || res.statusCode == 201) {

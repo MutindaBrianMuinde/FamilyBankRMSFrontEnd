@@ -11,33 +11,32 @@ import { DeletedAccountsComponent } from "./pages/deleted-accounts/deleted-accou
 import { InactiveAccountsComponent } from "./pages/inactive-accounts/inactive-accounts.component";
 import { UpdateAccountComponent } from "./pages/update-account/update-account.component";
 import { AccountDetailsComponent } from "./pages/account-details/account-details.component";
-import { MatLegacyTableModule as MatTableModule } from "@angular/material/legacy-table";
+import { MatTableModule } from "@angular/material/table";
 import { MatSortModule } from "@angular/material/sort";
-import { MatLegacyPaginatorModule as MatPaginatorModule } from "@angular/material/legacy-paginator";
+import { MatPaginatorModule } from "@angular/material/paginator";
 import { MatTableExporterModule } from "mat-table-exporter";
 import { SharedModule } from "src/app/shared/shared.module";
 import { ComponentsModule } from "src/app/shared/components/components.module";
-import { MatLegacyMenuModule as MatMenuModule } from "@angular/material/legacy-menu";
+import { MatMenuModule } from "@angular/material/menu";
 import { MatIconModule } from "@angular/material/icon";
-import { MatLegacyDialogModule as MatDialogModule } from "@angular/material/legacy-dialog";
+import { MatDialogModule } from "@angular/material/dialog";
 import { RestoreAccountComponent } from "./pages/restore-account/restore-account.component";
-import { MatLegacyProgressSpinnerModule as MatProgressSpinnerModule } from "@angular/material/legacy-progress-spinner";
-import { MatLegacyFormFieldModule as MatFormFieldModule } from "@angular/material/legacy-form-field";
-import { MatLegacySelectModule as MatSelectModule } from "@angular/material/legacy-select";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatSelectModule } from "@angular/material/select";
 import { ModifyAccountComponent } from "./pages/modify-account/modify-account.component";
 import { AccountLogsComponent } from "./pages/account-logs/account-logs.component";
 import { MatDatepickerModule } from "@angular/material/datepicker";
 import { UserWidgetsComponent } from "./pages/user-widgets/user-widgets.component";
-import { MatLegacyProgressBarModule as MatProgressBarModule } from "@angular/material/legacy-progress-bar";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { UnlockAccountComponent } from './pages/unlock-account/unlock-account.component';
 import { LockAccountComponent } from './pages/lock-account/lock-account.component';
 import { VerifyAccountComponent } from './pages/verify-account/verify-account.component';
 import { RolesLookupComponent } from './pages/dialogs/roles-lookup/roles-lookup.component';
-import { MatLegacyCardModule as MatCardModule } from "@angular/material/legacy-card";
-import { PerfectScrollbarModule } from "ngx-perfect-scrollbar";
+import { MatCardModule } from "@angular/material/card";
 import { UsersComponent } from "./pages/users/users.component";
 import { AdminUpdateUserPasswordComponent } from './pages/dialogs/admin-update-user-password/admin-update-user-password.component';
-import { MatLegacyCheckboxModule as MatCheckboxModule } from "@angular/material/legacy-checkbox";
+import { MatCheckboxModule } from "@angular/material/checkbox";
 import { ChangePasswordComponent } from './pages/change-password/change-password.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
 
@@ -83,11 +82,10 @@ import { ResetPasswordComponent } from './pages/reset-password/reset-password.co
     MatDatepickerModule,
     MatProgressBarModule,
     MatCardModule,
-    PerfectScrollbarModule,
     MatCheckboxModule
   ],
   providers: [
     DatePipe
   ]
 })
-export class UsersModule {}
+export class UsersModule { }

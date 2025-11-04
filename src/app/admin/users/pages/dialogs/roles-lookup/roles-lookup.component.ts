@@ -1,22 +1,22 @@
 import { SelectionModel } from '@angular/cdk/collections';
 import { Component, Inject, OnInit, ViewChild } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
-import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from '@angular/material/legacy-dialog';
-import { MatLegacyMenuTrigger as MatMenuTrigger } from '@angular/material/legacy-menu';
-import { MatLegacyPaginator as MatPaginator } from '@angular/material/legacy-paginator';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatMenuTrigger } from '@angular/material/menu';
+import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { MatLegacyTableDataSource as MatTableDataSource } from '@angular/material/legacy-table';
+import { MatTableDataSource } from '@angular/material/table';
 import { takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { AddAccountComponent } from '../../add-account/add-account.component';
-import {RoleService} from "../../../../roles/data/services/role.service";
-import {UserError} from "../../../../../shared/data/error";
+import { RoleService } from "../../../../roles/data/services/role.service";
+import { UserError } from "../../../../../shared/data/error";
 
 @Component({
-    selector: 'app-roles-lookup',
-    templateUrl: './roles-lookup.component.html',
-    styleUrls: ['./roles-lookup.component.sass'],
-    standalone: false
+  selector: 'app-roles-lookup',
+  templateUrl: './roles-lookup.component.html',
+  styleUrls: ['./roles-lookup.component.sass'],
+  standalone: false
 })
 export class RolesLookupComponent extends BaseComponent implements OnInit {
   roles: any;

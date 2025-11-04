@@ -1,26 +1,26 @@
 import { CdkColumnDef } from "@angular/cdk/table";
 import { CommonModule, DatePipe } from "@angular/common";
 import { NgModule } from "@angular/core";
-import { MatLegacyCardModule as MatCardModule } from '@angular/material/legacy-card';
-import { MatLegacyDialogModule as MatDialogModule } from "@angular/material/legacy-dialog";
+import { MatCardModule } from '@angular/material/card';
+import { MatDialogModule } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
-import { MatLegacyMenuModule as MatMenuModule } from "@angular/material/legacy-menu";
-import { MatLegacyPaginatorModule as MatPaginatorModule } from "@angular/material/legacy-paginator";
-import { MatLegacyRadioModule as MatRadioModule } from "@angular/material/legacy-radio";
+import { MatMenuModule } from "@angular/material/menu";
+import { MatPaginatorModule } from "@angular/material/paginator";
+import { MatRadioModule } from "@angular/material/radio";
 import { MatSortModule } from "@angular/material/sort";
-import { MatLegacyTableModule as MatTableModule } from "@angular/material/legacy-table";
-import { MatLegacyTabsModule as MatTabsModule } from "@angular/material/legacy-tabs";
+import { MatTableModule } from "@angular/material/table";
+import { MatTabsModule } from "@angular/material/tabs";
 import { MatTableExporterModule } from "mat-table-exporter";
 import { ComponentsModule } from "../shared/components/components.module";
 import { SharedModule } from "../shared/shared.module";
-import { AdminRoutingModule } from "./admin-routing.module"; 
-import { AdminDashboardModule } from "./dashboard/dashboard.module"; 
+import { AdminRoutingModule } from "./admin-routing.module";
+import { AdminDashboardModule } from "./dashboard/dashboard.module";
 
 
 
 @NgModule({
   declarations: [],
-     
+
   imports: [
     CommonModule,
     AdminRoutingModule,
@@ -37,7 +37,7 @@ import { AdminDashboardModule } from "./dashboard/dashboard.module";
     MatDialogModule,
     MatRadioModule,
     AdminDashboardModule,
-    MatCardModule,  
+    MatCardModule,
   ],
   providers: [CdkColumnDef, DatePipe],
 })

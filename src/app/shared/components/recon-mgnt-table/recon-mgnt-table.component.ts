@@ -1,15 +1,15 @@
 import { Component, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
-import { MatLegacyMenuTrigger as MatMenuTrigger } from '@angular/material/legacy-menu';
-import { MatLegacyPaginator as MatPaginator } from '@angular/material/legacy-paginator';
+import { MatMenuTrigger } from '@angular/material/menu';
+import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { MatLegacyTableDataSource as MatTableDataSource } from '@angular/material/legacy-table';
+import { MatTableDataSource } from '@angular/material/table';
 import { BehaviorSubject } from 'rxjs';
 
 @Component({
-    selector: 'app-recon-mgnt-table',
-    templateUrl: './recon-mgnt-table.component.html',
-    styleUrls: ['./recon-mgnt-table.component.sass'],
-    standalone: false
+  selector: 'app-recon-mgnt-table',
+  templateUrl: './recon-mgnt-table.component.html',
+  styleUrls: ['./recon-mgnt-table.component.sass'],
+  standalone: false
 })
 export class ReconMgntTableComponent implements OnInit {
   @Input() data: BehaviorSubject<any>;
@@ -38,19 +38,19 @@ export class ReconMgntTableComponent implements OnInit {
     this.data.subscribe({
       next: (recon) => {
         console.log("Data ", recon)
-        if(recon.data != null){
+        if (recon.data != null) {
           this.dataSource = new MatTableDataSource<any>(recon.data);
           this.dataSource.sort = this.sort;
           this.dataSource.paginator = this.paginator;
           this.noMeetingsAvailable = false;
-        }else{
+        } else {
           this.dataSource = new MatTableDataSource<any>([]);
           this.noMeetingsAvailable = true;
         }
       },
     });
   }
-  refresh() {}
+  refresh() { }
 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;

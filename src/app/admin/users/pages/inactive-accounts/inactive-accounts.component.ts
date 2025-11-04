@@ -1,10 +1,10 @@
 import { SelectionModel } from '@angular/cdk/collections';
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
-import { MatLegacyDialog as MatDialog, MatLegacyDialogConfig as MatDialogConfig } from '@angular/material/legacy-dialog';
-import { MatLegacyMenuTrigger as MatMenuTrigger } from '@angular/material/legacy-menu';
-import { MatLegacyPaginator as MatPaginator } from '@angular/material/legacy-paginator';
+import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
+import { MatMenuTrigger } from '@angular/material/menu';
+import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { MatLegacyTableDataSource as MatTableDataSource } from '@angular/material/legacy-table';
+import { MatTableDataSource } from '@angular/material/table';
 import { User } from 'angular-feather/icons';
 import { takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
@@ -14,10 +14,10 @@ import { AccountDetailsComponent } from '../account-details/account-details.comp
 import { ActivateAccountComponent } from '../activate-account/activate-account.component';
 
 @Component({
-    selector: 'app-inactive-accounts',
-    templateUrl: './inactive-accounts.component.html',
-    styleUrls: ['./inactive-accounts.component.sass'],
-    standalone: false
+  selector: 'app-inactive-accounts',
+  templateUrl: './inactive-accounts.component.html',
+  styleUrls: ['./inactive-accounts.component.sass'],
+  standalone: false
 })
 export class InactiveAccountsComponent extends BaseComponent implements OnInit {
   displayedColumns: string[] = [
@@ -40,7 +40,7 @@ export class InactiveAccountsComponent extends BaseComponent implements OnInit {
 
   constructor(public accountService: AccountService, public dialog: MatDialog) {
     super();
-   }
+  }
 
   @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
   @ViewChild(MatSort, { static: true }) sort: MatSort;
@@ -53,7 +53,7 @@ export class InactiveAccountsComponent extends BaseComponent implements OnInit {
     this.getInActiveAccounts()
   }
 
-  refresh(){
+  refresh() {
     this.getInActiveAccounts()
   }
 
@@ -80,7 +80,7 @@ export class InactiveAccountsComponent extends BaseComponent implements OnInit {
     //   );
   }
 
-  activateUserCall(user){
+  activateUserCall(user) {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.disableClose = false;
     dialogConfig.autoFocus = true;
@@ -93,7 +93,7 @@ export class InactiveAccountsComponent extends BaseComponent implements OnInit {
     //console.log(user)
   }
 
-  detailsCall(account){
+  detailsCall(account) {
     this.dialog.open(AccountDetailsComponent, {
       data: {
         account: account,

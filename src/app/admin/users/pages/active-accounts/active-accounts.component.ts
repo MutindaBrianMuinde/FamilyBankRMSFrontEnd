@@ -1,23 +1,23 @@
 import { SelectionModel } from "@angular/cdk/collections";
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
-import { MatLegacyDialog as MatDialog } from "@angular/material/legacy-dialog";
-import { MatLegacyMenuTrigger as MatMenuTrigger } from "@angular/material/legacy-menu";
-import { MatLegacyPaginator as MatPaginator } from "@angular/material/legacy-paginator";
+import { MatDialog } from "@angular/material/dialog";
+import { MatMenuTrigger } from "@angular/material/menu";
+import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
-import { MatLegacyTableDataSource as MatTableDataSource } from "@angular/material/legacy-table";
+import { MatTableDataSource } from "@angular/material/table";
 import { takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { Account } from "../../data/types/account";
 import { AccountDetailsComponent } from "../account-details/account-details.component";
 import { UnlockAccountComponent } from "../unlock-account/unlock-account.component";
-import {UserError} from "../../../../shared/data/error";
+import { UserError } from "../../../../shared/data/error";
 
 @Component({
-    selector: "app-active-accounts",
-    templateUrl: "./active-accounts.component.html",
-    styleUrls: ["./active-accounts.component.sass"],
-    standalone: false
+  selector: "app-active-accounts",
+  templateUrl: "./active-accounts.component.html",
+  styleUrls: ["./active-accounts.component.sass"],
+  standalone: false
 })
 export class ActiveAccountsComponent extends BaseComponent implements OnInit {
   displayedColumns: string[] = [
@@ -77,7 +77,7 @@ export class ActiveAccountsComponent extends BaseComponent implements OnInit {
             this.dataSource.paginator = this.paginator;
             this.dataSource.sort = this.sort;
           }
-          
+
         },
         (err) => {
           throw new UserError(err.message);;
@@ -95,7 +95,7 @@ export class ActiveAccountsComponent extends BaseComponent implements OnInit {
     });
   }
 
-  unlockAccountCall(account){
+  unlockAccountCall(account) {
     const dialogRef = this.dialog.open(UnlockAccountComponent, {
       data: {
         account: account,

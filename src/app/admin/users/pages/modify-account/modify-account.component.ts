@@ -1,6 +1,6 @@
 import { Component, Inject, OnInit } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
-import { MatLegacyDialog as MatDialog, MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from "@angular/material/legacy-dialog";
+import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { takeUntil } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
@@ -8,13 +8,13 @@ import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ActiveAccountsComponent } from "../active-accounts/active-accounts.component";
 import { RolesLookupComponent } from "../dialogs/roles-lookup/roles-lookup.component";
-import {UserError} from "../../../../shared/data/error";
+import { UserError } from "../../../../shared/data/error";
 
 @Component({
-    selector: "app-modify-account",
-    templateUrl: "./modify-account.component.html",
-    styleUrls: ["./modify-account.component.sass"],
-    standalone: false
+  selector: "app-modify-account",
+  templateUrl: "./modify-account.component.html",
+  styleUrls: ["./modify-account.component.sass"],
+  standalone: false
 })
 export class ModifyAccountComponent extends BaseComponent implements OnInit {
   user: any;
@@ -63,7 +63,7 @@ export class ModifyAccountComponent extends BaseComponent implements OnInit {
       .subscribe(
         (res) => {
           if (res.statusCode == 200 || res.statusCode == 201) {
-            this.snackbar.showNotification( res.message, "snackbar-success");
+            this.snackbar.showNotification(res.message, "snackbar-success");
 
             this.dialogRef.close();
           } else {
@@ -78,7 +78,7 @@ export class ModifyAccountComponent extends BaseComponent implements OnInit {
       );
   }
 
-  roleLookup(){
+  roleLookup() {
     const dialogRef = this.dialog.open(RolesLookupComponent, {
       width: "500px",
       data: {
