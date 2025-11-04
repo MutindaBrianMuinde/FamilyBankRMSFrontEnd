@@ -9,7 +9,7 @@ import {
 import pdfMake from "pdfmake/build/pdfmake";
 // @ts-ignore
 import pdfFonts from "pdfmake/build/vfs_fonts";
-import { MAT_DIALOG_DATA } from "@angular/material/dialog";
+import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from "@angular/material/legacy-dialog";
 
 pdfMake.vfs = pdfFonts.pdfMake.vfs;
 

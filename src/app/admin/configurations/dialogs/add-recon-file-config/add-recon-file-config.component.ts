@@ -1,7 +1,7 @@
 import { Component, Inject, OnInit } from "@angular/core";
 import { ReconFileConfigurationComponent } from "../../pages/recon-file-configuration/recon-file-configuration.component";
 import { UntypedFormGroup, UntypedFormBuilder, Validators } from "@angular/forms";
-import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
+import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from "@angular/material/legacy-dialog";
 import { takeUntil } from "rxjs";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { AtmConfigService } from "src/app/data/services/atm-config.service";

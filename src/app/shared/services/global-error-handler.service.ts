@@ -1,5 +1,5 @@
 import { ErrorHandler, Injectable, NgZone } from "@angular/core";
-import { MatDialog } from "@angular/material/dialog";
+import { MatLegacyDialog as MatDialog } from "@angular/material/legacy-dialog";
 import { NotificationDialogComponent } from "../components/notification-dialog/notification-dialog.component";
 import { NotificationDialogData } from "../data/notification-dialog-data";
 

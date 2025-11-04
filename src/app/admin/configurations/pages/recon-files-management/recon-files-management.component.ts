@@ -1,17 +1,17 @@
 import {Component, OnInit, ViewChild} from '@angular/core';
 import {pastDateOnly} from "src/app/Validators/date-validators";
 import {DatePipe} from "@angular/common";
-import {MatTableDataSource} from "@angular/material/table";
-import {MatPaginator} from "@angular/material/paginator";
+import {MatLegacyTableDataSource as MatTableDataSource} from "@angular/material/legacy-table";
+import {MatLegacyPaginator as MatPaginator} from "@angular/material/legacy-paginator";
 import {MatSort} from "@angular/material/sort";
-import {MatMenuTrigger} from "@angular/material/menu";
+import {MatLegacyMenuTrigger as MatMenuTrigger} from "@angular/material/legacy-menu";
 import {SelectionModel} from "@angular/cdk/collections";
 import {takeUntil} from "rxjs";
 import {UserError} from "../../../../shared/data/error";
 import {FileManagementServiceService} from "../../../../data/services/file-management-service.service";
 import {HttpParams} from "@angular/common/http";
 import {BaseComponent} from "../../../../shared/components/base/base.component";
-import {MatDialog} from "@angular/material/dialog";
+import {MatLegacyDialog as MatDialog} from "@angular/material/legacy-dialog";
  import {SnackbarService} from "../../../../shared/services/snackbar.service";
 import {FileConfigService} from "../../../../data/services/file-config.service";
 

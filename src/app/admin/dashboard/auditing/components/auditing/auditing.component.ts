@@ -1,9 +1,9 @@
 import {AfterViewInit, Component, OnInit, ViewChild} from "@angular/core";
 import {AuditService} from "../../services/audit.service";
-import {MatTableDataSource} from "@angular/material/table";
+import {MatLegacyTableDataSource as MatTableDataSource} from "@angular/material/legacy-table";
 import {AuditData} from "../../data/audit-data";
 import {DatePipe} from "@angular/common";
-import {MatPaginator} from "@angular/material/paginator";
+import {MatLegacyPaginator as MatPaginator} from "@angular/material/legacy-paginator";
 import {pastDateOnly} from "../../../../../Validators/date-validators";
 import {UntypedFormControl, UntypedFormGroup, Validators} from "@angular/forms";
 import {UserError} from "../../../../../shared/data/error";
