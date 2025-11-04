@@ -1,0 +1,170 @@
+<div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+  <div class="mx-4">
+    <div class="py-1">
+        <div class="row">
+            <div *ngIf="recordsByDateSelected" class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                <mat-form-field class="example-full-width" appearance="outline">
+                    <mat-label>Please pick a date</mat-label>
+                    <input matInput [matDatepicker]="picker">
+                    <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+                    <mat-datepicker #picker></mat-datepicker>
+                </mat-form-field>
+            </div>
+            <div *ngIf="!recordsByDateSelected" class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                <mat-form-field class="example-full-width" appearance="outline">
+                    <mat-label>Reon Type</mat-label>
+                    <mat-select (selectionChange)="reconTypeChange($event)" required>
+                        <mat-option *ngFor="let recon of recons" [value]="recon.reconType">
+                            {{ recon.reconType }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="header">
+  <h2 class="font-bold col-brown">{{ title }} : </h2>
+</div>
+  <div class="card">
+    <div class="body">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="table-responsive">
+          <div class="materialTableHeader">
+            <div class="row">
+              <div class="col-8 mx-auto">
+                <ul class="header-buttons-left ms-0">
+                  <li class="dropdown">
+                    <h2>Airtime Recon Management</h2>
+                  </li>
+                  <li class="dropdown m-l-20">
+                    <label for="search-input"><i class="material-icons search-icon">search</i></label>
+                    <input placeholder="Filter..." type="text" (keyup)="applyFilter($event)" #filter class="browser-default search-field"
+                      aria-label="Search box" />
+                  </li>
+                  <li>
+                    <div class="m-l-10" matTooltip="REFRESH">
+                      <button mat-mini-fab color="primary" (click)="refresh()">
+                        <mat-icon class="col-white">refresh</mat-icon>
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+              <div class="col-4">
+                <ul class="header-buttons">
+                  <li>
+                    <div class="export-button m-l-10" matTooltip="XLSX">
+                      <img src="assets/images/icons/xlsx.png" alt="" (click)="
+                          exporter.exportTable('xlsx', {
+                            fileName: 'assets-list',
+                            sheet: 'sheet1'
+                          })
+                        " />
+                    </div>
+                  </li>
+                  <li>
+                    <div class="export-button m-l-10" matTooltip="CSV">
+                      <img src="assets/images/icons/csv.png" alt="" (click)="exporter.exportTable('csv')" />
+                    </div>
+                  </li>
+                  <li>
+                    <div class="export-button m-l-10" matTooltip="JSON">
+                      <img src="assets/images/icons/json.png" alt="" (click)="exporter.exportTable('json')" />
+                    </div>
+                  </li>
+                  <li>
+                    <div class="export-button m-l-10" matTooltip="TXT">
+                      <img src="assets/images/icons/txt.png" alt="" (click)="exporter.exportTable('txt')" />
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <mat-table #table matTableExporter [dataSource]="dataSource" matSort class="mat-cell"
+            #exporter="matTableExporter">
+            <!-- ID Column -->
+            <ng-container matColumnDef="id">
+              <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-8">Id
+              </mat-header-cell>
+              <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-8">{{ row.id }}</mat-cell>
+            </ng-container>
+            <ng-container matColumnDef="type">
+              <mat-header-cell *matHeaderCellDef mat-sort-header
+                class="psl-3 tbl-col-width-per-85">Type</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                {{ row.type }}
+              </mat-cell>
+            </ng-container>
+            <ng-container matColumnDef="reconDate">
+              <mat-header-cell *matHeaderCellDef mat-sort-header
+                class="psl-3 tbl-col-width-per-25">Recon date</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-25">
+                {{ row.reconDate | date : "medium" }}</mat-cell>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <mat-header-cell *matHeaderCellDef mat-sort-header
+                class="psl-3 tbl-col-width-per-85">Recon done</mat-header-cell>
+              <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                <div *ngIf="row.status==true">
+                  <span class="badge badge-pill badge-primary col-green">
+                    {{"True"}}</span>
+                </div>
+                <div *ngIf="row.status==false">
+                  <span class="badge badge-pill badge-primary col-red">
+                    {{"False"}}</span>
+                </div>
+              </mat-cell>
+            </ng-container>
+            <ng-container matColumnDef="airtimeMatchedRecords">
+              <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">Matched records
+              </mat-header-cell>
+              <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                {{ row.airtimeMatchedRecords }}
+              </mat-cell>
+            </ng-container>
+            <ng-container matColumnDef="airtimeMpesaRecords">
+              <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">Mpesa Records
+                </mat-header-cell>
+              <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                {{ row.airtimeMpesaRecords }}
+              </mat-cell>
+            </ng-container>
+            <ng-container matColumnDef="airtimeExceptionsRecords">
+              <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">Exception Records
+                </mat-header-cell>
+              <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                {{ row.airtimeExceptionsRecords }}
+              </mat-cell>
+            </ng-container>
+            <ng-container matColumnDef="updateReconStatus">
+              <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">Update recon
+              </mat-header-cell>
+              <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                <div>
+                  <!-- <span (click)="redoAirtimeRecon(row)" class="badge badge-solid-purple">Redo Recon</span> -->
+                </div>
+              </mat-cell>
+            </ng-container>
+            <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+            <mat-row *matRowDef="let row; let i = index columns: displayedColumns" [class.odd-row]="i % 2"
+            [class.even-row]="!(i % 2)" [style.cursor]="'pointer'" matRipple>
+            </mat-row>
+            <mat-cell *matNoDataRow colspan="4">
+              No data matching the filter "{{ input.value }}"</mat-cell>
+          </mat-table>
+          <div *ngIf="isLoading" class="tbl-spinner">
+            <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate">
+            </mat-progress-spinner>
+          </div>
+          <div *ngIf="noMeetingsAvailable" class="no-results p-5">
+            No meetings found
+          </div>
+          <mat-paginator [pageSize]="10" [pageSizeOptions]="[2, 5, 10, 20, 30, 40, 50, 100]"
+            aria-label="Select page of users"></mat-paginator>
+        </div>
+    </div>
+    </div>  
+  </div>
+</div>

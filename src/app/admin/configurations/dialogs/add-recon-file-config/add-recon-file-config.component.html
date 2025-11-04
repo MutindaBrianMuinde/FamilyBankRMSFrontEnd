@@ -1,0 +1,85 @@
+<div class="addContainer">
+  <div>
+    <div class="modalHeader">
+      <div class="contact-details-name mb-1">Update File Config</div>
+      <button
+        mat-icon-button
+        (click)="dialogRef.close()"
+        aria-label="Close dialog"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <div mat-dialog-content>
+      <form class="register-form m-4" [formGroup]="statusForm">
+          <div class="row">
+            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>Recon Type </mat-label>
+                <input formControlName="reconType" readonly matInput />
+              </mat-form-field>
+            </div>
+            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>File Type </mat-label>
+                <input formControlName="fileType" readonly matInput />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>File Name </mat-label>
+                <input formControlName="fileName" matInput />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>File Extension </mat-label>
+                <input formControlName="fileExtension" matInput />
+              </mat-form-field>
+            </div>
+            <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>Date Format </mat-label>
+                <input formControlName="fileDateFormat" matInput />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>Local File Path </mat-label>
+                <input formControlName="localFilePath" matInput />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>Remote File Path </mat-label>
+                <input formControlName="remoteFilePath" matInput />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
+              <div class="example-button-row" align="end">
+                <button
+                  mat-raised-button
+                  color="primary"
+                  [disabled]="!statusForm.valid"
+                  (click)="click()"
+                >
+                  Submit
+                </button>
+                <button mat-raised-button color="warn" (click)="dialogRef.close()">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </form>
+    </div>
+  </div>
+</div>

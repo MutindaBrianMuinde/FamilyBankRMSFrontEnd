@@ -1,0 +1,113 @@
+import { Component, OnInit } from "@angular/core";
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from "@angular/forms";
+import { takeUntil } from "rxjs";
+import { BaseComponent } from "../../../../shared/components/base/base.component";
+import { NotificationService } from "../../../../data/services/notification.service";
+import { SnackbarService } from "../../../../shared/services/snackbar.service";
+import { ActivatedRoute, Router } from "@angular/router";
+import { AuthService } from "../../../../core/service/auth.service";
+import { TokenStorageService } from "../../../../core/service/token-storage.service";
+import { User } from "../../../../core/models/user";
+import {UserError} from "../../../../shared/data/error";
+
+@Component({
+  selector: "app-change-password",
+  templateUrl: "./change-password.component.html",
+  styleUrls: ["./change-password.component.scss"],
+})
+export class ChangePasswordComponent extends BaseComponent implements OnInit {
+  updatePassword: FormGroup;
+  hide: boolean = true;
+  token: String;
+
+  loading = false;
+  error = "";
+
+  constructor(
+    private _formBuilder: FormBuilder,
+    private route: ActivatedRoute,
+    private router: Router,
+    // private authService: AuthService,
+    private authService: AuthService,
+    private snackbar: SnackbarService,
+    private notificationAPI: NotificationService,
+    private tokenStorage: TokenStorageService
+  ) {
+    super();
+    this.updatePassword = this._formBuilder.group({
+      oldPassword: ["", [Validators.required]],
+      newPassword: ["", [Validators.required, this.passwordValidation()]],
+      confirmPassword: ["", [this.passwordValidation()]],
+    });
+  }
+
+  ngOnInit() {
+    this.route.params.pipe(takeUntil(this.subject)).subscribe((param) => {
+      console.log(param.token);
+      this.token = param.token;
+    });
+
+    console.log(this.updatePassword.value);
+  }
+
+  get f() {
+    return this.updatePassword.controls;
+  }
+
+  onSubmit() {
+    this.loading = true;
+    const user = {
+      email: this.tokenStorage.getUser().email,
+      password: this.updatePassword.value.newPassword,
+      previousPassword: this.updatePassword.value.oldPassword,
+    };
+
+    this.authService.changePassword(user).subscribe(
+      (res) => {
+        console.log(res);
+        if (res.statusCode == 200) {
+          this.snackbar.showNotification(res.message, "snackbar-success");
+          const currentUser = this.tokenStorage.getUser();
+          this.tokenStorage.saveUser(currentUser);
+          this.router.navigate(["/recon-dashboard/home"],{
+            state:{
+              data: [""]
+            }
+          }).then(()=>{
+            this.loading = false;
+          });
+        } else {
+          this.loading = false;
+          throw new UserError(res.message);
+        }
+      },
+      (err) => {
+        this.snackbar.showNotification(err.error.error, "snackbar-danger");
+        this.loading = false;
+        throw new UserError(err.message);
+
+      }
+    );
+  }
+
+  passwordValidation(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const forbidden =
+        /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{12,60}$/.test(
+          control.value
+        );
+      return !forbidden ? { forbiddenName: { value: control.value } } : null;
+    };
+  }
+
+  get passwordFormField() {
+    return this.updatePassword.get('newPassword');
+  }
+}

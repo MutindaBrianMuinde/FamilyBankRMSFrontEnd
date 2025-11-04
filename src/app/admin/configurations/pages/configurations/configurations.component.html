@@ -1,0 +1,179 @@
+<section class="content">
+  <div class="content-block">
+    <div class="block-header">
+      <app-breadcrumb [title]="'ATM Management'" [items]="['Home', 'Configuration']"
+        [active_item]="'ATM Management'">
+      </app-breadcrumb>
+    </div>
+    <div class="card">
+      <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+        <div class="boxs mail_listing">
+          <div class="row">
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+              <div class="body">
+                <div class="table-responsive">
+                  <div class="materialTableHeader">
+                    <div class="row">
+                      <div class="col-8">
+                        <ul class="header-buttons-left ms-0">
+                          <li class="dropdown">
+                            <h2>ATM Management</h2>
+                          </li>
+                          <li class="dropdown m-l-20">
+                            <label for="search-input"><i class="material-icons search-icon">search</i></label>
+                            <input placeholder="Filter..." type="text" (keyup)="applyFilter($event)" #filter class="browser-default search-field"
+                              aria-label="Search box" />
+                          </li>
+                          <li>
+                            <div class="m-l-10" matTooltip="ADD">
+                              <button mat-mini-fab color="primary" (click)="addATMConfig()">
+                                <mat-icon class="col-white">add</mat-icon>
+                              </button>
+                            </div>
+                          </li>
+                          <li>
+                            <div class="m-l-10" matTooltip="REFRESH">
+                              <button mat-mini-fab color="accent" (click)="refresh()">
+                                <mat-icon class="col-white">refresh</mat-icon>
+                              </button>
+                            </div>
+                          </li>
+                        </ul>
+                      </div>
+                      <div class="col-4">
+                        <ul class="header-buttons">
+                          <li>
+                            <div class="export-button m-l-10" matTooltip="XLSX">
+                              <img src="assets/images/icons/xlsx.png" alt="" (click)="
+                                  exporter.exportTable('xlsx', {
+                                    fileName: 'assets-list',
+                                    sheet: 'sheet1'
+                                  })
+                                " />
+                            </div>
+                          </li>
+                          <li>
+                            <div class="export-button m-l-10" matTooltip="CSV">
+                              <img src="assets/images/icons/csv.png" alt="" (click)="exporter.exportTable('csv')" />
+                            </div>
+                          </li>
+                          <li>
+                            <div class="export-button m-l-10" matTooltip="JSON">
+                              <img src="assets/images/icons/json.png" alt="" (click)="exporter.exportTable('json')" />
+                            </div>
+                          </li>
+                          <li>
+                            <div class="export-button m-l-10" matTooltip="TXT">
+                              <img src="assets/images/icons/txt.png" alt="" (click)="exporter.exportTable('txt')" />
+                            </div>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                  <mat-table #table matTableExporter [dataSource]="dataSource" matSort class="mat-cell"
+                    #exporter="matTableExporter">
+                    <!-- ID Column -->
+                    <ng-container matColumnDef="id">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-8">Id
+                      </mat-header-cell>
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-8">{{ row.id }}</mat-cell>
+                    </ng-container>
+                    <ng-container matColumnDef="country">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header
+                        class="psl-3 tbl-col-width-per-85">Country</mat-header-cell>
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                        {{ row.country }}
+                      </mat-cell>
+                    </ng-container>
+                    <ng-container matColumnDef="terminalId">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header
+                        class="psl-3 tbl-col-width-per-25">Terminal id</mat-header-cell>
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-25">
+                        {{ row.terminalId }}</mat-cell>
+                    </ng-container>
+                    <ng-container matColumnDef="atmname">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header
+                        class="psl-3 tbl-col-width-per-25">ATM name</mat-header-cell>
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-25">
+                        {{ row.atmname }}</mat-cell>
+                    </ng-container>
+                    
+                    <ng-container matColumnDef="atmofficeGL">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">ATM GL
+                      </mat-header-cell>
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                        {{ row.atmofficeGL }}
+                      </mat-cell>
+                    </ng-container>
+                    <ng-container matColumnDef="status">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">ATM Status
+                        </mat-header-cell>
+                      <!-- <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                        {{ row.status }}
+                      </mat-cell> -->
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                        <div *ngIf="row.status=='Active'">
+                          <span class="badge badge-pill badge-primary col-green">
+                            {{"Active"}}</span>
+                        </div>
+                        <div *ngIf="row.status=='Inactive'">
+                          <span class="badge badge-pill badge-primary col-red">
+                            {{"Inactive"}}</span>
+                        </div>
+                        <div *ngIf="row.status=='Test'">
+                          <span class="badge badge-pill badge-primary col-blue">
+                            {{"Test"}}</span>
+                        </div>
+                      </mat-cell>
+                    </ng-container>
+                    <ng-container matColumnDef="solId">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">SolId
+                        </mat-header-cell>
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                        {{ row.solId }}
+                      </mat-cell>
+                    </ng-container>
+                    <ng-container matColumnDef="updateATMConfig">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">Update Details
+                      </mat-header-cell>
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                        <div>
+                          <span (click)="updateATMConfigDetails(row)" class="badge badge-solid-purple">Update Details</span>
+                        </div>
+                      </mat-cell>
+                    </ng-container>
+                    <ng-container matColumnDef="updateATMStatus">
+                      <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-85">Update Status
+                      </mat-header-cell>
+                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-85">
+                        <div>
+                          <span (click)="updateATMConfigDetailsStatus(row)" class="badge badge-solid-brown">Update Status</span>
+                        </div>
+                      </mat-cell>
+                    </ng-container>
+                    <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+                    <mat-row *matRowDef="let row; let i = index columns: displayedColumns" [class.odd-row]="i % 2"
+                    [class.even-row]="!(i % 2)" [style.cursor]="'pointer'" matRipple>
+                    </mat-row>
+                    <mat-cell *matNoDataRow colspan="4">
+                      No data matching the filter "{{ input.value }}"</mat-cell>
+                  </mat-table>
+                  <div *ngIf="isLoading" class="tbl-spinner">
+                    <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate">
+                    </mat-progress-spinner>
+                  </div>
+                  <div *ngIf="noMeetingsAvailable" class="no-results p-5">
+                    No records found
+                  </div>
+                  <mat-paginator [pageSize]="10" [pageSizeOptions]="[10, 50, 100, 200, 500, 1000]"
+                    aria-label="Select page of users"></mat-paginator>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,92 @@
+<div>
+    <!-- Left Sidebar -->
+    <aside id="leftsidebar" class="sidebar" (mouseenter)="mouseHover($event)" (mouseleave)="mouseOut($event)">
+        <!-- Menu -->
+        <div class="menu">
+            <ul class="list"
+                [ngStyle]="{'position' : 'relative', 'max-height' : listMaxHeight+'px', 'max-width' : listMaxWidth+'px'}"
+                [perfectScrollbar]>
+                <li class="text-center">
+                    <div class="profile-userpic">
+                        <div class="image">
+                            <img src="{{userImg}}" (click)="backToDashboard()" alt="logo">
+                        </div>
+                    </div>
+                    <div class="profile-usertitle">
+                        <div class="sidebar-userpic-name">{{userFullName}} </div>
+                        <div class="profile-usertitle-job ">{{userType}} </div>
+                    </div>
+                </li>
+                <!-- Top Most level menu -->
+                <li [class.active]="level1Menu === sidebarItem.moduleName && sidebarItem.submenu.length != 0"
+                    *ngFor="let sidebarItem of sidebarItems"
+                    [routerLinkActive]="sidebarItem.submenu.length != 0 ? '' : 'active'">
+                    <div class="header" *ngIf="sidebarItem.groupTitle === true">{{sidebarItem.title | translate}}</div>
+                    <a [routerLink]="sidebarItem.class === '' ? [sidebarItem.path] : null"
+                        *ngIf="!sidebarItem.groupTitle;" [state]="{data:{privileges: sidebarItem.privileges}}"
+                        [ngClass]="[sidebarItem.class]" (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
+                        class="menu-top">
+                        <i-feather [name]="sidebarItem.icon" class="sidebarIcon l-bg-brown"></i-feather>
+                        <span class="hide-menu">{{sidebarItem.title | translate}}
+                        </span>
+                        <span *ngIf="sidebarItem.badge != '' "
+                            [ngClass]="[sidebarItem.badgeClass]">{{sidebarItem.badge}}</span>
+                    </a>
+                    <!-- First level menu -->
+                    <ul class="ml-menu" *ngIf="sidebarItem.submenu.length > 0">
+                        <li [ngClass]="level2Menu === sidebarSubItem.moduleName? 'activeSub':''"
+                            *ngFor="let sidebarSubItem of sidebarItem.submenu"
+                            [routerLinkActive]="sidebarSubItem.submenu.length > 0 ? '' : 'active'">
+
+                            <div *ngIf="canView(sidebarSubItem)">
+                                <a [routerLink]="sidebarSubItem.submenu.length > 0 ? null : [sidebarSubItem.path]"
+                                    (click)="callLevel2Toggle($event,sidebarSubItem.moduleName)"
+                                    [state]="{data: {privileges: sidebarSubItem.privileges}}"
+                                    [ngClass]="[sidebarSubItem.class]">
+                                    {{sidebarSubItem.title | translate}}
+                                </a>
+
+                                <!-- Second level menu -->
+                                <ul class="ml-menu-2" *ngIf="sidebarSubItem.submenu.length > 0">
+                                    <li *ngFor="let sidebarSubsubItem of sidebarSubItem.submenu"
+                                        [ngClass]="level3Menu === sidebarSubsubItem.moduleName? 'activeSubSub':''"
+                                        [routerLinkActive]="sidebarSubsubItem.submenu.length > 0 ? '' : 'active'">
+                                        <a [routerLink]="sidebarSubsubItem.submenu.length > 0 ? null : [sidebarSubsubItem.path]"
+                                            (click)="callLevel3Toggle($event,sidebarSubsubItem.moduleName)"
+                                            [state]="{data:{privileges: sidebarSubsubItem.privileges}}"
+                                            [ngClass]="[sidebarSubsubItem.class]" *ngIf="canView(sidebarSubsubItem)">
+                                            {{sidebarSubsubItem.title | translate}}
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                        </li>
+                    </ul>
+                </li>
+                <hr>
+                <li>
+                    <!-- <li>
+                        <a href="javascript:void(0);" (click)="backToDashboard()">
+                            <app-feather-icons [icon]="'home'" [class]="'user-menu-icons'"></app-feather-icons>Back to Dashboard
+                        </a>
+                    </li> -->
+                    <a class="" (click)="backToDashboard()" class="menu-top">
+                    <i-feather name="home" class="sidebarIcon l-bg-brown"></i-feather>
+                        <span class="hide-menu">Dashboard
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a class="" (click)="logout()" class="menu-top">
+                        <i-feather name="log-out" class="sidebarIcon l-bg-brown"></i-feather>
+                        <span class="hide-menu">Log Out
+                        </span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+        <!-- #Menu -->
+    </aside>
+    <!-- #END# Left Sidebar -->
+</div>

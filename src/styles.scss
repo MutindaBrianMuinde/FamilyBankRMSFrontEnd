@@ -1,0 +1,54 @@
+/* You can add global styles to this file, and also import other style files */@import "~material-icons-font/sass/variables";
+@import "~material-icons-font/sass/mixins";
+$MaterialIcons_FontPath: "~material-icons-font/fonts";
+@import "~material-icons-font/sass/main";
+@import "~material-icons-font/sass/Regular";
+
+/* Default light mode styles */
+.static-text {
+  font-size: 52px;
+  color: #922A21;
+  margin: 5px 0;
+}
+
+.welcome-text {
+  font-size: 36px;
+  font-weight: bold;
+  color: #922A21;
+}
+
+.typewriter-text {
+  font-size: 3rem;
+  font-weight: bold;
+  color: #381714;
+}
+
+/* Dark mode text color overrides */
+body.dark-mode-text .static-text,
+body.dark-mode-text .welcome-text {
+  color: white !important;
+}
+
+body.dark-mode-text .typewriter-text {
+  color: #922A21 !important;
+}
+
+html {
+  font-size: 18px; /* change the value as needed */
+}
+
+.odd-row {
+  background-color: white;
+}
+
+.even-row {
+  background-color: #eee;
+}
+
+.loading-spinner-overlay .mat-dialog-container {
+  background-color: transparent !important;
+  box-shadow: none;
+}
+.download-icon:hover {
+  cursor: pointer;
+}

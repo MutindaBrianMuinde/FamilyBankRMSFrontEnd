@@ -1,0 +1,30 @@
+<section class="content">
+  <div class="content-block">
+      <div class="block-header">
+          <app-breadcrumb [title]="'Recon Management'" [items]="['Admin', 'Configurations']" [active_item]="'Recon Management'">
+          </app-breadcrumb>
+      </div>
+      <div class="row clearfix">
+          <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12">
+              <div class="card mt-3">
+                  <div class="header">
+                  </div>
+                  <div class="body">
+                      <div class="row mt-3">
+                          <mat-tab-group>
+                              <mat-tab label="Records By Recon Date">
+                                  <br>
+                                  <app-recon-management-table></app-recon-management-table>
+                              </mat-tab>
+                              <mat-tab label="Records By Recon Type">
+                                  <br>
+                                  <app-recon-management-table></app-recon-management-table>
+                              </mat-tab>
+                          </mat-tab-group>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+</section>

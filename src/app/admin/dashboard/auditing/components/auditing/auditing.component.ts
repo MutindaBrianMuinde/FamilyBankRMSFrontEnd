@@ -1,0 +1,62 @@
+import {AfterViewInit, Component, OnInit, ViewChild} from "@angular/core";
+import {AuditService} from "../../services/audit.service";
+import {MatTableDataSource} from "@angular/material/table";
+import {AuditData} from "../../data/audit-data";
+import {DatePipe} from "@angular/common";
+import {MatPaginator} from "@angular/material/paginator";
+import {pastDateOnly} from "../../../../../Validators/date-validators";
+import {FormControl, FormGroup, Validators} from "@angular/forms";
+import {UserError} from "../../../../../shared/data/error";
+
+@Component({
+    selector: "app-auditing",
+    templateUrl: "./auditing.component.html",
+    styleUrls: ["./auditing.component.sass"],
+})
+export class AuditingComponent implements OnInit {
+    columns = ["user", "time", "device", "ipAddress", "module", "action"];
+    pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
+    date: Date = new Date();
+    readonly pastDateOnly = pastDateOnly;
+    dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>(
+        []
+    );
+    @ViewChild(MatPaginator) paginator: MatPaginator;
+
+    dateForm: FormGroup = new FormGroup({
+        date: new FormControl("", Validators.required)
+    })
+    loading: boolean = false;
+
+    constructor(
+        private _auditService: AuditService,
+        private _datePipe: DatePipe
+    ) {
+    }
+
+    ngOnInit(): void {
+
+    }
+
+    applyFilter(event: any) {
+        this.dataSource.filter = event.target.value
+    }
+
+    refresh() {
+    }
+
+    fetchByDate() {
+        this.loading = true;
+        const dateString = this._datePipe.transform(this.dateForm.value.date, "yyyy/MM/dd");
+        this._auditService.getAllByDate(dateString).subscribe({
+            next: (res) => {
+                this.dataSource = new MatTableDataSource<AuditData>(res);
+                this.dataSource.paginator = this.paginator;
+                if (res.length == 0) {
+                    throw new UserError("No data found for the selected period");
+                }
+            },
+            complete: () => this.loading = false
+        });
+    }
+}

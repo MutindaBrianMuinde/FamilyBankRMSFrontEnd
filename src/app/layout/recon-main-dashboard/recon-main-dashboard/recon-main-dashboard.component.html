@@ -1,0 +1,395 @@
+<section class="dashboard" *ngIf="currentUser">
+  <div class="container">
+
+    <!-- <div class="breadcrumb">
+          <a href="#" class="breadcrumb-item">Home</a>
+          <span class="breadcrumb-separator">></span>
+          <a href="#" class="breadcrumb-item">Kingdom Bank</a>
+          <span class="breadcrumb-separator">></span>
+          <span class="breadcrumb-item">ERP Dashboard</span>
+        </div> -->
+    <!-- <div class="block-header">
+          <h2>Kingdom Bank ERP Dashboard</h2>
+        </div> -->
+
+    <div class="breadcrumb-banner bg-kingdom">
+      <h1>E&M Technologies ReconMaster Dashboard</h1>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a>Home</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Main Dashboard</li>
+          <li>
+
+          </li>
+        </ol>
+        <!-- <div align="end">
+            <div class="col-lg-2 col-md-4 col-sm-12 col-xs-12 p-2 mt-3 mb-1">
+              <img src="assets/images/Equity Master Logo-01.png" alt="" width="100%" height="auto" class="px-2 mx-2">
+            </div>
+          </div> -->
+      </nav>
+    </div>
+    <div class="row mt-3">
+
+
+      <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
+        <div class="card">
+          <div class="card-body">
+
+            <div class="row">
+
+              <div class="col-12">
+                <h4 class="card-header">
+
+                  <div class="custom-font">
+                    <span class="equity-col pt-1"> User Details</span>
+                  </div>
+
+                </h4>
+              </div>
+
+              <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6">
+                <table class="table mb-2">
+                  <tbody>
+                    <tr>
+                      <td><span class="w-50"><strong>Status</strong> </span></td>
+                      <td>:</td>
+                      <td>
+                        <!-- <span class="badge col-purple" >{{currentUser?.status }} </span> -->
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="w-50"><strong>Username</strong></span></td>
+                      <td>:</td>
+                      <td>{{currentUser.firstName}} {{currentUser.lastName}}</td>
+                    </tr>
+                    <tr>
+                      <td><span class="w-50"><strong>Email</strong></span></td>
+                      <td>:</td>
+                      <td>
+                        <span class="badge col-purple">{{currentUser.email}}</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><span class="w-50"><strong>Role</strong></span></td>
+                      <td>:</td>
+                      <td>{{currentUser.roles[0].name}}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+              </div>
+
+              <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6">
+                <table class="table mb-2">
+                  <tbody>
+
+                    <tr>
+                      <td><span class="w-50"><strong>Phone Number</strong> </span></td>
+                      <td>:</td>
+                      <td>
+                        {{currentUser.phoneNumber}} </td>
+                    </tr>
+                    <tr>
+                      <td><span class="w-50"><strong>Creation Date</strong></span></td>
+                      <td>:</td>
+                      <td>{{currentUser.creationDate}}</td>
+                    </tr>
+                    <tr>
+                      <td><span class="w-50"><strong>User ID</strong></span></td>
+                      <td>:</td>
+                      <td>
+                        {{currentUser.id}} </td>
+                    </tr>
+                    <tr>
+                      <td><span class="w-50"><strong>xxxxxx</strong></span></td>
+                      <td>:</td>
+                      <td>{{currentUser.memberCode}}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
+        <div class="card" style="min-height: 275px;">
+          <div class="card-body">
+
+            <div class="row">
+
+              <div class="col-12">
+                <h4 class="card-header">
+
+                  <div class="custom-font">
+                    Welcome back
+                    <span class="equity-col pt-1">{{currentUser.firstName}}!!</span>
+                  </div>
+
+                </h4>
+              </div>
+
+              <div class="col-lg-2 col-md-4 col-sm-12 col-xs-12 p-2 mt-3 mb-1">
+                <img src="assets/images/pngegg8.png" alt="" width="100%" height="auto" class="px-2 mx-2">
+              </div>
+              <div class="col-lg-10 col-md-8 col-sm-12 col-xs-12 mt-3 mb-1">
+
+                <p class="card-content">EGH is proud to introduce a state-of-the-art Banking Reconciliation
+                  System,
+                  designed to bring efficiency and accuracy to your financial operations.
+                  The ReconMaster is dedicated to streamlining the reconciliation process between your core banking
+                  system
+                  and third-party files,
+                  ensuring that your records are always consistent and error-free.</p>
+                <p class="card-content">Thank you for choosing EGH.</p>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="row">
+
+
+
+      <!-- Admin Module -->
+      <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+        <div class="box-part">
+          <div class="icon-wrapper">
+            <!-- Replaced "fa-truck" with "fa-user" -->
+            <i class="fas fa-user fa-3x col-brown"></i>
+
+            <div class="arrow-box-icon" (click)="openModule('AdminModule', 'AdminModule')">
+              <!-- Replaced "fa-arrow-right" with "fa-sign-in-alt" -->
+              <i class="fas fa-sign-in-alt fa-3x"></i>
+            </div>
+          </div>
+          <hr />
+          <div class="title">
+            <h3>Admin Module</h3>
+          </div>
+          <div class="text">
+            <p>
+              Offers centralized control of system settings & user permissions for streamlined
+              management
+            </p>
+          </div>
+          <button class="badge badge-solid-brown btn btn btn-sm m-1 brown-button"
+            (click)="openModule('AdminModule', 'AdminModule')">
+            Click to Proceed
+          </button>
+        </div>
+      </div>
+
+
+      <!-- Grouped Reconciliations -->
+      <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+        <div class="box-part">
+          <div class="icon-wrapper">
+            <i class="fas fa-users fa-3x col-brown"></i>
+            <span class="view-details-icon">
+              <div class="arrow-box-icon">
+                <i class="fas fa-sign-in-alt fa-3x" (click)="openModule('Grouped Recon', 'Grouped Recon')"></i>
+              </div>
+            </span>
+          </div>
+          <hr />
+          <div class="title">
+            <h3>Grouped Reconciliations</h3>
+          </div>
+          <div class="text">
+            <p>
+              The centralized reconciliations be done here. Includes ATM, Cards, Inter-Country and Inter-Company GL's
+            </p>
+
+          </div>
+          <button class="badge badge-solid-brown btn btn btn-sm m-1 brown-button"
+            (click)="openModule('Grouped Recon', 'Grouped Recon')">
+            Click to Proceed
+          </button>
+
+        </div>
+      </div>
+
+      <!-- Kenyan Reconciliations -->
+      <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+        <div class="box-part">
+          <div class="icon-wrapper">
+            <i class="fas fa-money-bill-alt fa-3x col-brown"></i>
+            <div class="title">
+              <h3>54</h3>
+            </div>
+            <div class="arrow-box-icon" (click)="openModule('Kenya', 'Kenya')">
+              <i class="fas fa-sign-in-alt fa-3x fa-3x"></i>
+            </div>
+          </div>
+          <hr />
+          <div class="title">
+            <h3>Kenya Reconciliations</h3>
+          </div>
+          <div class="text">
+            <p>
+              Handles the Kenyan GL's reconciliations
+            </p>
+            <br>
+          </div>
+          <button class="badge badge-solid-brown btn btn btn-sm m-1 brown-button"
+            (click)="openModule('Kenya', 'Kenya')">
+            Click to Proceed
+          </button>
+        </div>
+      </div>
+
+      <!-- Ugandan Reconcialiations -->
+      <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+        <div class="box-part">
+          <div class="icon-wrapper">
+            <i class="fas fa-money-bill-alt fa-3x col-brown"></i>
+            <div class="title">
+              <h3>56</h3>
+            </div>
+            <div class="arrow-box-icon" (click)="openModule('Uganda', 'Uganda')">
+              <i class="fas fa-sign-in-alt fa-3x fa-3x"></i>
+            </div>
+          </div>
+          <hr />
+          <div class="title">
+            <h3>Uganda Reconciliations</h3>
+          </div>
+          <div class="text">
+            <p>
+              Handles the Ugandan GL's reconciliations
+            </p>
+            <br>
+          </div>
+          <button class="badge badge-solid-brown btn btn btn-sm m-1 brown-button"
+            (click)="openModule('Uganda', 'Uganda')">
+            Click to Proceed
+          </button>
+        </div>
+      </div>
+
+      <!-- Tanzanian Reconciliations -->
+      <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+        <div class="box-part">
+          <div class="icon-wrapper">
+            <i class="fas fa-money-bill-alt fa-3x col-brown"></i>
+            <div class="title">
+              <h3>55</h3>
+            </div>
+            <div class="arrow-box-icon" (click)="openModule('Tanzania', 'Tanzania')">
+              <i class="fas fa-sign-in-alt fa-3x fa-3x"></i>
+            </div>
+          </div>
+          <hr />
+          <div class="title">
+            <h3>Tanzania Reconciliations</h3>
+          </div>
+          <div class="text">
+            <p>
+              Handles the Tanzanian GL's reconciliations
+            </p>
+            <br>
+          </div>
+          <button class="badge badge-solid-brown btn btn btn-sm m-1 brown-button"
+            (click)="openModule('Tanzania', 'Tanzania')">
+            Click to Proceed
+          </button>
+        </div>
+      </div>
+
+      <!-- Congolese Reconcialiations -->
+      <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+        <div class="box-part">
+          <div class="icon-wrapper">
+            <i class="fas fa-money-bill-alt fa-3x col-brown"></i>
+            <div class="title">
+              <h3>43</h3>
+            </div>
+            <div class="arrow-box-icon" (click)="openModule('DRC', 'DRC')">
+              <i class="fas fa-sign-in-alt fa-3x fa-3x"></i>
+            </div>
+          </div>
+          <hr />
+          <div class="title">
+            <h3>DRC Reconciliations</h3>
+          </div>
+          <div class="text">
+            <p>
+              Handles the Congolese GL's reconciliations
+            </p>
+            <br>
+          </div>
+          <button class="badge badge-solid-brown btn btn btn-sm m-1 brown-button" (click)="openModule('DRC', 'DRC')">
+            Click to Proceed
+          </button>
+        </div>
+      </div>
+
+      <!-- Rwandan Reconciliations -->
+      <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+        <div class="box-part">
+          <div class="icon-wrapper">
+            <i class="fas fa-money-bill-alt fa-3x col-brown"></i>
+            <div class="title">
+              <h3>50</h3>
+            </div>
+            <div class="arrow-box-icon" (click)="openModule('Rwanda', 'Rwanda')">
+              <i class="fas fa-sign-in-alt fa-3x fa-3x"></i>
+            </div>
+          </div>
+          <hr />
+          <div class="title">
+            <h3>Rwanda Reconciliations</h3>
+          </div>
+          <div class="text">
+            <p>
+              Handles the Rwandese GL's reconciliations
+            </p>
+            <br>
+          </div>
+          <button class="badge badge-solid-brown btn btn btn-sm m-1 brown-button"
+            (click)="openModule('Rwanda', 'Rwanda')">
+            Click to Proceed
+          </button>
+        </div>
+      </div>
+
+      <!-- South Sudan Reconciliations -->
+      <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+        <div class="box-part">
+          <div class="icon-wrapper">
+            <i class="fas fa-money-bill-alt fa-3x col-brown"></i>
+            <div class="title">
+              <h3>11</h3>
+            </div>
+            <div class="arrow-box-icon" (click)="openModule('South Sudan', 'South Sudan')">
+              <i class="fas fa-sign-in-alt fa-3x fa-3x"></i>
+            </div>
+          </div>
+          <hr />
+          <div class="title">
+            <h3>South Sudan Reconciliations</h3>
+          </div>
+          <div class="text">
+            <p>Handles the South Sudanese GL's reconciliations</p>
+            <br>
+          </div>
+          <button class="badge badge-solid-brown btn btn btn-sm m-1 brown-button"
+            (click)="openModule('South Sudan', 'South Sudan')">
+            Click to Proceed
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

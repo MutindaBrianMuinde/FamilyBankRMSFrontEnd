@@ -1,0 +1,65 @@
+<div class="addContainer">
+    <div class="contact-details">
+        <div class="modalHeader">
+            <div class="contact-details-name mb-1"><strong>Verify Exception Records</strong></div>
+            <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+        <div mat-dialog-content>
+            <mat-card-content>
+                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                    <div class="card mt-2">
+<!--                        <div class="header">-->
+<!--                            <h2 class="font-bold col-brown">Verify Exceptions Records Responses</h2>-->
+<!--                        </div>-->
+                        <div class="body">
+                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                                <div class="tableBody" style="
+                      position: relative;
+                      max-height: 180px;
+                      min-height: 180px;
+                    " [perfectScrollbar]>
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                            <tr>
+                                                <th>RRN</th>
+                                                <th>Status Code</th>
+                                                <th>Status</th>
+                                                <th>Description</th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            <tr *ngFor="let transction of transactionDetails">
+                                                <td>{{ transction.rrn }}</td>
+                                                <td>
+                                                    {{ transction.code }}
+                                                </td>
+                                                <td>
+                                                    <div *ngIf="transction.code == '000'">
+                                    <span class="badge badge-pill badge-green col-green">
+                                        {{"Success"}}</span>
+                                                    </div>
+                                                    <div *ngIf="transction.code != '000'">
+                                    <span class="badge badge-pill badge-red col-red">
+                                        {{" Failed "}}</span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {{ transction.message }}
+                                                </td>
+                                            </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+<!--        </div>-->
+        </mat-card-content>
+    </div>
+</div>
+</div>

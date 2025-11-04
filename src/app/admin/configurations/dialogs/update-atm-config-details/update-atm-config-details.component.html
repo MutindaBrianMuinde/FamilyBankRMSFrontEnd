@@ -1,0 +1,57 @@
+<div class="addContainer">
+  <div>
+    <div class="modalHeader">
+      <div class="contact-details-name mb-1">Update ATM Configuration</div>
+      <button
+        mat-icon-button
+        (click)="dialogRef.close()"
+        aria-label="Close dialog"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <div mat-dialog-content>
+      <form class="register-form m-4" [formGroup]="statusForm">
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>ATM Oficial GL </mat-label>
+                <input formControlName="atmofficeGL" matInput />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>Journal Folder </mat-label>
+                <input formControlName="journalFolder" matInput />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
+              <mat-form-field class="example-full-width mb-1" appearance="outline">
+                <mat-label>SolId </mat-label>
+                <input formControlName="solId" matInput />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
+              <div class="example-button-row" align="end">
+                <button
+                  mat-raised-button
+                  color="primary"
+                  [disabled]="!statusForm.valid"
+                  (click)="createATMConfig()"
+                >
+                  Submit
+                </button>
+                <button mat-raised-button color="warn" tabindex="-1">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </form>
+    </div>
+  </div>
+</div>
