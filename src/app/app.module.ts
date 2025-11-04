@@ -36,8 +36,7 @@ import { TranslateHttpLoader } from "@ngx-translate/http-loader";
 import { ClickOutsideModule } from "ng-click-outside";
 import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
 
-import { LoadingBarRouterModule } from "@ngx-loading-bar/router";
-import { BnNgIdleService } from "bn-ng-idle";
+ import { BnNgIdleService } from "bn-ng-idle";
 import { GlobalErrorHandlerService } from "./shared/services/global-error-handler.service";
 import { MainDashboardComponent } from "./layout/app-layout/main-layout/main-dashboard/main-dashboard.component";
 import { LanguageService } from "./core/service/language.service";
@@ -75,8 +74,7 @@ export function createTranslateLoader(http: HttpClient): any {
                 useFactory: createTranslateLoader,
                 deps: [HttpClient],
             },
-        }),
-        LoadingBarRouterModule,
+        }), 
         // core & shared
         CoreModule,
         SharedModule], providers: [
