@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { map, Observable, tap } from 'rxjs';
 import { AuthService } from '../core/service/auth.service';
 import { TokenStorageService } from '../core/service/token-storage.service';
@@ -8,7 +8,7 @@ import { TokenStorageService } from '../core/service/token-storage.service';
 @Injectable({
   providedIn: 'root'
 })
-export class LoginRedirectGuard implements CanActivate {
+export class LoginRedirectGuard  {
 
   constructor(private authService: AuthService, private router: Router, private tokenStorage: TokenStorageService) { }
 

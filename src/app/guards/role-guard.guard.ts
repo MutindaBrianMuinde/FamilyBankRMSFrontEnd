@@ -1,11 +1,5 @@
 import { Injectable } from "@angular/core";
-import {
-  ActivatedRouteSnapshot,
-  CanActivate,
-  Router,
-  RouterStateSnapshot,
-  UrlTree,
-} from "@angular/router";
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from "@angular/router";
 import { Observable } from "rxjs";
 import * as CryptoJS from "crypto-js";
 import { TokenStorageService } from "../core/service/token-storage.service";
@@ -20,7 +14,7 @@ interface UrlRole {
 @Injectable({
   providedIn: "root",
 })
-export class RoleGuardGuard implements CanActivate {
+export class RoleGuardGuard  {
   constructor(
     private router: Router,
     private tokenStorage: TokenStorageService,
