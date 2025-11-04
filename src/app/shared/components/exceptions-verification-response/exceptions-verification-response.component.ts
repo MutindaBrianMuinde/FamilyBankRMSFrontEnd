@@ -16,7 +16,7 @@ export class ExceptionsVerificationResponseComponent implements OnInit {
 
   constructor(
     public dialogRef: MatDialogRef<any>,
-    @Inject(MAT_DIALOG_DATA) public data,
+    @Inject(MAT_DIALOG_DATA) public data: any,
     private fb: UntypedFormBuilder,
   ) {
     this.transactionDetails = this.data.data.data;

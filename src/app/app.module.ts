@@ -75,7 +75,8 @@ export function createTranslateLoader(http: HttpClient): any {
                 useFactory: createTranslateLoader,
                 deps: [HttpClient],
             },
-        }), 
+        }),
+        LoadingBarRouterModule,
         // core & shared
         CoreModule,
         SharedModule], providers: [

@@ -28,7 +28,6 @@ export class AccountDetailsComponent extends BaseComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.account = this.data.account;
-    console.log(this.account);
+    this.account = this.data.account; 
   }
 }

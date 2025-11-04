@@ -10,18 +10,19 @@
     "moduleResolution": "node",
     "experimentalDecorators": true,
     "importHelpers": true,
-    "target": "ES2022",
-    "typeRoots": [
-      "node_modules/@types"
-    ],
+    "target": "ES2022", 
     "lib": [
-      "es2018",
-      "dom"
+      "ES2022",
+      "DOM"
     ],
-    "useDefineForClassFields": false
+    "skipLibCheck": true,
+    "strict": false,
+    "useDefineForClassFields": true
   },
   "angularCompilerOptions": {
-    "enableIvy": true,
-    "allowEmptyCodegenFiles": true
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": false,
+    "compilationMode": "partial"
   }
 }
