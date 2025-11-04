@@ -1,5 +1,5 @@
 import { Component, Inject, OnInit } from "@angular/core";
-import { FormGroup, FormBuilder, Validators } from "@angular/forms";
+import { UntypedFormGroup, UntypedFormBuilder, Validators } from "@angular/forms";
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { takeUntil } from "rxjs";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
@@ -19,7 +19,7 @@ export class UpdateAtmConfigStatusComponent
   implements OnInit
 {
   actionItemDetails: any;
-  statusForm: FormGroup;
+  statusForm: UntypedFormGroup;
   countries: any[];
   rejected: boolean = false;
   currentUser: any;
@@ -30,7 +30,7 @@ export class UpdateAtmConfigStatusComponent
   statuses: string[] = ["Active", "Inactive", "Test"]
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     public dialogRef: MatDialogRef<ConfigurationsComponent>,
     @Inject(MAT_DIALOG_DATA) public data,
     private tokenService: TokenStorageService,
@@ -47,7 +47,7 @@ export class UpdateAtmConfigStatusComponent
     this.statusForm = this.createActionVerifcationForm();
   }
 
-  createActionVerifcationForm(): FormGroup {
+  createActionVerifcationForm(): UntypedFormGroup {
     return this.fb.group({
       status: [""],
       terminalId: [this.Data.terminalId],

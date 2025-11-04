@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { Component, Inject, OnInit } from "@angular/core";
-import { FormGroup, FormBuilder, Validators } from "@angular/forms";
+import { UntypedFormGroup, UntypedFormBuilder, Validators } from "@angular/forms";
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { takeUntil } from "rxjs";
@@ -19,12 +19,12 @@ export class UpdateAccountComponent extends BaseComponent implements OnInit {
   user: any
   userId: any;
   loading: boolean;
-  accountForm: FormGroup;
+  accountForm: UntypedFormGroup;
   
   constructor(
     public dialogRef: MatDialogRef<ActiveAccountsComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     // private accountService: AccountService,
     private userService: UserService,
     private snackbar: SnackbarService,

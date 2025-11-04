@@ -1,8 +1,8 @@
 import { Component, OnInit } from "@angular/core";
 import {
   AbstractControl,
-  FormBuilder,
-  FormGroup,
+  UntypedFormBuilder,
+  UntypedFormGroup,
   ValidationErrors,
   ValidatorFn,
   Validators,
@@ -23,7 +23,7 @@ import {UserError} from "../../../../shared/data/error";
   styleUrls: ["./change-password.component.scss"],
 })
 export class ChangePasswordComponent extends BaseComponent implements OnInit {
-  updatePassword: FormGroup;
+  updatePassword: UntypedFormGroup;
   hide: boolean = true;
   token: String;
 
@@ -31,7 +31,7 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
   error = "";
 
   constructor(
-    private _formBuilder: FormBuilder,
+    private _formBuilder: UntypedFormBuilder,
     private route: ActivatedRoute,
     private router: Router,
     // private authService: AuthService,

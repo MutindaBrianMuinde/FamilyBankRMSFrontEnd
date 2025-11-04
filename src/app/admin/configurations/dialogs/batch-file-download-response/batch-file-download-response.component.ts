@@ -1,6 +1,6 @@
 import {Component, Inject, OnInit} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
- import {FormBuilder} from "@angular/forms";
+ import {UntypedFormBuilder} from "@angular/forms";
 
 @Component({
   selector: 'app-batch-file-download-response',
@@ -16,7 +16,7 @@ export class BatchFileDownloadResponseComponent implements OnInit {
   constructor(
       public dialogRef: MatDialogRef<any>,
       @Inject(MAT_DIALOG_DATA) public data,
-      private fb: FormBuilder,
+      private fb: UntypedFormBuilder,
   ) {
     this.transactionDetails = this.data.data;
   }

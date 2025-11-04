@@ -5,7 +5,7 @@ import {AuditData} from "../../data/audit-data";
 import {DatePipe} from "@angular/common";
 import {MatPaginator} from "@angular/material/paginator";
 import {pastDateOnly} from "../../../../../Validators/date-validators";
-import {FormControl, FormGroup, Validators} from "@angular/forms";
+import {UntypedFormControl, UntypedFormGroup, Validators} from "@angular/forms";
 import {UserError} from "../../../../../shared/data/error";
 
 @Component({
@@ -23,8 +23,8 @@ export class AuditingComponent implements OnInit {
     );
     @ViewChild(MatPaginator) paginator: MatPaginator;
 
-    dateForm: FormGroup = new FormGroup({
-        date: new FormControl("", Validators.required)
+    dateForm: UntypedFormGroup = new UntypedFormGroup({
+        date: new UntypedFormControl("", Validators.required)
     })
     loading: boolean = false;
 

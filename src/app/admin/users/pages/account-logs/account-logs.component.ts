@@ -12,7 +12,7 @@ import { Log } from "../../data/types/log";
 import { MatDatepickerInputEvent } from "@angular/material/datepicker";
 import { DatePipe } from "@angular/common";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 
 @Component({
   selector: "app-account-logs",
@@ -40,14 +40,14 @@ export class AccountLogsComponent extends BaseComponent implements OnInit {
   currentDate: Date = new Date();
   transCurrentDate: any;
 
-  Form: FormGroup;
+  Form: UntypedFormGroup;
 
   constructor(
     private activatedRoute: ActivatedRoute,
     private accountService: AccountService,
     private datepipe: DatePipe,
     private tokenStorage: TokenStorageService,
-    private fb: FormBuilder
+    private fb: UntypedFormBuilder
   ) {
     super();
   }

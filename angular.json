@@ -126,7 +126,6 @@
       }
     }
   },
-  "defaultProject": "kuber",
   "cli": {
     "analytics": false
   }

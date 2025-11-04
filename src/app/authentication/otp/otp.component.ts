@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { FormControl, FormGroup, Validators } from "@angular/forms";
+import { UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { AuthService } from "../../core/service/auth.service";
 import { Router } from "@angular/router";
 import { TokenStorageService } from "../../core/service/token-storage.service";
@@ -11,8 +11,8 @@ import { UserService } from "../../data/services/user.service";
   styleUrls: ["./otp.component.sass"],
 })
 export class OtpComponent implements OnInit {
-  otpForm: FormGroup = new FormGroup({
-    otp: new FormControl("", [Validators.required, Validators.minLength(6)]),
+  otpForm: UntypedFormGroup = new UntypedFormGroup({
+    otp: new UntypedFormControl("", [Validators.required, Validators.minLength(6)]),
   });
   error: string;
   loading: boolean = false;

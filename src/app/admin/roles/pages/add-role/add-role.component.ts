@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { FormBuilder, FormGroup } from "@angular/forms";
+import { FormBuilder, UntypedFormGroup } from "@angular/forms";
 import { Router } from "@angular/router";
 import { takeUntil } from "rxjs";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
@@ -55,7 +55,7 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
     accessRights: string;
   }[];
 
-  apiFormData: FormGroup;
+  apiFormData: UntypedFormGroup;
 
   displayArray: { name: string; selected: boolean; accessRights: string }[];
   obj: any;

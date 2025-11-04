@@ -1,5 +1,5 @@
 import { Component, Inject, OnInit } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { RolesComponent } from "../roles/roles.component";
 
@@ -9,7 +9,7 @@ import { RolesComponent } from "../roles/roles.component";
   styleUrls: ["./update-role.component.sass"],
 })
 export class UpdateRoleComponent implements OnInit {
-  updateRoleForm: FormGroup;
+  updateRoleForm: UntypedFormGroup;
 
   accessRights: string[] = [
     "Set Bank Parameters",
@@ -38,7 +38,7 @@ export class UpdateRoleComponent implements OnInit {
   constructor(
     public dialogRef: MatDialogRef<RolesComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
-    private fb: FormBuilder
+    private fb: UntypedFormBuilder
   ) {}
 
   ngOnInit(): void {

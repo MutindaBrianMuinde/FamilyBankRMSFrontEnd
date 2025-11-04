@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { takeUntil } from "rxjs";
@@ -16,13 +16,13 @@ import {UserError} from "../../../../shared/data/error";
   styleUrls: ["./add-account.component.sass"],
 })
 export class AddAccountComponent extends BaseComponent implements OnInit {
-  userForm: FormGroup;
+  userForm: UntypedFormGroup;
   roles: Role[] = [];
   loading = false;
 
   constructor(
     private dialog: MatDialog,
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private router: Router,
     private userService: UserService,
     private snackbar: SnackbarService

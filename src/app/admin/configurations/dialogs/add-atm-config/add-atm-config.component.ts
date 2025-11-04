@@ -1,5 +1,5 @@
 import { Component, Inject, OnInit, ViewChild } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { takeUntil } from "rxjs";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
@@ -16,7 +16,7 @@ import {UserError} from "../../../../shared/data/error";
 })
 export class AddAtmConfigComponent extends BaseComponent implements OnInit {
   actionItemDetails: any;
-  statusForm: FormGroup;
+  statusForm: UntypedFormGroup;
   countries: any[];
   rejected: boolean = false;
   currentUser: any;
@@ -26,7 +26,7 @@ export class AddAtmConfigComponent extends BaseComponent implements OnInit {
   requestId: any;
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     public dialogRef: MatDialogRef<ConfigurationsComponent>,
     @Inject(MAT_DIALOG_DATA) public data,
     private tokenService: TokenStorageService,
@@ -41,7 +41,7 @@ export class AddAtmConfigComponent extends BaseComponent implements OnInit {
     this.statusForm = this.createActionVerifcationForm();
   }
 
-  createActionVerifcationForm(): FormGroup {
+  createActionVerifcationForm(): UntypedFormGroup {
     return this.fb.group({
       atmname: ["", [Validators.required]],
       atmofficeGL: ["", [Validators.required]],

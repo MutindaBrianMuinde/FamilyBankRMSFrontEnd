@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { UntypedFormGroup } from '@angular/forms';
 
 
 @Component({
@@ -10,7 +10,7 @@ import { FormGroup } from '@angular/forms';
 export class VerifyAccountComponent implements OnInit {
   Data: any;
 
-  statusForm: FormGroup;
+  statusForm: UntypedFormGroup;
   statusTypes: string[] = ["Approve", "Reject"];
   rejected: boolean = false;
   currentUser: any;

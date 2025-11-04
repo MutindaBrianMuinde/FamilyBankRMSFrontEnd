@@ -1,6 +1,6 @@
 import { Component, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { AuthService } from "src/app/core/service/auth.service";
 @Component({
   selector: "app-locked",
@@ -8,13 +8,13 @@ import { AuthService } from "src/app/core/service/auth.service";
   styleUrls: ["./locked.component.scss"],
 })
 export class LockedComponent implements OnInit {
-  authForm: FormGroup;
+  authForm: UntypedFormGroup;
   submitted = false;
   userImg: string;
   userFullName: string;
   hide = true;
   constructor(
-    private formBuilder: FormBuilder,
+    private formBuilder: UntypedFormBuilder,
     private router: Router,
     private authService: AuthService
   ) {}

@@ -1,5 +1,5 @@
 import { Component, Inject, OnInit } from '@angular/core';
-import { FormGroup, FormBuilder, Validators } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { takeUntil } from 'rxjs';
 import { FileConfigService } from 'src/app/data/services/file-config.service';
@@ -14,7 +14,7 @@ import { BaseComponent } from 'src/app/shared/components/base/base.component';
   styleUrls: ['./add-recon-file-configuration.component.sass']
 })
 export class AddReconFileConfigurationComponent extends BaseComponent implements OnInit {
-  statusForm: FormGroup;
+  statusForm: UntypedFormGroup;
   countries: any[];
   rejected: boolean = false;
   currentUser: any;
@@ -25,7 +25,7 @@ export class AddReconFileConfigurationComponent extends BaseComponent implements
   configAction: string;
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     public dialogRef: MatDialogRef<ReconFileConfigurationComponent>,
     @Inject(MAT_DIALOG_DATA) public data,
     private snackbar: SnackbarService,
@@ -43,7 +43,7 @@ export class AddReconFileConfigurationComponent extends BaseComponent implements
     this.statusForm = this.createActionVerifcationForm();
   }
 
-  createActionVerifcationForm(): FormGroup {
+  createActionVerifcationForm(): UntypedFormGroup {
     return this.fb.group({
       fileName: ["", [Validators.required]],
       fileType: ["", [Validators.required]],

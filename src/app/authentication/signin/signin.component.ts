@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { AuthService } from "src/app/core/service/auth.service";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
@@ -13,14 +13,14 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 export class SigninComponent
     extends UnsubscribeOnDestroyAdapter
     implements OnInit {
-    authForm: FormGroup;
+    authForm: UntypedFormGroup;
     submitted = false;
     loading = false;
     error = "";
     hide = true;
 
     constructor(
-        private formBuilder: FormBuilder,
+        private formBuilder: UntypedFormBuilder,
         private route: ActivatedRoute,
         private router: Router,
         private authService: AuthService,

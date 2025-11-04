@@ -1,5 +1,5 @@
 import { Component, Inject, OnInit } from '@angular/core';
-import { FormGroup, FormBuilder, Validators } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { takeUntil } from 'rxjs';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
@@ -16,7 +16,7 @@ import {UserError} from "../../../../shared/data/error";
 })
 export class UpdateAtmConfigDetailsComponent extends BaseComponent implements OnInit {
   actionItemDetails: any;
-  statusForm: FormGroup;
+  statusForm: UntypedFormGroup;
   countries: any[];
   rejected: boolean = false;
   currentUser: any;
@@ -26,7 +26,7 @@ export class UpdateAtmConfigDetailsComponent extends BaseComponent implements On
   requestId: any;
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     public dialogRef: MatDialogRef<ConfigurationsComponent>,
     @Inject(MAT_DIALOG_DATA) public data,
     private tokenService: TokenStorageService,
@@ -44,7 +44,7 @@ export class UpdateAtmConfigDetailsComponent extends BaseComponent implements On
     this.statusForm = this.createActionVerifcationForm();
   }
 
-  createActionVerifcationForm(): FormGroup {
+  createActionVerifcationForm(): UntypedFormGroup {
     return this.fb.group({
       atmofficeGL: [this.Data.atmofficeGL, [Validators.required]],
       journalFolder: [this.Data.journalFolder,  [Validators.required]],
