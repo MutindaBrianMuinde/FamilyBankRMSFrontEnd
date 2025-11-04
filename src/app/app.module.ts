@@ -34,11 +34,7 @@ import {
 import { TranslateModule, TranslateLoader } from "@ngx-translate/core";
 import { TranslateHttpLoader } from "@ngx-translate/http-loader";
 import { ClickOutsideModule } from "ng-click-outside";
-import {
-  HttpClientModule,
-  HTTP_INTERCEPTORS,
-  HttpClient,
-} from "@angular/common/http";
+import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
 
 import { LoadingBarRouterModule } from "@ngx-loading-bar/router";
 import { BnNgIdleService } from "bn-ng-idle";
@@ -56,67 +52,61 @@ export function createTranslateLoader(http: HttpClient): any {
   return new TranslateHttpLoader(http, "assets/i18n/", ".json");
 }
 
-@NgModule({
-  declarations: [
-    AppComponent,
-    HeaderComponent,
-    PageLoaderComponent,
-    SidebarComponent,
-    RightSidebarComponent,
-    AuthLayoutComponent,
-    MainLayoutComponent,
-    MainDashboardComponent,
-  ],
-  imports: [
-    BrowserModule,
-    BrowserAnimationsModule,
-    AppRoutingModule,
-    HttpClientModule,
-    PerfectScrollbarModule,
-    ClickOutsideModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
-    TranslateModule.forRoot({
-      loader: {
-        provide: TranslateLoader,
-        useFactory: createTranslateLoader,
-        deps: [HttpClient],
-      },
-    }),
-    LoadingBarRouterModule,
-    // core & shared
-    CoreModule,
-    SharedModule,
-  ],
-  providers: [
-    { provide: LocationStrategy, useClass: HashLocationStrategy },
-    {
-      provide: PERFECT_SCROLLBAR_CONFIG,
-      useValue: DEFAULT_PERFECT_SCROLLBAR_CONFIG,
-    },
-    { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
-    { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
-    { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },
-    {
-      provide: LOCALE_ID,
-      useFactory: (languageService: LanguageService) => {
-        return sessionStorage.getItem('lang') || 'en';
-      },
-      deps: [LanguageService]
-    },
-    { provide: MAT_DATE_LOCALE, useExisting: LOCALE_ID },
-    {
-      provide: DateAdapter,
-      useClass: CustomDateAdapter,
-      deps: [MAT_DATE_LOCALE]
-    },
-    {
-      provide: MAT_DATE_FORMATS,
-      useValue: APP_DATE_FORMATS
-    },
-    fakeBackendProvider,
-    BnNgIdleService,
-  ],
-  bootstrap: [AppComponent],
-})
+@NgModule({ declarations: [
+        AppComponent,
+        HeaderComponent,
+        PageLoaderComponent,
+        SidebarComponent,
+        RightSidebarComponent,
+        AuthLayoutComponent,
+        MainLayoutComponent,
+        MainDashboardComponent,
+    ],
+    bootstrap: [AppComponent], imports: [BrowserModule,
+        BrowserAnimationsModule,
+        AppRoutingModule,
+        PerfectScrollbarModule,
+        ClickOutsideModule,
+        MatDatepickerModule,
+        MatNativeDateModule,
+        TranslateModule.forRoot({
+            loader: {
+                provide: TranslateLoader,
+                useFactory: createTranslateLoader,
+                deps: [HttpClient],
+            },
+        }),
+        LoadingBarRouterModule,
+        // core & shared
+        CoreModule,
+        SharedModule], providers: [
+        { provide: LocationStrategy, useClass: HashLocationStrategy },
+        {
+            provide: PERFECT_SCROLLBAR_CONFIG,
+            useValue: DEFAULT_PERFECT_SCROLLBAR_CONFIG,
+        },
+        { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
+        { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
+        { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },
+        {
+            provide: LOCALE_ID,
+            useFactory: (languageService: LanguageService) => {
+                return sessionStorage.getItem('lang') || 'en';
+            },
+            deps: [LanguageService]
+        },
+        { provide: MAT_DATE_LOCALE, useExisting: LOCALE_ID },
+        {
+            provide: DateAdapter,
+            useClass: CustomDateAdapter,
+            deps: [MAT_DATE_LOCALE]
+        },
+        {
+            provide: MAT_DATE_FORMATS,
+            useValue: APP_DATE_FORMATS
+        },
+        fakeBackendProvider,
+        BnNgIdleService,
+        provideHttpClient(withInterceptorsFromDi()),
+    ] })
 export class AppModule { }

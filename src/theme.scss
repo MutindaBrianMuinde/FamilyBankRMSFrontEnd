@@ -69,11 +69,11 @@ $equity-stone-brown-palette: (
   )
 );
 
-$meeting-master-primary: mat.define-palette($equity-brown-palette, 900);
-$meeting-master-accent: mat.define-palette($equity-stone-brown-palette, 400);
+$meeting-master-primary: mat.m2-define-palette($equity-brown-palette, 900);
+$meeting-master-accent: mat.m2-define-palette($equity-stone-brown-palette, 400);
 
 
-$meeting-master-theme: mat.define-light-theme((
+$meeting-master-theme: mat.m2-define-light-theme((
  color: (
    primary: $meeting-master-primary,
    accent: $meeting-master-accent,

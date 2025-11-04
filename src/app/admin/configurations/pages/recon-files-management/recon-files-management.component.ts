@@ -9,7 +9,7 @@ import {SelectionModel} from "@angular/cdk/collections";
 import {takeUntil} from "rxjs";
 import {UserError} from "../../../../shared/data/error";
 import {FileManagementServiceService} from "../../../../data/services/file-management-service.service";
-import {HttpParams} from "@angular/common/http";
+import { HttpParams } from "@angular/common/http";
 import {BaseComponent} from "../../../../shared/components/base/base.component";
 import {MatLegacyDialog as MatDialog} from "@angular/material/legacy-dialog";
  import {SnackbarService} from "../../../../shared/services/snackbar.service";
