@@ -47,37 +47,12 @@
                       </div>
                       <div class="col-4">
                         <ul class="header-buttons">
-                          <li>
-                            <div class="export-button m-l-10" matTooltip="XLSX">
-                              <img src="assets/images/icons/xlsx.png" alt="" (click)="
-                                  exporter.exportTable('xlsx', {
-                                    fileName: 'assets-list',
-                                    sheet: 'sheet1'
-                                  })
-                                " />
-                            </div>
-                          </li>
-                          <li>
-                            <div class="export-button m-l-10" matTooltip="CSV">
-                              <img src="assets/images/icons/csv.png" alt="" (click)="exporter.exportTable('csv')" />
-                            </div>
-                          </li>
-                          <li>
-                            <div class="export-button m-l-10" matTooltip="JSON">
-                              <img src="assets/images/icons/json.png" alt="" (click)="exporter.exportTable('json')" />
-                            </div>
-                          </li>
-                          <li>
-                            <div class="export-button m-l-10" matTooltip="TXT">
-                              <img src="assets/images/icons/txt.png" alt="" (click)="exporter.exportTable('txt')" />
-                            </div>
-                          </li>
+                           
                         </ul>
                       </div>
                     </div>
                   </div>
-                  <mat-table #table matTableExporter [dataSource]="dataSource" matSort class="mat-cell"
-                    #exporter="matTableExporter">
+                  <mat-table #table  [dataSource]="dataSource" matSort class="mat-cell" >
                     <!-- ID Column -->
                     <ng-container matColumnDef="id">
                       <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Id
@@ -131,12 +106,12 @@
                           (click)="viewRoleCall(row)" class="tbl-action-btn">
                           <app-feather-icons [icon]="'eye'" [class]="'tbl-fav-eye'"></app-feather-icons>
                         </button>
-                        <button *ngIf="row.status == 1" mat-icon-button color="accent" (click)="$event.stopPropagation()"
-                          (click)="deleteRoleCall(row)" class="tbl-action-btn">
+                        <button *ngIf="row.status == 1" mat-icon-button color="accent"
+                          (click)="$event.stopPropagation()" (click)="deleteRoleCall(row)" class="tbl-action-btn">
                           <app-feather-icons [icon]="'lock'" [class]="'tbl-fav-lock'"></app-feather-icons>
                         </button>
-                        <button *ngIf="row.status == 0" mat-icon-button color="success" (click)="$event.stopPropagation()" class="tbl-action-btn"
-                          (click)="activateRole(row)">
+                        <button *ngIf="row.status == 0" mat-icon-button color="success"
+                          (click)="$event.stopPropagation()" class="tbl-action-btn" (click)="activateRole(row)">
                           <app-feather-icons [icon]="'unlock'" [class]="'tbl-fav-unlock'"></app-feather-icons>
                         </button>
                       </mat-cell>

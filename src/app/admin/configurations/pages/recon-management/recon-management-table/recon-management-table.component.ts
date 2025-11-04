@@ -1,13 +1,13 @@
 import { SelectionModel } from '@angular/cdk/collections';
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { MatLegacyDialog as MatDialog } from '@angular/material/legacy-dialog';
-import { MatLegacyMenuTrigger as MatMenuTrigger } from '@angular/material/legacy-menu';
-import { MatLegacyPaginator as MatPaginator } from '@angular/material/legacy-paginator';
+import { MatDialog } from '@angular/material/dialog';
+import { MatMenuTrigger } from '@angular/material/menu';
+import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { MatLegacyTableDataSource as MatTableDataSource } from '@angular/material/legacy-table';
+import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { takeUntil } from 'rxjs';
- import { DashboardService } from 'src/app/admin/dashboard/dashboard.service';
+import { DashboardService } from 'src/app/admin/dashboard/dashboard.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { FileConfigService } from 'src/app/data/services/file-config.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
@@ -15,10 +15,10 @@ import { UserError } from 'src/app/shared/data/error';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 @Component({
-    selector: 'app-recon-management-table',
-    templateUrl: './recon-management-table.component.html',
-    styleUrls: ['./recon-management-table.component.sass'],
-    standalone: false
+  selector: 'app-recon-management-table',
+  templateUrl: './recon-management-table.component.html',
+  styleUrls: ['./recon-management-table.component.sass'],
+  standalone: false
 })
 export class ReconManagementTableComponent extends BaseComponent implements OnInit {
   records: any[] = [];
@@ -78,7 +78,7 @@ export class ReconManagementTableComponent extends BaseComponent implements OnIn
   }
 
   fetchAirtimeReconRecords() {
-   
+
     this.records = [];
 
     this.dashboardService
@@ -113,14 +113,14 @@ export class ReconManagementTableComponent extends BaseComponent implements OnIn
       );
   }
 
-  fetchReconTypes(){
+  fetchReconTypes() {
     this.fileConfigService.fetchReconTypes().pipe(takeUntil(this.subject)).subscribe(res => {
 
-        this.recons = res;
+      this.recons = res;
 
-        console.log("RECON TYPES", this.recons)
+      console.log("RECON TYPES", this.recons)
     })
-} 
+  }
 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;

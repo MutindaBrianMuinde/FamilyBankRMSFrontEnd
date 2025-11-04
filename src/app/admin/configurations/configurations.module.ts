@@ -14,24 +14,14 @@ import { MatTableModule } from '@angular/material/table';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { ConfigurationsRoutingModule } from './configurations-routing.module';
-import { AddConfigurationComponent } from './dialogs/add-configuration/add-configuration.component';
 import { BatchFileDownloadResponseComponent } from './dialogs/batch-file-download-response/batch-file-download-response.component';
-import { ConfigurationDetailsComponent } from './dialogs/configuration-details/configuration-details.component';
-import { DeleteReconFileConfigComponent } from './dialogs/delete-recon-file-config/delete-recon-file-config.component';
 import { ReconFileConfigDetailsComponent } from './dialogs/recon-file-config-details/recon-file-config-details.component';
-import { UpdateConfigurationComponent } from './dialogs/update-configuration/update-configuration.component';
-import { UpdateReconFileConfigComponent } from './dialogs/update-recon-file-config/update-recon-file-config.component';
 import { ReconManagementTableComponent } from './pages/recon-management/recon-management-table/recon-management-table.component';
 import { ReconManagementComponent } from './pages/recon-management/recon-management.component';
 
 
 @NgModule({
     declarations: [
-        AddConfigurationComponent,
-        UpdateConfigurationComponent,
-        ConfigurationDetailsComponent,
-        UpdateReconFileConfigComponent,
-        DeleteReconFileConfigComponent,
         ReconFileConfigDetailsComponent,
         BatchFileDownloadResponseComponent,
         ReconManagementComponent,

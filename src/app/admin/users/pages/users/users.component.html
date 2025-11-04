@@ -8,7 +8,7 @@
 
         <!-- Widgets -->
         <app-user-widgets [activeAccounts]="activeAccounts" [deletedAccounts]="deletedAccounts"
-                          [lockedAccounts]="lockedAccounts" [totalAccounts]="totalAccounts"></app-user-widgets>
+            [lockedAccounts]="lockedAccounts" [totalAccounts]="totalAccounts"></app-user-widgets>
         <!-- #END# Widgets -->
 
         <div class="row">
@@ -27,8 +27,8 @@
                                                 <label for="search-input"><i
                                                         class="material-icons search-icon">search</i></label>
                                                 <input placeholder="Search" type="text" (keyup)="applyFilter($event)"
-                                                       #filter
-                                                       class="browser-default search-field" aria-label="Search box"/>
+                                                    #filter class="browser-default search-field"
+                                                    aria-label="Search box" />
                                             </li>
                                             <li>
                                                 <div class="m-l-10" matTooltip="ADD">
@@ -48,179 +48,143 @@
                                     </div>
                                     <div class="col-4">
                                         <ul class="header-buttons">
-                                            <!-- <li>
-                                              <button type="button" class="btn btn-success waves-effect m-l-10"
-                                                (click)="generateAccountsReports()">
-                                                <i class="fas fa-file-download"></i> Export PDF
-                                              </button>
-                                            </li> -->
-                                            <li>
-                                                <div class="export-button m-l-10" matTooltip="XLSX">
-                                                    <img src="assets/images/icons/xlsx.png" alt="" (click)="
-                              exporter.exportTable('xlsx', {
-                                fileName: 'assets-list',
-                                sheet: 'sheet1'
-                              })
-                            "/>
-                                                </div>
-                                            </li>
-                                            <li>
-                                                <div class="export-button m-l-10" matTooltip="CSV">
-                                                    <img src="assets/images/icons/csv.png" alt=""
-                                                         (click)="exporter.exportTable('csv')"/>
-                                                </div>
-                                            </li>
-                                            <li>
-                                                <div class="export-button m-l-10" matTooltip="JSON">
-                                                    <img src="assets/images/icons/json.png" alt=""
-                                                         (click)="exporter.exportTable('json')"/>
-                                                </div>
-                                            </li>
-                                            <li>
-                                                <div class="export-button m-l-10" matTooltip="TXT">
-                                                    <img src="assets/images/icons/txt.png" alt=""
-                                                         (click)="exporter.exportTable('txt')"/>
-                                                </div>
-                                            </li>
+
                                         </ul>
                                     </div>
                                 </div>
                             </div>
-                            <mat-table #table matTableExporter [dataSource]="dataSource" matSort class="mat-cell"
-                                       #exporter="matTableExporter">
+                            <mat-table #table [dataSource]="dataSource" matSort class="mat-cell">
                                 <ng-container matColumnDef="id">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="column-nowrap psl-3 tbl-col-width-per-2">Id
+                                        class="column-nowrap psl-3 tbl-col-width-per-2">Id
                                     </mat-header-cell>
-                                    <mat-cell *matCellDef="let user"
-                                              class="column-nowrap psl-3 tbl-col-width-per-2">{{ user.id
+                                    <mat-cell *matCellDef="let user" class="column-nowrap psl-3 tbl-col-width-per-2">{{
+                                        user.id
                                         }}</mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="username">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="column-nowrap psl-3 tbl-col-width-per-12">Username
+                                        class="column-nowrap psl-3 tbl-col-width-per-12">Username
                                     </mat-header-cell>
-                                    <mat-cell *matCellDef="let user"
-                                              class="column-nowrap psl-3 tbl-col-width-per-12">{{ user.username
+                                    <mat-cell *matCellDef="let user" class="column-nowrap psl-3 tbl-col-width-per-12">{{
+                                        user.username
                                         }}</mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="firstname">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="column-nowrap psl-3 tbl-col-width-per-12">Firstname
+                                        class="column-nowrap psl-3 tbl-col-width-per-12">Firstname
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let user" (contextmenu)="onContextMenu($event, user)"
-                                              class="column-nowrap psl-3 tbl-col-width-per-12">
+                                        class="column-nowrap psl-3 tbl-col-width-per-12">
                                         {{ user.firstName }}</mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="lastname">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="column-nowrap psl-3 tbl-col-width-per-12">Lastname
+                                        class="column-nowrap psl-3 tbl-col-width-per-12">Lastname
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let user" (contextmenu)="onContextMenu($event, user)"
-                                              class="column-nowrap psl-3 tbl-col-width-per-12">
+                                        class="column-nowrap psl-3 tbl-col-width-per-12">
                                         {{ user.lastName }}
                                     </mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="department">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="column-nowrap psl-3 tbl-col-width-per-10">Department
+                                        class="column-nowrap psl-3 tbl-col-width-per-10">Department
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let user" (contextmenu)="onContextMenu($event, user)"
-                                              class="column-nowrap psl-3 tbl-col-width-per-10">
+                                        class="column-nowrap psl-3 tbl-col-width-per-10">
                                         {{ user.department }}
                                     </mat-cell>
                                 </ng-container>
 
                                 <ng-container matColumnDef="email">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="column-nowrap psl-3 tbl-col-width-per-50">Email
+                                        class="column-nowrap psl-3 tbl-col-width-per-50">Email
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let user" (contextmenu)="onContextMenu($event, user)"
-                                              class="column-nowrap psl-3 tbl-col-width-per-50">
+                                        class="column-nowrap psl-3 tbl-col-width-per-50">
                                         {{ user.email }}</mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="status">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="psl-3 tbl-col-width-per-8">Status
+                                        class="psl-3 tbl-col-width-per-8">Status
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-8">
                                         <div *ngIf="row.status == 'Locked'">
-                      <span class="badge badge-pill badge-primary col-purple">
-                        {{ "Locked" }}</span>
+                                            <span class="badge badge-pill badge-primary col-purple">
+                                                {{ "Locked" }}</span>
                                         </div>
                                         <div *ngIf="row.status == 'Active'">
-                      <span class="badge badge-pill badge-primary col-green">
-                        {{ "Active" }}</span>
+                                            <span class="badge badge-pill badge-primary col-green">
+                                                {{ "Active" }}</span>
                                         </div>
                                         <div *ngIf="row.status == 'Deleted'">
-                      <span class="badge badge-pill badge-primary col-red">
-                        {{ "Deleted" }}</span>
+                                            <span class="badge badge-pill badge-primary col-red">
+                                                {{ "Deleted" }}</span>
                                         </div>
                                     </mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="update">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="column-nowrap psl-3 tbl-col-width-per-15">Update Role
+                                        class="column-nowrap psl-3 tbl-col-width-per-15">Update Role
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let user" class="column-nowrap psl-3 tbl-col-width-per-15">
                                         <button class="badge badge-solid-blue btn blue btn btn-sm m-1"
-                                                (click)="updateUser(user)">
+                                            (click)="updateUser(user)">
                                             Update Role
                                         </button>
                                     </mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="logs">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header
-                                                     class="column-nowrap psl-3 tbl-col-width-per-8">Account Logs
+                                        class="column-nowrap psl-3 tbl-col-width-per-8">Account Logs
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let user" class="column-nowrap psl-3 tbl-col-width-per-8">
                                         <button class="badge badge-solid-green btn btn btn-sm m-1"
-                                                (click)="viewAccountLogs(user.id)">
+                                            (click)="viewAccountLogs(user.id)">
                                             View Logs
                                         </button>
                                     </mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="actions">
                                     <mat-header-cell class="column-nowrap psl-3 tbl-col-width-per-20 pr-0"
-                                                     *matHeaderCellDef>Actions
+                                        *matHeaderCellDef>Actions
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let user; let i = index"
-                                              class="column-nowrap psl-3 tbl-col-width-per-20 pr-0">
+                                        class="column-nowrap psl-3 tbl-col-width-per-20 pr-0">
                                         <button mat-icon-button color="accent" (click)="$event.stopPropagation()"
-                                                (click)="editCall(user)"
-                                                class="tbl-action-btn">
+                                            (click)="editCall(user)" class="tbl-action-btn">
                                             <app-feather-icons [icon]="'edit'"
-                                                               [class]="'tbl-fav-edit'"></app-feather-icons>
+                                                [class]="'tbl-fav-edit'"></app-feather-icons>
                                         </button>
                                         <button *ngIf="user.status == 'Active' || user.status == 'Locked'"
-                                                mat-icon-button color="accent" (click)="$event.stopPropagation()"
-                                                (click)="deleteCall(user)"
-                                                class="tbl-action-btn">
+                                            mat-icon-button color="accent" (click)="$event.stopPropagation()"
+                                            (click)="deleteCall(user)" class="tbl-action-btn">
                                             <app-feather-icons [icon]="'trash-2'"
-                                                               [class]="'tbl-fav-delete'"></app-feather-icons>
+                                                [class]="'tbl-fav-delete'"></app-feather-icons>
                                         </button>
                                         <button *ngIf="user.status == 'Deleted'" mat-icon-button color="primary"
-                                                (click)="$event.stopPropagation()" (click)="restoreAccount(user)"
-                                                class="tbl-action-btn">
+                                            (click)="$event.stopPropagation()" (click)="restoreAccount(user)"
+                                            class="tbl-action-btn">
                                             <mat-icon>restore_from_trash</mat-icon>
                                         </button>
 
                                         <button *ngIf="user.status == 'Active'" mat-icon-button color="accent"
-                                                (click)="$event.stopPropagation()"
-                                                (click)="lockAccountCall(user)" class="tbl-action-btn">
+                                            (click)="$event.stopPropagation()" (click)="lockAccountCall(user)"
+                                            class="tbl-action-btn">
                                             <app-feather-icons [icon]="'lock'"
-                                                               [class]="'tbl-fav-lock'"></app-feather-icons>
+                                                [class]="'tbl-fav-lock'"></app-feather-icons>
                                         </button>
                                         <button *ngIf="user.status == 'Locked'" mat-icon-button color="primary"
-                                                (click)="$event.stopPropagation()"
-                                                (click)="unLockAccountCall(user)" class="tbl-action-btn">
+                                            (click)="$event.stopPropagation()" (click)="unLockAccountCall(user)"
+                                            class="tbl-action-btn">
                                             <app-feather-icons [icon]="'unlock'"
-                                                               [class]="'tbl-fav-unlock'"></app-feather-icons>
+                                                [class]="'tbl-fav-unlock'"></app-feather-icons>
                                         </button>
                                         <button mat-icon-button color="primary" (click)="$event.stopPropagation()"
-                                                (click)="detailsCall(user)" class="tbl-action-btn">
+                                            (click)="detailsCall(user)" class="tbl-action-btn">
                                             <app-feather-icons [icon]="'eye'"
-                                                               [class]="'tbl-fav-eye'"></app-feather-icons>
+                                                [class]="'tbl-fav-eye'"></app-feather-icons>
                                         </button>
                                     </mat-cell>
                                 </ng-container>
@@ -228,7 +192,7 @@
                                 <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
                                 <!-- <mat-row *matRowDef="let row; columns: displayedColumns;"></mat-row> -->
                                 <mat-row *matRowDef="let row; columns: displayedColumns" [style.cursor]="'pointer'"
-                                         matRipple>
+                                    matRipple>
                                 </mat-row>
                                 <mat-cell *matNoDataRow colspan="4">
                                     No data matching the filter "{{ input.value }}"
@@ -242,7 +206,7 @@
                             </div>
                             <!-- context menu start -->
                             <div style="visibility: hidden; position: fixed" [style.left]="contextMenuPosition.x"
-                                 [style.top]="contextMenuPosition.y" [matMenuTriggerFor]="contextMenu"></div>
+                                [style.top]="contextMenuPosition.y" [matMenuTriggerFor]="contextMenu"></div>
                             <mat-menu #contextMenu="matMenu">
                                 <ng-template matMenuContent let-item="item">
                                     <button mat-menu-item (click)="editCall(item)">
@@ -269,7 +233,7 @@
                             </mat-menu>
 
                             <mat-paginator #paginator [pageIndex]="0" [pageSize]="10"
-                                           [pageSizeOptions]="[5, 10, 25, 100]">
+                                [pageSizeOptions]="[5, 10, 25, 100]">
                             </mat-paginator>
                         </div>
                     </div>
@@ -278,4 +242,3 @@
         </div>
     </div>
 </section>
-

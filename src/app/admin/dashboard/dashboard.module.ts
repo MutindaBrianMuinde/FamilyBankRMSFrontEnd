@@ -17,8 +17,7 @@ import { MatSortModule } from "@angular/material/sort";
 import {  MatTableModule } from "@angular/material/table";
 import { MatTabsModule } from "@angular/material/tabs";
 import {   MatTooltipModule } from "@angular/material/tooltip"; 
-import { NgApexchartsModule } from "ng-apexcharts";
-import { ChartsModule as chartjsModule } from "ng2-charts";
+import { NgApexchartsModule } from "ng-apexcharts"; 
  import { ComponentsModule } from "src/app/shared/components/components.module";
 import { SharedModule } from "../../shared/shared.module";
 import { DashboardRoutingModule } from "./dashboard-routing.module";
@@ -38,8 +37,7 @@ import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
   imports: [
     CommonModule,
     MatChipsModule,
-    DashboardRoutingModule,
-    chartjsModule,
+    DashboardRoutingModule, 
     NgApexchartsModule,
      MatIconModule,
     MatButtonModule,

@@ -26,8 +26,7 @@
                   </div>
                 </div>
               </div>
-              <mat-table #table matTableExporter [dataSource]="dataSource" matSort class="mat-cell"
-                #exporter="matTableExporter">
+              <mat-table #table [dataSource]="dataSource" matSort class="mat-cell">
                 <ng-container matColumnDef="id">
                   <mat-header-cell *matHeaderCellDef mat-sort-header class="column-nowrap psl-3 tbl-col-width-per-25">Id
                   </mat-header-cell>

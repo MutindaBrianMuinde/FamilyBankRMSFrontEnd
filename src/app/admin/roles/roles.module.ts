@@ -31,6 +31,7 @@ import { RolesComponent } from "./pages/roles/roles.component";
 import { MatTreeModule } from "@angular/material/tree";
 import { MatBadgeModule } from "@angular/material/badge";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
+import { MatChipsModule } from "@angular/material/chips";
 
 @NgModule({
   declarations: [
@@ -42,6 +43,7 @@ import { MatProgressBarModule } from "@angular/material/progress-bar";
   ],
   imports: [
     CommonModule,
+    MatChipsModule,
     RolesRoutingModule,
     MatPaginatorModule,
     MatTableModule,

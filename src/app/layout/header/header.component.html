@@ -25,24 +25,23 @@
                         <!-- <span>{{ countryName || 'English' }}</span> -->
                     </a>
                     <div ngbDropdownMenu style="min-width: auto; width: 160px;">
-                        <button
-                        *ngFor="let lang of listLang"
-                        class="dropdown-item d-flex align-items-center"
-                        (click)="setLanguage(lang.text, lang.lang, lang.short)">
-                        <span class="me-2 fw-bold">{{ lang.short }}</span>
-                        {{ lang.text }}
+                        <button *ngFor="let lang of listLang" class="dropdown-item d-flex align-items-center"
+                            (click)="setLanguage(lang.text, lang.lang, lang.short)">
+                            <span class="me-2 fw-bold">{{ lang.short }}</span>
+                            {{ lang.text }}
                         </button>
                     </div>
                 </li>
 
                 <!-- Full Screen Button -->
                 <li class="fullscreen">
-                    <button mat-icon-button (click)="callFullscreen()" class=" nav-notification-icons l-bg-brown" [matTooltip]="isFullscreen ? 'Minimize' : 'Maximize'">
+                    <button mat-icon-button (click)="callFullscreen()" class=" nav-notification-icons l-bg-brown"
+                        [matTooltip]="isFullscreen ? 'Minimize' : 'Maximize'">
                         <app-feather-icons [icon]="'maximize'" [class]="'header-icon'"></app-feather-icons>
                     </button>
                 </li>
 
-                
+
 
                 <li class="nav-item user_profile btnUserDropdown" ngbDropdown>
                     <div class="chip dropdown-toggle" ngbDropdownToggle class="nav-notification-icons pt-0">
@@ -50,8 +49,7 @@
                         <span>{{ firstName }} {{ lastName }}</span>
                     </div>
                     <div ngbDropdownMenu class="notification-dropdown pullDown">
-                        <div class="noti-list" style="position: relative; max-width: 600px; max-height: 300px;"
-                            [perfectScrollbar]>
+                        <div class="noti-list" style="position: relative; max-width: 600px; max-height: 300px;" >
                             <ul class="menu">
                                 <li class="body">
                                     <ul class="user_dw_menu">

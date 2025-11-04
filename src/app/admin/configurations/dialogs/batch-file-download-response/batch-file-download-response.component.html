@@ -16,34 +16,36 @@
                       position: relative;
                       max-height: 180px;
                       min-height: 180px;
-                    " [perfectScrollbar]>
+                    ">
                                     <div class="table-responsive">
                                         <table class="table table-hover">
                                             <thead>
-                                            <tr>
-                                                <th>Status Code</th>
-                                                <th>Status</th>
-                                                <th>Description</th>
-                                            </tr>
+                                                <tr>
+                                                    <th>Status Code</th>
+                                                    <th>Status</th>
+                                                    <th>Description</th>
+                                                </tr>
                                             </thead>
                                             <tbody>
-                                            <tr *ngFor="let transction of transactionDetails">
+                                                <tr *ngFor="let transction of transactionDetails">
 
-                                                <td>
-                                                    {{ transction.statusCode}}
-                                                </td>
-                                                <td>
-                                                    <div *ngIf="transction.statusCode == '200'">
-                                                        <span class="badge badge-pill badge-green col-green">{{"Success"}}</span>
-                                                    </div>
-                                                    <div *ngIf="transction.statusCode != '200'">
-                                                        <span class="badge badge-pill badge-red col-red">{{" Failed "}}</span>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    {{ transction.message }}
-                                                </td>
-                                            </tr>
+                                                    <td>
+                                                        {{ transction.statusCode}}
+                                                    </td>
+                                                    <td>
+                                                        <div *ngIf="transction.statusCode == '200'">
+                                                            <span
+                                                                class="badge badge-pill badge-green col-green">{{"Success"}}</span>
+                                                        </div>
+                                                        <div *ngIf="transction.statusCode != '200'">
+                                                            <span class="badge badge-pill badge-red col-red">{{" Failed
+                                                                "}}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        {{ transction.message }}
+                                                    </td>
+                                                </tr>
                                             </tbody>
                                         </table>
                                     </div>
