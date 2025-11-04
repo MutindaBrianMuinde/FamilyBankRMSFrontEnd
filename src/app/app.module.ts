@@ -36,7 +36,7 @@ import { TranslateHttpLoader } from "@ngx-translate/http-loader";
 import { ClickOutsideModule } from "ng-click-outside";
 import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
 
- import { BnNgIdleService } from "bn-ng-idle";
+import { BnNgIdleService } from "bn-ng-idle";
 import { GlobalErrorHandlerService } from "./shared/services/global-error-handler.service";
 import { MainDashboardComponent } from "./layout/app-layout/main-layout/main-dashboard/main-dashboard.component";
 import { LanguageService } from "./core/service/language.service";
@@ -48,10 +48,11 @@ import { CustomDateAdapter, APP_DATE_FORMATS } from "./shared/functions/customda
 // };
 
 export function createTranslateLoader(http: HttpClient): any {
-  return new TranslateHttpLoader(http, "assets/i18n/", ".json");
+    return new TranslateHttpLoader(http, "assets/i18n/", ".json");
 }
 
-@NgModule({ declarations: [
+@NgModule({
+    declarations: [
         AppComponent,
         HeaderComponent,
         PageLoaderComponent,
@@ -61,7 +62,7 @@ export function createTranslateLoader(http: HttpClient): any {
         MainLayoutComponent,
         MainDashboardComponent,
     ],
-    bootstrap: [AppComponent], imports: [BrowserModule,
+    bootstrap: [AppComponent], imports: [BrowserModule, 
         BrowserAnimationsModule,
         AppRoutingModule,
         // PerfectScrollbarModule,
@@ -74,37 +75,38 @@ export function createTranslateLoader(http: HttpClient): any {
                 useFactory: createTranslateLoader,
                 deps: [HttpClient],
             },
-        }), 
+        }),
         // core & shared
         CoreModule,
         SharedModule], providers: [
-        { provide: LocationStrategy, useClass: HashLocationStrategy },
-        // {
-        //     provide: PERFECT_SCROLLBAR_CONFIG,
-        //     useValue: DEFAULT_PERFECT_SCROLLBAR_CONFIG,
-        // },
-        { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
-        { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
-        { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },
-        {
-            provide: LOCALE_ID,
-            useFactory: (languageService: LanguageService) => {
-                return sessionStorage.getItem('lang') || 'en';
+            { provide: LocationStrategy, useClass: HashLocationStrategy },
+            // {
+            //     provide: PERFECT_SCROLLBAR_CONFIG,
+            //     useValue: DEFAULT_PERFECT_SCROLLBAR_CONFIG,
+            // },
+            { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
+            { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
+            { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },
+            {
+                provide: LOCALE_ID,
+                useFactory: (languageService: LanguageService) => {
+                    return sessionStorage.getItem('lang') || 'en';
+                },
+                deps: [LanguageService]
             },
-            deps: [LanguageService]
-        },
-        { provide: MAT_DATE_LOCALE, useExisting: LOCALE_ID },
-        {
-            provide: DateAdapter,
-            useClass: CustomDateAdapter,
-            deps: [MAT_DATE_LOCALE]
-        },
-        {
-            provide: MAT_DATE_FORMATS,
-            useValue: APP_DATE_FORMATS
-        },
-        fakeBackendProvider,
-        BnNgIdleService,
-        provideHttpClient(withInterceptorsFromDi()),
-    ] })
+            { provide: MAT_DATE_LOCALE, useExisting: LOCALE_ID },
+            {
+                provide: DateAdapter,
+                useClass: CustomDateAdapter,
+                deps: [MAT_DATE_LOCALE]
+            },
+            {
+                provide: MAT_DATE_FORMATS,
+                useValue: APP_DATE_FORMATS
+            },
+            fakeBackendProvider,
+            BnNgIdleService,
+            provideHttpClient(withInterceptorsFromDi()),
+        ]
+})
 export class AppModule { }

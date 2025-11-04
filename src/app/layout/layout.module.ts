@@ -3,11 +3,13 @@ import { CommonModule } from "@angular/common";
 import { NgbModule } from "@ng-bootstrap/ng-bootstrap";
 import { MatTabsModule } from "@angular/material/tabs";
 import { PageLoaderComponent } from "./page-loader/page-loader.component";
-@NgModule({
-  imports: [CommonModule, NgbModule, MatTabsModule],
-  declarations: [
+import { LoadingBarModule } from 'ngx-loading-bar';
 
+@NgModule({
+  imports: [CommonModule, NgbModule, MatTabsModule, LoadingBarModule],
+  declarations: [
+    PageLoaderComponent
   ],
-  exports:[PageLoaderComponent]
+  exports: [PageLoaderComponent]
 })
 export class LayoutModule { }
