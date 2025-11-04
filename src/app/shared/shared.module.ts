@@ -10,8 +10,7 @@ import { RoleFilterDirective } from "../directivies/role-filter.directive";
 import { MatDialogModule } from "@angular/material/dialog";
 import { WeakRoleFilterDirective } from "../directivies/weak-role-filter.directive";
 import { MatIconModule } from "@angular/material/icon";
-import { MatTableModule } from "@angular/material/table";
-import { MatTableExporterModule } from "mat-table-exporter";
+import { MatTableModule } from "@angular/material/table"; 
 import { MatSortModule } from "@angular/material/sort";
 import { MatPaginatorModule } from "@angular/material/paginator";
 import { MatMenuModule } from "@angular/material/menu";
@@ -25,6 +24,7 @@ import { MatCheckboxModule } from "@angular/material/checkbox";
  import { MatChipsModule } from "@angular/material/chips";
 import { TranslateModule } from "@ngx-translate/core";
 import { NgModule } from "@angular/core";
+
 
 @NgModule({
     declarations: [RoleFilterDirective, WeakRoleFilterDirective],
@@ -53,10 +53,9 @@ import { NgModule } from "@angular/core";
         MatSelectModule,
         MatTabsModule,
         MatTableModule,
-        MatPaginatorModule,
+        MatPaginatorModule, 
         MatSortModule,
-        MatDialogModule,
-        MatTableExporterModule,
+        MatDialogModule, 
         MatProgressSpinnerModule,
         MatCardModule,
         MatCheckboxModule,

@@ -9,7 +9,7 @@ import {
 import pdfMake from "pdfmake/build/pdfmake";
 // @ts-ignore
 import pdfFonts from "pdfmake/build/vfs_fonts";
-import { MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from "@angular/material/legacy-dialog";
+import {  MAT_DIALOG_DATA } from "@angular/material/dialog";
 
 pdfMake.vfs = pdfFonts.pdfMake.vfs;
 
@@ -60,6 +60,6 @@ export class DialogErrorComponent implements OnInit {
         },
       ],
     };
-    pdfMake.createPdf(pdfContent).download("Error.pdf");
+    // pdfMake.createPdf(pdfContent).download("Error.pdf");
   }
 }

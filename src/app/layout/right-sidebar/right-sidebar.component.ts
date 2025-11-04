@@ -10,21 +10,20 @@ import {
 } from "@angular/core";
 import { ConfigService } from "src/app/config/config.service";
 import { RightSidebarService } from "src/app/core/service/rightsidebar.service";
-import { MatLegacySlideToggleChange as MatSlideToggleChange } from "@angular/material/legacy-slide-toggle";
+import { MatSlideToggleChange } from "@angular/material/slide-toggle";
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
 import { DirectionService } from "src/app/core/service/direction.service";
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    selector: "app-right-sidebar",
-    templateUrl: "./right-sidebar.component.html",
-    styleUrls: ["./right-sidebar.component.sass"],
-    standalone: false
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: "app-right-sidebar",
+  templateUrl: "./right-sidebar.component.html",
+  styleUrls: ["./right-sidebar.component.sass"],
+  standalone: false
 })
 export class RightSidebarComponent
   extends UnsubscribeOnDestroyAdapter
-  implements OnInit, AfterViewInit
-{
+  implements OnInit, AfterViewInit {
   selectedBgColor = "white";
   maxHeight: string;
   maxWidth: string;

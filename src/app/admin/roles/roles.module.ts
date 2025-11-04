@@ -7,8 +7,7 @@ import { AddRoleComponent } from "./pages/add-role/add-role.component";
 import { UpdateRoleComponent } from "./pages/update-role/update-role.component";
 import { MatPaginatorModule } from "@angular/material/paginator";
 import { MatTableModule } from "@angular/material/table";
-import { MatSortModule } from "@angular/material/sort";
-import { MatTableExporterModule } from "mat-table-exporter";
+import { MatSortModule } from "@angular/material/sort"; 
 import { MatIconModule } from "@angular/material/icon";
 import { MatMenuModule } from "@angular/material/menu";
 import { ComponentsModule } from "src/app/shared/components/components.module";
@@ -46,8 +45,7 @@ import { MatProgressBarModule } from "@angular/material/progress-bar";
     RolesRoutingModule,
     MatPaginatorModule,
     MatTableModule,
-    MatSortModule,
-    MatTableExporterModule,
+    MatSortModule, 
     MatIconModule,
     MatMenuModule,
     ComponentsModule,

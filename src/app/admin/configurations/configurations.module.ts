@@ -11,46 +11,29 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
-import { MatTableExporterModule } from 'mat-table-exporter';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { ConfigurationsRoutingModule } from './configurations-routing.module';
-import { AddAtmConfigComponent } from './dialogs/add-atm-config/add-atm-config.component';
 import { AddConfigurationComponent } from './dialogs/add-configuration/add-configuration.component';
-import { AddReconFileConfigComponent } from './dialogs/add-recon-file-config/add-recon-file-config.component';
-import { AddReconFileConfigurationComponent } from './dialogs/add-recon-file-configuration/add-recon-file-configuration.component';
 import { BatchFileDownloadResponseComponent } from './dialogs/batch-file-download-response/batch-file-download-response.component';
 import { ConfigurationDetailsComponent } from './dialogs/configuration-details/configuration-details.component';
 import { DeleteReconFileConfigComponent } from './dialogs/delete-recon-file-config/delete-recon-file-config.component';
 import { ReconFileConfigDetailsComponent } from './dialogs/recon-file-config-details/recon-file-config-details.component';
-import { UpdateAtmConfigDetailsComponent } from './dialogs/update-atm-config-details/update-atm-config-details.component';
-import { UpdateAtmConfigStatusComponent } from './dialogs/update-atm-config-status/update-atm-config-status.component';
 import { UpdateConfigurationComponent } from './dialogs/update-configuration/update-configuration.component';
 import { UpdateReconFileConfigComponent } from './dialogs/update-recon-file-config/update-recon-file-config.component';
-import { ConfigurationsComponent } from './pages/configurations/configurations.component';
-import { ReconFileConfigurationComponent } from './pages/recon-file-configuration/recon-file-configuration.component';
-import { ReconFilesManagementComponent } from "./pages/recon-files-management/recon-files-management.component";
 import { ReconManagementTableComponent } from './pages/recon-management/recon-management-table/recon-management-table.component';
 import { ReconManagementComponent } from './pages/recon-management/recon-management.component';
 
 
 @NgModule({
     declarations: [
-        ConfigurationsComponent,
         AddConfigurationComponent,
         UpdateConfigurationComponent,
         ConfigurationDetailsComponent,
-        AddAtmConfigComponent,
-        UpdateAtmConfigDetailsComponent,
-        UpdateAtmConfigStatusComponent,
-        ReconFilesManagementComponent,
-        ReconFileConfigurationComponent,
-        AddReconFileConfigComponent,
         UpdateReconFileConfigComponent,
         DeleteReconFileConfigComponent,
         ReconFileConfigDetailsComponent,
         BatchFileDownloadResponseComponent,
-        AddReconFileConfigurationComponent,
         ReconManagementComponent,
         ReconManagementTableComponent,
 
@@ -61,7 +44,6 @@ import { ReconManagementComponent } from './pages/recon-management/recon-managem
         MatTableModule,
         MatPaginatorModule,
         MatSortModule,
-        MatTableExporterModule,
         ComponentsModule,
         SharedModule,
         MatCardModule,

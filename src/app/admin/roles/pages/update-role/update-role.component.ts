@@ -1,13 +1,13 @@
 import { Component, Inject, OnInit } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
-import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from "@angular/material/legacy-dialog";
+import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { RolesComponent } from "../roles/roles.component";
 
 @Component({
-    selector: "app-update-role",
-    templateUrl: "./update-role.component.html",
-    styleUrls: ["./update-role.component.sass"],
-    standalone: false
+  selector: "app-update-role",
+  templateUrl: "./update-role.component.html",
+  styleUrls: ["./update-role.component.sass"],
+  standalone: false
 })
 export class UpdateRoleComponent implements OnInit {
   updateRoleForm: UntypedFormGroup;
@@ -40,7 +40,7 @@ export class UpdateRoleComponent implements OnInit {
     public dialogRef: MatDialogRef<RolesComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private fb: UntypedFormBuilder
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.updateRoleForm = this.fb.group({

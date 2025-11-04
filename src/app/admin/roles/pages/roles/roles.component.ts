@@ -1,21 +1,21 @@
 import { SelectionModel } from "@angular/cdk/collections";
 import { Component, OnInit, ViewChild } from "@angular/core";
-import { MatLegacyDialog as MatDialog, MatLegacyDialogConfig as MatDialogConfig } from "@angular/material/legacy-dialog";
-import { MatLegacyMenuTrigger as MatMenuTrigger } from "@angular/material/legacy-menu";
-import { MatLegacyPaginator as MatPaginator } from "@angular/material/legacy-paginator";
+import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
+import { MatMenuTrigger } from "@angular/material/menu";
+import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
-import { MatLegacyTableDataSource as MatTableDataSource } from "@angular/material/legacy-table";
+import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import {RoleService} from "../../data/services/role.service";
-import {UserError} from "../../../../shared/data/error";
+import { RoleService } from "../../data/services/role.service";
+import { UserError } from "../../../../shared/data/error";
 
 
 @Component({
-    selector: "app-roles",
-    templateUrl: "./roles.component.html",
-    styleUrls: ["./roles.component.sass"],
-    standalone: false
+  selector: "app-roles",
+  templateUrl: "./roles.component.html",
+  styleUrls: ["./roles.component.sass"],
+  standalone: false
 })
 export class RolesComponent implements OnInit {
   displayedColumns: string[] = [
@@ -43,7 +43,7 @@ export class RolesComponent implements OnInit {
     private router: Router,
     private roleService: RoleService,
     private snackbar: SnackbarService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
 
@@ -76,7 +76,7 @@ export class RolesComponent implements OnInit {
   }
 
   hasAccess: boolean;
- 
+
   addRoleCall() {
     this.router.navigate(["/admin/roles/add"]);
   }
@@ -94,24 +94,24 @@ export class RolesComponent implements OnInit {
   }
 
   editRoleCall(data) {
-      this.router.navigate([`/admin/roles/add`], {
-        state: {
-          function_type: "UPDATE",
-          data,
-        },
-      });
+    this.router.navigate([`/admin/roles/add`], {
+      state: {
+        function_type: "UPDATE",
+        data,
+      },
+    });
 
-  
+
   }
 
   deleteRoleCall(data) {
     // sessionStorage.setItem("editRolesData", JSON.stringify(data));
-      this.router.navigate([`/admin/roles/add`], {
-        state: {
-          function_type: "DELETE",
-          data
-        },
-      });
+    this.router.navigate([`/admin/roles/add`], {
+      state: {
+        function_type: "DELETE",
+        data
+      },
+    });
   }
 
   activateRole(data) {
@@ -123,7 +123,7 @@ export class RolesComponent implements OnInit {
           data
         },
       });
-    } 
+    }
   }
 
   applyFilter(event: Event) {

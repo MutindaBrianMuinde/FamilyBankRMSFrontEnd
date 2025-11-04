@@ -13,8 +13,7 @@ import { UpdateAccountComponent } from "./pages/update-account/update-account.co
 import { AccountDetailsComponent } from "./pages/account-details/account-details.component";
 import { MatTableModule } from "@angular/material/table";
 import { MatSortModule } from "@angular/material/sort";
-import { MatPaginatorModule } from "@angular/material/paginator";
-import { MatTableExporterModule } from "mat-table-exporter";
+import { MatPaginatorModule } from "@angular/material/paginator"; 
 import { SharedModule } from "src/app/shared/shared.module";
 import { ComponentsModule } from "src/app/shared/components/components.module";
 import { MatMenuModule } from "@angular/material/menu";
@@ -69,8 +68,7 @@ import { ResetPasswordComponent } from './pages/reset-password/reset-password.co
     UsersRoutingModule,
     MatTableModule,
     MatSortModule,
-    MatPaginatorModule,
-    MatTableExporterModule,
+    MatPaginatorModule, 
     SharedModule,
     ComponentsModule,
     MatMenuModule,

@@ -1,12 +1,12 @@
 import { Component, Inject, OnInit } from '@angular/core';
-import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from '@angular/material/legacy-dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { RolesComponent } from '../roles/roles.component';
 
 @Component({
-    selector: 'app-delete-role',
-    templateUrl: './delete-role.component.html',
-    styleUrls: ['./delete-role.component.sass'],
-    standalone: false
+  selector: 'app-delete-role',
+  templateUrl: './delete-role.component.html',
+  styleUrls: ['./delete-role.component.sass'],
+  standalone: false
 })
 export class DeleteRoleComponent implements OnInit {
 
@@ -16,7 +16,7 @@ export class DeleteRoleComponent implements OnInit {
   ngOnInit(): void {
   }
 
-  onClick(){
+  onClick() {
     this.dialogRef.close();
   }
 

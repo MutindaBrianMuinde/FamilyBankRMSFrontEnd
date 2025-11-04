@@ -8,8 +8,8 @@
 //  If you don't need the default component typographies but still want the hierarchy styles,
 //  you can delete this line and instead use:
 //    `@include mat.legacy-typography-hierarchy(mat.define-legacy-typography-config());`
-@include mat.all-legacy-component-typographies();
-@include mat.legacy-core();
+// @include mat.all-legacy-component-typographies();
+// @include mat.legacy-core();
 
 $equity-brown-palette: (
   50: #f9eaec,
@@ -82,7 +82,7 @@ $meeting-master-theme: mat.m2-define-light-theme((
 ));
 
 
-@include mat.legacy-core-theme($meeting-master-theme);
-@include mat.legacy-button-theme($meeting-master-theme);
-@include mat.legacy-form-field-theme($meeting-master-theme); 
-@include mat.legacy-input-theme($meeting-master-theme); 
+// @include mat.legacy-core-theme($meeting-master-theme);
+// @include mat.legacy-button-theme($meeting-master-theme);
+// @include mat.legacy-form-field-theme($meeting-master-theme); 
+// @include mat.legacy-input-theme($meeting-master-theme); 

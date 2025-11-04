@@ -16,8 +16,7 @@ import {  MatSelectModule } from "@angular/material/select";
 import { MatSortModule } from "@angular/material/sort";
 import {  MatTableModule } from "@angular/material/table";
 import { MatTabsModule } from "@angular/material/tabs";
-import {   MatTooltipModule } from "@angular/material/tooltip";
-import { MatTableExporterModule } from "mat-table-exporter";
+import {   MatTooltipModule } from "@angular/material/tooltip"; 
 import { NgApexchartsModule } from "ng-apexcharts";
 import { ChartsModule as chartjsModule } from "ng2-charts";
  import { ComponentsModule } from "src/app/shared/components/components.module";
@@ -56,8 +55,7 @@ import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
     MatTableModule,
     MatPaginatorModule,
     MatSortModule,
-    MatDialogModule,
-    MatTableExporterModule,
+    MatDialogModule, 
     MatProgressSpinnerModule,
     MatCardModule,
     MatCheckboxModule,

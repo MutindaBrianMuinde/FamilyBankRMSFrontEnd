@@ -1,5 +1,5 @@
 import { Component, Inject, OnInit } from '@angular/core';
-import { MatLegacyDialogRef as MatDialogRef, MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA } from '@angular/material/legacy-dialog';
+import {  MatDialogRef,  MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { AccountService } from '../../data/services/account.service';
@@ -19,7 +19,7 @@ export class AccountDetailsComponent extends BaseComponent implements OnInit {
   accessRights: [] = [];
 
   constructor(
-    public dialogRef: MatDialogRef<ActiveAccountsComponent>,
+    public dialogRef: MatDialogRef<any>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private accountService: AccountService,
     private snackbar: SnackbarService

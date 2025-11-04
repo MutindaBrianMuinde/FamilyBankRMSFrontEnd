@@ -8,13 +8,11 @@ import { DialogErrorComponent } from './dialog-error/dialog-error.component';
 import { MatCardModule } from "@angular/material/card";
 import { MatDialogModule } from "@angular/material/dialog";
 import { NotificationDialogComponent } from './notification-dialog/notification-dialog.component';
-import { ExceptionsVerificationResponseComponent } from './exceptions-verification-response/exceptions-verification-response.component';
-import { PostTransactionResponseComponent } from './post-transaction-response/post-transaction-response.component';
+import { ExceptionsVerificationResponseComponent } from './exceptions-verification-response/exceptions-verification-response.component'; 
 // import { PerfectScrollbarModule } from "ngx-perfect-scrollbar";
 import { MatIconModule } from "@angular/material/icon";
 import { VerifyHttumTransactionComponent } from './verify-httum-transaction/verify-httum-transaction.component';
-import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component'; 
-import { ReconMgntTableComponent } from "./recon-mgnt-table/recon-mgnt-table.component";
+import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component';  
 
 @NgModule({
   declarations: [
@@ -24,13 +22,11 @@ import { ReconMgntTableComponent } from "./recon-mgnt-table/recon-mgnt-table.com
     SpinnerComponent,
     DialogErrorComponent,
     NotificationDialogComponent,
-    ExceptionsVerificationResponseComponent,
-    PostTransactionResponseComponent,
+    ExceptionsVerificationResponseComponent, 
     VerifyHttumTransactionComponent,
-    ConfirmDialogComponent, 
-    ReconMgntTableComponent
+    ConfirmDialogComponent,  
   ],
   imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule],
-  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, ReconMgntTableComponent],
+  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent],
 })
 export class ComponentsModule { }
