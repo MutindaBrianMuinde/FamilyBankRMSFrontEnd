@@ -82,7 +82,7 @@
                                 </ng-container>
 
                                 <ng-container matColumnDef="eventType">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Event Type
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Event
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-1">
                                         <span class="badge badge-pill text-white"
@@ -93,17 +93,17 @@
                                 </ng-container>
 
                                 <ng-container matColumnDef="time">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Timestamp
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Timestamp
                                     </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-2">
+                                    <mat-cell *matCellDef="let row" class="col-1">
                                         {{ row.timestamp | date: 'yyyy-MM-dd HH:mm:ss' }}
                                     </mat-cell>
                                 </ng-container>
 
                                 <ng-container matColumnDef="device">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Device
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Device
                                     </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-1">
+                                    <mat-cell *matCellDef="let row" class="col-2">
                                         {{ row.deviceId }}
                                     </mat-cell>
                                 </ng-container>
@@ -117,7 +117,7 @@
                                 </ng-container>
 
                                 <ng-container matColumnDef="module">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Module Name
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Module
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-2">
                                         {{ row.moduleType }}
@@ -145,6 +145,18 @@
                                             <span class="badge badge-pill badge-primary col-red">
                                                 {{ "Failed" }}</span>
                                         </div>
+                                    </mat-cell>
+                                </ng-container>
+
+                                <ng-container matColumnDef="actions">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Status
+                                    </mat-header-cell>
+                                    <mat-cell *matCellDef="let row" class="col-1">
+                                        <button mat-icon-button color="primary" (click)="$event.stopPropagation()"
+                                            (click)="detailsCall(user)" class="tbl-action-btn">
+                                            <app-feather-icons [icon]="'eye'"
+                                                [class]="'tbl-fav-eye'"></app-feather-icons>
+                                        </button>
                                     </mat-cell>
                                 </ng-container>
 

@@ -15,7 +15,7 @@ import { UserError } from "../../../../../shared/data/error";
     standalone: false
 })
 export class AuditingComponent implements OnInit {
-    columns = ["user", "eventType", "time", "device", "ipAddress", "module", "action", "status"];
+    columns = ["user", "eventType", "time", "device", "module", "action", "status", "actions"];
     pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
     date: Date = new Date();
     readonly pastDateOnly = pastDateOnly;
