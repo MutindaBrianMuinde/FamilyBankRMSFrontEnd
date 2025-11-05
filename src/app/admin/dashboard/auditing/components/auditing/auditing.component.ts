@@ -9,6 +9,8 @@ import { UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms
 import { UserError } from "../../../../../shared/data/error";
 
 import { UAParser } from 'ua-parser-js';
+import { MatDialog } from "@angular/material/dialog";
+import { ViewAuditDetailsComponent } from "../view-audit-details/view-audit-details.component";
 
 @Component({
     selector: "app-auditing",
@@ -33,7 +35,8 @@ export class AuditingComponent implements OnInit {
 
     constructor(
         private _auditService: AuditService,
-        private _datePipe: DatePipe
+        private _datePipe: DatePipe,
+        public dialog: MatDialog,
     ) {
     }
 
@@ -94,7 +97,6 @@ export class AuditingComponent implements OnInit {
     }
 
     getCategoryClass(category: string): string {
-        console.log(category)
         const map: Record<string, string> = {
             'USERS ACCOUNTS': 'bg-primary bg-opacity-10 text-primary border-primary border-opacity-25',
             'AUTHENTICATION': 'bg-purple bg-opacity-10 text-purple border-purple border-opacity-25',
@@ -134,6 +136,16 @@ export class AuditingComponent implements OnInit {
             osVersion: result.os.version || '',
             device: result.device.type || 'Desktop'
         };
+    }
+
+    detailsCall(data) {
+        this.dialog.open(ViewAuditDetailsComponent, {
+            data: {
+                record: data,
+                action: "details",
+            },
+            width: "700px",
+        });
     }
 
 }
