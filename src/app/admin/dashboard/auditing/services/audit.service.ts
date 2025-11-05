@@ -7,7 +7,7 @@ import {Observable} from "rxjs";
   providedIn: "root",
 })
 export class AuditService {
-  private  url = environment.apiUrl+"/audit";
+  private  url = environment.apiUrl+"/api/v1/audit";
 
   constructor(private _http: HttpClient) {}
 
