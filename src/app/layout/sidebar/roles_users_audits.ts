@@ -1,7 +1,7 @@
 const roles_users_audits = [
   {
     path: "",
-    title: "ROLES, USERS AND AUDITS",
+    title: "ROLES, USERS,AUDITS AND CONFIGS",
     moduleName: "",
     iconType: "",
     icon: "",
@@ -13,7 +13,7 @@ const roles_users_audits = [
     privileges: ["VIEW_ROLES", "VIEW_USERS", "VIEW_AUDITTRAIL"],
     subsidiary: ["AdminModule"],
     submenu: [],
-  },
+  } ,
   {
     path: "",
     title: "Roles",
@@ -45,6 +45,7 @@ const roles_users_audits = [
       },
     ],
   },
+ 
   {
     path: "",
     title: "User Accounts",
@@ -116,6 +117,38 @@ const roles_users_audits = [
         badgeClass: "",
         role: [""],
         privileges: ["VIEW_DELETED_USERS"],
+        subsidiary: ["AdminModule"],
+        submenu: [],
+      },
+    ],
+  },
+
+   {
+    path: "",
+    title: "Subsidiary",
+    moduleName: "SubsidiaryModule",
+    iconType: "feather",
+    icon: "book",
+    class: "menu-toggle",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    privileges: ["CREATE_ROLE", "VIEW_ROLES", "UPDATE_ROLE", "DELETE_ROLE","CREATE_SUBSIDIARY"],
+    subsidiary: ["AdminModule"],
+    submenu: [
+      {
+        path: "/admin/subsidiary/view",
+        title: "View Subsidiary",
+        moduleName: "RolesModule",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: [""],
+        privileges: ["VIEW_ROLES"],
         subsidiary: ["AdminModule"],
         submenu: [],
       },
