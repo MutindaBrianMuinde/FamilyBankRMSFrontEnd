@@ -8,6 +8,8 @@ import { pastDateOnly } from "../../../../../Validators/date-validators";
 import { UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { UserError } from "../../../../../shared/data/error";
 
+import { UAParser } from 'ua-parser-js';
+
 @Component({
     selector: "app-auditing",
     templateUrl: "./auditing.component.html",
@@ -89,6 +91,29 @@ export class AuditingComponent implements OnInit {
             default:
                 return 'badge badge-pill badge-primary col-gray';
         }
+    }
+
+    parseUserAgent(userAgent: string) {
+        if (!userAgent) {
+            return {
+                browser: 'Unknown Browser',
+                browserVersion: '',
+                os: 'Unknown OS',
+                osVersion: '',
+                device: 'Unknown Device'
+            };
+        }
+
+        const parser = new UAParser(userAgent);
+        const result = parser.getResult();
+
+        return {
+            browser: result.browser.name || 'Unknown Browser',
+            browserVersion: result.browser.version || '',
+            os: result.os.name || 'Unknown OS',
+            osVersion: result.os.version || '',
+            device: result.device.type || 'Desktop'
+        };
     }
 
 }
