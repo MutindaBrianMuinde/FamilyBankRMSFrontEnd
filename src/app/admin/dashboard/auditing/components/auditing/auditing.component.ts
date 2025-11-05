@@ -15,7 +15,7 @@ import { UserError } from "../../../../../shared/data/error";
     standalone: false
 })
 export class AuditingComponent implements OnInit {
-    columns = ["user", "time", "device", "ipAddress", "module", "action"];
+    columns = ["user", "eventType", "time", "device", "ipAddress", "module", "action", "status"];
     pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
     date: Date = new Date();
     readonly pastDateOnly = pastDateOnly;
@@ -60,4 +60,35 @@ export class AuditingComponent implements OnInit {
             complete: () => this.loading = false
         });
     }
+
+    getEventTypeClass(type: string): string {
+        const eventType = type?.toUpperCase();
+        switch (eventType) {
+            case 'CREATE':
+            case 'APPROVE':
+            case 'ACTIVATE':
+            case 'LOGIN':
+            case 'COMPLETE':
+            case 'VERIFY':
+                return 'badge badge-pill badge-primary col-blue';
+            case 'UPDATE':
+            case 'READ':
+            case 'INITIATE':
+            case 'EXPORT':
+            case 'IMPORT':
+                return 'badge badge-pill badge-primary col-purple';
+            case 'DELETE':
+            case 'DEACTIVATE':
+            case 'FAILED':
+            case 'REJECT':
+            case 'LOCK':
+                return 'badge badge-pill badge-primary col-red';
+            case 'LOGOUT':
+            case 'DOWNLOAD':
+                return 'badge badge-pill badge-primary col-brown';
+            default:
+                return 'badge badge-pill badge-primary col-gray';
+        }
+    }
+
 }

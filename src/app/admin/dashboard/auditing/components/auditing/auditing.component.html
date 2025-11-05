@@ -71,7 +71,7 @@
                                 </div>
                             </div>
 
-                            <mat-table [dataSource]="dataSource" matSort class="mat-cell" >
+                            <mat-table [dataSource]="dataSource" matSort class="mat-cell">
 
                                 <ng-container matColumnDef="user">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">User
@@ -81,7 +81,16 @@
                                     </mat-cell>
                                 </ng-container>
 
-
+                                <ng-container matColumnDef="eventType">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Event Type
+                                    </mat-header-cell>
+                                    <mat-cell *matCellDef="let row" class="col-1">
+                                        <span class="badge badge-pill text-white"
+                                            [ngClass]="getEventTypeClass(row.eventType)">
+                                            {{ row.eventType | titlecase }}
+                                        </span>
+                                    </mat-cell>
+                                </ng-container>
 
                                 <ng-container matColumnDef="time">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Timestamp
@@ -95,7 +104,7 @@
                                     <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Device
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-1">
-                                        {{ row.device }}
+                                        {{ row.deviceId }}
                                     </mat-cell>
                                 </ng-container>
 
@@ -111,16 +120,31 @@
                                     <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Module Name
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-2">
-                                        {{ row.module}}
+                                        {{ row.moduleType }}
                                     </mat-cell>
                                 </ng-container>
 
 
                                 <ng-container matColumnDef="action">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-4">Activity
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Activity
                                     </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-4">
+                                    <mat-cell *matCellDef="let row" class="col-2">
                                         {{ row.activity }}
+                                    </mat-cell>
+                                </ng-container>
+
+                                <ng-container matColumnDef="status">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Status
+                                    </mat-header-cell>
+                                    <mat-cell *matCellDef="let row" class="col-1">
+                                        <div *ngIf="row.status == 'SUCCESS'">
+                                            <span class="badge badge-pill badge-primary col-green">
+                                                {{ "Success" }}</span>
+                                        </div>
+                                        <div *ngIf="row.status == 'FAILED'">
+                                            <span class="badge badge-pill badge-primary col-red">
+                                                {{ "Failed" }}</span>
+                                        </div>
                                     </mat-cell>
                                 </ng-container>
 
