@@ -18,12 +18,13 @@
 @import "@angular/material/prebuilt-themes/indigo-pink.css";
 /* Importing Bootstrap SCSS file. */
 @import "bootstrap/scss/bootstrap";
-@import "perfect-scrollbar/css/perfect-scrollbar.css";
+@import "perfect-scrollbar/css/perfect-scrollbar.css"; 
 @import "common/_variables";
 @import "common/_mixins";
 @import "common/_customanimate.scss";
 @import "common/_general.scss";
 @import "common/_demo.scss";
+@import "ng-pick-datetime/assets/style/picker.min.css";
 @import "common/_helpers.scss";
 @import "common/_media.scss";
 @import "common/_animation.scss";
@@ -106,4 +107,3 @@
 /*                 [8. Browser ]                   			*/
 @import "browser/_ie10.scss";
 @import "browser/_ie11.scss";
-// @import "browser/_edge.scss";

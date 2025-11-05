@@ -34,7 +34,7 @@ import { LocationStrategy, HashLocationStrategy } from "@angular/common";
 import { TranslateModule, TranslateLoader } from "@ngx-translate/core";
 import { TranslateHttpLoader } from "@ngx-translate/http-loader";
 import { ClickOutsideModule } from "ng-click-outside";
-import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, HttpClientModule, withInterceptorsFromDi } from "@angular/common/http";
 
 import { BnNgIdleService } from "bn-ng-idle";
 import { GlobalErrorHandlerService } from "./shared/services/global-error-handler.service";
@@ -55,6 +55,7 @@ export function createTranslateLoader(http: HttpClient): any {
     declarations: [
         AppComponent,
         HeaderComponent,
+        HttpClientModule,
         PageLoaderComponent,
         SidebarComponent,
         RightSidebarComponent,
