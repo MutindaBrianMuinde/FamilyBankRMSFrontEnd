@@ -73,41 +73,69 @@
 
                             <mat-table [dataSource]="dataSource" matSort class="mat-cell">
 
-                                <ng-container matColumnDef="user">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">User
+                                <ng-container matColumnDef="time">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Timestamp
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-2">
-                                        {{ row.userEmail }}
+                                        <div class="d-flex align-items-center gap-2 pt-1">
+                                            <i class="bi bi-clock text-muted"></i>
+                                            <div>
+                                                <div class="fw-medium">{{ row.timestamp | date: 'yyyy-MM-dd' }}</div>
+                                                <div class="text-muted small">{{ row.timestamp | date: 'HH:mm:ss' }}
+                                                </div>
+                                            </div>
+                                        </div>
                                     </mat-cell>
                                 </ng-container>
 
-                                <ng-container matColumnDef="eventType">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Event
+                                <ng-container matColumnDef="module">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Module
                                     </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-1">
-                                        <span class="badge badge-pill text-white"
-                                            [ngClass]="getEventTypeClass(row.eventType)">
-                                            {{ row.eventType | titlecase }}
+                                    <mat-cell *matCellDef="let row" class="col-2">
+                                        <span class="badge py-1 small {{ getCategoryClass(row.moduleType) }}">
+                                            {{ row.moduleType }}
                                         </span>
                                     </mat-cell>
                                 </ng-container>
 
-                                <ng-container matColumnDef="time">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Timestamp
+                                <ng-container matColumnDef="eventType">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">eventType
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-1">
-                                        {{ row.timestamp | date: 'yyyy-MM-dd HH:mm:ss' }}
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="p-2 bg-light rounded">
+                                                <i class="bi bi-{{ getEventIcon(row.eventType) }}"></i>
+                                            </div>
+                                            <span class="fw-medium">{{ row.eventType }}</span>
+                                        </div>
                                     </mat-cell>
-                                </ng-container> 
+                                </ng-container>
 
-                                <ng-container matColumnDef="device">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="col-2">Device</mat-header-cell>
+                                <ng-container matColumnDef="user">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">User
+                                    </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="avatar-sm rounded-circle d-flex align-items-center justify-content-center text-white fw-bold small"
+                                                style="background: linear-gradient(135deg, #0d6efd, #6f42c1); width: 32px; height: 32px;">
+                                                {{ row.userEmail.charAt(0).toUpperCase() }}
+                                            </div>
+                                            <div class="text-truncate" style="max-width: 200px;">{{ row.userEmail }}
+                                            </div>
+                                        </div>
+                                    </mat-cell>
+                                </ng-container>
+
+
+
+                                <!-- <ng-container matColumnDef="device">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header
+                                        class="col-1">Device</mat-header-cell>
+                                    <mat-cell *matCellDef="let row" class="col-1">
                                         <ng-container *ngIf="row.deviceId">
                                             <ng-container *ngIf="parseUserAgent(row.deviceId) as ua">
                                                 <div class="flex flex-col">
-                                                    <span class="font-semibold">{{ ua.browser }}   {{ ua.browserVersion
+                                                    <span class="font-semibold">{{ ua.browser }} {{ ua.browserVersion
                                                         }}, </span>
                                                     <span class="text-sm text-gray-500">{{ ua.os }} ({{ ua.device
                                                         }})</span>
@@ -118,25 +146,7 @@
                                             <span class="text-gray-400 italic">N/A</span>
                                         </ng-container>
                                     </mat-cell>
-                                </ng-container>
-
-
-
-                                <ng-container matColumnDef="ipAddress">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Ip Address
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-1">
-                                        {{ row.ipAddress }}
-                                    </mat-cell>
-                                </ng-container>
-
-                                <ng-container matColumnDef="module">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Module
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-2">
-                                        {{ row.moduleType }}
-                                    </mat-cell>
-                                </ng-container>
+                                </ng-container> -->
 
 
                                 <ng-container matColumnDef="action">
@@ -163,9 +173,9 @@
                                 </ng-container>
 
                                 <ng-container matColumnDef="actions">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Status
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Status
                                     </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-1">
+                                    <mat-cell *matCellDef="let row" class="col-2">
                                         <button mat-icon-button color="primary" (click)="$event.stopPropagation()"
                                             (click)="detailsCall(user)" class="tbl-action-btn">
                                             <app-feather-icons [icon]="'eye'"

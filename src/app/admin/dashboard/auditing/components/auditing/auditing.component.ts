@@ -17,7 +17,7 @@ import { UAParser } from 'ua-parser-js';
     standalone: false
 })
 export class AuditingComponent implements OnInit {
-    columns = ["user", "eventType", "time", "device", "module", "action", "status", "actions"];
+    columns = ["time", "module", "eventType", "user", "action", "status", "actions"];
     pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
     date: Date = new Date();
     readonly pastDateOnly = pastDateOnly;
@@ -91,6 +91,26 @@ export class AuditingComponent implements OnInit {
             default:
                 return 'badge badge-pill badge-primary col-gray';
         }
+    }
+
+    getCategoryClass(category: string): string {
+        console.log(category)
+        const map: Record<string, string> = {
+            'USERS ACCOUNTS': 'bg-primary bg-opacity-10 text-primary border-primary border-opacity-25',
+            'AUTHENTICATION': 'bg-purple bg-opacity-10 text-purple border-purple border-opacity-25',
+            'SYSTEM': 'bg-secondary bg-opacity-10 text-secondary border-secondary border-opacity-25'
+        };
+        return map[category] || map['SYSTEM'];
+    }
+
+    getEventIcon(event: string): string {
+        const map: Record<string, string> = {
+            'UPDATE': 'activity',
+            'LOGIN': 'person',
+            'LOGOUT': 'box-arrow-right',
+            'READ': 'eye'
+        };
+        return map[event] || 'activity';
     }
 
     parseUserAgent(userAgent: string) {
