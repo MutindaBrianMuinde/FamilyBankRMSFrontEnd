@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, ViewChild } from "@angular/core";
+import { Component, OnInit, ViewChild } from "@angular/core";
 import { AuditService } from "../../services/audit.service";
 import { MatTableDataSource } from "@angular/material/table";
 import { AuditData } from "../../data/audit-data";
@@ -8,7 +8,6 @@ import { pastDateOnly } from "../../../../../Validators/date-validators";
 import { UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { UserError } from "../../../../../shared/data/error";
 
-import { UAParser } from 'ua-parser-js';
 import { MatDialog } from "@angular/material/dialog";
 import { ViewAuditDetailsComponent } from "../view-audit-details/view-audit-details.component";
 
@@ -66,36 +65,6 @@ export class AuditingComponent implements OnInit {
         });
     }
 
-    getEventTypeClass(type: string): string {
-        const eventType = type?.toUpperCase();
-        switch (eventType) {
-            case 'CREATE':
-            case 'APPROVE':
-            case 'ACTIVATE':
-            case 'LOGIN':
-            case 'COMPLETE':
-            case 'VERIFY':
-                return 'badge badge-pill badge-primary col-blue';
-            case 'UPDATE':
-            case 'READ':
-            case 'INITIATE':
-            case 'EXPORT':
-            case 'IMPORT':
-                return 'badge badge-pill badge-primary col-purple';
-            case 'DELETE':
-            case 'DEACTIVATE':
-            case 'FAILED':
-            case 'REJECT':
-            case 'LOCK':
-                return 'badge badge-pill badge-primary col-red';
-            case 'LOGOUT':
-            case 'DOWNLOAD':
-                return 'badge badge-pill badge-primary col-brown';
-            default:
-                return 'badge badge-pill badge-primary col-gray';
-        }
-    }
-
     getCategoryClass(category: string): string {
         const map: Record<string, string> = {
             'USER ACCOUNTS': 'bg-primary bg-opacity-10 text-primary border-primary border-opacity-25',
@@ -113,29 +82,6 @@ export class AuditingComponent implements OnInit {
             'READ': 'eye'
         };
         return map[event] || 'activity';
-    }
-
-    parseUserAgent(userAgent: string) {
-        if (!userAgent) {
-            return {
-                browser: 'Unknown Browser',
-                browserVersion: '',
-                os: 'Unknown OS',
-                osVersion: '',
-                device: 'Unknown Device'
-            };
-        }
-
-        const parser = new UAParser(userAgent);
-        const result = parser.getResult();
-
-        return {
-            browser: result.browser.name || 'Unknown Browser',
-            browserVersion: result.browser.version || '',
-            os: result.os.name || 'Unknown OS',
-            osVersion: result.os.version || '',
-            device: result.device.type || 'Desktop'
-        };
     }
 
     detailsCall(data) {
