@@ -18,7 +18,7 @@ import { BatchFileDownloadResponseComponent } from './dialogs/batch-file-downloa
 import { ReconFileConfigDetailsComponent } from './dialogs/recon-file-config-details/recon-file-config-details.component';
 import { ReconManagementTableComponent } from './pages/recon-management/recon-management-table/recon-management-table.component';
 import { ReconManagementComponent } from './pages/recon-management/recon-management.component';
-import { SubsidiaryComponent } from './subsidiary/subsidiary.component';
+import { SubsidiaryComponent } from './glconfigs/subsidiary/subsidiary.component';
 
 
 @NgModule({
@@ -27,7 +27,7 @@ import { SubsidiaryComponent } from './subsidiary/subsidiary.component';
         BatchFileDownloadResponseComponent,
         ReconManagementComponent,
         ReconManagementTableComponent,
-        // SubsidiaryComponent
+        SubsidiaryComponent
 
     ],
     imports: [

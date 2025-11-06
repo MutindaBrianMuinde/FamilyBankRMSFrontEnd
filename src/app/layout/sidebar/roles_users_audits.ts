@@ -10,7 +10,7 @@ const roles_users_audits = [
     badge: "",
     badgeClass: "",
     role: ["All"],
-    privileges: ["VIEW_ROLES", "VIEW_USERS", "VIEW_AUDITTRAIL"],
+    privileges: ["VIEW_ROLES", "VIEW_USERS", "VIEW_AUDITTRAIL", "CREATE_SUBSIDIARY"],
     subsidiary: ["AdminModule"],
     submenu: [],
   } ,
@@ -126,7 +126,7 @@ const roles_users_audits = [
    {
     path: "",
     title: "Subsidiary",
-    moduleName: "SubsidiaryModule",
+    moduleName: "ConfigurationsModule",
     iconType: "feather",
     icon: "book",
     class: "menu-toggle",
@@ -138,9 +138,9 @@ const roles_users_audits = [
     subsidiary: ["AdminModule"],
     submenu: [
       {
-        path: "/admin/subsidiary/view",
+        path: "/admin/configurations/subsidiary",
         title: "View Subsidiary",
-        moduleName: "RolesModule",
+        moduleName: "subsidiary",
         iconType: "",
         icon: "",
         class: "ml-menu",
@@ -148,7 +148,7 @@ const roles_users_audits = [
         badge: "",
         badgeClass: "",
         role: [""],
-        privileges: ["VIEW_ROLES"],
+        privileges: ["VIEW_ROLES","CREATE_SUBSIDIARY"],
         subsidiary: ["AdminModule"],
         submenu: [],
       },
