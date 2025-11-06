@@ -1,50 +1,52 @@
-/* .divider:after,
-.divider:before {
-content: "";
-flex: 1;
-height: 1px;
-background: #eee;
-}
-.h-custom {
-height: calc(100% - 73px);
-}
-@media (max-width: 450px) {
-.h-custom {
-height: 100%;
-}
-} */
-section {
+.right-panel {
   min-height: 100vh;
-}
-
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: #ddd;
-  margin: 0 1rem;
-}
-
-.image-mask {
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(240, 240, 240, 0.7); /* Light gray */
-  z-index: 1;
-  pointer-events: none; /* Allows clicks through */
-}
-
-.foreground-image {
+  overflow: hidden;
   position: relative;
-  z-index: 2; /* ABOVE mask */
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  padding: 20px; /* Padding around the panel */
+  display: flex; /* Flexbox for alignment */
+  justify-content: center; /* Center items horizontally */
+  align-items: flex-end; /* Align items towards the bottom */
 }
 
-/* Hover effect */
-.foreground-image:hover {
-  transform: scale(1.05);
-  transition: transform 0.6s ease;
+.bg-image {
+  position: absolute;
+  width: 700px; 
+  height: 898px; 
+  top: 42px; /* Set top position */
+  
+  background: url('assets/images/Mask group.png') center/cover no-repeat; /* Use cover for background */
+  border-radius: 20px; /* Rounded corners */
+  opacity: 1; /* Fully opaque */
+  z-index: 0;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); /* Box shadow for depth */
+}
+
+.logo-image {
+  max-width: 100%; /* Responsive size */
+  height: auto; /* Maintain aspect ratio */
+  margin-bottom: 15px; /* Space below the logo */
+}
+
+.text-overlay {
+  position: absolute; /* Absolute positioning to place it over the image */
+  bottom: 50px; /* Position near the bottom of the image */
+  left: 40%; /* Center horizontally */
+  transform: translateX(-50%); /* Center the text
+  text-align: center; /* Center the text */
+  
+  font-family: 'Inter', sans-serif; /* Font family */
+  font-style: normal; /* Normal font style */
+  font-weight: 500; /* Font weight */
+  font-size: 38px; /* Font size */
+  line-height: 46px; /* Line height */
+  
+  color: #FFFFFF; /* Text color */
+  z-index: 2; /* Ensure it's above the background */
+}
+
+/* Hide on mobile */
+@media (max-width: 992px) {
+  .right-panel {
+    display: none !important;
+  }
 }

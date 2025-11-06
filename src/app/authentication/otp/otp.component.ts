@@ -8,7 +8,7 @@ import { UserService } from "../../data/services/user.service";
 @Component({
     selector: "app-otp",
     templateUrl: "./otp.component.html",
-    styleUrls: ["./otp.component.sass"],
+    styleUrls: ["./otp.component.css"],
     standalone: false
 })
 export class OtpComponent implements OnInit {

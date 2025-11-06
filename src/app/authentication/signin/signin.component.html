@@ -1,3 +1,4 @@
+
 <!-- <div class="auth-container">
   <div class="row auth-main">
     <div class="col-sm-12 auth-form-section">
@@ -51,70 +52,64 @@
 
   </div>
 </div> -->
-
 <section class="vh-100 d-flex">
   <!-- Left: Login Form -->
   <div class="col-12 col-lg-6 d-flex align-items-center justify-content-center bg-white p-4 p-lg-5">
     <div class="w-100" style="max-width: 400px;">
-      <form>
-        <!-- Social Login -->
-        <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-4">
-          <p class="lead fw-normal mb-0 me-3">Sign in with</p>
-          <button type="button" data-mdb-button-init data-mdb-ripple-init class="btn btn-primary btn-floating mx-1">
-            <i class="fab fa-facebook-f"></i>
-          </button>
-          <button type="button" data-mdb-button-init data-mdb-ripple-init class="btn btn-primary btn-floating mx-1">
-            <i class="fab fa-twitter"></i>
-          </button>
-          <button type="button" data-mdb-button-init data-mdb-ripple-init class="btn btn-primary btn-floating mx-1">
-            <i class="fab fa-linkedin-in"></i>
-          </button>
-        </div>
+      <div class="text-center mb-4">
+        <img src="assets/images/recon-logo.png" alt="Logo" class="logo-image" />
+      </div>
 
-        <div class="divider d-flex align-items-center my-4">
-          <p class="text-center fw-bold mx-3 mb-0 text-muted">Or</p>
+      <form [formGroup]="authForm" (ngSubmit)="onSubmit()">
+        <div class="divider my-4">
+          <p class="fw-bold mx-3 mb-0 text-danger">Welcome to Reconmaster</p>
+          <p class="fw-bold mx-3 mb-0 text-muted">Login with your credentials to proceed</p>
         </div>
 
         <!-- Email -->
-        <div data-mdb-input-init class="form-outline mb-4">
-          <input type="email" id="email" class="form-control form-control-lg"
-            placeholder="Enter a valid email address" />
-          <label class="form-label" for="email">Email address</label>
+        <div class="form-outline mb-4">
+          <input type="email" id="email" class="form-control form-control-lg" placeholder="Enter username" formControlName="eHolder" />
+          <div *ngIf="submitted && f.eHolder.errors" class="text-danger">
+            <div *ngIf="f.eHolder.errors.required">Email is required</div>
+            <div *ngIf="f.eHolder.errors.email">Email must be a valid email address</div>
+          </div>
         </div>
 
         <!-- Password -->
-        <div data-mdb-input-init class="form-outline mb-3">
-          <input type="password" id="password" class="form-control form-control-lg"
-            placeholder="Enter password" />
-          <label class="form-label" for="password">Password</label>
-        </div>
-
-        <!-- Remember & Forgot -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <div class="form-check">
-            <input class="form-check-input me-2" type="checkbox" id="remember" />
-            <label class="form-check-label" for="remember">Remember me</label>
+        <div class="form-outline mb-3">
+          <input type="password" id="password" class="form-control form-control-lg" placeholder="Enter password" formControlName="pHolder" />
+          <div *ngIf="submitted && f.pHolder.errors" class="text-danger">
+            <div *ngIf="f.pHolder.errors.required">Password is required</div>
           </div>
-          <a href="#!" class="text-primary">Forgot password?</a>
         </div>
 
         <!-- Login Button -->
         <div class="text-center">
-          <button type="button" data-mdb-button-init data-mdb-ripple-init
-            class="btn btn-primary btn-lg w-100" style="padding: 0.75rem;">
+          <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="loading">
             Login
           </button>
-          <p class="small fw-bold mt-3 mb-0">
-            Don't have an account? 
-            <a href="#!" class="link-danger">Register</a>
-          </p>
+          <a href="#!" class="text-primary">Forgot password?</a>
         </div>
       </form>
     </div>
   </div>
 
-<div class="col-12 col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative overflow-hidden" @imageZoom>
-  <div class="image-mask"></div>
-  <img src="assets/images/Mask group.png" class="foreground-image" alt="Login visual">
-</div>
+  <!-- Right: Unified Background Image + Text Overlay -->
+  <div class="col-12 col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative right-panel bg-white">
+    <div class="bg-image"></div>
+
+    <!-- Text Overlay -->
+    <div class="text-overlay">
+      An Enterprise<br>
+      Reconciliation and<br>
+      Settlement Solution
+    </div>
+
+    <!-- Description Text -->
+    <div class="text-description">
+      An Enterprise<br>
+      Reconciliation and<br>
+      Settlement Solution
+    </div>
+  </div>
 </section>

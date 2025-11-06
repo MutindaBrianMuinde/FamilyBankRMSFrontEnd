@@ -1,4 +1,4 @@
-<div class="auth-container">
+<!-- <div class="auth-container">
     <div class="row auth-main">
         <div class="col-sm-12 auth-form-section">
             <div class="form-section">
@@ -59,4 +59,74 @@
             </div>
         </div>
     </div>
-</div>
+</div> -->
+
+
+<section class="vh-100 d-flex">
+  <!-- Left: OTP Form -->
+  <div class="col-12 col-lg-6 d-flex align-items-center justify-content-center bg-white p-4 p-lg-5">
+    <div class="w-100" style="max-width: 400px;">
+      <div class="text-center mb-4">
+        <img src="assets/images/equity-bank-logo.png" alt="Logo" class="logo-image" />
+      </div>
+      <h2 class="welcome-msg text-center mt-3">EMT-RECONMASTER</h2>
+
+      <div *ngIf="hasAcceptedTerms">
+        <p class="auth-signup-text text-muted text-center">Enter your OTP below:</p>
+        <h2 class="login-title text-center">OTP</h2>
+        
+        <form [formGroup]="otpForm" (ngSubmit)="validateOtp()">
+          <div class="form-outline mb-4">
+            <input type="text" class="form-control form-control-lg" placeholder="Enter OTP" formControlName="otp" />
+            <label class="form-label" for="otp">OTP</label>
+            <div *ngIf="otpForm.get('otp').hasError('required')" class="text-danger">
+              OTP is required
+            </div>
+            <div *ngIf="otpForm.get('otp').hasError('minlength')" class="text-danger">
+              OTP must be at least 6 characters long
+            </div>
+          </div>
+
+          <div *ngIf="error" class="alert alert-danger mt-3 mb-0">{{ error }}</div>
+          
+          <div class="text-center">
+            <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="loading || !otpForm.valid">
+              Verify
+            </button>
+            <button type="button" class="btn btn-link mt-2" (click)="resendOtp()">Resend OTP</button>
+          </div>
+        </form>
+      </div>
+
+      <div *ngIf="!hasAcceptedTerms">
+        <br><br>
+        <div class="row w-100 justify-content-center">
+          <mat-icon class="col-auto" color="warn" size="64px" style="font-size: 64px">warning</mat-icon>
+        </div>
+        <br><br><br>
+        <div class="row fw-bolder text-center">
+          By accessing this system, you agree to the terms and conditions of the system.
+        </div>
+        <br><br><br>
+        <div class="row w-100">
+          <button mat-raised-button color="primary" (click)="acceptTerms()">Ok</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Unified Background Image + Text Overlay (Optional) -->
+  <div class="col-12 col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative right-panel bg-white">
+    <div class="bg-image"></div>
+    <div class="text-overlay">
+      An Enterprise<br>
+      Reconciliation and<br>
+      Settlement Solution
+    </div>
+    <div class="text-description">
+      An Enterprise<br>
+      Reconciliation and<br>
+      Settlement Solution
+    </div>
+  </div>
+</section>
