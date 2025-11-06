@@ -1,10 +1,10 @@
-<div class="auth-container">
+<!-- <div class="auth-container">
   <div class="row auth-main">
     <div class="col-sm-12 auth-form-section">
       <div class="form-section">
         <div class="auth-wrapper">
           <div class="text-center">
-            <img src="assets/images/equity-bank-logo.png"  alt="" />
+            <img src="assets/images/recon-logo.png"  alt="" />
           </div>
           <h2 class="welcome-msg text-center mt-3">EMT-RECONMASTER </h2>
           <p class="auth-signup-text text-muted text-center">Enter credentials below:</p>
@@ -50,4 +50,71 @@
     </div>
 
   </div>
+</div> -->
+
+<section class="vh-100 d-flex">
+  <!-- Left: Login Form -->
+  <div class="col-12 col-lg-6 d-flex align-items-center justify-content-center bg-white p-4 p-lg-5">
+    <div class="w-100" style="max-width: 400px;">
+      <form>
+        <!-- Social Login -->
+        <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-4">
+          <p class="lead fw-normal mb-0 me-3">Sign in with</p>
+          <button type="button" data-mdb-button-init data-mdb-ripple-init class="btn btn-primary btn-floating mx-1">
+            <i class="fab fa-facebook-f"></i>
+          </button>
+          <button type="button" data-mdb-button-init data-mdb-ripple-init class="btn btn-primary btn-floating mx-1">
+            <i class="fab fa-twitter"></i>
+          </button>
+          <button type="button" data-mdb-button-init data-mdb-ripple-init class="btn btn-primary btn-floating mx-1">
+            <i class="fab fa-linkedin-in"></i>
+          </button>
+        </div>
+
+        <div class="divider d-flex align-items-center my-4">
+          <p class="text-center fw-bold mx-3 mb-0 text-muted">Or</p>
+        </div>
+
+        <!-- Email -->
+        <div data-mdb-input-init class="form-outline mb-4">
+          <input type="email" id="email" class="form-control form-control-lg"
+            placeholder="Enter a valid email address" />
+          <label class="form-label" for="email">Email address</label>
+        </div>
+
+        <!-- Password -->
+        <div data-mdb-input-init class="form-outline mb-3">
+          <input type="password" id="password" class="form-control form-control-lg"
+            placeholder="Enter password" />
+          <label class="form-label" for="password">Password</label>
+        </div>
+
+        <!-- Remember & Forgot -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="form-check">
+            <input class="form-check-input me-2" type="checkbox" id="remember" />
+            <label class="form-check-label" for="remember">Remember me</label>
+          </div>
+          <a href="#!" class="text-primary">Forgot password?</a>
+        </div>
+
+        <!-- Login Button -->
+        <div class="text-center">
+          <button type="button" data-mdb-button-init data-mdb-ripple-init
+            class="btn btn-primary btn-lg w-100" style="padding: 0.75rem;">
+            Login
+          </button>
+          <p class="small fw-bold mt-3 mb-0">
+            Don't have an account? 
+            <a href="#!" class="link-danger">Register</a>
+          </p>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<div class="col-12 col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative overflow-hidden" @imageZoom>
+  <div class="image-mask"></div>
+  <img src="assets/images/Mask group.png" class="foreground-image" alt="Login visual">
 </div>
+</section>
