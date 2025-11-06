@@ -18,13 +18,13 @@
     <div class="p-4" style="max-height: 70vh; overflow-y: auto;">
         <div class="row g-4 mb-4">
             <div class="col-6">
-                <label class="form-label text-uppercase small fw-light text-muted"
+                <label class="form-label text-uppercase small fw-bold text-muted"
                     style="font-size: 11px;">Timestamp</label>
                 <p class="mb-0">{{ auditInfo.timestamp }}</p>
             </div>
 
             <div class="col-6 d-flex flex-column">
-                <label class="form-label text-uppercase small fw-light text-muted"
+                <label class="form-label text-uppercase small fw-bold text-muted"
                     style="font-size: 11px;">Module</label>
                 <span class="badge rounded-pill px-3 py-1 {{ getCategoryClass(auditInfo.moduleType) }}"
                     style="width: fit-content;">
@@ -33,7 +33,7 @@
             </div>
 
             <div class="col-6 d-flex flex-column">
-                <label class="form-label text-uppercase small fw-light text-muted" style="font-size: 11px;">Event
+                <label class="form-label text-uppercase small fw-bold text-muted" style="font-size: 11px;">Event
                     Type</label>
                 <div class="d-flex align-items-center gap-2">
                     <div class="p-2 bg-light rounded">
@@ -43,7 +43,7 @@
                 </div>
             </div>
             <div class="col-6 d-flex flex-column">
-                <label class="form-label text-uppercase small fw-light text-muted"
+                <label class="form-label text-uppercase small fw-bold text-muted"
                     style="font-size: 11px;">Status</label>
                 <span
                     class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 align-items-center gap-1"
@@ -53,19 +53,19 @@
             </div>
 
             <div class="col-6 d-flex flex-column">
-                <label class="form-label text-uppercase small fw-light text-muted"
+                <label class="form-label text-uppercase small fw-bold text-muted"
                     style="font-size: 11px;">Actor</label>
                 <p class="mb-0">{{ auditInfo.userEmail }}</p>
             </div>
             <div class="col-6 d-flex flex-column">
-                <label class="form-label text-uppercase small fw-light text-muted" style="font-size: 11px;">IP
+                <label class="form-label text-uppercase small fw-bold text-muted" style="font-size: 11px;">IP
                     Address</label>
                 <p class="font-monospace mb-0">{{ auditInfo.ipAddress }}</p>
             </div>
         </div>
 
         <div class="p-3 bg-light rounded border my-4 d-flex flex-column">
-            <label class="form-label text-uppercase small fw-light text-muted" style="font-size: 11px;">Activity</label>
+            <label class="form-label text-uppercase small fw-bold text-muted" style="font-size: 11px;">Activity</label>
             <p class="mb-0">{{ auditInfo.activity }}</p>
         </div>
 
