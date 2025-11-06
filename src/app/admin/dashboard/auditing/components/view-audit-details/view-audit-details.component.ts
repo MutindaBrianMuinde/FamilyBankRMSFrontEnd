@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
   selector: 'app-view-audit-details',
   imports: [CommonModule],
   templateUrl: './view-audit-details.component.html',
-  styleUrl: './view-audit-details.component.sass'
+  styleUrl: './view-audit-details.component.scss'
 })
 export class ViewAuditDetailsComponent implements OnInit {
 
