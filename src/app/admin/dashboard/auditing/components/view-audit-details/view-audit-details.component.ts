@@ -34,7 +34,7 @@ export class ViewAuditDetailsComponent implements OnInit {
   getCategoryClass(category: string): string {
     const map: Record<string, string> = {
       'USER ACCOUNTS': 'bg-primary bg-opacity-10 text-primary border-primary border-opacity-25',
-      'AUTHENTICATION': 'bg-purple bg-opacity-10 text-purple border-purple border-opacity-25',
+      'AUTHENTICATION': 'bg-blue bg-opacity-10 text-blue border-blue border-opacity-25',
       'SYSTEM': 'bg-secondary bg-opacity-10 text-secondary border-secondary border-opacity-25'
     };
     return map[category] || map['SYSTEM'];
