@@ -73,7 +73,7 @@
 
                             <mat-table [dataSource]="dataSource" matSort class="mat-cell">
 
-                                <ng-container matColumnDef="time">
+                                <ng-container matColumnDef="timestamp">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Timestamp
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-2">
@@ -88,7 +88,7 @@
                                     </mat-cell>
                                 </ng-container>
 
-                                <ng-container matColumnDef="module">
+                                <ng-container matColumnDef="moduleType">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Module
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-2">
@@ -111,7 +111,7 @@
                                     </mat-cell>
                                 </ng-container>
 
-                                <ng-container matColumnDef="user">
+                                <ng-container matColumnDef="userEmail">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">User
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-2">
@@ -126,7 +126,7 @@
                                     </mat-cell>
                                 </ng-container>
 
-                                <ng-container matColumnDef="action">
+                                <ng-container matColumnDef="activity">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Activity
                                     </mat-header-cell>
                                     <mat-cell *matCellDef="let row" class="col-2">
@@ -175,9 +175,9 @@
                                 No records exist
                             </div>
 
-                            <mat-paginator [pageSizeOptions]="pageSizeOptions" showFirstLastButtons
-                                aria-label="Select page of periodic elements">
-                            </mat-paginator>
+                            <mat-paginator #allRecordsPaginator="matPaginator" [length]="totalRows"
+                                [pageIndex]="currentPage" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions"
+                                (page)="pageChanged($event)" aria-label="Select page of Transactions"></mat-paginator>
                         </div>
                     </div>
                 </div>
