@@ -19,174 +19,135 @@ import { FormBuilder, FormGroup, Validators } from "@angular/forms";
    standalone: false
 })
 export class SubsidiaryComponent implements OnInit {
-  subsidiaryForm: FormGroup;
-  functionType: 'ADD' | 'UPDATE' | 'VIEW' | 'DELETE' | 'ACTIVATE';
-  subsidiaryData: any;
-  isLoading: boolean = false;
-  isViewMode: boolean = false;
-  isDeleteMode: boolean = false;
-  pageTitle: string = 'Add Subsidiary';
+  displayedColumns: string[] = [
+    "id",
+    "name",
+    "postedBy",
+    "postedTime",
+    "actions",
+  ];
+  dataSource!: MatTableDataSource<any>;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+  contextMenu: MatMenuTrigger;
+  contextMenuPosition = { x: "0px", y: "0px" };
+
+  selection = new SelectionModel<any>(true, []);
+  data: any;
+  error: any;
+  isLoading: boolean = true;
+  Roles: any[] = [];
+  currentUser: any;
+  roleService: any;
 
   constructor(
-    private fb: FormBuilder,
+    public dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
-  ) {
-    // Get navigation state
-    const navigation = this.router.getCurrentNavigation();
-    if (navigation?.extras?.state) {
-      this.functionType = navigation.extras.state['function_type'];
-      this.subsidiaryData = navigation.extras.state['data'];
-    }
-  }
+     private snackbar: SnackbarService
+  ) { }
 
   ngOnInit(): void {
-    this.initializeForm();
-    this.setPageMode();
-    
-    if (this.subsidiaryData) {
-      this.populateForm();
-    }
+
+    // this.currentUser = this.tokenCookieService.getUser().username;
+
+    this.getRoles();
   }
 
-  initializeForm(): void {
-    this.subsidiaryForm = this.fb.group({
-      subsidiaryName: ['', [Validators.required, Validators.maxLength(100)]],
-      subsidiaryCode: ['', [Validators.required, Validators.maxLength(64)]],
-      shortName: ['', [Validators.required, Validators.maxLength(5)]]
+  refresh() {
+    this.getRoles();
+  }
+
+  getRoles() {
+    this.roleService.getAllRoles().subscribe(
+      (res) => {
+        this.Roles = res.roles;
+
+        if (!!this.Roles) {
+          this.isLoading = false;
+
+          this.dataSource = new MatTableDataSource<any>(this.Roles);
+          this.dataSource.paginator = this.paginator;
+          this.dataSource.sort = this.sort;
+        }
+      },
+      (err) => {
+        throw new UserError(err.message);;
+      }
+    );
+  }
+
+  hasAccess: boolean;
+
+  addRoleCall() {
+    this.router.navigate(["/admin/roles/add"]);
+  }
+
+  viewRoleCall(data) {
+    // sessionStorage.setItem("viewRolesData", JSON.stringify(data));
+
+    console.log(data);
+    this.router.navigate([`/admin/roles/add`], {
+      state: {
+        function_type: "VIEW",
+        data,
+      },
     });
   }
 
-  setPageMode(): void {
-    switch (this.functionType) {
-      case 'VIEW':
-        this.pageTitle = 'View Subsidiary';
-        this.isViewMode = true;
-        this.subsidiaryForm.disable();
-        break;
-      case 'UPDATE':
-        this.pageTitle = 'Edit Subsidiary';
-        this.isViewMode = false;
-        break;
-      case 'DELETE':
-        this.pageTitle = 'Deactivate Subsidiary';
-        this.isDeleteMode = true;
-        this.subsidiaryForm.disable();
-        break;
-      case 'ACTIVATE':
-        this.pageTitle = 'Activate Subsidiary';
-        this.isDeleteMode = false;
-        this.subsidiaryForm.disable();
-        break;
-      default:
-        this.pageTitle = 'Add Subsidiary';
-        this.isViewMode = false;
-    }
+  editRoleCall(data) {
+    this.router.navigate([`/admin/roles/add`], {
+      state: {
+        function_type: "UPDATE",
+        data,
+      },
+    });
+
+
   }
 
-  populateForm(): void {
-    if (this.subsidiaryData) {
-      this.subsidiaryForm.patchValue({
-        subsidiaryName: this.subsidiaryData.name,
-        subsidiaryCode: this.subsidiaryData.code,
-        shortName: this.subsidiaryData.shortName
+  deleteRoleCall(data) {
+    // sessionStorage.setItem("editRolesData", JSON.stringify(data));
+    this.router.navigate([`/admin/roles/add`], {
+      state: {
+        function_type: "DELETE",
+        data
+      },
+    });
+  }
+
+  activateRole(data) {
+    if (this.hasAccess) {
+      // sessionStorage.setItem("editRolesData", JSON.stringify(data));
+      this.router.navigate([`/admin/roles/add`], {
+        state: {
+          function_type: "ACTIVATE",
+          data
+        },
       });
     }
   }
 
-  onSubmit(): void {
-    if (this.subsidiaryForm.invalid && !this.isDeleteMode) {
-      this.snackbar.showNotification('error', 'Please fill all required fields');
-      return;
-    }
-
-    this.isLoading = true;
-
-    switch (this.functionType) {
-      case 'ADD':
-        this.createSubsidiary();
-        break;
-      case 'UPDATE':
-        this.updateSubsidiary();
-        break;
-      case 'DELETE':
-        this.deleteSub();
-        break;
-      // case 'ACTIVATE':
-      //   this.activateSubsidiary();
-      //   break;
+  applyFilter(event: Event) {
+    const filterValue = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = filterValue.trim().toLowerCase();
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
     }
   }
 
-  createSubsidiary(): void {
-    const payload = this.subsidiaryForm.value;
-    
-    this.configService.createSubsidiary(payload).subscribe(
-      (res) => {
-        this.isLoading = false;
-        this.snackbar.showNotification('success', 'Subsidiary added successfully');
-        this.router.navigate(['/admin/subsidiaries']);
-      },
-      (err) => {
-        this.isLoading = false;
-        this.snackbar.showNotification('error', err.message || 'Failed to add subsidiary');
-      }
-    );
-  }
-
-  updateSubsidiary(): void {
-    const payload = {
-      ...this.subsidiaryForm.value,
-      id: this.subsidiaryData.id
+  updateStatus(row) {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.disableClose = false;
+    dialogConfig.autoFocus = true;
+    dialogConfig.width = "500px";
+    dialogConfig.data = {
+      data: row,
     };
-    
-    this.configService.updateSubsidiary(this.subsidiaryData.id, payload).subscribe(
-      (res) => {
-        this.isLoading = false;
-        this.snackbar.showNotification('success', 'Subsidiary updated successfully');
-        this.router.navigate(['/admin/subsidiaries']);
-      },
-      (err) => {
-        this.isLoading = false;
-        this.snackbar.showNotification('error', err.message || 'Failed to update subsidiary');
-      }
-    );
-  }
+    // const dialogRef = this.dialog.open(RoleStatusComponent, dialogConfig);
 
-  deleteSub(): void {
-    this.configService.deleteSub(this.subsidiaryData.id).subscribe(
-      (res) => {
-        this.isLoading = false;
-        this.snackbar.showNotification('success', 'Subsidiary deactivated successfully');
-        this.router.navigate(['/admin/subsidiaries']);
-      },
-      (err) => {
-        this.isLoading = false;
-        this.snackbar.showNotification('error', err.message || 'Failed to deactivate subsidiary');
-      }
-    );
-  }
-
-  // activateSubsidiary(): void {
-  //   this.configService.activateSubsidiary(this.subsidiaryData.id).subscribe(
-  //     (res) => {
-  //       this.isLoading = false;
-  //       this.snackbar.showNotification('success', 'Subsidiary activated successfully');
-  //       this.router.navigate(['/admin/subsidiaries']);
-  //     },
-  //     (err) => {
-  //       this.isLoading = false;
-  //       this.snackbar.showNotification('error', err.message || 'Failed to activate subsidiary');
-  //     }
-  //   );
-  // }
-
-  onCancel(): void {
-    this.router.navigate(['/admin/subsidiaries']);
-  }
-
-  get f() {
-    return this.subsidiaryForm.controls;
+    // dialogRef.afterClosed().subscribe((result) => {
+    //   this.getRoles();
+    // });
   }
 }
