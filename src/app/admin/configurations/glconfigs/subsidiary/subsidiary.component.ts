@@ -37,14 +37,14 @@ displayedColumns: string[] = [
   data: any;
   error: any;
   isLoading: boolean = true;
-  Roles: any[] = [];
+  Subsidiaries: any[] = [];
   currentUser: any;
-  roleService: any;
+  Subsidiarieservice: any;
 
  currentPage: number = 0; 
 pageSize: number = 10; 
-sortField: string 
-sortDirection: string
+sortField: string ="";
+sortDirection: string ="asc";
 
   constructor(
     public dialog: MatDialog,
@@ -68,12 +68,12 @@ sortDirection: string
  getSubsidiaries(page: number, size: number, sortField: string, sortDirection: string) {
   this.configService.getAllSubsidiaries(page, size, sortField, sortDirection).subscribe(
     (res) => {
-      this.Roles = res.subsidiaries; // Adjust based on your API response structure
+      this.Subsidiaries = res.content; // Adjust based on your API response structure
 
-      if (!!this.Roles) {
+      if (!!this.Subsidiaries) {
         this.isLoading = false;
 
-        this.dataSource = new MatTableDataSource<any>(this.Roles);
+        this.dataSource = new MatTableDataSource<any>(this.Subsidiaries);
         this.dataSource.paginator = this.paginator;
         this.dataSource.sort = this.sort;
       }
@@ -82,16 +82,13 @@ sortDirection: string
       console.error('Error fetching subsidiaries:', err);
       this.isLoading = false; // Stop loading
       // Handle the error accordingly
+      this.snackbar.alertError('Failed to load subsidiaries: ' + err.message);
     }
   );
 }
 
   hasAccess: boolean;
 
-  // addSubsidiary() {
-  //   // this.router.navigate(["/admin/configurations/glconfigs/subsidiary/add"]);
-  // this.router.navigate(["/admin/configurations/subsidiary/add"]);
-  // }
 
   addSubsidiary() {
     const dialogConfig = new MatDialogConfig();
@@ -107,11 +104,11 @@ sortDirection: string
     });
 }
 
-  viewRoleCall(data) {
-    // sessionStorage.setItem("viewRolesData", JSON.stringify(data));
+  viewsubsidiary(data) {
+    // sessionStorage.setItem("viewSubsidiariesData", JSON.stringify(data));
 
     console.log(data);
-    this.router.navigate([`/admin/roles/add`], {
+    this.router.navigate([`/admin/Subsidiaries/add`], {
       state: {
         function_type: "VIEW",
         data,
@@ -119,8 +116,8 @@ sortDirection: string
     });
   }
 
-  editRoleCall(data) {
-    this.router.navigate([`/admin/roles/add`], {
+  editsubsidiary(data) {
+    this.router.navigate([`/admin/Subsidiaries/add`], {
       state: {
         function_type: "UPDATE",
         data,
@@ -130,9 +127,9 @@ sortDirection: string
 
   }
 
-  deleteRoleCall(data) {
-    // sessionStorage.setItem("editRolesData", JSON.stringify(data));
-    this.router.navigate([`/admin/roles/add`], {
+  deletesubsidiary(data) {
+    // sessionStorage.setItem("editSubsidiariesData", JSON.stringify(data));
+    this.router.navigate([`/admin/Subsidiaries/add`], {
       state: {
         function_type: "DELETE",
         data
@@ -142,8 +139,8 @@ sortDirection: string
 
   activateRole(data) {
     if (this.hasAccess) {
-      // sessionStorage.setItem("editRolesData", JSON.stringify(data));
-      this.router.navigate([`/admin/roles/add`], {
+      // sessionStorage.setItem("editSubsidiariesData", JSON.stringify(data));
+      this.router.navigate([`/admin/Subsidiaries/add`], {
         state: {
           function_type: "ACTIVATE",
           data
@@ -168,10 +165,10 @@ sortDirection: string
     dialogConfig.data = {
       data: row,
     };
-    // const dialogRef = this.dialog.open(RoleStatusComponent, dialogConfig);
+    // const dialogRef = this.dialog.open(SubsidiariestatusComponent, dialogConfig);
 
     // dialogRef.afterClosed().subscribe((result) => {
-    //   this.getRoles();
+    //   this.getSubsidiaries();
     // });
   }
 }
