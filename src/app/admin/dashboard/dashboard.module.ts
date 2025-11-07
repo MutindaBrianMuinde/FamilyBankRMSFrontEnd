@@ -27,7 +27,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { TranslateModule } from "@ngx-translate/core";
 import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
 import { SystemMonitoringComponent } from './system-monitoring/system-monitoring.component';
-
+import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
+import { Activity, AlertCircle, BarChart2, CheckCircle, Clock, Cpu, Database, Globe, HardDrive, LucideAngularModule, Mail, RefreshCw, Server, TrendingUp, XCircle, Zap } from "lucide-angular";
 
 @NgModule({
   declarations: [
@@ -42,6 +43,7 @@ import { SystemMonitoringComponent } from './system-monitoring/system-monitoring
     DashboardRoutingModule,
     NgApexchartsModule,
     MatIconModule,
+    FeatherIconsModule,
     MatButtonModule,
     MatMenuModule,
     MatTooltipModule,
@@ -61,8 +63,10 @@ import { SystemMonitoringComponent } from './system-monitoring/system-monitoring
     MatCheckboxModule,
     MatRadioModule,
     CommonModule,
-    TranslateModule
+    TranslateModule,
+    LucideAngularModule.pick({ Activity,  Database, Mail, HardDrive, Cpu, Clock, TrendingUp, Globe, AlertCircle, CheckCircle, XCircle, RefreshCw, Zap, Server, BarChart2 })
   ],
   providers: [CdkColumnDef, DatePipe],
+  exports: [LucideAngularModule]
 })
 export class AdminDashboardModule { }

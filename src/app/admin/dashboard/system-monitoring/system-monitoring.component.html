@@ -1,1 +1,365 @@
-<p>system-monitoring works!</p>
+<section class="content">
+    <div class="content-block">
+        <div class="block-header">
+            <!-- breadcrumb -->
+            <app-breadcrumb [title]="'System monitoring'" [items]="['Home', 'System monitoring']"
+                [active_item]="'Audit Table'"></app-breadcrumb>
+        </div>
+
+        <div class="bg-gradient-to-br from-gray-50 via-white to-gray-50">
+            <!-- Header -->
+            <div class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
+                <div class="px-8 py-1">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="p-3 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl shadow-lg">
+                                <lucide-icon name="Activity" class="w-7 h-7 text-white"></lucide-icon>
+                            </div>
+                            <div>
+                                <h1 class="text-2xl font-bold text-gray-900">System Monitoring Dashboard</h1>
+                                <p class="text-gray-600 text-sm">Real-time performance metrics and health status</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex items-center gap-2 px-4 py-2 rounded-lg border"
+                                [class.bg-emerald-50]="systemData.status === 'UP'"
+                                [class.border-emerald-200]="systemData.status === 'UP'"
+                                [class.bg-red-50]="systemData.status !== 'UP'"
+                                [class.border-red-200]="systemData.status !== 'UP'">
+                                <div class="w-2.5 h-2.5 rounded-full"
+                                    [class.bg-emerald-500]="systemData.status === 'UP'"
+                                    [class.animate-pulse]="systemData.status === 'UP'"
+                                    [class.bg-red-500]="systemData.status !== 'UP'"></div>
+                                <span class="text-sm font-semibold"
+                                    [class.text-emerald-700]="systemData.status === 'UP'"
+                                    [class.text-red-700]="systemData.status !== 'UP'">
+                                    System {{ systemData.status }}
+                                </span>
+                            </div>
+                            <button (click)="toggleAutoRefresh()"
+                                class="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all border"
+                                [class.bg-blue-50]="autoRefresh" [class.text-blue-700]="autoRefresh"
+                                [class.border-blue-200]="autoRefresh" [class.bg-gray-100]="!autoRefresh"
+                                [class.text-gray-700]="!autoRefresh" [class.border-gray-200]="!autoRefresh">
+                                <lucide-icon name="RefreshCw" class="w-4 h-4" [class.animate-spin]="autoRefresh"></lucide-icon>
+                                Auto-refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-8 max-w-[1800px] mx-auto">
+                <!-- System Health Status Grid -->
+                <div class="mb-8">
+                    <div class="flex items-center gap-2 mb-2">
+                        <lucide-icon name="Server" class="w-5 h-5 text-gray-700"></lucide-icon>
+                        <span class="text-xl font-bold text-gray-900">System Health Status</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <!-- Status Cards -->
+                        <div
+                            class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="p-2.5 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600">
+                                    <lucide-icon name="Activity" class="w-5 h-5 text-white"></lucide-icon>
+                                </div>
+                                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                    [class]="getStatusColor(systemData.status)">
+                                    <lucide-icon [name]="getStatusIcon(systemData.status)" class="w-4 h-4"></lucide-icon>
+                                    <span>{{ systemData.status }}</span>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-gray-600 text-sm font-medium">System Status</p>
+                                <p class="text-2xl font-bold text-gray-900">{{ systemData.status }}</p>
+                                <p class="text-gray-500 text-xs">All services operational</p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="p-2.5 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600">
+                                    <lucide-icon name="Database" class="w-5 h-5 text-white"></lucide-icon>
+                                </div>
+                                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                    [class]="getStatusColor(systemData.db.status)">
+                                    <lucide-icon [name]="getStatusIcon(systemData.db.status)" class="w-4 h-4"></lucide-icon>
+                                    <span>{{ systemData.db.status }}</span>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-gray-600 text-sm font-medium">Database</p>
+                                <p class="text-2xl font-bold text-gray-900">{{ systemData.db.type }}</p>
+                                <p class="text-gray-500 text-xs">{{ systemData.db.connections }} connections</p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="p-2.5 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600">
+                                    <lucide-icon name="Mail" class="w-5 h-5 text-white"></lucide-icon>
+                                </div>
+                                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                    [class]="getStatusColor(systemData.mail.status)">
+                                     <lucide-icon [name]="getStatusIcon(systemData.mail.status)" class="w-4 h-4"></lucide-icon>
+                                    <span>{{ systemData.mail.status }}</span>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-gray-600 text-sm font-medium">Mail Server</p>
+                                <p class="text-2xl font-bold text-gray-900">Active</p>
+                                <p class="text-gray-500 text-xs">{{ systemData.mail.server }}</p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="p-2.5 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600">
+                                    <lucide-icon name="HardDrive" class="w-5 h-5 text-white"></lucide-icon>
+                                </div>
+                                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                    [class]="getStatusColor(systemData.diskSpace.status)">
+                                    <lucide-icon [name]="getStatusIcon(systemData.diskSpace.status)" class="w-4 h-4"></lucide-icon>
+                                    <span>{{ systemData.diskSpace.status }}</span>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-gray-600 text-sm font-medium">Disk Space</p>
+                                <p class="text-2xl font-bold text-gray-900">{{ formatBytes(systemData.diskSpace.free) }}
+                                </p>
+                                <p class="text-gray-500 text-xs">{{ formatBytes(systemData.diskSpace.total) }} total</p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="p-2.5 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600">
+                                    <lucide-icon name="Cpu" class="w-5 h-5 text-white"></lucide-icon>
+                                </div>
+                                <div
+                                    class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border text-emerald-600 bg-emerald-50 border-emerald-200">
+                                    <lucide-icon name="CheckCircle" class="w-4 h-4"></lucide-icon>
+                                    <span>UP</span>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-gray-600 text-sm font-medium">Processors</p>
+                                <p class="text-2xl font-bold text-gray-900">{{ systemData.processors }}</p>
+                                <p class="text-gray-500 text-xs">Available cores</p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="p-2.5 rounded-lg bg-gradient-to-br from-rose-500 to-red-600">
+                                    <lucide-icon name="Clock" class="w-5 h-5 text-white"></lucide-icon>
+                                </div>
+                                <div
+                                    class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border text-emerald-600 bg-emerald-50 border-emerald-200">
+                                    <lucide-icon name="CheckCircle" class="w-4 h-4"></lucide-icon>
+                                    <span>UP</span>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-gray-600 text-sm font-medium">Uptime</p>
+                                <p class="text-2xl font-bold text-gray-900">{{ formatUptime(systemData.uptime) }}</p>
+                                <p class="text-gray-500 text-xs">HH:MM:SS</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Metrics -->
+                <div class="mb-8">
+                    <div class="flex items-center gap-2 mb-2">
+                        <lucide-icon name="BarChart2" class="w-5 h-5 text-gray-700"></lucide-icon>
+                        <span class="text-xl font-bold text-gray-900">Performance Metrics</span>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Resource Usage -->
+                        <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                            <div class="flex items-center gap-2 mb-4">
+                                <lucide-icon name="Zap" class="w-5 h-5 text-blue-600"></lucide-icon>
+                                <h3 class="text-lg font-bold text-gray-900">Resource Usage</h3>
+                            </div>
+                            <div class="space-y-5">
+                                <div class="space-y-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-gray-700 font-medium">JVM Memory - {{
+                                            metrics.jvmMemory.used.toFixed(0) }} MB / {{ metrics.jvmMemory.max }}
+                                            MB</span>
+                                        <span class="text-sm text-gray-600 font-semibold">{{
+                                            metrics.jvmMemory.used.toFixed(0) }}/{{ metrics.jvmMemory.max }}</span>
+                                    </div>
+                                    <div class="h-3 bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+                                        <div class="h-full transition-all duration-500 rounded-full shadow-sm"
+                                            [class]="getMemoryBarColor()" [style.width.%]="getMemoryPercentage()"></div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-gray-700 font-medium">Disk Usage - {{
+                                            getDiskUsed().toFixed(0) }} GB / {{ systemData.diskSpace.total }} GB</span>
+                                        <span class="text-sm text-gray-600 font-semibold">{{ getDiskUsed().toFixed(0)
+                                            }}/{{
+                                            systemData.diskSpace.total }}</span>
+                                    </div>
+                                    <div class="h-3 bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+                                        <div class="h-full transition-all duration-500 rounded-full shadow-sm"
+                                            [class]="getDiskBarColor()" [style.width.%]="getDiskPercentage()"></div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-gray-700 font-medium">Thread Pool - {{
+                                            metrics.threadPool.active }} / {{ metrics.threadPool.max }}</span>
+                                        <span class="text-sm text-gray-600 font-semibold">{{ metrics.threadPool.active
+                                            }}/{{
+                                            metrics.threadPool.max }}</span>
+                                    </div>
+                                    <div class="h-3 bg-gray-100 rounded-full overflow-hidden border border-gray-200">
+                                        <div class="h-full transition-all duration-500 rounded-full shadow-sm"
+                                            [class]="getThreadBarColor()" [style.width.%]="getThreadPercentage()"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- HTTP Performance Stats -->
+                        <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                            <div class="flex items-center gap-2 mb-4">
+                                <lucide-icon name="TrendingUp" class="w-5 h-5 text-emerald-600"></lucide-icon>
+                                <h3 class="text-lg font-bold text-gray-900">HTTP Performance</h3>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div
+                                    class="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
+                                    <p class="text-sm text-gray-600 font-medium mb-1">Total Requests</p>
+                                    <p class="text-3xl font-bold text-blue-700">{{
+                                        metrics.httpRequests.total.toLocaleString() }}</p>
+                                </div>
+                                <div
+                                    class="p-4 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-lg border border-emerald-100">
+                                    <p class="text-sm text-gray-600 font-medium mb-1">Success Rate</p>
+                                    <p class="text-3xl font-bold text-emerald-700">{{ getSuccessRate() }}%</p>
+                                </div>
+                                <div
+                                    class="p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg border border-purple-100">
+                                    <p class="text-sm text-gray-600 font-medium mb-1">Avg Response</p>
+                                    <p class="text-3xl font-bold text-purple-700">{{ metrics.responseTime.avg }}ms</p>
+                                </div>
+                                <div
+                                    class="p-4 bg-gradient-to-br from-amber-50 to-orange-50 rounded-lg border border-amber-100">
+                                    <p class="text-sm text-gray-600 font-medium mb-1">Error Count</p>
+                                    <p class="text-3xl font-bold text-amber-700">{{ metrics.httpRequests.errors }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Response Time Metrics -->
+                <div class="mb-8">
+                    <div class="flex items-center gap-2 mb-4">
+                        <lucide-icon name="Activity" class="w-5 h-5 text-gray-700"></lucide-icon>
+                        <span class="text-xl font-bold text-gray-900">Response Time Analysis</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                                <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide">Average</h3>
+                            </div>
+                            <p class="text-4xl font-bold text-blue-600 mb-1">{{ metrics.responseTime.avg }}ms</p>
+                            <p class="text-gray-500 text-sm">Mean response time</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-3 h-3 bg-purple-500 rounded-full"></div>
+                                <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide">P95 Latency</h3>
+                            </div>
+                            <p class="text-4xl font-bold text-purple-600 mb-1">{{ metrics.responseTime.p95 }}ms</p>
+                            <p class="text-gray-500 text-sm">95th percentile</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-3 h-3 bg-amber-500 rounded-full"></div>
+                                <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide">P99 Latency</h3>
+                            </div>
+                            <p class="text-4xl font-bold text-amber-600 mb-1">{{ metrics.responseTime.p99 }}ms</p>
+                            <p class="text-gray-500 text-sm">99th percentile</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HTTP Traces Table -->
+                <div class="mb-8">
+                    <div class="flex items-center gap-2 mb-4">
+                        <lucide-icon name="Globe" class="w-5 h-5 text-gray-700"></lucide-icon> 
+                        <span class="text-xl font-bold text-gray-900">Recent HTTP Traces</span>
+                    </div>
+                    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50 border-b border-gray-200">
+                                    <tr>
+                                        <th
+                                            class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                            Method</th>
+                                        <th
+                                            class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                            URI</th>
+                                        <th
+                                            class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                            Status</th>
+                                        <th
+                                            class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                            Time</th>
+                                        <th
+                                            class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                            Timestamp</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    <tr *ngFor="let trace of httpTraces" class="hover:bg-gray-50 transition-colors">
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-3 py-1.5 rounded-lg text-xs font-bold border"
+                                                [class]="getMethodColor(trace.method)">
+                                                {{ trace.method }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-700 font-mono">{{ trace.uri }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="text-xs" [class]="getStatusCodeColor(trace.status)">
+                                                {{ trace.status }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="text-sm font-semibold"
+                                                [class]="getResponseTimeColor(trace.time)">
+                                                {{ trace.time }}ms
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {{ trace.timestamp | date:'shortTime' }}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+</section>
