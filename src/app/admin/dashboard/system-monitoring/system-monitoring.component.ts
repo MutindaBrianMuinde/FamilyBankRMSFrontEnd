@@ -6,7 +6,7 @@ import { LucideAngularModule, Activity, Database, Mail, HardDrive, Cpu, Clock, T
   selector: 'app-system-monitoring',
   standalone: false,
   templateUrl: './system-monitoring.component.html',
-  styleUrl: './system-monitoring.component.sass'
+  styleUrl: './system-monitoring.component.scss'
 })
 export class SystemMonitoringComponent {
 
