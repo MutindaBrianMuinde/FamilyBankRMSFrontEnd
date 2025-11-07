@@ -62,14 +62,16 @@
                                     <div class="bg-success text-white rounded p-1">
                                         <lucide-icon name="Activity" class="w-4 h-4"></lucide-icon>
                                     </div>
-                                    <span class="badge rounded-pill text-xs"
-                                        [class.bg-success-subtle]="systemData.status === 'UP'"
-                                        [class.text-success]="systemData.status === 'UP'">
-                                        {{ systemData.status }}
-                                    </span>
+                                    <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                        [class]="getStatusColor(systemData.status)">
+                                        <lucide-icon [name]="getStatusIcon(systemData.status)"
+                                            class="w-4 h-4"></lucide-icon>
+                                        <span>{{ systemData.status }}</span>
+                                    </div>
                                 </div>
                                 <p class="mb-1 text-muted small">System</p>
                                 <p class="mb-0 fw-bold">{{ systemData.status }}</p>
+                                <p class="text-gray-500 text-xs">All services operational</p>
                             </div>
                         </div>
                     </div>
@@ -82,11 +84,12 @@
                                     <div class="bg-primary text-white rounded p-1">
                                         <lucide-icon name="Database" class="w-4 h-4"></lucide-icon>
                                     </div>
-                                    <span class="badge rounded-pill text-xs"
-                                        [class.bg-success-subtle]="systemData.db.status === 'UP'"
-                                        [class.text-success]="systemData.db.status === 'UP'">
-                                        {{ systemData.db.status }}
-                                    </span>
+                                    <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                        [class]="getStatusColor(systemData.status)">
+                                        <lucide-icon [name]="getStatusIcon(systemData.status)"
+                                            class="w-4 h-4"></lucide-icon>
+                                        <span>{{ systemData.status }}</span>
+                                    </div>
                                 </div>
                                 <p class="mb-1 text-muted small">Database</p>
                                 <p class="mb-0 fw-bold">{{ systemData.db.type }}</p>
@@ -103,7 +106,12 @@
                                     <div class="bg-purple text-white rounded p-1">
                                         <lucide-icon name="Mail" class="w-4 h-4"></lucide-icon>
                                     </div>
-                                    <span class="badge rounded-pill text-xs bg-success-subtle text-success">UP</span>
+                                    <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                        [class]="getStatusColor(systemData.status)">
+                                        <lucide-icon [name]="getStatusIcon(systemData.status)"
+                                            class="w-4 h-4"></lucide-icon>
+                                        <span>{{ systemData.status }}</span>
+                                    </div>
                                 </div>
                                 <p class="mb-1 text-muted small">Mail Server</p>
                                 <p class="mb-0 fw-bold">Active</p>
@@ -145,6 +153,7 @@
                                 </div>
                                 <p class="mb-1 text-muted small">Cores</p>
                                 <p class="mb-0 fw-bold">{{ systemData.processors }}</p>
+                                <p class="text-gray-500 text-xs">Available cores</p>
                             </div>
                         </div>
                     </div>
@@ -161,6 +170,7 @@
                                 </div>
                                 <p class="mb-1 text-muted small">Uptime</p>
                                 <p class="mb-0 fw-bold">{{ formatUptime(systemData.uptime) }}</p>
+                                <p class="text-gray-500 text-xs">HH:MM:SS</p>
                             </div>
                         </div>
                     </div>
