@@ -79,8 +79,9 @@ export class SubsidiaryComponent implements OnInit {
 
   hasAccess: boolean;
 
-  addRoleCall() {
-    this.router.navigate(["/admin/roles/add"]);
+  addSubsidiary() {
+    // this.router.navigate(["/admin/configurations/glconfigs/subsidiary/add"]);
+  this.router.navigate(["/admin/configurations/subsidiary/add"]);
   }
 
   viewRoleCall(data) {
