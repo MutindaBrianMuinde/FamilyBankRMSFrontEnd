@@ -23,15 +23,12 @@
                         <div class="col-auto">
                             <div class="d-flex align-items-center gap-3">
                                 <!-- System Status Badge -->
-                                <span class="badge rounded-pill d-flex align-items-center gap-1 px-3 py-2"
-                                    [class.bg-success-subtle]="systemData.status === 'UP'"
-                                    [class.text-success]="systemData.status === 'UP'"
-                                    [class.bg-danger-subtle]="systemData.status !== 'UP'"
-                                    [class.text-danger]="systemData.status !== 'UP'">
-                                    <span class="badge-dot" [class.bg-success]="systemData.status === 'UP'"
-                                        [class.bg-danger]="systemData.status !== 'UP'"></span>
-                                    {{ systemData.status }}
-                                </span>
+                                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                    [class]="getStatusColor(systemData.status)">
+                                    <lucide-icon [name]="getStatusIcon(systemData.status)"
+                                        class="w-4 h-4"></lucide-icon>
+                                    <span>{{ systemData.status }}</span>
+                                </div>
 
                                 <!-- Auto-refresh Toggle -->
                                 <button class="btn btn-sm d-flex align-items-center gap-1"
@@ -148,8 +145,7 @@
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <div class="bg-info text-white rounded p-1">
                                         <lucide-icon name="Cpu" class="w-4 h-4"></lucide-icon>
-                                    </div>
-                                    <span class="badge rounded-pill text-xs bg-success-subtle text-success">UP</span>
+                                    </div> 
                                 </div>
                                 <p class="mb-1 text-muted small">Cores</p>
                                 <p class="mb-0 fw-bold">{{ systemData.processors }}</p>
@@ -166,8 +162,7 @@
                                     <div class="bg-danger text-white rounded p-1">
                                         <lucide-icon name="Clock" class="w-4 h-4"></lucide-icon>
                                     </div>
-                                    <span class="badge rounded-pill text-xs bg-success-subtle text-success">UP</span>
-                                </div>
+                                 </div>
                                 <p class="mb-1 text-muted small">Uptime</p>
                                 <p class="mb-0 fw-bold">{{ formatUptime(systemData.uptime) }}</p>
                                 <p class="text-gray-500 text-xs">HH:MM:SS</p>
