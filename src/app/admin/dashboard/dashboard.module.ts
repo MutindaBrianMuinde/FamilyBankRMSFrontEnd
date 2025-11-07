@@ -26,6 +26,7 @@ import { LandingComponent } from "./landing/landing.component";
 import { MatChipsModule } from '@angular/material/chips';
 import { TranslateModule } from "@ngx-translate/core";
 import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
+import { SystemMonitoringComponent } from './system-monitoring/system-monitoring.component';
 
 
 @NgModule({
@@ -33,6 +34,7 @@ import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
     LandingComponent,
     AuditingComponent,
     OrderedKeyValuePipePipe,
+    SystemMonitoringComponent,
   ],
   imports: [
     CommonModule,
