@@ -1,39 +1,41 @@
-<section class="content">
-    <div class="content-block">
-        <div class="block-header">
-            <app-breadcrumb [title]="'Add Subsidiary'" [items]="['Subsidiaries']" [active_item]="'Add Subsidiary'"></app-breadcrumb>
-        </div>
-
-        <div class="card form-card">
-            <div class="body">
-                <form (ngSubmit)="onSubmit()" #subsidiaryForm="ngForm" class="form-center">
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <!-- <label for="subsidiaryName">Subsidiary Name</label> -->
-                            <input type="text" id="subsidiaryName" required [(ngModel)]="subsidiaryName" name="subsidiaryName" placeholder="Subsidiary Name" class="form-control" />
+<h4 mat-dialog-title class="dialog-title"> Add Subsidiary
+    <button mat-icon-button (click)="onClose()" mat-dialog-close class="close-button">
+        <mat-icon>close</mat-icon>
+    </button></h4>
+<mat-dialog-content>
+    <div class="content">
+        <div class="content-block">
+            <div class="card form-card">
+                <div class="body">
+                    <form (ngSubmit)="onSubmit()" #subsidiaryForm="ngForm" class="form-center">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <input type="text" id="subsidiaryName" required [(ngModel)]="subsidiaryName"
+                                    name="subsidiaryName" placeholder="Subsidiary Name" class="form-control" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <input type="text" id="subsidiaryCode" required [(ngModel)]="subsidiaryCode"
+                                    name="subsidiaryCode" placeholder="Subsidiary Code" class="form-control" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <input type="text" id="shortName" required [(ngModel)]="shortName" name="shortName"
+                                    placeholder="Short Name" class="form-control" />
+                            </div>
                         </div>
 
-                        <div class="col-md-4 mb-3">
-                            <!-- <label for="subsidiaryCode">Subsidiary Code</label> -->
-                            <input type="text" id="subsidiaryCode" required [(ngModel)]="subsidiaryCode" placeholder="Subsidiary Code"  name="subsidiaryCode" class="form-control" />
+                        <div class="button-row" style="display: flex; justify-content: space-between; width: 50%;">
+                            <button type="button" mat-raised-button color="warn" (click)="onClose()"
+                                class="small-button btn btn-danger">
+                                Cancel
+                            </button>
+                            <button type="submit" mat-raised-button color="primary"
+                                class="small-button btn btn-primary " [disabled]="!subsidiaryForm.valid">
+                                Submit
+                            </button>
                         </div>
-
-                        <div class="col-md-4 mb-3">
-                            <!-- <label for="shortName">Short Name</label> -->
-                            <input type="text" id="shortName" required [(ngModel)]="shortName" name="shortName" placeholder="Short Name" class="form-control" />
-                        </div>
-                    </div>
-
-                    <div class="button-row" style="display: flex; justify-content: space-between; width: 30%;">
-                        <button type="button" mat-raised-button color="accent" routerLink="/admin/configurations/subsidiary" class="small-button btn btn-danger full-width-button">
-                            Cancel
-                        </button>
-                        <button type="submit" mat-raised-button color="primary" class="small-button btn btn-primary full-width-button" [disabled]="!subsidiaryForm.valid">
-                            Submit
-                        </button>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
-</section>
+</mat-dialog-content>

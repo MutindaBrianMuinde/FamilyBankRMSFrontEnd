@@ -9,6 +9,7 @@ import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { UserError } from "../../../../shared/data/error";
 import { ConfigshandlerService } from "../services/configshandler.service";
+import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.component";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 
 @Component({
@@ -79,10 +80,24 @@ export class SubsidiaryComponent implements OnInit {
 
   hasAccess: boolean;
 
+  // addSubsidiary() {
+  //   // this.router.navigate(["/admin/configurations/glconfigs/subsidiary/add"]);
+  // this.router.navigate(["/admin/configurations/subsidiary/add"]);
+  // }
+
   addSubsidiary() {
-    // this.router.navigate(["/admin/configurations/glconfigs/subsidiary/add"]);
-  this.router.navigate(["/admin/configurations/subsidiary/add"]);
-  }
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.disableClose = false;
+    dialogConfig.autoFocus = true;
+
+    const dialogRef = this.dialog.open(AddSubsidiaryComponent, dialogConfig);
+
+    dialogRef.afterClosed().subscribe(result => {
+        // You can handle any post-dialog actions here
+        console.log('Dialog was closed');
+        this.refresh(); 
+    });
+}
 
   viewRoleCall(data) {
     // sessionStorage.setItem("viewRolesData", JSON.stringify(data));

@@ -6,6 +6,8 @@ import { TokenStorageService } from "src/app/core/service/token-storage.service"
 import { NotificationService } from "src/app/data/services/notification.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { FormsModule } from '@angular/forms'; // Import FormsModule
+import { MatDialogRef } from '@angular/material/dialog';
+
 
 // import { Privilege } from "../../data/types/privilege";
 import { NestedTreeControl } from "@angular/cdk/tree";
@@ -24,13 +26,14 @@ import { ComponentsModule } from "src/app/shared/components/components.module";
   standalone: false,
   // imports: [MatFormField, ComponentsModule, MatLabel]
 })
-export class AddSubsidiaryComponent implements OnInit {
+export class AddSubsidiaryComponent  {
   subsidiaryName: string = '';
   subsidiaryCode: string = '';
   shortName: string = '';
   loading: boolean = false;
 
   constructor(
+    private dialogRef: MatDialogRef<AddSubsidiaryComponent>,
     private router: Router,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService // Ensure you have a service to handle the API request
@@ -60,5 +63,9 @@ export class AddSubsidiaryComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+    onClose() {
+    this.dialogRef.close(); 
   }
 }
