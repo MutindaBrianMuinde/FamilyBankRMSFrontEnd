@@ -2,7 +2,7 @@
   <div class="content-block">
     <div class="block-header">
       <!-- breadcrumb -->
-      <app-breadcrumb [title]="'Roles Management'" [items]="['Home', 'Roles']" [active_item]="'All Roles'">
+      <app-breadcrumb [title]="'Subsidiary Management'" [items]="['Home', 'Subsidiary']" [active_item]="'All Subsidiaries'">
       </app-breadcrumb>
     </div>
 
@@ -22,7 +22,7 @@
                       <div class="col-8">
                         <ul class="header-buttons-left ms-0">
                           <li class="dropdown">
-                            <h2>View Roles</h2>
+                            <h2>View Subsidiaries</h2>
                           </li>
                           <li class="dropdown m-l-20">
                             <label for="search-input"><i class="material-icons search-icon">search</i></label>
@@ -52,79 +52,49 @@
                       </div>
                     </div>
                   </div>
-                  <mat-table #table  [dataSource]="dataSource" matSort class="mat-cell" >
-                    <!-- ID Column -->
-                    <ng-container matColumnDef="id">
-                      <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Id
-                      </mat-header-cell>
-                      <mat-cell *matCellDef="let row" class="psl-3 tbl-col-width-per-10">{{ row.id }}</mat-cell>
-                    </ng-container>
+                 <mat-table #table [dataSource]="dataSource" matSort class="mat-cell">
+  <ng-container matColumnDef="id">
+    <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Id</mat-header-cell>
+    <mat-cell *matCellDef="let row" class="psl-3 tbl-col-width-per-10">{{ row.id }}</mat-cell>
+  </ng-container>
 
+  <ng-container matColumnDef="subsidiaryName">
+    <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-25">Subsidiary Name</mat-header-cell>
+    <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-25">{{ row.subsidiaryName }}</mat-cell>
+  </ng-container>
 
-                    <ng-container matColumnDef="name">
-                      <mat-header-cell *matHeaderCellDef mat-sort-header
-                        class="psl-3 tbl-col-width-per-25">Name</mat-header-cell>
-                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-25">
-                        {{ row.name }}</mat-cell>
-                    </ng-container>
-                    <ng-container matColumnDef="postedBy">
-                      <mat-header-cell *matHeaderCellDef mat-sort-header
-                        class="column-nowrap psl-3 tbl-col-width-per-25">Status</mat-header-cell>
-                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-25">
-                        <div *ngIf="row.status == 1">
-                          <span class="badge badge-pill badge-primary col-green">
-                            {{"Active"}}</span>
-                        </div>
-                        <div *ngIf="row.status == 0">
-                          <span class="badge badge-pill badge-primary col-red">
-                            {{"Inactive"}}</span>
-                        </div>
-                      </mat-cell>
-                    </ng-container>
+  <ng-container matColumnDef="subsidiaryCode">
+    <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-25">Subsidiary Code</mat-header-cell>
+    <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-25">{{ row.subsidiaryCode }}</mat-cell>
+  </ng-container>
 
-                    <ng-container matColumnDef="postedTime">
-                      <mat-header-cell *matHeaderCellDef mat-sort-header
-                        class="column-nowrap psl-3 tbl-col-width-per-20">Createed date</mat-header-cell>
-                      <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-20">
-                        {{ row.creationDate | date: 'short' }}
-                      </mat-cell>
-                    </ng-container>
+  <ng-container matColumnDef="shortName">
+    <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-20">Short Name</mat-header-cell>
+    <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-20">{{ row.shortName }}</mat-cell>
+  </ng-container>
 
-                    <!-- Actions -->
-                    <ng-container matColumnDef="actions">
-                      <mat-header-cell class="column-nowrap psl-3 tbl-col-width-per-20"
-                        *matHeaderCellDef>Actions</mat-header-cell>
-                      <mat-cell *matCellDef="let row; let i = index" class="column-nowrap psl-3 tbl-col-width-per-20"
-                        (click)="$event.stopPropagation()">
-                        <!-- <button class="badge badge-solid-purple btn btn btn-sm m-1"
-                        (click)="updateStatus(row)" [disabled]="row.postedBy == currentUser"><i class="fab fa-check"></i>Verify</button> -->
-                        <button mat-icon-button color="accent" (click)="$event.stopPropagation()" class="tbl-action-btn"
-                          (click)="editRoleCall(row)">
-                          <app-feather-icons [icon]="'edit'" [class]="'tbl-fav-edit'"></app-feather-icons>
-                        </button>
-                        <button mat-icon-button color="primary" (click)="$event.stopPropagation()"
-                          (click)="viewRoleCall(row)" class="tbl-action-btn">
-                          <app-feather-icons [icon]="'eye'" [class]="'tbl-fav-eye'"></app-feather-icons>
-                        </button>
-                        <button *ngIf="row.status == 1" mat-icon-button color="accent"
-                          (click)="$event.stopPropagation()" (click)="deleteRoleCall(row)" class="tbl-action-btn">
-                          <app-feather-icons [icon]="'lock'" [class]="'tbl-fav-lock'"></app-feather-icons>
-                        </button>
-                        <button *ngIf="row.status == 0" mat-icon-button color="success"
-                          (click)="$event.stopPropagation()" class="tbl-action-btn" (click)="activateRole(row)">
-                          <app-feather-icons [icon]="'unlock'" [class]="'tbl-fav-unlock'"></app-feather-icons>
-                        </button>
-                      </mat-cell>
-                    </ng-container>
+  <ng-container matColumnDef="actions">
+    <mat-header-cell class="column-nowrap psl-3 tbl-col-width-per-20" *matHeaderCellDef>Actions</mat-header-cell>
+    <mat-cell *matCellDef="let row; let i = index" class="column-nowrap psl-3 tbl-col-width-per-20">
+      <button mat-icon-button color="accent" (click)="editRoleCall(row)">
+        <app-feather-icons [icon]="'edit'"></app-feather-icons>
+      </button>
+      <button mat-icon-button color="primary" (click)="viewRoleCall(row)">
+        <app-feather-icons [icon]="'eye'"></app-feather-icons>
+      </button>
+      <button *ngIf="row.status == 1" mat-icon-button color="accent" (click)="deleteRoleCall(row)">
+        <app-feather-icons [icon]="'lock'"></app-feather-icons>
+      </button>
+      <button *ngIf="row.status == 0" mat-icon-button color="success" (click)="activateRole(row)">
+        <app-feather-icons [icon]="'unlock'"></app-feather-icons>
+      </button>
+    </mat-cell>
+  </ng-container>
 
-                    <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
-                    <!-- <mat-row *matRowDef="let row; columns: displayedColumns;"></mat-row> -->
-                    <mat-row *matRowDef="let row; columns: displayedColumns" (click)="viewRoleCall(row)"
-                      [style.cursor]="'pointer'" matRipple>
-                    </mat-row>
-                    <mat-cell *matNoDataRow colspan="4">
-                      No data matching the filter</mat-cell>
-                  </mat-table>
+  <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+  <mat-row *matRowDef="let row; columns: displayedColumns" (click)="viewRoleCall(row)" [style.cursor]="'pointer'" matRipple></mat-row>
+  <mat-cell *matNoDataRow colspan="4">No data matching the filter</mat-cell>
+</mat-table>
                   <!-- Loading spinner -->
                   <div *ngIf="isLoading" class="tbl-spinner">
                     <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate">

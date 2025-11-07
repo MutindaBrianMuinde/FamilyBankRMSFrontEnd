@@ -20,13 +20,13 @@ import { FormBuilder, FormGroup, Validators } from "@angular/forms";
    standalone: false
 })
 export class SubsidiaryComponent implements OnInit {
-  displayedColumns: string[] = [
-    "id",
-    "name",
-    "postedBy",
-    "postedTime",
-    "actions",
-  ];
+displayedColumns: string[] = [
+  "id",
+  "subsidiaryName",
+  "subsidiaryCode",
+  "shortName",
+  "actions",
+];
   dataSource!: MatTableDataSource<any>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
@@ -41,6 +41,11 @@ export class SubsidiaryComponent implements OnInit {
   currentUser: any;
   roleService: any;
 
+ currentPage: number = 0; 
+pageSize: number = 10; 
+sortField: string 
+sortDirection: string
+
   constructor(
     public dialog: MatDialog,
     private router: Router,
@@ -52,31 +57,34 @@ export class SubsidiaryComponent implements OnInit {
 
     // this.currentUser = this.tokenCookieService.getUser().username;
 
-    this.getRoles();
+     this.getSubsidiaries(this.currentPage, this.pageSize, this.sortField, this.sortDirection);
   }
 
   refresh() {
-    this.getRoles();
+    
+     this.getSubsidiaries(this.currentPage, this.pageSize, this.sortField, this.sortDirection);
   }
 
-  getRoles() {
-    this.roleService.getAllRoles().subscribe(
-      (res) => {
-        this.Roles = res.roles;
+ getSubsidiaries(page: number, size: number, sortField: string, sortDirection: string) {
+  this.configService.getAllSubsidiaries(page, size, sortField, sortDirection).subscribe(
+    (res) => {
+      this.Roles = res.subsidiaries; // Adjust based on your API response structure
 
-        if (!!this.Roles) {
-          this.isLoading = false;
+      if (!!this.Roles) {
+        this.isLoading = false;
 
-          this.dataSource = new MatTableDataSource<any>(this.Roles);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
-        }
-      },
-      (err) => {
-        throw new UserError(err.message);;
+        this.dataSource = new MatTableDataSource<any>(this.Roles);
+        this.dataSource.paginator = this.paginator;
+        this.dataSource.sort = this.sort;
       }
-    );
-  }
+    },
+    (err) => {
+      console.error('Error fetching subsidiaries:', err);
+      this.isLoading = false; // Stop loading
+      // Handle the error accordingly
+    }
+  );
+}
 
   hasAccess: boolean;
 
