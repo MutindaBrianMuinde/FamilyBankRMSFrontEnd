@@ -1,12 +1,17 @@
-import { AfterViewInit, Component, OnInit, ViewChild } from "@angular/core";
+import { Component, OnInit, ViewChild } from "@angular/core";
 import { AuditService } from "../../services/audit.service";
 import { MatTableDataSource } from "@angular/material/table";
 import { AuditData } from "../../data/audit-data";
 import { DatePipe } from "@angular/common";
-import { MatPaginator } from "@angular/material/paginator";
+import { MatPaginator, PageEvent } from "@angular/material/paginator";
 import { pastDateOnly } from "../../../../../Validators/date-validators";
 import { UntypedFormControl, UntypedFormGroup, Validators } from "@angular/forms";
 import { UserError } from "../../../../../shared/data/error";
+
+import { MatDialog } from "@angular/material/dialog";
+import { ViewAuditDetailsComponent } from "../view-audit-details/view-audit-details.component";
+import { MatSort } from "@angular/material/sort";
+import { merge, tap } from "rxjs";
 
 @Component({
     selector: "app-auditing",
@@ -15,14 +20,21 @@ import { UserError } from "../../../../../shared/data/error";
     standalone: false
 })
 export class AuditingComponent implements OnInit {
-    columns = ["user", "time", "device", "ipAddress", "module", "action"];
-    pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
+
+    columns = ["timestamp", "moduleType", "eventType", "userEmail", "activity", "status", "actions"];
+
     date: Date = new Date();
     readonly pastDateOnly = pastDateOnly;
-    dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>(
-        []
-    );
-    @ViewChild(MatPaginator) paginator: MatPaginator;
+    dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>([]);
+
+    pages: number[] = [];
+    totalRows = 0;
+    pageSize = 10;
+    currentPage = 0;
+    pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
+
+    @ViewChild(MatPaginator) paginator!: MatPaginator;
+    @ViewChild(MatSort) sort!: MatSort;
 
     dateForm: UntypedFormGroup = new UntypedFormGroup({
         date: new UntypedFormControl("", Validators.required)
@@ -31,12 +43,20 @@ export class AuditingComponent implements OnInit {
 
     constructor(
         private _auditService: AuditService,
-        private _datePipe: DatePipe
+        private _datePipe: DatePipe,
+        public dialog: MatDialog,
     ) {
     }
 
     ngOnInit(): void {
 
+    }
+
+    ngAfterViewInit(): void {
+        // listen to paginator or sort changes
+        merge(this.sort.sortChange, this.paginator.page)
+            .pipe(tap(() => this.fetchByDate()))
+            .subscribe();
     }
 
     applyFilter(event: any) {
@@ -49,10 +69,15 @@ export class AuditingComponent implements OnInit {
     fetchByDate() {
         this.loading = true;
         const dateString = this._datePipe.transform(this.dateForm.value.date, "yyyy/MM/dd");
-        this._auditService.getAllByDate(dateString).subscribe({
+
+        const sortBy = this.sort?.active || 'id';
+        const direction = this.sort?.direction || 'asc';
+
+        this._auditService.getAllByDate(dateString, this.currentPage, this.pageSize, sortBy, direction).subscribe({
             next: (res) => {
-                this.dataSource = new MatTableDataSource<AuditData>(res);
-                this.dataSource.paginator = this.paginator;
+                this.dataSource = new MatTableDataSource<AuditData>(res.result.data);
+                this.currentPage = res.result.currentPage
+                this.totalRows = res.result.totalItems
                 if (res.length == 0) {
                     throw new UserError("No data found for the selected period");
                 }
@@ -60,4 +85,41 @@ export class AuditingComponent implements OnInit {
             complete: () => this.loading = false
         });
     }
+
+
+    pageChanged(event: PageEvent) {
+        this.currentPage = event.pageIndex;
+        this.pageSize = event.pageSize;
+        this.fetchByDate()
+    }
+
+    getCategoryClass(category: string): string {
+        const map: Record<string, string> = {
+            'USER ACCOUNTS': 'bg-primary bg-opacity-10 text-primary border-primary border-opacity-25',
+            'AUTHENTICATION': 'bg-blue bg-opacity-10 text-blue border-blue border-opacity-25',
+            'SYSTEM': 'bg-secondary bg-opacity-10 text-secondary border-secondary border-opacity-25'
+        };
+        return map[category] || map['SYSTEM'];
+    }
+
+    getEventIcon(event: string): string {
+        const map: Record<string, string> = {
+            'UPDATE': 'activity',
+            'LOGIN': 'person',
+            'LOGOUT': 'box-arrow-right',
+            'READ': 'eye'
+        };
+        return map[event] || 'activity';
+    }
+
+    detailsCall(data) {
+        this.dialog.open(ViewAuditDetailsComponent, {
+            data: {
+                record: data,
+                action: "details",
+            },
+            width: "700px",
+        });
+    }
+
 }
