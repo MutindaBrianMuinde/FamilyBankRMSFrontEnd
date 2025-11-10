@@ -9,6 +9,9 @@ import {
   providedIn: "root",
 })
 export class SnackbarService {
+  alertError(arg0: string) {
+    throw new Error("Method not implemented.");
+  }
   horizontalPosition: MatSnackBarHorizontalPosition = "end";
   verticalPosition: MatSnackBarVerticalPosition = "top";
 

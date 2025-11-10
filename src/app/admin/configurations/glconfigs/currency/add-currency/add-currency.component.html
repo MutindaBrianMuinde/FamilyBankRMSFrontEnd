@@ -1,1 +1,37 @@
-<p>add-currency works!</p>
+<h4 mat-dialog-title class="dialog-title"> Add Currency
+    <button mat-icon-button (click)="onClose()" mat-dialog-close class="close-button">
+        <mat-icon>close</mat-icon>
+    </button>
+</h4>
+<mat-dialog-content>
+    <div class="content">
+        <div class="content-block">
+            <div class="card form-card">
+                <div class="body">
+                    <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="form-center">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <input type="text" id="currencyName" required [(ngModel)]="currencyName"
+                                    name="currencyName" placeholder="Currency Name" class="form-control" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <mat-checkbox [(ngModel)]="status" name="status">Active</mat-checkbox>
+                            </div>
+                        </div>
+
+                        <div class="button-row" style="display: flex; justify-content: space-between; width: 50%;">
+                            <button type="button" mat-raised-button color="warn" (click)="onClose()"
+                                class="small-button btn btn-danger">
+                                Cancel
+                            </button>
+                            <button type="submit" mat-raised-button color="primary"
+                                class="small-button btn btn-primary" [disabled]="!currencyForm.valid">
+                                Submit
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</mat-dialog-content>

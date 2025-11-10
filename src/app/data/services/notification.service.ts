@@ -5,6 +5,9 @@ import {  MatSnackBar,   MatSnackBarHorizontalPosition,   MatSnackBarVerticalPos
   providedIn: 'root'
 })
 export class NotificationService {
+  alertError(arg0: string) {
+    throw new Error("Method not implemented.");
+  }
   horizontalPosition: MatSnackBarHorizontalPosition = 'end';
   verticalPosition: MatSnackBarVerticalPosition = 'top';
 

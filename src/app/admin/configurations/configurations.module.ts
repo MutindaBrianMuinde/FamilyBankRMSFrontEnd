@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from "@angular/material/checkbox";
+import { MatCheckbox, MatCheckboxModule } from "@angular/material/checkbox";
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from "@angular/material/icon";
@@ -19,6 +19,12 @@ import { ReconFileConfigDetailsComponent } from './dialogs/recon-file-config-det
 import { ReconManagementTableComponent } from './pages/recon-management/recon-management-table/recon-management-table.component';
 import { ReconManagementComponent } from './pages/recon-management/recon-management.component';
 import { SubsidiaryComponent } from './glconfigs/subsidiary/subsidiary.component';
+import { AddSubsidiaryComponent } from './glconfigs/subsidiary/add-subsidiary/add-subsidiary.component';
+import { ViewSubsidiaryComponent } from './glconfigs/subsidiary/view-subsidiary/view-subsidiary.component';
+import { AddAccountComponent } from '../users/pages/add-account/add-account.component';
+import { ViewCurrencyComponent } from './glconfigs/currency/view-currency/view-currency.component';
+import { Activity } from 'angular-feather/icons';
+import { AddCurrencyComponent } from './glconfigs/currency/add-currency/add-currency.component';
 
 
 @NgModule({
@@ -27,7 +33,12 @@ import { SubsidiaryComponent } from './glconfigs/subsidiary/subsidiary.component
         BatchFileDownloadResponseComponent,
         ReconManagementComponent,
         ReconManagementTableComponent,
-        SubsidiaryComponent
+        SubsidiaryComponent,
+        AddSubsidiaryComponent,
+        ViewSubsidiaryComponent,
+        // AddAccountComponent,
+        AddCurrencyComponent,
+        ViewCurrencyComponent,
 
     ],
     imports: [
@@ -43,7 +54,8 @@ import { SubsidiaryComponent } from './glconfigs/subsidiary/subsidiary.component
         MatInputModule,
         MatSelectModule,
         MatIconModule,
-        MatCheckboxModule
+        MatCheckboxModule,
+        // MatCheckbox
     ]
 })
 export class ConfigurationsModule {

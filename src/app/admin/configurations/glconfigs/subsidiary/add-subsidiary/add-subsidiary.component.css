@@ -9,13 +9,13 @@
 
 .dialog-title {
     display: flex;
-    justify-content: space-between; /* Space between title and button */
-    align-items: center; /* Center vertically */
+    justify-content: space-between; 
+    align-items: center; 
 }
 
 .close-button {
-    margin-left: auto; /* Push the close button to the right */
-    color: inherit; /* Inherit color to match the title */
+    margin-left: auto; 
+    color: inherit; 
 } 
 
 .form-card {

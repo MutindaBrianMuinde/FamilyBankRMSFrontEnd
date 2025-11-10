@@ -13,13 +13,16 @@ export class ConfigshandlerService {
 
   constructor(private http: HttpClient) { }
 
+getAllSubsidiaries(page: number, size: number, sortField: string, sortDirection: string): Observable<any> {
+  const params = {
+    page: page.toString(),
+    size: size.toString(),
+    sortField: sortField,
+    sortDirection: sortDirection
+  };
 
-  // getanyDetails(anyId: string): Observable<any>{
-  //   const getanyDetailsUrl = `${this.subsidiary_url}${anyId}`;
-
-  //   return this.http.get<any>(getanyDetailsUrl)
-  // }
-
+  return this.http.get<any>(`${this.subsidiary_url}getAll`, { params });
+}
 
   getanyDetails(anyId: string): Observable<any> {
   const getanyDetailsUrl = `${this.subsidiary_url}${anyId}`;
@@ -55,11 +58,11 @@ export class ConfigshandlerService {
     return this.http.get<any>(getAllanysUrl)
   }
 
-  createSubsidiary(any : any): Observable<any>{
-    const createSubsidiaryUrl = `${this.subsidiary_url}create-any`;
-
-    return this.http.post<any>(createSubsidiaryUrl, any)
+  createSubsidiary(subsidiaryData: any): Observable<any> {
+      const createSubsidiaryUrl = `${this.subsidiary_url}create`;
+      return this.http.post<any>(createSubsidiaryUrl, subsidiaryData);
   }
+
 
   deleteSub(anyId): Observable<any>{
     const deactivateSubsidiaryUrl = `${this.subsidiary_url}deactivate-any`;
@@ -79,4 +82,12 @@ export class ConfigshandlerService {
     return this.http.put<any>(getAllinactiveanysUrl, id)
   }
 
+
+
+  /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
+createCurrency(currencyData: { currencyName: string; status: boolean }): Observable<any> {
+  return this.http.post<any>(`${this.subsidiary_url}addCurrency`, currencyData);
 }
+}
+
+
