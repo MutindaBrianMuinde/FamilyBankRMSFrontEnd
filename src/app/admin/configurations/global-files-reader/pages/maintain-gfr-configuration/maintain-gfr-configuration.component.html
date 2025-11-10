@@ -1,0 +1,149 @@
+<section class="content">
+    <div class="content-block">
+      <div class="block-header">
+        <!-- breadcrumb -->
+        <app-breadcrumb [title]="'Recon Files Configuration'" [items]="['Admin', 'Configurations']"
+          [active_item]="'Recon Files Management'"></app-breadcrumb>
+      </div>
+      <div class="row clearfix">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+          <div class="card">
+            <div class="header">
+              <h2>
+                Recon Files Configuration
+              </h2>
+            </div>
+            <div class="body">
+              <div class="card">
+                <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                  <div class="boxs mail_listing">
+                    <div class="row">
+                      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                        <div class="body">
+                          <div class="table-responsive">
+                            <div class="materialTableHeader">
+                              <div class="row">
+                                <div class="col-8">
+                                  <ul class="header-buttons-left ms-0">
+                                    <li class="dropdown">
+                                      <h2>Recon Files Configuration</h2>
+                                    </li>
+                                    <li class="dropdown m-l-20">
+                                      <label for="search-input"><i class="material-icons search-icon">search</i></label>
+                                      <input placeholder="Filter..." type="text" (keyup)="applyFilter($event)" #filter
+                                        class="browser-default search-field" aria-label="Search box" />
+                                    </li>
+                                    <li>
+                                        <div class="m-l-10" matTooltip="ADD">
+                                          <button mat-mini-fab color="primary" (click)="addFileConfig()">
+                                            <mat-icon class="col-white">add</mat-icon>
+                                          </button>
+                                        </div>
+                                      </li>
+                                    <li>
+                                      <div class="m-l-10" matTooltip="REFRESH">
+                                        <button mat-mini-fab color="primary" (click)="refresh()">
+                                          <mat-icon class="col-white">refresh</mat-icon>
+                                        </button>
+                                      </div>
+                                    </li>
+                                  </ul>
+                                </div>
+                              </div>
+                            </div>
+
+                            
+                            <mat-table #table [dataSource]="dataSource" matSort class="mat-cell">
+  
+                              <ng-container matColumnDef="configName">
+                                <mat-header-cell *matHeaderCellDef mat-sort-header class="column-wrap config-name-cell">
+                                  configName
+                                </mat-header-cell>
+  
+                                <mat-cell *matCellDef="let row" class="column-wrap config-name-cell"
+                                  [matTooltip]="row.configName" matTooltipPosition="above">
+                                  {{ row.configName }}
+                                </mat-cell>
+                              </ng-container>
+  
+                              <ng-container matColumnDef="reconType">
+                                <mat-header-cell *matHeaderCellDef mat-sort-header>Recon type</mat-header-cell>
+                                <mat-cell *matCellDef="let row" class="column-nowrap5">{{ row.reconType }}</mat-cell>
+                              </ng-container>
+  
+                              <ng-container matColumnDef="fileType">
+                                <mat-header-cell *matHeaderCellDef mat-sort-header>File type</mat-header-cell>
+                                <mat-cell *matCellDef="let row" class="column-nowrap5">{{ row.fileType }}</mat-cell>
+                              </ng-container>
+  
+                              <ng-container matColumnDef="mgtType">
+                                <mat-header-cell *matHeaderCellDef mat-sort-header> MgtType</mat-header-cell>
+                                <mat-cell *matCellDef="let row">{{ row.mgtType }}</mat-cell>
+                              </ng-container>
+  
+                              <ng-container matColumnDef="totalColumns">
+                                <mat-header-cell *matHeaderCellDef mat-sort-header>Total Columns</mat-header-cell>
+                                <mat-cell *matCellDef="let row">{{ row.totalColumns }}</mat-cell>
+                              </ng-container>
+  
+                              <ng-container matColumnDef="skipLines">
+                                <mat-header-cell *matHeaderCellDef mat-sort-header>SkipLines</mat-header-cell>
+                                <mat-cell *matCellDef="let row">{{ row.skipLines }}</mat-cell>
+                              </ng-container>
+  
+                              <ng-container matColumnDef="delimiter">
+                                <mat-header-cell *matHeaderCellDef mat-sort-header>Delimiter</mat-header-cell>
+                                <mat-cell *matCellDef="let row">{{ row.delimiter }}</mat-cell>
+                              </ng-container>
+  
+                              <ng-container matColumnDef="amountFormat">
+                                <mat-header-cell *matHeaderCellDef mat-sort-header class="column-wrap">Amount format</mat-header-cell>
+                                <mat-cell *matCellDef="let row" class="column-wrap"
+                                [matTooltip]="row.configName" matTooltipPosition="above">
+                                  <span *ngIf="row.amountFormat == 'split_columns'"> Split Columns (Debit & Credit)</span>
+                                  <span *ngIf="row.amountFormat == 'single_column'">Single Column (Signed Amounts)</span>
+                                </mat-cell>
+                              </ng-container>
+  
+                              <ng-container matColumnDef="action">
+                                <mat-header-cell *matHeaderCellDef>Actions</mat-header-cell>
+                                <mat-cell *matCellDef="let row; let i = index">
+                                  <button mat-icon-button color="accent" (click)="$event.stopPropagation()"
+                                    (click)="editFileConfig(row)" class="tbl-action-btn">
+                                    <app-feather-icons [icon]="'edit'" [class]="'tbl-fav-edit'"></app-feather-icons>
+                                  </button>
+                                  <button mat-icon-button color="primary" (click)="$event.stopPropagation()"
+                                    (click)="viewFileConfig(row)" class="tbl-action-btn">
+                                    <app-feather-icons [icon]="'eye'" [class]="'tbl-fav-eye'"></app-feather-icons>
+                                  </button>
+                                </mat-cell>
+                              </ng-container>
+  
+                              <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row> 
+                              <mat-row *matRowDef="let row; let i = index; columns: displayedColumns"
+                                [class.odd-row]="i % 2" [class.even-row]="!(i % 2)" [style.cursor]="'pointer'" matRipple>
+                              </mat-row>
+                            </mat-table>
+  
+                            <div *ngIf="isLoading" class="tbl-spinner">
+                              <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate">
+                              </mat-progress-spinner>
+                            </div>
+  
+                            <mat-paginator #allRecordsPaginator="matPaginator" [length]="totalRows" [pageIndex]="currentPage"
+                              [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions" (page)="pageChanged($event)"
+                              aria-label="Select page of Transactions"></mat-paginator>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div> 
+      </div>
+    </div>
+  </section>
+  

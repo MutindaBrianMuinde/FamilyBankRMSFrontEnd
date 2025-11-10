@@ -11,7 +11,7 @@ const admin = [
     badgeClass: "",
     role: ["All"],
     privileges: ["DOWNLOAD_FILE", "VIEW_FILE_RECORDS"],
-    subsidiary:["AdminModule"],
+    subsidiary: ["AdminModule"],
     submenu: [],
   },
 
@@ -28,7 +28,7 @@ const admin = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
     privileges: ["DOWNLOAD_FILE", "VIEW_FILE_RECORDS"],
-    subsidiary:["AdminModule"],
+    subsidiary: ["AdminModule"],
     submenu: [
       {
         path: "/admin/configurations/recon-files-management",
@@ -42,7 +42,7 @@ const admin = [
         badgeClass: "",
         role: ["All"],
         privileges: ["DOWNLOAD_FILE", "VIEW_FILE_RECORDS"],
-        subsidiary:["AdminModule"],
+        subsidiary: ["AdminModule"],
         submenu: [],
       },
       {
@@ -123,8 +123,8 @@ const admin = [
       },
     ],
   },
-  
- 
+
+
 
   {
     path: "",
@@ -138,7 +138,7 @@ const admin = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
     privileges: ["DOWNLOAD_FILE", "VIEW_FILE_RECORDS"],
-    subsidiary:["AdminModule"],
+    subsidiary: ["AdminModule"],
     submenu: [
       {
         path: "/admin/configurations/recon_management",
@@ -152,7 +152,7 @@ const admin = [
         badgeClass: "",
         role: ["All"],
         privileges: ["DOWNLOAD_FILE", "VIEW_FILE_RECORDS"],
-        subsidiary:["AdminModule"],
+        subsidiary: ["AdminModule"],
         submenu: [],
       },
       {
@@ -167,12 +167,73 @@ const admin = [
         badgeClass: "",
         role: ["All"],
         privileges: ["DOWNLOAD_FILE", "VIEW_FILE_RECORDS"],
-        subsidiary:["AdminModule"],
+        subsidiary: ["AdminModule"],
         submenu: [],
       },
     ],
   },
-  
+    {
+    path: "",
+    title: "SYSTEM CONFIGURATIONS",
+    moduleName: "",
+    iconType: "",
+    icon: "",
+    class: "",
+    groupTitle: true,
+    badge: "",
+    badgeClass: "",
+    role: ["All"],
+    privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
+  {
+    path: "",
+    title: "GFR Configurations",
+    moduleName: "gfrconfigurations",
+    iconType: "feather",
+    icon: "tool",
+    class: "menu-toggle",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [
+      {
+        path: "/admin/configurations/global-files-reader/view",
+        title: "Configurations",
+        moduleName: "gfr-management",
+        iconType: "",
+        icon: "",
+        class: "",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["All"],
+        privileges: ["VIEW_AUDITTRAIL"],
+        subsidiary: ["AdminModule"],
+        submenu: [],
+      },
+      {
+        path: "/admin/configurations/global-files-reader",
+        title: "New Configuration",
+        moduleName: "recon_balances",
+        iconType: "",
+        icon: "",
+        class: "",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["All"],
+        privileges: ["VIEW_AUDITTRAIL"],
+        subsidiary: ["AdminModule"],
+        submenu: [],
+      },
+    ],
+  },
+
 ];
 
-export {admin};
+export { admin };

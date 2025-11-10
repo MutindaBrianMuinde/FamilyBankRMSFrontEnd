@@ -1,0 +1,798 @@
+<section class="content">
+    <div class="content-block">
+        <div class="block-header">
+            <app-breadcrumb [title]="'GFR Configurations'" [items]="['Admin', 'Configurations']"
+                [active_item]="'Global Files Reader Management'"></app-breadcrumb>
+        </div>
+        <div class="row clearfix">
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                <div class="card">
+                    <div>
+                        <!-- Step 1: Basic Configuration -->
+                        <div class="step-content" [class.active]="currentStep === 1" id="step1">
+                            <div class="config-card">
+                                <p class="mb-0 fw-large py-0 fs-6">
+                                    <i class="fas fa-file-alt me-2" style="color: #8f2c1f;"></i>
+                                    Basic File Configuration
+                                </p>
+                                <p class="text-muted mb-4">Set up the fundamental parameters for file processing</p>
+                                <form class="register-form m-1" [formGroup]="fileTypeConfigForm">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-floating">
+                                                <mat-form-field class="example-full-width" appearance="outline">
+                                                    <mat-label>Recon Type</mat-label>
+                                                    <input type="text" matInput placeholder="Search ..."
+                                                        formControlName="reconType" [matAutocomplete]="reconAuto" />
+
+                                                    <mat-autocomplete #reconAuto="matAutocomplete">
+                                                        <mat-option
+                                                            *ngFor="let option of filteredRecontypeOptions | async; trackBy: trackByOption"
+                                                            [value]="option">
+                                                            {{ option }}
+                                                        </mat-option>
+                                                    </mat-autocomplete>
+
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('reconType') && getControl('reconType')?.hasError('required')">
+                                                        Recon Type is required
+                                                    </mat-error>
+                                                </mat-form-field>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-floating">
+                                                <mat-form-field class="example-full-width" appearance="outline">
+                                                    <mat-label>File Type</mat-label>
+                                                    <input type="text" matInput placeholder="Search ..."
+                                                        formControlName="fileType" [matAutocomplete]="fileAuto" />
+
+                                                    <mat-autocomplete #fileAuto="matAutocomplete">
+                                                        <mat-option
+                                                            *ngFor="let option of filteredFiletypeOptions | async; trackBy: trackByOption"
+                                                            [value]="option">
+                                                            {{ option }}
+                                                        </mat-option>
+                                                    </mat-autocomplete>
+
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('fileType') && getControl('fileType')?.hasError('required')">
+                                                        File Type is required
+                                                    </mat-error>
+                                                </mat-form-field>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-floating">
+                                                <mat-form-field class="example-full-width" appearance="outline">
+                                                    <mat-label> MgtType </mat-label>
+                                                    <mat-select formControlName="mgtType" required>
+                                                        <mat-option *ngFor="let mgtType of mgtTypes" [value]="mgtType">
+                                                            {{ mgtType }}
+                                                        </mat-option>
+                                                    </mat-select>
+
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('mgtType') && getControl('mgtType')?.hasError('required')">
+                                                        Management Type is required
+                                                    </mat-error>
+                                                </mat-form-field>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-floating">
+                                                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                                                    <mat-label>Amount Structure</mat-label>
+                                                    <mat-select formControlName="amountFormat" required>
+                                                        <mat-option value="split_columns"> Split Columns (Debit &
+                                                            Credit)</mat-option>
+                                                        <mat-option value="single_column"> Single Column (Signed
+                                                            Amounts)</mat-option>
+                                                    </mat-select>
+
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('amountFormat') && getControl('amountFormat')?.hasError('required')">
+                                                        Amount Structure is required
+                                                    </mat-error>
+                                                </mat-form-field>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-floating">
+                                                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                                                    <mat-label>Skip Lines </mat-label>
+                                                    <input formControlName="skipLines" matInput />
+
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('skipLines') && getControl('skipLines')?.hasError('required')">
+                                                        Skip Lines is required
+                                                    </mat-error>
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('skipLines') && getControl('skipLines')?.hasError('pattern')">
+                                                        Enter a valid non-negative integer
+                                                    </mat-error>
+                                                </mat-form-field>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-floating">
+                                                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                                                    <mat-label>Delimeter </mat-label>
+                                                    <input formControlName="delimiter" matInput />
+
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('delimiter') && getControl('delimiter')?.hasError('required')">
+                                                        Delimiter is required
+                                                    </mat-error>
+                                                </mat-form-field>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-floating">
+                                                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                                                    <mat-label>Total Columns </mat-label>
+                                                    <input formControlName="totalColumns" matInput />
+
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('totalColumns') && getControl('totalColumns')?.hasError('required')">
+                                                        Total Columns is required
+                                                    </mat-error>
+                                                    <mat-error
+                                                        *ngIf="shouldShowError('totalColumns') && getControl('totalColumns')?.hasError('pattern')">
+                                                        Enter a valid non-negative integer
+                                                    </mat-error>
+                                                </mat-form-field>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <div class="form-floating">
+                                            <mat-form-field class="example-full-width mb-1" appearance="outline">
+                                                <mat-label>Configuration Name</mat-label>
+                                                <input formControlName="configName" matInput readonly />
+
+                                                <mat-error
+                                                    *ngIf="shouldShowError('configName') && getControl('configName')?.hasError('required')">
+                                                    Configuration Name is required
+                                                </mat-error>
+                                            </mat-form-field>
+                                        </div>
+                                    </div>
+                                </form>
+
+
+                                <div class="mt-4">
+                                    <p class="mb-3">
+                                        <i class="fas fa-magic me-2" style="color: #8f2c1f;"></i>
+                                        Quick Preview
+                                    </p>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="template-card">
+                                                <div>
+                                                    <div class="flex text-start text-gray-600 mb-1">
+                                                        <i data-feather="calendar" class="mr-2 w-4 h-4"></i>
+                                                        <span>Type:
+                                                            <span class="fw-semibold">
+                                                                <b> {{ (fileTypeConfigForm.get('mgtType')?.value ||
+                                                                    '')
+                                                                    +
+                                                                    (fileTypeConfigForm.get('mgtType')?.value &&
+                                                                    fileTypeConfigForm.get('reconType')?.value ? ' —
+                                                                    ' :
+                                                                    '') +
+                                                                    (fileTypeConfigForm.get('reconType')?.value ||
+                                                                    '')
+                                                                    || 'n/a' }}</b>
+                                                            </span>
+                                                        </span>
+                                                    </div>
+                                                    <div class="flex text-start text-gray-600 mb-1">
+                                                        <i data-feather="calendar" class="mr-2 w-4 h-4"></i>
+                                                        <span>Delimiter:
+                                                            <span class="fw-semibold">
+                                                                <b> {{ fileTypeConfigForm.get('delimiter')?.value ||
+                                                                    'n/a' }}</b>
+                                                            </span>
+                                                        </span>
+                                                    </div>
+                                                    <div class="flex text-start text-gray-600 mb-1">
+                                                        <i data-feather="calendar" class="mr-2 w-4 h-4"></i>
+                                                        <span>Amount Structure:
+                                                            <span class="fw-semibold">
+                                                                <b> {{ fileTypeConfigForm.get('amountFormat')?.value
+                                                                    ||
+                                                                    'n/a' }}</b>
+                                                            </span>
+                                                        </span>
+                                                    </div>
+                                                    <div class="flex text-start text-gray-600 mb-1">
+                                                        <i data-feather="calendar" class="mr-2 w-4 h-4"></i>
+                                                        <span>Skip Lines:
+                                                            <span class="fw-semibold"><b> {{
+                                                                    fileTypeConfigForm.get('skipLines')?.value ||
+                                                                    'n/a' }}</b>
+                                                            </span>
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Column Mapping -->
+                        <div class="step-content" [class.active]="currentStep === 2" id="step2">
+                            <div class="config-card">
+
+                                <p class="mb-0 fw-large py-0 fs-6">
+                                    <i class="fas fa-columns me-2" style="color: #8f2c1f;"></i>
+                                    Smart Column Mapping
+                                </p>
+                                <p class="text-muted mb-4">Map your file columns to system fields with intelligent
+                                    suggestions</p>
+
+                                <div class="bulk-actions">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                        <div>
+                                            <p class="text-sm font-medium text-secondary d-flex align-items-center">
+                                                <i class="fas fa-sliders-h me-2" style="color: #8f2c1f;"></i>
+                                                Bulk Operations
+                                            </p>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <button (click)="autoDetectColumns()"
+                                                class="btn-action btn btn-outline-danger btn-sm d-flex align-items-center">
+                                                <i class="fas fa-bolt me-2"></i>Auto Detect
+                                            </button>
+                                            <button (click)="clearAllMappings()"
+                                                class="btn-action btn-clear btn btn-outline-secondary btn-sm d-flex align-items-center">
+                                                <i class="fas fa-trash-alt me-2"></i>Clear All
+                                            </button>
+                                            <button (click)="setAllMandatory()"
+                                                class="btn-action btn btn-outline-success btn-sm d-flex align-items-center">
+                                                <i class="fas fa-check-circle me-2"></i>Set All
+                                                Mandatory
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="search-box">
+                                    <div class="search-input-group">
+                                        <input type="text" class="form-control" id="columnSearch"
+                                            placeholder="Search columns..." aria-label="Search columns"
+                                            (keyup)="filterColumns($event)">
+                                    </div>
+                                </div>
+
+                                <!-- Column Mapping Container -->
+                                <div class="column-mapping-container">
+
+                                    <!-- Column Items -->
+                                    <div id="columnList">
+                                        <div class="column-item" *ngFor="let column of columnMappings; let i = index">
+                                            <div class="row align-items-center">
+                                                <div class="col-md-3">
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="fas fa-grip-vertical text-muted me-2"></i>
+                                                        <div>
+                                                            <strong>{{ column.colName }}</strong>
+                                                            <span class="badge badge-field-type ms-2"
+                                                                [ngClass]="'bg-' + getTypeColor(column.type)">{{
+                                                                column.type }}</span>
+                                                            <span *ngIf="column.mandatory"
+                                                                class="badge bg-danger ms-1">Required</span>
+                                                            <br>
+                                                            <small class="text-muted">{{ column.description
+                                                                }}</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-2">
+                                                    <input type="number" class="form-control form-control-sm"
+                                                        placeholder="Index" [(ngModel)]="column.colIndex"
+                                                        (change)="updateColumnMapping(i, 'colIndex', column.colIndex)"
+                                                        name="colIndex{{i}}">
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <input type="text" class="form-control form-control-sm"
+                                                        placeholder="Format" [(ngModel)]="column.format"
+                                                        (change)="updateColumnMapping(i, 'format', column.format)"
+                                                        name="format{{i}}">
+                                                </div>
+
+                                                <div class="col-md-2">
+                                                    <div class="form-check">
+                                                        <input type="checkbox" [(ngModel)]="column.mandatory"
+                                                            (change)="updateColumnMapping(i, 'mandatory', column.mandatory)"
+                                                            name="mandatory{{i}}">
+                                                        <label class="form-check-label">Mandatory</label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-2">
+                                                    <button class="btn btn-outline-secondary btn-sm"
+                                                        (click)="suggestMapping(i)">
+                                                        <i class="fas fa-magic"></i> Auto
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Summary -->
+                                <div class="mt-3">
+                                    <div class="bg-danger bg-opacity-10 text-danger px-3 py-3 rounded-pill ">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        <span id="mappingSummary">{{ mappedColumnsCount }} of {{
+                                            columnMappings.length }} columns mapped</span>
+                                        <span class="float-end">
+                                            <small>Mandatory: <span id="mandatoryCount">{{ mandatoryCount }}</span>
+                                                | Optional: <span id="optionalCount">{{ optionalCount
+                                                    }}</span></small>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 Content (Hidden by default) -->
+                        <div class="row" class="step-content" [class.active]="currentStep === 3" id="step3">
+                            <div class="col-lg-12">
+                                <div class="config-card">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-eye fs-3 text-primary me-3"></i>
+                                            <div>
+                                                <p class="mb-0">Configuration Preview
+                                                </p>
+                                                <p class="text-muted mb-0">Select file date to preview data
+                                                    <mat-icon color="primary" (click)="togglePreviewInstructions()"
+                                                        (mouseenter)="showPreviewTemporarily()"
+                                                        (mouseleave)="hidePreviewTemporarily()" fontIcon="help_outline"
+                                                        class="ms-2"
+                                                        style="cursor: pointer; font-size: 20px; color: #8f2c1f;">help_outline
+                                                    </mat-icon>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center">
+                                            <div class="input-group me-3" style="width: 220px;">
+                                                <form class="register-form" [formGroup]="initiationForm">
+                                                    <label style="font-size: 16px; margin-bottom: 12px;"> Preview
+                                                        Date</label>
+                                                    <mat-form-field class="example-full-width" appearance="outline">
+                                                        <mat-label>Please pick a date </mat-label>
+                                                        <input matInput [matDatepicker]="picker"
+                                                            [matDatepickerFilter]="pastDateOnly"
+                                                            formControlName="tolerance"
+                                                            (dateChange)="onDateSelect($event)">
+                                                        <mat-datepicker-toggle matSuffix
+                                                            [for]="picker"></mat-datepicker-toggle>
+                                                        <mat-datepicker #picker></mat-datepicker>
+                                                    </mat-form-field>
+                                                </form>
+                                            </div>
+                                            <button (click)="testPreview()"
+                                                [disabled]="loading || !initiationForm.valid"
+                                                [class.auth-spinner]="loading" mat-raised-button matStepperNext
+                                                color="primary">
+                                                <span *ngIf="!loading">Test Preview</span>
+                                                <span *ngIf="loading">Testing...</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div *ngIf="showPreviewInstructions" class="alert d-flex align-items-center"
+                                        style="background-color: #cff4fc; color: #0f5968; border-radius: 10px;">
+                                        <mat-icon class="me-1" style="color: #0f5968;">info</mat-icon>
+                                        <span style="color: #0f5968;">Select the file date you want to preview data for.
+                                            The preview will show
+                                            a sample of transactions from that date using your current
+                                            configuration.</span>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-4 mb-md-0">
+                                            <h5 class="mb-3">Basic Settings</h5>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-bordered">
+                                                    <tbody>
+                                                        <tr>
+                                                            <td width="40%" class="fw-bold">Recon Type:</td>
+                                                            <td>{{ fileTypeConfigForm.get('reconType')?.value || 'Not
+                                                                set' }}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td class="fw-bold">File Type:</td>
+                                                            <td>{{ fileTypeConfigForm.get('fileType')?.value || 'Not
+                                                                set' }}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td class="fw-bold">Management Type:</td>
+                                                            <td>{{ fileTypeConfigForm.get('mgtType')?.value || 'Not set'
+                                                                }}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td class="fw-bold">Amount Format:</td>
+                                                            <td> {{ fileTypeConfigForm.get('amountFormat')?.value ||
+                                                                'Not set' }}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td class="fw-bold">Skip Lines:</td>
+                                                            <td> {{ fileTypeConfigForm.get('skipLines')?.value || 'Not
+                                                                set' }}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td class="fw-bold">Delimiter:</td>
+                                                            <td>{{ fileTypeConfigForm.get('delimiter')?.value || 'Not
+                                                                set' }}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td class="fw-bold">Total Columns:</td>
+                                                            <td>{{ fileTypeConfigForm.get('totalColumns')?.value || 'Not
+                                                                set' }}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td class="fw-bold">Configuration Name:</td>
+                                                            <td> {{ fileTypeConfigForm.get('configName')?.value || 'Not
+                                                                set' }}</td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <h5 class="mb-3">Column Mappings</h5>
+                                            <div class="preview-section" id="columnMappingsPreview">
+                                                <div *ngIf="mappedColumns.length > 0; else noMapped">
+                                                    <div *ngFor="let col of mappedColumns"
+                                                        class="mb-2 p-2 border rounded">
+                                                        <strong>{{ col.colName }}</strong> → Column {{ col.colIndex }}
+                                                        <br><small class="text-muted">Format: {{ col.format }} | {{
+                                                            col.mandatory ? 'Required' : 'Optional' }}</small>
+                                                    </div>
+                                                </div>
+                                                <ng-template #noMapped>
+                                                    <div class="text-muted">No columns mapped</div>
+                                                </ng-template>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-4" id="validationResults">
+                                        <h5 class="mb-3">Validation Results</h5>
+                                        <div *ngIf="!previewLoaded && !previewError"
+                                            class="alert mt-2 d-flex align-items-center"
+                                            style="background-color: #cff4fc; color: #0f5968; border-radius: 10px;">
+                                            <mat-icon style="color: #0f5968; font-size: 20px;">info</mat-icon>
+                                            <span style="color: #0f5968;">Select file date and click "Load Preview" to
+                                                see sample data.</span>
+                                        </div>
+                                        <div *ngIf="previewError" class="alert mt-2 d-flex align-items-center"
+                                            style="background-color: #FEE2E2; color: #991B1B; border-radius: 10px;">
+                                            <mat-icon style="color: #991B1B; font-size: 20px;">warning</mat-icon>
+                                            <span style="color: #991B1B;"> {{previewErrorMessage}} </span>
+                                        </div>
+                                        <div *ngIf="previewLoaded && !previewError"
+                                            class="alert mt-2 d-flex align-items-center"
+                                            style="background-color: #d1e7dd; border-radius: 10px;">
+                                            <mat-icon
+                                                style="color: #325a48; font-size: 19px; margin-right: 2px;">check_circle_outline</mat-icon>
+                                            <span style="color: #325a48;">Preview data loaded successfully for
+                                                9/22/2025</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Save & Complete -->
+                        <div class="step-content" [class.active]="currentStep === 4" id="step4">
+                            <!-- <div class="config-card text-center">
+                                <div class="mb-4">
+                                    <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                                </div>
+                                <h4 class="mb-3">Configuration Saved Successfully!</h4>
+                                <p class="text-muted mb-4">Your file configuration has been created and is ready to
+                                    use.</p>
+
+                                <div class="d-flex justify-content-center gap-3">
+                                    <button class="btn btn-primary" (click)="createNewConfig()">
+                                        <i class="fas fa-plus me-2"></i>Create Another
+                                    </button>
+                                    <button class="btn btn-outline-secondary" (click)="viewConfigurations()">
+                                        <i class="fas fa-list me-2"></i>View All Configurations
+                                    </button>
+                                </div>
+                            </div> -->
+
+                            <body class="bg-light">
+                                <!-- Main Content -->
+                                <main class="pb-4">
+                                    <div class="card bg-white p-4 mb-4">
+                                        <div
+                                            class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+                                            <div>
+                                                <p class="h5 fw-semibold text-dark">Transaction Data</p>
+                                                <p class="text-muted small">Preview of extracted data using current
+                                                    configuration</p>
+                                            </div>
+                                            <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+                                                <button class="btn btn-outline-secondary d-flex align-items-center"
+                                                    (click)="onEditMapping()">
+                                                    <i class="bi bi-pencil-square me-2"></i> Edit Mapping
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap gap-3 mb-4">
+                                            <div class="d-flex align-items-center">
+                                                <label class="me-2 small">Rows per page:</label>
+                                                <select class="form-select form-select-sm custom-select"
+                                                    style="width:auto" [(ngModel)]="rowsPerPage"
+                                                    (ngModelChange)="setRowsPerPage(rowsPerPage)">
+                                                    <option *ngFor="let n of rowsPerPageOptions" [ngValue]="n">{{n}}
+                                                    </option>
+                                                </select>
+                                            </div>
+
+                                            <div class="d-flex align-items-center">
+                                                <label class="me-2 small">Filter:</label>
+                                                <input type="text" class="form-control form-control-sm"
+                                                    placeholder="Search..." [(ngModel)]="filterText"
+                                                    (keyup)="applyFilter($event)" (ngModelChange)="currentPage = 1">
+                                            </div>
+                                        </div>
+
+                                        <!-- <div class="table-responsive">
+                                            <table class="table table-sm mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th class="excel-cell excel-header">Row</th>
+                                                        <th *ngFor="let key of headerKeys"
+                                                            class="excel-cell excel-header" (click)="toggleSort(key)"
+                                                            style="cursor:pointer; user-select:none">
+                                                            <div
+                                                                class="d-flex justify-content-between align-items-center">
+                                                                <span>{{ headerLabels[key] }}</span>
+                                                                <i [ngClass]="{
+                                                                                'bi bi-chevron-down': sortKey !== key || sortDir === 1,
+                                                                                'bi bi-chevron-up': sortKey === key && sortDir === -1
+                                                                            }" style="font-size:0.85rem; margin-left:.25rem"></i>
+                                                            </div>
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr *ngFor="let row of pageData">
+                                                        <td class="excel-cell">{{ row.row }}</td>
+                                                        <td *ngFor="let key of headerKeys" class="excel-cell">
+                                                            <ng-container [ngSwitch]="key">
+                                                                <ng-container *ngSwitchCase="'transactionDate'">{{
+                                                                    row.transactionDate }}</ng-container>
+                                                                <ng-container *ngSwitchCase="'amount'">{{
+                                                                    formatNumber(row.amount) }}</ng-container>
+                                                                <ng-container *ngSwitchCase="'debitAmount'">{{
+                                                                    formatNumber(row.debitAmount) }}</ng-container>
+                                                                <ng-container *ngSwitchCase="'creditAmount'">{{
+                                                                    formatNumber(row.creditAmount) }}</ng-container>
+                                                                <ng-container *ngSwitchDefault>{{ row[key]
+                                                                    }}</ng-container>
+                                                            </ng-container>
+                                                        </td>
+                                                    </tr>
+                                                    <tr *ngIf="pageData.length === 0">
+                                                        <td class="text-center" [attr.colspan]="headerKeys.length + 1">
+                                                            No records to display</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div> -->
+
+                                        <div class="table-responsive">
+                                            <table class="table table-sm mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th class="excel-cell excel-header">#</th>
+
+                                                        <th *ngFor="let h of headers" class="excel-cell excel-header"
+                                                            (click)="toggleSort(h)"
+                                                            style="cursor:pointer; user-select:none">
+                                                            <div
+                                                                class="d-flex justify-content-between align-items-center">
+                                                                <span>{{ headerLabels[h] }}</span>
+                                                                <i [ngClass]="{
+                                                                        'bi bi-chevron-down': sortKey !== h || sortDir === 'asc',
+                                                                        'bi bi-chevron-up': sortKey === h && sortDir === 'desc'
+                                                                    }"
+                                                                    style="font-size:0.85rem; margin-left:.25rem"></i>
+                                                            </div>
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody>
+                                                    <tr *ngFor="let row of rows; let rIndex = index">
+                                                        <td class="excel-cell">{{ getStartIndex() + rIndex }}</td>
+                                                        <td *ngFor="let h of headers; let i = index" class="excel-cell">
+                                                            <ng-container
+                                                                *ngIf="h.toLowerCase().includes('amount'); else defaultCell">
+                                                                {{ formatNumber(row[i]) }}
+                                                            </ng-container>
+                                                            <ng-template #defaultCell>
+                                                                {{ row[i] }}
+                                                            </ng-template>
+                                                        </td>
+                                                    </tr>
+
+                                                    <tr *ngIf="rows.length === 0">
+                                                        <td class="text-center"
+                                                            [attr.colspan]="(headers?.length || 0) + 1">No records to
+                                                            display</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <!-- pagination -->
+                                        <div
+                                            class="d-flex flex-column flex-md-row justify-content-between align-items-center mt-3">
+                                            <div class="small text-muted mb-3 mb-md-0">
+                                                Showing {{ getStartIndex() }} to {{ getEndIndex() }} of {{ totalElements
+                                                }} records
+                                            </div>
+
+                                            <div class="d-flex gap-2 align-items-center">
+                                                <button class="btn btn-sm btn-outline-secondary px-3"
+                                                    (click)="prevPage()"
+                                                    [disabled]="currentPage === 1">Previous</button>
+
+                                                <ng-container *ngFor="let p of visiblePages">
+                                                    <button *ngIf="p !== -1" class="btn btn-sm"
+                                                        [ngClass]="{'btn-primary': p === currentPage, 'btn-outline-secondary': p !== currentPage}"
+                                                        (click)="goToPage(p)">
+                                                        {{ p }}
+                                                    </button>
+                                                    <span *ngIf="p === -1">...</span>
+                                                </ng-container>
+
+                                                <button class="btn btn-sm btn-outline-secondary px-3"
+                                                    (click)="nextPage()"
+                                                    [disabled]="currentPage === totalPages">Next</button>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="row g-4">
+                                        <!-- Summary -->
+                                        <div class="col-md-7">
+                                            <div class="card border-0 shadow-sm rounded-3 p-4 bg-light">
+                                                <h4 class="fw-semibold text-dark mb-3">Configuration Summary</h4>
+                                                <ul class="list-unstyled small mb-0">
+                                                    <li class="d-flex justify-content-between py-2 border-bottom">
+                                                        <span class="text-muted">File Type:</span>
+                                                        <span class="fw-medium text-dark">{{
+                                                            fileTypeConfigForm.get('fileType')?.value || 'Not set'
+                                                            }}</span>
+                                                    </li>
+                                                    <li class="d-flex justify-content-between py-2 border-bottom">
+                                                        <span class="text-muted">Delimiter:</span>
+                                                        <span class="fw-medium text-dark">{{
+                                                            fileTypeConfigForm.get('delimiter')?.value || 'Not set'
+                                                            }}</span>
+                                                    </li>
+                                                    <li class="d-flex justify-content-between py-2 border-bottom">
+                                                        <span class="text-muted">Skip Lines:</span>
+                                                        <span class="fw-medium text-dark">{{
+                                                            fileTypeConfigForm.get('skipLines')?.value || 'Not set'
+                                                            }}</span>
+                                                    </li>
+                                                    <li class="d-flex justify-content-between py-2 border-bottom">
+                                                        <span class="text-muted">Mapped Columns:</span>
+                                                        <span class="fw-medium text-dark">{{ mappedColumnsCount }}/{{
+                                                            columnMappings.length }}</span>
+                                                    </li>
+                                                    <li class="d-flex justify-content-between py-2">
+                                                        <span class="text-muted">Amount Structure:</span>
+                                                        <span class="fw-medium text-dark">{{
+                                                            fileTypeConfigForm.get('amountFormat')?.value || 'Not set'
+                                                            }}</span>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+
+                                        <!-- Actions -->
+                                        <div class="col-md-5">
+                                            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                                                <h4 class="fw-semibold text-dark mb-3">Actions</h4>
+                                                <div class="d-grid gap-3">
+                                                    <button [disabled]="loading" [class.auth-spinner]="loading"
+                                                        (click)="submit()" mat-raised-button matStepperNext
+                                                        color="primary"> Confirm & Save
+                                                    </button>
+                                                    <button
+                                                        class="btn btn-outline-primary d-flex align-items-center justify-content-center">
+                                                        <i class="bi bi-pencil-square me-2"></i> Edit Configuration
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </main>
+                            </body>
+                        </div>
+
+                        <!-- Step 5: Complete or Edit -->
+                        <div class="step-content" [class.active]="currentStep === 5" id="step5">
+                            <div class="config-card text-center">
+                                <div class="mb-4">
+                                    <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                                </div>
+                                <h4 class="mb-3">Configuration Saved Successfully!</h4>
+                                <p class="text-muted mb-4">Your file configuration has been created and is ready to
+                                    use.</p>
+
+                                <div class="d-flex justify-content-center gap-3">
+                                    <button class="btn btn-primary" (click)="createNewConfig()">
+                                        <i class="fas fa-plus me-2"></i>Create Another
+                                    </button>
+                                    <button class="btn btn-outline-secondary" (click)="viewConfigurations()">
+                                        <i class="fas fa-list me-2"></i>View All Configurations
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="action-buttons d-flex justify-content-between">
+                            <button class="btn btn-outline-secondary prev-btn" id="prevBtn" (click)="changeStep(-1)"
+                                [disabled]="currentStep === 1">
+                                <i class="fas fa-arrow-left btn-icon"></i>Previous
+                            </button>
+                            <div>
+                                <button *ngIf="currentStep !== totalSteps"
+                                    [disabled]="(!previewLoaded && currentStep === 3)" [class.auth-spinner]="loading"
+                                    mat-raised-button matStepperNext color="primary" (click)="onPreviewClick()">
+                                    <ng-container *ngIf="currentStep === 3; else nextLabel">Preview</ng-container>
+                                    <ng-template #nextLabel>Next</ng-template>
+                                    <i class="fas fa-arrow-right ms-2"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Alerts area (temporary notifications) -->
+                        <div style="position:fixed; top:20px; right:20px; z-index:9999;">
+                            <div *ngFor="let a of alerts" class="alert alert-{{ a.type }} alert-dismissible fade show"
+                                role="alert" style="min-width:300px;">
+                                {{ a.message }}
+                                <button type="button" class="btn-close" (click)="dismissAlert(a.id)"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

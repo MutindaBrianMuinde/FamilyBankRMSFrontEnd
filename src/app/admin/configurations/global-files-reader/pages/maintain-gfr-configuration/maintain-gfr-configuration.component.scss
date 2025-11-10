@@ -1,0 +1,58 @@
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mat-table {
+    width: 100%;
+    table-layout: auto;
+}
+
+.mat-header-cell,
+.mat-cell {
+    padding: 12px 8px;
+    vertical-align: top;
+    min-width: 0;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+.column-wrap {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    text-overflow: initial;
+}
+
+.config-name-cell {
+    min-width: 400px;
+}
+
+@media (max-width: 1200px) {
+    .config-name-cell {
+        max-width: 350px;
+    }
+}
+
+@media (max-width: 768px) {
+    .config-name-cell {
+        max-width: 250px;
+    }
+
+    .mat-table {
+        min-width: 720px;
+    }
+}
+
+.odd-row {
+    background: rgba(0, 0, 0, 0.02);
+}
+
+.even-row {
+    background: transparent;
+}
+
+.tbl-action-btn {
+    min-width: 40px;
+}
