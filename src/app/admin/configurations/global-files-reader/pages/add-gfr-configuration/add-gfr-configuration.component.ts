@@ -8,6 +8,7 @@ import { debounceTime, distinctUntilChanged, map, Observable, startWith, Subject
 import { MatDialog } from '@angular/material/dialog';
 import { HttpParams } from '@angular/common/http';
 import { PreviewconfigDialogComponent } from '../../dialogs/previewconfig-dialog/previewconfig-dialog.component';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-add-gfr-configuration',
@@ -75,7 +76,28 @@ export class AddGfrConfigurationComponent implements OnInit {
     private service: GfrService,
     private snackBar: SnackbarService,
     private route: ActivatedRoute,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    private sanitizer: DomSanitizer
   ) { }
 
   ngOnInit(): void {
@@ -134,6 +156,20 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.filterText = term;
         this.loadPreview();
       });
+
+
+
+
+
+
+
+
+
+
+
+
+    this.buildForm();
+    this.runPreview();
   }
 
   togglePreviewInstructions() {
@@ -349,7 +385,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
   currentStep = 1;
-  totalSteps = 4;
+  totalSteps = 6;
 
   reconType = '';
   fileType = '';
@@ -469,11 +505,11 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   onPreviewClick() {
-    if (this.currentStep === 4) {
-      this.loadPreview()
-    } else {
-      this.changeStep(1);
-    }
+    // if (this.currentStep === 4) {
+    //   this.loadPreview()
+    // } else {
+    this.changeStep(1);
+    // }
   }
 
   previewConfiguration(selectedDate: Date) {
@@ -814,27 +850,27 @@ export class AddGfrConfigurationComponent implements OnInit {
   onEditMapping
 
 
-   Math = Math; 
- 
-  headers: string[] = [];
-  rows: any[][] = [];           
-  headerLabels: Record<string, string> = {};  
+  Math = Math;
 
-   currentPage = 1;              
-  pageSize = 5;                
+  headers: string[] = [];
+  rows: any[][] = [];
+  headerLabels: Record<string, string> = {};
+
+  currentPage = 1;
+  pageSize = 5;
   totalElements = 0;
   totalPages = 0;
 
   // UI state
   rowsPerPageOptions = [5, 10, 25, 50, 100];
-  rowsPerPage = 15;             
+  rowsPerPage = 15;
   filterText = '';
-  firstRowAsHeaders = false;  c
+  firstRowAsHeaders = false; c
 
   // sorting (sent to server)
-  sortKey: string | null = null;   
-  sortDir = 'asc';                
- 
+  sortKey: string | null = null;
+  sortDir = 'asc';
+
   previewLoaded = false;
   previewError = false
 
@@ -917,7 +953,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     });
   }
 
-   setRowsPerPage(n: number) {
+  setRowsPerPage(n: number) {
     this.rowsPerPage = n;
     this.pageSize = n;
     this.currentPage = 1;
@@ -925,7 +961,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   onFilterChange() {
-     this.currentPage = 1;
+    this.currentPage = 1;
     this.loadPreview();
   }
 
@@ -963,7 +999,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   get visiblePages(): number[] {
     const total = this.totalPages;
     const current = this.currentPage;
-    const delta = 2;  
+    const delta = 2;
     const pages: number[] = [];
 
     // always show first and last page
@@ -973,7 +1009,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     pages.push(1); // first page
 
     if (left > 2) {
-      pages.push(-1); 
+      pages.push(-1);
     }
 
     for (let i = left; i <= right; i++) {
@@ -981,7 +1017,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     }
 
     if (right < total - 1) {
-      pages.push(-1);  
+      pages.push(-1);
     }
 
     if (total > 1) {
@@ -992,19 +1028,19 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
 
-   toggleFirstRowAsHeaders() {
+  toggleFirstRowAsHeaders() {
     this.firstRowAsHeaders = !this.firstRowAsHeaders;
     if (this.firstRowAsHeaders && this.rows && this.rows.length > 0) {
-       const firstRow = this.rows[0];
+      const firstRow = this.rows[0];
       this.headers = this.headers.map((h, i) => String(firstRow[i] ?? this.headers[i]));
       this.applyHeaderLabels();
       this.rows = this.rows.slice(1);
     } else {
-       this.loadPreview();
+      this.loadPreview();
     }
   }
 
-   getStartIndex(): number {
+  getStartIndex(): number {
     if (this.totalElements === 0) return 0;
     return (this.currentPage - 1) * this.pageSize + 1;
   }
@@ -1014,7 +1050,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   get pageNumbers(): number[] {
-     return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
   }
 
   formatNumber(v: any): string {
@@ -1042,6 +1078,315 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /* ---------- data ---------- */
+  sampleRows: string[][] = [
+    ["2025-11-06", "TRX_0001_ABC", "100.50", "PAYMENT FROM JOHN"],
+    ["2025-11-06", "PAY-987654", "200.00", "REF:987654"],
+    ["2025-11-05", "00012345", "50.00", "transfer:acct#12345"],
+    ["2025-11-04", "abc-TRX-5555", "300.25", "note"],
+    ["2025-11-06", "COMPOS-12|34", "15.00", "composite"]
+  ];
+  colNames: string[] = ["date", "reference", "amount", "narration"];
+  pipeline: Rule[] = [];
+
+  previewResults: PreviewResult[] = [];
+
+  /* ---------- form ---------- */
+  newRule: Partial<Rule> = { type: 'direct', name: '' };
+  formHtml: SafeHtml = '';
+
+  /* ---------- regex modal ---------- */
+  showRegexModal = false;
+  regexInput = '';
+  regexFlags = '';
+  regexSample = '';
+  regexOutput = '';
+
+/* ---------- helpers ---------- */
+  get colList(): string {
+    return this.colNames.map((c, i) => `${i}:${c}`).join(', ');
+  }
+
+  copyColumn(idx: number) {
+    navigator.clipboard.writeText(idx.toString()).then(() => {
+      const btn = document.querySelectorAll('.copyCol')[idx] as HTMLElement;
+      const old = btn.textContent;
+      btn.textContent = 'copied';
+      setTimeout(() => btn.textContent = old, 700);
+    });
+  }
+
+  /* ---------- CSV upload ---------- */
+  onCsvUpload(ev: any) {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e: any) => {
+      const text = e.target.result;
+      const lines = text.trim().split('\n')
+        .map((l: string) => l.split(',').map(s => s.trim().replace(/"/g, '')));
+      this.colNames = lines.shift() ?? [];
+      this.sampleRows = lines.slice(0, 50);
+      this.runPreview();
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---------- form building ---------- */
+  buildForm() {
+    const t = this.newRule.type as RuleType;
+    let html = '';
+
+    if (t === 'direct') {
+      html = `
+        <div class="flex gap-2 items-center">
+          <label class="w-28 text-xs text-slate-600">Column index</label>
+          <input [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length-1}" class="border rounded px-2 py-1 text-sm" />
+          <label class="text-xs text-slate-500 text-muted ml-3">e.g. 1</label>
+        </div>`;
+    } else if (t === 'regex') {
+      html = `
+        <div>
+          <label class="text-xs text-slate-600">Regex (JS)</label>
+          <input [(ngModel)]="newRule.regex" class="w-full border rounded px-2 py-1 mono" placeholder="e.g. (\\d{6})" />
+          <div class="mt-2 flex gap-2 items-center">
+            <label class="w-28 text-xs text-slate-600">Source column</label>
+            <input [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length-1}" class="border rounded px-2 py-1 text-sm" />
+            <label class="ml-3 text-xs text-slate-500">Flags</label>
+            <input [(ngModel)]="newRule.flags" class="border rounded px-2 py-1 text-sm" placeholder="g" />
+          </div>
+        </div>`;
+    } else if (t === 'substring') {
+      html = `
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs text-slate-600">Source column</label>
+            <input [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length-1}" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Start (0-based)</label>
+            <input [(ngModel)]="newRule.start" type="number" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Length</label>
+            <input [(ngModel)]="newRule.len" type="number" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Trim result</label>
+            <input [(ngModel)]="newRule.trim" type="checkbox" checked class="ml-2" /></div>
+        </div>`;
+    } else if (t === 'combine') {
+      html = `
+        <div>
+          <label class="text-xs text-slate-600">Columns (comma-separated indices)</label>
+          <input #combineCols class="w-full border rounded px-2 py-1 mono" placeholder="e.g. 1,3" />
+          <div class="mt-2 flex gap-2 items-center">
+            <label class="w-28 text-xs text-slate-600">Separator</label>
+            <input [(ngModel)]="newRule.sep" class="border rounded px-2 py-1 text-sm" placeholder="-" />
+          </div>
+        </div>`;
+    } else if (t === 'db') {
+      html = `
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-xs text-slate-600">Host</label><input [(ngModel)]="newRule.host" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Port</label><input [(ngModel)]="newRule.port" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Username</label><input [(ngModel)]="newRule.user" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Password</label><input [(ngModel)]="newRule.password" type="password" class="border rounded px-2 py-1 text-sm" /></div>
+          <div class="col-span-2"><label class="text-xs text-slate-600">Query Template (use {value})</label>
+            <input [(ngModel)]="newRule.query" class="w-full border rounded px-2 py-1 text-sm mono"
+                   placeholder="SELECT rrn FROM table WHERE ref = '{value}' LIMIT 1" /></div>
+        </div>
+        <div class="mt-2 text-xs text-slate-500">Note: DB lookup is a stub in this prototype; implement server-side for real queries.</div>`;
+    } else if (t === 'cross') {
+      html = `
+        <div>
+          <label class="text-xs text-slate-600">Cross-file path</label>
+          <input [(ngModel)]="newRule.path" class="w-full border rounded px-2 py-1 text-sm mono" placeholder="/path/to/other.csv" />
+          <div class="mt-2 text-xs text-slate-500">Choose rule type to apply on cross-file values (you can add a nested rule later).</div>
+        </div>`;
+    }
+
+    this.formHtml = this.sanitizer.bypassSecurityTrustHtml(html);
+  }
+
+  /* ---------- rule CRUD ---------- */
+  confirmAdd() {
+    const r = { ...this.newRule } as Rule;
+    if (!r.name) r.name = `${r.type}-${Date.now() % 1000}`;
+
+    // special handling for combine (input is outside ngModel)
+    if (r.type === 'combine') {
+      const inp = (document.querySelector('input[placeholder="e.g. 1,3"]') as HTMLInputElement);
+      if (inp) {
+        r.cols = inp.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+      }
+    }
+
+    this.pipeline.push(r);
+    this.clearForm();
+    this.runPreview();
+  }
+
+  clearForm() {
+    this.newRule = { type: 'direct', name: '' };
+    this.buildForm();
+  }
+
+  edit(idx: number) {
+    this.newRule = { ...this.pipeline[idx] };
+    this.pipeline.splice(idx, 1);
+    this.buildForm();
+    this.runPreview();
+  }
+
+  remove(idx: number) {
+    this.pipeline.splice(idx, 1);
+    this.runPreview();
+  }
+
+  moveUp(idx: number) {
+    if (idx === 0) return;
+    [this.pipeline[idx - 1], this.pipeline[idx]] = [this.pipeline[idx], this.pipeline[idx - 1]];
+    this.runPreview();
+  }
+
+  moveDown(idx: number) {
+    if (idx === this.pipeline.length - 1) return;
+    [this.pipeline[idx + 1], this.pipeline[idx]] = [this.pipeline[idx], this.pipeline[idx + 1]];
+    this.runPreview();
+  }
+
+  /* ---------- rule description ---------- */
+  describe(r: Rule): string {
+    if (r.type === 'direct') return `col=${r.col} (${this.colNames[r.col!] ?? '?'})`;
+    if (r.type === 'regex') return `col=${r.col}, /${r.regex}/${r.flags ?? ''}`;
+    if (r.type === 'substring') return `col=${r.col}, start=${r.start}, len=${r.len}`;
+    if (r.type === 'combine') return `cols=${(r.cols ?? []).join(',')}, sep="${r.sep ?? ''}"`;
+    if (r.type === 'db') return `DB ${r.host ?? 'host'} query="${r.query ?? ''}"`;
+    if (r.type === 'cross') return `path="${r.path ?? ''}"`;
+    return '';
+  }
+
+  /* ---------- rule execution ---------- */
+  applyRule(rule: Rule, row: string[]): string | null {
+    if (rule.type === 'direct') {
+      return row[rule.col!] ?? '';
+    }
+    if (rule.type === 'regex') {
+      const src = (row[rule.col!] ?? '').toString();
+      try {
+        const re = new RegExp(rule.regex!, rule.flags ?? '');
+        const m = re.exec(src);
+        return m ? (m[1] ?? m[0]) : '';
+      } catch { return ''; }
+    }
+    if (rule.type === 'substring') {
+      const src = (row[rule.col!] ?? '').toString();
+      const out = src.substring(rule.start!, rule.start! + rule.len!);
+      return rule.trim ? out.trim() : out;
+    }
+    if (rule.type === 'combine') {
+      const parts = (rule.cols ?? []).map(i => (row[i] ?? '').toString());
+      return parts.join(rule.sep ?? '');
+    }
+    if (rule.type === 'db') {
+      // stub
+      const seed = row.join('|');
+      return 'DB-' + btoa(seed).slice(0, 8);
+    }
+    if (rule.type === 'cross') {
+      return ''; // stub
+    }
+    return '';
+  }
+
+  computeRRN(row: string[]): PreviewResult {
+    for (const r of this.pipeline) {
+      try {
+        const val = this.applyRule(r, row);
+        if (val && val !== '') return { rrn: val, rule: r.name };
+      } catch { /* ignore */ }
+    }
+    return { rrn: null, rule: null };
+  }
+
+  runPreview() {
+    this.previewResults = this.sampleRows.map(r => this.computeRRN(r));
+  }
+
+  test(idx: number) {
+    const rule = this.pipeline[idx];
+    const results = this.sampleRows.map(row => this.applyRule(rule, row) || '<no match>');
+    alert(`Test results for rule "${rule.name}":\n\n` +
+          results.map((v, i) => `row ${i}: ${v}`).join('\n'));
+  }
+
+  /* ---------- import / export ---------- */
+  exportRules() {
+    const data = { pipeline: this.pipeline, colNames: this.colNames, sampleRows: this.sampleRows };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'rrn-rules.json'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  importRules() {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json';
+    input.onchange = (e: any) => {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = (ev: any) => {
+        try {
+          const obj = JSON.parse(ev.target.result);
+          this.pipeline = obj.pipeline ?? this.pipeline;
+          this.colNames = obj.colNames ?? this.colNames;
+          this.sampleRows = obj.sampleRows ?? this.sampleRows;
+          this.runPreview();
+        } catch { alert('Invalid import file'); }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
+  /* ---------- regex tester ---------- */
+  runRegex() {
+    try {
+      const re = new RegExp(this.regexInput, this.regexFlags);
+      const out: any[] = [];
+      let m;
+      if (this.regexFlags.includes('g')) {
+        while ((m = re.exec(this.regexSample)) !== null) {
+          out.push(m.slice(0));
+          if (m.index === re.lastIndex) re.lastIndex++;
+        }
+      } else {
+        m = re.exec(this.regexSample);
+        if (m) out.push(m.slice(0));
+      }
+      this.regexOutput = `<pre class="mono text-sm p-2 bg-slate-50 rounded">${JSON.stringify(out, null, 2)}</pre>`;
+    } catch (err: any) {
+      this.regexOutput = `<div class="text-red-600">Regex error: ${err.message}</div>`;
+    }
+  }
+
+  /* ---------- dummy addRule (keeps original button) ---------- */
+  addRule() { /* no-op – button is just a label */ }
+
+
 }
 
 interface ColumnMapping {
@@ -1056,14 +1401,36 @@ interface ColumnMapping {
 
 interface TxnRow {
   row: number;
-  transactionDate: string; 
+  transactionDate: string;
   transactionId: string;
   amount: number;
   accountNumber: string;
   referenceNumber: string;
   currency: string;
-  transactionType: string;  
+  transactionType: string;
   debitAmount: number;
   creditAmount: number;
   [k: string]: any;
 }
+
+type RuleType = 'direct' | 'regex' | 'substring' | 'combine' | 'db' | 'cross';
+
+interface Rule {
+  type: RuleType;
+  name: string;
+  col?: number;
+  regex?: string;
+  flags?: string;
+  start?: number;
+  len?: number;
+  trim?: boolean;
+  cols?: number[];
+  sep?: string;
+  host?: string;
+  port?: string;
+  user?: string;
+  query?: string;
+  path?: string;
+}
+
+interface PreviewResult { rrn: string | null; rule: string | null; }

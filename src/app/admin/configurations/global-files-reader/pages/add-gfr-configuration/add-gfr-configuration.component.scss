@@ -308,3 +308,19 @@ body {
         transform: translateY(0);
     }
 }
+
+
+
+/* small helpers for the component */
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace;
+}
+.rule-card {
+  min-width: 240px;
+}
+.code {
+  background: rgba(15, 23, 42, 0.08);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-family: ui-monospace, monospace;
+}

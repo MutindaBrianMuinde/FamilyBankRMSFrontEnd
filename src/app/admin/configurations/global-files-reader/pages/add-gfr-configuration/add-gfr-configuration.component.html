@@ -744,8 +744,258 @@
                             </body>
                         </div>
 
-                        <!-- Step 5: Complete or Edit -->
+                        <!-- Step 5: RRN builder section -->
                         <div class="step-content" [class.active]="currentStep === 5" id="step5">
+                            <div class="col-lg-12">
+                                <div class="config-card">
+                                    <div class="mx-auto p-1">
+                                        <!-- Header -->
+                                        <div class="flex items-center justify-between mb-6">
+                                            <div>
+                                                <span class="text-xl font-semibold">RRN Builder</span>
+                                                <p class="text-sm text-slate-500">Create hierarchical rules to
+                                                    extract/generate RRNs from transaction rows</p>
+                                            </div>
+                                            <div class="flex gap-3">
+                                                <button (click)="importRules()"
+                                                    class="px-3 py-2 bg-white text-dark border rounded text-sm">Import</button>
+                                                <button (click)="exportRules()"
+                                                    class="px-3 py-2 bg-blue-600 text-white rounded text-sm">Export
+                                                    Rules</button>
+                                                <button
+                                                    class="px-3 py-2 bg-green-600 text-white rounded text-sm">Save</button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Main grid -->
+                                        <div class="grid grid-cols-12 gap-6">
+
+                                            <!-- ==== LEFT: File preview ==== -->
+                                            <section class="col-span-6 p-4 rounded shadow">
+                                                <div class="flex items-center justify-between mb-3">
+                                                    <span class="text-sm font-medium">File Preview</span>
+                                                    <div class="text-sm text-slate-500">Sample of first 10 rows</div>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="text-xs text-slate-600">Upload CSV (optional)</label>
+                                                    <input #csvInput type="file" accept=".csv"
+                                                        (change)="onCsvUpload($event)" class="block mt-1 text-sm" />
+                                                </div>
+
+                                                <div class="h-52 overflow-auto border rounded p-2 bg-slate-50">
+                                                    <table class="min-w-full text-sm">
+                                                        <thead>
+                                                            <tr class="text-left text-xs text-slate-600">
+                                                                <th *ngFor="let name of colNames; let i = index"
+                                                                    class="px-2 py-1">
+                                                                    <div class="flex items-center gap-2">
+                                                                        <button (click)="copyColumn(i)" #copyBtn
+                                                                            class="px-2 py-0.5 text-xs bg-slate-100 rounded copyCol">#{{i}}</button>
+                                                                        <span class="ml-2">{{name}}</span>
+                                                                    </div>
+                                                                </th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr *ngFor="let row of sampleRows">
+                                                                <td *ngFor="let cell of row" class="px-2 py-1">
+                                                                    <span class="text-xs">{{cell}}</span>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+
+                                                <div class="mt-3 text-xs text-slate-500">
+                                                    <div><strong>Columns:</strong> <span class="mono">{{colList}}</span>
+                                                    </div>
+                                                    <div class="mt-1">Click a column index to copy it to clipboard for
+                                                        quick rule add.</div>
+                                                </div>
+                                            </section>
+
+                                            <!-- ==== RIGHT: Rule builder ==== -->
+                                            <aside class="col-span-6 p-4 rounded shadow">
+                                                <div class="flex items-center justify-between mb-3">
+                                                    <span class="text-sm font-medium">Rule Builder</span>
+                                                    <div class="flex gap-2">
+                                                        <button (click)="addRule()"
+                                                            class="px-3 py-1 bg-indigo-600 text-white rounded text-sm">Add
+                                                            Rule</button>
+                                                        <button (click)="runPreview()"
+                                                            class="px-3 py-1 bg-slate-700 text-white rounded text-sm">Run
+                                                            Preview</button>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Rule form -->
+                                                <div class="mb-4 p-3 border rounded">
+                                                    <div class="flex justify-between gap-3 mb-2">
+                                                        <div>
+                                                            <label class="text-sm font-medium mr-4">Type</label>
+                                                            <select [(ngModel)]="newRule.type"
+                                                                (ngModelChange)="buildForm()"
+                                                                class="border rounded px-2 py-1 text-sm">
+                                                                <option value="direct">Direct Mapping</option>
+                                                                <option value="regex">Regex Pattern</option>
+                                                                <option value="substring">Substring / Fixed Width
+                                                                </option>
+                                                                <option value="combine">Combination (multi-column)
+                                                                </option>
+                                                                <option value="db">Database Lookup (stub)</option>
+                                                                <option value="cross">Cross-file Reference (stub)
+                                                                </option>
+                                                            </select>
+                                                        </div>
+                                                        <input [(ngModel)]="newRule.name"
+                                                            placeholder="Rule friendly name"
+                                                            class="ml-auto border rounded px-2 py-1 text-sm" />
+                                                    </div>
+
+                                                    <div class="space-y-3 text-sm" [innerHTML]="formHtml"></div>
+
+                                                    <div class="flex justify-between gap-2 mt-3">
+                                                        <div class="flex justify-between gap-2">
+                                                            <button (click)="confirmAdd()"
+                                                                class="px-3 py-1 bg-indigo-600 text-white rounded text-sm mr-4">Add
+                                                                to Pipeline</button>
+                                                            <button (click)="clearForm()"
+                                                                class="px-3 py-1 border rounded text-sm">Clear</button>
+                                                        </div>
+                                                        <button (click)="showRegexModal = true"
+                                                            class="ml-auto px-3 py-1 bg-amber-600 text-white rounded text-sm">Open
+                                                            Regex Tester</button>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Pipeline -->
+                                                <div>
+                                                    <span class="text-xs font-medium mb-2">Priority Pipeline (top has
+                                                        highest priority)</span>
+                                                    <div class="flex flex-col gap-2">
+                                                        <div *ngFor="let r of pipeline; let idx = index"
+                                                            class="p-3 border rounded flex items-start gap-3 rule-card bg-slate-50">
+                                                            <div class="flex-1">
+                                                                <div class="flex items-center justify-between">
+                                                                    <div>
+                                                                        <div class="text-sm font-medium">{{r.name}}
+                                                                        </div>
+                                                                        <div class="text-xs text-slate-500">
+                                                                            {{r.type.toUpperCase()}} {{describe(r)}}
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="text-xs text-slate-400">#{{idx+1}}</div>
+                                                                </div>
+                                                                <div class="mt-2 text-xs flex gap-2">
+                                                                    <button (click)="edit(idx)"
+                                                                        class="px-2 py-1 border rounded">Edit</button>
+                                                                    <button (click)="test(idx)"
+                                                                        class="px-2 py-1 bg-amber-600 text-white rounded">Test</button>
+                                                                    <button (click)="remove(idx)"
+                                                                        class="px-2 py-1 bg-red-600 text-white rounded">Delete</button>
+                                                                    <div class="ml-auto flex gap-1">
+                                                                        <button (click)="moveUp(idx)"
+                                                                            [disabled]="idx===0"
+                                                                            class="px-2 py-1 border rounded">Up</button>
+                                                                        <button (click)="moveDown(idx)"
+                                                                            [disabled]="idx===pipeline.length-1"
+                                                                            class="px-2 py-1 border rounded">Down</button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </aside>
+                                        </div>
+
+                                        <!-- ==== BOTTOM: Preview table ==== -->
+                                        <section class="mt-6 p-4 rounded shadow">
+                                            <div class="flex items-center justify-between mb-3">
+                                                <span class="font-medium text-base">Preview</span>
+                                                <div class="text-sm text-slate-500">Shows computed RRN per row and which
+                                                    rule matched it</div>
+                                            </div>
+
+                                            <div class="overflow-auto">
+                                                <table class="min-w-full text-sm">
+                                                    <thead class="bg-slate-100">
+                                                        <tr>
+                                                            <th *ngFor="let name of colNames"
+                                                                class="px-2 py-2 text-left text-xs text-slate-600">
+                                                                {{name}}</th>
+                                                            <th class="px-2 py-2 text-left text-xs text-slate-600">RRN
+                                                                (computed)</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr *ngFor="let row of sampleRows; let rIdx = index">
+                                                            <td *ngFor="let cell of row" class="px-2 py-1"><span class="text-xs">{{cell}}</span></td>
+                                                            <td class="px-2 py-1"
+                                                                [style.background]="previewResults[rIdx].rrn ? '#ecfdf5' : ''">
+                                                                <ng-container
+                                                                    *ngIf="previewResults[rIdx].rrn; else noMatch">
+                                                                    <div class="flex items-center gap-2">
+                                                                        <span
+                                                                            class="code">{{previewResults[rIdx].rrn}}</span>
+                                                                        <span class="text-xs text-slate-500">by
+                                                                            {{previewResults[rIdx].rule}}</span>
+                                                                    </div>
+                                                                </ng-container>
+                                                                <ng-template #noMatch><span
+                                                                        class="text-xs text-slate-400">not
+                                                                        found</span></ng-template>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </section>
+                                    </div>
+
+                                    <!-- ==== Regex tester modal ==== -->
+                                    <div *ngIf="showRegexModal"
+                                        class="fixed inset-0 flex items-center justify-center bg-black/40">
+                                        <div class="bg-white max-w-2xl w-full rounded shadow p-4">
+                                            <div class="flex items-center justify-between">
+                                                <h3 class="font-medium">Regex Tester</h3>
+                                                <button (click)="showRegexModal = false"
+                                                    class="text-slate-600">Close</button>
+                                            </div>
+
+                                            <div class="mt-3 grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label class="text-xs text-slate-600">Regex (JS)</label>
+                                                    <input [(ngModel)]="regexInput"
+                                                        class="w-full border rounded px-2 py-1 mono"
+                                                        placeholder="e.g. ^TRX(\d{6})" />
+                                                    <div class="text-xs text-slate-500 mt-1">Flags: <input
+                                                            [(ngModel)]="regexFlags" class="border rounded px-1 text-xs"
+                                                            placeholder="g" /></div>
+                                                </div>
+                                                <div>
+                                                    <label class="text-xs text-slate-600">Sample Input</label>
+                                                    <textarea [(ngModel)]="regexSample"
+                                                        class="w-full border rounded px-2 py-1 mono h-28"
+                                                        placeholder="Paste sample text or a CSV cell"></textarea>
+                                                </div>
+                                            </div>
+
+                                            <div class="mt-3">
+                                                <button (click)="runRegex()"
+                                                    class="px-3 py-1 bg-indigo-600 text-white rounded text-sm">Run</button>
+                                            </div>
+
+                                            <div class="mt-3 text-sm mono" [innerHTML]="regexOutput"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 6: Complete or Edit -->
+                        <div class="step-content" [class.active]="currentStep === 6" id="step6">
                             <div class="config-card text-center">
                                 <div class="mb-4">
                                     <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
