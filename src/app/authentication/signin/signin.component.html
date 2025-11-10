@@ -2,8 +2,13 @@
   <!-- Left: Login Form -->
   <div class="col-12 col-lg-6 d-flex align-items-center justify-content-center bg-white p-4 p-lg-5">
     <div class="w-100" style="max-width: 400px;">
-      <div class="text-center mb-4">
-        <img src="assets/images/recon-logo.png" alt="Logo" class="logo-image" />
+      <div class="mx-3 mb-4">
+        <img 
+          src="assets/images/logo.png" 
+          alt="Reconmaster Logo" 
+          class="d-block"
+          style="width: 171.13px; height: 78.66px; object-fit: contain; margin-bottom: 1rem;"
+          onerror="this.src='https://via.placeholder.com/171x79/0066cc/ffffff?text=RECON';" />
       </div>
 
       <form [formGroup]="authForm" (ngSubmit)="onSubmit()">
@@ -48,7 +53,7 @@
           </button>
 
           <div *ngIf="f.pHolder.touched && f.pHolder.errors" class="text-danger small mt-1">
-            <div *ngIf="f.pHolder.errors['required']">Password is required</div> /* Same for password. check*/
+            <div *ngIf="f.pHolder.errors['required']">Password is required</div>
           </div>
         </div>
 

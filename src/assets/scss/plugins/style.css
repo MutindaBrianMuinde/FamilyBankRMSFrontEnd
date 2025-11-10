@@ -14,7 +14,7 @@
   height: 898px; 
   top: 42px; 
   
-  background: url('assets/images/Mask group.png') center/cover no-repeat; 
+  background: url('assets/images/Maskgroup.png') center/cover no-repeat; 
   border-radius: 20px; 
   opacity: 1; 
   z-index: 0;
@@ -22,9 +22,14 @@
 }
 
 .logo-image {
-  max-width: 100%; 
-  height: auto; 
-  margin-bottom: 15px; 
+  width: 171.13px !important;
+  height: 78.66px !important;
+  max-width: none !important;
+  object-fit: contain;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #f8f9fa;
+  padding: 8px;
 }
 
 .text-overlay {

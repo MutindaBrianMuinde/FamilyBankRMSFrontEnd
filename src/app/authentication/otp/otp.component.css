@@ -14,7 +14,7 @@
   height: 898px; 
   top: 42px; /* Set top position */
   
-  background: url('../../../app/authentication/signin/assets/images/Mask group.png') center/cover no-repeat; /* Use cover for background */
+  background: url('../../../app/authentication/signin/assets/images/Maskgroup.png') center/cover no-repeat; /* Use cover for background */
   border-radius: 20px; /* Rounded corners */
   opacity: 1; 
   z-index: 0;

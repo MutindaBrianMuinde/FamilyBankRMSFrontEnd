@@ -1,66 +1,107 @@
-
 <section class="vh-100 d-flex">
-  <!-- Left: OTP Form -->
+  <!-- Left: OTP / Terms -->
   <div class="col-12 col-lg-6 d-flex align-items-center justify-content-center bg-white p-4 p-lg-5">
     <div class="w-100" style="max-width: 400px;">
-      <!-- <div class="text-center mb-4">
-        <img src="assets/images/equity-bank-logo.png" alt="Logo" class="logo-image" />
-      </div>
-      <h2 class="welcome-msg text-center mt-3">EMT-RECONMASTER</h2> -->
 
+      <!-- Logo -->
+      <div class="text-center mb-4">
+  <img 
+    src="assets/images/logo.png" 
+    alt="Reconmaster Logo" 
+    class="img-fluid"
+    style="height: 60px; max-width: 100%; object-fit: contain;"
+    onerror="this.src='https://via.placeholder.com/150/0066cc/ffffff?text=LOGO'; this.onerror=null;" />
+</div>
+      <h2 class="text-center fw-bold text-danger mb-4">EMT-RECONMASTER</h2>
+
+      <!-- === OTP FORM === -->
       <div *ngIf="hasAcceptedTerms">
-        <!-- <p class="auth-signup-text text-muted text-center">Enter your OTP below:</p> -->
-        <h2 class="login-title text-center">OTP</h2>
-        
+        <h4 class="text-center mb-4">Enter OTP</h4>
+
         <form [formGroup]="otpForm" (ngSubmit)="validateOtp()">
-          <div class="form-outline mb-4">
-            <input type="text" class="form-control form-control-lg" placeholder="Enter OTP" formControlName="otp" />
-            <!-- <label class="form-label" for="otp">OTP</label> -->
-            <div *ngIf="otpForm.get('otp').hasError('required')" class="text-danger">
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>OTP</mat-label>
+            <input 
+              matInput 
+              placeholder="123456" 
+              formControlName="otp"
+              maxlength="6"
+              (input)="onOtpInput($event)"
+              class="text-center"
+              style="letter-spacing: 8px; font-size: 1.5rem;" />
+            <mat-icon matSuffix>lock</mat-icon>
+
+            <mat-error *ngIf="otpForm.get('otp')?.hasError('required')">
               OTP is required
-            </div>
-            <div *ngIf="otpForm.get('otp').hasError('minlength')" class="text-danger">
-              OTP must be at least 6 characters long
-            </div>
+            </mat-error>
+            <mat-error *ngIf="otpForm.get('otp')?.hasError('minlength')">
+              OTP must be 6 digits
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Server Error -->
+          <div *ngIf="error" class="alert alert-danger text-center small py-2 mb-3">
+            {{ error }}
           </div>
 
-          <div *ngIf="error" class="alert alert-danger mt-3 mb-0">{{ error }}</div>
-          
-          <div class="text-center">
-            <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="loading || !otpForm.valid">
-              Verify
+          <div class="d-grid gap-2">
+            <button 
+              mat-raised-button 
+              color="primary" 
+              class="w-100" 
+              type="submit"
+              [disabled]="loading || otpForm.invalid">
+              <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
+              <span *ngIf="!loading">Verify</span>
+              <span *ngIf="loading">Verifying...</span>
             </button>
-            <button type="button" class="btn btn-link mt-2" (click)="resendOtp()">Resend OTP</button>
+
+            <button 
+              mat-button 
+              type="button" 
+              class="w-100" 
+              (click)="resendOtp()"
+              [disabled]="loading">
+              Resend OTP
+            </button>
           </div>
         </form>
       </div>
 
-      <div *ngIf="!hasAcceptedTerms">
+      <!-- === TERMS & CONDITIONS === -->
+      <div *ngIf="!hasAcceptedTerms" class="text-center">
         <br><br>
-        <div class="row w-100 justify-content-center">
-          <mat-icon class="col-auto" color="warn" size="64px" style="font-size: 64px">warning</mat-icon>
+        <div class="d-flex justify-content-center mb-4">
+          <mat-icon color="warn" style="font-size: 64px; height: 64px; width: 64px;">
+            warning
+          </mat-icon>
         </div>
-        <br><br><br>
-        <div class="row fw-bolder text-center">
-          By accessing this system, you agree to the terms and conditions of the system.
-        </div>
-        <br><br><br>
-        <div class="row w-100">
-          <button mat-raised-button color="primary" (click)="acceptTerms()">Ok</button>
+<p class="fw-bold px-3 mb-4" 
+   style="color: #212529 !important; font-size: 0.9rem; line-height: 1.6;">
+  By accessing this system, you agree to the terms and conditions of the system.
+</p>
+
+        <div class="d-grid">
+          <button 
+            mat-raised-button 
+            color="primary" 
+            class="w-100" 
+            (click)="acceptTerms()"
+            [disabled]="loading">
+            <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
+            <span *ngIf="!loading">OK, I Accept</span>
+            <span *ngIf="loading">Accepting...</span>
+          </button>
         </div>
       </div>
+
     </div>
   </div>
 
-  <!-- Right: Unified Background Image + Text Overlay (Optional) -->
-  <div class="col-12 col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative right-panel bg-white">
+  <!-- Right: Background -->
+  <div class="col-12 col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative bg-white">
     <div class="bg-image"></div>
     <div class="text-overlay">
-      An Enterprise<br>
-      Reconciliation and<br>
-      Settlement Solution
-    </div>
-    <div class="text-description">
       An Enterprise<br>
       Reconciliation and<br>
       Settlement Solution
