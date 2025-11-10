@@ -10,6 +10,7 @@ import { environment } from 'src/environments/environment';
 export class ConfigshandlerService { 
   
   subsidiary_url = environment.apiUrl + "/api/v1/subsidiary-config/";
+  currency_url = environment.apiUrl + "/api/v1/currencies";
 
   constructor(private http: HttpClient) { }
 
@@ -86,7 +87,13 @@ getAllSubsidiaries(page: number, size: number, sortField: string, sortDirection:
 
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
 createCurrency(currencyData: { currencyName: string; status: boolean }): Observable<any> {
-  return this.http.post<any>(`${this.subsidiary_url}addCurrency`, currencyData);
+  return this.http.post<any>(`${this.currency_url}`, currencyData);
+}
+
+getAllCurrencies(page: number, size: number, sortBy: string, sortDir: string) {
+  // const params = { page: page.toString(), size: size.toString(), sort: `${sortBy},${sortDir}` };
+  const params = { page: page.toString(), size: size.toString(), sortBy:sortBy, sortDir:sortDir };
+  return this.http.get<any>(`${this.currency_url}`, { params });
 }
 }
 

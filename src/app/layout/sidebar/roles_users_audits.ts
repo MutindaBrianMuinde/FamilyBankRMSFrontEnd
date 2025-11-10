@@ -153,7 +153,7 @@ const roles_users_audits = [
         submenu: [],
       },
       {
-        path: "/admin/configurations/subsidiary",
+        path: "/admin/configurations/glconfigs/currency",
         title: "Currency",
         moduleName: "currency",
         iconType: "",

@@ -22,8 +22,8 @@ import { SubsidiaryComponent } from './glconfigs/subsidiary/subsidiary.component
 import { AddSubsidiaryComponent } from './glconfigs/subsidiary/add-subsidiary/add-subsidiary.component';
 import { ViewSubsidiaryComponent } from './glconfigs/subsidiary/view-subsidiary/view-subsidiary.component';
 import { AddAccountComponent } from '../users/pages/add-account/add-account.component';
+import { CurrencyComponent } from './glconfigs/currency/currency/currency.component';
 import { ViewCurrencyComponent } from './glconfigs/currency/view-currency/view-currency.component';
-import { Activity } from 'angular-feather/icons';
 import { AddCurrencyComponent } from './glconfigs/currency/add-currency/add-currency.component';
 
 
@@ -36,7 +36,7 @@ import { AddCurrencyComponent } from './glconfigs/currency/add-currency/add-curr
         SubsidiaryComponent,
         AddSubsidiaryComponent,
         ViewSubsidiaryComponent,
-        // AddAccountComponent,
+        CurrencyComponent,
         AddCurrencyComponent,
         ViewCurrencyComponent,
 
@@ -55,7 +55,6 @@ import { AddCurrencyComponent } from './glconfigs/currency/add-currency/add-curr
         MatSelectModule,
         MatIconModule,
         MatCheckboxModule,
-        // MatCheckbox
     ]
 })
 export class ConfigurationsModule {

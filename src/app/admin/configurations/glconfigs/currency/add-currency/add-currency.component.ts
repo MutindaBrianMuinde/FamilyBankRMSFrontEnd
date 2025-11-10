@@ -35,7 +35,7 @@ export class AddCurrencyComponent {
     this.configservice.createCurrency(currencyData).subscribe({
       next: (res) => {
         this.notificationService.alertSuccess('Currency added successfully!');
-        this.router.navigate(['/admin/configurations/currency']); 
+        this.router.navigate(['/admin/configurations/glconfigs/currency']); 
       },
       error: (err) => {
         this.loading = false;

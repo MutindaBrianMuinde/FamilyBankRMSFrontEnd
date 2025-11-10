@@ -53,7 +53,7 @@ export class AddSubsidiaryComponent  {
     this.configservice.createSubsidiary(subsidiaryData).subscribe({
       next: (res) => {
         this.notificationService.alertSuccess('Subsidiary added successfully!');
-        this.router.navigate(['/admin/configurations/subsidiary']); // Navigate to the appropriate route
+        this.router.navigate(['/admin/configurations/subsidiary']); 
       },
       error: (err) => {
         this.loading = false;

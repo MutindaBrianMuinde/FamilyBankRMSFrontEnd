@@ -27,11 +27,11 @@ const routes: Routes = [
   },
 
    {
-    path: "currency",
+    path: "glconfigs/currency",
     component: CurrencyComponent,
   },
     {
-    path: "currency/add",
+    path: "glconfigs/currency/add",
     component: AddCurrencyComponent,
   },
     {
