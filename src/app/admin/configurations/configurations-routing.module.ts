@@ -7,6 +7,8 @@ import { ViewSubsidiaryComponent } from "./glconfigs/subsidiary/view-subsidiary/
 import { CurrencyComponent } from "./glconfigs/currency/currency/currency.component";
 import { ViewCurrencyComponent } from "./glconfigs/currency/view-currency/view-currency.component";
 import { AddCurrencyComponent } from "./glconfigs/currency/add-currency/add-currency.component";
+import { ModuleTypesComponent } from "./glconfigs/module-types/module-types.component";
+import { AddModuleTypesComponent } from "./glconfigs/module-types/add-module-types/add-module-types.component";
 
 const routes: Routes = [ 
   {
@@ -33,6 +35,18 @@ const routes: Routes = [
     {
     path: "glconfigs/currency/add",
     component: AddCurrencyComponent,
+  },
+    {
+    path: "view-currency",
+    component: ViewCurrencyComponent,
+  },
+   {
+    path: "module-types",
+    component: ModuleTypesComponent,
+  },
+    {
+    path: "module-types/add",
+    component: AddModuleTypesComponent,
   },
     {
     path: "view-currency",
