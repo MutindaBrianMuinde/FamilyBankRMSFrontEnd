@@ -49,6 +49,10 @@ export class SigninComponent
         window.onpopstate = null;
     }
 
+    //helper for better UX
+    markAsTouched(controlName: string) {
+  this.authForm.get(controlName)?.markAsTouched();
+}
 
     get f() {
         return this.authForm.controls;

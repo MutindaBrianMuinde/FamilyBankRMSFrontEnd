@@ -1,4 +1,3 @@
-
 <section class="vh-100 d-flex">
   <!-- Left: Login Form -->
   <div class="col-12 col-lg-6 d-flex align-items-center justify-content-center bg-white p-4 p-lg-5">
@@ -15,44 +14,72 @@
 
         <!-- Email -->
         <div class="form-outline mb-4">
-          <input type="email" id="email" class="form-control form-control-lg" placeholder="Enter username" formControlName="eHolder" />
-          <div *ngIf="submitted && f.eHolder.errors" class="text-danger">
-            <div *ngIf="f.eHolder.errors.required">Email is required</div>
-            <div *ngIf="f.eHolder.errors.email">Email must be a valid email address</div>
+          <input 
+            type="email" 
+            id="email" 
+            class="form-control form-control-lg" 
+            placeholder="Enter username" 
+            formControlName="eHolder"
+            (blur)="markAsTouched('eHolder')" />
+          
+          <div *ngIf="f.eHolder.touched && f.eHolder.errors" class="text-danger small mt-1">
+            <div *ngIf="f.eHolder.errors['required']">Email is required</div>
+            <div *ngIf="f.eHolder.errors['email']">Please enter a valid email</div>
           </div>
         </div>
 
-        <!-- Password -->
-        <div class="form-outline mb-3">
-          <input type="password" id="password" class="form-control form-control-lg" placeholder="Enter password" formControlName="pHolder" />
-          <div *ngIf="submitted && f.pHolder.errors" class="text-danger">
-            <div *ngIf="f.pHolder.errors.required">Password is required</div>
+        <!-- Password with Toggle -->
+        <div class="form-outline mb-3 position-relative">
+          <input 
+            [type]="hide ? 'password' : 'text'" 
+            id="password" 
+            class="form-control form-control-lg pe-5" 
+            placeholder="Enter password" 
+            formControlName="pHolder"
+            (blur)="markAsTouched('pHolder')" />
+
+          <!-- Toggle Icon -->
+          <button 
+            type="button" 
+            class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3 text-muted"
+            (click)="hide = !hide"
+            [attr.aria-label]="hide ? 'Show password' : 'Hide password'">
+            <i class="bi" [class.bi-eye]="hide" [class.bi-eye-slash]="!hide"></i>
+          </button>
+
+          <div *ngIf="f.pHolder.touched && f.pHolder.errors" class="text-danger small mt-1">
+            <div *ngIf="f.pHolder.errors['required']">Password is required</div> /* Same for password. check*/
           </div>
+        </div>
+
+        <!-- Server Error Message -->
+        <div *ngIf="error" class="alert alert-danger text-center small py-2" role="alert">
+          {{ error }}
         </div>
 
         <!-- Login Button -->
-        <div class="text-center">
-          <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="loading">
-            Login
+        <div class="text-center mt-3">
+          <button 
+            type="submit" 
+            class="btn btn-primary btn-lg w-100 d-flex align-items-center justify-content-center" 
+            [disabled]="loading || authForm.invalid">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+            {{ loading ? 'Logging in...' : 'Login' }}
           </button>
-          <a href="#!" class="text-primary">Forgot password?</a>
+          <a href="#!" class="text-primary d-block mt-2 small">Forgot password?</a>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Right: Unified Background Image + Text Overlay -->
+  <!-- Right: Background + Text -->
   <div class="col-12 col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative right-panel bg-white">
     <div class="bg-image"></div>
-
-    <!-- Text Overlay -->
     <div class="text-overlay">
       An Enterprise<br>
       Reconciliation and<br>
       Settlement Solution
     </div>
-
-    <!-- Description Text -->
     <div class="text-description">
       An Enterprise<br>
       Reconciliation and<br>
