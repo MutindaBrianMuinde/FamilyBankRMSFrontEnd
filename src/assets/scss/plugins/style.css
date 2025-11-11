@@ -14,7 +14,7 @@
   height: 898px; 
   top: 42px; 
   
-  background: url('assets/images/Maskgroup.png') center/cover no-repeat; 
+  /* background: url('../../../../src/app/') center/cover no-repeat;  */
   border-radius: 20px; 
   opacity: 1; 
   z-index: 0;

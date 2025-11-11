@@ -1,0 +1,71 @@
+::ng-deep {
+  // Ensure table takes full width
+  .mat-mdc-table {
+    width: 100% !important;
+  }
+
+  // Cell padding & prevent text wrap
+  .mat-mdc-header-cell,
+  .mat-mdc-cell {
+    padding: 12px 8px !important;
+    white-space: nowrap;
+  }
+
+  // Fixed width for ID column
+  .mat-column-id {
+    flex: 0 0 80px;
+  }
+
+  // Fixed width + center actions
+  .mat-column-actions {
+    flex: 0 0 140px;
+    justify-content: center;
+  }
+
+  // Clickable rows
+  .cursor-pointer {
+    cursor: pointer;
+  }
+
+  // Status badge styling
+  .badge {
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .badge-success {
+    background-color: #d4edda;
+    color: #155724;
+  }
+
+  .badge-danger {
+    background-color: #f8d7da;
+    color: #721c24;
+  }
+
+  // Search box with icon
+  .search-box {
+    position: relative;
+    display: inline-block;
+
+    input {
+      padding-left: 32px;
+      height: 36px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #999;
+      font-size: 18px;
+      pointer-events: none;
+    }
+  }
+}

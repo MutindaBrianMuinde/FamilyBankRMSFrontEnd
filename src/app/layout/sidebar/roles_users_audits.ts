@@ -128,7 +128,7 @@ const roles_users_audits = [
     title: "Configurations",
     moduleName: "ConfigurationsModule",
     iconType: "feather",
-    icon: "book",
+    icon: "settings",
     class: "menu-toggle",
     groupTitle: false,
     badge: "",
@@ -168,7 +168,7 @@ const roles_users_audits = [
         submenu: [],
       },
       {
-        path: "/admin/configurations/glconfigs/module-types",
+        path: "/admin/configurations/module-types",
         title: "Module Types",
         moduleName: "module-types",
         iconType: "",

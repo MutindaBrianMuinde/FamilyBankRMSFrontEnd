@@ -9,7 +9,7 @@ import { MatDialogRef } from '@angular/material/dialog';
   selector: 'app-add-module-types',
   standalone: false,
   templateUrl: './add-module-types.component.html',
-  styleUrl: './add-module-types.component.sass'
+  styleUrl: './add-module-types.component.scss'
 })
 export class AddModuleTypesComponent {
   moduleName: string = '';
@@ -36,7 +36,7 @@ export class AddModuleTypesComponent {
     this.configservice.createModule(moduleData).subscribe({
       next: (res) => {
         this.notificationService.alertSuccess('Module added successfully!');
-        this.router.navigate(['/admin/configurations/glconfigs/module']); 
+        this.router.navigate(['/admin/configurations/module-types']); 
       },
       error: (err) => {
         this.loading = false;

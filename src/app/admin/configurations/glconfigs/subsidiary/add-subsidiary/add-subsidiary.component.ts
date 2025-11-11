@@ -22,7 +22,7 @@ import { ComponentsModule } from "src/app/shared/components/components.module";
 @Component({
   selector: 'app-add-subsidiary',
   templateUrl: './add-subsidiary.component.html',
-  styleUrls: ['./add-subsidiary.component.css'],
+  styleUrls: ['./add-subsidiary.component.scss'],
   standalone: false,
   // imports: [MatFormField, ComponentsModule, MatLabel]
 })

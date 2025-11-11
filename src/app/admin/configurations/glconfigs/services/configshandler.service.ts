@@ -105,8 +105,8 @@ getAllCurrencies(page: number, size: number, sortBy: string, sortDir: string) {
 }
 
 getAllModuleTypes(page: number, size: number, sortField: string, sortDirection: string) {
-  const params = { page: page.toString(), size: size.toString(), sortField:sortField, sortDir:sortDirection };
-  return this.http.get<any>(`${this.currency_url}`, { params });
+  const params = { page: page.toString(), size: size.toString(), sortField:sortField, sortDirection:sortDirection };
+  return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
 }
 }
 

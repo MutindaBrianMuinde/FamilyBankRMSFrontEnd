@@ -15,7 +15,6 @@ import { ConfigshandlerService } from '../services/configshandler.service';
 })
 export class ModuleTypesComponent implements OnInit {
 
-  // displayedColumns: string[] = ['id', 'ModuleTypeCode', 'moduleName', 'symbol', 'actions'];
   displayedColumns: string[] = ['id', 'moduleName', 'status', 'actions'];
   dataSource!: MatTableDataSource<any>;
 
@@ -65,7 +64,7 @@ getModules(): void {
     this.configService.getAllModuleTypes(this.page, this.size, this.sortField, this.sortDirection)
       .subscribe({
         next: (res: any) => {
-          this.currencies = res.data.content || []; 
+          this.currencies = res?.content|| []; 
           // this.currencies = res.data?.content || []; 
           this.dataSource = new MatTableDataSource(this.currencies);
           this.dataSource.paginator = this.paginator;

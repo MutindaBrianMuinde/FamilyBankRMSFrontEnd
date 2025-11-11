@@ -7,7 +7,7 @@ import { MatDialogRef } from '@angular/material/dialog';
 @Component({
   selector: 'app-add-currency',
   templateUrl: './add-currency.component.html',
-  styleUrls: ['./add-currency.component.css'],
+  styleUrls: ['./add-currency.component.scss'],
    standalone: false,
 })
 export class AddCurrencyComponent {
@@ -44,6 +44,7 @@ export class AddCurrencyComponent {
       complete: () => {
         this.loading = false;
         this.dialogRef.close(); 
+        
       }
     });
   }
