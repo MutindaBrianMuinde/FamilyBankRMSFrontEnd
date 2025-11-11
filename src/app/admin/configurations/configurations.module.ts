@@ -26,6 +26,9 @@ import { CurrencyComponent } from './glconfigs/currency/currency/currency.compon
 import { ViewCurrencyComponent } from './glconfigs/currency/view-currency/view-currency.component';
 import { AddCurrencyComponent } from './glconfigs/currency/add-currency/add-currency.component';
 import { ModuleTypesComponent } from './glconfigs/module-types/module-types.component';
+import { AddModuleTypesComponent } from './glconfigs/module-types/add-module-types/add-module-types.component';
+import { EditModuleTypeComponent } from './glconfigs/module-types/edit-module-type/edit-module-type.component';
+import { ViewModuleTypesComponent } from './glconfigs/module-types/view-module-types/view-module-types.component';
 
 
 @NgModule({
@@ -40,7 +43,10 @@ import { ModuleTypesComponent } from './glconfigs/module-types/module-types.comp
         CurrencyComponent,
         AddCurrencyComponent,
         ViewCurrencyComponent,
-        ModuleTypesComponent
+        ModuleTypesComponent,
+        AddModuleTypesComponent,
+        EditModuleTypeComponent,
+        ViewModuleTypesComponent
 
     ],
     imports: [

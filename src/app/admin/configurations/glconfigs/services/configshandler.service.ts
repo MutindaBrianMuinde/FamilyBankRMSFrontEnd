@@ -7,10 +7,12 @@ import { environment } from 'src/environments/environment';
 @Injectable({
   providedIn: 'root'
 })
-export class ConfigshandlerService { 
+export class ConfigshandlerService {
+
   
   subsidiary_url = environment.apiUrl + "/api/v1/subsidiary-config/";
   currency_url = environment.apiUrl + "/api/v1/currencies";
+  moduleType_url = environment.apiUrl + "/api/v1/module-type";
 
   constructor(private http: HttpClient) { }
 
@@ -93,6 +95,17 @@ createCurrency(currencyData: { currencyName: string; status: boolean }): Observa
 getAllCurrencies(page: number, size: number, sortBy: string, sortDir: string) {
   // const params = { page: page.toString(), size: size.toString(), sort: `${sortBy},${sortDir}` };
   const params = { page: page.toString(), size: size.toString(), sortBy:sortBy, sortDir:sortDir };
+  return this.http.get<any>(`${this.currency_url}`, { params });
+}
+
+  /********************************************=========CONFIGURE MODULE TYPES SERVICE =============********************* */
+
+  createModule(moduleData: { moduleName: string; status: boolean }): Observable<any> {
+  return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
+}
+
+getAllModuleTypes(page: number, size: number, sortField: string, sortDirection: string) {
+  const params = { page: page.toString(), size: size.toString(), sortField:sortField, sortDir:sortDirection };
   return this.http.get<any>(`${this.currency_url}`, { params });
 }
 }

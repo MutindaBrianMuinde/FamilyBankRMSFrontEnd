@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-edit-module-type',
-  imports: [],
+  standalone: false,
   templateUrl: './edit-module-type.component.html',
   styleUrl: './edit-module-type.component.sass'
 })
