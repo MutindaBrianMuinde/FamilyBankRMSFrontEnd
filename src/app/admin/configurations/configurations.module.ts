@@ -29,6 +29,9 @@ import { ModuleTypesComponent } from './glconfigs/module-types/module-types.comp
 import { AddModuleTypesComponent } from './glconfigs/module-types/add-module-types/add-module-types.component';
 import { EditModuleTypeComponent } from './glconfigs/module-types/edit-module-type/edit-module-type.component';
 import { ViewModuleTypesComponent } from './glconfigs/module-types/view-module-types/view-module-types.component';
+import { GlMaintenanceComponent } from './glconfigs/gl-maintenance/gl-maintenance.component';
+import { AddGlMaintenanceComponent } from './glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component';
+import { ViewGlMaintenanceComponent } from './glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component';
 
 
 @NgModule({
@@ -46,7 +49,11 @@ import { ViewModuleTypesComponent } from './glconfigs/module-types/view-module-t
         ModuleTypesComponent,
         AddModuleTypesComponent,
         EditModuleTypeComponent,
-        ViewModuleTypesComponent
+        ViewModuleTypesComponent,
+        GlMaintenanceComponent,
+        AddGlMaintenanceComponent,
+        ViewGlMaintenanceComponent
+
 
     ],
     imports: [

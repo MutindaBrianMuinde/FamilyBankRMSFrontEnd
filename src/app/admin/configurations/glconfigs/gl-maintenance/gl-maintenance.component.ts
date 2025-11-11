@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-gl-maintenance',
-  imports: [],
+  standalone : false,
   templateUrl: './gl-maintenance.component.html',
   styleUrl: './gl-maintenance.component.sass'
 })

@@ -9,6 +9,10 @@ import { ViewCurrencyComponent } from "./glconfigs/currency/view-currency/view-c
 import { AddCurrencyComponent } from "./glconfigs/currency/add-currency/add-currency.component";
 import { ModuleTypesComponent } from "./glconfigs/module-types/module-types.component";
 import { AddModuleTypesComponent } from "./glconfigs/module-types/add-module-types/add-module-types.component";
+import { ViewModuleTypesComponent } from "./glconfigs/module-types/view-module-types/view-module-types.component";
+import { AddGlMaintenanceComponent } from "./glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component";
+import { ViewGlMaintenanceComponent } from "./glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component";
+import { GlMaintenanceComponent } from "./glconfigs/gl-maintenance/gl-maintenance.component";
 
 const routes: Routes = [ 
   {
@@ -49,8 +53,21 @@ const routes: Routes = [
     component: AddModuleTypesComponent,
   },
     {
-    path: "view-currency",
-    component: ViewCurrencyComponent,
+    path: "view-module-types",
+    component: ViewModuleTypesComponent,
+  },
+
+   {
+    path: "gl-maintenance",
+    component: GlMaintenanceComponent,
+  },
+    {
+    path: "gl-maintenance/add",
+    component: AddGlMaintenanceComponent,
+  },
+    {
+    path: "view-gl-maintenance",
+    component: ViewGlMaintenanceComponent,
   },
 ];
 
