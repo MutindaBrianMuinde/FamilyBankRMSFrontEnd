@@ -28,22 +28,22 @@
 }
 
 .text-overlay {
-  position: absolute; 
+  position: absolute;
   bottom: 50px;
-  left: 40%; 
-  transform: translateX(-50%); 
-  text-align: center; 
-  
-  font-family: 'Inter', sans-serif; 
-  font-style: normal; 
-  font-weight: 500; 
-  font-size: 38px; 
-  line-height: 46px; 
-  
-  color: #FFFFFF;
-  z-index: 2; 
-}
+  left: 15%; 
+  text-align: left; 
+  transform: none;  
 
+  font-family: 'Inter', sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 25px;
+  line-height: 30px;
+  color: #FFFFFF;
+  z-index: 2;
+
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.6);
+}
 /* Hide on mobile */
 @media (max-width: 992px) {
   .right-panel {
