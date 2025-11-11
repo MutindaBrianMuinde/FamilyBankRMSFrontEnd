@@ -1097,17 +1097,18 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
   /* ---------- data ---------- */
-  sampleRows: string[][] = [
-    ["2025-11-06", "TRX_0001_ABC", "100.50", "PAYMENT FROM JOHN"],
-    ["2025-11-06", "PAY-987654", "200.00", "REF:987654"],
-    ["2025-11-05", "00012345", "50.00", "transfer:acct#12345"],
-    ["2025-11-04", "abc-TRX-5555", "300.25", "note"],
-    ["2025-11-06", "COMPOS-12|34", "15.00", "composite"]
-  ];
+  // sampleRows: any[][] = [
+  //   ["2025-11-06", "TRX_0001_ABC", "100.50", "PAYMENT FROM JOHN"],
+  //   ["2025-11-06", "PAY-987654", "200.00", "REF:987654"],
+  //   ["2025-11-05", "00012345", "50.00", "transfer:acct#12345"],
+  //   ["2025-11-04", "abc-TRX-5555", "300.25", "note"],
+  //   ["2025-11-06", "COMPOS-12|34", "15.00", "composite"]
+  // ];
+
   colNames: string[] = ["date", "reference", "amount", "narration"];
   pipeline: Rule[] = [];
 
-  previewResults: PreviewResult[] = [];
+  previewResults: any[] = [];
 
   /* ---------- form ---------- */
   newRule: Partial<Rule> = { type: 'direct', name: '' };
@@ -1120,7 +1121,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   regexSample = '';
   regexOutput = '';
 
-/* ---------- helpers ---------- */
+  /* ---------- helpers ---------- */
   get colList(): string {
     return this.colNames.map((c, i) => `${i}:${c}`).join(', ');
   }
@@ -1144,7 +1145,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       const lines = text.trim().split('\n')
         .map((l: string) => l.split(',').map(s => s.trim().replace(/"/g, '')));
       this.colNames = lines.shift() ?? [];
-      this.sampleRows = lines.slice(0, 50);
+      this.rows = lines.slice(0, 50);
       this.runPreview();
     };
     reader.readAsText(file);
@@ -1159,52 +1160,52 @@ export class AddGfrConfigurationComponent implements OnInit {
       html = `
         <div class="flex gap-2 items-center">
           <label class="w-28 text-xs text-slate-600">Column index</label>
-          <input [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length-1}" class="border rounded px-2 py-1 text-sm" />
+          <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length - 1}" class="border rounded px-2 py-1 text-sm" />
           <label class="text-xs text-slate-500 text-muted ml-3">e.g. 1</label>
         </div>`;
     } else if (t === 'regex') {
       html = `
         <div>
           <label class="text-xs text-slate-600">Regex (JS)</label>
-          <input [(ngModel)]="newRule.regex" class="w-full border rounded px-2 py-1 mono" placeholder="e.g. (\\d{6})" />
+          <input name="rule-regex" [(ngModel)]="newRule.regex" class="w-full border rounded px-2 py-1 mono" placeholder="e.g. (\\d{6})" />
           <div class="mt-2 flex gap-2 items-center">
             <label class="w-28 text-xs text-slate-600">Source column</label>
-            <input [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length-1}" class="border rounded px-2 py-1 text-sm" />
+            <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length - 1}" class="border rounded px-2 py-1 text-sm" />
             <label class="ml-3 text-xs text-slate-500">Flags</label>
-            <input [(ngModel)]="newRule.flags" class="border rounded px-2 py-1 text-sm" placeholder="g" />
+            <input name="rule-flags" [(ngModel)]="newRule.flags" class="border rounded px-2 py-1 text-sm" placeholder="g" />
           </div>
         </div>`;
     } else if (t === 'substring') {
       html = `
         <div class="grid grid-cols-2 gap-2">
           <div><label class="text-xs text-slate-600">Source column</label>
-            <input [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length-1}" class="border rounded px-2 py-1 text-sm" /></div>
+            <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length - 1}" class="border rounded px-2 py-1 text-sm" /></div>
           <div><label class="text-xs text-slate-600">Start (0-based)</label>
-            <input [(ngModel)]="newRule.start" type="number" class="border rounded px-2 py-1 text-sm" /></div>
+            <input name="rule-start" [(ngModel)]="newRule.start" type="number" class="border rounded px-2 py-1 text-sm" /></div>
           <div><label class="text-xs text-slate-600">Length</label>
-            <input [(ngModel)]="newRule.len" type="number" class="border rounded px-2 py-1 text-sm" /></div>
+            <input name="rule-len" [(ngModel)]="newRule.len" type="number" class="border rounded px-2 py-1 text-sm" /></div>
           <div><label class="text-xs text-slate-600">Trim result</label>
-            <input [(ngModel)]="newRule.trim" type="checkbox" checked class="ml-2" /></div>
+            <input name="rule-trim" [(ngModel)]="newRule.trim" type="checkbox" class="ml-2" /></div>
         </div>`;
     } else if (t === 'combine') {
       html = `
         <div>
           <label class="text-xs text-slate-600">Columns (comma-separated indices)</label>
-          <input #combineCols class="w-full border rounded px-2 py-1 mono" placeholder="e.g. 1,3" />
+          <input name="rule-combine-cols" class="w-full border rounded px-2 py-1 mono" placeholder="e.g. 1,3" />
           <div class="mt-2 flex gap-2 items-center">
             <label class="w-28 text-xs text-slate-600">Separator</label>
-            <input [(ngModel)]="newRule.sep" class="border rounded px-2 py-1 text-sm" placeholder="-" />
+            <input name="rule-sep" [(ngModel)]="newRule.sep" class="border rounded px-2 py-1 text-sm" placeholder="-" />
           </div>
         </div>`;
     } else if (t === 'db') {
       html = `
         <div class="grid grid-cols-2 gap-2">
-          <div><label class="text-xs text-slate-600">Host</label><input [(ngModel)]="newRule.host" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Port</label><input [(ngModel)]="newRule.port" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Username</label><input [(ngModel)]="newRule.user" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Password</label><input [(ngModel)]="newRule.password" type="password" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Host</label><input name="rule-host" [(ngModel)]="newRule.host" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Port</label><input name="rule-port" [(ngModel)]="newRule.port" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Username</label><input name="rule-user" [(ngModel)]="newRule.user" class="border rounded px-2 py-1 text-sm" /></div>
+          <div><label class="text-xs text-slate-600">Password</label><input name="rule-password" [(ngModel)]="newRule.password" type="password" class="border rounded px-2 py-1 text-sm" /></div>
           <div class="col-span-2"><label class="text-xs text-slate-600">Query Template (use {value})</label>
-            <input [(ngModel)]="newRule.query" class="w-full border rounded px-2 py-1 text-sm mono"
+            <input name="rule-query" [(ngModel)]="newRule.query" class="w-full border rounded px-2 py-1 text-sm mono"
                    placeholder="SELECT rrn FROM table WHERE ref = '{value}' LIMIT 1" /></div>
         </div>
         <div class="mt-2 text-xs text-slate-500">Note: DB lookup is a stub in this prototype; implement server-side for real queries.</div>`;
@@ -1212,7 +1213,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       html = `
         <div>
           <label class="text-xs text-slate-600">Cross-file path</label>
-          <input [(ngModel)]="newRule.path" class="w-full border rounded px-2 py-1 text-sm mono" placeholder="/path/to/other.csv" />
+          <input name="rule-path" [(ngModel)]="newRule.path" class="w-full border rounded px-2 py-1 text-sm mono" placeholder="/path/to/other.csv" />
           <div class="mt-2 text-xs text-slate-500">Choose rule type to apply on cross-file values (you can add a nested rule later).</div>
         </div>`;
     }
@@ -1222,15 +1223,65 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   /* ---------- rule CRUD ---------- */
   confirmAdd() {
-    const r = { ...this.newRule } as Rule;
-    if (!r.name) r.name = `${r.type}-${Date.now() % 1000}`;
+    // const r = { ...this.newRule } as Rule;
+    // if (!r.name) r.name = `${r.type}-${Date.now() % 1000}`;
 
-    // special handling for combine (input is outside ngModel)
+    // // special handling for combine (input is outside ngModel)
+    // if (r.type === 'combine') {
+    //   const inp = (document.querySelector('input[placeholder="e.g. 1,3"]') as HTMLInputElement);
+    //   if (inp) {
+    //     r.cols = inp.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+    //   }
+    // }
+
+    // this.pipeline.push(r);
+    // this.clearForm();
+    // this.runPreview();
+
+    const dom = (sel: string) => document.querySelector(sel) as HTMLInputElement | HTMLTextAreaElement | null;
+
+    const rRaw: any = { ...this.newRule };
+    // override with DOM values when present
+    const colVal = dom('input[name="rule-col"]')?.value;
+    const regexVal = dom('input[name="rule-regex"]')?.value;
+    const flagsVal = dom('input[name="rule-flags"]')?.value;
+    const startVal = dom('input[name="rule-start"]')?.value;
+    const lenVal = dom('input[name="rule-len"]')?.value;
+    const trimEl = document.querySelector('input[name="rule-trim"]') as HTMLInputElement | null;
+    const combineColsVal = dom('input[name="rule-combine-cols"]')?.value;
+    const sepVal = dom('input[name="rule-sep"]')?.value;
+    const hostVal = dom('input[name="rule-host"]')?.value;
+    const portVal = dom('input[name="rule-port"]')?.value;
+    const userVal = dom('input[name="rule-user"]')?.value;
+    const passVal = dom('input[name="rule-password"]')?.value;
+    const queryVal = dom('input[name="rule-query"]')?.value;
+    const pathVal = dom('input[name="rule-path"]')?.value;
+
+    const r: Rule = {
+      type: rRaw.type!,
+      name: (rRaw.name && String(rRaw.name).trim()) ? String(rRaw.name) : `${rRaw.type}-${Date.now() % 1000}`,
+      col: (colVal !== undefined && colVal !== null && colVal !== '') ? Number(colVal) : (rRaw.col !== undefined ? Number(rRaw.col) : undefined),
+      regex: regexVal ?? rRaw.regex,
+      flags: flagsVal ?? rRaw.flags,
+      start: (startVal !== undefined && startVal !== null && startVal !== '') ? Number(startVal) : (rRaw.start !== undefined ? Number(rRaw.start) : undefined),
+      len: (lenVal !== undefined && lenVal !== null && lenVal !== '') ? Number(lenVal) : (rRaw.len !== undefined ? Number(rRaw.len) : undefined),
+      trim: trimEl ? !!trimEl.checked : !!rRaw.trim,
+      cols: undefined,
+      sep: sepVal ?? rRaw.sep,
+      host: hostVal ?? rRaw.host,
+      port: portVal ?? rRaw.port,
+      user: userVal ?? rRaw.user,
+      query: queryVal ?? rRaw.query,
+      path: pathVal ?? rRaw.path
+    };
+
     if (r.type === 'combine') {
-      const inp = (document.querySelector('input[placeholder="e.g. 1,3"]') as HTMLInputElement);
-      if (inp) {
-        r.cols = inp.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
-      }
+      const raw = combineColsVal ?? '';
+      r.cols = raw.split(',')
+        .map(s => s.trim())
+        .filter(s => s !== '')
+        .map(s => Number(s))
+        .filter(n => !isNaN(n));
     }
 
     this.pipeline.push(r);
@@ -1315,26 +1366,28 @@ export class AddGfrConfigurationComponent implements OnInit {
     for (const r of this.pipeline) {
       try {
         const val = this.applyRule(r, row);
-        if (val && val !== '') return { rrn: val, rule: r.name };
+        if (val && val !== '') {
+          return { rrn: val, rule: r.name };
+        }
       } catch { /* ignore */ }
     }
     return { rrn: null, rule: null };
   }
 
   runPreview() {
-    this.previewResults = this.sampleRows.map(r => this.computeRRN(r));
+    this.previewResults = this.rows.map(r => this.computeRRN(r));
   }
 
   test(idx: number) {
     const rule = this.pipeline[idx];
-    const results = this.sampleRows.map(row => this.applyRule(rule, row) || '<no match>');
+    const results = this.rows.map(row => this.applyRule(rule, row) || '<no match>');
     alert(`Test results for rule "${rule.name}":\n\n` +
-          results.map((v, i) => `row ${i}: ${v}`).join('\n'));
+      results.map((v, i) => `row ${i}: ${v}`).join('\n'));
   }
 
   /* ---------- import / export ---------- */
   exportRules() {
-    const data = { pipeline: this.pipeline, colNames: this.colNames, sampleRows: this.sampleRows };
+    const data = { pipeline: this.pipeline, colNames: this.colNames, sampleRows: this.rows };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1353,7 +1406,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           const obj = JSON.parse(ev.target.result);
           this.pipeline = obj.pipeline ?? this.pipeline;
           this.colNames = obj.colNames ?? this.colNames;
-          this.sampleRows = obj.sampleRows ?? this.sampleRows;
+          this.rows = obj.sampleRows ?? this.rows;
           this.runPreview();
         } catch { alert('Invalid import file'); }
       };
@@ -1377,7 +1430,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         m = re.exec(this.regexSample);
         if (m) out.push(m.slice(0));
       }
-      this.regexOutput = `<pre class="mono text-sm p-2 bg-slate-50 rounded">${JSON.stringify(out, null, 2)}</pre>`;
+      this.regexOutput = `<pre class="mono text-sm text-dark p-2 bg-slate-50 rounded">${JSON.stringify(out, null, 2)}</pre>`;
     } catch (err: any) {
       this.regexOutput = `<div class="text-red-600">Regex error: ${err.message}</div>`;
     }

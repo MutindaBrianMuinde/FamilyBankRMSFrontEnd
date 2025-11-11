@@ -771,7 +771,7 @@
                                         <div class="grid grid-cols-12 gap-6">
 
                                             <!-- ==== LEFT: File preview ==== -->
-                                            <section class="col-span-6 p-4 rounded shadow">
+                                            <section class="col-span-7 p-4 rounded shadow">
                                                 <div class="flex items-center justify-between mb-3">
                                                     <span class="text-sm font-medium">File Preview</span>
                                                     <div class="text-sm text-slate-500">Sample of first 10 rows</div>
@@ -787,7 +787,7 @@
                                                     <table class="min-w-full text-sm">
                                                         <thead>
                                                             <tr class="text-left text-xs text-slate-600">
-                                                                <th *ngFor="let name of colNames; let i = index"
+                                                                <th *ngFor="let name of headers; let i = index"
                                                                     class="px-2 py-1">
                                                                     <div class="flex items-center gap-2">
                                                                         <button (click)="copyColumn(i)" #copyBtn
@@ -798,7 +798,7 @@
                                                             </tr>
                                                         </thead>
                                                         <tbody>
-                                                            <tr *ngFor="let row of sampleRows">
+                                                            <tr *ngFor="let row of rows">
                                                                 <td *ngFor="let cell of row" class="px-2 py-1">
                                                                     <span class="text-xs">{{cell}}</span>
                                                                 </td>
@@ -816,7 +816,7 @@
                                             </section>
 
                                             <!-- ==== RIGHT: Rule builder ==== -->
-                                            <aside class="col-span-6 p-4 rounded shadow">
+                                            <aside class="col-span-5 p-4 rounded shadow">
                                                 <div class="flex items-center justify-between mb-3">
                                                     <span class="text-sm font-medium">Rule Builder</span>
                                                     <div class="flex gap-2">
@@ -922,7 +922,7 @@
                                                 <table class="min-w-full text-sm">
                                                     <thead class="bg-slate-100">
                                                         <tr>
-                                                            <th *ngFor="let name of colNames"
+                                                            <th *ngFor="let name of headers"
                                                                 class="px-2 py-2 text-left text-xs text-slate-600">
                                                                 {{name}}</th>
                                                             <th class="px-2 py-2 text-left text-xs text-slate-600">RRN
@@ -930,7 +930,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        <tr *ngFor="let row of sampleRows; let rIdx = index">
+                                                        <tr *ngFor="let row of rows; let rIdx = index">
                                                             <td *ngFor="let cell of row" class="px-2 py-1"><span class="text-xs">{{cell}}</span></td>
                                                             <td class="px-2 py-1"
                                                                 [style.background]="previewResults[rIdx].rrn ? '#ecfdf5' : ''">
@@ -959,7 +959,7 @@
                                         class="fixed inset-0 flex items-center justify-center bg-black/40">
                                         <div class="bg-white max-w-2xl w-full rounded shadow p-4">
                                             <div class="flex items-center justify-between">
-                                                <h3 class="font-medium">Regex Tester</h3>
+                                                <span class="font-medium">Regex Tester</span>
                                                 <button (click)="showRegexModal = false"
                                                     class="text-slate-600">Close</button>
                                             </div>
@@ -968,7 +968,7 @@
                                                 <div>
                                                     <label class="text-xs text-slate-600">Regex (JS)</label>
                                                     <input [(ngModel)]="regexInput"
-                                                        class="w-full border rounded px-2 py-1 mono"
+                                                        class="w-full border text-dark rounded px-2 py-1 mono"
                                                         placeholder="e.g. ^TRX(\d{6})" />
                                                     <div class="text-xs text-slate-500 mt-1">Flags: <input
                                                             [(ngModel)]="regexFlags" class="border rounded px-1 text-xs"
@@ -977,7 +977,7 @@
                                                 <div>
                                                     <label class="text-xs text-slate-600">Sample Input</label>
                                                     <textarea [(ngModel)]="regexSample"
-                                                        class="w-full border rounded px-2 py-1 mono h-28"
+                                                        class="w-full border text-dark rounded px-2 py-1 mono h-28"
                                                         placeholder="Paste sample text or a CSV cell"></textarea>
                                                 </div>
                                             </div>
