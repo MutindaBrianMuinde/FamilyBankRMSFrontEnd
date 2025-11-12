@@ -749,49 +749,56 @@
                             <div class="col-lg-12">
                                 <div class="config-card">
                                     <div class="mx-auto p-1">
+
                                         <!-- Header -->
                                         <div class="flex items-center justify-between mb-6">
                                             <div>
                                                 <span class="text-xl font-semibold">RRN Builder</span>
-                                                <p class="text-sm text-slate-500">Create hierarchical rules to
-                                                    extract/generate RRNs from transaction rows</p>
+                                                <p class="text-sm text-slate-500">Create hierarchical rules with
+                                                    conditions to extract/generate RRNs</p>
                                             </div>
                                             <div class="flex gap-3">
                                                 <button (click)="importRules()"
-                                                    class="px-3 py-2 bg-white text-dark border rounded text-sm">Import</button>
+                                                    class="px-3 py-2 bg-white text-dark border rounded text-sm">
+                                                    Import
+                                                </button>
                                                 <button (click)="exportRules()"
-                                                    class="px-3 py-2 bg-blue-600 text-white rounded text-sm">Export
-                                                    Rules</button>
-                                                <button
-                                                    class="px-3 py-2 bg-green-600 text-white rounded text-sm">Save</button>
+                                                    class="px-3 py-2 bg-blue-600 text-white rounded text-sm">
+                                                    Export Rules
+                                                </button>
+                                                <button class="px-3 py-2 bg-green-600 text-white rounded text-sm">
+                                                    Save
+                                                </button>
                                             </div>
                                         </div>
 
                                         <!-- Main grid -->
                                         <div class="grid grid-cols-12 gap-6">
 
-                                            <!-- ==== LEFT: File preview ==== -->
-                                            <section class="col-span-7 p-4 rounded shadow">
+                                            <!-- LEFT: File preview -->
+                                            <section class="col-span-7 p-4 rounded shadow bg-white">
                                                 <div class="flex items-center justify-between mb-3">
-                                                    <span class="text-sm font-medium">File Preview</span>
+                                                    <span class="text-sm text-dark font-medium">File Preview</span>
                                                     <div class="text-sm text-slate-500">Sample of first 10 rows</div>
                                                 </div>
-
                                                 <div class="mb-3">
                                                     <label class="text-xs text-slate-600">Upload CSV (optional)</label>
                                                     <input #csvInput type="file" accept=".csv"
-                                                        (change)="onCsvUpload($event)" class="block mt-1 text-sm" />
+                                                        (change)="onCsvUpload($event)"
+                                                        class="block mt-1 text-sm text-dark" />
                                                 </div>
-
-                                                <div class="h-52 overflow-auto border rounded p-2 bg-slate-50">
-                                                    <table class="min-w-full text-sm">
+                                                <div class="h-52 overflow-auto rounded p-2 bg-slate-50">
+                                                    <table
+                                                        class="min-w-full text-sm border-collapse border border-gray-400">
                                                         <thead>
                                                             <tr class="text-left text-xs text-slate-600">
                                                                 <th *ngFor="let name of headers; let i = index"
-                                                                    class="px-2 py-1">
+                                                                    class="px-2 py-1 border border-gray-300">
                                                                     <div class="flex items-center gap-2">
                                                                         <button (click)="copyColumn(i)" #copyBtn
-                                                                            class="px-2 py-0.5 text-xs bg-slate-100 rounded copyCol">#{{i}}</button>
+                                                                            class="px-2 py-0.5 text-xs bg-slate-100 rounded copyCol">
+                                                                            #{{i}}
+                                                                        </button>
                                                                         <span class="ml-2">{{name}}</span>
                                                                     </div>
                                                                 </th>
@@ -799,108 +806,304 @@
                                                         </thead>
                                                         <tbody>
                                                             <tr *ngFor="let row of rows">
-                                                                <td *ngFor="let cell of row" class="px-2 py-1">
-                                                                    <span class="text-xs">{{cell}}</span>
+                                                                <td *ngFor="let cell of row"
+                                                                    class="px-2 py-1 border border-gray-300">
+                                                                    <span class="text-xs text-dark">{{cell}}</span>
                                                                 </td>
                                                             </tr>
                                                         </tbody>
                                                     </table>
                                                 </div>
-
                                                 <div class="mt-3 text-xs text-slate-500">
                                                     <div><strong>Columns:</strong> <span class="mono">{{colList}}</span>
                                                     </div>
-                                                    <div class="mt-1">Click a column index to copy it to clipboard for
-                                                        quick rule add.</div>
+                                                    <div class="mt-1">Click a column index to copy it to clipboard.
+                                                    </div>
                                                 </div>
                                             </section>
 
-                                            <!-- ==== RIGHT: Rule builder ==== -->
-                                            <aside class="col-span-5 p-4 rounded shadow">
+                                            <!-- RIGHT: Rule builder -->
+                                            <aside class="col-span-5 p-4 rounded shadow bg-white">
                                                 <div class="flex items-center justify-between mb-3">
                                                     <span class="text-sm font-medium">Rule Builder</span>
                                                     <div class="flex gap-2">
-                                                        <button (click)="addRule()"
-                                                            class="px-3 py-1 bg-indigo-600 text-white rounded text-sm">Add
-                                                            Rule</button>
                                                         <button (click)="runPreview()"
-                                                            class="px-3 py-1 bg-slate-700 text-white rounded text-sm">Run
-                                                            Preview</button>
+                                                            class="px-3 py-1 bg-slate-700 text-white rounded text-sm">
+                                                            Run Preview
+                                                        </button>
                                                     </div>
                                                 </div>
 
-                                                <!-- Rule form -->
-                                                <div class="mb-4 p-3 border rounded">
-                                                    <div class="flex justify-between gap-3 mb-2">
+                                                <!-- Rule Form -->
+                                                <div class="mb-4 p-3 border rounded bg-slate-50">
+                                                    <div class="grid grid-cols-2 gap-3 mb-4">
                                                         <div>
-                                                            <label class="text-sm font-medium mr-4">Type</label>
+                                                            <label
+                                                                class="block text-xs font-medium text-slate-700 mb-1">Rule
+                                                                Type</label>
                                                             <select [(ngModel)]="newRule.type"
-                                                                (ngModelChange)="buildForm()"
-                                                                class="border rounded px-2 py-1 text-sm">
+                                                                (ngModelChange)="onTypeChange()"
+                                                                class="w-full border rounded px-2 py-1 text-sm text-dark bg-gray-200">
                                                                 <option value="direct">Direct Mapping</option>
                                                                 <option value="regex">Regex Pattern</option>
-                                                                <option value="substring">Substring / Fixed Width
-                                                                </option>
-                                                                <option value="combine">Combination (multi-column)
-                                                                </option>
+                                                                <option value="substring">Substring</option>
+                                                                <option value="combine">Combine Columns</option>
                                                                 <option value="db">Database Lookup (stub)</option>
                                                                 <option value="cross">Cross-file Reference (stub)
                                                                 </option>
                                                             </select>
                                                         </div>
-                                                        <input [(ngModel)]="newRule.name"
-                                                            placeholder="Rule friendly name"
-                                                            class="ml-auto border rounded px-2 py-1 text-sm" />
+                                                        <div>
+                                                            <label
+                                                                class="block text-xs font-medium text-slate-700 mb-1">Rule
+                                                                Name</label>
+                                                            <input [(ngModel)]="newRule.name"
+                                                                placeholder="e.g. PayPal RRN"
+                                                                class="w-full border rounded px-2 py-1 text-sm" />
+                                                        </div>
+                                                    </div>
+                                                    <hr class="text-muted">
+                                                    <!-- Conditions Section -->
+                                                    <div class="border-t pt-3 mb-3">
+                                                        <div class="flex items-center justify-between">
+                                                            <label class="text-sm font-medium text-slate-700">Conditions
+                                                                (Optional)</label>
+                                                            <button (click)="addCondition()"
+                                                                class="px-2 py-1 text-xs bg-green-100 text-green-700 rounded hover:bg-green-200 flex justify-center align-items-center gap-1">
+                                                                <i class="bi bi-node-plus" style="font-size: 20px;"></i>
+                                                                <span class="text-xs"> Add</span>
+                                                            </button>
+                                                        </div>
+
+                                                        <div *ngIf="newRule.conditions?.length"
+                                                            class="mb-2 flex align-items-center gap-2">
+                                                            <label class="text-xs text-slate-600">Combine with:</label>
+                                                            <select [(ngModel)]="newRule.conditionLogic"
+                                                                class="ml-2 border rounded px-2 py-1 text-xs text-slate-900 bg-gray-200">
+                                                                <option value="AND">AND (all must match)</option>
+                                                                <option value="OR">OR (any must match)</option>
+                                                            </select>
+                                                        </div>
+
+                                                        <div class="space-y-2">
+                                                            <div *ngFor="let cond of newRule.conditions; let cIdx = index"
+                                                                class="flex gap-2 items-start bg-white p-2 rounded border">
+                                                                <div class="flex-1 grid grid-cols-2 gap-2">
+                                                                    <div>
+                                                                        <label
+                                                                            class="text-xs text-slate-600">Column</label>
+                                                                        <select [(ngModel)]="cond.col"
+                                                                            class="w-full border rounded px-2 py-1 text-xs text-slate-900 bg-gray-200">
+                                                                            <option
+                                                                                *ngFor="let h of headers; let i = index"
+                                                                                [value]="i">#{{i}} {{h}}</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div>
+                                                                        <label
+                                                                            class="text-xs text-slate-600">Operator</label>
+                                                                        <select [(ngModel)]="cond.operator"
+                                                                            class="w-full border rounded px-2 py-1 text-xs text-slate-900 bg-gray-200">
+                                                                            <option value="contains">contains</option>
+                                                                            <option value="not_contains">not contains
+                                                                            </option>
+                                                                            <option value="equals">equals</option>
+                                                                            <option value="not_equals">not equals
+                                                                            </option>
+                                                                            <option value="matches">matches regex
+                                                                            </option>
+                                                                            <option value="not_matches">not matches
+                                                                                regex</option>
+                                                                            <option value="is_empty">is empty</option>
+                                                                            <option value="not_empty">not empty</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div class="col-span-2"
+                                                                        *ngIf="!['is_empty', 'not_empty'].includes(cond.operator)">
+                                                                        <input [(ngModel)]="cond.value"
+                                                                            placeholder="Value"
+                                                                            class="w-full border rounded px-2 py-1 text-xs text-slate-900" />
+                                                                    </div>
+                                                                </div>
+                                                                <button (click)="removeCondition(cIdx)"
+                                                                    class="p-1 text-red-600 hover:bg-red-50 rounded mt-5">
+                                                                    <i class="bi bi-trash" style="font-size: 17px;"></i>
+                                                                </button>
+                                                            </div>
+                                                        </div>
                                                     </div>
 
-                                                    <div class="space-y-3 text-sm" [innerHTML]="formHtml"></div>
+                                                    <hr class="text-muted">
 
+                                                    <!-- Extraction Config -->
+                                                    <div class="border-t pt-3 space-y-3">
+                                                        <ng-container [ngSwitch]="newRule.type">
+                                                            <label class="text-sm font-medium text-slate-700">Extraction
+                                                                Configuration</label>
+                                                            <!-- Direct -->
+                                                            <div *ngSwitchCase="'direct'">
+                                                                <label class="text-xs text-slate-600">Column
+                                                                    Index</label>
+                                                                <select [(ngModel)]="newRule.col"
+                                                                    class="w-full border rounded px-2 py-1 text-sm text-slate-900 bg-gray-200">
+                                                                    <option *ngFor="let h of headers; let i = index"
+                                                                        [value]="i">#{{i}} {{h}}</option>
+                                                                </select>
+                                                            </div>
+
+                                                            <!-- Regex -->
+                                                            <div *ngSwitchCase="'regex'" class="space-y-2">
+                                                                <div>
+                                                                    <label class="text-xs text-slate-600">Regex
+                                                                        Pattern</label>
+                                                                    <input [(ngModel)]="newRule.regex"
+                                                                        placeholder="e.g. (\d{12})"
+                                                                        class="w-full border rounded px-2 py-1 mono text-sm text-slate-900" />
+                                                                </div>
+                                                                <div class="grid grid-cols-2 gap-2">
+                                                                    <div>
+                                                                        <label class="text-xs text-slate-600">Source
+                                                                            Column</label>
+                                                                        <select [(ngModel)]="newRule.col"
+                                                                            class="w-full border rounded px-2 py-1 text-sm text-slate-900 bg-gray-200">
+                                                                            <option
+                                                                                *ngFor="let h of headers; let i = index"
+                                                                                [value]="i">#{{i}} {{h}}</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div>
+                                                                        <label
+                                                                            class="text-xs text-slate-600">Flags</label>
+                                                                        <input [(ngModel)]="newRule.flags"
+                                                                            placeholder="i"
+                                                                            class="w-full border rounded px-2 py-1 text-sm text-slate-900" />
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                            <!-- Substring -->
+                                                            <div *ngSwitchCase="'substring'"
+                                                                class="grid grid-cols-3 gap-2">
+                                                                <div>
+                                                                    <label class="text-xs text-slate-600">Column</label>
+                                                                    <select [(ngModel)]="newRule.col"
+                                                                        class="w-full border rounded px-2 py-1 text-sm">
+                                                                        <option *ngFor="let h of headers; let i = index"
+                                                                            [value]="i">#{{i}} {{h}}</option>
+                                                                    </select>
+                                                                </div>
+                                                                <div>
+                                                                    <label class="text-xs text-slate-600">Start</label>
+                                                                    <input [(ngModel)]="newRule.start" type="number"
+                                                                        class="w-full border rounded px-2 py-1 text-sm" />
+                                                                </div>
+                                                                <div>
+                                                                    <label class="text-xs text-slate-600">Length</label>
+                                                                    <input [(ngModel)]="newRule.len" type="number"
+                                                                        class="w-full border rounded px-2 py-1 text-sm" />
+                                                                </div>
+                                                            </div>
+
+                                                            <!-- Combine -->
+                                                            <div *ngSwitchCase="'combine'" class="space-y-2">
+                                                                <div>
+                                                                    <label class="text-xs text-slate-600">Columns
+                                                                        (comma-separated)</label>
+                                                                    <input [(ngModel)]="combineColsInput"
+                                                                        placeholder="e.g. 1,3,5"
+                                                                        class="w-full border rounded px-2 py-1 mono text-sm" />
+                                                                </div>
+                                                                <div>
+                                                                    <label
+                                                                        class="text-xs text-slate-600">Separator</label>
+                                                                    <input [(ngModel)]="newRule.sep" placeholder="-"
+                                                                        class="w-full border rounded px-2 py-1 text-sm" />
+                                                                </div>
+                                                            </div>
+                                                        </ng-container>
+                                                    </div>
+
+                                                    <hr class="text-muted">
+
+                                                    <!-- Fallback -->
+                                                    <div class="border-t pt-3">
+                                                        <label class="text-xs text-slate-600">Fallback Value (if
+                                                            extraction fails)</label>
+                                                        <input [(ngModel)]="newRule.fallbackValue"
+                                                            placeholder="e.g. NO RRN"
+                                                            class="w-full border rounded px-2 py-1 text-sm text-slate-900" />
+                                                    </div>
+
+                                                    <!-- Actions -->
                                                     <div class="flex justify-between gap-2 mt-3">
-                                                        <div class="flex justify-between gap-2">
-                                                            <button (click)="confirmAdd()"
-                                                                class="px-3 py-1 bg-indigo-600 text-white rounded text-sm mr-4">Add
-                                                                to Pipeline</button>
+                                                        <div class="flex gap-2">
+                                                            <button (click)="addOrUpdateRule()"
+                                                                class="px-3 py-1 bg-indigo-600 text-white rounded text-sm">
+                                                                {{ editingIndex !== null ? 'Update' : 'Add to Pipeline'
+                                                                }}
+                                                            </button>
                                                             <button (click)="clearForm()"
-                                                                class="px-3 py-1 border rounded text-sm">Clear</button>
+                                                                class="px-3 py-1 border rounded text-sm text-slate-900">Clear</button>
                                                         </div>
                                                         <button (click)="showRegexModal = true"
-                                                            class="ml-auto px-3 py-1 bg-amber-600 text-white rounded text-sm">Open
-                                                            Regex Tester</button>
+                                                            class="px-3 py-1 bg-amber-600 text-white rounded text-sm">
+                                                            Regex Tester
+                                                        </button>
                                                     </div>
                                                 </div>
 
                                                 <!-- Pipeline -->
                                                 <div>
-                                                    <span class="text-xs font-medium mb-2">Priority Pipeline (top has
-                                                        highest priority)</span>
-                                                    <div class="flex flex-col gap-2">
+                                                    <span class="text-xs font-medium mb-2">Priority Pipeline
+                                                        ({{pipeline.length}} rules)</span>
+                                                    <div class="flex flex-col gap-2 max-h-96 overflow-auto">
                                                         <div *ngFor="let r of pipeline; let idx = index"
-                                                            class="p-3 border rounded flex items-start gap-3 rule-card bg-slate-50">
+                                                            class="p-3 border rounded flex items-start gap-3 rule-card bg-white">
                                                             <div class="flex-1">
                                                                 <div class="flex items-center justify-between">
                                                                     <div>
-                                                                        <div class="text-sm font-medium">{{r.name}}
+                                                                        <div class="text-sm font-medium text-slate-700">
+                                                                            {{r.name}}
                                                                         </div>
                                                                         <div class="text-xs text-slate-500">
-                                                                            {{r.type.toUpperCase()}} {{describe(r)}}
+                                                                            {{r.type.toUpperCase()}}
+                                                                            <span *ngIf="r.conditions?.length"
+                                                                                class="ml-1 px-1 py-0.5 bg-amber-100 text-amber-700 rounded text-xs text-slate-900">
+                                                                                {{r.conditions.length}} cond
+                                                                            </span>
                                                                         </div>
                                                                     </div>
-                                                                    <div class="text-xs text-slate-400">#{{idx+1}}</div>
+                                                                    <div class="text-xs text-slate-900">#{{idx+1}}</div>
                                                                 </div>
                                                                 <div class="mt-2 text-xs flex gap-2">
-                                                                    <button (click)="edit(idx)"
-                                                                        class="px-2 py-1 border rounded">Edit</button>
-                                                                    <button (click)="test(idx)"
-                                                                        class="px-2 py-1 bg-amber-600 text-white rounded">Test</button>
-                                                                    <button (click)="remove(idx)"
-                                                                        class="px-2 py-1 bg-red-600 text-white rounded">Delete</button>
+                                                                    <div (click)="edit(idx)"
+                                                                        class="px-2 py-1 bg-blue-100 border rounded text-xs text-blue-600 cursor-pointer">
+                                                                        <i class="bi bi-pencil"
+                                                                            style="font-size: 12px;"></i>
+                                                                        <span class="text-xs"> Edit</span>
+                                                                    </div>
+                                                                    <!-- <button (click)="test(idx)"
+                                                                        class="px-2 py-1 bg-amber-600 text-white rounded text-xs text-slate-900">
+                                                                        <i class="bi bi-brightness-alt-low-fill" style="font-size: 22px;"></i>
+                                                                        Test
+                                                                    </button> -->
+                                                                    <div (click)="remove(idx)"
+                                                                        class="px-2 py-1 bg-red-100 text-red-600 rounded text-xs cursor-pointer">
+                                                                        <i class="bi bi-trash"
+                                                                            style="font-size: 12px;"></i>
+                                                                        <span class="text-xs"> Delete</span>
+                                                                    </div>
                                                                     <div class="ml-auto flex gap-1">
-                                                                        <button (click)="moveUp(idx)"
+                                                                        <div (click)="moveUp(idx)"
                                                                             [disabled]="idx===0"
-                                                                            class="px-2 py-1 border rounded">Up</button>
-                                                                        <button (click)="moveDown(idx)"
+                                                                            class="px-2 py-1 border rounded text-xs text-slate-900 cursor-pointer">
+                                                                            <i class="bi bi-chevron-up"></i>
+                                                                        </div>
+                                                                        <div (click)="moveDown(idx)"
                                                                             [disabled]="idx===pipeline.length-1"
-                                                                            class="px-2 py-1 border rounded">Down</button>
+                                                                            class="px-2 py-1 border rounded text-xs text-slate-900 cursor-pointer">
+                                                                            <i class="bi bi-chevron-down"></i>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -910,85 +1113,92 @@
                                             </aside>
                                         </div>
 
-                                        <!-- ==== BOTTOM: Preview table ==== -->
-                                        <section class="mt-6 p-4 rounded shadow">
+                                        <!-- BOTTOM: Preview table -->
+                                        <section class="mt-6 p-4 rounded shadow bg-white">
                                             <div class="flex items-center justify-between mb-3">
-                                                <span class="font-medium text-base">Preview</span>
-                                                <div class="text-sm text-slate-500">Shows computed RRN per row and which
-                                                    rule matched it</div>
-                                            </div>
+                                                <span class="font-medium text-base">Preview Results</span>
+                                                <div class="text-sm text-slate-500">
 
+                                                </div>
+                                            </div>
                                             <div class="overflow-auto">
-                                                <table class="min-w-full text-sm">
+                                                <table
+                                                    class="min-w-full text-sm border-collapse border border-gray-400">
                                                     <thead class="bg-slate-100">
                                                         <tr>
                                                             <th *ngFor="let name of headers"
-                                                                class="px-2 py-2 text-left text-xs text-slate-600">
+                                                                class="px-2 py-2 text-left text-xs text-slate-600 border border-gray-300">
                                                                 {{name}}</th>
-                                                            <th class="px-2 py-2 text-left text-xs text-slate-600">RRN
+                                                            <th
+                                                                class="px-2 py-2 text-left text-xs text-slate-600 border border-gray-300">
+                                                                RRN
                                                                 (computed)</th>
+                                                            <th
+                                                                class="px-2 py-2 text-left text-xs text-slate-600 border border-gray-300">
+                                                                Rule
+                                                            </th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
                                                         <tr *ngFor="let row of rows; let rIdx = index">
-                                                            <td *ngFor="let cell of row" class="px-2 py-1"><span class="text-xs">{{cell}}</span></td>
-                                                            <td class="px-2 py-1"
-                                                                [style.background]="previewResults[rIdx].rrn ? '#ecfdf5' : ''">
-                                                                <ng-container
-                                                                    *ngIf="previewResults[rIdx].rrn; else noMatch">
-                                                                    <div class="flex items-center gap-2">
-                                                                        <span
-                                                                            class="code">{{previewResults[rIdx].rrn}}</span>
-                                                                        <span class="text-xs text-slate-500">by
-                                                                            {{previewResults[rIdx].rule}}</span>
-                                                                    </div>
-                                                                </ng-container>
-                                                                <ng-template #noMatch><span
-                                                                        class="text-xs text-slate-400">not
-                                                                        found</span></ng-template>
+                                                            <td *ngFor="let cell of row"
+                                                                class="px-2 py-1 text-slate-900 border border-gray-300">
+                                                                <span class="text-xs">{{cell}}</span>
+                                                            </td>
+                                                            <td class="px-2 py-1 border border-gray-300"
+                                                                [style.background]="previewResults[rIdx].rrn ? '#ecfdf5' : '#fee2e2'">
+                                                                <span class="code"
+                                                                    [class.text-green-800]="previewResults[rIdx].rrn"
+                                                                    [class.text-red-600]="!previewResults[rIdx].rrn">
+                                                                    {{previewResults[rIdx].rrn || 'NO MATCH'}}
+                                                                </span>
+                                                            </td>
+                                                            <td class="px-2 py-1">
+                                                                <span
+                                                                    class="text-xs text-slate-600 border border-gray-300">{{previewResults[rIdx].rule
+                                                                    || '-'}}</span>
                                                             </td>
                                                         </tr>
                                                     </tbody>
                                                 </table>
                                             </div>
                                         </section>
-                                    </div>
 
-                                    <!-- ==== Regex tester modal ==== -->
-                                    <div *ngIf="showRegexModal"
-                                        class="fixed inset-0 flex items-center justify-center bg-black/40">
-                                        <div class="bg-white max-w-2xl w-full rounded shadow p-4">
-                                            <div class="flex items-center justify-between">
-                                                <span class="font-medium">Regex Tester</span>
-                                                <button (click)="showRegexModal = false"
-                                                    class="text-slate-600">Close</button>
-                                            </div>
-
-                                            <div class="mt-3 grid grid-cols-2 gap-4">
-                                                <div>
-                                                    <label class="text-xs text-slate-600">Regex (JS)</label>
-                                                    <input [(ngModel)]="regexInput"
-                                                        class="w-full border text-dark rounded px-2 py-1 mono"
-                                                        placeholder="e.g. ^TRX(\d{6})" />
-                                                    <div class="text-xs text-slate-500 mt-1">Flags: <input
-                                                            [(ngModel)]="regexFlags" class="border rounded px-1 text-xs"
-                                                            placeholder="g" /></div>
+                                        <!-- Regex tester modal -->
+                                        <div *ngIf="showRegexModal"
+                                            class="fixed inset-0 flex items-center justify-center bg-black/40 z-50">
+                                            <div class="bg-white max-w-2xl w-full rounded shadow p-4">
+                                                <div class="flex items-center justify-between mb-3">
+                                                    <span class="font-medium">Regex Tester</span>
+                                                    <button (click)="showRegexModal = false"
+                                                        class="text-slate-600">X</button>
                                                 </div>
-                                                <div>
-                                                    <label class="text-xs text-slate-600">Sample Input</label>
-                                                    <textarea [(ngModel)]="regexSample"
-                                                        class="w-full border text-dark rounded px-2 py-1 mono h-28"
-                                                        placeholder="Paste sample text or a CSV cell"></textarea>
+                                                <div class="grid grid-cols-2 gap-4">
+                                                    <div>
+                                                        <label class="text-xs text-slate-600">Regex (JS)</label>
+                                                        <input [(ngModel)]="regexInput"
+                                                            class="w-full border text-dark rounded px-2 py-1 mono"
+                                                            placeholder="e.g. ^TRX(\d{6})" />
+                                                        <div class="text-xs text-slate-500 mt-1">Flags: <input
+                                                                [(ngModel)]="regexFlags"
+                                                                class="border rounded px-1 text-xs" placeholder="g" />
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <label class="text-xs text-slate-600">Sample Input</label>
+                                                        <textarea [(ngModel)]="regexSample"
+                                                            class="w-full border text-dark rounded px-2 py-1 mono h-28"
+                                                            placeholder="Paste sample text"></textarea>
+                                                    </div>
                                                 </div>
+                                                <div class="mt-3">
+                                                    <button (click)="runRegex()"
+                                                        class="px-3 py-1 bg-indigo-600 text-white rounded text-sm">Run</button>
+                                                </div>
+                                                <div class="mt-3 text-sm mono" [innerHTML]="regexOutput"></div>
                                             </div>
-
-                                            <div class="mt-3">
-                                                <button (click)="runRegex()"
-                                                    class="px-3 py-1 bg-indigo-600 text-white rounded text-sm">Run</button>
-                                            </div>
-
-                                            <div class="mt-3 text-sm mono" [innerHTML]="regexOutput"></div>
                                         </div>
+
                                     </div>
                                 </div>
                             </div>

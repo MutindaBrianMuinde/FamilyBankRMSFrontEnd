@@ -97,7 +97,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer 
   ) { }
 
   ngOnInit(): void {
@@ -168,7 +168,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
-    this.buildForm();
+    // this.buildForm();
     this.runPreview();
   }
 
@@ -1095,23 +1095,25 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
+pipeline: Rule[] = [];
+  previewResults: PreviewResult[] = [];
 
-  pipeline: Rule[] = [];
+  newRule: Partial<Rule> = {
+    type: 'direct',
+    name: '',
+    conditions: [],
+    conditionLogic: 'AND'
+  };
+  editingIndex: number | null = null;
+  combineColsInput = '';
 
-  previewResults: any[] = [];
-
-  /* ---------- form ---------- */
-  newRule: Partial<Rule> = { type: 'direct', name: '' };
-  formHtml: SafeHtml = '';
-
-  /* ---------- regex modal ---------- */
   showRegexModal = false;
   regexInput = '';
   regexFlags = '';
   regexSample = '';
-  regexOutput = '';
+  regexOutput: SafeHtml = ''; 
 
-  /* ---------- helpers ---------- */
+
   get colList(): string {
     return this.headers.map((c, i) => `${i}:${c}`).join(', ');
   }
@@ -1125,7 +1127,6 @@ export class AddGfrConfigurationComponent implements OnInit {
     });
   }
 
-  /* ---------- CSV upload ---------- */
   onCsvUpload(ev: any) {
     const file = ev.target.files?.[0];
     if (!file) return;
@@ -1141,153 +1142,113 @@ export class AddGfrConfigurationComponent implements OnInit {
     reader.readAsText(file);
   }
 
-  /* ---------- form building ---------- */
-  buildForm() {
-    const t = this.newRule.type as RuleType;
-    let html = '';
-
-    if (t === 'direct') {
-      html = `
-        <div class="flex gap-2 items-center">
-          <label class="w-28 text-xs text-slate-600">Column index</label>
-          <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.headers.length - 1}" class="border rounded px-2 py-1 text-sm" />
-          <label class="text-xs text-slate-500 text-muted ml-3">e.g. 1</label>
-        </div>`;
-    } else if (t === 'regex') {
-      html = `
-        <div>
-          <label class="text-xs text-slate-600">Regex (JS)</label>
-          <input name="rule-regex" [(ngModel)]="newRule.regex" class="w-full border rounded px-2 py-1 mono" placeholder="e.g. (\\d{6})" />
-          <div class="mt-2 flex gap-2 items-center">
-            <label class="w-28 text-xs text-slate-600">Source column</label>
-            <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.headers.length - 1}" class="border rounded px-2 py-1 text-sm" />
-            <label class="ml-3 text-xs text-slate-500">Flags</label>
-            <input name="rule-flags" [(ngModel)]="newRule.flags" class="border rounded px-2 py-1 text-sm" placeholder="g" />
-          </div>
-        </div>`;
-    } else if (t === 'substring') {
-      html = `
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="text-xs text-slate-600">Source column</label>
-            <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.headers.length - 1}" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Start (0-based)</label>
-            <input name="rule-start" [(ngModel)]="newRule.start" type="number" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Length</label>
-            <input name="rule-len" [(ngModel)]="newRule.len" type="number" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Trim result</label>
-            <input name="rule-trim" [(ngModel)]="newRule.trim" type="checkbox" class="ml-2" /></div>
-        </div>`;
-    } else if (t === 'combine') {
-      html = `
-        <div>
-          <label class="text-xs text-slate-600">Columns (comma-separated indices)</label>
-          <input name="rule-combine-cols" class="w-full border rounded px-2 py-1 mono" placeholder="e.g. 1,3" />
-          <div class="mt-2 flex gap-2 items-center">
-            <label class="w-28 text-xs text-slate-600">Separator</label>
-            <input name="rule-sep" [(ngModel)]="newRule.sep" class="border rounded px-2 py-1 text-sm" placeholder="-" />
-          </div>
-        </div>`;
-    } else if (t === 'db') {
-      html = `
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="text-xs text-slate-600">Host</label><input name="rule-host" [(ngModel)]="newRule.host" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Port</label><input name="rule-port" [(ngModel)]="newRule.port" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Username</label><input name="rule-user" [(ngModel)]="newRule.user" class="border rounded px-2 py-1 text-sm" /></div>
-          <div><label class="text-xs text-slate-600">Password</label><input name="rule-password" [(ngModel)]="newRule.password" type="password" class="border rounded px-2 py-1 text-sm" /></div>
-          <div class="col-span-2"><label class="text-xs text-slate-600">Query Template (use {value})</label>
-            <input name="rule-query" [(ngModel)]="newRule.query" class="w-full border rounded px-2 py-1 text-sm mono"
-                   placeholder="SELECT rrn FROM table WHERE ref = '{value}' LIMIT 1" /></div>
-        </div>
-        <div class="mt-2 text-xs text-slate-500">Note: DB lookup is a stub in this prototype; implement server-side for real queries.</div>`;
-    } else if (t === 'cross') {
-      html = `
-        <div>
-          <label class="text-xs text-slate-600">Cross-file path</label>
-          <input name="rule-path" [(ngModel)]="newRule.path" class="w-full border rounded px-2 py-1 text-sm mono" placeholder="/path/to/other.csv" />
-          <div class="mt-2 text-xs text-slate-500">Choose rule type to apply on cross-file values (you can add a nested rule later).</div>
-        </div>`;
-    }
-
-    this.formHtml = this.sanitizer.bypassSecurityTrustHtml(html);
+  onTypeChange() {
+    this.combineColsInput = this.newRule.cols?.join(',') || '';
   }
 
-  /* ---------- rule CRUD ---------- */
-  confirmAdd() {
-    // const r = { ...this.newRule } as Rule;
-    // if (!r.name) r.name = `${r.type}-${Date.now() % 1000}`;
+  addCondition() {
+    this.newRule.conditions = [...(this.newRule.conditions || []), { col: 0, operator: 'contains', value: '' }];
+  }
 
-    // // special handling for combine (input is outside ngModel)
-    // if (r.type === 'combine') {
-    //   const inp = (document.querySelector('input[placeholder="e.g. 1,3"]') as HTMLInputElement);
-    //   if (inp) {
-    //     r.cols = inp.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
-    //   }
-    // }
+  removeCondition(idx: number) {
+    this.newRule.conditions = (this.newRule.conditions || []).filter((_, i) => i !== idx);
+  }
 
-    // this.pipeline.push(r);
-    // this.clearForm();
-    // this.runPreview();
+  evaluateCondition(cond: Condition, row: string[]): boolean {
+    const cell = (row[cond.col] ?? '').toString();
+    const compare = cond.value ?? '';
+    const c = cond.caseSensitive ? cell : cell.toLowerCase();
+    const v = cond.caseSensitive ? compare : compare.toLowerCase();
 
-    const dom = (sel: string) => document.querySelector(sel) as HTMLInputElement | HTMLTextAreaElement | null;
-
-    const rRaw: any = { ...this.newRule };
-    // override with DOM values when present
-    const colVal = dom('input[name="rule-col"]')?.value;
-    const regexVal = dom('input[name="rule-regex"]')?.value;
-    const flagsVal = dom('input[name="rule-flags"]')?.value;
-    const startVal = dom('input[name="rule-start"]')?.value;
-    const lenVal = dom('input[name="rule-len"]')?.value;
-    const trimEl = document.querySelector('input[name="rule-trim"]') as HTMLInputElement | null;
-    const combineColsVal = dom('input[name="rule-combine-cols"]')?.value;
-    const sepVal = dom('input[name="rule-sep"]')?.value;
-    const hostVal = dom('input[name="rule-host"]')?.value;
-    const portVal = dom('input[name="rule-port"]')?.value;
-    const userVal = dom('input[name="rule-user"]')?.value;
-    const passVal = dom('input[name="rule-password"]')?.value;
-    const queryVal = dom('input[name="rule-query"]')?.value;
-    const pathVal = dom('input[name="rule-path"]')?.value;
-
-    const r: Rule = {
-      type: rRaw.type!,
-      name: (rRaw.name && String(rRaw.name).trim()) ? String(rRaw.name) : `${rRaw.type}-${Date.now() % 1000}`,
-      col: (colVal !== undefined && colVal !== null && colVal !== '') ? Number(colVal) : (rRaw.col !== undefined ? Number(rRaw.col) : undefined),
-      regex: regexVal ?? rRaw.regex,
-      flags: flagsVal ?? rRaw.flags,
-      start: (startVal !== undefined && startVal !== null && startVal !== '') ? Number(startVal) : (rRaw.start !== undefined ? Number(rRaw.start) : undefined),
-      len: (lenVal !== undefined && lenVal !== null && lenVal !== '') ? Number(lenVal) : (rRaw.len !== undefined ? Number(rRaw.len) : undefined),
-      trim: trimEl ? !!trimEl.checked : !!rRaw.trim,
-      cols: undefined,
-      sep: sepVal ?? rRaw.sep,
-      host: hostVal ?? rRaw.host,
-      port: portVal ?? rRaw.port,
-      user: userVal ?? rRaw.user,
-      query: queryVal ?? rRaw.query,
-      path: pathVal ?? rRaw.path
-    };
-
-    if (r.type === 'combine') {
-      const raw = combineColsVal ?? '';
-      r.cols = raw.split(',')
-        .map(s => s.trim())
-        .filter(s => s !== '')
-        .map(s => Number(s))
-        .filter(n => !isNaN(n));
+    switch (cond.operator) {
+      case 'contains': return c.includes(v);
+      case 'not_contains': return !c.includes(v);
+      case 'equals': return c === v;
+      case 'not_equals': return c !== v;
+      case 'matches': try { return new RegExp(compare).test(cell); } catch { return false; }
+      case 'not_matches': try { return !new RegExp(compare).test(cell); } catch { return false; }
+      case 'is_empty': return c.trim() === '';
+      case 'not_empty': return c.trim() !== '';
+      default: return true;
     }
+  }
 
-    this.pipeline.push(r);
+  evaluateConditions(rule: Rule, row: string[]): boolean {
+    if (!rule.conditions?.length) return true;
+    const results = rule.conditions.map(c => this.evaluateCondition(c, row));
+    return rule.conditionLogic === 'OR' ? results.some(r => r) : results.every(r => r);
+  }
+
+  applyRule(rule: Rule, row: string[]): string | null {
+    if (rule.type === 'direct') return row[rule.col!] ?? '';
+    if (rule.type === 'regex') {
+      const src = (row[rule.col!] ?? '').toString();
+      try {
+        const re = new RegExp(rule.regex!, rule.flags ?? '');
+        const m = re.exec(src);
+        return m ? (m[1] ?? m[0]) : null;
+      } catch { return null; }
+    }
+    if (rule.type === 'substring') {
+      const src = (row[rule.col!] ?? '').toString();
+      const out = src.substring(rule.start!, rule.start! + (rule.len ?? 0));
+      return rule.trim ? out.trim() : out;
+    }
+    if (rule.type === 'combine') {
+      const parts = (rule.cols ?? []).map(i => (row[i] ?? '').toString());
+      return parts.join(rule.sep ?? '');
+    }
+    return null;
+  }
+
+  computeRRN(row: string[]): PreviewResult {
+    for (const rule of this.pipeline) {
+      if (!this.evaluateConditions(rule, row)) continue;
+      const val = this.applyRule(rule, row);
+      if (val && val.trim()) return { rrn: val, rule: rule.name };
+      if (rule.fallbackValue) return { rrn: rule.fallbackValue, rule: rule.name + ' (fallback)' };
+    }
+    return { rrn: null, rule: null };
+  }
+
+  runPreview() {
+    this.previewResults = this.rows.map(r => this.computeRRN(r));
+  }
+
+  addOrUpdateRule() {
+    const cols = this.newRule.type === 'combine'
+      ? this.combineColsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
+      : this.newRule.cols;
+
+    const rule: Rule = {
+      ...this.newRule,
+      name: this.newRule.name || `${this.newRule.type}-${Date.now() % 1000}`,
+      cols,
+      conditions: this.newRule.conditions || [],
+      conditionLogic: this.newRule.conditionLogic || 'AND'
+    } as Rule;
+
+    if (this.editingIndex !== null) {
+      this.pipeline[this.editingIndex] = rule;
+      this.editingIndex = null;
+    } else {
+      this.pipeline.push(rule);
+    }
     this.clearForm();
     this.runPreview();
   }
 
   clearForm() {
-    this.newRule = { type: 'direct', name: '' };
-    this.buildForm();
+    this.newRule = { type: 'direct', name: '', conditions: [], conditionLogic: 'AND' };
+    this.combineColsInput = '';
+    this.editingIndex = null;
   }
 
   edit(idx: number) {
     this.newRule = { ...this.pipeline[idx] };
+    this.combineColsInput = this.newRule.cols?.join(',') || '';
+    this.editingIndex = idx;
     this.pipeline.splice(idx, 1);
-    this.buildForm();
     this.runPreview();
   }
 
@@ -1308,76 +1269,14 @@ export class AddGfrConfigurationComponent implements OnInit {
     this.runPreview();
   }
 
-  /* ---------- rule description ---------- */
-  describe(r: Rule): string {
-    if (r.type === 'direct') return `col=${r.col} (${this.headers[r.col!] ?? '?'})`;
-    if (r.type === 'regex') return `col=${r.col}, /${r.regex}/${r.flags ?? ''}`;
-    if (r.type === 'substring') return `col=${r.col}, start=${r.start}, len=${r.len}`;
-    if (r.type === 'combine') return `cols=${(r.cols ?? []).join(',')}, sep="${r.sep ?? ''}"`;
-    if (r.type === 'db') return `DB ${r.host ?? 'host'} query="${r.query ?? ''}"`;
-    if (r.type === 'cross') return `path="${r.path ?? ''}"`;
-    return '';
-  }
-
-  /* ---------- rule execution ---------- */
-  applyRule(rule: Rule, row: string[]): string | null {
-    if (rule.type === 'direct') {
-      return row[rule.col!] ?? '';
-    }
-    if (rule.type === 'regex') {
-      const src = (row[rule.col!] ?? '').toString();
-      try {
-        const re = new RegExp(rule.regex!, rule.flags ?? '');
-        const m = re.exec(src);
-        return m ? (m[1] ?? m[0]) : '';
-      } catch { return ''; }
-    }
-    if (rule.type === 'substring') {
-      const src = (row[rule.col!] ?? '').toString();
-      const out = src.substring(rule.start!, rule.start! + rule.len!);
-      return rule.trim ? out.trim() : out;
-    }
-    if (rule.type === 'combine') {
-      const parts = (rule.cols ?? []).map(i => (row[i] ?? '').toString());
-      return parts.join(rule.sep ?? '');
-    }
-    if (rule.type === 'db') {
-      // stub
-      const seed = row.join('|');
-      return 'DB-' + btoa(seed).slice(0, 8);
-    }
-    if (rule.type === 'cross') {
-      return ''; // stub
-    }
-    return '';
-  }
-
-  computeRRN(row: string[]): PreviewResult {
-    for (const r of this.pipeline) {
-      try {
-        const val = this.applyRule(r, row);
-        if (val && val !== '') {
-          return { rrn: val, rule: r.name };
-        }
-      } catch { /* ignore */ }
-    }
-    return { rrn: null, rule: null };
-  }
-
-  runPreview() {
-    this.previewResults = this.rows.map(r => this.computeRRN(r));
-  }
-
   test(idx: number) {
     const rule = this.pipeline[idx];
     const results = this.rows.map(row => this.applyRule(rule, row) || '<no match>');
-    alert(`Test results for rule "${rule.name}":\n\n` +
-      results.map((v, i) => `row ${i}: ${v}`).join('\n'));
+    alert(`Test results for "${rule.name}":\n\n${results.map((v, i) => `row ${i}: ${v}`).join('\n')}`);
   }
 
-  /* ---------- import / export ---------- */
   exportRules() {
-    const data = { pipeline: this.pipeline, colNames: this.headers, sampleRows: this.rows };
+    const data = { pipeline: this.pipeline, headers: this.headers, sampleRows: this.rows.slice(0, 10) };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1394,9 +1293,9 @@ export class AddGfrConfigurationComponent implements OnInit {
       reader.onload = (ev: any) => {
         try {
           const obj = JSON.parse(ev.target.result);
-          this.pipeline = obj.pipeline ?? this.pipeline;
-          this.headers = obj.headers ?? this.headers;
-          this.rows = obj.sampleRows ?? this.rows;
+          this.pipeline = obj.pipeline || [];
+          this.headers = obj.headers || this.headers;
+          this.rows = obj.sampleRows || this.rows;
           this.runPreview();
         } catch { alert('Invalid import file'); }
       };
@@ -1405,30 +1304,18 @@ export class AddGfrConfigurationComponent implements OnInit {
     input.click();
   }
 
-  /* ---------- regex tester ---------- */
   runRegex() {
     try {
       const re = new RegExp(this.regexInput, this.regexFlags);
-      const out: any[] = [];
-      let m;
-      if (this.regexFlags.includes('g')) {
-        while ((m = re.exec(this.regexSample)) !== null) {
-          out.push(m.slice(0));
-          if (m.index === re.lastIndex) re.lastIndex++;
-        }
-      } else {
-        m = re.exec(this.regexSample);
-        if (m) out.push(m.slice(0));
-      }
-      this.regexOutput = `<pre class="mono text-sm text-dark p-2 bg-slate-50 rounded">${JSON.stringify(out, null, 2)}</pre>`;
+      const matches = this.regexSample.match(re);
+      const output = matches
+        ? `<div class="text-green-700">Matched: <pre class="mt-1 p-2 bg-slate-50 rounded mono text-xs">${JSON.stringify(matches, null, 2)}</pre></div>`
+        : '<div class="text-red-700">No matches</div>';
+      this.regexOutput = this.sanitizer.bypassSecurityTrustHtml(output);
     } catch (err: any) {
-      this.regexOutput = `<div class="text-red-600">Regex error: ${err.message}</div>`;
+      this.regexOutput = this.sanitizer.bypassSecurityTrustHtml(`<div class="text-red-600">Error: ${err.message}</div>`);
     }
   }
-
-  /* ---------- dummy addRule (keeps original button) ---------- */
-  addRule() { /* no-op – button is just a label */ }
-
 
 }
 
@@ -1457,10 +1344,20 @@ interface TxnRow {
 }
 
 type RuleType = 'direct' | 'regex' | 'substring' | 'combine' | 'db' | 'cross';
+type ConditionOperator = 'contains' | 'not_contains' | 'equals' | 'not_equals' | 'matches' | 'not_matches' | 'is_empty' | 'not_empty';
+
+interface Condition {
+  col: number;
+  operator: ConditionOperator;
+  value?: string;
+  caseSensitive?: boolean;
+}
 
 interface Rule {
   type: RuleType;
   name: string;
+  conditions?: Condition[];
+  conditionLogic?: 'AND' | 'OR';
   col?: number;
   regex?: string;
   flags?: string;
@@ -1469,11 +1366,10 @@ interface Rule {
   trim?: boolean;
   cols?: number[];
   sep?: string;
-  host?: string;
-  port?: string;
-  user?: string;
-  query?: string;
-  path?: string;
+  fallbackValue?: string;
 }
 
-interface PreviewResult { rrn: string | null; rule: string | null; }
+interface PreviewResult {
+  rrn: string | null;
+  rule: string | null;
+}
