@@ -1096,16 +1096,6 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
-  /* ---------- data ---------- */
-  // sampleRows: any[][] = [
-  //   ["2025-11-06", "TRX_0001_ABC", "100.50", "PAYMENT FROM JOHN"],
-  //   ["2025-11-06", "PAY-987654", "200.00", "REF:987654"],
-  //   ["2025-11-05", "00012345", "50.00", "transfer:acct#12345"],
-  //   ["2025-11-04", "abc-TRX-5555", "300.25", "note"],
-  //   ["2025-11-06", "COMPOS-12|34", "15.00", "composite"]
-  // ];
-
-  colNames: string[] = ["date", "reference", "amount", "narration"];
   pipeline: Rule[] = [];
 
   previewResults: any[] = [];
@@ -1123,7 +1113,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   /* ---------- helpers ---------- */
   get colList(): string {
-    return this.colNames.map((c, i) => `${i}:${c}`).join(', ');
+    return this.headers.map((c, i) => `${i}:${c}`).join(', ');
   }
 
   copyColumn(idx: number) {
@@ -1144,7 +1134,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       const text = e.target.result;
       const lines = text.trim().split('\n')
         .map((l: string) => l.split(',').map(s => s.trim().replace(/"/g, '')));
-      this.colNames = lines.shift() ?? [];
+      this.headers = lines.shift() ?? [];
       this.rows = lines.slice(0, 50);
       this.runPreview();
     };
@@ -1160,7 +1150,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       html = `
         <div class="flex gap-2 items-center">
           <label class="w-28 text-xs text-slate-600">Column index</label>
-          <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length - 1}" class="border rounded px-2 py-1 text-sm" />
+          <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.headers.length - 1}" class="border rounded px-2 py-1 text-sm" />
           <label class="text-xs text-slate-500 text-muted ml-3">e.g. 1</label>
         </div>`;
     } else if (t === 'regex') {
@@ -1170,7 +1160,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           <input name="rule-regex" [(ngModel)]="newRule.regex" class="w-full border rounded px-2 py-1 mono" placeholder="e.g. (\\d{6})" />
           <div class="mt-2 flex gap-2 items-center">
             <label class="w-28 text-xs text-slate-600">Source column</label>
-            <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length - 1}" class="border rounded px-2 py-1 text-sm" />
+            <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.headers.length - 1}" class="border rounded px-2 py-1 text-sm" />
             <label class="ml-3 text-xs text-slate-500">Flags</label>
             <input name="rule-flags" [(ngModel)]="newRule.flags" class="border rounded px-2 py-1 text-sm" placeholder="g" />
           </div>
@@ -1179,7 +1169,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       html = `
         <div class="grid grid-cols-2 gap-2">
           <div><label class="text-xs text-slate-600">Source column</label>
-            <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.colNames.length - 1}" class="border rounded px-2 py-1 text-sm" /></div>
+            <input name="rule-col" [(ngModel)]="newRule.col" type="number" min="0" max="${this.headers.length - 1}" class="border rounded px-2 py-1 text-sm" /></div>
           <div><label class="text-xs text-slate-600">Start (0-based)</label>
             <input name="rule-start" [(ngModel)]="newRule.start" type="number" class="border rounded px-2 py-1 text-sm" /></div>
           <div><label class="text-xs text-slate-600">Length</label>
@@ -1320,7 +1310,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   /* ---------- rule description ---------- */
   describe(r: Rule): string {
-    if (r.type === 'direct') return `col=${r.col} (${this.colNames[r.col!] ?? '?'})`;
+    if (r.type === 'direct') return `col=${r.col} (${this.headers[r.col!] ?? '?'})`;
     if (r.type === 'regex') return `col=${r.col}, /${r.regex}/${r.flags ?? ''}`;
     if (r.type === 'substring') return `col=${r.col}, start=${r.start}, len=${r.len}`;
     if (r.type === 'combine') return `cols=${(r.cols ?? []).join(',')}, sep="${r.sep ?? ''}"`;
@@ -1387,7 +1377,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   /* ---------- import / export ---------- */
   exportRules() {
-    const data = { pipeline: this.pipeline, colNames: this.colNames, sampleRows: this.rows };
+    const data = { pipeline: this.pipeline, colNames: this.headers, sampleRows: this.rows };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1405,7 +1395,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         try {
           const obj = JSON.parse(ev.target.result);
           this.pipeline = obj.pipeline ?? this.pipeline;
-          this.colNames = obj.colNames ?? this.colNames;
+          this.headers = obj.headers ?? this.headers;
           this.rows = obj.sampleRows ?? this.rows;
           this.runPreview();
         } catch { alert('Invalid import file'); }
