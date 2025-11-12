@@ -857,13 +857,13 @@ export class AddGfrConfigurationComponent implements OnInit {
   headerLabels: Record<string, string> = {};
 
   currentPage = 1;
-  pageSize = 5;
+  pageSize = 10;
   totalElements = 0;
   totalPages = 0;
 
   // UI state
-  rowsPerPageOptions = [5, 10, 25, 50, 100];
-  rowsPerPage = 15;
+  rowsPerPageOptions = [10, 15, 20, 30, 50, 100];
+  rowsPerPage = 10;
   filterText = '';
   firstRowAsHeaders = false; c
 
