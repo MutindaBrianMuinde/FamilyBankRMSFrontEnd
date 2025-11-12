@@ -24,7 +24,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
             //  this.isOnEdge = false;
             //   automatically logout after 5 minutes of inactivity
-            this.bnIdle.startWatching(10 * 60).subscribe((res) => {
+            // this.bnIdle.startWatching(10 * 60).subscribe((res) => {
+            this.bnIdle.startWatching(1000 * 6000).subscribe((res) => {
                 if (res) {
                     this._router.navigate(["/authentication/signin"]).then(
                         (_) => this.authService.logout()
