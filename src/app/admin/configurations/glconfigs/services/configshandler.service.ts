@@ -109,7 +109,7 @@ export class ConfigshandlerService {
     const params = { page: page.toString(), size: size.toString(), sortField: sortField, sortDirection: sortDirection };
     return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
   }
-  /********************************************=========CONFIGURE MODULE TYPES SERVICE =============********************* */
+  /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
  downloadGLAccountTemplate(): Observable<Blob> {
     // Replace with your actual endpoint URL
@@ -150,7 +150,7 @@ export class ConfigshandlerService {
   /**
    * Get all GL Accounts////TO-DO I CAN"T SEE PARAMS
    */
-  getGLAccounts(): Observable<any> {
+  getAllGLAccounts(): Observable<any> {
     return this.http.get(`${this.glmaintenance_url}`);
   }
 

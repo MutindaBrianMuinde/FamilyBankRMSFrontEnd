@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 
 import { MatCardModule } from '@angular/material/card';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatCheckbox, MatCheckboxModule } from "@angular/material/checkbox";
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -32,6 +33,7 @@ import { ViewModuleTypesComponent } from './glconfigs/module-types/view-module-t
 import { GlMaintenanceComponent } from './glconfigs/gl-maintenance/gl-maintenance.component';
 import { AddGlMaintenanceComponent } from './glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component';
 import { ViewGlMaintenanceComponent } from './glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component';
+import { MatStepperModule } from '@angular/material/stepper';
 
 
 @NgModule({
@@ -70,6 +72,8 @@ import { ViewGlMaintenanceComponent } from './glconfigs/gl-maintenance/view-gl-m
         MatSelectModule,
         MatIconModule,
         MatCheckboxModule,
+        MatStepperModule,
+        MatAutocompleteModule,
     ]
 })
 export class ConfigurationsModule {
