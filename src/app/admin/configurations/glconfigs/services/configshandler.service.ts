@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -8,20 +8,12 @@ import { environment } from 'src/environments/environment';
   providedIn: 'root'
 })
 export class ConfigshandlerService {
-  downloadGLAccountTemplate() {
-    throw new Error("Method not implemented.");
-  }
-  uploadGLAccountsBulk(formData: FormData) {
-    throw new Error("Method not implemented.");
-  }
-  createGLAccount(glAccountData: { glName: any; glNumber: any; statementAccountNumber: any; subsidiaryId: any; currencyId: any; currencyCode: any; moduleTypeId: any; processType: any; varianceCheck: any; autoPosting: any; postingFile: any; tolerance: any; accessFee: any; }) {
-    throw new Error("Method not implemented.");
-  }
-
+ 
 
   subsidiary_url = environment.apiUrl + "/api/v1/subsidiary-config/";
   currency_url = environment.apiUrl + "/api/v1/currencies";
   moduleType_url = environment.apiUrl + "/api/v1/module-type";
+  glmaintenance_url = environment.apiUrl + "/api/v1/gl-maintenance";
 
   constructor(private http: HttpClient) { }
 
@@ -116,6 +108,71 @@ export class ConfigshandlerService {
   getAllModuleTypes(page: number, size: number, sortField: string, sortDirection: string) {
     const params = { page: page.toString(), size: size.toString(), sortField: sortField, sortDirection: sortDirection };
     return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
+  }
+  /********************************************=========CONFIGURE MODULE TYPES SERVICE =============********************* */
+
+ downloadGLAccountTemplate(): Observable<Blob> {
+    // Replace with your actual endpoint URL
+    const url = `${this.glmaintenance_url}/download-template`;
+    
+    return this.http.get(url, {
+      responseType: 'blob',
+      headers: new HttpHeaders({
+        'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      })
+    });
+  }
+
+  // uploadGLAccountsBulk(formData: FormData) {
+  //   throw new Error("Method not implemented.");
+  // }
+
+
+   /**
+   * Upload GL Accounts in bulk via Excel file
+   * @param formData - FormData containing the Excel file
+   */
+  uploadGLAccountsBulk(formData: FormData): Observable<any> {
+    return this.http.post(`${this.glmaintenance_url}/bulk-import`, formData, {
+      headers: new HttpHeaders({
+        // Don't set Content-Type - browser will set it automatically with boundary
+      })
+    });
+  }
+
+  /**
+   * Create a new GL Account
+   */
+  createGLAccount(data: any): Observable<any> {
+    return this.http.post(`${this.glmaintenance_url}`, data);
+  }
+
+  /**
+   * Get all GL Accounts////TO-DO I CAN"T SEE PARAMS
+   */
+  getGLAccounts(): Observable<any> {
+    return this.http.get(`${this.glmaintenance_url}`);
+  }
+
+  /**
+   * Get GL Account by ID
+   */
+  getGLAccountById(id: number): Observable<any> {
+    return this.http.get(`${this.glmaintenance_url}/${id}`);
+  }
+
+  /**
+   * Update GL Account
+   */
+  updateGLAccount(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.glmaintenance_url}/${id}`, data);
+  }
+
+  /**
+   * Delete GL Account
+   */
+  deleteGLAccount(id: number): Observable<any> {
+    return this.http.delete(`${this.glmaintenance_url}/${id}`);
   }
 }
 

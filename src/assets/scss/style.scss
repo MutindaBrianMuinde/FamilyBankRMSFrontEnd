@@ -110,22 +110,231 @@
 @import "browser/_ie11.scss";
 
 
-.snackbar-success {
-  background-color: #4caf50; /* Green */
-  color: white;
+// .snackbar-success {
+//   background-color: #4caf50; /* Green */
+//   color: white;
+// }
+
+// .snackbar-warning {
+//   background-color: #ff9800; /* Orange */
+//   color: white;
+// }
+
+// .snackbar-info {
+//   background-color: #2196f3; /* Blue */
+//   color: white;
+// }
+
+// .snackbar-danger {
+//   background-color: #f44336; /* Red */
+//   color: white;
+// }
+
+
+
+
+// ============================================================
+// Snackbar Notification Styles
+// Add this to your global styles.scss file
+// ============================================================
+
+// Success Snackbar (Green)
+::ng-deep .snackbar-success {
+  .mdc-snackbar__surface,
+  .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+    background-color: #4caf50 !important; // Material Green
+    color: white !important;
+    
+    .mat-simple-snackbar {
+      color: white !important;
+    }
+
+    .mat-simple-snack-bar-content {
+      color: white !important;
+      font-weight: 500;
+    }
+
+    .mdc-snackbar__label,
+    .mat-mdc-snack-bar-label {
+      color: white !important;
+    }
+
+    .mat-mdc-button,
+    .mdc-button {
+      color: white !important;
+      font-weight: 600;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
 }
 
-.snackbar-warning {
-  background-color: #ff9800; /* Orange */
-  color: white;
+// Error Snackbar (Red)
+::ng-deep .snackbar-error,
+::ng-deep .snackbar-danger {
+  .mdc-snackbar__surface,
+  .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+    background-color: #f44336 !important; // Material Red
+    color: white !important;
+    
+    .mat-simple-snackbar {
+      color: white !important;
+    }
+
+    .mat-simple-snack-bar-content {
+      color: white !important;
+      font-weight: 500;
+    }
+
+    .mdc-snackbar__label,
+    .mat-mdc-snack-bar-label {
+      color: white !important;
+    }
+
+    .mat-mdc-button,
+    .mdc-button {
+      color: white !important;
+      font-weight: 600;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
 }
 
-.snackbar-info {
-  background-color: #2196f3; /* Blue */
-  color: white;
+// Warning Snackbar (Orange)
+::ng-deep .snackbar-warning {
+  .mdc-snackbar__surface,
+  .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+    background-color: #ff9800 !important; // Material Orange
+    color: white !important;
+    
+    .mat-simple-snackbar {
+      color: white !important;
+    }
+
+    .mat-simple-snack-bar-content {
+      color: white !important;
+      font-weight: 500;
+    }
+
+    .mdc-snackbar__label,
+    .mat-mdc-snack-bar-label {
+      color: white !important;
+    }
+
+    .mat-mdc-button,
+    .mdc-button {
+      color: white !important;
+      font-weight: 600;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
 }
 
-.snackbar-danger {
-  background-color: #f44336; /* Red */
-  color: white;
+// Info Snackbar (Blue)
+::ng-deep .snackbar-info {
+  .mdc-snackbar__surface,
+  .mat-mdc-snack-bar-container .mdc-snackbar__surface {
+    background-color: #2196f3 !important; // Material Blue
+    color: white !important;
+    
+    .mat-simple-snackbar {
+      color: white !important;
+    }
+
+    .mat-simple-snack-bar-content {
+      color: white !important;
+      font-weight: 500;
+    }
+
+    .mdc-snackbar__label,
+    .mat-mdc-snack-bar-label {
+      color: white !important;
+    }
+
+    .mat-mdc-button,
+    .mdc-button {
+      color: white !important;
+      font-weight: 600;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
 }
+
+// General Snackbar Enhancements
+::ng-deep .mat-mdc-snack-bar-container {
+  .mdc-snackbar__surface {
+    min-width: 300px !important;
+    max-width: 600px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    padding: 16px 24px !important;
+  }
+
+  .mdc-snackbar__label {
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+  }
+
+  .mat-mdc-button {
+    min-width: 50px !important;
+    padding: 0 12px !important;
+  }
+}
+
+// Animation Enhancement
+::ng-deep .mat-mdc-snack-bar-container {
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+// Alternative Color Schemes (Uncomment if you prefer different colors)
+/*
+// Softer Success (Light Green)
+::ng-deep .snackbar-success {
+  .mdc-snackbar__surface {
+    background-color: #66bb6a !important;
+  }
+}
+
+// Softer Error (Deep Orange)
+::ng-deep .snackbar-error {
+  .mdc-snackbar__surface {
+    background-color: #ef5350 !important;
+  }
+}
+
+// Amber Warning
+::ng-deep .snackbar-warning {
+  .mdc-snackbar__surface {
+    background-color: #ffa726 !important;
+  }
+}
+
+// Light Blue Info
+::ng-deep .snackbar-info {
+  .mdc-snackbar__surface {
+    background-color: #42a5f5 !important;
+  }
+}
+*/

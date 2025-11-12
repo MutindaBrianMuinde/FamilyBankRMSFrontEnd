@@ -70,7 +70,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   constructor(
     private fb: FormBuilder,
-    private dialogRef: MatDialogRef<AddGlAccountComponent>,
+    private dialogRef: MatDialogRef<AddGlMaintenanceComponent>,
     private router: Router,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService
