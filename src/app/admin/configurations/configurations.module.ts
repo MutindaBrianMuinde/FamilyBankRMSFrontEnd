@@ -34,6 +34,12 @@ import { GlMaintenanceComponent } from './glconfigs/gl-maintenance/gl-maintenanc
 import { AddGlMaintenanceComponent } from './glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component';
 import { ViewGlMaintenanceComponent } from './glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component';
 import { MatStepperModule } from '@angular/material/stepper';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatSnackBarModule } from '@angular/material/snack-bar';
 
 
 @NgModule({
@@ -74,6 +80,14 @@ import { MatStepperModule } from '@angular/material/stepper';
         MatCheckboxModule,
         MatStepperModule,
         MatAutocompleteModule,
+         MatSelectModule,
+         MatProgressSpinnerModule,
+        MatDividerModule,
+        MatTooltipModule,
+        ReactiveFormsModule,
+        MatButtonModule, 
+        MatSnackBarModule,
+        MatDialogModule 
     ]
 })
 export class ConfigurationsModule {

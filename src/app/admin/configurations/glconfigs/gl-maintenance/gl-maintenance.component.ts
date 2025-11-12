@@ -148,8 +148,8 @@ export class GlMaintenanceComponent implements OnInit {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.disableClose = false;
     dialogConfig.autoFocus = true;
-    dialogConfig.width = '900px';
-    dialogConfig.maxWidth = '95vw';
+    dialogConfig.width = '95vw';
+    dialogConfig.maxWidth = '900px';
     dialogConfig.maxHeight = '90vh';
 
     const dialogRef = this.dialog.open(AddGlMaintenanceComponent, dialogConfig);

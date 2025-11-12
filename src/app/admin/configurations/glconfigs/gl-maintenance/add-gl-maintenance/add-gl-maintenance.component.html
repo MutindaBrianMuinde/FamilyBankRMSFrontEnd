@@ -1,333 +1,271 @@
-<h4 mat-dialog-title class="dialog-title">
-  Add GL Account
-  <button mat-icon-button (click)="onClose()" mat-dialog-close class="close-button">
-    <mat-icon>close</mat-icon>
-  </button>
-</h4>
+<div class="p-4 component-animation">
+  
+  <!-- Bulk Upload Section -->
+  <div class="bulk-upload-section mb-4">
+    <button mat-raised-button color="accent" (click)="toggleBulkUpload()" type="button">
+      <mat-icon>{{ showBulkUpload ? 'keyboard_arrow_up' : 'upload_file' }}</mat-icon>
+      {{ showBulkUpload ? 'Hide Bulk Upload' : 'Bulk Upload Option' }}
+    </button>
 
-<mat-dialog-content>
-  <div class="content">
-    <div class="content-block">
-      
-      <!-- Bulk Upload Section -->
-      <div class="bulk-upload-section mb-4">
-        <button mat-raised-button color="accent" (click)="toggleBulkUpload()" type="button">
-          <mat-icon>{{ showBulkUpload ? 'keyboard_arrow_up' : 'upload_file' }}</mat-icon>
-          {{ showBulkUpload ? 'Hide Bulk Upload' : 'Bulk Upload Option' }}
-        </button>
+    <div *ngIf="showBulkUpload" class="bulk-upload-container mt-3 p-3 border rounded">
+      <h5>Bulk Upload GL Accounts</h5>
+      <p class="text-muted mb-3">Follow these steps to upload multiple GL accounts at once:</p>
 
-        <div *ngIf="showBulkUpload" class="bulk-upload-container mt-3 p-3 border rounded">
-          <h5>Bulk Upload GL Accounts</h5>
-          <p class="text-muted mb-3">Follow these steps to upload multiple GL accounts at once:</p>
-          
-          <!-- Step 1: Download Template -->
-          <div class="upload-step mb-3">
-            <div class="d-flex align-items-center gap-2">
-              <span class="step-number">1</span>
-              <button 
-                mat-raised-button 
-                color="primary" 
-                (click)="downloadTemplate()" 
-                [disabled]="downloadingTemplate"
-                type="button">
-                <mat-icon>download</mat-icon>
-                {{ downloadingTemplate ? 'Downloading...' : 'Download Template' }}
-              </button>
-              <span *ngIf="templateDownloaded" class="text-success">
-                <mat-icon class="align-middle">check_circle</mat-icon>
-                Downloaded
-              </span>
-            </div>
-          </div>
-
-          <!-- Step 2: Select File -->
-          <div class="upload-step mb-3">
-            <div class="d-flex align-items-center gap-2">
-              <span class="step-number">2</span>
-              <input 
-                type="file" 
-                #fileInput 
-                accept=".xlsx,.xls" 
-                (change)="onFileSelected($event)"
-                [disabled]="!templateDownloaded"
-                class="form-control"
-                style="display: none;">
-              
-              <button 
-                mat-raised-button 
-                color="primary" 
-                (click)="fileInput.click()" 
-                [disabled]="!templateDownloaded"
-                type="button">
-                <mat-icon>attach_file</mat-icon>
-                Select Excel File
-              </button>
-              
-              <span *ngIf="selectedFile" class="file-name">
-                {{ selectedFile.name }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Step 3: Upload -->
-          <div class="upload-step">
-            <div class="d-flex align-items-center gap-2">
-              <span class="step-number">3</span>
-              <button 
-                mat-raised-button 
-                color="primary" 
-                (click)="uploadBulkFile()" 
-                [disabled]="!selectedFile || uploadingFile"
-                type="button">
-                <mat-icon *ngIf="!uploadingFile">cloud_upload</mat-icon>
-                <mat-icon *ngIf="uploadingFile" class="spinner">sync</mat-icon>
-                {{ uploadingFile ? 'Uploading...' : 'Upload & Submit' }}
-              </button>
-            </div>
-          </div>
-          
-          <mat-divider class="my-3"></mat-divider>
-          <p class="text-center text-muted mb-0">OR fill the form manually below</p>
+      <!-- Step 1: Download Template -->
+      <div class="upload-step mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="step-number">1</span>
+          <button mat-raised-button color="primary" (click)="downloadTemplate()" [disabled]="downloadingTemplate" type="button">
+            <mat-icon>download</mat-icon>
+            {{ downloadingTemplate ? 'Downloading...' : 'Download Template' }}
+          </button>
+          <span *ngIf="templateDownloaded" class="text-success">
+            <mat-icon class="align-middle">check_circle</mat-icon>
+            Downloaded
+          </span>
         </div>
       </div>
 
-      <!-- Manual Entry Form with Stepper -->
-      <div class="card form-card">
-        <div class="body">
-          <mat-stepper #stepper [linear]="false" orientation="horizontal">
-            
-            <!-- STEP 1: Basic Information -->
-            <mat-step [stepControl]="step1Form" label="Basic Information">
-              <form [formGroup]="step1Form" class="form-center">
-                <h5 class="mb-4 text-center">Step 1: Basic Information</h5>
-                
-                <div class="row">
-                  <!-- GL Name -->
-                  <div class="col-md-6 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>GL Name</mat-label>
-                      <input matInput formControlName="glName" placeholder="Enter GL Name" />
-                      <mat-error *ngIf="step1Form.get('glName')?.hasError('required')">
-                        GL Name is required
-                      </mat-error>
-                      <mat-error *ngIf="step1Form.get('glName')?.hasError('maxlength')">
-                        Maximum 100 characters allowed
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- GL Number -->
-                  <div class="col-md-6 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>GL Number</mat-label>
-                      <input matInput formControlName="glNumber" placeholder="Enter GL Number" />
-                      <mat-error *ngIf="step1Form.get('glNumber')?.hasError('required')">
-                        GL Number is required
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- Statement Account Number -->
-                  <div class="col-md-12 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>Statement Account Number</mat-label>
-                      <input matInput formControlName="statementAccountNumber" 
-                             placeholder="Enter Statement Account Number" />
-                      <mat-error *ngIf="step1Form.get('statementAccountNumber')?.hasError('required')">
-                        Statement Account Number is required
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- Subsidiary Lookup -->
-                  <div class="col-md-6 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>Subsidiary</mat-label>
-                      <input 
-                        matInput 
-                        formControlName="subsidiarySearch"
-                        [matAutocomplete]="autoSubsidiary"
-                        placeholder="Search subsidiary..." />
-                      <mat-icon matSuffix>search</mat-icon>
-                      <mat-autocomplete 
-                        #autoSubsidiary="matAutocomplete"
-                        (optionSelected)="onSubsidiarySelected($event)">
-                        <mat-option *ngFor="let subsidiary of filteredSubsidiaries | async" [value]="subsidiary">
-                          {{ subsidiary.name }} <span *ngIf="subsidiary.code" class="text-muted">({{ subsidiary.code }})</span>
-                        </mat-option>
-                      </mat-autocomplete>
-                      <mat-error *ngIf="step1Form.get('subsidiarySearch')?.hasError('required')">
-                        Subsidiary is required
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- Currency Lookup -->
-                  <div class="col-md-6 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>Currency</mat-label>
-                      <input 
-                        matInput 
-                        formControlName="currencySearch"
-                        [matAutocomplete]="autoCurrency"
-                        placeholder="Search currency..." />
-                      <mat-icon matSuffix>search</mat-icon>
-                      <mat-autocomplete 
-                        #autoCurrency="matAutocomplete"
-                        (optionSelected)="onCurrencySelected($event)">
-                        <mat-option *ngFor="let currency of filteredCurrencies | async" [value]="currency">
-                          {{ currency.name }} <span *ngIf="currency.code" class="text-muted">({{ currency.code }})</span>
-                        </mat-option>
-                      </mat-autocomplete>
-                      <mat-error *ngIf="step1Form.get('currencySearch')?.hasError('required')">
-                        Currency is required
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- Currency Code (Auto-filled) -->
-                  <div class="col-md-12 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>Currency Code</mat-label>
-                      <input matInput formControlName="currencyCode" placeholder="Auto-filled from currency selection" />
-                      <mat-error *ngIf="step1Form.get('currencyCode')?.hasError('required')">
-                        Currency Code is required
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-                </div>
-
-                <!-- Navigation Buttons -->
-                <div class="button-row">
-                  <button mat-raised-button color="warn" (click)="onCancel()" type="button">
-                    Cancel
-                  </button>
-                  <button mat-stroked-button (click)="clearForm()" type="button">
-                    <mat-icon>clear</mat-icon> Clear Form
-                  </button>
-                  <button mat-raised-button color="primary" matStepperNext type="button"
-                          [disabled]="step1Form.invalid">
-                    Next <mat-icon>arrow_forward</mat-icon>
-                  </button>
-                </div>
-              </form>
-            </mat-step>
-
-            <!-- STEP 2: Configuration Settings -->
-            <mat-step [stepControl]="step2Form" label="Configuration">
-              <form [formGroup]="step2Form" class="form-center">
-                <h5 class="mb-4 text-center">Step 2: Configuration Settings</h5>
-                
-                <div class="row">
-                  <!-- Module Type Lookup -->
-                  <div class="col-md-6 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>Module Type</mat-label>
-                      <input 
-                        matInput 
-                        formControlName="moduleTypeSearch"
-                        [matAutocomplete]="autoModuleType"
-                        placeholder="Search module type..." />
-                      <mat-icon matSuffix>search</mat-icon>
-                      <mat-autocomplete 
-                        #autoModuleType="matAutocomplete"
-                        (optionSelected)="onModuleTypeSelected($event)">
-                        <mat-option *ngFor="let moduleType of filteredModuleTypes | async" [value]="moduleType">
-                          {{ moduleType.name }}
-                        </mat-option>
-                      </mat-autocomplete>
-                      <mat-error *ngIf="step2Form.get('moduleTypeSearch')?.hasError('required')">
-                        Module Type is required
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- Process Type Dropdown -->
-                  <div class="col-md-6 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>Process Type</mat-label>
-                      <mat-select formControlName="processType">
-                        <mat-option *ngFor="let type of processTypes" [value]="type">
-                          {{ type }}
-                        </mat-option>
-                      </mat-select>
-                      <mat-error *ngIf="step2Form.get('processType')?.hasError('required')">
-                        Process Type is required
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- Tolerance -->
-                  <div class="col-md-6 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>Tolerance</mat-label>
-                      <input matInput type="number" formControlName="tolerance" 
-                             placeholder="Enter Tolerance Value" min="0" step="0.01" />
-                      <mat-error *ngIf="step2Form.get('tolerance')?.hasError('required')">
-                        Tolerance is required
-                      </mat-error>
-                      <mat-error *ngIf="step2Form.get('tolerance')?.hasError('min')">
-                        Tolerance must be 0 or greater
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- Access Fee -->
-                  <div class="col-md-6 mb-3">
-                    <mat-form-field appearance="outline" class="w-100">
-                      <mat-label>Access Fee</mat-label>
-                      <input matInput type="number" formControlName="accessFee" 
-                             placeholder="Enter Access Fee" min="0" step="0.01" />
-                      <mat-error *ngIf="step2Form.get('accessFee')?.hasError('required')">
-                        Access Fee is required
-                      </mat-error>
-                      <mat-error *ngIf="step2Form.get('accessFee')?.hasError('min')">
-                        Access Fee must be 0 or greater
-                      </mat-error>
-                    </mat-form-field>
-                  </div>
-
-                  <!-- Boolean Checkboxes -->
-                  <div class="col-12 mb-3">
-                    <div class="checkbox-group">
-                      <mat-checkbox formControlName="varianceCheck">
-                        Variance Check
-                      </mat-checkbox>
-                      <mat-checkbox formControlName="autoPosting">
-                        Auto Posting
-                      </mat-checkbox>
-                      <mat-checkbox formControlName="postingFile">
-                        Posting File
-                      </mat-checkbox>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Navigation Buttons -->
-                <div class="button-row">
-                  <button mat-raised-button matStepperPrevious type="button">
-                    <mat-icon>arrow_back</mat-icon> Previous
-                  </button>
-                  <button mat-raised-button color="warn" (click)="onCancel()" type="button">
-                    Cancel
-                  </button>
-                  <button 
-                    mat-raised-button 
-                    color="primary" 
-                    (click)="onSubmit()" 
-                    [disabled]="loading || step1Form.invalid || step2Form.invalid"
-                    type="button">
-                    <mat-icon *ngIf="!loading">save</mat-icon>
-                    <mat-icon *ngIf="loading" class="spinner">sync</mat-icon>
-                    {{ loading ? 'Submitting...' : 'Submit' }}
-                  </button>
-                </div>
-              </form>
-            </mat-step>
-
-          </mat-stepper>
+      <!-- Step 2: Select File -->
+      <div class="upload-step mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="step-number">2</span>
+          <input type="file" #fileInput accept=".xlsx,.xls" (change)="onFileSelected($event)" [disabled]="!templateDownloaded" style="display:none" />
+          <button mat-raised-button color="primary" (click)="fileInput.click()" [disabled]="!templateDownloaded" type="button">
+            <mat-icon>attach_file</mat-icon>
+            Select Excel File
+          </button>
+          <span *ngIf="selectedFile" class="file-name">{{ selectedFile.name }}</span>
         </div>
       </div>
+
+      <!-- Step 3: Upload -->
+      <div class="upload-step">
+        <div class="d-flex align-items-center gap-2">
+          <span class="step-number">3</span>
+          <button mat-raised-button color="primary" (click)="uploadBulkFile()" [disabled]="!selectedFile || uploadingFile" type="button">
+            <mat-icon *ngIf="!uploadingFile">cloud_upload</mat-icon>
+            <mat-icon *ngIf="uploadingFile" class="spinner">sync</mat-icon>
+            {{ uploadingFile ? 'Uploading...' : 'Upload & Submit' }}
+          </button>
+        </div>
+      </div>
+
+      <mat-divider class="my-3"></mat-divider>
+      <p class="text-center text-muted mb-0">OR fill the form manually below</p>
     </div>
   </div>
-</mat-dialog-content>
+
+  <!-- Manual Entry Form with Stepper -->
+  <mat-horizontal-stepper #stepper class="luminous-green-stepper custom-stepper-width" [linear]="false">
+    
+    <!-- STEP 1: Basic Information -->
+    <mat-step [stepControl]="step1Form" label="Basic Information">
+      <form [formGroup]="step1Form" style="width: 100%;">
+        <div class="mt-1 form-row">
+          <!-- GL Name -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>GL Name</mat-label>
+            <input matInput formControlName="glName" required />
+            <mat-error *ngIf="step1Form.get('glName')?.hasError('required')">
+              GL Name is required
+            </mat-error>
+            <mat-error *ngIf="step1Form.get('glName')?.hasError('maxlength')">
+              Maximum 100 characters allowed
+            </mat-error>
+          </mat-form-field>
+
+          <!-- GL Number -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>GL Number</mat-label>
+            <input matInput formControlName="glNumber" required />
+            <mat-error *ngIf="step1Form.get('glNumber')?.hasError('required')">
+              GL Number is required
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <!-- Statement Account Number -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>Statement Account Number</mat-label>
+            <input matInput formControlName="statementAccountNumber" required />
+            <mat-error *ngIf="step1Form.get('statementAccountNumber')?.hasError('required')">
+              Statement Account Number is required
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Currency Code -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>Currency Code</mat-label>
+            <input matInput formControlName="currencyCode" required />
+            <mat-error *ngIf="step1Form.get('currencyCode')?.hasError('required')">
+              Currency Code is required
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <!-- Subsidiary Lookup -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>Subsidiary</mat-label>
+            <input
+              matInput
+              formControlName="subsidiarySearch"
+              [matAutocomplete]="autoSubsidiary"
+              placeholder="Search subsidiary..."
+              required
+            />
+            <mat-icon matSuffix>search</mat-icon>
+            <mat-autocomplete #autoSubsidiary="matAutocomplete" (optionSelected)="onSubsidiarySelected($event)">
+              <mat-option *ngFor="let subsidiary of filteredSubsidiaries | async" [value]="subsidiary">
+                {{ subsidiary.name }} <span *ngIf="subsidiary.code" class="text-muted">({{ subsidiary.code }})</span>
+              </mat-option>
+            </mat-autocomplete>
+            <mat-hint *ngIf="loadingSubsidiaries">Loading subsidiaries...</mat-hint>
+            <mat-error *ngIf="step1Form.get('subsidiarySearch')?.hasError('required')">
+              Subsidiary is required
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Currency Lookup -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>Currency</mat-label>
+            <input
+              matInput
+              formControlName="currencySearch"
+              [matAutocomplete]="autoCurrency"
+              placeholder="Search currency..."
+              required
+            />
+            <mat-icon matSuffix>search</mat-icon>
+            <mat-autocomplete #autoCurrency="matAutocomplete" (optionSelected)="onCurrencySelected($event)">
+              <mat-option *ngFor="let currency of filteredCurrencies | async" [value]="currency">
+                {{ currency.name }} <span *ngIf="currency.code" class="text-muted">({{ currency.code }})</span>
+              </mat-option>
+            </mat-autocomplete>
+            <mat-hint *ngIf="loadingCurrencies">Loading currencies...</mat-hint>
+            <mat-error *ngIf="step1Form.get('currencySearch')?.hasError('required')">
+              Currency is required
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-end">
+          <button mat-button color="primary" (click)="submitStep(0)" [disabled]="loading || !isStepValid(0)">
+            <span *ngIf="!loading">Next</span>
+            <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+          </button>
+        </div>
+      </form>
+    </mat-step>
+
+    <!-- STEP 2: Configuration -->
+    <mat-step [stepControl]="step2Form" label="Configuration">
+      <form [formGroup]="step2Form" style="width: 100%;">
+        <div class="mt-1 form-row">
+          <!-- Module Type Lookup -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>Module Type</mat-label>
+            <input
+              matInput
+              formControlName="moduleTypeSearch"
+              [matAutocomplete]="autoModuleType"
+              placeholder="Search module type..."
+              required
+            />
+            <mat-icon matSuffix>search</mat-icon>
+            <mat-autocomplete #autoModuleType="matAutocomplete" (optionSelected)="onModuleTypeSelected($event)">
+              <mat-option *ngFor="let moduleType of filteredModuleTypes | async" [value]="moduleType">
+                {{ moduleType.name }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-hint *ngIf="loadingModuleTypes">Loading module types...</mat-hint>
+            <mat-error *ngIf="step2Form.get('moduleTypeSearch')?.hasError('required')">
+              Module Type is required
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Process Type -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>Process Type</mat-label>
+            <mat-select formControlName="processType" required>
+              <mat-option *ngFor="let type of processTypes" [value]="type">{{ type }}</mat-option>
+            </mat-select>
+            <mat-error *ngIf="step2Form.get('processType')?.hasError('required')">
+              Process Type is required
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <!-- Tolerance -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>Tolerance</mat-label>
+            <input
+              matInput
+              type="number"
+              formControlName="tolerance"
+              placeholder="Enter Tolerance Value"
+              min="0"
+              step="0.01"
+              required
+            />
+            <mat-error *ngIf="step2Form.get('tolerance')?.hasError('required')">
+              Tolerance is required
+            </mat-error>
+            <mat-error *ngIf="step2Form.get('tolerance')?.hasError('min')">
+              Tolerance must be 0 or greater
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Access Fee -->
+          <mat-form-field appearance="outline" class="full-width me-1">
+            <mat-label>Access Fee</mat-label>
+            <input
+              matInput
+              type="number"
+              formControlName="accessFee"
+              placeholder="Enter Access Fee"
+              min="0"
+              step="0.01"
+              required
+            />
+            <mat-error *ngIf="step2Form.get('accessFee')?.hasError('required')">
+              Access Fee is required
+            </mat-error>
+            <mat-error *ngIf="step2Form.get('accessFee')?.hasError('min')">
+              Access Fee must be 0 or greater
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <!-- Boolean Checkboxes -->
+          <div class="col-12 mb-3">
+            <div class="checkbox-group">
+              <mat-checkbox formControlName="varianceCheck">Variance Check</mat-checkbox>
+              <mat-checkbox formControlName="autoPosting">Auto Posting</mat-checkbox>
+              <mat-checkbox formControlName="postingFile">Posting File</mat-checkbox>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-between">
+          <button mat-button matStepperPrevious>Back</button>
+          <div class="d-flex gap-3">
+            <button mat-button (click)="onCancel()" color="warn">
+              Cancel
+            </button>
+            <button class="submit-btn" type="button" mat-raised-button color="primary"
+              [disabled]="loading || !isStepValid(1) || !isAllDataComplete()"
+              (click)="onSubmit()">
+              <span *ngIf="!loading">Submit</span>
+              <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+            </button>
+          </div>
+        </div>
+      </form>
+    </mat-step>
+  </mat-horizontal-stepper>
+</div>

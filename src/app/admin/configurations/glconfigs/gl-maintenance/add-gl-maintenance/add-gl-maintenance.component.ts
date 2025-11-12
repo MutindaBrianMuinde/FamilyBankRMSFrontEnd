@@ -1,29 +1,14 @@
-import { Component, OnInit, OnDestroy } from "@angular/core";
-// import { FormBuilder, UntypedFormGroup } from "@angular/forms";
+import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
-
 import { Router } from "@angular/router";
-import { takeUntil } from "rxjs";
-import { TokenStorageService } from "src/app/core/service/token-storage.service";
-import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { FormsModule } from '@angular/forms'; // Import FormsModule
-
-// import { Privilege } from "../../data/types/privilege";
-import { NestedTreeControl } from "@angular/cdk/tree";
-import { MatTreeNestedDataSource } from "@angular/material/tree";
-import { SelectionModel } from "@angular/cdk/collections";
-// import { UserError } from "../../../../shared/data/error";
-import { UserError } from "../../../../../shared/data/error";
-import { MatFormField, MatLabel } from "@angular/material/form-field";
-import { ComponentsModule } from "src/app/shared/components/components.module";
-
-
+import { Subject } from "rxjs";
+import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatStepper } from '@angular/material/stepper';
 import { Observable } from 'rxjs';
-import { debounceTime, distinctUntilChanged, map, startWith } from 'rxjs/operators';
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 interface LookupItem {
   id: number;
@@ -31,151 +16,116 @@ interface LookupItem {
   code?: string;
 }
 
+interface GLAccountData {
+  glName: string;
+  glNumber: string;
+  statementAccountNumber: string;
+  subsidiaryId: number;
+  currencyId: number;
+  currencyCode: string;
+  moduleTypeId: number;
+  processType: string;
+  varianceCheck: boolean;
+  autoPosting: boolean;
+  postingFile: boolean;
+  tolerance: number;
+  accessFee: number;
+}
+
 @Component({
+  standalone: false,
   selector: 'app-add-gl-maintenance',
-  standalone : false,
   templateUrl: './add-gl-maintenance.component.html',
-  styleUrl: './add-gl-maintenance.component.scss'
+  styleUrls: ['./add-gl-maintenance.component.scss']
 })
 export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
+  @ViewChild('stepper') stepper!: MatStepper;
+  
   // Form Groups
   step1Form: FormGroup;
   step2Form: FormGroup;
-  
+
   // Loading States
-  loading: boolean = false;
-  uploadingFile: boolean = false;
-  downloadingTemplate: boolean = false;
-  templateDownloaded: boolean = false;
-  
+  loading = false;
+  currentStep = 0;
+  uploadingFile = false;
+  downloadingTemplate = false;
+  templateDownloaded = false;
+
   // Lookup Data
   subsidiaries: LookupItem[] = [];
   currencies: LookupItem[] = [];
   moduleTypes: LookupItem[] = [];
   
+  // Loading states for lookups
+  loadingSubsidiaries = false;
+  loadingCurrencies = false;
+  loadingModuleTypes = false;
+
   // Filtered Lookup Data (for autocomplete)
-  filteredSubsidiaries: Observable<LookupItem[]>;
-  filteredCurrencies: Observable<LookupItem[]>;
-  filteredModuleTypes: Observable<LookupItem[]>;
-  
+  filteredSubsidiaries!: Observable<LookupItem[]>;
+  filteredCurrencies!: Observable<LookupItem[]>;
+  filteredModuleTypes!: Observable<LookupItem[]>;
+
   // Process Types
   processTypes = ['SETTLEMENT', 'RECONCILIATION'];
-  
+
   // File Upload
   selectedFile: File | null = null;
-  showBulkUpload: boolean = false;
-  
-   // Draft Key
+  showBulkUpload = false;
+
+  // Draft Key
   private readonly DRAFT_KEY = 'gl_account_draft';
+  private destroy$ = new Subject<void>();
 
   constructor(
     private fb: FormBuilder,
     private dialogRef: MatDialogRef<AddGlMaintenanceComponent>,
     private router: Router,
     private notificationService: NotificationService,
-    private configservice: ConfigshandlerService
+    private configservice: ConfigshandlerService,
+    private snackBar: MatSnackBar
   ) {
-    this.initializeForms();
+    // Initialize forms first
+    this.step1Form = this.createStep1Form();
+    this.step2Form = this.createStep2Form();
   }
 
   ngOnInit(): void {
+    this.setupAutocomplete();
     this.loadLookupData();
     this.loadDraftFromSession();
-    this.setupAutocomplete();
+    this.setupFormSubscriptions();
   }
 
   ngOnDestroy(): void {
-    // Only clear draft if form wasn't submitted successfully
-    if (!this.loading) {
-      // Keep draft in case user accidentally closed
-    }
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  private initializeForms(): void {
-    // Step 1: Basic Information
-    this.step1Form = this.fb.group({
+  private createStep1Form(): FormGroup {
+    return this.fb.group({
       glName: ['', [Validators.required, Validators.maxLength(100)]],
       glNumber: ['', [Validators.required, Validators.maxLength(50)]],
       statementAccountNumber: ['', [Validators.required, Validators.maxLength(50)]],
       subsidiaryId: [null, Validators.required],
-      subsidiarySearch: ['', Validators.required], // For autocomplete display
+      subsidiarySearch: ['', Validators.required],
       currencyId: [null, Validators.required],
-      currencySearch: ['', Validators.required], // For autocomplete display
+      currencySearch: ['', Validators.required],
       currencyCode: ['', [Validators.required, Validators.maxLength(10)]]
     });
+  }
 
-    // Step 2: Configuration Settings
-    this.step2Form = this.fb.group({
+  private createStep2Form(): FormGroup {
+    return this.fb.group({
       moduleTypeId: [null, Validators.required],
-      moduleTypeSearch: ['', Validators.required], // For autocomplete display
+      moduleTypeSearch: ['', Validators.required],
       processType: ['SETTLEMENT', Validators.required],
       varianceCheck: [true],
       autoPosting: [true],
       postingFile: [true],
       tolerance: [0, [Validators.required, Validators.min(0)]],
       accessFee: [0, [Validators.required, Validators.min(0)]]
-    });
-
-    // Auto-save to session storage on value changes
-    this.step1Form.valueChanges.pipe(
-      debounceTime(1000)
-    ).subscribe(() => this.saveDraftToSession());
-
-    this.step2Form.valueChanges.pipe(
-      debounceTime(1000)
-    ).subscribe(() => this.saveDraftToSession());
-  }
-
-  private loadLookupData(): void {
-    // Load Subsidiaries using your existing paginated method
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').subscribe({
-      next: (response) => {
-        // Handle paginated response
-        const data = response.content || response; // Adjust based on your API response structure
-        
-        this.subsidiaries = data.map((item: any) => ({
-          id: item.id,
-          name: item.subsidiaryName || item.name,
-          code: item.subsidiaryCode || item.code
-        }));
-      },
-      error: (err) => {
-        this.notificationService.alertError('Failed to load subsidiaries');
-        console.error('Error loading subsidiaries:', err);
-      }
-    });
-
-    // Load Currencies - adjust similarly based on your service method
-    this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').subscribe({
-      next: (response) => {
-        const data = response.content || response;
-        
-        this.currencies = data.map((item: any) => ({
-          id: item.id,
-          name: item.currencyName || item.name,
-          code: item.currencyCode || item.code
-        }));
-      },
-      error: (err) => {
-        this.notificationService.alertError('Failed to load currencies');
-        console.error('Error loading currencies:', err);
-      }
-    });
-
-    // Load Module Types - adjust similarly based on your service method
-    this.configservice.getAllModuleTypes(0, 1000, 'moduleTypeName', 'asc').subscribe({
-      next: (response) => {
-        const data = response.content || response;
-        
-        this.moduleTypes = data.map((item: any) => ({
-          id: item.id,
-          name: item.moduleTypeName || item.name
-        }));
-      },
-      error: (err) => {
-        this.notificationService.alertError('Failed to load module types');
-        console.error('Error loading module types:', err);
-      }
     });
   }
 
@@ -205,11 +155,92 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     );
   }
 
+  private setupFormSubscriptions(): void {
+    // Auto-save drafts with proper unsubscribe
+    this.step1Form.valueChanges.pipe(
+      debounceTime(1000),
+      takeUntil(this.destroy$)
+    ).subscribe(() => this.saveDraftToSession());
+
+    this.step2Form.valueChanges.pipe(
+      debounceTime(1000),
+      takeUntil(this.destroy$)
+    ).subscribe(() => this.saveDraftToSession());
+  }
+
+  private loadLookupData(): void {
+    this.loadSubsidiaries();
+    this.loadCurrencies();
+    this.loadModuleTypes();
+  }
+
+  private loadSubsidiaries(): void {
+    this.loadingSubsidiaries = true;
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+      finalize(() => this.loadingSubsidiaries = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response) => {
+        const data = response.content || response;
+        this.subsidiaries = Array.isArray(data) ? data.map((item: any) => ({
+          id: item.id,
+          name: item.subsidiaryName || item.name,
+          code: item.subsidiaryCode || item.code
+        })) : [];
+      },
+      error: (error) => {
+        console.error('Error loading subsidiaries:', error);
+        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 3000 });
+      }
+    });
+  }
+
+  private loadCurrencies(): void {
+    this.loadingCurrencies = true;
+    this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
+      finalize(() => this.loadingCurrencies = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response) => {
+        const data = response.content || response;
+        this.currencies = Array.isArray(data) ? data.map((item: any) => ({
+          id: item.id,
+          name: item.currencyName || item.name,
+          code: item.currencyCode || item.code
+        })) : [];
+      },
+      error: (error) => {
+        console.error('Error loading currencies:', error);
+        this.snackBar.open('Failed to load currencies', 'Close', { duration: 3000 });
+      }
+    });
+  }
+
+  private loadModuleTypes(): void {
+    this.loadingModuleTypes = true;
+    this.configservice.getAllModuleTypes(0, 1000, 'moduleTypeName', 'asc').pipe(
+      finalize(() => this.loadingModuleTypes = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response) => {
+        const data = response.content || response;
+        this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
+          id: item.id,
+          name: item.moduleTypeName || item.name
+        })) : [];
+      },
+      error: (error) => {
+        console.error('Error loading module types:', error);
+        this.snackBar.open('Failed to load module types', 'Close', { duration: 3000 });
+      }
+    });
+  }
+
   private _filterSubsidiaries(value: string): LookupItem[] {
     if (typeof value !== 'string') return this.subsidiaries;
     const filterValue = value.toLowerCase();
-    return this.subsidiaries.filter(s => 
-      s.name.toLowerCase().includes(filterValue) || 
+    return this.subsidiaries.filter(s =>
+      s.name.toLowerCase().includes(filterValue) ||
       (s.code && s.code.toLowerCase().includes(filterValue))
     );
   }
@@ -217,8 +248,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   private _filterCurrencies(value: string): LookupItem[] {
     if (typeof value !== 'string') return this.currencies;
     const filterValue = value.toLowerCase();
-    return this.currencies.filter(c => 
-      c.name.toLowerCase().includes(filterValue) || 
+    return this.currencies.filter(c =>
+      c.name.toLowerCase().includes(filterValue) ||
       (c.code && c.code.toLowerCase().includes(filterValue))
     );
   }
@@ -226,9 +257,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   private _filterModuleTypes(value: string): LookupItem[] {
     if (typeof value !== 'string') return this.moduleTypes;
     const filterValue = value.toLowerCase();
-    return this.moduleTypes.filter(m => 
-      m.name.toLowerCase().includes(filterValue)
-    );
+    return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
   }
 
   // Display functions for autocomplete
@@ -244,14 +273,13 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     return item ? item.name : '';
   }
 
-  // Selection Handlers
+  // Selection handlers
   onSubsidiarySelected(event: any): void {
     const subsidiary = event.option.value as LookupItem;
     this.step1Form.patchValue({
       subsidiaryId: subsidiary.id,
       subsidiarySearch: this.displaySubsidiary(subsidiary)
     });
-    this.saveDraftToSession();
   }
 
   onCurrencySelected(event: any): void {
@@ -261,7 +289,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       currencySearch: this.displayCurrency(currency),
       currencyCode: currency.code || ''
     });
-    this.saveDraftToSession();
   }
 
   onModuleTypeSelected(event: any): void {
@@ -270,10 +297,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       moduleTypeId: moduleType.id,
       moduleTypeSearch: this.displayModuleType(moduleType)
     });
-    this.saveDraftToSession();
   }
 
-  // Session Storage Methods
+  // Session storage
   private saveDraftToSession(): void {
     const draft = {
       step1: this.step1Form.value,
@@ -290,7 +316,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         const draft = JSON.parse(draftJson);
         this.step1Form.patchValue(draft.step1);
         this.step2Form.patchValue(draft.step2);
-        this.notificationService.alertInfo('Draft restored from previous session');
+        this.snackBar.open('Draft restored from previous session', 'Close', { duration: 2000 });
       } catch (error) {
         console.error('Failed to load draft:', error);
       }
@@ -301,19 +327,47 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     sessionStorage.removeItem(this.DRAFT_KEY);
   }
 
-  // Stepper Navigation
-  goToStep(stepper: MatStepper, stepIndex: number): void {
-    if (stepIndex === 1) {
-      this.saveDraftToSession();
+  // Step validation
+  isStepValid(stepIndex: number): boolean {
+    switch (stepIndex) {
+      case 0:
+        return this.step1Form.valid;
+      case 1:
+        return this.step2Form.valid;
+      default:
+        return false;
     }
-    stepper.selectedIndex = stepIndex;
   }
 
-  // Template Download
+  isAllDataComplete(): boolean {
+    return this.step1Form.valid && this.step2Form.valid;
+  }
+
+  // Step submission
+  submitStep(stepIndex: number): void {
+    if (!this.isStepValid(stepIndex)) {
+      this.snackBar.open('Please complete all required fields', 'Close', { duration: 3000 });
+      return;
+    }
+
+    this.loading = true;
+    try {
+      this.saveDraftToSession();
+      this.snackBar.open('Step saved!', 'Close', { duration: 2000 });
+      this.stepper.next();
+    } catch (error: any) {
+      this.handleError('Error saving step', error);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  // Template download
   downloadTemplate(): void {
     this.downloadingTemplate = true;
-    
-    this.configservice.downloadGLAccountTemplate().subscribe({
+    this.configservice.downloadGLAccountTemplate().pipe(
+      takeUntil(this.destroy$)
+    ).subscribe({
       next: (blob) => {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -321,20 +375,19 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         link.download = `GL_Account_Template_${new Date().getTime()}.xlsx`;
         link.click();
         window.URL.revokeObjectURL(url);
-        
         this.templateDownloaded = true;
         this.downloadingTemplate = false;
-        this.notificationService.alertSuccess('Template downloaded successfully');
+        this.snackBar.open('Template downloaded successfully', 'Close', { duration: 3000 });
       },
-      error: (err) => {
+      error: (error) => {
+        console.error('Failed to download template:', error);
         this.downloadingTemplate = false;
-        const errorMsg = err.error?.message || err.message || 'Failed to download template';
-        this.notificationService.alertError(errorMsg);
+        this.snackBar.open('Failed to download template', 'Close', { duration: 3000 });
       }
     });
   }
 
-  // File Upload
+  // File selection
   onFileSelected(event: any): void {
     const file = event.target.files[0];
     if (file) {
@@ -342,12 +395,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         'application/vnd.ms-excel',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       ];
-      
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
-        this.notificationService.alertInfo(`File selected: ${file.name}`);
+        this.snackBar.open(`File selected: ${file.name}`, 'Close', { duration: 3000 });
       } else {
-        this.notificationService.alertError('Please select a valid Excel file (.xls or .xlsx)');
+        this.snackBar.open('Please select a valid Excel file (.xls or .xlsx)', 'Close', { duration: 3000 });
         event.target.value = '';
       }
     }
@@ -355,26 +407,26 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   uploadBulkFile(): void {
     if (!this.selectedFile) {
-      this.notificationService.alertError('Please select a file first');
+      this.snackBar.open('Please select a file first', 'Close', { duration: 3000 });
       return;
     }
-
     this.uploadingFile = true;
     const formData = new FormData();
     formData.append('file', this.selectedFile);
-
-    this.configservice.uploadGLAccountsBulk(formData).subscribe({
-      next: (res) => {
+    this.configservice.uploadGLAccountsBulk(formData).pipe(
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: () => {
         this.uploadingFile = false;
-        this.notificationService.alertSuccess('Bulk upload successful!');
+        this.snackBar.open('Bulk upload successful!', 'Close', { duration: 3000 });
         this.clearDraft();
         this.dialogRef.close(true);
         this.router.navigate(['/admin/configurations/gl-accounts']);
       },
-      error: (err) => {
+      error: (error) => {
+        console.error('Bulk upload failed:', error);
         this.uploadingFile = false;
-        const errorMsg = err.error?.message || err.message || 'Bulk upload failed';
-        this.notificationService.alertError(errorMsg);
+        this.snackBar.open('Bulk upload failed', 'Close', { duration: 3000 });
       }
     });
   }
@@ -383,51 +435,52 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.showBulkUpload = !this.showBulkUpload;
   }
 
-  // Form Submission
+  // Form submission
   onSubmit(): void {
-    // Mark all as touched to show validation errors
-    this.step1Form.markAllAsTouched();
-    this.step2Form.markAllAsTouched();
-
-    // Validate both forms
-    if (this.step1Form.invalid || this.step2Form.invalid) {
-      this.notificationService.alertError('Please fill all required fields correctly');
+    if (!this.isAllDataComplete()) {
+      this.snackBar.open('Please complete all steps', 'Close', { duration: 3000 });
       return;
     }
 
     this.loading = true;
-
-    // Prepare request body (only IDs and relevant fields, not search fields)
-    const glAccountData = {
-      glName: this.step1Form.value.glName,
-      glNumber: this.step1Form.value.glNumber,
-      statementAccountNumber: this.step1Form.value.statementAccountNumber,
-      subsidiaryId: this.step1Form.value.subsidiaryId,
-      currencyId: this.step1Form.value.currencyId,
-      currencyCode: this.step1Form.value.currencyCode,
-      moduleTypeId: this.step2Form.value.moduleTypeId,
-      processType: this.step2Form.value.processType,
-      varianceCheck: this.step2Form.value.varianceCheck,
-      autoPosting: this.step2Form.value.autoPosting,
-      postingFile: this.step2Form.value.postingFile,
-      tolerance: this.step2Form.value.tolerance,
-      accessFee: this.step2Form.value.accessFee
+    const glAccountData: GLAccountData = {
+      glName: this.step1Form.value.glName!,
+      glNumber: this.step1Form.value.glNumber!,
+      statementAccountNumber: this.step1Form.value.statementAccountNumber!,
+      subsidiaryId: this.step1Form.value.subsidiaryId!,
+      currencyId: this.step1Form.value.currencyId!,
+      currencyCode: this.step1Form.value.currencyCode!,
+      moduleTypeId: this.step2Form.value.moduleTypeId!,
+      processType: this.step2Form.value.processType!,
+      varianceCheck: this.step2Form.value.varianceCheck!,
+      autoPosting: this.step2Form.value.autoPosting!,
+      postingFile: this.step2Form.value.postingFile!,
+      tolerance: this.step2Form.value.tolerance!,
+      accessFee: this.step2Form.value.accessFee!
     };
 
-    this.configservice.createGLAccount(glAccountData).subscribe({
-      next: (res) => {
+    this.configservice.createGLAccount(glAccountData).pipe(
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: () => {
         this.loading = false;
         this.clearDraft();
-        this.notificationService.alertSuccess('GL Account added successfully!');
+        this.snackBar.open('GL Account added successfully!', 'Close', { duration: 3000 });
         this.dialogRef.close(true);
         this.router.navigate(['/admin/configurations/gl-accounts']);
       },
-      error: (err) => {
+      error: (error: any) => {
         this.loading = false;
-        const errorMessage = err.error?.message || err.message || 'Failed to add GL Account';
-        this.notificationService.alertError(errorMessage);
+        console.error('Failed to add GL Account:', error);
+        const errorMessage = error.error?.message || error.message || 'Failed to add GL Account';
+        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
       }
     });
+  }
+
+  private handleError(message: string, error: any): void {
+    this.snackBar.open(message, 'Close', { duration: 5000 });
+    console.error(message, error);
   }
 
   onClose(): void {
@@ -447,14 +500,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   clearForm(): void {
     if (confirm('Are you sure you want to clear all fields and the saved draft?')) {
-      this.step1Form.reset({
-        varianceCheck: true,
-        autoPosting: true,
-        postingFile: true,
-        tolerance: 0,
-        accessFee: 0,
-        processType: 'SETTLEMENT'
-      });
+      this.step1Form.reset();
       this.step2Form.reset({
         varianceCheck: true,
         autoPosting: true,
@@ -464,7 +510,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         processType: 'SETTLEMENT'
       });
       this.clearDraft();
-      this.notificationService.alertInfo('Form cleared');
+      this.snackBar.open('Form cleared', 'Close', { duration: 3000 });
     }
   }
 }

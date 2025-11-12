@@ -1,251 +1,465 @@
-// Bulk Upload Section
-.bulk-upload-section {
-  margin-bottom: 20px;
-
-  .bulk-upload-container {
-    background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    padding: 20px;
-
-    h5 {
-      margin-bottom: 10px;
-      color: #333;
-    }
-
-    p.text-muted {
-      font-size: 0.875rem;
-      margin-bottom: 15px;
-    }
-
-    button {
-      mat-icon {
-        margin-right: 5px;
-      }
-    }
-
-    .text-success {
-      font-weight: 500;
-      
-      mat-icon {
-        font-size: 18px;
-        vertical-align: middle;
-      }
-    }
-  }
-}
-
-// Stepper Customization
-::ng-deep .mat-stepper-horizontal {
-  margin-top: 20px;
-}
-
-::ng-deep .mat-step-header {
-  padding: 16px 24px !important;
-
-  .mat-step-icon {
-    background-color: #0066cc !important;
-  }
-
-  .mat-step-icon-selected {
-    background-color: #004a99 !important;
-  }
-}
-
-::ng-deep .mat-step-label {
-  font-weight: 500;
+.utility-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #666;
+  margin: 8px 0;
   font-size: 14px;
 }
 
-// Form Sections
-.form-center {
-  h5 {
-    color: #333;
-    font-weight: 600;
-    margin-bottom: 24px;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #0066cc;
+/* Input field styling */
+mat-input {
+  font-size: 14px;
+}
+
+/* Label styling */
+mat-label {
+  font-size: 14px;
+  color: #555;
+}
+
+/* Error message styling */
+mat-error {
+  font-size: 12px;
+  color: #d32f2f;
+}
+
+.submit-btn {
+  color: green;
+  font-weight: 700;
+  padding: 10px 20px;
+  background-color: #e0f7e0;
+  border-radius: 5px;
+  transition: background-color 0.3s, transform 0.3s;
+
+  &:hover {
+    background-color: #74dc74;
+    transform: scale(1.05);
+  }
+
+  &:focus {
+    outline: none;
   }
 }
 
-// Button Row
-.button-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 28px;
-  width: 100%;
-  gap: 12px;
-  padding: 0 8px;
+.success-message {
+  color: #4caf50; /* Green for success */
+  background-color: #e8f5e9; /* Light green background */
+  border: 1px solid #4caf50; /* Border matching the text color */
+}
 
-  button {
-    min-width: 100px;
-    
-    mat-icon {
-      font-size: 18px;
-      height: 18px;
-      width: 18px;
-      
-      &.spinner {
-        animation: spin 1s linear infinite;
+.error-message {
+  color: #f44336; /* Red for error */
+  background-color: #ffebee; /* Light red background */
+  border: 1px solid #f44336; /* Border matching the text color */
+}
+
+/* loader */
+.container {
+  --uib-size: 43px;
+  --uib-color: black;
+  --uib-speed: 1.3s;
+  --uib-dot-size: calc(var(--uib-size) * 0.24);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--uib-dot-size);
+  width: var(--uib-size);
+
+  &::before,
+  &::after {
+    content: "";
+    display: block;
+    height: var(--uib-dot-size);
+    width: var(--uib-dot-size);
+    border-radius: 50%;
+    background-color: var(--uib-color);
+    transform: scale(0);
+    transition: background-color 0.3s ease;
+  }
+
+  &::before {
+    animation: pulse var(--uib-speed) ease-in-out calc(var(--uib-speed) * -0.375) infinite;
+  }
+
+  .dot {
+    animation: pulse var(--uib-speed) ease-in-out calc(var(--uib-speed) * -0.25) infinite both;
+  }
+
+  &::after {
+    animation: pulse var(--uib-speed) ease-in-out calc(var(--uib-speed) * -0.125) infinite;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(0);
+  }
+
+  50% {
+    transform: scale(1);
+  }
+}
+
+/* new styles */
+.form-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  margin: 0 auto; /* Center the wrapper */
+  width: 70%;
+}
+
+.form-row {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between; /* Space between fields */
+  margin-bottom: 16px; /* Spacing between rows */
+}
+
+.full-width {
+  flex: 1; /* Allow fields to grow */
+  min-width: 0; /* Spacing between fields */
+
+  &:last-child {
+    margin-right: 0; /* Remove margin for the last field in the row */
+  }
+
+  &.me-1 {
+    margin-right: 0 !important;
+  }
+}
+
+/* Luminous green stepper styling */
+.luminous-green-stepper {
+  --luminous-green: #7eba7e; /* Pure green */
+  --luminous-green-dark: hsl(120, 60%, 73%); /* Slightly darker for contrast */
+  --luminous-green-light: #99ff99; /* Light version for backgrounds */
+
+  /* Complete luminous green stepper styling - no blue remaining */
+  --luminous-green: #89d489;
+  --luminous-green-dark: #89d489;
+  --luminous-green-light: #89d489;
+  --text-color: #89d489;
+
+  /* Header styling */
+  .mat-step-header {
+    background-color: var(--luminous-green-light);
+    border-radius: 4px;
+    margin: 0 4px;
+    background-color: rgb(61, 93, 60);
+    margin: 0 8px;
+    padding: 0 24px; /* increases horizontal padding */
+
+    /* Selected step */
+    .mat-step-icon-selected {
+      background-color: var(--luminous-green);
+      color: white;
+      background-color: var(--luminous-green);
+      color: #50a878;
+      border-color: var(--luminous-green);
+    }
+
+    /* Step indicator circle */
+    .mat-step-icon {
+      background-color: rgb(38, 118, 63);
+      border: 2px solid var(--luminous-green);
+      color: var(--luminous-green);
+
+      /* Completed step indicator */
+      &.mat-step-icon-state-done {
+        background-color: var(--luminous-green-dark);
+        color: rgb(127, 215, 150);
+        border-color: var(--luminous-green-dark);
       }
     }
-  }
-}
 
-// Spinner Animation
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-// Checkbox Group Styling
-.checkbox-group {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-  padding: 12px 0;
-
-  mat-checkbox {
-    font-size: 14px;
-    
-    ::ng-deep .mat-checkbox-label {
-      margin-left: 8px;
+    /* Step label text */
+    .mat-step-text-label {
+      color: var(--text-color);
     }
-  }
-}
 
-// Upload Steps
-.upload-step {
-  .step-number {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background-color: #0066cc;
-    color: white;
-    font-weight: 600;
-    font-size: 14px;
-  }
+    /* Active step label */
+    .mat-step-label.mat-step-label-active {
+      color: black;
+      font-weight: 600;
+    }
 
-  .file-name {
-    font-size: 14px;
-    color: #666;
-    font-style: italic;
-  }
-}
-
-// Autocomplete Dropdown
-::ng-deep .mat-autocomplete-panel {
-  max-height: 300px;
-  
-  .mat-option {
-    font-size: 14px;
-    padding: 12px 16px;
-    
+    /* Hover states */
     &:hover {
-      background-color: #f5f5f5;
+      .mat-step-icon:not(.mat-step-icon-selected) {
+        background-color: var(--luminous-green-light);
+      }
+
+      .mat-step-label {
+        color: var(--luminous-green-dark);
+      }
+    }
+
+    /* Focus states */
+    &.cdk-keyboard-focused,
+    &.cdk-program-focused {
+      background-color: var(--luminous-green-light);
+    }
+  }
+
+  /* Connecting line */
+  .mat-stepper-horizontal-line {
+    border-top-width: 2px;
+    border-top-style: solid;
+    border-top-color: var(--luminous-green);
+    margin: 0 -12px;
+    flex: 1; /* allows lines to stretch */
+  }
+
+  /* Navigation buttons */
+  .mat-stepper-next,
+  .mat-stepper-previous {
+    color: var(--luminous-green-dark);
+
+    &[color="primary"] {
+      background-color: var(--luminous-green);
+      color: white;
     }
   }
 }
 
-// Material Form Field Consistency
-::ng-deep .mat-form-field {
-  width: 100%;
-  
-  .mat-form-field-wrapper {
-    padding-bottom: 1em;
-  }
-
-  .mat-form-field-label {
-    font-size: 14px;
-  }
-
-  .mat-form-field-infix {
-    padding: 0.75em 0;
-  }
-
-  input {
-    font-size: 14px;
-  }
+.text-muted {
+  color: #6c757d;
 }
 
-// Error Messages
-::ng-deep .mat-error {
-  font-size: 12px;
-  margin-top: 4px;
+.ms-2 {
+  margin-left: 0.5rem;
 }
 
-// Card Styling
-.form-card {
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  
-  .body {
-    padding: 24px;
+.unit-card {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background: #fafafa;
+}
+
+.mat-stroked-button {
+  margin-left: 8px;
+}
+
+mat-horizontal-stepper {
+  width: 80%;
+  margin: 0 auto; /* This centers the stepper */
+}
+
+.custom-stepper-width {
+  width: 80%;
+  margin: 0 auto;
+
+  .mat-step-content {
+    width: 100%;
   }
-}
 
-// Responsive Design
-@media (max-width: 768px) {
-  .button-row {
-    flex-direction: column;
-    gap: 8px;
+  /* Make Angular Material form fields expand */
+  .mat-form-field {
+    width: 100%;
 
-    button {
+    /* Fix for outline appearance to fill container */
+    &.mat-form-field-appearance-outline .mat-form-field-flex {
       width: 100%;
     }
   }
 
-  .bulk-upload-section {
-    .bulk-upload-container {
-      padding: 15px;
-      
-      button {
-        width: 100%;
-        margin-bottom: 10px;
-      }
-    }
-  }
+  /* Specific styling for the units step with 3 fields */
+  .units-step .form-row {
+    display: flex;
+    gap: 16px;
 
-  ::ng-deep .mat-stepper-horizontal {
-    flex-direction: column;
+    .full-width {
+      flex: 1;
+      min-width: 0;
+    }
   }
 }
 
-// Dialog Title
+.geolocation-container {
+  margin: 0 auto 20px;
+  max-width: 800px;
+  padding: 0 16px;
+}
+
+.geolocation-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 14px;
+  margin-bottom: 8px;
+
+  &.geolocation-loading {
+    background-color: #e3f2fd;
+    color: #0d47a1;
+  }
+
+  &.geolocation-success {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+    border-left: 4px solid #2e7d32;
+  }
+
+  &.geolocation-error {
+    background-color: #ffebee;
+    color: #c62828;
+    border-left: 4px solid #c62828;
+  }
+
+  &.geolocation-pending {
+    background-color: #fff8e1;
+    color: #ff8f00;
+    border-left: 4px solid #ff8f00;
+  }
+}
+
+.retry-btn {
+  margin-left: auto;
+  line-height: 24px;
+
+  mat-icon {
+    font-size: 18px;
+    height: 18px;
+    width: 18px;
+  }
+}
+
+/* Additional styles for the GL Account component */
+.bulk-upload-section {
+  margin-bottom: 1rem;
+}
+
+.bulk-upload-container {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+}
+
+.upload-step {
+  margin-bottom: 0.75rem;
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: #89d489;
+  color: white;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.file-name {
+  margin-left: 0.5rem;
+  font-style: italic;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.checkbox-group {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.button-row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
 .dialog-title {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e0e0e0;
+  margin: 0;
+}
 
-  .close-button {
-    margin-left: auto;
-    color: inherit;
-    opacity: 0.7;
-    transition: opacity 0.2s;
+.close-button {
+  margin-left: auto;
+}
 
-    &:hover {
-      opacity: 1;
-    }
+.content {
+  padding: 1rem;
+}
+
+.content-block {
+  margin-bottom: 1rem;
+}
+
+.form-card {
+  margin-top: 1rem;
+}
+
+.form-center {
+  width: 100%;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .form-row {
+    flex-direction: column;
+  }
+
+  .full-width {
+    width: 100%;
+  }
+
+  .custom-stepper-width {
+    width: 95%;
+  }
+
+  mat-horizontal-stepper {
+    width: 95%;
+  }
+
+  .button-row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .checkbox-group {
+    flex-direction: column;
+    gap: 0.5rem;
   }
 }
 
-// Loading State
-.loading-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(255, 255, 255, 0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
+/* Component animation */
+.component-animation {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
