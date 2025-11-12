@@ -1,338 +1,22 @@
-.utility-hint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #666;
-  margin: 8px 0;
-  font-size: 14px;
+.p-4 {
+  padding: 1.5rem;
 }
 
-/* Input field styling */
-mat-input {
-  font-size: 14px;
+.component-animation {
+  animation: fadeIn 0.3s ease-in-out;
 }
 
-/* Label styling */
-mat-label {
-  font-size: 14px;
-  color: #555;
-}
-
-/* Error message styling */
-mat-error {
-  font-size: 12px;
-  color: #d32f2f;
-}
-
-.submit-btn {
-  color: green;
-  font-weight: 700;
-  padding: 10px 20px;
-  background-color: #e0f7e0;
-  border-radius: 5px;
-  transition: background-color 0.3s, transform 0.3s;
-
-  &:hover {
-    background-color: #74dc74;
-    transform: scale(1.05);
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
   }
-
-  &:focus {
-    outline: none;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.success-message {
-  color: #4caf50; /* Green for success */
-  background-color: #e8f5e9; /* Light green background */
-  border: 1px solid #4caf50; /* Border matching the text color */
-}
-
-.error-message {
-  color: #f44336; /* Red for error */
-  background-color: #ffebee; /* Light red background */
-  border: 1px solid #f44336; /* Border matching the text color */
-}
-
-/* loader */
-.container {
-  --uib-size: 43px;
-  --uib-color: black;
-  --uib-speed: 1.3s;
-  --uib-dot-size: calc(var(--uib-size) * 0.24);
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: var(--uib-dot-size);
-  width: var(--uib-size);
-
-  &::before,
-  &::after {
-    content: "";
-    display: block;
-    height: var(--uib-dot-size);
-    width: var(--uib-dot-size);
-    border-radius: 50%;
-    background-color: var(--uib-color);
-    transform: scale(0);
-    transition: background-color 0.3s ease;
-  }
-
-  &::before {
-    animation: pulse var(--uib-speed) ease-in-out calc(var(--uib-speed) * -0.375) infinite;
-  }
-
-  .dot {
-    animation: pulse var(--uib-speed) ease-in-out calc(var(--uib-speed) * -0.25) infinite both;
-  }
-
-  &::after {
-    animation: pulse var(--uib-speed) ease-in-out calc(var(--uib-speed) * -0.125) infinite;
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(0);
-  }
-
-  50% {
-    transform: scale(1);
-  }
-}
-
-/* new styles */
-.form-wrapper {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-  margin: 0 auto; /* Center the wrapper */
-  width: 70%;
-}
-
-.form-row {
-  display: flex;
-  gap: 16px;
-  justify-content: space-between; /* Space between fields */
-  margin-bottom: 16px; /* Spacing between rows */
-}
-
-.full-width {
-  flex: 1; /* Allow fields to grow */
-  min-width: 0; /* Spacing between fields */
-
-  &:last-child {
-    margin-right: 0; /* Remove margin for the last field in the row */
-  }
-
-  &.me-1 {
-    margin-right: 0 !important;
-  }
-}
-
-/* Luminous green stepper styling */
-.luminous-green-stepper {
-  --luminous-green: #7eba7e; /* Pure green */
-  --luminous-green-dark: hsl(120, 60%, 73%); /* Slightly darker for contrast */
-  --luminous-green-light: #99ff99; /* Light version for backgrounds */
-
-  /* Complete luminous green stepper styling - no blue remaining */
-  --luminous-green: #89d489;
-  --luminous-green-dark: #89d489;
-  --luminous-green-light: #89d489;
-  --text-color: #89d489;
-
-  /* Header styling */
-  .mat-step-header {
-    background-color: var(--luminous-green-light);
-    border-radius: 4px;
-    margin: 0 4px;
-    background-color: rgb(61, 93, 60);
-    margin: 0 8px;
-    padding: 0 24px; /* increases horizontal padding */
-
-    /* Selected step */
-    .mat-step-icon-selected {
-      background-color: var(--luminous-green);
-      color: white;
-      background-color: var(--luminous-green);
-      color: #50a878;
-      border-color: var(--luminous-green);
-    }
-
-    /* Step indicator circle */
-    .mat-step-icon {
-      background-color: rgb(38, 118, 63);
-      border: 2px solid var(--luminous-green);
-      color: var(--luminous-green);
-
-      /* Completed step indicator */
-      &.mat-step-icon-state-done {
-        background-color: var(--luminous-green-dark);
-        color: rgb(127, 215, 150);
-        border-color: var(--luminous-green-dark);
-      }
-    }
-
-    /* Step label text */
-    .mat-step-text-label {
-      color: var(--text-color);
-    }
-
-    /* Active step label */
-    .mat-step-label.mat-step-label-active {
-      color: black;
-      font-weight: 600;
-    }
-
-    /* Hover states */
-    &:hover {
-      .mat-step-icon:not(.mat-step-icon-selected) {
-        background-color: var(--luminous-green-light);
-      }
-
-      .mat-step-label {
-        color: var(--luminous-green-dark);
-      }
-    }
-
-    /* Focus states */
-    &.cdk-keyboard-focused,
-    &.cdk-program-focused {
-      background-color: var(--luminous-green-light);
-    }
-  }
-
-  /* Connecting line */
-  .mat-stepper-horizontal-line {
-    border-top-width: 2px;
-    border-top-style: solid;
-    border-top-color: var(--luminous-green);
-    margin: 0 -12px;
-    flex: 1; /* allows lines to stretch */
-  }
-
-  /* Navigation buttons */
-  .mat-stepper-next,
-  .mat-stepper-previous {
-    color: var(--luminous-green-dark);
-
-    &[color="primary"] {
-      background-color: var(--luminous-green);
-      color: white;
-    }
-  }
-}
-
-.text-muted {
-  color: #6c757d;
-}
-
-.ms-2 {
-  margin-left: 0.5rem;
-}
-
-.unit-card {
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 16px;
-  background: #fafafa;
-}
-
-.mat-stroked-button {
-  margin-left: 8px;
-}
-
-mat-horizontal-stepper {
-  width: 80%;
-  margin: 0 auto; /* This centers the stepper */
-}
-
-.custom-stepper-width {
-  width: 80%;
-  margin: 0 auto;
-
-  .mat-step-content {
-    width: 100%;
-  }
-
-  /* Make Angular Material form fields expand */
-  .mat-form-field {
-    width: 100%;
-
-    /* Fix for outline appearance to fill container */
-    &.mat-form-field-appearance-outline .mat-form-field-flex {
-      width: 100%;
-    }
-  }
-
-  /* Specific styling for the units step with 3 fields */
-  .units-step .form-row {
-    display: flex;
-    gap: 16px;
-
-    .full-width {
-      flex: 1;
-      min-width: 0;
-    }
-  }
-}
-
-.geolocation-container {
-  margin: 0 auto 20px;
-  max-width: 800px;
-  padding: 0 16px;
-}
-
-.geolocation-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 4px;
-  font-size: 14px;
-  margin-bottom: 8px;
-
-  &.geolocation-loading {
-    background-color: #e3f2fd;
-    color: #0d47a1;
-  }
-
-  &.geolocation-success {
-    background-color: #e8f5e9;
-    color: #2e7d32;
-    border-left: 4px solid #2e7d32;
-  }
-
-  &.geolocation-error {
-    background-color: #ffebee;
-    color: #c62828;
-    border-left: 4px solid #c62828;
-  }
-
-  &.geolocation-pending {
-    background-color: #fff8e1;
-    color: #ff8f00;
-    border-left: 4px solid #ff8f00;
-  }
-}
-
-.retry-btn {
-  margin-left: auto;
-  line-height: 24px;
-
-  mat-icon {
-    font-size: 18px;
-    height: 18px;
-    width: 18px;
-  }
-}
-
-/* Additional styles for the GL Account component */
 .bulk-upload-section {
   margin-bottom: 1rem;
 }
@@ -342,6 +26,7 @@ mat-horizontal-stepper {
   padding: 0.75rem;
   border: 1px solid #dee2e6;
   border-radius: 0.375rem;
+  background: #f8f9fa;
 }
 
 .upload-step {
@@ -364,6 +49,7 @@ mat-horizontal-stepper {
 .file-name {
   margin-left: 0.5rem;
   font-style: italic;
+  color: #6c757d;
 }
 
 .spinner {
@@ -383,44 +69,146 @@ mat-horizontal-stepper {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
-}
-
-.button-row {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  margin-top: 1rem;
-}
-
-.dialog-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 0;
-}
-
-.close-button {
-  margin-left: auto;
-}
-
-.content {
   padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 4px;
+  
+  mat-checkbox {
+    margin-bottom: 0.5rem;
+  }
 }
 
-.content-block {
-  margin-bottom: 1rem;
+.submit-btn {
+  color: green;
+  font-weight: 700;
+  padding: 10px 20px;
+  background-color: #e0f7e0;
+  border-radius: 5px;
+  transition: background-color 0.3s, transform 0.3s;
+
+  &:hover {
+    background-color: #74dc74;
+    transform: scale(1.05);
+  }
+
+  &:focus {
+    outline: none;
+  }
+  
+  &:disabled {
+    background-color: #cccccc;
+    color: #666666;
+    transform: none;
+  }
 }
 
-.form-card {
-  margin-top: 1rem;
+// Luminous green stepper styling
+.luminous-green-stepper {
+  --luminous-green: #89d489;
+  --luminous-green-dark: #89d489;
+  --luminous-green-light: #89d489;
+  --text-color: #89d489;
+
+  .mat-step-header {
+    background-color: rgb(61, 93, 60);
+    border-radius: 4px;
+    margin: 0 8px;
+    padding: 0 24px;
+
+    .mat-step-icon {
+      background-color: rgb(38, 118, 63);
+      border: 2px solid var(--luminous-green);
+      color: var(--luminous-green);
+
+      &.mat-step-icon-selected {
+        background-color: var(--luminous-green);
+        color: #50a878;
+        border-color: var(--luminous-green);
+      }
+
+      &.mat-step-icon-state-done {
+        background-color: var(--luminous-green-dark);
+        color: rgb(127, 215, 150);
+        border-color: var(--luminous-green-dark);
+      }
+    }
+
+    .mat-step-text-label {
+      color: var(--text-color);
+    }
+
+    .mat-step-label.mat-step-label-active {
+      color: black;
+      font-weight: 600;
+    }
+
+    &:hover {
+      .mat-step-icon:not(.mat-step-icon-selected) {
+        background-color: var(--luminous-green-light);
+      }
+
+      .mat-step-label {
+        color: var(--luminous-green-dark);
+      }
+    }
+  }
+
+  .mat-stepper-horizontal-line {
+    border-top-width: 2px;
+    border-top-style: solid;
+    border-top-color: var(--luminous-green);
+    margin: 0 -12px;
+    flex: 1;
+  }
 }
 
-.form-center {
-  width: 100%;
+.custom-stepper-width {
+  width: 80%;
+  margin: 0 auto;
+
+  .mat-step-content {
+    width: 100%;
+  }
+
+  .mat-form-field {
+    width: 100%;
+
+    &.mat-form-field-appearance-outline .mat-form-field-flex {
+      width: 100%;
+    }
+  }
 }
 
-/* Responsive design */
+.form-row {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.full-width {
+  flex: 1;
+  min-width: 0;
+
+  &.me-1 {
+    margin-right: 0 !important;
+  }
+}
+
+.text-muted {
+  color: #6c757d;
+}
+
+.ms-2 {
+  margin-left: 0.5rem;
+}
+
+// Responsive design
 @media (max-width: 768px) {
+  .p-4 {
+    padding: 1rem;
+  }
+
   .form-row {
     flex-direction: column;
   }
@@ -433,33 +221,12 @@ mat-horizontal-stepper {
     width: 95%;
   }
 
-  mat-horizontal-stepper {
-    width: 95%;
-  }
-
-  .button-row {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
   .checkbox-group {
     flex-direction: column;
     gap: 0.5rem;
   }
-}
-
-/* Component animation */
-.component-animation {
-  animation: fadeIn 0.3s ease-in-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  
+  .luminous-green-stepper .mat-step-header {
+    padding: 0 12px;
   }
 }

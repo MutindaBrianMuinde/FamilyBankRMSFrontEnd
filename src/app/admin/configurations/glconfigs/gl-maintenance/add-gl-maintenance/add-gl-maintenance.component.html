@@ -152,9 +152,9 @@
         </div>
 
         <div class="mt-3 d-flex justify-content-end">
-          <button mat-button color="primary" (click)="submitStep(0)" [disabled]="loading || !isStepValid(0)">
+          <button mat-raised-button color="primary" (click)="submitStep(0)" [disabled]="loading || !isStepValid(0)">
             <span *ngIf="!loading">Next</span>
-            <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+            <mat-spinner *ngIf="loading" diameter="20" class="ms-2"></mat-spinner>
           </button>
         </div>
       </form>
@@ -252,16 +252,16 @@
         </div>
 
         <div class="mt-3 d-flex justify-content-between">
-          <button mat-button matStepperPrevious>Back</button>
+          <button mat-raised-button matStepperPrevious>Back</button>
           <div class="d-flex gap-3">
-            <button mat-button (click)="onCancel()" color="warn">
+            <button mat-raised-button (click)="onCancel()" color="warn">
               Cancel
             </button>
             <button class="submit-btn" type="button" mat-raised-button color="primary"
               [disabled]="loading || !isStepValid(1) || !isAllDataComplete()"
               (click)="onSubmit()">
-              <span *ngIf="!loading">Submit</span>
-              <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+              <span *ngIf="!loading">{{ data?.mode === 'edit' ? 'Update' : 'Submit' }}</span>
+              <mat-spinner *ngIf="loading" diameter="20" class="ms-2"></mat-spinner>
             </button>
           </div>
         </div>

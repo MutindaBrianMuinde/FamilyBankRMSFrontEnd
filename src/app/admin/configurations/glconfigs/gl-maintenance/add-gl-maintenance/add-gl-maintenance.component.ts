@@ -1,9 +1,9 @@
-import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
+import { Component, OnInit, OnDestroy, ViewChild, Inject } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatStepper } from '@angular/material/stepper';
 import { Observable } from 'rxjs';
 import { NotificationService } from "src/app/data/services/notification.service";
@@ -80,13 +80,13 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   constructor(
     private fb: FormBuilder,
-    private dialogRef: MatDialogRef<AddGlMaintenanceComponent>,
+    public dialogRef: MatDialogRef<AddGlMaintenanceComponent>,
     private router: Router,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    // Initialize forms first
     this.step1Form = this.createStep1Form();
     this.step2Form = this.createStep2Form();
   }
@@ -96,6 +96,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.loadLookupData();
     this.loadDraftFromSession();
     this.setupFormSubscriptions();
+    
+    // If edit mode, populate form with data
+    if (this.data?.mode === 'edit' && this.data?.glAccount) {
+      this.populateForm(this.data.glAccount);
+    }
   }
 
   ngOnDestroy(): void {
@@ -129,8 +134,55 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
+  private populateForm(glAccount: any): void {
+    // Step 1 - Basic Information
+    this.step1Form.patchValue({
+      glName: glAccount.glName,
+      glNumber: glAccount.glNumber,
+      statementAccountNumber: glAccount.statementAccountNumber,
+      subsidiaryId: glAccount.subsidiaryId,
+      currencyId: glAccount.currencyId,
+      currencyCode: glAccount.currencyCode
+    });
+
+    // Step 2 - Configuration
+    this.step2Form.patchValue({
+      moduleTypeId: glAccount.moduleTypeId,
+      processType: glAccount.processType,
+      varianceCheck: glAccount.varianceCheck,
+      autoPosting: glAccount.autoPosting,
+      postingFile: glAccount.postingFile,
+      tolerance: glAccount.tolerance,
+      accessFee: glAccount.accessFee
+    });
+
+    // Set search fields after data loads
+    setTimeout(() => {
+      const subsidiary = this.subsidiaries.find(s => s.id === glAccount.subsidiaryId);
+      const currency = this.currencies.find(c => c.id === glAccount.currencyId);
+      const moduleType = this.moduleTypes.find(m => m.id === glAccount.moduleTypeId);
+
+      if (subsidiary) {
+        this.step1Form.patchValue({
+          subsidiarySearch: this.displaySubsidiary(subsidiary)
+        });
+      }
+
+      if (currency) {
+        this.step1Form.patchValue({
+          currencySearch: this.displayCurrency(currency)
+        });
+      }
+
+      if (moduleType) {
+        this.step2Form.patchValue({
+          moduleTypeSearch: this.displayModuleType(moduleType)
+        });
+      }
+    }, 1000);
+  }
+
   private setupAutocomplete(): void {
-    // Subsidiary Autocomplete
     this.filteredSubsidiaries = this.step1Form.get('subsidiarySearch')!.valueChanges.pipe(
       startWith(''),
       debounceTime(300),
@@ -138,7 +190,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       map(value => this._filterSubsidiaries(value || ''))
     );
 
-    // Currency Autocomplete
     this.filteredCurrencies = this.step1Form.get('currencySearch')!.valueChanges.pipe(
       startWith(''),
       debounceTime(300),
@@ -146,7 +197,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       map(value => this._filterCurrencies(value || ''))
     );
 
-    // Module Type Autocomplete
     this.filteredModuleTypes = this.step2Form.get('moduleTypeSearch')!.valueChanges.pipe(
       startWith(''),
       debounceTime(300),
@@ -156,7 +206,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   private setupFormSubscriptions(): void {
-    // Auto-save drafts with proper unsubscribe
     this.step1Form.valueChanges.pipe(
       debounceTime(1000),
       takeUntil(this.destroy$)
@@ -310,6 +359,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   private loadDraftFromSession(): void {
+    if (this.data?.mode === 'edit') return; // Don't load draft in edit mode
+    
     const draftJson = sessionStorage.getItem(this.DRAFT_KEY);
     if (draftJson) {
       try {
@@ -459,20 +510,24 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       accessFee: this.step2Form.value.accessFee!
     };
 
-    this.configservice.createGLAccount(glAccountData).pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
+    const apiCall = this.data?.mode === 'edit' 
+      ? this.configservice.updateGLAccount(this.data.glAccount.id, glAccountData)
+      : this.configservice.createGLAccount(glAccountData);
+
+    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
         this.clearDraft();
-        this.snackBar.open('GL Account added successfully!', 'Close', { duration: 3000 });
+        const successMessage = this.data?.mode === 'edit' 
+          ? 'GL Account updated successfully!' 
+          : 'GL Account added successfully!';
+        this.snackBar.open(successMessage, 'Close', { duration: 3000 });
         this.dialogRef.close(true);
-        this.router.navigate(['/admin/configurations/gl-accounts']);
       },
       error: (error: any) => {
         this.loading = false;
-        console.error('Failed to add GL Account:', error);
-        const errorMessage = error.error?.message || error.message || 'Failed to add GL Account';
+        console.error('Failed to save GL Account:', error);
+        const errorMessage = error.error?.message || error.message || 'Failed to save GL Account';
         this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
       }
     });
