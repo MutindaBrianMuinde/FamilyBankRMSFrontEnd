@@ -828,8 +828,14 @@
                                                     <span class="text-sm font-medium">Rule Builder</span>
                                                     <div class="flex gap-2">
                                                         <button (click)="runPreview()"
-                                                            class="px-3 py-1 bg-slate-700 text-white rounded text-sm">
-                                                            Run Preview
+                                                            class="flex align-items-center justify-center px-3 py-1 bg-slate-700 text-white rounded text-sm">
+                                                            <i *ngIf="!runningPreview" class="bi bi-play"
+                                                                style="font-size: 20px;"></i>
+                                                            <span *ngIf="!runningPreview">Run Preview</span>
+                                                            <i *ngIf="runningPreview"
+                                                                class="bi bi-arrow-clockwise animate-spin"
+                                                                style="font-size: 20px;"></i>
+                                                            <span *ngIf="runningPreview">Running...</span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -927,7 +933,8 @@
                                                                 </div>
                                                                 <button (click)="removeCondition(cIdx)"
                                                                     class="p-1 text-red-600 hover:bg-red-50 rounded mt-5">
-                                                                    <i class="bi bi-trash" style="font-size: 14px; font-weight: 700;"></i>
+                                                                    <i class="bi bi-trash"
+                                                                        style="font-size: 14px; font-weight: 700;"></i>
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -1054,7 +1061,8 @@
 
                                                 <!-- Pipeline -->
                                                 <div>
-                                                    <span class="text-xs font-medium mb-2 text-slate-900">Priority Pipeline
+                                                    <span class="text-xs font-medium mb-2 text-slate-900">Priority
+                                                        Pipeline
                                                         ({{pipeline.length}} rules)</span>
                                                     <div class="flex flex-col gap-2 max-h-96 overflow-auto">
                                                         <div *ngFor="let r of pipeline; let idx = index"
@@ -1094,8 +1102,7 @@
                                                                         <span class="text-xs"> Delete</span>
                                                                     </div>
                                                                     <div class="ml-auto flex gap-1">
-                                                                        <div (click)="moveUp(idx)"
-                                                                            [disabled]="idx===0"
+                                                                        <div (click)="moveUp(idx)" [disabled]="idx===0"
                                                                             class="px-2 py-1 border rounded text-xs text-slate-900 cursor-pointer">
                                                                             <i class="bi bi-chevron-up"></i>
                                                                         </div>

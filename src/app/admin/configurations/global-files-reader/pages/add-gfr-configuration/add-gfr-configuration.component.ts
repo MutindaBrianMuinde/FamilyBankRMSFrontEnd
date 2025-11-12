@@ -97,7 +97,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
-    private sanitizer: DomSanitizer 
+    private sanitizer: DomSanitizer
   ) { }
 
   ngOnInit(): void {
@@ -1095,7 +1095,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
-pipeline: Rule[] = [];
+  pipeline: Rule[] = [];
   previewResults: PreviewResult[] = [];
 
   newRule: Partial<Rule> = {
@@ -1108,10 +1108,11 @@ pipeline: Rule[] = [];
   combineColsInput = '';
 
   showRegexModal = false;
+  runningPreview = false;
   regexInput = '';
   regexFlags = '';
   regexSample = '';
-  regexOutput: SafeHtml = ''; 
+  regexOutput: SafeHtml = '';
 
 
   get colList(): string {
@@ -1212,7 +1213,9 @@ pipeline: Rule[] = [];
   }
 
   runPreview() {
+    this.runningPreview = true
     this.previewResults = this.rows.map(r => this.computeRRN(r));
+    this.runningPreview = false
   }
 
   addOrUpdateRule() {
