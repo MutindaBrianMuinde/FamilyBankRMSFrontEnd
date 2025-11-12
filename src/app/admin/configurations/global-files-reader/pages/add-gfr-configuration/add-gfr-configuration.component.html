@@ -836,7 +836,7 @@
 
                                                 <!-- Rule Form -->
                                                 <div class="mb-4 p-3 border rounded bg-slate-50">
-                                                    <div class="grid grid-cols-2 gap-3 mb-4">
+                                                    <div class="grid grid-cols-2 gap-3 mb-2">
                                                         <div>
                                                             <label
                                                                 class="block text-xs font-medium text-slate-700 mb-1">Rule
@@ -876,7 +876,7 @@
                                                         </div>
 
                                                         <div *ngIf="newRule.conditions?.length"
-                                                            class="mb-2 flex align-items-center gap-2">
+                                                            class="flex align-items-center gap-2">
                                                             <label class="text-xs text-slate-600">Combine with:</label>
                                                             <select [(ngModel)]="newRule.conditionLogic"
                                                                 class="ml-2 border rounded px-2 py-1 text-xs text-slate-900 bg-gray-200">
@@ -927,7 +927,7 @@
                                                                 </div>
                                                                 <button (click)="removeCondition(cIdx)"
                                                                     class="p-1 text-red-600 hover:bg-red-50 rounded mt-5">
-                                                                    <i class="bi bi-trash" style="font-size: 17px;"></i>
+                                                                    <i class="bi bi-trash" style="font-size: 14px; font-weight: 700;"></i>
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -936,7 +936,7 @@
                                                     <hr class="text-muted">
 
                                                     <!-- Extraction Config -->
-                                                    <div class="border-t pt-3 space-y-3">
+                                                    <div class="border-t pt-1 space-y-2">
                                                         <ng-container [ngSwitch]="newRule.type">
                                                             <label class="text-sm font-medium text-slate-700">Extraction
                                                                 Configuration</label>
@@ -1026,7 +1026,7 @@
                                                     <hr class="text-muted">
 
                                                     <!-- Fallback -->
-                                                    <div class="border-t pt-3">
+                                                    <div class="border-t pt-1">
                                                         <label class="text-xs text-slate-600">Fallback Value (if
                                                             extraction fails)</label>
                                                         <input [(ngModel)]="newRule.fallbackValue"
@@ -1054,15 +1054,15 @@
 
                                                 <!-- Pipeline -->
                                                 <div>
-                                                    <span class="text-xs font-medium mb-2">Priority Pipeline
+                                                    <span class="text-xs font-medium mb-2 text-slate-900">Priority Pipeline
                                                         ({{pipeline.length}} rules)</span>
                                                     <div class="flex flex-col gap-2 max-h-96 overflow-auto">
                                                         <div *ngFor="let r of pipeline; let idx = index"
-                                                            class="p-3 border rounded flex items-start gap-3 rule-card bg-white">
+                                                            class="px-3 py-2 border rounded flex items-start gap-3 rule-card bg-white">
                                                             <div class="flex-1">
                                                                 <div class="flex items-center justify-between">
                                                                     <div>
-                                                                        <div class="text-sm font-medium text-slate-700">
+                                                                        <div class="text-xs font-medium text-slate-700">
                                                                             {{r.name}}
                                                                         </div>
                                                                         <div class="text-xs text-slate-500">
