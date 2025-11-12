@@ -108,3 +108,24 @@
 /*                 [8. Browser ]                   			*/
 @import "browser/_ie10.scss";
 @import "browser/_ie11.scss";
+
+
+.snackbar-success {
+  background-color: #4caf50; /* Green */
+  color: white;
+}
+
+.snackbar-warning {
+  background-color: #ff9800; /* Orange */
+  color: white;
+}
+
+.snackbar-info {
+  background-color: #2196f3; /* Blue */
+  color: white;
+}
+
+.snackbar-danger {
+  background-color: #f44336; /* Red */
+  color: white;
+}

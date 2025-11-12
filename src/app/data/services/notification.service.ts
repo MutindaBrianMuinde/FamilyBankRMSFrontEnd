@@ -1,10 +1,13 @@
 import { Injectable } from '@angular/core';
-import {  MatSnackBar,   MatSnackBarHorizontalPosition,   MatSnackBarVerticalPosition } from '@angular/material/snack-bar';
+import { MatSnackBar, MatSnackBarHorizontalPosition, MatSnackBarVerticalPosition } from '@angular/material/snack-bar';
 
 @Injectable({
   providedIn: 'root'
 })
 export class NotificationService {
+  alertInfo(arg0: string) {
+    throw new Error("Method not implemented.");
+  }
   alertError(arg0: string) {
     throw new Error("Method not implemented.");
   }
@@ -14,8 +17,8 @@ export class NotificationService {
   constructor(
     private _snackBar: MatSnackBar
   ) {
-   }
-  alertSuccess(message:any){
+  }
+  alertSuccess(message: any) {
     this._snackBar.open(
       message, "OK",
       {
@@ -26,7 +29,7 @@ export class NotificationService {
       }
     );
   }
-  alertWarning(message:any){
+  alertWarning(message: any) {
     this._snackBar.open(message, "X", {
       horizontalPosition: this.horizontalPosition,
       verticalPosition: this.verticalPosition,

@@ -65,12 +65,12 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   selectedFile: File | null = null;
   showBulkUpload: boolean = false;
   
-  // Draft Key
+   // Draft Key
   private readonly DRAFT_KEY = 'gl_account_draft';
 
   constructor(
     private fb: FormBuilder,
-    private dialogRef: MatDialogRef<AddGlMaintenanceComponent>,
+    private dialogRef: MatDialogRef<AddGlAccountComponent>,
     private router: Router,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService
@@ -127,9 +127,12 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   private loadLookupData(): void {
-    // Load Subsidiaries
-    this.configservice.getAllSubsidiaries(0, 1000, 'id', 'asc').subscribe({
-      next: (data) => {
+    // Load Subsidiaries using your existing paginated method
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').subscribe({
+      next: (response) => {
+        // Handle paginated response
+        const data = response.content || response; // Adjust based on your API response structure
+        
         this.subsidiaries = data.map((item: any) => ({
           id: item.id,
           name: item.subsidiaryName || item.name,
@@ -137,14 +140,16 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         }));
       },
       error: (err) => {
-        this.notificationService.alertWarning('Failed to load subsidiaries');
+        this.notificationService.alertError('Failed to load subsidiaries');
         console.error('Error loading subsidiaries:', err);
       }
     });
 
-    // Load Currencies
-    this.configservice.getAllCurrencies(0, 1000, 'id', 'asc').subscribe({
-      next: (data) => {
+    // Load Currencies - adjust similarly based on your service method
+    this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').subscribe({
+      next: (response) => {
+        const data = response.content || response;
+        
         this.currencies = data.map((item: any) => ({
           id: item.id,
           name: item.currencyName || item.name,
@@ -157,9 +162,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Load Module Types
-    this.configservice.getAllModuleTypes().subscribe({
-      next: (data) => {
+    // Load Module Types - adjust similarly based on your service method
+    this.configservice.getAllModuleTypes(0, 1000, 'moduleTypeName', 'asc').subscribe({
+      next: (response) => {
+        const data = response.content || response;
+        
         this.moduleTypes = data.map((item: any) => ({
           id: item.id,
           name: item.moduleTypeName || item.name
