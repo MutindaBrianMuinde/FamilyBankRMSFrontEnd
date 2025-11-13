@@ -120,9 +120,9 @@ export class AddGfrConfigurationComponent implements OnInit {
       const idParam = params['id'];
       this.currentConfigId = idParam ? +idParam : null;
 
-      if (this.action !== 'edit') {
-        this.setupAutoConfigName();
-      }
+      // if (this.action !== 'edit') {
+      //   this.setupAutoConfigName();
+      // }
 
       if (this.action === 'edit' && this.currentConfigId) {
         this.isEditMode = true
@@ -235,15 +235,15 @@ export class AddGfrConfigurationComponent implements OnInit {
     }
   }
 
-  private setupAutoConfigName(): void {
-    this.fileTypeConfigForm.valueChanges.subscribe(value => {
-      if (value.reconType && value.fileType && value.mgtType) {
-        this.fileTypeConfigForm.patchValue({
-          configName: `${value.reconType}_${value.fileType}_${value.mgtType}_CONFIG`.toUpperCase()
-        }, { emitEvent: false });
-      }
-    });
-  }
+  // private setupAutoConfigName(): void {
+  //   this.fileTypeConfigForm.valueChanges.subscribe(value => {
+  //     if (value.reconType && value.fileType && value.mgtType) {
+  //       this.fileTypeConfigForm.patchValue({
+  //         configName: `${value.reconType}_${value.fileType}_${value.mgtType}_CONFIG`.toUpperCase()
+  //       }, { emitEvent: false });
+  //     }
+  //   });
+  // }
 
 
   submit() {
@@ -1311,7 +1311,6 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     this.service.getConfigurationByProductConfig(id).subscribe({
       next: (res: any) => {
-        console.log('Backend response:', res);
 
         this.editingConfigId = res.id
         const topConfigName = res.configName ?? null;
@@ -1329,7 +1328,17 @@ export class AddGfrConfigurationComponent implements OnInit {
         if (fileTypeObj?.amountFormat) patch.amountFormat = fileTypeObj.amountFormat;
         if (topConfigName) patch.configName = topConfigName;
 
-        this.fileTypeConfigForm.patchValue(patch, { emitEvent: false });
+        this.basicConfig = {
+          reconType: reconObj?.reconType ?? '',
+          fileType: fileTypeObj?.fileType ?? '',
+          mgtType: reconObj?.mgtType ?? '',
+          parsingMethod: fileTypeObj?.parsingMethod ?? 'delimited',
+          delimiter: fileTypeObj?.delimiter ?? '',
+          customDelimiter: fileTypeObj?.customDelimiter ?? '',
+          amountFormat: fileTypeObj?.amountFormat ?? 'single_column',
+          configName: topConfigName ?? ''
+        };
+
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
