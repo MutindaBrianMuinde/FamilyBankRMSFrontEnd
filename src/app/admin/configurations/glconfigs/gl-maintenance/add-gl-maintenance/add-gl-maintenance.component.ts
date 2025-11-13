@@ -627,10 +627,22 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   // Form submission for both creation and updation
-  onSubmit(): void {
+ onSubmit(): void {
     if (!this.isAllDataComplete()) {
       this.snackBar.open('Please complete all steps', 'Close', { duration: 2000 });
       return;
+    }
+
+    // Safety check for edit mode
+    if (this.data?.mode === 'edit') {
+      const glAccountId = this.data?.glAccount?.id;
+      console.log('Edit mode - GL Account ID:', glAccountId);
+      
+      if (!glAccountId) {
+        this.snackBar.open('Invalid GL Account ID for update', 'Close', { duration: 3000 });
+        console.error('GL Account ID is undefined:', this.data);
+        return;
+      }
     }
 
     this.loading = true;
@@ -649,6 +661,10 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: this.step2Form.value.tolerance!,
       accessFee: this.step2Form.value.accessFee!
     };
+
+    console.log('Submitting GL Account Data:', glAccountData);
+    console.log('Mode:', this.data?.mode);
+    console.log('GL Account ID for update:', this.data?.glAccount?.id);
 
     const apiCall = this.data?.mode === 'edit' 
       ? this.configservice.updateGLAccount(this.data.glAccount.id, glAccountData)
