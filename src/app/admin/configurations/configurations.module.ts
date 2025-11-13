@@ -40,6 +40,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { EditGlMaintenanceComponent } from './glconfigs/gl-maintenance/edit-gl-maintenance/edit-gl-maintenance.component';
 
 
 @NgModule({
@@ -60,7 +61,8 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
         ViewModuleTypesComponent,
         GlMaintenanceComponent,
         AddGlMaintenanceComponent,
-        ViewGlMaintenanceComponent
+        ViewGlMaintenanceComponent,
+        EditGlMaintenanceComponent
 
 
     ],

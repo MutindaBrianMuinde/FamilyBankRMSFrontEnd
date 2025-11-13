@@ -66,7 +66,7 @@ const routes: Routes = [
     component: AddGlMaintenanceComponent,
   },
     {
-    path: "view-gl-maintenance",
+    path: "gl-maintenance/view-gl-maintenance",
     component: ViewGlMaintenanceComponent,
   },
 ];

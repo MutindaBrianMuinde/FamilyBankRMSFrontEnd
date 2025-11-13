@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-edit-gl-maintenance',
-  imports: [],
   templateUrl: './edit-gl-maintenance.component.html',
   styleUrl: './edit-gl-maintenance.component.sass'
 })

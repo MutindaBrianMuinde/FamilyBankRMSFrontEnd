@@ -165,7 +165,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
    * View GL Account Details
    */
   viewGL(data: GLAccount): void {
-    this.router.navigate([`/admin/configurations/gl-accounts/view`], {
+    this.router.navigate([`/admin/configurations/gl-maintenance/view-gl-maintenance`], {
       state: {
         function_type: "VIEW",
         data

@@ -125,7 +125,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     return this.fb.group({
       moduleTypeId: [null, Validators.required],
       moduleTypeSearch: ['', Validators.required],
-      processType: ['SETTLEMENT', Validators.required],
+      processType: ['', Validators.required],
       varianceCheck: [true],
       autoPosting: [true],
       postingFile: [true],
@@ -232,42 +232,47 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       next: (response) => {
         const data = response.content || response;
         this.subsidiaries = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.id,
+          id: item.subsidiaryId || item.id,
           name: item.subsidiaryName || item.name,
           code: item.subsidiaryCode || item.code
         })) : [];
       },
       error: (error) => {
         console.error('Error loading subsidiaries:', error);
-        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 3000 });
+        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
       }
     });
   }
 
-  private loadCurrencies(): void {
-    this.loadingCurrencies = true;
-    this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
-      finalize(() => this.loadingCurrencies = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (response) => {
-        const data = response.content || response;
-        this.currencies = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.id,
-          name: item.currencyName || item.name,
-          code: item.currencyCode || item.code
-        })) : [];
-      },
-      error: (error) => {
-        console.error('Error loading currencies:', error);
-        this.snackBar.open('Failed to load currencies', 'Close', { duration: 3000 });
-      }
-    });
-  }
+private loadCurrencies(): void {
+  this.loadingCurrencies = true;
+  this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
+    finalize(() => this.loadingCurrencies = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: (response) => {
+      console.log('Full currency response:', response); // For debugging
+      
+      // Correct way to access the data
+      const data = response.data?.content || response.content || response;
+      
+      this.currencies = Array.isArray(data) ? data.map((item: any) => ({
+        id: item.id,
+        name: item.currencyName, // currencyName exists in your response
+      })) : [];
+      
+      console.log('Mapped currencies:', this.currencies); // Verify mapping
+    },
+    error: (error) => {
+      console.error('Error loading currencies:', error);
+      this.snackBar.open('Failed to load currencies', 'Close', { duration: 2000 });
+    }
+  });
+}
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.configservice.getAllModuleTypes(0, 1000, 'moduleTypeName', 'asc').pipe(
+    this.configservice.getAllModuleTypes(0, 1000, 'moduleName', 'asc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -275,15 +280,53 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         const data = response.content || response;
         this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
-          name: item.moduleTypeName || item.name
+          name: item.moduleName || item.name
         })) : [];
       },
       error: (error) => {
         console.error('Error loading module types:', error);
-        this.snackBar.open('Failed to load module types', 'Close', { duration: 3000 });
+        this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
       }
     });
   }
+
+// private loadModuleTypes(): void {
+//   this.loadingModuleTypes = true;
+//   this.configservice.getAllModuleTypes(0, 1000, '', 'asc').pipe(
+//     finalize(() => this.loadingModuleTypes = false),
+//     takeUntil(this.destroy$)
+//   ).subscribe({
+//     next: (response) => {
+//       console.log('Raw module types response:', response);
+      
+//       // Handle various response structures
+//       let data: any[] = [];
+      
+//       if (Array.isArray(response)) {
+//         data = response;
+//       } else if (response && Array.isArray(response.content)) {
+//         data = response.content;
+//       } else if (response && Array.isArray(response.data.content)) {
+//         data = response.data.content;
+//       } else if (response && Array.isArray(response.data)) {
+//         data = response.data;
+//       } else if (response && Array.isArray(response.result)) {
+//         data = response.result;
+//       }
+      
+//       this.moduleTypes = data.map(item => ({
+//         id: item.moduleTypeId || item.id,
+//         name: item.moduleName || item.name
+//       }));
+      
+//       console.log(`Loaded ${this.moduleTypes.length} module types`);
+//     },
+//     error: (error) => {
+//       console.error('Error loading module types:', error);
+//       this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
+//     }
+//   });
+// }
 
   private _filterSubsidiaries(value: string): LookupItem[] {
     if (typeof value !== 'string') return this.subsidiaries;
@@ -397,7 +440,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Step submission
   submitStep(stepIndex: number): void {
     if (!this.isStepValid(stepIndex)) {
-      this.snackBar.open('Please complete all required fields', 'Close', { duration: 3000 });
+      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
       return;
     }
 
@@ -428,12 +471,12 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         window.URL.revokeObjectURL(url);
         this.templateDownloaded = true;
         this.downloadingTemplate = false;
-        this.snackBar.open('Template downloaded successfully', 'Close', { duration: 3000 });
+        this.snackBar.open('Template downloaded successfully', 'Close', { duration: 2000 });
       },
       error: (error) => {
         console.error('Failed to download template:', error);
         this.downloadingTemplate = false;
-        this.snackBar.open('Failed to download template', 'Close', { duration: 3000 });
+        this.snackBar.open('Failed to download template', 'Close', { duration: 2000 });
       }
     });
   }
@@ -448,9 +491,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       ];
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
-        this.snackBar.open(`File selected: ${file.name}`, 'Close', { duration: 3000 });
+        this.snackBar.open(`File selected: ${file.name}`, 'Close', { duration: 2000 });
       } else {
-        this.snackBar.open('Please select a valid Excel file (.xls or .xlsx)', 'Close', { duration: 3000 });
+        this.snackBar.open('Please select a valid Excel file (.xls or .xlsx)', 'Close', { duration: 2000 });
         event.target.value = '';
       }
     }
@@ -458,7 +501,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   uploadBulkFile(): void {
     if (!this.selectedFile) {
-      this.snackBar.open('Please select a file first', 'Close', { duration: 3000 });
+      this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
       return;
     }
     this.uploadingFile = true;
@@ -469,15 +512,15 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: () => {
         this.uploadingFile = false;
-        this.snackBar.open('Bulk upload successful!', 'Close', { duration: 3000 });
+        this.snackBar.open('Bulk upload successful!', 'Close', { duration: 2000 });
         this.clearDraft();
         this.dialogRef.close(true);
-        this.router.navigate(['/admin/configurations/gl-accounts']);
+        this.router.navigate(['/admin/configurations/gl-maintenance']);
       },
       error: (error) => {
-        console.error('Bulk upload failed:', error);
+        console.error('Bulk upload failed use a relevant predefined template:', error);
         this.uploadingFile = false;
-        this.snackBar.open('Bulk upload failed', 'Close', { duration: 3000 });
+        this.snackBar.open('Bulk upload failed use a relevant predefined template', 'Close', { duration: 2000 });
       }
     });
   }
@@ -486,10 +529,10 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.showBulkUpload = !this.showBulkUpload;
   }
 
-  // Form submission
+  // Form submission for both creation and updation
   onSubmit(): void {
     if (!this.isAllDataComplete()) {
-      this.snackBar.open('Please complete all steps', 'Close', { duration: 3000 });
+      this.snackBar.open('Please complete all steps', 'Close', { duration: 2000 });
       return;
     }
 
@@ -521,7 +564,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         const successMessage = this.data?.mode === 'edit' 
           ? 'GL Account updated successfully!' 
           : 'GL Account added successfully!';
-        this.snackBar.open(successMessage, 'Close', { duration: 3000 });
+        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
         this.dialogRef.close(true);
       },
       error: (error: any) => {
@@ -565,7 +608,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         processType: 'SETTLEMENT'
       });
       this.clearDraft();
-      this.snackBar.open('Form cleared', 'Close', { duration: 3000 });
+      this.snackBar.open('Form cleared', 'Close', { duration: 2000 });
     }
   }
 }

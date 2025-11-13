@@ -22,7 +22,7 @@ export class ModuleTypesComponent implements OnInit {
   @ViewChild(MatSort) sort!: MatSort;
 
   isLoading = true;
-  currencies: any[] = [];
+  moduleTypes: any[] = [];
 
   // Pagination & Sorting
   page = 0;
@@ -41,20 +41,20 @@ export class ModuleTypesComponent implements OnInit {
     this.getModules();
   }
 
-  // loadCurrencies(): void {
+  // loadmoduleTypes(): void {
   //   this.isLoading = true;
-  //   this.configService.getAllCurrencies(this.page, this.pageSize, this.sortBy, this.sortDir)
+  //   this.configService.getAllmoduleTypes(this.page, this.pageSize, this.sortBy, this.sortDir)
   //     .subscribe({
   //       next: (res: any) => {
-  //         this.currencies = res.content || res; // adjust based on API
-  //         this.dataSource = new MatTableDataSource(this.currencies);
+  //         this.moduleTypes = res.content || res; // adjust based on API
+  //         this.dataSource = new MatTableDataSource(this.moduleTypes);
   //         this.dataSource.paginator = this.paginator;
   //         this.dataSource.sort = this.sort;
   //         this.isLoading = false;
   //       },
   //       error: (err) => {
-  //         console.error('Error loading currencies:', err);
-  //         this.snackbar.alertError('Failed to load currencies: ' + err.message);
+  //         console.error('Error loading moduleTypes:', err);
+  //         this.snackbar.alertError('Failed to load moduleTypes: ' + err.message);
   //         this.isLoading = false;
   //       }
   //     });
@@ -64,16 +64,16 @@ getModules(): void {
     this.configService.getAllModuleTypes(this.page, this.size, this.sortField, this.sortDirection)
       .subscribe({
         next: (res: any) => {
-          this.currencies = res?.content|| []; 
-          // this.currencies = res.data?.content || []; 
-          this.dataSource = new MatTableDataSource(this.currencies);
+          this.moduleTypes = res?.content|| []; 
+          // this.moduleTypes = res.data?.content || []; 
+          this.dataSource = new MatTableDataSource(this.moduleTypes);
           this.dataSource.paginator = this.paginator;
           this.dataSource.sort = this.sort;
           this.isLoading = false;
         },
         error: (err) => {
-          console.error('Error loading currencies:', err);
-          this.snackbar.alertError('Failed to load currencies: ' + err.message);
+          console.error('Error loading moduleTypes:', err);
+          this.snackbar.alertError('Failed to load moduleTypes: ' + err.message);
           this.isLoading = false;
         }
       });
