@@ -37,9 +37,9 @@
                             </div>
 
                             <!-- Step Indicator -->
-                            <div class="mx-auto mb-8 flex items-center justify-between">
+                            <div class="mx-auto mb-8 flex items-center justify-center gap-4 max-w-3xl">
                                 <ng-container *ngFor="let step of [1, 2, 3, 4, 5]; trackBy: trackByIndex">
-                                    <div class="flex items-center flex-1">
+                                    <div class="flex items-center">
                                         <div [ngClass]="currentStep >= step ? 'bg-red-800 text-white' : 'bg-gray-200 text-gray-600'"
                                             class="w-10 h-10 rounded-full flex items-center justify-center font-semibold">
                                             <svg *ngIf="currentStep > step" xmlns="http://www.w3.org/2000/svg"
@@ -52,7 +52,7 @@
                                         </div>
                                         <div *ngIf="step < 5"
                                             [ngClass]="currentStep > step ? 'bg-red-800' : 'bg-gray-200'"
-                                            class="flex-1 h-1 mx-2"></div>
+                                            class="w-24 h-1 mx-2"></div>
                                     </div>
                                 </ng-container>
                             </div>
