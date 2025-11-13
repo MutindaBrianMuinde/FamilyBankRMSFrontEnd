@@ -126,7 +126,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
       if (this.action === 'edit' && this.currentConfigId) {
         this.isEditMode = true
-        // this.loadConfigForEdit(this.currentConfigId);
+        this.loadConfigForEdit(this.currentConfigId);
       }
     });
 
@@ -243,50 +243,6 @@ export class AddGfrConfigurationComponent implements OnInit {
         }, { emitEvent: false });
       }
     });
-  }
-
-
-
-  filteredFiletypeOptions: Observable<string[]>;
-  fetchFileTypes() {
-    this.service.getFileTypes().subscribe({
-      next: (res) => {
-        this.fileTypes = res
-
-        this.filteredFiletypeOptions = this.fileTypeConfigForm.get('fileType').valueChanges.pipe(
-          startWith(''),
-          map(value => this._filterFiletypes(value || '')),
-        );
-      }
-    })
-  }
-
-  private _filterFiletypes(value: string): string[] {
-    const filterValue = value.toLowerCase();
-    return this.fileTypes.filter(option => option.toLowerCase().includes(filterValue));
-  }
-
-  filteredRecontypeOptions: Observable<string[]>;
-  fetchReconTypes() {
-    this.service.getReconTypes().subscribe({
-      next: (res) => {
-        this.recons = res
-
-        this.filteredRecontypeOptions = this.fileTypeConfigForm.get('reconType').valueChanges.pipe(
-          startWith(''),
-          map(value => this._filterRecontypes(value || '')),
-        );
-      }
-    })
-  }
-
-  private _filterRecontypes(value: string): string[] {
-    const filterValue = value.toLowerCase();
-    return this.recons.filter(option => option.toLowerCase().includes(filterValue));
-  }
-
-  trackByOption(_index: number, option: string) {
-    return option;
   }
 
 
@@ -1302,6 +1258,51 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
+
+  /** ------------------------------------------------------------------------------------------------------------ */
+  /**                                  Load basic File Configs for Edit                                            */
+  /** ------------------------------------------------------------------------------------------------------------ */
+  filteredRecontypeOptions: Observable<string[]>;
+  fetchReconTypes() {
+    this.service.getReconTypes().subscribe({
+      next: (res) => {
+        this.RECON_TYPES = res
+
+        this.filteredRecontypeOptions = this.fileTypeConfigForm.get('reconType').valueChanges.pipe(
+          startWith(''),
+          map(value => this._filterRecontypes(value || '')),
+        );
+      }
+    })
+  }
+
+  private _filterRecontypes(value: string): string[] {
+    const filterValue = value.toLowerCase();
+    return this.RECON_TYPES.filter(option => option.toLowerCase().includes(filterValue));
+  }
+
+
+  filteredFiletypeOptions: Observable<string[]>;
+  fetchFileTypes() {
+    this.service.getFileTypes().subscribe({
+      next: (res) => {
+        this.FILE_TYPES = res
+
+        this.filteredFiletypeOptions = this.fileTypeConfigForm.get('fileType').valueChanges.pipe(
+          startWith(''),
+          map(value => this._filterFiletypes(value || '')),
+        );
+      }
+    })
+  }
+
+  private _filterFiletypes(value: string): string[] {
+    const filterValue = value.toLowerCase();
+    return this.FILE_TYPES.filter(option => option.toLowerCase().includes(filterValue));
+  }
+
+
+
   /** ------------------------------------------------------------------------------------------------------------ */
   /**                                             Load Configs from Edit                                           */
   /** ------------------------------------------------------------------------------------------------------------ */
@@ -1331,7 +1332,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.fileTypeConfigForm.patchValue(patch, { emitEvent: false });
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
-          // this.initializeColumnMappings(fileTypeObj.columns);
+          this.initializeColumnMappings(fileTypeObj.columns);
         } else {
           this.initializeColumnMappings();
         }
@@ -1412,14 +1413,14 @@ export class AddGfrConfigurationComponent implements OnInit {
   previewLoading = false;
 
   // Expose constants to template
-  readonly RECON_TYPES = RECON_TYPES;
-  readonly FILE_TYPES = FILE_TYPES;
-  readonly MGT_TYPES = MGT_TYPES;
+  RECON_TYPES = RECON_TYPES;
+  FILE_TYPES = FILE_TYPES;
+  MGT_TYPES = MGT_TYPES;
   readonly DELIMITER_OPTIONS = DELIMITER_OPTIONS;
   readonly PARSING_METHODS = PARSING_METHODS;
   readonly LINE_IDENTIFIER_TYPES = LINE_IDENTIFIER_TYPES;
   readonly TRANSACTION_IDENTIFIER_TYPES = TRANSACTION_IDENTIFIER_TYPES;
-  readonly COLUMN_FIELDS = COLUMN_FIELDS;
+  COLUMN_FIELDS = COLUMN_FIELDS;
 
   onBasicConfigChange(): void {
     if (this.basicConfig.reconType && this.basicConfig.fileType && this.basicConfig.mgtType) {
@@ -1432,15 +1433,33 @@ export class AddGfrConfigurationComponent implements OnInit {
     this.initializeColumnMappings();
   }
 
-  initializeColumnMappings(): void {
-    this.columnMappings = COLUMN_FIELDS.map(field => ({
-      ...field,
-      colIndex: null,
-      startPos: null,
-      endPos: null,
-      format: this.getDefaultFormat(field.type),
-      mandatory: field.required
-    }));
+  initializeColumnMappings(columnsFromBackend?: ColumnMapping[]): void {
+    if (columnsFromBackend && columnsFromBackend.length) {
+      this.columnMappings = columnsFromBackend.map(col => ({
+        id: col.id ?? null,
+        colName: col.colName ?? col.name ?? '',
+        name: col.name ?? col.colName ?? '',
+        type: col.type ?? 'text',
+        required: col.required ?? false,
+        description: col.description ?? '',
+        colIndex: col.colIndex ?? null,
+        startPos: col.startPos ?? null,
+        endPos: col.endPos ?? null,
+        format: col.format ?? this.getDefaultFormat(col.type ?? 'text'),
+        mandatory: col.mandatory ?? false,
+      }));
+    }
+    else {
+      this.columnMappings = COLUMN_FIELDS.map(field => ({
+        ...field,
+        colIndex: null,
+        startPos: null,
+        endPos: null,
+        format: this.getDefaultFormat(field.type),
+        mandatory: field.required
+      }));
+    }
+
   }
 
   getDefaultFormat(type: string): string {
@@ -1683,8 +1702,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   get filteredColumns(): ColumnMapping[] {
     return this.columnMappings.filter(col =>
-      col.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-      col.description.toLowerCase().includes(this.searchTerm.toLowerCase())
+      col.colName.toLowerCase().includes(this.searchTerm.toLowerCase())
     );
   }
 
@@ -1902,7 +1920,7 @@ ACC123456\t2024-01-16\tTXN002\tWITHDRAWAL\t200.00\tUSD\tREF002\tBranch B
 FOOTER\tTOTAL RECORDS: 2`
 };
 
-const RECON_TYPES = ['Card', 'RTGS', 'Mpesa', 'Airtel', 'PayPal'];
+const RECON_TYPES = [];
 const FILE_TYPES = ['Statement', 'Transaction', 'Settlement', 'Posting'];
 const MGT_TYPES = ['Reconciliation', 'Settlement', 'Posting'];
 
