@@ -105,7 +105,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.configService.getAllGLAccounts().subscribe({
       next: (res) => {
         // Handle paginated response
-        this.glAccounts = res.content || res;
+        this.glAccounts = res.result?.data || res;
         this.totalElements = res.totalElements || this.glAccounts.length;
         
         // Update dataSource with new data instead of recreating it

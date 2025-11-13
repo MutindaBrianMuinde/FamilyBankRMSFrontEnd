@@ -1,8 +1,8 @@
 import { Component, OnInit, OnDestroy, ViewChild, Inject } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
-import { Subject } from "rxjs";
-import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
+import { forkJoin, of, Subject } from "rxjs";
+import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize, catchError } from 'rxjs/operators';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatStepper } from '@angular/material/stepper';
 import { Observable } from 'rxjs';
@@ -77,6 +77,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Draft Key
   private readonly DRAFT_KEY = 'gl_account_draft';
   private destroy$ = new Subject<void>();
+   private formPopulated = false; //flag to track when form has been populated
 
   constructor(
     private fb: FormBuilder,
@@ -217,78 +218,157 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     ).subscribe(() => this.saveDraftToSession());
   }
 
-  private loadLookupData(): void {
-    this.loadSubsidiaries();
-    this.loadCurrencies();
-    this.loadModuleTypes();
-  }
+  // private loadLookupData(): void {
+  //   this.loadSubsidiaries();
+  //   this.loadCurrencies();
+  //   this.loadModuleTypes();
+  // }
 
-  private loadSubsidiaries(): void {
+  private loadLookupData(): void {
     this.loadingSubsidiaries = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
-      finalize(() => this.loadingSubsidiaries = false),
-      takeUntil(this.destroy$)
+    this.loadingCurrencies = true;
+    this.loadingModuleTypes = true;
+
+
+
+    // Load all lookup data in parallel and wait for all to complete
+    forkJoin({
+      subsidiaries: this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+        catchError(error => {
+          console.error('Error loading subsidiaries:', error);
+          this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
+          return of([]);
+        })
+      ),
+      currencies: this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
+        catchError(error => {
+          console.error('Error loading currencies:', error);
+          this.snackBar.open('Failed to load currencies', 'Close', { duration: 2000 });
+          return of([]);
+        })
+      ),
+      moduleTypes: this.configservice.getAllModuleTypes(0, 1000, 'moduleName', 'asc').pipe(
+        catchError(error => {
+          console.error('Error loading module types:', error);
+          this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
+          return of([]);
+        })
+      )
+    }).pipe(
+      takeUntil(this.destroy$),
+      finalize(() => {
+        this.loadingSubsidiaries = false;
+        this.loadingCurrencies = false;
+        this.loadingModuleTypes = false;
+      })
     ).subscribe({
-      next: (response) => {
-        const data = response.content || response;
-        this.subsidiaries = Array.isArray(data) ? data.map((item: any) => ({
+      next: (results) => {
+        // Process subsidiaries
+        const subsidiariesData = results.subsidiaries.content || results.subsidiaries;
+        this.subsidiaries = Array.isArray(subsidiariesData) ? subsidiariesData.map((item: any) => ({
           id: item.subsidiaryId || item.id,
           name: item.subsidiaryName || item.name,
           code: item.subsidiaryCode || item.code
         })) : [];
-      },
-      error: (error) => {
-        console.error('Error loading subsidiaries:', error);
-        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
-      }
-    });
-  }
 
-private loadCurrencies(): void {
-  this.loadingCurrencies = true;
-  this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
-    finalize(() => this.loadingCurrencies = false),
-    takeUntil(this.destroy$)
-  ).subscribe({
-    next: (response) => {
-      console.log('Full currency response:', response); // For debugging
-      
-      // Correct way to access the data
-      const data = response.data?.content || response.content || response;
-      
-      this.currencies = Array.isArray(data) ? data.map((item: any) => ({
-        id: item.id,
-        name: item.currencyName, // currencyName exists in your response
-      })) : [];
-      
-      console.log('Mapped currencies:', this.currencies); // Verify mapping
-    },
-    error: (error) => {
-      console.error('Error loading currencies:', error);
-      this.snackBar.open('Failed to load currencies', 'Close', { duration: 2000 });
-    }
-  });
-}
+        // Process currencies
+        const currenciesData = results.currencies.data?.content || results.currencies.content || results.currencies;
+        this.currencies = Array.isArray(currenciesData) ? currenciesData.map((item: any) => ({
+          id: item.id,
+          name: item.currencyName,
+        })) : [];
 
-  private loadModuleTypes(): void {
-    this.loadingModuleTypes = true;
-    this.configservice.getAllModuleTypes(0, 1000, 'moduleName', 'asc').pipe(
-      finalize(() => this.loadingModuleTypes = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (response) => {
-        const data = response.content || response;
-        this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
+        // Process module types
+        const moduleTypesData = results.moduleTypes.content || results.moduleTypes;
+        this.moduleTypes = Array.isArray(moduleTypesData) ? moduleTypesData.map((item: any) => ({
           id: item.id,
           name: item.moduleName || item.name
         })) : [];
-      },
-      error: (error) => {
-        console.error('Error loading module types:', error);
-        this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
+
+        console.log('Lookup data loaded:', {
+          subsidiaries: this.subsidiaries.length,
+          currencies: this.currencies.length,
+          moduleTypes: this.moduleTypes.length
+        });
+
+        // Now that all data is loaded, populate the form if in edit mode
+        if (this.data?.mode === 'edit' && this.data?.glAccount && !this.formPopulated) {
+          this.populateForm(this.data.glAccount);
+        }
       }
     });
   }
+
+
+
+
+
+//   private loadSubsidiaries(): void {
+//     this.loadingSubsidiaries = true;
+//     this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+//       finalize(() => this.loadingSubsidiaries = false),
+//       takeUntil(this.destroy$)
+//     ).subscribe({
+//       next: (response) => {
+//         const data = response.content || response;
+//         this.subsidiaries = Array.isArray(data) ? data.map((item: any) => ({
+//           id: item.subsidiaryId || item.id,
+//           name: item.subsidiaryName || item.name,
+//           code: item.subsidiaryCode || item.code
+//         })) : [];
+//       },
+//       error: (error) => {
+//         console.error('Error loading subsidiaries:', error);
+//         this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
+//       }
+//     });
+//   }
+
+// private loadCurrencies(): void {
+//   this.loadingCurrencies = true;
+//   this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
+//     finalize(() => this.loadingCurrencies = false),
+//     takeUntil(this.destroy$)
+//   ).subscribe({
+//     next: (response) => {
+//       console.log('Full currency response:', response); // For debugging
+      
+//       // Correct way to access the data
+//       const data = response.data?.content || response.content || response;
+      
+//       this.currencies = Array.isArray(data) ? data.map((item: any) => ({
+//         id: item.id,
+//         name: item.currencyName, // currencyName exists in your response
+//       })) : [];
+      
+//       console.log('Mapped currencies:', this.currencies); // Verify mapping
+//     },
+//     error: (error) => {
+//       console.error('Error loading currencies:', error);
+//       this.snackBar.open('Failed to load currencies', 'Close', { duration: 2000 });
+//     }
+//   });
+// }
+
+//   private loadModuleTypes(): void {
+//     this.loadingModuleTypes = true;
+//     this.configservice.getAllModuleTypes(0, 1000, 'moduleName', 'asc').pipe(
+//       finalize(() => this.loadingModuleTypes = false),
+//       takeUntil(this.destroy$)
+//     ).subscribe({
+//       next: (response) => {
+//         const data = response.content || response;
+//         this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
+//           id: item.id,
+//           name: item.moduleName || item.name
+//         })) : [];
+//       },
+//       error: (error) => {
+//         console.error('Error loading module types:', error);
+//         this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
+//       }
+//     });
+//   }
 
 // private loadModuleTypes(): void {
 //   this.loadingModuleTypes = true;
