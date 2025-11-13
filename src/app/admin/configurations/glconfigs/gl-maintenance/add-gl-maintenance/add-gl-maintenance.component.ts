@@ -509,31 +509,40 @@ private loadCurrencies(): void {
     }
   }
 
-  uploadBulkFile(): void {
-    if (!this.selectedFile) {
-      this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
-      return;
-    }
-    this.uploadingFile = true;
-    const formData = new FormData();
-    formData.append('file', this.selectedFile);
-    this.configservice.uploadGLAccountsBulk(formData).pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: () => {
-        this.uploadingFile = false;
-        this.snackBar.open('Bulk upload successful!', 'Close', { duration: 2000 });
-        this.clearDraft();
-        this.dialogRef.close(true);
-        this.router.navigate(['/admin/configurations/gl-maintenance']);
-      },
-      error: (error) => {
-        console.error('Bulk upload failed use a relevant predefined template:', error);
-        this.uploadingFile = false;
-        this.snackBar.open('Bulk upload failed use a relevant predefined template', 'Close', { duration: 2000 });
-      }
-    });
+uploadBulkFile(): void {
+  if (!this.selectedFile) {
+    this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
+    return;
   }
+  
+  this.uploadingFile = true;
+  const formData = new FormData();
+  formData.append('file', this.selectedFile);
+  
+  this.configservice.uploadGLAccountsBulk(formData).pipe(
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: (res: any) => {
+      this.uploadingFile = false;
+      console.log('Bulk upload response:', res);
+      this.snackBar.open(res.message, 'Close', { duration: 5000 });
+      
+      this.clearDraft();
+      this.dialogRef.close(true);
+      this.router.navigate(['/admin/configurations/gl-maintenance']);
+    },
+    error: (error: any) => {
+      console.error('Bulk upload failed:', error);
+      this.uploadingFile = false;
+      
+      // Use backend error message or fallback
+      const errorMessage = error?.error?.message || 
+                          error?.message 
+      
+      this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+    }
+  });
+}
 
   toggleBulkUpload(): void {
     this.showBulkUpload = !this.showBulkUpload;

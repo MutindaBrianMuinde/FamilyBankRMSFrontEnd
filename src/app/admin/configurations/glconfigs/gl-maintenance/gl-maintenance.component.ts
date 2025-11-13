@@ -155,7 +155,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.notificationService.alertSuccess('GL Account created successfully');
+        // this.notificationService.alertSuccess('GL Account created successfully');
         this.refresh();
       }
     });

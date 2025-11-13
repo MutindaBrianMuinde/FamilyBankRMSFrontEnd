@@ -30,8 +30,8 @@
       <div class="upload-step mb-3">
         <div class="d-flex align-items-center gap-2">
           <span class="step-number">2</span>
-          <input type="file" #fileInput accept=".xlsx,.xls" (change)="onFileSelected($event)" [disabled]="!templateDownloaded" style="display:none" />
-          <button mat-raised-button color="primary" (click)="fileInput.click()" [disabled]="!templateDownloaded" type="button">
+          <input type="file" #fileInput accept=".xlsx,.xls" (change)="onFileSelected($event)" [disabled]="templateDownloaded" style="display:none" />
+          <button mat-raised-button color="primary" (click)="fileInput.click()" [disabled]="templateDownloaded" type="button">
             <mat-icon>attach_file</mat-icon>
             Select Excel File
           </button>
