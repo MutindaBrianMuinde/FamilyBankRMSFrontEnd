@@ -135,7 +135,15 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  private populateForm(glAccount: any): void {
+ private populateForm(glAccount: any): void {
+    console.log('Populating form with GL Account:', glAccount);
+    
+    if (!glAccount.id) {
+      console.error('GL Account ID is missing:', glAccount);
+      this.snackBar.open('Invalid GL Account data: ID is missing', 'Close', { duration: 3000 });
+      return;
+    }
+
     // Step 1 - Basic Information
     this.step1Form.patchValue({
       glName: glAccount.glName,
@@ -150,38 +158,47 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.step2Form.patchValue({
       moduleTypeId: glAccount.moduleTypeId,
       processType: glAccount.processType,
-      varianceCheck: glAccount.varianceCheck,
-      autoPosting: glAccount.autoPosting,
-      postingFile: glAccount.postingFile,
-      tolerance: glAccount.tolerance,
-      accessFee: glAccount.accessFee
+      varianceCheck: glAccount.varianceCheck || true,
+      autoPosting: glAccount.autoPosting || true,
+      postingFile: glAccount.postingFile || true,
+      tolerance: glAccount.tolerance || 0,
+      accessFee: glAccount.accessFee || 0
     });
 
-    // Set search fields after data loads
-    setTimeout(() => {
-      const subsidiary = this.subsidiaries.find(s => s.id === glAccount.subsidiaryId);
-      const currency = this.currencies.find(c => c.id === glAccount.currencyId);
-      const moduleType = this.moduleTypes.find(m => m.id === glAccount.moduleTypeId);
+    // Set search fields using the loaded lookup data
+    const subsidiary = this.subsidiaries.find(s => s.id === glAccount.subsidiaryId);
+    const currency = this.currencies.find(c => c.id === glAccount.currencyId);
+    const moduleType = this.moduleTypes.find(m => m.id === glAccount.moduleTypeId);
 
-      if (subsidiary) {
-        this.step1Form.patchValue({
-          subsidiarySearch: this.displaySubsidiary(subsidiary)
-        });
-      }
+    if (subsidiary) {
+      this.step1Form.patchValue({
+        subsidiarySearch: this.displaySubsidiary(subsidiary)
+      });
+    } else {
+      console.warn('Subsidiary not found for ID:', glAccount.subsidiaryId);
+    }
 
-      if (currency) {
-        this.step1Form.patchValue({
-          currencySearch: this.displayCurrency(currency)
-        });
-      }
+    if (currency) {
+      this.step1Form.patchValue({
+        currencySearch: this.displayCurrency(currency),
+        currencyCode: currency.code || glAccount.currencyCode
+      });
+    } else {
+      console.warn('Currency not found for ID:', glAccount.currencyId);
+    }
 
-      if (moduleType) {
-        this.step2Form.patchValue({
-          moduleTypeSearch: this.displayModuleType(moduleType)
-        });
-      }
-    }, 1000);
+    if (moduleType) {
+      this.step2Form.patchValue({
+        moduleTypeSearch: this.displayModuleType(moduleType)
+      });
+    } else {
+      console.warn('Module type not found for ID:', glAccount.moduleTypeId);
+    }
+
+    this.formPopulated = true;
+    console.log('Form populated successfully for GL Account ID:', glAccount.id);
   }
+
 
   private setupAutocomplete(): void {
     this.filteredSubsidiaries = this.step1Form.get('subsidiarySearch')!.valueChanges.pipe(
