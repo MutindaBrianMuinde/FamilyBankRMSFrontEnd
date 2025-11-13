@@ -247,6 +247,12 @@
               <mat-checkbox formControlName="varianceCheck">Variance Check</mat-checkbox>
               <mat-checkbox formControlName="autoPosting">Auto Posting</mat-checkbox>
               <mat-checkbox formControlName="postingFile">Posting File</mat-checkbox>
+              <!-- Conditionally show Status checkbox in edit mode -->
+                <mat-checkbox 
+                    *ngIf="data?.mode === 'edit'" 
+                    formControlName="status">
+                    Status
+                </mat-checkbox>
             </div>
           </div>
         </div>

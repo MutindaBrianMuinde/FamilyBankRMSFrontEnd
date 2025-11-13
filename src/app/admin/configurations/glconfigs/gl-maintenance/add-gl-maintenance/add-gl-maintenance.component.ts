@@ -121,9 +121,11 @@ private createStep1Form(): FormGroup {
     currencyCode: ['', [Validators.required, Validators.maxLength(10)]]
   });
 
-  // Add status field only in edit mode with type assertion
+ 
+  // Add status field only in edit mode using setControl
   if (this.data?.mode === 'edit') {
-    (form as FormGroup).addControl('status', this.fb.control(true));
+    // Cast to any so we can add a dynamic control not present in the initial typed group
+    (form as any).setControl('status', this.fb.control(true));
   }
 
   return form;
@@ -559,7 +561,11 @@ private loadCurrencies(): void {
       postingFile: this.step2Form.value.postingFile!,
       tolerance: this.step2Form.value.tolerance!,
       accessFee: this.step2Form.value.accessFee!
+      
     };
+    if (this.data?.mode === 'edit' && this.step1Form.get('status')) {
+  glAccountData.status = this.step1Form.value.status;
+}
 
     const apiCall = this.data?.mode === 'edit' 
       ? this.configservice.updateGLAccount(this.data.glAccount.id, glAccountData)
