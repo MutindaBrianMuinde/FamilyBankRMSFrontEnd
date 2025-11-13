@@ -245,47 +245,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     });
   }
 
-  // private loadConfigForEdit(id: number): void {
-  //   this.loading = true;
 
-  //   this.service.getConfigurationByProductConfig(id).subscribe({
-  //     next: (res: any) => {
-  //       console.log('Backend response:', res);
-
-  //       this.editingConfigId = res.id
-  //       const topConfigName = res.configName ?? null;
-  //       const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
-  //       const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
-
-  //       // Patch fileTypeConfigForm
-  //       const patch: any = {};
-  //       if (reconObj?.reconType) patch.reconType = reconObj.reconType;
-  //       if (fileTypeObj?.fileType) patch.fileType = fileTypeObj.fileType;
-  //       if (reconObj?.mgtType) patch.mgtType = reconObj.mgtType;
-  //       if (fileTypeObj?.skipLines !== undefined) patch.skipLines = fileTypeObj.skipLines;
-  //       if (fileTypeObj?.delimiter !== undefined) patch.delimiter = fileTypeObj.delimiter;
-  //       if (fileTypeObj?.totalColumns !== undefined) patch.totalColumns = fileTypeObj.totalColumns;
-  //       if (fileTypeObj?.amountFormat) patch.amountFormat = fileTypeObj.amountFormat;
-  //       if (topConfigName) patch.configName = topConfigName;
-
-  //       this.fileTypeConfigForm.patchValue(patch, { emitEvent: false });
-
-  //       if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
-  //         this.initializeColumnMappings(fileTypeObj.columns);
-  //       } else {
-  //         this.initializeColumnMappings();
-  //       }
-
-  //       this.loading = false;
-  //       this.renderPreview();
-  //     },
-  //     error: (err) => {
-  //       this.loading = false;
-  //       console.error('Failed to load config for edit', err);
-  //       this.snackBar.showErrorNotification(err.message);
-  //     }
-  //   });
-  // }
 
   filteredFiletypeOptions: Observable<string[]>;
   fetchFileTypes() {
@@ -1342,6 +1302,59 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
+  /** ------------------------------------------------------------------------------------------------------------ */
+  /**                                             Load Configs from Edit                                           */
+  /** ------------------------------------------------------------------------------------------------------------ */
+  private loadConfigForEdit(id: number): void {
+    this.loading = true;
+
+    this.service.getConfigurationByProductConfig(id).subscribe({
+      next: (res: any) => {
+        console.log('Backend response:', res);
+
+        this.editingConfigId = res.id
+        const topConfigName = res.configName ?? null;
+        const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
+        const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
+
+        // Patch fileTypeConfigForm
+        const patch: any = {};
+        if (reconObj?.reconType) patch.reconType = reconObj.reconType;
+        if (fileTypeObj?.fileType) patch.fileType = fileTypeObj.fileType;
+        if (reconObj?.mgtType) patch.mgtType = reconObj.mgtType;
+        if (fileTypeObj?.skipLines !== undefined) patch.skipLines = fileTypeObj.skipLines;
+        if (fileTypeObj?.delimiter !== undefined) patch.delimiter = fileTypeObj.delimiter;
+        if (fileTypeObj?.totalColumns !== undefined) patch.totalColumns = fileTypeObj.totalColumns;
+        if (fileTypeObj?.amountFormat) patch.amountFormat = fileTypeObj.amountFormat;
+        if (topConfigName) patch.configName = topConfigName;
+
+        this.fileTypeConfigForm.patchValue(patch, { emitEvent: false });
+
+        if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
+          // this.initializeColumnMappings(fileTypeObj.columns);
+        } else {
+          this.initializeColumnMappings();
+        }
+
+        this.loading = false;
+        this.renderPreview();
+      },
+      error: (err) => {
+        this.loading = false;
+        console.error('Failed to load config for edit', err);
+        this.snackBar.showErrorNotification(err.message);
+      }
+    });
+  }
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1406,7 +1419,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   readonly PARSING_METHODS = PARSING_METHODS;
   readonly LINE_IDENTIFIER_TYPES = LINE_IDENTIFIER_TYPES;
   readonly TRANSACTION_IDENTIFIER_TYPES = TRANSACTION_IDENTIFIER_TYPES;
-  readonly COLUMN_FIELDS = COLUMN_FIELDS; 
+  readonly COLUMN_FIELDS = COLUMN_FIELDS;
 
   onBasicConfigChange(): void {
     if (this.basicConfig.reconType && this.basicConfig.fileType && this.basicConfig.mgtType) {
@@ -1924,15 +1937,30 @@ const TRANSACTION_IDENTIFIER_TYPES = [
 ];
 
 const COLUMN_FIELDS: ColumnField[] = [
-  { name: 'accountNumber', type: 'text', required: true, description: 'Account number' },
-  { name: 'transactionDate', type: 'date', required: true, description: 'Transaction date' },
-  { name: 'transactionId', type: 'text', required: true, description: 'Transaction ID' },
-  { name: 'transactionType', type: 'text', required: true, description: 'Transaction type' },
-  { name: 'amount', type: 'number', required: true, description: 'Transaction amount' },
-  { name: 'debitAmount', type: 'number', required: false, description: 'Debit amount' },
-  { name: 'creditAmount', type: 'number', required: false, description: 'Credit amount' },
-  { name: 'currency', type: 'text', required: false, description: 'Currency code' },
-  { name: 'referenceNumber', type: 'text', required: false, description: 'Reference number' },
-  { name: 'particulars', type: 'text', required: false, description: 'Transaction particulars' },
-  { name: 'branchCode', type: 'text', required: false, description: 'Branch code' }
+  { name: 'glAccount', type: 'text', required: true, description: 'GL account number' },
+  { name: 'accountNumber', type: 'text', required: false, description: 'Unique account number' },
+  { name: 'tranDate', type: 'date', required: true, description: 'Transaction date' },
+  { name: 'tranId', type: 'text', required: true, description: 'Transaction identifier(ID)' },
+  { name: 'tranType', type: 'text', required: true, description: 'Transaction PartTranType' },
+  { name: 'valueDate', type: 'date', required: false, description: 'Value Date' },
+  { name: 'tranAmount', type: 'number', required: true, description: 'Transaction amount' },
+  { name: 'debitAmount', type: 'number', required: false, description: 'Debit transaction amount' },
+  { name: 'creditAmount', type: 'number', required: false, description: 'Credit transaction amount' },
+  { name: 'tranParticular', type: 'text', required: true, description: 'Transaction particular' },
+  { name: 'tranParticular2', type: 'text', required: false, description: 'Transaction particular 2' },
+  { name: 'transactionCurrency', type: 'text', required: false, description: 'Transaction currency' },
+  { name: 'accountCurrency', type: 'text', required: false, description: 'Currency of the account' },
+  { name: 'refNum', type: 'text', required: false, description: 'Reference number for tracking' },
+  { name: 'tranRemarks', type: 'text', required: false, description: 'Remarks or notes for the transaction' },
+  { name: 'rate', type: 'number', required: false, description: 'Exchange or interest rate applied' },
+  { name: 'solId', type: 'text', required: false, description: 'Branch system identifier' },
+  { name: 'tranEventCode', type: 'text', required: false, description: 'Code representing the transaction event' },
+  { name: 'invoiceId', type: 'text', required: false, description: 'Linked invoice identifier' },
+  { name: 'consumerId', type: 'text', required: false, description: 'Customer/consumer identifier' },
+  { name: 'paymentTrackingId', type: 'text', required: false, description: 'Identifier for tracking payment' },
+  { name: 'channel', type: 'text', required: false, description: 'Transaction channel (ATM, Mobile, etc.) code' },
+  { name: 'refCurrency', type: 'text', required: false, description: 'Reference currency code' },
+  { name: 'branchCode', type: 'text', required: false, description: 'Branch identifier where transaction occurred' },
+  { name: 'finResponseCode', type: 'text', required: false, description: 'Finacle response code' },
+  { name: 'tranStatus', type: 'text', required: false, description: 'Status of the transaction' }
 ];
