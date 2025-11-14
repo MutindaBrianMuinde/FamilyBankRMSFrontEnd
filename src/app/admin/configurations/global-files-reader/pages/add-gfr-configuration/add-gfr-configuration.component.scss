@@ -320,3 +320,16 @@ body {
   border-radius: 0.25rem;
   font-family: ui-monospace, monospace;
 }
+
+
+.custom-table thead tr {
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.custom-table tbody tr {
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.custom-table tbody tr:last-child {
+    border-bottom: none;
+}
