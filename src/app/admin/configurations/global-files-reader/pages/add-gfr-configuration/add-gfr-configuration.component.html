@@ -262,6 +262,8 @@
                                                 </select>
                                             </div>
 
+                                        </div>
+                                        <div *ngIf="lineConfig.transactionIdentifierType !== 'amount_columns'" class="grid grid-cols-2 gap-3 mt-3">
                                             <div>
                                                 <label class="block text-sm font-medium text-gray-700 mb-2">Debit
                                                     Identifier *</label>
@@ -357,7 +359,8 @@
                                         <div class="flex items-start justify-between">
                                             <div class="flex-1">
                                                 <div class="flex items-center space-x-2 mb-1">
-                                                    <span class="font-semibold text-gray-900">{{ column.colName }}</span>
+                                                    <span class="font-semibold text-gray-900">{{ column.colName
+                                                        }}</span>
                                                     <span
                                                         [ngClass]="'bg-' + getTypeColor(column.type) + '-100 text-' + getTypeColor(column.type) + '-700'"
                                                         class="px-2 py-0.5 text-xs rounded-full">
@@ -506,6 +509,17 @@
                                         <pre
                                             class="bg-gray-50 border border-gray-300 rounded-md p-3 text-xs overflow-x-auto text-slate-900">{{ rawFileContent.substring(0, 500) }}...</pre>
                                     </div>
+
+
+                                    <div class="w-1/4 mt-4">
+                                        <div class="flex flex-col">
+                                            <span class="text-xs text-slate-900 mb-1 font-bold"> select preview
+                                                Date</span>
+                                            <input type="date" formControlName="paymentDueDate" [min]="today"
+                                                class="w-full p-2 border border-gray-300 rounded-lg text-sm bg-gray-100 shadow-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" />
+                                        </div>
+                                    </div>
+
 
                                     <button (click)="testPreview()" [disabled]="!rawFileContent || previewLoading"
                                         class="w-full px-4 py-3 bg-red-800 text-white rounded-md font-semibold hover:bg-red-900 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2">

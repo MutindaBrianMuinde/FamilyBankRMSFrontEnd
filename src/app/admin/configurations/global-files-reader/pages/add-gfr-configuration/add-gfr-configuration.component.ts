@@ -1956,6 +1956,7 @@ const LINE_IDENTIFIER_TYPES = [
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
+  { value: 'amount_columns', label: 'From Amount Columns (Debit/Credit)' },
   { value: 'column', label: 'Column Value' },
   { value: 'contains', label: 'Line Contains' },
   { value: 'starts_with', label: 'Line Starts With' },
