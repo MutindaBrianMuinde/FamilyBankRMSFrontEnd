@@ -55,8 +55,9 @@
             ],
             "scripts": [
               "./node_modules/moment/min/moment.min.js",
-              "./node_modules/chart.js/dist/Chart.bundle.js",
-              "./node_modules/apexcharts/dist/apexcharts.min.js"
+              "./node_modules/apexcharts/dist/apexcharts.min.js",
+               "node_modules/chart.js/dist/chart.umd.js"
+              // "./node_modules/chart.js/dist/Chart.bundle.js",
             ],
             "extractLicenses": false,
             "sourceMap": true,

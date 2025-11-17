@@ -1,28 +1,86 @@
 <nav #navbar class="navbar active">
     <div class="container-fluid">
-        <div class="navbar-header">
-            <a href="#" onClick="return false;" class="navbar-toggle collapsed"
-                (click)="isNavbarCollapsed = !isNavbarCollapsed" aria-expanded="false"></a>
-            <a href="#" onClick="return false;" class="bars" (click)="mobileMenuSidebarOpen($event,'overlay-open')"></a>
-            <a class="navbar-brand" routerLink={{homePage}}>
-                <!-- <img src="assets/images/equity1.jpg" width="40px" height="40px" alt="" /> -->
-                <!-- <h4 class="logo-nam">EMT-RECONMASTER</h4> -->
+        <div class="navbar-header" *ngIf="isReconDashboardHome">
+            <!-- Logo -->
+            <a class="navbar-brand" routerLink={{homePage}} >
+                <img src="." width="60px" height="40px" alt="Logo" />
+                <!-- <h4 class="logo-name">EMT-RECONMASTER</h4> -->
             </a>
+            
+            <!-- Toggle button - hidden on home page -->
+            <a href="#" onClick="return false;" class="bars" 
+               *ngIf="!isReconDashboardHome" 
+               (click)="mobileMenuSidebarOpen($event,'overlay-open')"></a>
         </div>
+        
         <div class="collapse navbar-collapse" [ngbCollapse]="isNavbarCollapsed">
-            <ul class="float-start collapse-menu-icon">
+            <!-- Navigation Menu -->
+            <ul class="nav navbar-nav main-navigation" *ngIf="isReconDashboardHome">
+                <!-- Home -->
+                <li class="nav-item" [class.active]="isHomePage">
+                    <a class="nav-link" routerLink="/recon-dashboard/home" routerLinkActive="active">
+                        <app-feather-icons [icon]="'home'" [class]="'header-icon'"></app-feather-icons>
+                        Home
+                    </a>
+                </li>
+                
+                <!-- About -->
+                <!-- <li class="nav-item">
+                    <a class="nav-link" routerLink="/about" routerLinkActive="active">
+                        <app-feather-icons [icon]="'info'" [class]="'header-icon'"></app-feather-icons>
+                        About
+                    </a>
+                </li> -->
+                
+                <!-- Dashboard -->
+                <li class="nav-item">
+                    <a class="nav-link" [routerLink]="dashboardPage" routerLinkActive="active">
+                        <app-feather-icons [icon]="'dashboard'" [class]="'header-icon'"></app-feather-icons>
+                        Dashboard
+                    </a>
+                </li>
+                
+                <!-- Download - User Guide -->
+                <li class="nav-item dropdown" ngbDropdown>
+                    <a class="nav-link dropdown-toggle" ngbDropdownToggle>
+                        <app-feather-icons [icon]="'download'" [class]="'header-icon'"></app-feather-icons>
+                        Downloads
+                    </a>
+                    <div ngbDropdownMenu>
+                        <button class="dropdown-item" (click)="downloadUserGuide()">
+                            <app-feather-icons [icon]="'file-text'" [class]="'dropdown-icon'"></app-feather-icons>
+                            User Guide
+                        </button>
+                        <button class="dropdown-item" (click)="downloadTechnicalGuide()">
+                            <app-feather-icons [icon]="'settings'" [class]="'dropdown-icon'"></app-feather-icons>
+                            Technical Documentation
+                        </button>
+                    </div>
+                </li>
+
+
+                 <li class="nav-item">
+                    <a class="nav-link" [routerLink]="homePage" routerLinkActive="active">
+                        <app-feather-icons [icon]="'dashboard'" [class]="'header-icon'"></app-feather-icons>
+                        Profile
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Sidemenu Collapse - hidden on home page -->
+            <ul class="float-start collapse-menu-icon" *ngIf="!isReconDashboardHome">
                 <li>
                     <button mat-icon-button (click)="callSidemenuCollapse()" class="sidemenu-collapse l-bg-brown">
                         <app-feather-icons [icon]="'menu'" [class]="'header-icon'"></app-feather-icons>
                     </button>
                 </li>
             </ul>
+            
             <ul class="nav navbar-nav navbar-right">
                 <!-- Language Switcher -->
                 <li class="language-switch dropdown" ngbDropdown *ngIf="showLanguageSwitcher">
                     <a ngbDropdownToggle class="nav-link dropdown-toggle d-flex align-items-center">
                         <span class="me-2 fw-bold">{{ shortCode || 'EN' }}</span>
-                        <!-- <span>{{ countryName || 'English' }}</span> -->
                     </a>
                     <div ngbDropdownMenu style="min-width: auto; width: 160px;">
                         <button *ngFor="let lang of listLang" class="dropdown-item d-flex align-items-center"
@@ -41,15 +99,14 @@
                     </button>
                 </li>
 
-
-
+                <!-- User Profile -->
                 <li class="nav-item user_profile btnUserDropdown" ngbDropdown>
                     <div class="chip dropdown-toggle" ngbDropdownToggle class="nav-notification-icons pt-0">
                         <img src="{{userImg}}" class="user_img" width="32" height="32" alt="User">
                         <span>{{ firstName }} {{ lastName }}</span>
                     </div>
                     <div ngbDropdownMenu class="notification-dropdown pullDown">
-                        <div class="noti-list" style="position: relative; max-width: 600px; max-height: 300px;" >
+                        <div class="noti-list" style="position: relative; max-width: 600px; max-height: 300px;">
                             <ul class="menu">
                                 <li class="body">
                                     <ul class="user_dw_menu">
@@ -79,7 +136,6 @@
                         </div>
                     </div>
                 </li>
-                <!-- #END# Tasks -->
             </ul>
         </div>
     </div>

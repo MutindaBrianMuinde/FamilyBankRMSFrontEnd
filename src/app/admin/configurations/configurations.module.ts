@@ -41,6 +41,9 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { EditGlMaintenanceComponent } from './glconfigs/gl-maintenance/edit-gl-maintenance/edit-gl-maintenance.component';
+import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
+import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
+import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
 
 
 @NgModule({
@@ -62,7 +65,10 @@ import { EditGlMaintenanceComponent } from './glconfigs/gl-maintenance/edit-gl-m
         GlMaintenanceComponent,
         AddGlMaintenanceComponent,
         ViewGlMaintenanceComponent,
-        EditGlMaintenanceComponent
+        EditGlMaintenanceComponent,
+        FileConfigsComponent,
+        AddFileConfigsComponent,
+        ViewFileConfigsComponent
 
 
     ],

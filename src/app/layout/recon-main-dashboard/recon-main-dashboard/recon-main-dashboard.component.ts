@@ -1,135 +1,496 @@
-import { Component, HostListener, Input, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
-import { AuthService } from 'src/app/core/service/auth.service';
-import { TokenStorageService } from 'src/app/core/service/token-storage.service';
-import { NotificationService } from 'src/app/data/services/notification.service';
-import { RouteInfo } from '../../sidebar/sidebar.metadata';
-import { TransferPointService } from 'src/app/shared/services/transfer-point.service';
-import Swal from 'sweetalert2';
-import { ROUTES } from '../../sidebar/sidebar-items';
+import { Component, OnDestroy, Input, OnInit, ViewChild } from '@angular/core';
+
+import { FormControl } from '@angular/forms';
+import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
+// import {MatIconModule} from '@angular/material/icon';
+
+
+interface ReconciliationStats {
+  totalTransactions: number;
+  matched: number;
+  unmatched: number;
+  exceptions: number;
+  reversals: number;
+  spillovers: number;
+  matchRate: number;
+  exceptionRate: number;
+  totalAmount: number;
+  matchedAmount: number;
+}
+
+interface TrendData {
+  label: string;
+  matched: number;
+  unmatched: number;
+  exceptions: number;
+  reversals: number;
+  spillovers: number;
+}
+
 
 @Component({
-    selector: 'app-recon-main-dashboard',
-    templateUrl: './recon-main-dashboard.component.html',
-    styleUrls: ['./recon-main-dashboard.component.scss'],
-    standalone: false
+  selector: 'app-recon-main-dashboard',
+  templateUrl: './recon-main-dashboard.component.html',
+  styleUrls: ['./recon-main-dashboard.component.scss'],
+  standalone: false
 })
 export class ReconMainDashboardComponent implements OnInit {
+  @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
 
-  @Input() exported_Route!: RouteInfo;
+  // Time period filter
+  selectedPeriod = new FormControl('day');
+  periods = [
+    { value: 'day', label: 'Today' },
+    { value: 'week', label: 'This Week' },
+    { value: 'month', label: 'This Month' },
+    { value: 'quarter', label: 'This Quarter' },
+    { value: 'year', label: 'This Year' }
+  ];
 
-  public sidebarItems: RouteInfo[];
-  currentUser: any;
-  private reloadExecuted: boolean;
-  private tokenRefreshSubscription: Subscription;
-  pageFunction = "MAIN";
-  module: string;
+  // Date range filter
+  startDate = new FormControl(new Date(new Date().setDate(new Date().getDate() - 30)));
+  endDate = new FormControl(new Date());
 
-  constructor(
-    private router: Router,
-    private notificationManAPI: NotificationService,
-    private tokenCookieManService: TokenStorageService,
-    private authManService: AuthService,
-    private transferPointManService: TransferPointService,
-  ) { }
+  // Loading states
+  isLoading = false;
+  isRefreshing = false;
 
-  /***********************************************************************************************************************************************************************************
-   * Life Cycles
-   */
+  // Dashboard stats
+  stats: ReconciliationStats = {
+    totalTransactions: 0,
+    matched: 0,
+    unmatched: 0,
+    exceptions: 0,
+    reversals: 0,
+    spillovers: 0,
+    matchRate: 0,
+    exceptionRate: 0,
+    totalAmount: 0,
+    matchedAmount: 0
+  };
 
-  ngOnInit(): void {
-    this.currentUser = this.tokenCookieManService.getUser();
-    // console.log("Exported Route", this.exported_Route)
-    // // console.log(this.currentUser, 'current user');
+  // Chart data
+  statusDistributionData: ChartData<'doughnut'> = {
+    labels: ['Matched', 'Unmatched', 'Exceptions', 'Reversals', 'Spillovers'],
+    datasets: [{
+      data: [],
+      backgroundColor: [
+        '#10b981', // Green - Matched
+        '#f59e0b', // Amber - Unmatched
+        '#ef4444', // Red - Exceptions
+        '#8b5cf6', // Purple - Reversals
+        '#3b82f6'  // Blue - Spillovers
+      ],
+      borderWidth: 0
+    }]
+  };
 
-    if (this.currentUser !== null && this.currentUser! == undefined) {
-      this.performTokenRefresh();
-    }
+  trendChartData: ChartData<'line'> = {
+    labels: [],
+    datasets: [
+      {
+        label: 'Matched',
+        data: [],
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        tension: 0.4,
+        fill: true
+      },
+      {
+        label: 'Exceptions',
+        data: [],
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+        tension: 0.4,
+        fill: true
+      },
+      {
+        label: 'Reversals',
+        data: [],
+        borderColor: '#8b5cf6',
+        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+        tension: 0.4,
+        fill: true
+      }
+    ]
+  };
 
-    this.sidebarItems = ROUTES
+  amountBarChartData: ChartData<'bar'> = {
+    labels: [],
+    datasets: [
+      {
+        label: 'Total Amount',
+        data: [],
+        backgroundColor: '#3b82f6',
+        borderRadius: 8
+      },
+      {
+        label: 'Matched Amount',
+        data: [],
+        backgroundColor: '#10b981',
+        borderRadius: 8
+      }
+    ]
+  };
 
-  }
-
-  ngOnDestroy() {
-    if (this.tokenRefreshSubscription) {
-      this.tokenRefreshSubscription.unsubscribe();
-    }
-  }
-
-  ngAfterViewInit(): void { }
-
-  /***********************************************************************************************************************************************************************************
-     * Opens the module selected
-     */
-  openModule(subsidiary: string[], country: any) {
-    const stringfiedSubsidiary = JSON.stringify(subsidiary);
-    this.setCookie('selected_Subsidiary', stringfiedSubsidiary); // save the selected subsidiary in the cookies
-
-    //Navigation to internal Modules per subsidiary 
-    const route = "/admin/dashboard";
-
-    //Create a set of the needed unique values from the subs
-    let subsidiaries = new Set<string>();
-    for (let sidebarItem of this.sidebarItems) {
-      sidebarItem.subsidiary.forEach(sub => {
-        subsidiaries.add(sub)
-      })
-    }
-
-    // Store the set in an array
-    let mySubsidiaries: string[] = Array.from(subsidiaries);
-
-    // Check for subsidiary access
-    if (mySubsidiaries.includes(country)) {
-      this.router.navigate([route])
-    } else {
-      //Access denied alert
-      Swal.fire({
-        title: "ACCESS DENIED",
-        text: "You do not have the privilege to access this resource!!!!",
-        icon: "error",
-        showCancelButton: false,
-        confirmButtonText: "OK"
-      });
-    }
-  }
-
-  /***********************************************************************************************************************************************************************************
-     * Set cookie function 
-     */
-  setCookie(name: string, value: string) {
-    let cookieString = `${name}=${value}`;
-    document.cookie = cookieString;
-  }
-
-  private performTokenRefresh(): void {
-    // const refreshToken = this.tokenCookieManService
-    // console.log("TOKEN REFRESH NOT IMPLEMENTED ");
-
-  }
-
-  @HostListener("window:beforeunload")
-  onBackButton() {
-    return;
-  }
-
-  /***********************************************************************************************************************************************************************************
-     * Set cookie function 
-     */
-
-  hasMatchingCountry(received_Subsidiary: string, routeSubsidiaries: string[]): boolean {
-    const countryToMatch = received_Subsidiary;
-    for (let subsidiary of routeSubsidiaries) {
-      const sub_found = routeSubsidiaries.find(sub => sub == subsidiary);
-      if (countryToMatch == sub_found) {
-        return true;
+  // Chart options
+  doughnutChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          padding: 15,
+          font: { size: 12, family: 'Inter, sans-serif' },
+          usePointStyle: true
+        }
+      },
+      tooltip: {
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        padding: 12,
+        titleFont: { size: 14, weight: 'bold' },
+        bodyFont: { size: 13 },
+        callbacks: {
+          label: (context) => {
+            const label = context.label || '';
+            const value = context.parsed || 0;
+            const total = (context.dataset.data as number[]).reduce((a: number, b: any) => a + Number(b), 0);
+            const percentage = ((value / total) * 100).toFixed(1);
+            return `${label}: ${value.toLocaleString()} (${percentage}%)`;
+          }
+        }
       }
     }
-    return false;
+  };
+
+  lineChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'index',
+      intersect: false
+    },
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: {
+          padding: 15,
+          font: { size: 12, family: 'Inter, sans-serif' },
+          usePointStyle: true
+        }
+      },
+      tooltip: {
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        padding: 12,
+        titleFont: { size: 14, weight: 'bold' },
+        bodyFont: { size: 13 }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: 'rgba(0, 0, 0, 0.05)' },
+        ticks: { font: { size: 11 } }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { font: { size: 11 } }
+      }
+    }
+  };
+
+  barChartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: {
+          padding: 15,
+          font: { size: 12, family: 'Inter, sans-serif' },
+          usePointStyle: true
+        }
+      },
+      tooltip: {
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        padding: 12,
+        titleFont: { size: 14, weight: 'bold' },
+        bodyFont: { size: 13 },
+        callbacks: {
+          label: (context) => {
+            const label = context.dataset.label || '';
+            const value = context.parsed.y || 0;
+            return `${label}: $${value.toLocaleString()}`;
+          }
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: 'rgba(0, 0, 0, 0.05)' },
+        ticks: {
+          font: { size: 11 },
+          callback: (value) => '$' + Number(value).toLocaleString()
+        }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { font: { size: 11 } }
+      }
+    }
+  };
+
+  constructor() { }
+
+  ngOnInit(): void {
+    this.loadDashboardData();
+
+    // Subscribe to period changes
+    this.selectedPeriod.valueChanges.subscribe(() => {
+      this.loadDashboardData();
+    });
   }
 
-  /***********************************************************************************************************************************************************************************
+  /**
+   * Load dashboard data
+   * TODO: Replace with actual API call
+   * Example: this.dashboardService.getReconciliationStats(period, startDate, endDate)
    */
+  loadDashboardData(): void {
+    this.isLoading = true;
 
+    // Simulate API call
+    setTimeout(() => {
+      const period = this.selectedPeriod.value || 'day';
+
+      // Generate mock data based on period
+      this.stats = this.generateMockStats(period);
+      this.updateStatusDistribution();
+      this.updateTrendChart(period);
+      this.updateAmountChart(period);
+
+      this.isLoading = false;
+    }, 800);
+  }
+
+  /**
+   * Generate mock statistics
+   * TODO: Replace with API endpoint
+   */
+  private generateMockStats(period: string): ReconciliationStats {
+    const multiplier = this.getPeriodMultiplier(period);
+
+    const matched = Math.floor(Math.random() * 5000 * multiplier + 10000);
+    const unmatched = Math.floor(Math.random() * 500 * multiplier + 200);
+    const exceptions = Math.floor(Math.random() * 300 * multiplier + 100);
+    const reversals = Math.floor(Math.random() * 150 * multiplier + 50);
+    const spillovers = Math.floor(Math.random() * 200 * multiplier + 80);
+    const totalTransactions = matched + unmatched + exceptions + reversals + spillovers;
+
+    return {
+      totalTransactions,
+      matched,
+      unmatched,
+      exceptions,
+      reversals,
+      spillovers,
+      matchRate: (matched / totalTransactions) * 100,
+      exceptionRate: (exceptions / totalTransactions) * 100,
+      totalAmount: Math.floor(Math.random() * 10000000 * multiplier + 5000000),
+      matchedAmount: Math.floor(Math.random() * 8000000 * multiplier + 4500000)
+    };
+  }
+
+  /**
+   * Update status distribution doughnut chart
+   */
+  private updateStatusDistribution(): void {
+    this.statusDistributionData.datasets[0].data = [
+      this.stats.matched,
+      this.stats.unmatched,
+      this.stats.exceptions,
+      this.stats.reversals,
+      this.stats.spillovers
+    ];
+  }
+
+  /**
+   * Update trend line chart
+   * TODO: Replace with API endpoint for historical data
+   */
+  private updateTrendChart(period: string): void {
+    const trendData = this.generateMockTrendData(period);
+
+    this.trendChartData.labels = trendData.map(d => d.label);
+    this.trendChartData.datasets[0].data = trendData.map(d => d.matched);
+    this.trendChartData.datasets[1].data = trendData.map(d => d.exceptions);
+    this.trendChartData.datasets[2].data = trendData.map(d => d.reversals);
+  }
+
+  /**
+   * Update amount bar chart
+   * TODO: Replace with API endpoint
+   */
+  private updateAmountChart(period: string): void {
+    const amountData = this.generateMockAmountData(period);
+
+    this.amountBarChartData.labels = amountData.labels;
+    this.amountBarChartData.datasets[0].data = amountData.totalAmounts;
+    this.amountBarChartData.datasets[1].data = amountData.matchedAmounts;
+  }
+
+  /**
+   * Generate mock trend data
+   */
+  private generateMockTrendData(period: string): TrendData[] {
+    const dataPoints = this.getDataPointsForPeriod(period);
+    const result: TrendData[] = [];
+
+    for (let i = 0; i < dataPoints.count; i++) {
+      result.push({
+        label: this.generateLabel(period, i, dataPoints.count),
+        matched: Math.floor(Math.random() * 2000 + 8000),
+        unmatched: Math.floor(Math.random() * 200 + 100),
+        exceptions: Math.floor(Math.random() * 150 + 50),
+        reversals: Math.floor(Math.random() * 100 + 30),
+        spillovers: Math.floor(Math.random() * 120 + 40)
+      });
+    }
+
+    return result;
+  }
+
+  /**
+   * Generate mock amount data
+   */
+  private generateMockAmountData(period: string): any {
+    const dataPoints = this.getDataPointsForPeriod(period);
+    const labels: string[] = [];
+    const totalAmounts: number[] = [];
+    const matchedAmounts: number[] = [];
+
+    for (let i = 0; i < dataPoints.count; i++) {
+      labels.push(this.generateLabel(period, i, dataPoints.count));
+      const total = Math.floor(Math.random() * 2000000 + 5000000);
+      const matched = Math.floor(total * (0.85 + Math.random() * 0.1));
+      totalAmounts.push(total);
+      matchedAmounts.push(matched);
+    }
+
+    return { labels, totalAmounts, matchedAmounts };
+  }
+
+  /**
+   * Get data points configuration for period
+   */
+  private getDataPointsForPeriod(period: string): { count: number; interval: string } {
+    switch (period) {
+      case 'day': return { count: 24, interval: 'hour' };
+      case 'week': return { count: 7, interval: 'day' };
+      case 'month': return { count: 30, interval: 'day' };
+      case 'quarter': return { count: 12, interval: 'week' };
+      case 'year': return { count: 12, interval: 'month' };
+      default: return { count: 7, interval: 'day' };
+    }
+  }
+
+  /**
+   * Generate label based on period
+   */
+  private generateLabel(period: string, index: number, total: number): string {
+    const now = new Date();
+
+    switch (period) {
+      case 'day':
+        return `${index}:00`;
+      case 'week':
+        const weekDay = new Date(now.setDate(now.getDate() - (6 - index)));
+        return weekDay.toLocaleDateString('en-US', { weekday: 'short' });
+      case 'month':
+        return `Day ${index + 1}`;
+      case 'quarter':
+        return `Week ${index + 1}`;
+      case 'year':
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return months[index];
+      default:
+        return `Point ${index + 1}`;
+    }
+  }
+
+  /**
+   * Get multiplier based on period
+   */
+  private getPeriodMultiplier(period: string): number {
+    switch (period) {
+      case 'day': return 1;
+      case 'week': return 7;
+      case 'month': return 30;
+      case 'quarter': return 90;
+      case 'year': return 365;
+      default: return 1;
+    }
+  }
+
+  /**
+   * Refresh dashboard
+   */
+  refresh(): void {
+    this.isRefreshing = true;
+    this.loadDashboardData();
+    setTimeout(() => this.isRefreshing = false, 800);
+  }
+
+  /**
+   * Export report
+   * TODO: Implement export functionality
+   */
+  exportReport(): void {
+    console.log('Exporting report...');
+    // TODO: Call API to generate and download report
+  }
+
+  /**
+   * Apply custom date range
+   */
+  applyDateRange(): void {
+    // TODO: Call API with custom date range
+    this.loadDashboardData();
+  }
+
+  /**
+   * Format currency
+   */
+  formatCurrency(value: number): string {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(value);
+  }
+
+  /**
+   * Format percentage
+   */
+  formatPercentage(value: number): string {
+    return value.toFixed(1) + '%';
+  }
+
+  /**
+   * Get status color
+   */
+  getStatusColor(type: string): string {
+    const colors: { [key: string]: string } = {
+      matched: '#10b981',
+      unmatched: '#f59e0b',
+      exceptions: '#ef4444',
+      reversals: '#8b5cf6',
+      spillovers: '#3b82f6'
+    };
+    return colors[type] || '#6b7280';
+  }
 }

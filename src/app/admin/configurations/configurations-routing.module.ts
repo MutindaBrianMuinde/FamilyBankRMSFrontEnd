@@ -13,6 +13,9 @@ import { ViewModuleTypesComponent } from "./glconfigs/module-types/view-module-t
 import { AddGlMaintenanceComponent } from "./glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component";
 import { ViewGlMaintenanceComponent } from "./glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component";
 import { GlMaintenanceComponent } from "./glconfigs/gl-maintenance/gl-maintenance.component";
+import { ViewFileConfigsComponent } from "./glconfigs/file-configs/view-file-configs/view-file-configs.component";
+import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-configs/add-file-configs.component";
+import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
 
 const routes: Routes = [ 
   {
@@ -68,6 +71,18 @@ const routes: Routes = [
     {
     path: "gl-maintenance/view-gl-maintenance",
     component: ViewGlMaintenanceComponent,
+  },
+   {
+    path: "file-configs",
+    component: FileConfigsComponent,
+  },
+    {
+    path: "file-configs/create-config",
+    component: AddFileConfigsComponent,
+  },
+    {
+    path: "file-configs/view-config",
+    component: ViewFileConfigsComponent,
   },
 ];
 

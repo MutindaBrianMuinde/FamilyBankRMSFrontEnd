@@ -22,13 +22,18 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip'; 
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
+import { IntermidiateDashboardComponent } from './intermidiate-dashboard/intermidiate-dashboard.component';
+import { NgChartsModule } from 'ng2-charts';
+// import { ChartsModule } from 'ng2-charts';
+// import { NgChartsModule } from 'ng2-charts';
+
 
 
 @NgModule({
   declarations: [
     ReconMainDashboardComponent,
     LandingComponent,
-  ],
+    IntermidiateDashboardComponent],
   imports: [
     CommonModule,
     ReconMainDashboardRoutingModule,
@@ -43,7 +48,6 @@ import { SharedModule } from 'src/app/shared/shared.module';
     MatSelectModule,
     MatTableModule,
     MatTabsModule,
-    MatTableModule,
     MatPaginatorModule,
     MatSortModule,
     MatDialogModule, 
@@ -51,7 +55,8 @@ import { SharedModule } from 'src/app/shared/shared.module';
     MatCardModule,
     MatCheckboxModule,
     MatRadioModule,
-    CommonModule,
+    NgChartsModule
+    // ChartsModule,
   ]
 })
 export class ReconMainDashboardModule { }
