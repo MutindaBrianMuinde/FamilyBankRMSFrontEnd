@@ -2058,7 +2058,7 @@ interface Alert {
   type: 'success' | 'danger' | 'warning' | 'info';
 }
 
-interface BasicConfig { 
+interface BasicConfig {
   reconType: string;
   fileType: string;
   mgtType: string;
