@@ -1346,9 +1346,12 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     this.previewLoading = true;
 
-    console.log("Testing preview *******************")
-    console.log(configData)
-    console.log(params)
+    this.rows = []
+    this.headers = []
+    this.totalElements = 0
+    this.totalPages = 0
+    this.currentPage = 1
+    this.pageSize = 10
 
     this.loading = true;
     this.service.previewConfig(configData, params).subscribe({
