@@ -130,6 +130,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       }
     });
 
+    console.log("Is this edit mode? ", this.isEditMode)
+
     this.initializeColumnMappings();
     this.generateConfigName();
 
@@ -1276,17 +1278,8 @@ export class AddGfrConfigurationComponent implements OnInit {
         const topConfigName = res.configName ?? null;
         const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
         const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
-
-        // Patch fileTypeConfigForm
-        const patch: any = {};
-        if (reconObj?.reconType) patch.reconType = reconObj.reconType;
-        if (fileTypeObj?.fileType) patch.fileType = fileTypeObj.fileType;
-        if (reconObj?.mgtType) patch.mgtType = reconObj.mgtType;
-        if (fileTypeObj?.skipLines !== undefined) patch.skipLines = fileTypeObj.skipLines;
-        if (fileTypeObj?.delimiter !== undefined) patch.delimiter = fileTypeObj.delimiter;
-        if (fileTypeObj?.totalColumns !== undefined) patch.totalColumns = fileTypeObj.totalColumns;
-        if (fileTypeObj?.amountFormat) patch.amountFormat = fileTypeObj.amountFormat;
-        if (topConfigName) patch.configName = topConfigName;
+        const lineFilterObj = fileTypeObj?.lineFilter ? fileTypeObj.lineFilter : null;
+        const tranTypeFilterObj = fileTypeObj?.trantypeFilter ? fileTypeObj.trantypeFilter : null;
 
         this.basicConfig = {
           reconType: reconObj?.reconType ?? '',
@@ -1300,6 +1293,20 @@ export class AddGfrConfigurationComponent implements OnInit {
           configName: topConfigName ?? ''
         };
 
+        this.lineConfig = {
+          lineFilterId: lineFilterObj?.id ?? '',
+          lineIdentifierType: lineFilterObj?.lineIdentifierType ?? '',
+          lineIdentifierValue: lineFilterObj?.lineIdentifierValue ?? '',
+          skipHeaderLines: lineFilterObj?.skipHeaderLines ?? '',
+          skipFooterLines: lineFilterObj?.skipFooterLines ?? '',
+
+          tranTypeFilterId: tranTypeFilterObj?.id ?? '',
+          tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
+          tranTypeIdentifierValue: tranTypeFilterObj?.tranTypeIdentifierValue ?? '',
+          debitIdentifier: tranTypeFilterObj?.debitIdentifier ?? '',
+          creditIdentifier: tranTypeFilterObj?.creditIdentifier ?? '',
+          colName: tranTypeFilterObj?.colName ?? ''
+        }
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
@@ -1471,7 +1478,6 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   private buildConfigData() {
-    console.log("Building up preview test rqbody")
     const columnsData = this.columnMappings.map((col: any) => {
       const colIndex = col.colIndex === '' || col.colIndex === null ? null :
         (typeof col.colIndex === 'string' ? parseInt(col.colIndex) : col.colIndex);
@@ -1497,7 +1503,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     });
 
     const lineFilter = {
-      id: null,
+      id: this.lineConfig.lineFilterId,
       lineIdentifierType: this.lineConfig.lineIdentifierType,
       lineIdentifierValue: this.lineConfig.lineIdentifierValue,
       skipHeaderLines: this.lineConfig.skipHeaderLines,
@@ -1506,15 +1512,17 @@ export class AddGfrConfigurationComponent implements OnInit {
     }
 
     const trantypeFilter = {
-      id: null,
-      transactionIdentifierType: this.lineConfig.transactionIdentifierType,
-      transactionIdentifierValue: this.lineConfig.transactionIdentifierValue,
+      id: this.lineConfig.tranTypeFilterId,
+      tranTypeIdentifier: this.lineConfig.tranTypeIdentifier,
+      tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue,
       debitIdentifier: this.lineConfig.debitIdentifier,
       creditIdentifier: this.lineConfig.creditIdentifier,
+      colName: this.lineConfig.colName,
 
     }
 
     return {
+      id: null,
       ...this.basicConfig,
       lineFilter,
       trantypeFilter,
@@ -1542,37 +1550,33 @@ export class AddGfrConfigurationComponent implements OnInit {
     //   return;
     // }
 
-    const configData = this._buildConfigData();
+    const configData = this.buildConfigData();
     if (this.isEditMode && this.editingConfigId) {
       configData.id = this.editingConfigId;
     }
-    console.log('=-=-=-=-=-=-=-==-=-=--=-=--=-=-=--=-=---=-=-=-=-')
-    console.log(this.buildConfigData())
 
-    // this.loading = true;
+    const apiCall = this.isEditMode ?
+      this.service.updateConfiguration(configData) :
+      this.service.createConfiguration(configData);
 
-    // const apiCall = this.isEditMode ?
-    //   this.service.updateConfiguration(configData) :
-    //   this.service.createConfiguration(configData);
+    apiCall.subscribe({
+      next: (res) => {
+        this.loading = false;
+        this.snackBar.showNotification(
+          `Configuration ${this.isEditMode ? 'updated' : 'created'} successfully`,
+          'snackbar-success'
+        );
 
-    // apiCall.subscribe({
-    //   next: (res) => {
-    //     this.loading = false;
-    //     this.snackBar.showNotification(
-    //       `Configuration ${this.isEditMode ? 'updated' : 'created'} successfully`,
-    //       'snackbar-success'
-    //     );
+        this.showOnSuccessDialog()
 
-    //     this.showOnSuccessDialog()
-
-    //   },
-    //   error: (err) => {
-    //     this.loading = false;
-    //     this.snackBar.showErrorNotification(
-    //       `Failed to ${this.isEditMode ? 'update' : 'create'} configuration: ${err.message}`
-    //     );
-    //   }
-    // });
+      },
+      error: (err) => {
+        this.loading = false;
+        this.snackBar.showErrorNotification(
+          `Failed to ${this.isEditMode ? 'update' : 'create'} configuration: ${err.message}`
+        );
+      }
+    });
   }
 
 
@@ -1614,14 +1618,17 @@ export class AddGfrConfigurationComponent implements OnInit {
   };
 
   lineConfig: LineConfig = {
+    lineFilterId: null,
     lineIdentifierType: 'all',
     lineIdentifierValue: '',
     skipHeaderLines: 0,
     skipFooterLines: 0,
-    transactionIdentifierType: 'column',
-    transactionIdentifierValue: '',
+    tranTypeFilterId: null,
+    tranTypeIdentifier: 'column',
+    tranTypeIdentifierValue: '',
     debitIdentifier: '',
-    creditIdentifier: ''
+    creditIdentifier: '',
+    colName: ''
   };
 
   previewConfig: PreviewConfig = {
@@ -1722,7 +1729,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           this.showAlert('Please specify line identifier value', 'danger');
           return false;
         }
-        if (this.lineConfig.transactionIdentifierType === 'column' && !this.lineConfig.transactionIdentifierValue) {
+        if (this.lineConfig.tranTypeIdentifier === 'column' && !this.lineConfig.tranTypeIdentifierValue) {
           this.showAlert('Please specify transaction type column', 'danger');
           return false;
         }
@@ -1866,17 +1873,17 @@ export class AddGfrConfigurationComponent implements OnInit {
           }
 
           // Determine transaction type
-          if (this.lineConfig.transactionIdentifierType === 'column') {
-            const typeCol = this.lineConfig.transactionIdentifierValue;
+          if (this.lineConfig.tranTypeIdentifier === 'column') {
+            const typeCol = this.lineConfig.tranTypeIdentifierValue;
             const value = row[typeCol] || '';
             row._transactionType = value.toUpperCase().includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
               value.toUpperCase().includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
           } else {
             const testValue = line.toUpperCase();
-            if (this.lineConfig.transactionIdentifierType === 'contains') {
+            if (this.lineConfig.tranTypeIdentifier === 'contains') {
               row._transactionType = testValue.includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
                 testValue.includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
-            } else if (this.lineConfig.transactionIdentifierType === 'starts_with') {
+            } else if (this.lineConfig.tranTypeIdentifier === 'starts_with') {
               row._transactionType = testValue.startsWith(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
                 testValue.startsWith(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
             }
@@ -1980,7 +1987,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   getTransactionIdentifierLabel(): string {
-    return TRANSACTION_IDENTIFIER_TYPES.find(t => t.value === this.lineConfig.transactionIdentifierType)?.label || '';
+    return TRANSACTION_IDENTIFIER_TYPES.find(t => t.value === this.lineConfig.tranTypeIdentifier)?.label || '';
   }
 
   trackByIndex(index: number): number {
@@ -2086,14 +2093,17 @@ interface PreviewConfig {
 }
 
 interface LineConfig {
+  lineFilterId: number;
   lineIdentifierType: string;
   lineIdentifierValue: string;
   skipHeaderLines: number;
   skipFooterLines: number;
-  transactionIdentifierType: string;
-  transactionIdentifierValue: string;
+  tranTypeFilterId: number;
+  tranTypeIdentifier: string;
+  tranTypeIdentifierValue: string;
   debitIdentifier: string;
   creditIdentifier: string;
+  colName: string
 }
 
 interface ColumnField {

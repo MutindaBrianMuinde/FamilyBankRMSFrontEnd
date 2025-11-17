@@ -252,18 +252,18 @@
                                                 <label
                                                     class="block text-sm font-medium text-gray-700 mb-2">Identification
                                                     Method *</label>
-                                                <select [(ngModel)]="lineConfig.transactionIdentifierType"
+                                                <select [(ngModel)]="lineConfig.tranTypeIdentifier"
                                                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
                                                     <option *ngFor="let type of TRANSACTION_IDENTIFIER_TYPES"
                                                         [value]="type.value">{{ type.label }}</option>
                                                 </select>
                                             </div>
 
-                                            <div *ngIf="lineConfig.transactionIdentifierType === 'column'"
+                                            <div *ngIf="lineConfig.tranTypeIdentifier === 'column'"
                                                 class="col-span-2">
                                                 <label class="block text-sm font-medium text-gray-700 mb-2">Column Name
                                                     *</label>
-                                                <select [(ngModel)]="lineConfig.transactionIdentifierValue"
+                                                <select [(ngModel)]="lineConfig.tranTypeIdentifierValue"
                                                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
                                                     <option value="">Select column...</option>
                                                     <option *ngFor="let field of COLUMN_FIELDS" [value]="field.name">{{
@@ -272,7 +272,7 @@
                                             </div>
 
                                         </div>
-                                        <div *ngIf="lineConfig.transactionIdentifierType !== 'amount_columns'"
+                                        <div *ngIf="lineConfig.tranTypeIdentifier !== 'amount_columns'"
                                             class="grid grid-cols-2 gap-3 mt-3">
                                             <div>
                                                 <label class="block text-sm font-medium text-gray-700 mb-2">Debit
