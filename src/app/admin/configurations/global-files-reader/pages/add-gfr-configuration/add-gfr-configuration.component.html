@@ -746,14 +746,14 @@
                                                         <label class="text-sm font-medium text-slate-700">Conditions
                                                             (Optional)</label>
                                                         <button (click)="addCondition()"
-                                                            class="px-2 py-1 text-xs bg-green-100 text-green-700 rounded hover:bg-green-200 flex justify-center align-items-center gap-1">
+                                                            class="px-2 py-1 text-xs bg-green-100 text-green-700 rounded hover:bg-green-200 flex justify-center items-center gap-1">
                                                             <i class="bi bi-node-plus" style="font-size: 20px;"></i>
                                                             <span class="text-xs"> Add</span>
                                                         </button>
                                                     </div>
 
                                                     <div *ngIf="newRule.conditions?.length"
-                                                        class="flex align-items-center gap-2">
+                                                        class="flex items-center gap-2 mt-2">
                                                         <label class="text-xs text-slate-600">Combine
                                                             with:</label>
                                                         <select [(ngModel)]="newRule.conditionLogic"
@@ -764,8 +764,8 @@
                                                         </select>
                                                     </div>
 
-                                                    <div class="space-y-2">
-                                                        <div *ngFor="let cond of newRule.conditions; let cIdx = index"
+                                                    <div class="space-y-2 mt-2">
+                                                        <div *ngFor="let cond of newRule.conditions; let cIdx = index; trackBy: trackByConditionIndex"
                                                             class="flex gap-2 items-start bg-white p-2 rounded border">
                                                             <div class="flex-1 grid grid-cols-2 gap-2">
                                                                 <div>
@@ -1045,16 +1045,16 @@
                                                             <span class="text-xs">{{cell}}</span>
                                                         </td>
                                                         <td class="px-2 py-1 border border-gray-300"
-                                                            [style.background]="previewResults[rIdx].rrn ? '#ecfdf5' : '#fee2e2'">
+                                                            [style.background]="previewResults[rIdx]?.rrn ? '#ecfdf5' : '#fee2e2'">
                                                             <span class="code"
-                                                                [class.text-green-800]="previewResults[rIdx].rrn"
-                                                                [class.text-red-600]="!previewResults[rIdx].rrn">
-                                                                {{previewResults[rIdx].rrn || 'NO MATCH'}}
+                                                                [class.text-green-800]="previewResults[rIdx]?.rrn"
+                                                                [class.text-red-600]="!previewResults[rIdx]?.rrn">
+                                                                {{previewResults[rIdx]?.rrn || 'NO MATCH'}}
                                                             </span>
                                                         </td>
                                                         <td class="px-2 py-1">
                                                             <span
-                                                                class="text-xs text-slate-600 border border-gray-300">{{previewResults[rIdx].rule
+                                                                class="text-xs text-slate-600 border border-gray-300">{{previewResults[rIdx]?.rule
                                                                 || '-'}}</span>
                                                         </td>
                                                     </tr>

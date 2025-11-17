@@ -1034,11 +1034,19 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   addCondition() {
-    this.newRule.conditions = [...(this.newRule.conditions || []), { col: 0, operator: 'contains', value: '' }];
+    if (!this.newRule.conditions) {
+      this.newRule.conditions = [];
+    }
+    this.newRule.conditions = [...this.newRule.conditions, { col: 0, operator: 'contains', value: '' }];
   }
 
   removeCondition(idx: number) {
-    this.newRule.conditions = (this.newRule.conditions || []).filter((_, i) => i !== idx);
+    if (!this.newRule.conditions) return;
+    this.newRule.conditions = this.newRule.conditions.filter((_, i) => i !== idx);
+  }
+
+  trackByConditionIndex(index: number, item: any): number {
+    return index;
   }
 
   evaluateCondition(cond: Condition, row: string[]): boolean {
@@ -1134,7 +1142,11 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   edit(idx: number) {
-    this.newRule = { ...this.pipeline[idx] };
+    const rule = this.pipeline[idx];
+    this.newRule = { 
+      ...rule,
+      conditions: rule.conditions ? [...rule.conditions] : []
+    };
     this.combineColsInput = this.newRule.cols?.join(',') || '';
     this.editingIndex = idx;
     this.pipeline.splice(idx, 1);
