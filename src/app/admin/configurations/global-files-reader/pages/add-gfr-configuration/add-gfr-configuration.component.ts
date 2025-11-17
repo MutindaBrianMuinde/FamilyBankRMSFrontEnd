@@ -1107,6 +1107,10 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   runPreview() {
+
+    console.log("RRN rules impl")
+    console.log(this.pipeline);
+
     this.runningPreview = true
     this.previewResults = this.rows.map(r => this.computeRRN(r));
     this.runningPreview = false
@@ -1143,7 +1147,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   edit(idx: number) {
     const rule = this.pipeline[idx];
-    this.newRule = { 
+    this.newRule = {
       ...rule,
       conditions: rule.conditions ? [...rule.conditions] : []
     };
