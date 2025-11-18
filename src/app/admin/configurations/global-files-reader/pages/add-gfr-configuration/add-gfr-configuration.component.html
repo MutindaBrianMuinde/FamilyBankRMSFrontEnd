@@ -564,19 +564,7 @@
 
                                     <p *ngIf="previewData.length > 20" class="text-sm text-gray-600 mt-2 text-center">
                                         Showing first 20 of {{ previewData.length }} records
-                                    </p>
-
-                                    <div class="mt-6">
-                                        <button (click)="saveConfiguration()"
-                                            class="w-full px-4 py-3 bg-green-600 text-white rounded-md font-semibold hover:bg-green-700 flex items-center justify-center space-x-2">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                                stroke-linecap="round" stroke-linejoin="round">
-                                                <polyline points="20 6 9 17 4 12"></polyline>
-                                            </svg>
-                                            <span>Save Configuration</span>
-                                        </button>
-                                    </div>
+                                    </p> 
                                 </div>
 
                                 <!-- Configuration Summary -->
@@ -1093,6 +1081,18 @@
                                         </div>
 
                                     </section>
+
+                                    <div class="mt-6">
+                                        <button (click)="saveConfiguration()"  [disabled]="!pipeline || pipeline.length == 0"
+                                            class="w-full px-4 py-3 bg-green-600 text-white rounded-md font-semibold hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                            <span>Save Configuration</span>
+                                        </button>
+                                    </div>
 
                                     <!-- Regex tester modal -->
                                     <div *ngIf="showRegexModal"

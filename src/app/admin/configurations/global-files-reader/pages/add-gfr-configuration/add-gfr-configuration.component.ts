@@ -1552,50 +1552,42 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
   saveConfiguration() {
-
-    const config = {
-      basic: this.basicConfig,
-      lineIdentification: this.lineConfig,
-      columnMappings: this.mappedColumns
-    };
-
-    console.log(config)
-    this.showAlert('Configuration saved successfully!', 'success');
-    this.currentStep = 4;
-
-    // if (!this.validateBasicConfig()) {
-    //   this.fileTypeConfigForm.markAllAsTouched();
-    //   this.columnTypeConfigForm.markAllAsTouched();
-    //   return;
-    // }
+ 
+    this.currentStep = 4; 
 
     const configData = this.buildConfigData();
     if (this.isEditMode && this.editingConfigId) {
       configData.id = this.editingConfigId;
     }
 
-    const apiCall = this.isEditMode ?
-      this.service.updateConfiguration(configData) :
-      this.service.createConfiguration(configData);
+    console.log(configData);
+    console.log("")
+    console.log("")
+    console.log("")
+    console.log(this.pipeline)
 
-    apiCall.subscribe({
-      next: (res) => {
-        this.loading = false;
-        this.snackBar.showNotification(
-          `Configuration ${this.isEditMode ? 'updated' : 'created'} successfully`,
-          'snackbar-success'
-        );
+    // const apiCall = this.isEditMode ?
+    //   this.service.updateConfiguration(configData) :
+    //   this.service.createConfiguration(configData);
 
-        this.showOnSuccessDialog()
+    // apiCall.subscribe({
+    //   next: (res) => {
+    //     this.loading = false;
+    //     this.snackBar.showNotification(
+    //       `Configuration ${this.isEditMode ? 'updated' : 'created'} successfully`,
+    //       'snackbar-success'
+    //     );
 
-      },
-      error: (err) => {
-        this.loading = false;
-        this.snackBar.showErrorNotification(
-          `Failed to ${this.isEditMode ? 'update' : 'create'} configuration: ${err.message}`
-        );
-      }
-    });
+    //     this.showOnSuccessDialog()
+
+    //   },
+    //   error: (err) => {
+    //     this.loading = false;
+    //     this.snackBar.showErrorNotification(
+    //       `Failed to ${this.isEditMode ? 'update' : 'create'} configuration: ${err.message}`
+    //     );
+    //   }
+    // });
   }
 
 
