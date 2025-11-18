@@ -134,10 +134,10 @@
           <mat-icon>money</mat-icon>
         </div>
         <div class="kpi-content">
-          <p class="kpi-label">Total Amount</p>
-          <h4 class="kpi-value">{{ formatCurrency(stats.totalAmount) }}</h4>
+          <p class="kpi-label">NOSTRO GLS</p>
+          <h2 class="kpi-value">{{ stats.cardsGls?.toLocaleString() }}</h2>
           <div class="kpi-meta">
-            <span>{{ formatCurrency(stats.matchedAmount) }} Matched</span>
+            <span>{{ stats.cardsMatched?.toLocaleString() }} Matched</span>
           </div>
         </div>
       </div>
