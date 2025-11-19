@@ -1030,7 +1030,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   onTypeChange() {
-    this.combineColsInput = this.newRule.cols?.join(',') || '';
+    this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
   }
 
   addCondition() {
@@ -1090,7 +1090,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       return rule.trim ? out.trim() : out;
     }
     if (rule.type === 'combine') {
-      const parts = (rule.cols ?? []).map(i => (row[i] ?? '').toString());
+      const parts = (rule.colIndexes ?? []).map(i => (row[i] ?? '').toString());
       return parts.join(rule.sep ?? '');
     }
     return null;
@@ -1119,12 +1119,12 @@ export class AddGfrConfigurationComponent implements OnInit {
   addOrUpdateRule() {
     const cols = this.newRule.type === 'combine'
       ? this.combineColsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
-      : this.newRule.cols;
+      : this.newRule.colIndexes;
 
     const rule: Rule = {
       ...this.newRule,
       name: this.newRule.name || `${this.newRule.type}-${Date.now() % 1000}`,
-      cols,
+      colIndexes: cols,
       conditions: this.newRule.conditions || [],
       conditionLogic: this.newRule.conditionLogic || 'AND'
     } as Rule;
@@ -1151,7 +1151,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       ...rule,
       conditions: rule.conditions ? [...rule.conditions] : []
     };
-    this.combineColsInput = this.newRule.cols?.join(',') || '';
+    this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
     this.editingIndex = idx;
     this.pipeline.splice(idx, 1);
     this.runPreview();
@@ -2056,7 +2056,7 @@ interface Rule {
   start?: number;
   len?: number;
   trim?: boolean;
-  cols?: number[];
+  colIndexes?: number[];
   sep?: string;
   fallbackValue?: string;
 }
