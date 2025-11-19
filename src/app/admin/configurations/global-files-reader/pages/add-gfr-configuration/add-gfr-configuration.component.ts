@@ -1075,9 +1075,9 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   applyRule(rule: Rule, row: string[]): string | null {
-    if (rule.type === 'direct') return row[rule.col!] ?? '';
+    if (rule.type === 'direct') return row[rule.colIndex!] ?? '';
     if (rule.type === 'regex') {
-      const src = (row[rule.col!] ?? '').toString();
+      const src = (row[rule.colIndex!] ?? '').toString();
       try {
         const re = new RegExp(rule.regex!, rule.flags ?? '');
         const m = re.exec(src);
@@ -1085,7 +1085,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       } catch { return null; }
     }
     if (rule.type === 'substring') {
-      const src = (row[rule.col!] ?? '').toString();
+      const src = (row[rule.colIndex!] ?? '').toString();
       const out = src.substring(rule.start!, rule.start! + (rule.len ?? 0));
       return rule.trim ? out.trim() : out;
     }
@@ -2050,7 +2050,7 @@ interface Rule {
   name: string;
   conditions?: Condition[];
   conditionLogic?: 'AND' | 'OR';
-  col?: number;
+  colIndex?: number;
   regex?: string;
   flags?: string;
   start?: number;

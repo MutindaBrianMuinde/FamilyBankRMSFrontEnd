@@ -818,7 +818,7 @@
                                                         <div *ngSwitchCase="'direct'">
                                                             <label class="text-xs text-slate-600">Column
                                                                 Index</label>
-                                                            <select [(ngModel)]="newRule.col"
+                                                            <select [(ngModel)]="newRule.colIndex"
                                                                 class="w-full border rounded px-2 py-1 text-sm text-slate-900 bg-gray-200">
                                                                 <option *ngFor="let h of headers; let i = index"
                                                                     [value]="i">#{{i}} {{h}}</option>
@@ -838,7 +838,7 @@
                                                                 <div>
                                                                     <label class="text-xs text-slate-600">Source
                                                                         Column</label>
-                                                                    <select [(ngModel)]="newRule.col"
+                                                                    <select [(ngModel)]="newRule.colIndex"
                                                                         class="w-full border rounded px-2 py-1 text-sm text-slate-900 bg-gray-200">
                                                                         <option *ngFor="let h of headers; let i = index"
                                                                             [value]="i">#{{i}} {{h}}
@@ -857,7 +857,7 @@
                                                         <div *ngSwitchCase="'substring'" class="grid grid-cols-3 gap-2">
                                                             <div>
                                                                 <label class="text-xs text-slate-600">Column</label>
-                                                                <select [(ngModel)]="newRule.col"
+                                                                <select [(ngModel)]="newRule.colIndex"
                                                                     class="w-full border rounded px-2 py-1 text-sm text-slate-900">
                                                                     <option *ngFor="let h of headers; let i = index"
                                                                         [value]="i">#{{i}} {{h}}</option>
