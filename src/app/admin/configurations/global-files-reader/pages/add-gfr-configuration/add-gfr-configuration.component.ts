@@ -984,6 +984,8 @@ export class AddGfrConfigurationComponent implements OnInit {
   pipeline: Rule[] = [];
   previewResults: PreviewResult[] = [];
 
+  referencePipeline: ReferencePipeline;
+
   newRule: Partial<Rule> = {
     type: 'direct',
     name: '',
@@ -1537,57 +1539,63 @@ export class AddGfrConfigurationComponent implements OnInit {
       debitIdentifier: this.lineConfig.debitIdentifier,
       creditIdentifier: this.lineConfig.creditIdentifier,
       colName: this.lineConfig.colName,
-
     }
+
+
+    const rrnPipeline = {
+      id: this.referencePipeline?.id ?? null,
+      createdBy: this.referencePipeline?.createdBy ?? null,
+      createdAt: this.referencePipeline?.createdAt ?? null,
+      updatedBy: this.referencePipeline?.updatedBy ?? null,
+      updatedAt: this.referencePipeline?.updatedAt ?? null,
+      rules: this.pipeline ?? null
+    }
+
+
 
     return {
       id: null,
       ...this.basicConfig,
       lineFilter,
       trantypeFilter,
-      columns: columnsData
+      columns: columnsData,
+      referencePipeline: rrnPipeline
     };
   }
 
 
 
   saveConfiguration() {
- 
-    this.currentStep = 4; 
+
+    // this.currentStep = 4;
 
     const configData = this.buildConfigData();
     if (this.isEditMode && this.editingConfigId) {
       configData.id = this.editingConfigId;
     }
 
-    console.log(configData);
-    console.log("")
-    console.log("")
-    console.log("")
-    console.log(this.pipeline)
+    const apiCall = this.isEditMode ?
+      this.service.updateConfiguration(configData) :
+      this.service.createConfiguration(configData);
 
-    // const apiCall = this.isEditMode ?
-    //   this.service.updateConfiguration(configData) :
-    //   this.service.createConfiguration(configData);
+    apiCall.subscribe({
+      next: (res) => {
+        this.loading = false;
+        this.snackBar.showNotification(
+          `Configuration ${this.isEditMode ? 'updated' : 'created'} successfully`,
+          'snackbar-success'
+        );
 
-    // apiCall.subscribe({
-    //   next: (res) => {
-    //     this.loading = false;
-    //     this.snackBar.showNotification(
-    //       `Configuration ${this.isEditMode ? 'updated' : 'created'} successfully`,
-    //       'snackbar-success'
-    //     );
+        this.showOnSuccessDialog()
 
-    //     this.showOnSuccessDialog()
-
-    //   },
-    //   error: (err) => {
-    //     this.loading = false;
-    //     this.snackBar.showErrorNotification(
-    //       `Failed to ${this.isEditMode ? 'update' : 'create'} configuration: ${err.message}`
-    //     );
-    //   }
-    // });
+      },
+      error: (err) => {
+        this.loading = false;
+        this.snackBar.showErrorNotification(
+          `Failed to ${this.isEditMode ? 'update' : 'create'} configuration: ${err.message}`
+        );
+      }
+    });
   }
 
 
@@ -2035,6 +2043,15 @@ interface TxnRow {
   [k: string]: any;
 }
 
+interface ReferencePipeline {
+  id?: number;
+  createdBy?: string,
+  createdAt?: Date,
+  updatedBy?: string,
+  updatedAt: Date
+  rules: Rule[],
+}
+
 type RuleType = 'direct' | 'regex' | 'substring' | 'combine' | 'db' | 'cross';
 type ConditionOperator = 'contains' | 'not_contains' | 'equals' | 'not_equals' | 'matches' | 'not_matches' | 'is_empty' | 'not_empty';
 
@@ -2046,6 +2063,7 @@ interface Condition {
 }
 
 interface Rule {
+  id?: number;
   type: RuleType;
   name: string;
   conditions?: Condition[];
