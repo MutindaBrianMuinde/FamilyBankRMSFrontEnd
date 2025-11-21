@@ -266,8 +266,8 @@
                                                 <select [(ngModel)]="lineConfig.tranTypeIdentifierValue"
                                                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
                                                     <option value="">Select column...</option>
-                                                    <option *ngFor="let field of COLUMN_FIELDS" [value]="field.name">{{
-                                                        field.name }}</option>
+                                                    <option *ngFor="let field of COLUMN_FIELDS" [value]="field.colName">{{
+                                                        field.colName }}</option>
                                                 </select>
                                             </div>
 
@@ -381,7 +381,7 @@
                                                         Required
                                                     </span>
                                                 </div>
-                                                <p class="text-sm text-gray-600">{{ column.header }}</p>
+                                                <span class="text-sm text-gray-600"> {{ column.header }}</span>
                                             </div>
                                         </div>
 
@@ -708,13 +708,13 @@
                                                         <select [(ngModel)]="newRule.type"
                                                             (ngModelChange)="onTypeChange()"
                                                             class="w-full border rounded px-2 py-1 text-sm text-dark bg-gray-200">
-                                                            <option value="direct">Direct Mapping</option>
-                                                            <option value="regex">Regex Pattern</option>
-                                                            <option value="substring">Substring</option>
-                                                            <option value="combine">Combine Columns</option>
-                                                            <option value="db">Database Lookup (stub)
+                                                            <option value="DIRECT">Direct Mapping</option>
+                                                            <option value="REGEX">Regex Pattern</option>
+                                                            <option value="SUBSTRING">Substring</option>
+                                                            <option value="COMBINE">Combine Columns</option>
+                                                            <option value="DB_LOOKUP">Database Lookup (stub)
                                                             </option>
-                                                            <option value="cross">Cross-file Reference
+                                                            <option value="CROSS_REFERENCE">Cross-file Reference
                                                                 (stub)
                                                             </option>
                                                         </select>
@@ -770,25 +770,25 @@
                                                                         class="text-xs text-slate-600">Operator</label>
                                                                     <select [(ngModel)]="cond.operator"
                                                                         class="w-full border rounded px-2 py-1 text-xs text-slate-900 bg-gray-200">
-                                                                        <option value="contains">contains
+                                                                        <option value="CONTAINS">contains
                                                                         </option>
-                                                                        <option value="not_contains">not
+                                                                        <option value="NOT_CONTAINS">not
                                                                             contains
                                                                         </option>
-                                                                        <option value="equals">equals
+                                                                        <option value="EQUALS">equals
                                                                         </option>
-                                                                        <option value="not_equals">not
+                                                                        <option value="NOT_EQUALS">not
                                                                             equals
                                                                         </option>
-                                                                        <option value="matches">matches
+                                                                        <option value="MATCHES">matches
                                                                             regex
                                                                         </option>
-                                                                        <option value="not_matches">not
+                                                                        <option value="NOT_MATCHES">not
                                                                             matches
                                                                             regex</option>
-                                                                        <option value="is_empty">is empty
+                                                                        <option value="IS_EMPTY">is empty
                                                                         </option>
-                                                                        <option value="not_empty">not empty
+                                                                        <option value="NOT_EMPTY">not empty
                                                                         </option>
                                                                     </select>
                                                                 </div>
@@ -815,7 +815,7 @@
                                                         <label class="text-sm font-medium text-slate-700">Extraction
                                                             Configuration</label>
                                                         <!-- Direct -->
-                                                        <div *ngSwitchCase="'direct'">
+                                                        <div *ngSwitchCase="'DIRECT'">
                                                             <label class="text-xs text-slate-600">Column
                                                                 Index</label>
                                                             <select [(ngModel)]="newRule.colIndex"
@@ -826,7 +826,7 @@
                                                         </div>
 
                                                         <!-- Regex -->
-                                                        <div *ngSwitchCase="'regex'" class="space-y-2">
+                                                        <div *ngSwitchCase="'REGEX'" class="space-y-2">
                                                             <div>
                                                                 <label class="text-xs text-slate-600">Regex
                                                                     Pattern</label>
@@ -854,7 +854,7 @@
                                                         </div>
 
                                                         <!-- Substring -->
-                                                        <div *ngSwitchCase="'substring'" class="grid grid-cols-3 gap-2">
+                                                        <div *ngSwitchCase="'SUBSTRING'" class="grid grid-cols-3 gap-2">
                                                             <div>
                                                                 <label class="text-xs text-slate-600">Column</label>
                                                                 <select [(ngModel)]="newRule.colIndex"
@@ -876,7 +876,7 @@
                                                         </div>
 
                                                         <!-- Combine -->
-                                                        <div *ngSwitchCase="'combine'" class="space-y-2">
+                                                        <div *ngSwitchCase="'COMBINE'" class="space-y-2">
                                                             <div>
                                                                 <label class="text-xs text-slate-600">Columns
                                                                     (comma-separated)</label>
@@ -945,7 +945,7 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="text-xs text-slate-900">
-                                                                    #{{idx+1}} \\t</div>
+                                                                    #{{ r.priorityOrder}}</div>
                                                             </div>
                                                             <div class="mt-2 text-xs flex gap-2">
                                                                 <div (click)="edit(idx)"

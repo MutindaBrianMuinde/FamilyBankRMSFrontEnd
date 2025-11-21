@@ -987,7 +987,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   referencePipeline: ReferencePipeline;
 
   newRule: Partial<Rule> = {
-    type: 'direct',
+    type: 'DIRECT',
     name: '',
     conditions: [],
     conditionLogic: 'AND'
@@ -1039,7 +1039,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (!this.newRule.conditions) {
       this.newRule.conditions = [];
     }
-    this.newRule.conditions = [...this.newRule.conditions, { col: 0, operator: 'contains', value: '' }];
+    this.newRule.conditions = [...this.newRule.conditions, { col: 0, operator: 'CONTAINS', value: '' }];
   }
 
   removeCondition(idx: number) {
@@ -1058,14 +1058,14 @@ export class AddGfrConfigurationComponent implements OnInit {
     const v = cond.caseSensitive ? compare : compare.toLowerCase();
 
     switch (cond.operator) {
-      case 'contains': return c.includes(v);
-      case 'not_contains': return !c.includes(v);
-      case 'equals': return c === v;
-      case 'not_equals': return c !== v;
-      case 'matches': try { return new RegExp(compare).test(cell); } catch { return false; }
-      case 'not_matches': try { return !new RegExp(compare).test(cell); } catch { return false; }
-      case 'is_empty': return c.trim() === '';
-      case 'not_empty': return c.trim() !== '';
+      case 'CONTAINS': return c.includes(v);
+      case 'NOT_CONTAINS': return !c.includes(v);
+      case 'EQUALS': return c === v;
+      case 'NOT_EQUALS': return c !== v;
+      case 'MATCHES': try { return new RegExp(compare).test(cell); } catch { return false; }
+      case 'NOT_MATCHES': try { return !new RegExp(compare).test(cell); } catch { return false; }
+      case 'IS_EMPTY': return c.trim() === '';
+      case 'NOT_EMPTY': return c.trim() !== '';
       default: return true;
     }
   }
@@ -1077,8 +1077,8 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   applyRule(rule: Rule, row: string[]): string | null {
-    if (rule.type === 'direct') return row[rule.colIndex!] ?? '';
-    if (rule.type === 'regex') {
+    if (rule.type === 'DIRECT') return row[rule.colIndex!] ?? '';
+    if (rule.type === 'REGEX') {
       const src = (row[rule.colIndex!] ?? '').toString();
       try {
         const re = new RegExp(rule.regex!, rule.flags ?? '');
@@ -1086,12 +1086,12 @@ export class AddGfrConfigurationComponent implements OnInit {
         return m ? (m[1] ?? m[0]) : null;
       } catch { return null; }
     }
-    if (rule.type === 'substring') {
+    if (rule.type === 'SUBSTRING') {
       const src = (row[rule.colIndex!] ?? '').toString();
       const out = src.substring(rule.start!, rule.start! + (rule.len ?? 0));
       return rule.trim ? out.trim() : out;
     }
-    if (rule.type === 'combine') {
+    if (rule.type === 'COMBINE') {
       const parts = (rule.colIndexes ?? []).map(i => (row[i] ?? '').toString());
       return parts.join(rule.sep ?? '');
     }
@@ -1119,7 +1119,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   addOrUpdateRule() {
-    const cols = this.newRule.type === 'combine'
+    const cols = this.newRule.type === 'COMBINE'
       ? this.combineColsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
       : this.newRule.colIndexes;
 
@@ -1135,14 +1135,18 @@ export class AddGfrConfigurationComponent implements OnInit {
       this.pipeline[this.editingIndex] = rule;
       this.editingIndex = null;
     } else {
+      rule.priorityOrder = this.pipeline.length + 1;
       this.pipeline.push(rule);
     }
+
+    this.updatePriorities();
+
     this.clearForm();
     this.runPreview();
   }
 
   clearForm() {
-    this.newRule = { type: 'direct', name: '', conditions: [], conditionLogic: 'AND' };
+    this.newRule = { type: 'DIRECT', name: '', conditions: [], conditionLogic: 'AND' };
     this.combineColsInput = '';
     this.editingIndex = null;
   }
@@ -1161,20 +1165,30 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   remove(idx: number) {
     this.pipeline.splice(idx, 1);
+    this.updatePriorities()
     this.runPreview();
   }
 
   moveUp(idx: number) {
     if (idx === 0) return;
     [this.pipeline[idx - 1], this.pipeline[idx]] = [this.pipeline[idx], this.pipeline[idx - 1]];
+    this.updatePriorities()
     this.runPreview();
   }
 
   moveDown(idx: number) {
     if (idx === this.pipeline.length - 1) return;
     [this.pipeline[idx + 1], this.pipeline[idx]] = [this.pipeline[idx], this.pipeline[idx + 1]];
+    this.updatePriorities()
     this.runPreview();
   }
+
+  updatePriorities() {
+    this.pipeline.forEach((rule, i) => {
+      rule.priorityOrder = i + 1;
+    });
+  }
+
 
   test(idx: number) {
     const rule = this.pipeline[idx];
@@ -1686,8 +1700,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (columnsFromBackend && columnsFromBackend.length) {
       this.columnMappings = columnsFromBackend.map(col => ({
         id: col.id ?? null,
-        colName: col.colName ?? col.name ?? '',
-        name: col.name ?? col.colName ?? '',
+        colName: col.colName ?? col.colName ?? '', 
         type: col.type ?? 'text',
         required: col.required ?? false,
         header: col.header ?? '',
@@ -1765,7 +1778,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         });
 
         if (mandatoryUnmapped.length > 0) {
-          this.showAlert(`Please map mandatory fields: ${mandatoryUnmapped.map(c => c.name).join(', ')}`, 'danger');
+          this.showAlert(`Please map mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`, 'danger');
           return false;
         }
 
@@ -1879,14 +1892,14 @@ export class AddGfrConfigurationComponent implements OnInit {
 
             this.columnMappings.forEach(col => {
               if (col.colIndex !== null && col.colIndex !== undefined) {
-                row[col.name] = parts[col.colIndex] || '';
+                row[col.colName] = parts[col.colIndex] || '';
               }
             });
           } else {
             // Fixed width parsing
             this.columnMappings.forEach(col => {
               if (col.startPos !== null && col.endPos !== null) {
-                row[col.name] = line.substring(col.startPos, col.endPos).trim();
+                row[col.colName] = line.substring(col.startPos, col.endPos).trim();
               }
             });
           }
@@ -2052,8 +2065,8 @@ interface ReferencePipeline {
   rules: Rule[],
 }
 
-type RuleType = 'direct' | 'regex' | 'substring' | 'combine' | 'db' | 'cross';
-type ConditionOperator = 'contains' | 'not_contains' | 'equals' | 'not_equals' | 'matches' | 'not_matches' | 'is_empty' | 'not_empty';
+type RuleType = 'DIRECT' | 'REGEX' | 'SUBSTRING' | 'COMBINE' | 'DB_LOOKUP' | 'CROSS_REFERENCE';
+type ConditionOperator = 'CONTAINS' | 'NOT_CONTAINS' | 'EQUALS' | 'NOT_EQUALS' | 'MATCHES' | 'NOT_MATCHES' | 'IS_EMPTY' | 'NOT_EMPTY';
 
 interface Condition {
   col: number;
@@ -2077,6 +2090,7 @@ interface Rule {
   colIndexes?: number[];
   sep?: string;
   fallbackValue?: string;
+  priorityOrder: number;
 }
 
 interface PreviewResult {
@@ -2136,7 +2150,7 @@ interface LineConfig {
 }
 
 interface ColumnField {
-  name: string;
+  colName?: string;
   type: string;
   required: boolean;
   header: string;
@@ -2212,30 +2226,30 @@ const TRANSACTION_IDENTIFIER_TYPES = [
 ];
 
 const COLUMN_FIELDS: ColumnField[] = [
-  { name: 'glAccount', type: 'text', required: true, header: 'GL account number' },
-  { name: 'accountNumber', type: 'text', required: false, header: 'Unique account number' },
-  { name: 'tranDate', type: 'date', required: true, header: 'Transaction date' },
-  { name: 'tranId', type: 'text', required: true, header: 'Transaction identifier(ID)' },
-  { name: 'tranType', type: 'text', required: true, header: 'Transaction PartTranType' },
-  { name: 'valueDate', type: 'date', required: false, header: 'Value Date' },
-  { name: 'tranAmount', type: 'number', required: true, header: 'Transaction amount' },
-  { name: 'debitAmount', type: 'number', required: false, header: 'Debit transaction amount' },
-  { name: 'creditAmount', type: 'number', required: false, header: 'Credit transaction amount' },
-  { name: 'tranParticular', type: 'text', required: true, header: 'Transaction particular' },
-  { name: 'tranParticular2', type: 'text', required: false, header: 'Transaction particular 2' },
-  { name: 'transactionCurrency', type: 'text', required: false, header: 'Transaction currency' },
-  { name: 'accountCurrency', type: 'text', required: false, header: 'Currency of the account' },
-  { name: 'refNum', type: 'text', required: false, header: 'Reference number for tracking' },
-  { name: 'tranRemarks', type: 'text', required: false, header: 'Remarks or notes for the transaction' },
-  { name: 'rate', type: 'number', required: false, header: 'Exchange or interest rate applied' },
-  { name: 'solId', type: 'text', required: false, header: 'Branch system identifier' },
-  { name: 'tranEventCode', type: 'text', required: false, header: 'Code representing the transaction event' },
-  { name: 'invoiceId', type: 'text', required: false, header: 'Linked invoice identifier' },
-  { name: 'consumerId', type: 'text', required: false, header: 'Customer/consumer identifier' },
-  { name: 'paymentTrackingId', type: 'text', required: false, header: 'Identifier for tracking payment' },
-  { name: 'channel', type: 'text', required: false, header: 'Transaction channel (ATM, Mobile, etc.) code' },
-  { name: 'refCurrency', type: 'text', required: false, header: 'Reference currency code' },
-  { name: 'branchCode', type: 'text', required: false, header: 'Branch identifier where transaction occurred' },
-  { name: 'finResponseCode', type: 'text', required: false, header: 'Finacle response code' },
-  { name: 'tranStatus', type: 'text', required: false, header: 'Status of the transaction' }
+  { colName: 'glAccount', type: 'text', required: true, header: 'GL account number' },
+  { colName: 'accountNumber', type: 'text', required: false, header: 'Unique account number' },
+  { colName: 'tranDate', type: 'date', required: true, header: 'Transaction date' },
+  { colName: 'tranId', type: 'text', required: true, header: 'Transaction identifier(ID)' },
+  { colName: 'tranType', type: 'text', required: true, header: 'Transaction PartTranType' },
+  { colName: 'valueDate', type: 'date', required: false, header: 'Value Date' },
+  { colName: 'tranAmount', type: 'number', required: true, header: 'Transaction amount' },
+  { colName: 'debitAmount', type: 'number', required: false, header: 'Debit transaction amount' },
+  { colName: 'creditAmount', type: 'number', required: false, header: 'Credit transaction amount' },
+  { colName: 'tranParticular', type: 'text', required: true, header: 'Transaction particular' },
+  { colName: 'tranParticular2', type: 'text', required: false, header: 'Transaction particular 2' },
+  { colName: 'transactionCurrency', type: 'text', required: false, header: 'Transaction currency' },
+  { colName: 'accountCurrency', type: 'text', required: false, header: 'Currency of the account' },
+  { colName: 'refNum', type: 'text', required: false, header: 'Reference number for tracking' },
+  { colName: 'tranRemarks', type: 'text', required: false, header: 'Remarks or notes for the transaction' },
+  { colName: 'rate', type: 'number', required: false, header: 'Exchange or interest rate applied' },
+  { colName: 'solId', type: 'text', required: false, header: 'Branch system identifier' },
+  { colName: 'tranEventCode', type: 'text', required: false, header: 'Code representing the transaction event' },
+  { colName: 'invoiceId', type: 'text', required: false, header: 'Linked invoice identifier' },
+  { colName: 'consumerId', type: 'text', required: false, header: 'Customer/consumer identifier' },
+  { colName: 'paymentTrackingId', type: 'text', required: false, header: 'Identifier for tracking payment' },
+  { colName: 'channel', type: 'text', required: false, header: 'Transaction channel (ATM, Mobile, etc.) code' },
+  { colName: 'refCurrency', type: 'text', required: false, header: 'Reference currency code' },
+  { colName: 'branchCode', type: 'text', required: false, header: 'Branch identifier where transaction occurred' },
+  { colName: 'finResponseCode', type: 'text', required: false, header: 'Finacle response code' },
+  { colName: 'tranStatus', type: 'text', required: false, header: 'Status of the transaction' }
 ];
