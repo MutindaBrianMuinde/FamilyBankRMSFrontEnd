@@ -1312,6 +1312,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
         const lineFilterObj = fileTypeObj?.lineFilter ? fileTypeObj.lineFilter : null;
         const tranTypeFilterObj = fileTypeObj?.trantypeFilter ? fileTypeObj.trantypeFilter : null;
+        const referencePipeline = fileTypeObj?.referencePipeline;
 
         this.basicConfig = {
           reconType: reconObj?.reconType ?? '',
@@ -1339,6 +1340,59 @@ export class AddGfrConfigurationComponent implements OnInit {
           creditIdentifier: tranTypeFilterObj?.creditIdentifier ?? '',
           colName: tranTypeFilterObj?.colName ?? ''
         }
+
+
+        if (referencePipeline) {
+          this.referencePipeline = {
+            id: referencePipeline.id,
+            createdBy: referencePipeline.createdBy,
+            createdAt: referencePipeline.createdAt,
+            updatedBy: referencePipeline.updatedBy,
+            updatedAt: referencePipeline.updatedAt,
+            rules: []
+          };
+
+          this.pipeline = (referencePipeline.rules || []).map((r: any, index: number) => ({
+            id: r.id,
+            type: r.type,
+            name: r.name,
+            fallbackValue: r.fallbackValue || '',
+            priorityOrder: r.priorityOrder || index + 1,
+            conditionLogic: r.conditionLogic || 'AND',
+
+            // Conditions
+            conditions: (r.conditions || []).map((c: any) => ({
+              col: c.col ?? 0,
+              operator: c.operator,
+              value: c.value || '',
+              caseSensitive: c.caseSensitive ?? false
+            })),
+
+            // Rule-type specific fields
+            colIndex: r.colIndex ?? undefined,
+            regex: r.regex ?? '',
+            flags: r.flags ?? '',
+            captureGroup: r.captureGroup ?? 1,
+
+            substrStart: r.substrStart ?? undefined,
+            substrLen: r.substrLen ?? undefined,
+            trim: r.trimResult ?? true,
+
+            colIndexes: r.cols || [],
+            sep: r.valueSeparator || '',
+            prefix: r.prefix || '',
+            suffix: r.suffix || ''
+          } as Rule));
+
+          // Re-run preview so RRN column shows correct values
+          if (this.rows.length > 0) {
+            setTimeout(() => this.runPreview(), 0);
+          }
+        } else {
+          this.pipeline = [];
+          this.referencePipeline = undefined;
+        }
+
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
@@ -1700,7 +1754,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (columnsFromBackend && columnsFromBackend.length) {
       this.columnMappings = columnsFromBackend.map(col => ({
         id: col.id ?? null,
-        colName: col.colName ?? col.colName ?? '', 
+        colName: col.colName ?? col.colName ?? '',
         type: col.type ?? 'text',
         required: col.required ?? false,
         header: col.header ?? '',
