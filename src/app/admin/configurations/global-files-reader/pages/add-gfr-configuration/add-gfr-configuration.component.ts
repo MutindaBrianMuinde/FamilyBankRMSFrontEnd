@@ -1132,6 +1132,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     } as Rule;
 
     if (this.editingIndex !== null) {
+      // Replace the rule at the editing index
       this.pipeline[this.editingIndex] = rule;
       this.editingIndex = null;
     } else {
@@ -1159,8 +1160,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     };
     this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
     this.editingIndex = idx;
-    this.pipeline.splice(idx, 1);
-    this.runPreview();
+    // Do not remove the rule from the pipeline here; just mark it for editing
   }
 
   remove(idx: number) {
@@ -1384,10 +1384,8 @@ export class AddGfrConfigurationComponent implements OnInit {
             suffix: r.suffix || ''
           } as Rule));
 
-          // Re-run preview so RRN column shows correct values
-          if (this.rows.length > 0) {
-            setTimeout(() => this.runPreview(), 0);
-          }
+          // Always re-run preview so RRN column shows correct values
+          setTimeout(() => this.runPreview(), 0);
         } else {
           this.pipeline = [];
           this.referencePipeline = undefined;
@@ -1467,103 +1465,6 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.snackBar.showErrorNotification('Preview test failed: ' + (err?.message ?? err));
       }
     });
-
-
-
-
-
-
-    // setTimeout(() => {
-    //   try {
-    //     const lines = this.rawFileContent.split('\n').filter(l => l.trim());
-    //     let processedLines = [...lines];
-
-    //     // Apply line filtering
-    //     if (this.lineConfig.lineIdentifierType !== 'all') {
-    //       processedLines = lines.filter(line => {
-    //         switch (this.lineConfig.lineIdentifierType) {
-    //           case 'starts_with':
-    //             return line.startsWith(this.lineConfig.lineIdentifierValue);
-    //           case 'ends_with':
-    //             return line.endsWith(this.lineConfig.lineIdentifierValue);
-    //           case 'contains':
-    //             return line.includes(this.lineConfig.lineIdentifierValue);
-    //           case 'regex':
-    //             try {
-    //               return new RegExp(this.lineConfig.lineIdentifierValue).test(line);
-    //             } catch {
-    //               return false;
-    //             }
-    //           default:
-    //             return true;
-    //         }
-    //       });
-    //     }
-
-    //     // Skip header/footer lines
-    //     if (this.lineConfig.skipHeaderLines > 0) {
-    //       processedLines = processedLines.slice(this.lineConfig.skipHeaderLines);
-    //     }
-    //     if (this.lineConfig.skipFooterLines > 0) {
-    //       processedLines = processedLines.slice(0, -this.lineConfig.skipFooterLines);
-    //     }
-
-    //     // Parse lines based on method
-    //     const parsedData: PreviewRow[] = processedLines.map((line, idx) => {
-    //       const row: PreviewRow = {
-    //         _rowNum: idx + 1,
-    //         _rawLine: line,
-    //         _transactionType: 'UNKNOWN'
-    //       };
-
-    //       if (this.basicConfig.parsingMethod === 'delimited') {
-    //         const delimiter = this.basicConfig.delimiter === '\\t' ? '\t' :
-    //           this.basicConfig.delimiter === 'custom' ? this.basicConfig.customDelimiter :
-    //             this.basicConfig.delimiter;
-    //         const parts = line.split(delimiter);
-
-    //         this.columnMappings.forEach(col => {
-    //           if (col.colIndex !== null && col.colIndex !== undefined) {
-    //             row[col.name] = parts[col.colIndex] || '';
-    //           }
-    //         });
-    //       } else {
-    //         // Fixed width parsing
-    //         this.columnMappings.forEach(col => {
-    //           if (col.startPos !== null && col.endPos !== null) {
-    //             row[col.name] = line.substring(col.startPos, col.endPos).trim();
-    //           }
-    //         });
-    //       }
-
-    //       // Determine transaction type
-    //       if (this.lineConfig.transactionIdentifierType === 'column') {
-    //         const typeCol = this.lineConfig.transactionIdentifierValue;
-    //         const value = row[typeCol] || '';
-    //         row._transactionType = value.toUpperCase().includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
-    //           value.toUpperCase().includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
-    //       } else {
-    //         const testValue = line.toUpperCase();
-    //         if (this.lineConfig.transactionIdentifierType === 'contains') {
-    //           row._transactionType = testValue.includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
-    //             testValue.includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
-    //         } else if (this.lineConfig.transactionIdentifierType === 'starts_with') {
-    //           row._transactionType = testValue.startsWith(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
-    //             testValue.startsWith(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
-    //         }
-    //       }
-
-    //       return row;
-    //     });
-
-    //     this.previewData = parsedData;
-    //     this.showAlert(`Successfully parsed ${parsedData.length} records`, 'success');
-    //   } catch (error: any) {
-    //     this.showAlert(`Error parsing file: ${error.message}`, 'danger');
-    //   } finally {
-    //     this.previewLoading = false;
-    //   }
-    // }, 500);
   }
 
   private buildConfigData() {
