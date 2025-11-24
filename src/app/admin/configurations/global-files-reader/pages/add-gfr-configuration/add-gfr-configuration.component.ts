@@ -1002,6 +1002,42 @@ export class AddGfrConfigurationComponent implements OnInit {
   regexSample = '';
   regexOutput: SafeHtml = '';
 
+  // Balance Extraction
+  balanceConfig: BalanceConfig = {
+    enabled: false,
+    openingBalanceRule: {
+      balanceType: 'OPENING',
+      enabled: false,
+      extractionMethod: 'RUNNING_BALANCE',
+      staticRowPosition: 'FIRST',
+      identifierMatchType: 'CONTAINS',
+      regexCaptureGroup: 1
+    },
+    closingBalanceRule: {
+      balanceType: 'CLOSING',
+      enabled: true,
+      extractionMethod: 'RUNNING_BALANCE',
+      staticRowPosition: 'LAST',
+      identifierMatchType: 'CONTAINS',
+      regexCaptureGroup: 1
+    }
+  };
+  
+  balancePreview: BalancePreview = {
+    openingBalance: null,
+    closingBalance: null,
+    openingSource: '',
+    closingSource: '',
+    status: 'FAILED',
+    errors: []
+  };
+  
+  showBalanceRegexModal = false;
+  balanceRegexInput = '';
+  balanceRegexFlags = '';
+  balanceRegexSample = '';
+  balanceRegexOutput: SafeHtml = '';
+
 
   get colList(): string {
     return this.headers.map((c, i) => `${i}:${c}`).join(', ');
@@ -1238,6 +1274,306 @@ export class AddGfrConfigurationComponent implements OnInit {
     }
   }
 
+  // ========== Balance Extraction Methods ==========
+  
+  extractBalance(rule: BalanceRule): number | null {
+    if (!rule.enabled || this.rows.length === 0) return null;
+
+    try {
+      switch (rule.extractionMethod) {
+        case 'RUNNING_BALANCE':
+          return this.extractRunningBalance(rule);
+        
+        case 'STATIC_VALUE':
+          return this.extractStaticValue(rule);
+        
+        case 'ROW_IDENTIFIER':
+          return this.extractByRowIdentifier(rule);
+        
+        case 'CALCULATION':
+          return this.extractByCalculation(rule);
+        
+        case 'REGEX_EXTRACTION':
+          return this.extractByRegex(rule);
+        
+        default:
+          return null;
+      }
+    } catch (error) {
+      console.error(`Balance extraction error for ${rule.balanceType}:`, error);
+      return rule.fallbackValue ?? null;
+    }
+  }
+
+  extractRunningBalance(rule: BalanceRule): number | null {
+    if (rule.balanceColumnIndex === null || rule.balanceColumnIndex === undefined) return null;
+    
+    const colIdx = rule.balanceColumnIndex;
+    
+    if (rule.balanceType === 'OPENING') {
+      // First non-empty value in the balance column
+      for (const row of this.rows) {
+        const value = this.parseNumericValue(row[colIdx]);
+        if (value !== null) return value;
+      }
+    } else {
+      // Last non-empty value in the balance column
+      for (let i = this.rows.length - 1; i >= 0; i--) {
+        const value = this.parseNumericValue(this.rows[i][colIdx]);
+        if (value !== null) return value;
+      }
+    }
+    
+    return null;
+  }
+
+  extractStaticValue(rule: BalanceRule): number | null {
+    if (rule.staticColumnIndex === null || rule.staticColumnIndex === undefined) return null;
+    
+    const colIdx = rule.staticColumnIndex;
+    let rowIdx: number;
+    
+    switch (rule.staticRowPosition) {
+      case 'FIRST':
+        rowIdx = 0;
+        break;
+      case 'LAST':
+        rowIdx = this.rows.length - 1;
+        break;
+      case 'SPECIFIC':
+        rowIdx = (rule.staticRowNumber ?? 1) - 1; // Convert to 0-based
+        break;
+      default:
+        return null;
+    }
+    
+    if (rowIdx < 0 || rowIdx >= this.rows.length) return null;
+    
+    return this.parseNumericValue(this.rows[rowIdx][colIdx]);
+  }
+
+  extractByRowIdentifier(rule: BalanceRule): number | null {
+    if (rule.identifierColumnIndex === null || 
+        rule.identifierColumnIndex === undefined || 
+        rule.valueColumnIndex === null || 
+        rule.valueColumnIndex === undefined) {
+      return null;
+    }
+    
+    const identifierCol = rule.identifierColumnIndex;
+    const valueCol = rule.valueColumnIndex;
+    const identifierValue = (rule.identifierValue || '').toLowerCase();
+    
+    for (const row of this.rows) {
+      const cellValue = (row[identifierCol] || '').toString().toLowerCase();
+      let matches = false;
+      
+      switch (rule.identifierMatchType) {
+        case 'EQUALS':
+          matches = cellValue === identifierValue;
+          break;
+        case 'CONTAINS':
+          matches = cellValue.includes(identifierValue);
+          break;
+        case 'STARTS_WITH':
+          matches = cellValue.startsWith(identifierValue);
+          break;
+        case 'ENDS_WITH':
+          matches = cellValue.endsWith(identifierValue);
+          break;
+        case 'REGEX':
+          try {
+            matches = new RegExp(rule.identifierValue || '').test(cellValue);
+          } catch {
+            matches = false;
+          }
+          break;
+      }
+      
+      if (matches) {
+        return this.parseNumericValue(row[valueCol]);
+      }
+    }
+    
+    return null;
+  }
+
+  extractByCalculation(rule: BalanceRule): number | null {
+    if (!rule.calculationExpression || !rule.calculationColumns || rule.calculationColumns.length === 0) {
+      return null;
+    }
+    
+    // Use appropriate row based on balance type
+    const rowIdx = rule.balanceType === 'OPENING' ? 0 : this.rows.length - 1;
+    if (rowIdx < 0 || rowIdx >= this.rows.length) return null;
+    
+    const row = this.rows[rowIdx];
+    let expression = rule.calculationExpression;
+    
+    // Replace column references like {0}, {1}, etc. with actual values
+    rule.calculationColumns.forEach((colIdx, i) => {
+      const value = this.parseNumericValue(row[colIdx]) ?? 0;
+      expression = expression.replace(new RegExp(`\\{${i}\\}`, 'g'), value.toString());
+    });
+    
+    try {
+      // Safely evaluate the expression
+      // Only allow basic arithmetic operations
+      const sanitized = expression.replace(/[^0-9+\-*/().\s]/g, '');
+      return eval(sanitized);
+    } catch (error) {
+      console.error('Calculation error:', error);
+      return null;
+    }
+  }
+
+  extractByRegex(rule: BalanceRule): number | null {
+    if (!rule.regexPattern || rule.regexColumnIndex === null || rule.regexColumnIndex === undefined) {
+      return null;
+    }
+    
+    const colIdx = rule.regexColumnIndex;
+    const captureGroup = rule.regexCaptureGroup ?? 1;
+    
+    // Search through rows based on balance type
+    const rows = rule.balanceType === 'OPENING' ? this.rows : [...this.rows].reverse();
+    
+    for (const row of rows) {
+      const cellValue = (row[colIdx] || '').toString();
+      
+      try {
+        const regex = new RegExp(rule.regexPattern, rule.regexFlags || '');
+        const match = regex.exec(cellValue);
+        
+        if (match && match[captureGroup]) {
+          const value = this.parseNumericValue(match[captureGroup]);
+          if (value !== null) return value;
+        }
+      } catch (error) {
+        console.error('Regex extraction error:', error);
+      }
+    }
+    
+    return null;
+  }
+
+  parseNumericValue(value: any): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    
+    // Convert to string and clean
+    let cleaned = value.toString()
+      .trim()
+      .replace(/,/g, '') // Remove thousand separators
+      .replace(/[^\d.-]/g, ''); // Keep only digits, minus, and decimal
+    
+    if (cleaned === '' || cleaned === '-') return null;
+    
+    const parsed = parseFloat(cleaned);
+    return isNaN(parsed) ? null : parsed;
+  }
+
+  previewBalances(): void {
+    this.balancePreview.errors = [];
+    
+    if (!this.balanceConfig.enabled) {
+      this.balancePreview.status = 'FAILED';
+      this.balancePreview.errors.push('Balance extraction is disabled');
+      return;
+    }
+    
+    // Extract opening balance
+    if (this.balanceConfig.openingBalanceRule?.enabled) {
+      this.balancePreview.openingBalance = this.extractBalance(this.balanceConfig.openingBalanceRule);
+      this.balancePreview.openingSource = this.getBalanceSource(this.balanceConfig.openingBalanceRule);
+      
+      if (this.balancePreview.openingBalance === null) {
+        this.balancePreview.errors.push('Failed to extract opening balance');
+      }
+    } else {
+      this.balancePreview.openingBalance = null;
+      this.balancePreview.openingSource = 'Not configured';
+    }
+    
+    // Extract closing balance
+    if (this.balanceConfig.closingBalanceRule?.enabled) {
+      this.balancePreview.closingBalance = this.extractBalance(this.balanceConfig.closingBalanceRule);
+      this.balancePreview.closingSource = this.getBalanceSource(this.balanceConfig.closingBalanceRule);
+      
+      if (this.balancePreview.closingBalance === null) {
+        this.balancePreview.errors.push('Failed to extract closing balance');
+      }
+    } else {
+      this.balancePreview.closingBalance = null;
+      this.balancePreview.closingSource = 'Not configured';
+    }
+    
+    // Determine status
+    const hasOpening = !this.balanceConfig.openingBalanceRule?.enabled || this.balancePreview.openingBalance !== null;
+    const hasClosing = !this.balanceConfig.closingBalanceRule?.enabled || this.balancePreview.closingBalance !== null;
+    
+    if (hasOpening && hasClosing) {
+      this.balancePreview.status = 'SUCCESS';
+    } else if (hasOpening || hasClosing) {
+      this.balancePreview.status = 'PARTIAL';
+    } else {
+      this.balancePreview.status = 'FAILED';
+    }
+  }
+
+  getBalanceSource(rule: BalanceRule): string {
+    switch (rule.extractionMethod) {
+      case 'RUNNING_BALANCE':
+        return `Running balance from column ${rule.balanceColumnIndex}`;
+      case 'STATIC_VALUE':
+        return `Static value at ${rule.staticRowPosition} row, column ${rule.staticColumnIndex}`;
+      case 'ROW_IDENTIFIER':
+        return `Row containing "${rule.identifierValue}" in column ${rule.identifierColumnIndex}`;
+      case 'CALCULATION':
+        return `Calculation: ${rule.calculationExpression}`;
+      case 'REGEX_EXTRACTION':
+        return `Regex pattern "${rule.regexPattern}" from column ${rule.regexColumnIndex}`;
+      default:
+        return 'Unknown';
+    }
+  }
+
+  testBalanceRegex(): void {
+    try {
+      const re = new RegExp(this.balanceRegexInput, this.balanceRegexFlags);
+      const matches = this.balanceRegexSample.match(re);
+      const output = matches
+        ? `<div class="text-green-700">Matched: <pre class="mt-1 p-2 bg-slate-50 rounded mono text-xs">${JSON.stringify(matches, null, 2)}</pre></div>`
+        : '<div class="text-red-700">No matches</div>';
+      this.balanceRegexOutput = this.sanitizer.bypassSecurityTrustHtml(output);
+    } catch (err: any) {
+      this.balanceRegexOutput = this.sanitizer.bypassSecurityTrustHtml(`<div class="text-red-600">Error: ${err.message}</div>`);
+    }
+  }
+
+  /**
+   * Helper method to update calculation columns from comma-separated input
+   * Used for closing balance calculation columns
+   */
+  updateClosingCalculationColumns(event: Event): void {
+    const input = (event.target as HTMLInputElement).value;
+    this.balanceConfig.closingBalanceRule.calculationColumns = input
+      .split(',')
+      .map(s => parseInt(s.trim()))
+      .filter(n => !isNaN(n));
+  }
+
+  /**
+   * Helper method to update calculation columns from comma-separated input
+   * Used for opening balance calculation columns
+   */
+  updateOpeningCalculationColumns(event: Event): void {
+    const input = (event.target as HTMLInputElement).value;
+    this.balanceConfig.openingBalanceRule.calculationColumns = input
+      .split(',')
+      .map(s => parseInt(s.trim()))
+      .filter(n => !isNaN(n));
+  }
+
 
 
 
@@ -1410,6 +1746,59 @@ export class AddGfrConfigurationComponent implements OnInit {
           this.referencePipeline = undefined;
         }
 
+        // Load balance configuration
+        const balanceConfigObj = fileTypeObj?.balanceConfig;
+        if (balanceConfigObj) {
+          this.balanceConfig = {
+            id: balanceConfigObj.id ?? null,
+            enabled: balanceConfigObj.enabled ?? false,
+            openingBalanceRule: balanceConfigObj.openingBalanceRule ? {
+              id: balanceConfigObj.openingBalanceRule.id ?? null,
+              balanceType: 'OPENING',
+              enabled: balanceConfigObj.openingBalanceRule.enabled ?? false,
+              extractionMethod: balanceConfigObj.openingBalanceRule.extractionMethod ?? 'RUNNING_BALANCE',
+              balanceColumnIndex: balanceConfigObj.openingBalanceRule.balanceColumnIndex,
+              staticColumnIndex: balanceConfigObj.openingBalanceRule.staticColumnIndex,
+              staticRowPosition: balanceConfigObj.openingBalanceRule.staticRowPosition ?? 'FIRST',
+              staticRowNumber: balanceConfigObj.openingBalanceRule.staticRowNumber,
+              identifierColumnIndex: balanceConfigObj.openingBalanceRule.identifierColumnIndex,
+              identifierValue: balanceConfigObj.openingBalanceRule.identifierValue,
+              identifierMatchType: balanceConfigObj.openingBalanceRule.identifierMatchType ?? 'CONTAINS',
+              valueColumnIndex: balanceConfigObj.openingBalanceRule.valueColumnIndex,
+              calculationExpression: balanceConfigObj.openingBalanceRule.calculationExpression,
+              calculationColumns: balanceConfigObj.openingBalanceRule.calculationColumns,
+              regexPattern: balanceConfigObj.openingBalanceRule.regexPattern,
+              regexFlags: balanceConfigObj.openingBalanceRule.regexFlags,
+              regexColumnIndex: balanceConfigObj.openingBalanceRule.regexColumnIndex,
+              regexCaptureGroup: balanceConfigObj.openingBalanceRule.regexCaptureGroup ?? 1,
+              fallbackValue: balanceConfigObj.openingBalanceRule.fallbackValue,
+              description: balanceConfigObj.openingBalanceRule.description
+            } : this.balanceConfig.openingBalanceRule,
+            closingBalanceRule: balanceConfigObj.closingBalanceRule ? {
+              id: balanceConfigObj.closingBalanceRule.id ?? null,
+              balanceType: 'CLOSING',
+              enabled: balanceConfigObj.closingBalanceRule.enabled ?? true,
+              extractionMethod: balanceConfigObj.closingBalanceRule.extractionMethod ?? 'RUNNING_BALANCE',
+              balanceColumnIndex: balanceConfigObj.closingBalanceRule.balanceColumnIndex,
+              staticColumnIndex: balanceConfigObj.closingBalanceRule.staticColumnIndex,
+              staticRowPosition: balanceConfigObj.closingBalanceRule.staticRowPosition ?? 'LAST',
+              staticRowNumber: balanceConfigObj.closingBalanceRule.staticRowNumber,
+              identifierColumnIndex: balanceConfigObj.closingBalanceRule.identifierColumnIndex,
+              identifierValue: balanceConfigObj.closingBalanceRule.identifierValue,
+              identifierMatchType: balanceConfigObj.closingBalanceRule.identifierMatchType ?? 'CONTAINS',
+              valueColumnIndex: balanceConfigObj.closingBalanceRule.valueColumnIndex,
+              calculationExpression: balanceConfigObj.closingBalanceRule.calculationExpression,
+              calculationColumns: balanceConfigObj.closingBalanceRule.calculationColumns,
+              regexPattern: balanceConfigObj.closingBalanceRule.regexPattern,
+              regexFlags: balanceConfigObj.closingBalanceRule.regexFlags,
+              regexColumnIndex: balanceConfigObj.closingBalanceRule.regexColumnIndex,
+              regexCaptureGroup: balanceConfigObj.closingBalanceRule.regexCaptureGroup ?? 1,
+              fallbackValue: balanceConfigObj.closingBalanceRule.fallbackValue,
+              description: balanceConfigObj.closingBalanceRule.description
+            } : this.balanceConfig.closingBalanceRule
+          };
+        }
+
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
@@ -1549,6 +1938,56 @@ export class AddGfrConfigurationComponent implements OnInit {
       rules: this.pipeline ?? null
     }
 
+    // Build balance configuration
+    const balanceConfiguration = this.balanceConfig.enabled ? {
+      id: this.balanceConfig.id ?? null,
+      enabled: this.balanceConfig.enabled,
+      openingBalanceRule: this.balanceConfig.openingBalanceRule?.enabled ? {
+        id: this.balanceConfig.openingBalanceRule.id ?? null,
+        balanceType: this.balanceConfig.openingBalanceRule.balanceType,
+        enabled: this.balanceConfig.openingBalanceRule.enabled,
+        extractionMethod: this.balanceConfig.openingBalanceRule.extractionMethod,
+        balanceColumnIndex: this.balanceConfig.openingBalanceRule.balanceColumnIndex,
+        staticColumnIndex: this.balanceConfig.openingBalanceRule.staticColumnIndex,
+        staticRowPosition: this.balanceConfig.openingBalanceRule.staticRowPosition,
+        staticRowNumber: this.balanceConfig.openingBalanceRule.staticRowNumber,
+        identifierColumnIndex: this.balanceConfig.openingBalanceRule.identifierColumnIndex,
+        identifierValue: this.balanceConfig.openingBalanceRule.identifierValue,
+        identifierMatchType: this.balanceConfig.openingBalanceRule.identifierMatchType,
+        valueColumnIndex: this.balanceConfig.openingBalanceRule.valueColumnIndex,
+        calculationExpression: this.balanceConfig.openingBalanceRule.calculationExpression,
+        calculationColumns: this.balanceConfig.openingBalanceRule.calculationColumns,
+        regexPattern: this.balanceConfig.openingBalanceRule.regexPattern,
+        regexFlags: this.balanceConfig.openingBalanceRule.regexFlags,
+        regexColumnIndex: this.balanceConfig.openingBalanceRule.regexColumnIndex,
+        regexCaptureGroup: this.balanceConfig.openingBalanceRule.regexCaptureGroup,
+        fallbackValue: this.balanceConfig.openingBalanceRule.fallbackValue,
+        description: this.balanceConfig.openingBalanceRule.description
+      } : null,
+      closingBalanceRule: this.balanceConfig.closingBalanceRule?.enabled ? {
+        id: this.balanceConfig.closingBalanceRule.id ?? null,
+        balanceType: this.balanceConfig.closingBalanceRule.balanceType,
+        enabled: this.balanceConfig.closingBalanceRule.enabled,
+        extractionMethod: this.balanceConfig.closingBalanceRule.extractionMethod,
+        balanceColumnIndex: this.balanceConfig.closingBalanceRule.balanceColumnIndex,
+        staticColumnIndex: this.balanceConfig.closingBalanceRule.staticColumnIndex,
+        staticRowPosition: this.balanceConfig.closingBalanceRule.staticRowPosition,
+        staticRowNumber: this.balanceConfig.closingBalanceRule.staticRowNumber,
+        identifierColumnIndex: this.balanceConfig.closingBalanceRule.identifierColumnIndex,
+        identifierValue: this.balanceConfig.closingBalanceRule.identifierValue,
+        identifierMatchType: this.balanceConfig.closingBalanceRule.identifierMatchType,
+        valueColumnIndex: this.balanceConfig.closingBalanceRule.valueColumnIndex,
+        calculationExpression: this.balanceConfig.closingBalanceRule.calculationExpression,
+        calculationColumns: this.balanceConfig.closingBalanceRule.calculationColumns,
+        regexPattern: this.balanceConfig.closingBalanceRule.regexPattern,
+        regexFlags: this.balanceConfig.closingBalanceRule.regexFlags,
+        regexColumnIndex: this.balanceConfig.closingBalanceRule.regexColumnIndex,
+        regexCaptureGroup: this.balanceConfig.closingBalanceRule.regexCaptureGroup,
+        fallbackValue: this.balanceConfig.closingBalanceRule.fallbackValue,
+        description: this.balanceConfig.closingBalanceRule.description
+      } : null
+    } : null;
+
 
 
     return {
@@ -1557,7 +1996,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       lineFilter,
       trantypeFilter,
       columns: columnsData,
-      referencePipeline: rrnPipeline
+      referencePipeline: rrnPipeline,
+      balanceConfig: balanceConfiguration
     };
   }
 
@@ -1788,8 +2228,14 @@ export class AddGfrConfigurationComponent implements OnInit {
   changeStep(direction: number): void {
     if (direction === 1) {
       if (!this.validateStep(this.currentStep)) return;
-      if (this.currentStep < 5) {
+      if (this.currentStep < 6) {
         this.currentStep++;
+        if (this.currentStep === 6) {
+          // Auto-preview balances when entering step 6
+          if (this.balanceConfig.enabled && this.rows.length > 0) {
+            setTimeout(() => this.previewBalances(), 300);
+          }
+        }
       }
     } else {
       if (this.currentStep > 1) {
@@ -2048,6 +2494,62 @@ interface ReferencePipeline {
   updatedAt: Date
   rules: Rule[],
 }
+
+type BalanceType = 'OPENING' | 'CLOSING';
+type BalanceExtractionMethod = 'RUNNING_BALANCE' | 'STATIC_VALUE' | 'ROW_IDENTIFIER' | 'CALCULATION' | 'REGEX_EXTRACTION';
+
+interface BalanceRule {
+  id?: number;
+  balanceType: BalanceType;
+  enabled: boolean;
+  extractionMethod: BalanceExtractionMethod;
+  
+  // For RUNNING_BALANCE
+  balanceColumnIndex?: number;
+  
+  // For STATIC_VALUE
+  staticColumnIndex?: number;
+  staticRowPosition?: 'FIRST' | 'LAST' | 'SPECIFIC';
+  staticRowNumber?: number;
+  
+  // For ROW_IDENTIFIER
+  identifierColumnIndex?: number;
+  identifierValue?: string;
+  identifierMatchType?: 'EQUALS' | 'CONTAINS' | 'STARTS_WITH' | 'ENDS_WITH' | 'REGEX';
+  valueColumnIndex?: number;
+  
+  // For CALCULATION
+  calculationExpression?: string;
+  calculationColumns?: number[];
+  
+  // For REGEX_EXTRACTION
+  regexPattern?: string;
+  regexFlags?: string;
+  regexColumnIndex?: number;
+  regexCaptureGroup?: number;
+  
+  // Common
+  fallbackValue?: number;
+  description?: string;
+}
+
+interface BalanceConfig {
+  id?: number;
+  enabled: boolean;
+  openingBalanceRule?: BalanceRule;
+  closingBalanceRule?: BalanceRule;
+}
+
+interface BalancePreview {
+  openingBalance: number | null;
+  closingBalance: number | null;
+  openingSource: string;
+  closingSource: string;
+  status: 'SUCCESS' | 'PARTIAL' | 'FAILED';
+  errors: string[];
+}
+
+
 
 type RuleType = 'DIRECT' | 'REGEX' | 'SUBSTRING' | 'COMBINE' | 'DB_LOOKUP' | 'CROSS_REFERENCE';
 type ConditionOperator = 'CONTAINS' | 'NOT_CONTAINS' | 'EQUALS' | 'NOT_EQUALS' | 'MATCHES' | 'NOT_MATCHES' | 'IS_EMPTY' | 'NOT_EMPTY';
