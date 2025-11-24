@@ -787,12 +787,6 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   // ------------ API load (server-side paging/sort/search) -------------
   loadPreview() {
-    if (!this.fileTypeConfigForm.valid || !this.columnTypeConfigForm.valid) {
-      this.fileTypeConfigForm.markAllAsTouched();
-      this.columnTypeConfigForm.markAllAsTouched();
-      this.snackBar.showErrorNotification('Please fix form errors before previewing');
-      return;
-    }
 
     const configData = this.buildConfigData();
 
@@ -1022,7 +1016,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       regexCaptureGroup: 1
     }
   };
-  
+
   balancePreview: BalancePreview = {
     openingBalance: null,
     closingBalance: null,
@@ -1031,7 +1025,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     status: 'FAILED',
     errors: []
   };
-  
+
   showBalanceRegexModal = false;
   balanceRegexInput = '';
   balanceRegexFlags = '';
@@ -1275,7 +1269,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   // ========== Balance Extraction Methods ==========
-  
+
   extractBalance(rule: BalanceRule): number | null {
     if (!rule.enabled || this.rows.length === 0) return null;
 
@@ -1283,19 +1277,19 @@ export class AddGfrConfigurationComponent implements OnInit {
       switch (rule.extractionMethod) {
         case 'RUNNING_BALANCE':
           return this.extractRunningBalance(rule);
-        
+
         case 'STATIC_VALUE':
           return this.extractStaticValue(rule);
-        
+
         case 'ROW_IDENTIFIER':
           return this.extractByRowIdentifier(rule);
-        
+
         case 'CALCULATION':
           return this.extractByCalculation(rule);
-        
+
         case 'REGEX_EXTRACTION':
           return this.extractByRegex(rule);
-        
+
         default:
           return null;
       }
@@ -1307,9 +1301,9 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   extractRunningBalance(rule: BalanceRule): number | null {
     if (rule.balanceColumnIndex === null || rule.balanceColumnIndex === undefined) return null;
-    
+
     const colIdx = rule.balanceColumnIndex;
-    
+
     if (rule.balanceType === 'OPENING') {
       // First non-empty value in the balance column
       for (const row of this.rows) {
@@ -1323,16 +1317,16 @@ export class AddGfrConfigurationComponent implements OnInit {
         if (value !== null) return value;
       }
     }
-    
+
     return null;
   }
 
   extractStaticValue(rule: BalanceRule): number | null {
     if (rule.staticColumnIndex === null || rule.staticColumnIndex === undefined) return null;
-    
+
     const colIdx = rule.staticColumnIndex;
     let rowIdx: number;
-    
+
     switch (rule.staticRowPosition) {
       case 'FIRST':
         rowIdx = 0;
@@ -1346,28 +1340,28 @@ export class AddGfrConfigurationComponent implements OnInit {
       default:
         return null;
     }
-    
+
     if (rowIdx < 0 || rowIdx >= this.rows.length) return null;
-    
+
     return this.parseNumericValue(this.rows[rowIdx][colIdx]);
   }
 
   extractByRowIdentifier(rule: BalanceRule): number | null {
-    if (rule.identifierColumnIndex === null || 
-        rule.identifierColumnIndex === undefined || 
-        rule.valueColumnIndex === null || 
-        rule.valueColumnIndex === undefined) {
+    if (rule.identifierColumnIndex === null ||
+      rule.identifierColumnIndex === undefined ||
+      rule.valueColumnIndex === null ||
+      rule.valueColumnIndex === undefined) {
       return null;
     }
-    
+
     const identifierCol = rule.identifierColumnIndex;
     const valueCol = rule.valueColumnIndex;
     const identifierValue = (rule.identifierValue || '').toLowerCase();
-    
+
     for (const row of this.rows) {
       const cellValue = (row[identifierCol] || '').toString().toLowerCase();
       let matches = false;
-      
+
       switch (rule.identifierMatchType) {
         case 'EQUALS':
           matches = cellValue === identifierValue;
@@ -1389,12 +1383,12 @@ export class AddGfrConfigurationComponent implements OnInit {
           }
           break;
       }
-      
+
       if (matches) {
         return this.parseNumericValue(row[valueCol]);
       }
     }
-    
+
     return null;
   }
 
@@ -1402,20 +1396,20 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (!rule.calculationExpression || !rule.calculationColumns || rule.calculationColumns.length === 0) {
       return null;
     }
-    
+
     // Use appropriate row based on balance type
     const rowIdx = rule.balanceType === 'OPENING' ? 0 : this.rows.length - 1;
     if (rowIdx < 0 || rowIdx >= this.rows.length) return null;
-    
+
     const row = this.rows[rowIdx];
     let expression = rule.calculationExpression;
-    
+
     // Replace column references like {0}, {1}, etc. with actual values
     rule.calculationColumns.forEach((colIdx, i) => {
       const value = this.parseNumericValue(row[colIdx]) ?? 0;
       expression = expression.replace(new RegExp(`\\{${i}\\}`, 'g'), value.toString());
     });
-    
+
     try {
       // Safely evaluate the expression
       // Only allow basic arithmetic operations
@@ -1431,20 +1425,20 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (!rule.regexPattern || rule.regexColumnIndex === null || rule.regexColumnIndex === undefined) {
       return null;
     }
-    
+
     const colIdx = rule.regexColumnIndex;
     const captureGroup = rule.regexCaptureGroup ?? 1;
-    
+
     // Search through rows based on balance type
     const rows = rule.balanceType === 'OPENING' ? this.rows : [...this.rows].reverse();
-    
+
     for (const row of rows) {
       const cellValue = (row[colIdx] || '').toString();
-      
+
       try {
         const regex = new RegExp(rule.regexPattern, rule.regexFlags || '');
         const match = regex.exec(cellValue);
-        
+
         if (match && match[captureGroup]) {
           const value = this.parseNumericValue(match[captureGroup]);
           if (value !== null) return value;
@@ -1453,39 +1447,39 @@ export class AddGfrConfigurationComponent implements OnInit {
         console.error('Regex extraction error:', error);
       }
     }
-    
+
     return null;
   }
 
   parseNumericValue(value: any): number | null {
     if (value === null || value === undefined || value === '') return null;
-    
+
     // Convert to string and clean
     let cleaned = value.toString()
       .trim()
       .replace(/,/g, '') // Remove thousand separators
       .replace(/[^\d.-]/g, ''); // Keep only digits, minus, and decimal
-    
+
     if (cleaned === '' || cleaned === '-') return null;
-    
+
     const parsed = parseFloat(cleaned);
     return isNaN(parsed) ? null : parsed;
   }
 
   previewBalances(): void {
     this.balancePreview.errors = [];
-    
+
     if (!this.balanceConfig.enabled) {
       this.balancePreview.status = 'FAILED';
       this.balancePreview.errors.push('Balance extraction is disabled');
       return;
     }
-    
+
     // Extract opening balance
     if (this.balanceConfig.openingBalanceRule?.enabled) {
       this.balancePreview.openingBalance = this.extractBalance(this.balanceConfig.openingBalanceRule);
       this.balancePreview.openingSource = this.getBalanceSource(this.balanceConfig.openingBalanceRule);
-      
+
       if (this.balancePreview.openingBalance === null) {
         this.balancePreview.errors.push('Failed to extract opening balance');
       }
@@ -1493,12 +1487,12 @@ export class AddGfrConfigurationComponent implements OnInit {
       this.balancePreview.openingBalance = null;
       this.balancePreview.openingSource = 'Not configured';
     }
-    
+
     // Extract closing balance
     if (this.balanceConfig.closingBalanceRule?.enabled) {
       this.balancePreview.closingBalance = this.extractBalance(this.balanceConfig.closingBalanceRule);
       this.balancePreview.closingSource = this.getBalanceSource(this.balanceConfig.closingBalanceRule);
-      
+
       if (this.balancePreview.closingBalance === null) {
         this.balancePreview.errors.push('Failed to extract closing balance');
       }
@@ -1506,11 +1500,11 @@ export class AddGfrConfigurationComponent implements OnInit {
       this.balancePreview.closingBalance = null;
       this.balancePreview.closingSource = 'Not configured';
     }
-    
+
     // Determine status
     const hasOpening = !this.balanceConfig.openingBalanceRule?.enabled || this.balancePreview.openingBalance !== null;
     const hasClosing = !this.balanceConfig.closingBalanceRule?.enabled || this.balancePreview.closingBalance !== null;
-    
+
     if (hasOpening && hasClosing) {
       this.balancePreview.status = 'SUCCESS';
     } else if (hasOpening || hasClosing) {
@@ -1808,7 +1802,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
         this.loading = false;
         this.renderPreview();
-        
+
         // Load preview data in edit mode so RRN preview can run automatically
         if (this.isEditMode) {
           this.testPreview();
@@ -1871,7 +1865,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.totalPages = (typeof res.totalPages === 'number') ? res.totalPages : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
 
         this.applyHeaderLabels();
-        
+
         // Automatically run RRN preview after loading preview data
         if (this.pipeline && this.pipeline.length > 0) {
           this.runPreview();
@@ -2503,31 +2497,31 @@ interface BalanceRule {
   balanceType: BalanceType;
   enabled: boolean;
   extractionMethod: BalanceExtractionMethod;
-  
+
   // For RUNNING_BALANCE
   balanceColumnIndex?: number;
-  
+
   // For STATIC_VALUE
   staticColumnIndex?: number;
   staticRowPosition?: 'FIRST' | 'LAST' | 'SPECIFIC';
   staticRowNumber?: number;
-  
+
   // For ROW_IDENTIFIER
   identifierColumnIndex?: number;
   identifierValue?: string;
   identifierMatchType?: 'EQUALS' | 'CONTAINS' | 'STARTS_WITH' | 'ENDS_WITH' | 'REGEX';
   valueColumnIndex?: number;
-  
+
   // For CALCULATION
   calculationExpression?: string;
   calculationColumns?: number[];
-  
+
   // For REGEX_EXTRACTION
   regexPattern?: string;
   regexFlags?: string;
   regexColumnIndex?: number;
   regexCaptureGroup?: number;
-  
+
   // Common
   fallbackValue?: number;
   description?: string;
