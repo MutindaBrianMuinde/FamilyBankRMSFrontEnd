@@ -1385,7 +1385,26 @@ export class AddGfrConfigurationComponent implements OnInit {
           } as Rule));
 
           // Always re-run preview so RRN column shows correct values
-          setTimeout(() => this.runPreview(), 0);
+          // Sometimes preview rows may not yet be populated when navigating into edit mode
+          // (they may be loaded asynchronously). Attempt an immediate run, then poll a few
+          // times for rows to appear and re-run preview once rows are available.
+          try {
+            this.runPreview();
+          } catch (e) {
+            // ignore
+          }
+
+          let attempts = 0;
+          const maxAttempts = 6; // try for ~1.8s (6 * 300ms)
+          const interval = setInterval(() => {
+            attempts++;
+            if (this.rows && this.rows.length > 0) {
+              try { this.runPreview(); } catch (e) { /* ignore */ }
+              clearInterval(interval);
+            } else if (attempts >= maxAttempts) {
+              clearInterval(interval);
+            }
+          }, 300);
         } else {
           this.pipeline = [];
           this.referencePipeline = undefined;
@@ -1400,6 +1419,11 @@ export class AddGfrConfigurationComponent implements OnInit {
 
         this.loading = false;
         this.renderPreview();
+        
+        // Load preview data in edit mode so RRN preview can run automatically
+        if (this.isEditMode) {
+          this.testPreview();
+        }
       },
       error: (err) => {
         this.loading = false;
@@ -1458,6 +1482,11 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.totalPages = (typeof res.totalPages === 'number') ? res.totalPages : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
 
         this.applyHeaderLabels();
+        
+        // Automatically run RRN preview after loading preview data
+        if (this.pipeline && this.pipeline.length > 0) {
+          this.runPreview();
+        }
       },
       error: (err: any) => {
         this.previewLoading = false;
