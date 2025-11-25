@@ -1,0 +1,40 @@
+<section class="content">
+    <div>
+        <div class="content-block">
+            <div class="block-header"></div>
+
+            <div>
+                <!-- Background image -->
+                <!-- <div class="authBackground"></div> -->
+            </div>
+
+            <!-- Static text: Procurement portal and Welcome -->
+            <div class="static-text-container ">
+                <div *ngIf="!this.hideReconTitle; else elseBlock">
+                    <div *ngIf="subsidiary!='Grouped Recon'; else elseBlock">
+                        <p class="static-text">
+                            Welcome to the Equity Bank {{displaySubsidiary}} ReconMaster.
+                        </p>
+                    </div>
+
+                    <ng-template #elseBlock>
+                        <p class="static-text">Welcome to the Equity Bank Group ReconMaster.</p>
+                    </ng-template>
+                </div>
+                <ng-template #elseBlock>
+                    <p class="static-text">Welcome to the Equity Bank {{displaySubsidiary}}.</p>
+                </ng-template>
+                <p class="static-text welcome-text">Equity Bank is</p>
+            </div>
+
+            <div class="typewriter-container">
+                <h1 class="typewriter-text mat-typography">
+                    <span [ngStyle]="{ 'font-size': '3rem', 'font-weight': 'bold', 'cursor': 'pointer' }"
+                        (click)="onTextClick()" matRipple>
+                        {{ currentWord }}
+                    </span>
+                </h1>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,18 @@
+<mat-card-title class="mat-error">
+    Error!
+</mat-card-title>
+
+<mat-card-content>
+    <div #error class="error overflow-y-auto p-3 w-100">
+        The following transactions failed to verify:<br>
+        {{data | json}}
+    </div>
+</mat-card-content>
+
+<mat-card-actions>
+    <div class="row justify-content-end w-100">
+        <button mat-flat-button color="warn" mat-dialog-close class="col-auto m-2">Cancel</button>
+        <button mat-flat-button color="accent" class="col-auto m-2" (click)="downloadAsPDF()">Download</button>
+    </div>
+
+</mat-card-actions>

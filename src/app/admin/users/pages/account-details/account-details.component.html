@@ -1,0 +1,58 @@
+<div class="addContainer">
+    <div *ngIf="account" class="contact-details">
+        <div class="modalHeader">
+            <div class="contact-details-name mb-1">Account Details</div>
+            <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+        <div mat-dialog-content>
+            <mat-card-content>
+                <div class="row mt-1" style="width: 98%;">
+                    <div class="col-5 m-b-10">Email:</div>
+                    <div class="col-7 pro-left m-b-10">{{ account.email }}</div>
+                    <div class="col-5 m-b-10">Firstname:</div>
+                    <div class="col-7 pro-left m-b-10">{{ account.firstName }}</div>
+                    <div class="col-5 m-b-10">Lastname:</div>
+                    <div class="col-7 pro-left m-b-10">{{ account.lastName }}</div>
+                    <div class="col-5 m-b-10">Phoneneumber:</div>
+                    <div class="col-7 pro-left m-b-10">{{ account.phoneNumber }}</div>
+                    <div class="col-5 m-b-10">Email:</div>
+                    <div class="col-7 pro-left m-b-10">{{ account.email }} </div>
+                    <div class="col-5 m-b-10">Role:</div>
+                    <div class="col-7 pro-left m-b-10">{{ account.roles[0].name }} </div>
+                    <div class="col-5 m-b-10">Createdon:</div>
+                    <div class="col-7 pro-left m-b-10">{{ account.creationDate | date : "short" }}
+                    </div>
+                    <div class="col-5 m-b-10">Account Status:</div>
+                    <div class="col-5 m-b-10">Role</div>
+                    <div class="col-7 pro-lef mb-2">
+                        <div *ngIf="account.status == 'Locked'">
+              <span class="badge badge-pill badge-primary col-purple">
+                {{ "Locked" }}</span>
+                        </div>
+                        <div *ngIf="account.status == 'Active'">
+              <span class="badge badge-pill badge-primary col-green">
+                {{ "Active" }}</span>
+                        </div>
+                        <div *ngIf="account.status == 'Deleted'">
+              <span class="badge badge-pill badge-primary col-red">
+                {{ "Deleted" }}</span>
+                        </div>
+                    </div>
+                    <div class="col-5 m-b-10">Logged in:</div>
+                    <div class="col-7 pro-lef mb-2">
+                        <div *ngIf="account.isLoggedIn == 0">
+              <span class="badge badge-pill badge-primary col-purple">
+                {{ "No" }}</span>
+                        </div>
+                        <div *ngIf="account.isLoggedIn == 1">
+              <span class="badge badge-pill badge-primary col-green">
+                {{ "Yes" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </mat-card-content>
+        </div>
+    </div>
+</div>

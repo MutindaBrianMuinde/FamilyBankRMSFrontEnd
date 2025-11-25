@@ -1,0 +1,53 @@
+<div class="auth-container">
+  <div class="row auth-main">
+    <div class="col-sm-12 auth-form-section">
+      <div class="form-section">
+        <div class="auth-wrapper">
+          <div class="text-center">
+            <img src="assets/images/equity-bank-logo.png"  alt="" />
+          </div>
+          <h2 class="welcome-msg text-center mt-3">EMT-RECONMASTER </h2>
+          <p class="auth-signup-text text-muted text-center">Enter credentials below:</p>
+          <h2 class="login-title text-center">Sign in</h2>
+          <form class="validate-form" [formGroup]="authForm" (ngSubmit)="onSubmit()" autocomplete="off">
+            <div class="row">
+              <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline">
+                  <mat-label>Email</mat-label>
+                  <input matInput formControlName="eHolder" auto autocomplete="off" readonly onfocus="this.removeAttribute('readonly'); "/>
+                  <mat-icon matSuffix>face</mat-icon>
+                  <mat-error *ngIf="authForm.get('eHolder').hasError('required')">
+                    Email is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-xl-12col-lg-12 col-md-12 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline">
+                  <mat-label>Password</mat-label>
+                  <input matInput [type]="hide ? 'password' : 'text'" formControlName="pHolder" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');">
+                  <a class="show-pwd-icon" href="#" onClick="return false;" matSuffix (click)="hide = !hide"
+                    [attr.aria-label]="'Hide password'" [attr.aria-pressed]="hide">
+                    <mat-icon>{{hide ? 'visibility_off' : 'visibility'}}</mat-icon>
+                  </a>
+                  <mat-error *ngIf="authForm.get('pHolder').hasError('required')">
+                    Password is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+            <div *ngIf="error" class="alert alert-danger mt-3 mb-0">{{error}}</div>
+            <div class="container-auth-form-btn">
+              <div style="text-align:center">
+                <button mat-raised-button color="primary" [class.auth-spinner]="loading" [disabled]="loading"
+                  class="auth-form-btn" [disabled]="!authForm.valid " type="submit">Login</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

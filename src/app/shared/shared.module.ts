@@ -1,0 +1,68 @@
+import { CommonModule } from "@angular/common";
+import { FormsModule, ReactiveFormsModule } from "@angular/forms";
+import { RouterModule } from "@angular/router";
+import { NgbModule } from "@ng-bootstrap/ng-bootstrap";
+
+import { MaterialModule } from "./material.module";
+import { FeatherIconsModule } from "./components/feather-icons/feather-icons.module";
+import { MatSnackBarModule } from "@angular/material/snack-bar";
+import { RoleFilterDirective } from "../directivies/role-filter.directive";
+import { MatDialogModule } from "@angular/material/dialog";
+import { WeakRoleFilterDirective } from "../directivies/weak-role-filter.directive";
+import { MatIconModule } from "@angular/material/icon";
+import { MatTableModule } from "@angular/material/table"; 
+import { MatSortModule } from "@angular/material/sort";
+import { MatPaginatorModule } from "@angular/material/paginator";
+import { MatMenuModule } from "@angular/material/menu";
+import { MatTabsModule } from "@angular/material/tabs";
+import { MatRadioModule } from "@angular/material/radio";
+import { MatCardModule } from "@angular/material/card";
+import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatSelectModule } from "@angular/material/select";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatCheckboxModule } from "@angular/material/checkbox";
+ import { MatChipsModule } from "@angular/material/chips";
+import { TranslateModule } from "@ngx-translate/core";
+import { NgModule } from "@angular/core";
+
+
+@NgModule({
+    declarations: [RoleFilterDirective, WeakRoleFilterDirective],
+    imports: [
+        CommonModule,
+        FormsModule,
+        ReactiveFormsModule,
+        RouterModule,
+        NgbModule,
+    ],
+    exports: [
+        CommonModule,
+        FormsModule,
+        ReactiveFormsModule,
+        RouterModule,
+        NgbModule,
+         MaterialModule,
+        FeatherIconsModule,
+        MatSnackBarModule,
+        RoleFilterDirective,
+        WeakRoleFilterDirective,
+        MatIconModule,
+        MatMenuModule,
+        MatRadioModule,
+        MatFormFieldModule,
+        MatSelectModule,
+        MatTabsModule,
+        MatTableModule,
+        MatPaginatorModule, 
+        MatSortModule,
+        MatDialogModule, 
+        MatProgressSpinnerModule,
+        MatCardModule,
+        MatCheckboxModule,
+        MatChipsModule,
+        TranslateModule
+    ],
+    providers: [],
+})
+export class SharedModule {
+}
