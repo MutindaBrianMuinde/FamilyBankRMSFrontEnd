@@ -94,9 +94,9 @@ export class ReconMainDashboardComponent implements OnInit {
     datasets: [{
       data: [],
       backgroundColor: [
-        '#10b981', // Green - Matched
+        '#ef4444', // Green - Matched
         '#f59e0b', // Amber - Unmatched
-        '#ef4444', // Red - Exceptions
+        '#10b981', // Red - Exceptions
         '#8b5cf6', // Purple - Reversals
         '#3b82f6'  // Blue - Spillovers
       ],
