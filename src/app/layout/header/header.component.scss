@@ -33,68 +33,71 @@
   }
 }
 
-.navbar-brand {
-  display: flex;
-  align-items: center;
-  margin-right: 0;
+// ///incoming changes from main branch
+// .navbar-brand {
+//   display: flex;
+//   align-items: center;
+//   margin-right: 0;
   
-  img {
-    margin-right: 10px;
-  }
+//   img {
+//     margin-right: 10px;
+//   }
   
-  .logo-name {
-    margin: 0;
-    font-size: 18px;
-    font-weight: bold;
-  }
-}
+//   .logo-name {
+//     margin: 0;
+//     font-size: 18px;
+//     font-weight: bold;
+//   }
+// }
 
-.collapse-menu-icon {
-  margin-left: 20px;
-}
+// .collapse-menu-icon {
+//   margin-left: 20px;
+// }
 
-// Responsive adjustments
-@media (max-width: 768px) {
-  .main-navigation {
-    margin-left: 0;
-    flex-direction: column;
-    width: 100%;
+// // Responsive adjustments
+// @media (max-width: 768px) {
+//   .main-navigation {
+//     margin-left: 0;
+//     flex-direction: column;
+//     width: 100%;
     
-    .nav-item {
-      margin-right: 0;
-      width: 100%;
+//     .nav-item {
+//       margin-right: 0;
+//       width: 100%;
       
-      .nav-link {
-        justify-content: flex-start;
-      }
-    }
-  }
-}
-.l-bg-brown
-{
-    color: #8F2C1F;
-}
+//       .nav-link {
+//         justify-content: flex-start;
+//       }
+//     }
+//   }
+// }
+
+// .l-bg-brown
+// {
+//     color: #8F2C1F;
+// }
 
 
-/* Sleek dropdown open animation */
-[ngbDropdownMenu] {
-  animation: dropdownReveal 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
-  transform-origin: top right;
-  will-change: transform, opacity;
-}
+// /* Sleek dropdown open animation */
+// [ngbDropdownMenu] {
+//   animation: dropdownReveal 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+//   transform-origin: top right;
+//   will-change: transform, opacity;
+// }
 
-/* Smooth, spring-like dropdown entrance */
-@keyframes dropdownReveal {
-  0% {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.95);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(2px) scale(1.02); /* slight overshoot */
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
+// // /* Smooth, spring-like dropdown entrance */
+// @keyframes dropdownReveal {
+//   0% {
+//     opacity: 0;
+//     transform: translateY(-8px) scale(0.95);
+//   }
+//   60% {
+//     opacity: 1;
+//     transform: translateY(2px) scale(1.02); /* slight overshoot */
+//   }
+//   100% {
+//     opacity: 1;
+//     transform: translateY(0) scale(1);
+//   }
+// }
+// /* End of incoming changes from main branch */
