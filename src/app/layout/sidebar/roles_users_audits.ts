@@ -260,6 +260,37 @@ const roles_users_audits = [
       },
     ],
   },
+  {
+    path: "/admin/dashboard/monitoring",
+    title: "System Health",
+    moduleName: "system-health",
+    iconType: "",
+    icon: "activity",
+    class: "menu-toggle",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: [""],
+    privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [
+      {
+        path: "/admin/dashboard/monitoring",
+        title: "System Health",
+        moduleName: "system-health",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: [""],
+        privileges: ["VIEW_AUDITTRAIL"],
+        subsidiary: ["AdminModule"],
+        submenu: [],
+      },
+    ],
+  },
 ]
 
 export { roles_users_audits }

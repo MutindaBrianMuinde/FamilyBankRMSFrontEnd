@@ -1,5 +1,5 @@
 import { NgModule } from "@angular/core";
-import { RouterModule, Routes } from "@angular/router"; 
+import { RouterModule, Routes } from "@angular/router";
 import { ReconManagementComponent } from "./pages/recon-management/recon-management.component";
 import { SubsidiaryComponent } from "./glconfigs/subsidiary/subsidiary.component";
 import { AddSubsidiaryComponent } from "./glconfigs/subsidiary/add-subsidiary/add-subsidiary.component";
@@ -17,7 +17,7 @@ import { ViewFileConfigsComponent } from "./glconfigs/file-configs/view-file-con
 import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-configs/add-file-configs.component";
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
 
-const routes: Routes = [ 
+const routes: Routes = [
   {
     path: "recon_management",
     component: ReconManagementComponent,
@@ -84,10 +84,11 @@ const routes: Routes = [
     path: "file-configs/view-config",
     component: ViewFileConfigsComponent,
   },
+  { path: 'global-files-reader', loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) },
 ];
 
 @NgModule({
   imports: [RouterModule.forChild(routes)],
   exports: [RouterModule],
 })
-export class ConfigurationsRoutingModule {}
+export class ConfigurationsRoutingModule { }

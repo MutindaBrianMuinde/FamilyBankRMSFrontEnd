@@ -33,6 +33,7 @@
   }
 }
 
+<<<<<<< HEAD
 .navbar-brand {
   display: flex;
   align-items: center;
@@ -70,3 +71,33 @@
     }
   }
 }
+=======
+.l-bg-brown
+{
+    color: #8F2C1F;
+}
+
+
+/* Sleek dropdown open animation */
+[ngbDropdownMenu] {
+  animation: dropdownReveal 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  transform-origin: top right;
+  will-change: transform, opacity;
+}
+
+/* Smooth, spring-like dropdown entrance */
+@keyframes dropdownReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.02); /* slight overshoot */
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+>>>>>>> main

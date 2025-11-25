@@ -1,0 +1,2223 @@
+import { DatePipe } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { GfrService } from '../../gfr.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ActivatedRoute } from '@angular/router';
+import { debounceTime, distinctUntilChanged, map, Observable, startWith, Subject } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
+import { HttpParams } from '@angular/common/http';
+import { PreviewconfigDialogComponent } from '../../dialogs/previewconfig-dialog/previewconfig-dialog.component';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+
+@Component({
+  selector: 'app-add-gfr-configuration',
+  templateUrl: './add-gfr-configuration.component.html',
+  standalone: false,
+  styleUrls: ['./add-gfr-configuration.component.scss']
+})
+export class AddGfrConfigurationComponent implements OnInit {
+
+  action: string;
+  currentConfigId: number | null = null;
+
+  loading: boolean = false;
+  fileTypeConfigForm: FormGroup;
+  columnTypeConfigForm: FormGroup;
+
+  recons: string[] = [];
+  fileTypes: string[] = [];
+  mgtTypes: string[] = ['Reconciliation', 'Settlement', 'Posting'];
+
+  //previewId
+  previewId: string = ''
+
+  // instructions
+  showPreviewInstructions: boolean = false
+  private hoverTimeout: any;
+
+  columns = [
+    { name: 'glAccount', colIndex: null, type: 'text', required: true, description: 'GL account number' },
+    { name: 'accountNumber', colIndex: null, type: 'text', required: false, description: 'Unique account number' },
+    { name: 'tranDate', colIndex: null, type: 'date', required: true, description: 'Transaction date' },
+    { name: 'tranId', colIndex: null, type: 'text', required: true, description: 'Transaction identifier(ID)' },
+    { name: 'tranType', colIndex: null, type: 'text', required: true, description: 'Transaction PartTranType' },
+    { name: 'valueDate', colIndex: null, type: 'date', required: false, description: 'Value Date' },
+    { name: 'tranAmount', colIndex: null, type: 'number', required: true, description: 'Transaction amount' },
+    { name: 'debitAmount', colIndex: null, type: 'number', required: false, description: 'Debit transaction amount' },
+    { name: 'creditAmount', colIndex: null, type: 'number', required: false, description: 'Credit transaction amount' },
+    { name: 'tranParticular', colIndex: null, type: 'text', required: true, description: 'Transaction particular' },
+    { name: 'tranParticular2', colIndex: null, type: 'text', required: false, description: 'Transaction particular 2' },
+    { name: 'transactionCurrency', colIndex: null, type: 'text', required: false, description: 'Transaction currency' },
+    { name: 'accountCurrency', colIndex: null, type: 'text', required: false, description: 'Currency of the account' },
+    { name: 'refNum', colIndex: null, type: 'text', required: false, description: 'Reference number for tracking' },
+    { name: 'tranRemarks', colIndex: null, type: 'text', required: false, description: 'Remarks or notes for the transaction' },
+    { name: 'rate', colIndex: null, type: 'number', required: false, description: 'Exchange or interest rate applied' },
+    { name: 'solId', colIndex: null, type: 'text', required: false, description: 'Branch system identifier' },
+    { name: 'tranEventCode', colIndex: null, type: 'text', required: false, description: 'Code representing the transaction event' },
+    { name: 'invoiceId', colIndex: null, type: 'text', required: false, description: 'Linked invoice identifier' },
+    { name: 'consumerId', colIndex: null, type: 'text', required: false, description: 'Customer/consumer identifier' },
+    { name: 'paymentTrackingId', colIndex: null, type: 'text', required: false, description: 'Identifier for tracking payment' },
+    { name: 'channel', colIndex: null, type: 'text', required: false, description: 'Transaction channel (ATM, Mobile, etc.) code' },
+    { name: 'refCurrency', colIndex: null, type: 'text', required: false, description: 'Reference currency code' },
+    { name: 'branchCode', colIndex: null, type: 'text', required: false, description: 'Branch identifier where transaction occurred' },
+    { name: 'finResponseCode', colIndex: null, type: 'text', required: false, description: 'Finacle response code' },
+    { name: 'tranStatus', colIndex: null, type: 'text', required: false, description: 'Status of the transaction' }
+  ];
+
+
+  isEditMode: boolean = false
+  editingConfigId: number
+
+
+  constructor(
+    private datePipe: DatePipe,
+    private fb: FormBuilder,
+    private service: GfrService,
+    private snackBar: SnackbarService,
+    private route: ActivatedRoute,
+    private dialog: MatDialog,
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    private sanitizer: DomSanitizer
+  ) { }
+
+  ngOnInit(): void {
+    //initialize first step
+    this.initializeStepNavigation()
+    // build forms first
+    this.buildForms();
+
+    // fetch lookups
+    this.fetchFileTypes();
+    this.fetchReconTypes();
+
+    this.initiationForm = this.fb.group({
+      tolerance: ["", [Validators.required]],
+    })
+
+    // read route params (action and id)
+    this.route.queryParams.subscribe(params => {
+      this.action = params['action'];
+      const idParam = params['id'];
+      this.currentConfigId = idParam ? +idParam : null;
+
+      // if (this.action !== 'edit') {
+      //   this.setupAutoConfigName();
+      // }
+
+      if (this.action === 'edit' && this.currentConfigId) {
+        this.isEditMode = true
+        this.loadConfigForEdit(this.currentConfigId);
+      }
+    });
+
+    console.log("Is this edit mode? ", this.isEditMode)
+
+    this.initializeColumnMappings();
+    this.generateConfigName();
+
+    this.columnsFormArray.valueChanges.subscribe(values => {
+      this.columnMappings = values.map(v => ({
+        colName: v.colName,
+        colIndex: v.colIndex,
+        format: v.format,
+        mandatory: v.mandatory,
+        type: this.columns.find(c => c.name === v.colName)?.type ?? 'text',
+        description: this.columns.find(c => c.name === v.colName)?.description ?? ''
+      }));
+    });
+
+
+
+    this.searchTerms
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged()
+      )
+      .subscribe(term => {
+        this.currentPage = 1;
+        this.filterText = term;
+        this.loadPreview();
+      });
+
+
+
+
+
+
+
+
+
+
+
+
+    // this.buildForm();
+    this.runPreview();
+
+
+
+
+
+
+
+    this.initializeColumnMappings();
+  }
+
+  togglePreviewInstructions() {
+    this.showPreviewInstructions = !this.showPreviewInstructions
+  }
+
+  showPreviewTemporarily() {
+    clearTimeout(this.hoverTimeout);
+    this.showPreviewInstructions = true;
+  }
+
+  hidePreviewTemporarily() {
+    this.hoverTimeout = setTimeout(() => {
+      this.showPreviewInstructions = false;
+    }, 500);
+  }
+
+  get columnsFormArray(): FormArray {
+    return this.columnTypeConfigForm.get('columns') as FormArray;
+  }
+
+
+  private buildForms(): void {
+    this.fileTypeConfigForm = this.fb.group({
+      reconType: ['', Validators.required],
+      fileType: ['', Validators.required],
+      mgtType: ['', Validators.required],
+      skipLines: ['', [Validators.required, Validators.pattern('^[0-9]*$')]],
+      delimiter: ['', Validators.required],
+      amountFormat: ['', Validators.required],
+      totalColumns: ['', [Validators.required, Validators.pattern('^[0-9]*$')]],
+      configName: [{ value: '', disabled: false }]
+    });
+
+    this.columnTypeConfigForm = this.fb.group({
+      columns: this.fb.array(
+        this.columns.map(col => this.fb.group({
+          colName: [col.name],
+          colIndex: [col.colIndex, [Validators.pattern('^[0-9]*$'), Validators.min(0)]],
+          format: [''],
+          mandatory: [col.required]
+        }))
+      )
+    });
+  }
+
+  onNumberInput(event: Event, index: number) {
+    const input = event.target as HTMLInputElement;
+    let value = Number(input.value);
+
+    if (value < 0) {
+      value = 0;
+      input.value = '0';
+      (this.columnTypeConfigForm.get('columns')['controls'][index] as FormGroup).get('colIndex')?.setValue(0);
+    }
+  }
+
+  // private setupAutoConfigName(): void {
+  //   this.fileTypeConfigForm.valueChanges.subscribe(value => {
+  //     if (value.reconType && value.fileType && value.mgtType) {
+  //       this.fileTypeConfigForm.patchValue({
+  //         configName: `${value.reconType}_${value.fileType}_${value.mgtType}_CONFIG`.toUpperCase()
+  //       }, { emitEvent: false });
+  //     }
+  //   });
+  // }
+
+
+  showOnSuccessDialog() {
+    const dialogRef = this.dialog.open(PreviewconfigDialogComponent, {
+      width: "500px",
+      disableClose: true,
+      data: {
+        action: this.action
+      }
+    })
+    dialogRef.afterClosed().subscribe(() => {
+      this.action = null
+      this.ngOnInit();
+    })
+  }
+
+
+
+
+
+
+
+
+
+  // currentStep = 1;
+  totalSteps = 6;
+
+  reconType = '';
+  fileType = '';
+  mgtType = '';
+  amountFormat = '';
+  skipLines: any = '';
+  delimiter = ',';
+  totalColumns: any = '';
+  configName = '';
+
+  createdDate = '';
+
+  // alerts: { id: number; message: string; type: string }[] = [];
+  private alertSeq = 0;
+
+  // columns
+  // columnMappings: ColumnMapping[] = [];
+
+
+  validationMessages: string[] = [];
+  validationClass = 'alert alert-success';
+  validationIcon = 'fas fa-check-circle me-2';
+
+  initiationForm: FormGroup
+  previewDate: any
+  // previewLoaded: boolean = false
+
+  _changeStep(direction: number) {
+    this.previewId = ''
+    if (direction === 1) {
+      if (this.currentStep < this.totalSteps) {
+        if (this.validateCurrentStep()) {
+          this.currentStep++;
+          this.showStep(this.currentStep);
+        }
+      }
+    } else if (direction === -1) {
+      if (this.currentStep > 1) {
+        this.currentStep--;
+        this.showStep(this.currentStep);
+      }
+    }
+  }
+
+  // === Preview Configuration Test ===
+  _testPreview() {
+    if (!this.fileTypeConfigForm.valid || !this.columnTypeConfigForm.valid) {
+      this.fileTypeConfigForm.markAllAsTouched();
+      this.columnTypeConfigForm.markAllAsTouched();
+      this.snackBar.showErrorNotification('Please fix form errors before previewing');
+      return;
+    }
+
+
+    const configData = this._buildConfigData();
+
+
+    let params = new HttpParams()
+      .set('reconType', this.fileTypeConfigForm.value.reconType)
+      .set('fileType', this.fileTypeConfigForm.value.fileType)
+      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
+      .set('reconDate', this.previewDate!)
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+    this.loading = true;
+    this.service.previewConfig(configData, params).subscribe({
+      next: (res) => {
+        this.loading = false;
+        this.previewLoaded = true
+        this.previewError = false
+        this.snackBar.showNotification('Preview test successfully', 'snackbar-success');
+      },
+      error: (err) => {
+        this.loading = false;
+        this.previewLoaded = false
+        this.previewError = true
+        this.previewErrorMessage = err.message
+        this.snackBar.showErrorNotification('Preview test failed');
+      }
+    });
+  }
+
+  private _buildConfigData() {
+    const columnsData = this.columnsFormArray.getRawValue().map((col: any) => {
+      const colIndex = col.colIndex === '' || col.colIndex === null ? null :
+        (typeof col.colIndex === 'string' ? parseInt(col.colIndex) : col.colIndex);
+
+      return {
+        id: col.id || null,
+        colName: col.colName,
+        colIndex: colIndex,
+        format: col.format,
+        mandatory: col.mandatory
+      };
+    });
+
+    return {
+      ...this.fileTypeConfigForm.getRawValue(),
+      columns: columnsData
+    };
+  }
+
+
+
+  pastDateOnly = (d: Date | null): boolean => {
+    const currentDate = new Date()
+    if (d) {
+      return d <= currentDate;
+    }
+    return false;
+  }
+
+  onDateSelect(event) {
+    const date = (<any>event.target).value;
+    this.previewDate = this.datePipe.transform(date, "yyyy-MM-dd");
+  }
+
+  onPreviewClick() {
+    // if (this.currentStep === 4) {
+    //   this.loadPreview()
+    // } else {
+    this.changeStep(1);
+    // }
+  }
+
+  previewConfiguration(selectedDate: Date) {
+    this.loading = true;
+    const configData = {
+      ...this.fileTypeConfigForm.getRawValue(),
+      ...this.columnTypeConfigForm.getRawValue(),
+      previewDate: this.datePipe.transform(selectedDate, 'yyyy-MM-dd')
+    };
+
+    let params = new HttpParams()
+      .set('reconType', this.fileTypeConfigForm.value.reconType)
+      .set('fileType', this.fileTypeConfigForm.value.fileType)
+      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
+      .set('reconDate', this.datePipe.transform(selectedDate, 'yyyy-MM-dd')!)
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+
+    this.service.previewConfig(null, params).subscribe({
+      next: (res) => {
+        console.log(res)
+        this.loading = false;
+        this.snackBar.showNotification('Preview generated successfully', 'snackbar-success');
+        this.currentStep = 4;
+        this.showStep(4);
+      },
+      error: (err) => {
+        this.loading = false;
+        console.warn(err?.message ?? err);
+        this.snackBar.showNotification('Failed to generate preview', 'snackbar-error');
+      }
+    });
+  }
+
+  initializeStepNavigation() {
+    this.showStep(1);
+  }
+
+  showStep(step: number) {
+    this.currentStep = step;
+    if (step === 3) this.renderPreview();
+    if (step === 4) this.loadPreview();
+  }
+
+  // Basic config validation
+  validateCurrentStep(): boolean {
+    if (this.currentStep === 1) return this.validateBasicConfig();
+    if (this.currentStep === 2) return this.validateColumnMappings();
+    return true;
+  }
+
+  formSubmitted = false;
+
+  getControl(name: string) {
+    return this.fileTypeConfigForm.get(name);
+  }
+
+  shouldShowError(name: string): boolean {
+    const ctrl = this.getControl(name);
+    if (!ctrl) return false;
+    return ctrl.invalid && (ctrl.touched || ctrl.dirty || this.formSubmitted);
+  }
+
+  validateBasicConfig(): boolean {
+    if (!this.fileTypeConfigForm) return false;
+
+    // mark that user attempted submit
+    this.formSubmitted = true;
+
+    // mark all controls touched so mat-error can display
+    this.fileTypeConfigForm.markAllAsTouched();
+
+    if (this.fileTypeConfigForm.valid) {
+      return true;
+    }
+
+    // same error building logic as before
+    const labels: Record<string, string> = {
+      reconType: 'Recon Type',
+      fileType: 'File Type',
+      mgtType: 'Management Type',
+      skipLines: 'Skip Lines',
+      delimiter: 'Delimiter',
+      amountFormat: 'Amount Structure',
+      totalColumns: 'Total Columns',
+      configName: 'Configuration Name'
+    };
+
+    const controls = this.fileTypeConfigForm.controls;
+    const missing: string[] = [];
+    const patternInvalid: string[] = [];
+    const otherErrors: string[] = [];
+
+    Object.keys(controls).forEach(key => {
+      const ctrl = controls[key];
+      if (!ctrl || !ctrl.errors) return;
+
+      if (ctrl.errors['required']) missing.push(labels[key] || key);
+      if (ctrl.errors['pattern']) patternInvalid.push(labels[key] || key);
+
+      Object.keys(ctrl.errors).forEach(err => {
+        if (err !== 'required' && err !== 'pattern') {
+          otherErrors.push(`${labels[key] || key} (${err})`);
+        }
+      });
+    });
+
+    let msgParts: string[] = [];
+    if (missing.length) msgParts.push(`Please fill required fields`);
+    if (patternInvalid.length) msgParts.push(`Enter valid numeric values for: ${patternInvalid.join(', ')}`);
+    if (otherErrors.length) msgParts.push(`Fix: ${otherErrors.join(', ')}`);
+
+    const message = msgParts.length ? msgParts.join('. ') + '.' : 'Please fix the highlighted fields.';
+    this.showAlert(message, 'danger');
+
+    return false;
+  }
+
+
+  // Column mapping functions
+  // initializeColumnMappings(columnsFromBackend?: any[]) {
+  //   if (columnsFromBackend && columnsFromBackend.length) {
+  //     this.columnMappings = columnsFromBackend.map(col => ({
+  //       id: col.id ?? null,
+  //       colName: col.colName,
+  //       colIndex: col.colIndex ?? null,
+  //       format: col.format ?? this.getDefaultFormat(col.type ?? 'text'),
+  //       mandatory: col.mandatory ?? false,
+  //       type: col.type ?? 'text',
+  //       description: col.description ?? ''
+  //     }));
+  //   } else {
+  //     this.columnMappings = this.columns.map(f => ({
+  //       colName: f.name,
+  //       colIndex: f.colIndex,
+  //       format: this.getDefaultFormat(f.type),
+  //       mandatory: f.required,
+  //       type: f.type,
+  //       description: f.description
+  //     }));
+  //   }
+
+  //   // Rebuild FormArray every time columnMappings changes
+  //   this.columnTypeConfigForm.setControl(
+  //     'columns',
+  //     this.fb.array(
+  //       this.columnMappings.map(col =>
+  //         this.fb.group({
+  //           id: [col.id || null],
+  //           colName: [col.colName || col.name],
+  //           colIndex: [col.colIndex, [Validators.pattern('^[0-9]*$'), Validators.min(0)]],
+  //           format: [col.format],
+  //           mandatory: [col.mandatory]
+  //         })
+  //       )
+  //     )
+  //   );
+  // }
+
+  _getDefaultFormat(type: string) {
+    const map: any = { date: 'dd/MM/yyyy', number: '0.00', text: 'text' };
+    return map[type] || 'text';
+  }
+
+  // Bulk actions
+  // autoDetectColumns() {
+  //   const fa = this.columnsFormArray;
+  //   this.columnMappings.forEach((c, i) => {
+  //     if (c.mandatory && (!c.colIndex || c.colIndex === '')) {
+  //       const suggested = i + 1;
+  //       fa.at(i).get('colIndex')?.setValue(suggested);
+  //       // keep array in sync
+  //       this.columnMappings[i].colIndex = suggested;
+  //     }
+  //   });
+  // }
+
+
+  // clearAllMappings() {
+  //   this.columnMappings.forEach(c => c.colIndex = null);
+  // }
+
+  setAllMandatory() {
+    this.columnMappings.forEach(c => c.mandatory = true);
+  }
+
+  suggestMapping(index: number) {
+    const available: number[] = [];
+    for (let i = 1; i <= 200; i++) {
+      if (!this.columnsFormArray.controls.some(ctrl => Number(ctrl.get('colIndex')?.value) === i)) {
+        available.push(i);
+      }
+    }
+    if (available.length) {
+      const val = available[0];
+      this.columnsFormArray.at(index).get('colIndex')?.setValue(val);
+      this.columnMappings[index].colIndex = val;
+    }
+  }
+
+
+  // update mapping from inputs
+  updateColumnMapping(index: number, field: keyof ColumnMapping, value: any) {
+    const ctrl = this.columnsFormArray.at(index);
+    if (!ctrl) return;
+    if (field === 'mandatory') {
+      ctrl.get('mandatory')?.setValue(!!value);
+    } else {
+      ctrl.get(field as string)?.setValue(value);
+    }
+  }
+
+
+  // getters used in template
+  // get mappedColumns() {
+  //   return this.columnMappings.filter(c => c.colIndex !== null);
+  // }
+
+  get mappedColumnsCount() {
+    return this.columnMappings.length;
+  }
+
+  // get mandatoryCount() {
+  //   return this.columnMappings.filter(c => c.mandatory).length;
+  // }
+
+  get optionalCount() {
+    return this.columnMappings.length - this.mandatoryCount;
+  }
+
+  // getTypeColor(type: string) {
+  //   const colors: any = { date: 'info', number: 'success', text: 'secondary' };
+  //   return colors[type] || 'secondary';
+  // }
+
+  // filtering
+  filterColumns(event: Event) {
+    const term = (event.target as HTMLInputElement).value.toLowerCase();
+    const items = document.querySelectorAll('.column-item');
+    items.forEach(item => {
+      const strong = item.querySelector('strong');
+      const small = item.querySelector('.text-muted');
+      const name = (strong?.textContent || '').toLowerCase();
+      const desc = (small?.textContent || '').toLowerCase();
+      (item as HTMLElement).style.display = (name.includes(term) || desc.includes(term)) ? 'block' : 'none';
+    });
+  }
+
+
+  // validation for column mappings
+  validateColumnMappings(): boolean {
+    const mapped = this.columnMappings.filter(c => c.colIndex !== null);
+    const mandatoryUnmapped = this.columnMappings.filter(c => c.mandatory && c.colIndex === null);
+    if (mandatoryUnmapped.length > 0) {
+      this.showAlert(`Please map all mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`, 'danger');
+      return false;
+    }
+    if (mapped.length === 0) {
+      this.showAlert('Please map at least one column.', 'danger');
+      return false;
+    }
+    return true;
+  }
+
+  // Preview & validation rendering (sets validation messages)
+  renderPreview() {
+    this.validateConfiguration();
+  }
+
+  validateConfiguration() {
+    const issues: string[] = [];
+    if (!this.fileTypeConfigForm.value.reconType) issues.push('reconType is required');
+    if (!this.fileTypeConfigForm.value.fileType) issues.push('fileType is required');
+    if (!this.fileTypeConfigForm.value.mgtType) issues.push('mgtType is required');
+    if (!this.fileTypeConfigForm.value.amountFormat) issues.push('amountFormat is required');
+
+    const mandatoryUnmapped = this.columnMappings.filter(c => c.mandatory && c.colIndex === null);
+    if (mandatoryUnmapped.length) issues.push(`Unmapped mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`);
+
+    this.validationMessages = issues;
+    if (issues.length) {
+      this.validationClass = 'alert alert-danger';
+      this.validationIcon = 'fas fa-exclamation-triangle me-2';
+    } else {
+      this.validationClass = 'alert alert-success';
+      this.validationIcon = 'fas fa-check-circle me-2';
+    }
+  }
+
+  finalizeConfiguration() {
+    this.createdDate = new Date().toLocaleString();
+  }
+
+  generateConfigName() {
+    if (this.reconType && this.fileType) {
+      const ts = new Date().toISOString().slice(0, 10);
+      this.configName = `${this.reconType}_${this.fileType}_${ts}`.replace(/\s+/g, '_').toLowerCase();
+    }
+  }
+
+  // alerts
+  _showAlert(message: string, type = 'info') {
+    const id = ++this.alertSeq;
+    // this.alerts.push({ id, message, type });
+    setTimeout(() => this.dismissAlert(id), 5000);
+  }
+
+  _dismissAlert(id: number) {
+    const idx = this.alerts.findIndex(a => a.id === id);
+    if (idx >= 0) this.alerts.splice(idx, 1);
+  }
+
+  // actions
+  createNewConfig() { location.reload(); }
+  viewConfigurations() { this.showAlert('Redirecting to configurations list...', 'info'); }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  onEditMapping
+
+
+  Math = Math;
+
+  headers: string[] = [];
+  rows: any[][] = [];
+  headerLabels: Record<string, string> = {};
+
+  currentPage = 1;
+  pageSize = 10;
+  totalElements = 0;
+  totalPages = 0;
+
+  // UI state
+  rowsPerPageOptions = [10, 15, 20, 30, 50, 100];
+  rowsPerPage = 10;
+  filterText = '';
+  firstRowAsHeaders = false; c
+
+  // sorting (sent to server)
+  sortKey: string | null = null;
+  sortDir = 'asc';
+
+  previewLoaded = false;
+  previewError = false
+
+  previewErrorMessage: string = ""
+
+  // ---------- Helpers ----------
+  private toTitle(key: string) {
+    // convert header key names to readablle labels
+    const map: any = {
+      row: 'Row',
+      transactionDate: 'Transaction Date',
+      transactionId: 'Transaction ID',
+      amount: 'Amount',
+      accountNumber: 'Account Number',
+      referenceNumber: 'Reference Number',
+      currency: 'Currency',
+      transactionType: 'Transaction Type',
+      debitAmount: 'Debit Amount',
+      creditAmount: 'Credit Amount'
+    };
+    return map[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, s => s.toUpperCase());
+  }
+
+  private applyHeaderLabels() {
+    this.headerLabels = {};
+    (this.headers || []).forEach(h => this.headerLabels[h] = this.toTitle(h));
+  }
+
+  // ------------ API load (server-side paging/sort/search) -------------
+  loadPreview() {
+    if (!this.fileTypeConfigForm.valid || !this.columnTypeConfigForm.valid) {
+      this.fileTypeConfigForm.markAllAsTouched();
+      this.columnTypeConfigForm.markAllAsTouched();
+      this.snackBar.showErrorNotification('Please fix form errors before previewing');
+      return;
+    }
+
+    const configData = this.buildConfigData();
+
+    // map UI state -> API params (API expects zero-based page)
+    const params = new HttpParams()
+      .set('reconType', this.fileTypeConfigForm.value.reconType)
+      .set('fileType', this.fileTypeConfigForm.value.fileType)
+      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
+      .set('reconDate', this.previewDate!)
+      .set('page', String(Math.max(0, this.currentPage - 1)))
+      .set('size', String(this.pageSize))
+      .set('searchValue', this.filterText)
+      .set('previewId', this.previewId)
+      .set('sort', this.sortKey)
+      .set('direction', this.sortDir);
+
+    this.loading = true;
+    this.service.previewConfig(configData, params).subscribe({
+      next: (res: any) => {
+        this.loading = false;
+        this.previewLoaded = true;
+
+        //setup previewId - this is used to fetch data from backend cache since data is not stored in a db during preview
+        if (!this.previewId) {
+          this.previewId = res.previewId
+        }
+
+
+        this.headers = Array.isArray(res.headers) ? res.headers : [];
+        this.rows = Array.isArray(res.rows) ? res.rows : [];
+        this.currentPage = (typeof res.page === 'number') ? (res.page + 1) : 1;
+        this.pageSize = (typeof res.size === 'number') ? res.size : this.pageSize;
+        this.rowsPerPage = this.pageSize;
+        this.totalElements = (typeof res.totalElements === 'number') ? res.totalElements : 0;
+        this.totalPages = (typeof res.totalPages === 'number') ? res.totalPages : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
+
+        this.applyHeaderLabels();
+      },
+      error: (err: any) => {
+        this.loading = false;
+        this.previewLoaded = false;
+        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.message ?? err));
+      }
+    });
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.currentPage = 1;
+    this.loadPreview();
+  }
+
+  onFilterChange() {
+    this.currentPage = 1;
+    this.loadPreview();
+  }
+
+  toggleSort(headerKey: string) {
+    if (this.sortKey === headerKey) {
+      this.sortDir = (this.sortDir === 'asc') ? 'desc' : 'asc';
+    } else {
+      this.sortKey = headerKey;
+      this.sortDir = 'asc';
+    }
+    this.currentPage = 1;
+    this.loadPreview();
+  }
+
+  goToPage(p: number) {
+    if (p < 1 || p > this.totalPages) return;
+    this.currentPage = p;
+    this.loadPreview();
+  }
+
+  prevPage() {
+    if (this.currentPage > 1) {
+      this.currentPage--;
+      this.loadPreview();
+    }
+  }
+  nextPage() {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+      this.loadPreview();
+    }
+  }
+
+  // component.ts
+  get visiblePages(): number[] {
+    const total = this.totalPages;
+    const current = this.currentPage;
+    const delta = 2;
+    const pages: number[] = [];
+
+    // always show first and last page
+    const left = Math.max(2, current - delta);
+    const right = Math.min(total - 1, current + delta);
+
+    pages.push(1); // first page
+
+    if (left > 2) {
+      pages.push(-1);
+    }
+
+    for (let i = left; i <= right; i++) {
+      pages.push(i);
+    }
+
+    if (right < total - 1) {
+      pages.push(-1);
+    }
+
+    if (total > 1) {
+      pages.push(total); // last page
+    }
+
+    return pages;
+  }
+
+
+  toggleFirstRowAsHeaders() {
+    this.firstRowAsHeaders = !this.firstRowAsHeaders;
+    if (this.firstRowAsHeaders && this.rows && this.rows.length > 0) {
+      const firstRow = this.rows[0];
+      this.headers = this.headers.map((h, i) => String(firstRow[i] ?? this.headers[i]));
+      this.applyHeaderLabels();
+      this.rows = this.rows.slice(1);
+    } else {
+      this.loadPreview();
+    }
+  }
+
+  getStartIndex(): number {
+    if (this.totalElements === 0) return 0;
+    return (this.currentPage - 1) * this.pageSize + 1;
+  }
+  getEndIndex(): number {
+    if (this.totalElements === 0) return 0;
+    return Math.min(this.currentPage * this.pageSize, this.totalElements);
+  }
+
+  get pageNumbers(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  formatNumber(v: any): string {
+    if (v == null || v === '') return '';
+    const n = parseFloat(String(v).replace(/[,]/g, ''));
+    if (isNaN(n)) return String(v);
+    return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+
+
+
+
+
+  private searchTerms = new Subject<string>();
+
+
+  //searching 
+  applyFilter(event: Event) {
+    const filterValue = (event.target as HTMLInputElement).value;
+    console.log(filterValue)
+    this.searchTerms.next(filterValue);
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  pipeline: Rule[] = [];
+  previewResults: PreviewResult[] = [];
+
+  newRule: Partial<Rule> = {
+    type: 'direct',
+    name: '',
+    conditions: [],
+    conditionLogic: 'AND'
+  };
+  editingIndex: number | null = null;
+  combineColsInput = '';
+
+  showRegexModal = false;
+  runningPreview = false;
+  regexInput = '';
+  regexFlags = '';
+  regexSample = '';
+  regexOutput: SafeHtml = '';
+
+
+  get colList(): string {
+    return this.headers.map((c, i) => `${i}:${c}`).join(', ');
+  }
+
+  copyColumn(idx: number) {
+    navigator.clipboard.writeText(idx.toString()).then(() => {
+      const btn = document.querySelectorAll('.copyCol')[idx] as HTMLElement;
+      const old = btn.textContent;
+      btn.textContent = 'copied';
+      setTimeout(() => btn.textContent = old, 700);
+    });
+  }
+
+  onCsvUpload(ev: any) {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e: any) => {
+      const text = e.target.result;
+      const lines = text.trim().split('\n')
+        .map((l: string) => l.split(',').map(s => s.trim().replace(/"/g, '')));
+      this.headers = lines.shift() ?? [];
+      this.rows = lines.slice(0, 50);
+      this.runPreview();
+    };
+    reader.readAsText(file);
+  }
+
+  onTypeChange() {
+    this.combineColsInput = this.newRule.cols?.join(',') || '';
+  }
+
+  addCondition() {
+    if (!this.newRule.conditions) {
+      this.newRule.conditions = [];
+    }
+    this.newRule.conditions = [...this.newRule.conditions, { col: 0, operator: 'contains', value: '' }];
+  }
+
+  removeCondition(idx: number) {
+    if (!this.newRule.conditions) return;
+    this.newRule.conditions = this.newRule.conditions.filter((_, i) => i !== idx);
+  }
+
+  trackByConditionIndex(index: number, item: any): number {
+    return index;
+  }
+
+  evaluateCondition(cond: Condition, row: string[]): boolean {
+    const cell = (row[cond.col] ?? '').toString();
+    const compare = cond.value ?? '';
+    const c = cond.caseSensitive ? cell : cell.toLowerCase();
+    const v = cond.caseSensitive ? compare : compare.toLowerCase();
+
+    switch (cond.operator) {
+      case 'contains': return c.includes(v);
+      case 'not_contains': return !c.includes(v);
+      case 'equals': return c === v;
+      case 'not_equals': return c !== v;
+      case 'matches': try { return new RegExp(compare).test(cell); } catch { return false; }
+      case 'not_matches': try { return !new RegExp(compare).test(cell); } catch { return false; }
+      case 'is_empty': return c.trim() === '';
+      case 'not_empty': return c.trim() !== '';
+      default: return true;
+    }
+  }
+
+  evaluateConditions(rule: Rule, row: string[]): boolean {
+    if (!rule.conditions?.length) return true;
+    const results = rule.conditions.map(c => this.evaluateCondition(c, row));
+    return rule.conditionLogic === 'OR' ? results.some(r => r) : results.every(r => r);
+  }
+
+  applyRule(rule: Rule, row: string[]): string | null {
+    if (rule.type === 'direct') return row[rule.col!] ?? '';
+    if (rule.type === 'regex') {
+      const src = (row[rule.col!] ?? '').toString();
+      try {
+        const re = new RegExp(rule.regex!, rule.flags ?? '');
+        const m = re.exec(src);
+        return m ? (m[1] ?? m[0]) : null;
+      } catch { return null; }
+    }
+    if (rule.type === 'substring') {
+      const src = (row[rule.col!] ?? '').toString();
+      const out = src.substring(rule.start!, rule.start! + (rule.len ?? 0));
+      return rule.trim ? out.trim() : out;
+    }
+    if (rule.type === 'combine') {
+      const parts = (rule.cols ?? []).map(i => (row[i] ?? '').toString());
+      return parts.join(rule.sep ?? '');
+    }
+    return null;
+  }
+
+  computeRRN(row: string[]): PreviewResult {
+    for (const rule of this.pipeline) {
+      if (!this.evaluateConditions(rule, row)) continue;
+      const val = this.applyRule(rule, row);
+      if (val && val.trim()) return { rrn: val, rule: rule.name };
+      if (rule.fallbackValue) return { rrn: rule.fallbackValue, rule: rule.name + ' (fallback)' };
+    }
+    return { rrn: null, rule: null };
+  }
+
+  runPreview() {
+
+    console.log("RRN rules impl")
+    console.log(this.pipeline);
+
+    this.runningPreview = true
+    this.previewResults = this.rows.map(r => this.computeRRN(r));
+    this.runningPreview = false
+  }
+
+  addOrUpdateRule() {
+    const cols = this.newRule.type === 'combine'
+      ? this.combineColsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
+      : this.newRule.cols;
+
+    const rule: Rule = {
+      ...this.newRule,
+      name: this.newRule.name || `${this.newRule.type}-${Date.now() % 1000}`,
+      cols,
+      conditions: this.newRule.conditions || [],
+      conditionLogic: this.newRule.conditionLogic || 'AND'
+    } as Rule;
+
+    if (this.editingIndex !== null) {
+      this.pipeline[this.editingIndex] = rule;
+      this.editingIndex = null;
+    } else {
+      this.pipeline.push(rule);
+    }
+    this.clearForm();
+    this.runPreview();
+  }
+
+  clearForm() {
+    this.newRule = { type: 'direct', name: '', conditions: [], conditionLogic: 'AND' };
+    this.combineColsInput = '';
+    this.editingIndex = null;
+  }
+
+  edit(idx: number) {
+    const rule = this.pipeline[idx];
+    this.newRule = {
+      ...rule,
+      conditions: rule.conditions ? [...rule.conditions] : []
+    };
+    this.combineColsInput = this.newRule.cols?.join(',') || '';
+    this.editingIndex = idx;
+    this.pipeline.splice(idx, 1);
+    this.runPreview();
+  }
+
+  remove(idx: number) {
+    this.pipeline.splice(idx, 1);
+    this.runPreview();
+  }
+
+  moveUp(idx: number) {
+    if (idx === 0) return;
+    [this.pipeline[idx - 1], this.pipeline[idx]] = [this.pipeline[idx], this.pipeline[idx - 1]];
+    this.runPreview();
+  }
+
+  moveDown(idx: number) {
+    if (idx === this.pipeline.length - 1) return;
+    [this.pipeline[idx + 1], this.pipeline[idx]] = [this.pipeline[idx], this.pipeline[idx + 1]];
+    this.runPreview();
+  }
+
+  test(idx: number) {
+    const rule = this.pipeline[idx];
+    const results = this.rows.map(row => this.applyRule(rule, row) || '<no match>');
+    alert(`Test results for "${rule.name}":\n\n${results.map((v, i) => `row ${i}: ${v}`).join('\n')}`);
+  }
+
+  exportRules() {
+    const data = { pipeline: this.pipeline, headers: this.headers, sampleRows: this.rows.slice(0, 10) };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'rrn-rules.json'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  importRules() {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json';
+    input.onchange = (e: any) => {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = (ev: any) => {
+        try {
+          const obj = JSON.parse(ev.target.result);
+          this.pipeline = obj.pipeline || [];
+          this.headers = obj.headers || this.headers;
+          this.rows = obj.sampleRows || this.rows;
+          this.runPreview();
+        } catch { alert('Invalid import file'); }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
+  runRegex() {
+    try {
+      const re = new RegExp(this.regexInput, this.regexFlags);
+      const matches = this.regexSample.match(re);
+      const output = matches
+        ? `<div class="text-green-700">Matched: <pre class="mt-1 p-2 bg-slate-50 rounded mono text-xs">${JSON.stringify(matches, null, 2)}</pre></div>`
+        : '<div class="text-red-700">No matches</div>';
+      this.regexOutput = this.sanitizer.bypassSecurityTrustHtml(output);
+    } catch (err: any) {
+      this.regexOutput = this.sanitizer.bypassSecurityTrustHtml(`<div class="text-red-600">Error: ${err.message}</div>`);
+    }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /** ------------------------------------------------------------------------------------------------------------ */
+  /**                                  Load basic File Configs for Edit                                            */
+  /** ------------------------------------------------------------------------------------------------------------ */
+  filteredRecontypeOptions: Observable<string[]>;
+  fetchReconTypes() {
+    this.service.getReconTypes().subscribe({
+      next: (res) => {
+        this.RECON_TYPES = res
+
+        this.filteredRecontypeOptions = this.fileTypeConfigForm.get('reconType').valueChanges.pipe(
+          startWith(''),
+          map(value => this._filterRecontypes(value || '')),
+        );
+      }
+    })
+  }
+
+  private _filterRecontypes(value: string): string[] {
+    const filterValue = value.toLowerCase();
+    return this.RECON_TYPES.filter(option => option.toLowerCase().includes(filterValue));
+  }
+
+
+  filteredFiletypeOptions: Observable<string[]>;
+  fetchFileTypes() {
+    this.service.getFileTypes().subscribe({
+      next: (res) => {
+        this.FILE_TYPES = res
+
+        this.filteredFiletypeOptions = this.fileTypeConfigForm.get('fileType').valueChanges.pipe(
+          startWith(''),
+          map(value => this._filterFiletypes(value || '')),
+        );
+      }
+    })
+  }
+
+  private _filterFiletypes(value: string): string[] {
+    const filterValue = value.toLowerCase();
+    return this.FILE_TYPES.filter(option => option.toLowerCase().includes(filterValue));
+  }
+
+
+
+  /** ------------------------------------------------------------------------------------------------------------ */
+  /**                                             Load Configs from Edit                                           */
+  /** ------------------------------------------------------------------------------------------------------------ */
+  private loadConfigForEdit(id: number): void {
+    this.loading = true;
+
+    this.service.getConfigurationByProductConfig(id).subscribe({
+      next: (res: any) => {
+
+        this.editingConfigId = res.id
+        const topConfigName = res.configName ?? null;
+        const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
+        const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
+        const lineFilterObj = fileTypeObj?.lineFilter ? fileTypeObj.lineFilter : null;
+        const tranTypeFilterObj = fileTypeObj?.trantypeFilter ? fileTypeObj.trantypeFilter : null;
+
+        this.basicConfig = {
+          reconType: reconObj?.reconType ?? '',
+          fileType: fileTypeObj?.fileType ?? '',
+          mgtType: reconObj?.mgtType ?? '',
+          parsingMethod: fileTypeObj?.parsingMethod ?? 'delimited',
+          delimiter: fileTypeObj?.delimiter ?? '',
+          customDelimiter: fileTypeObj?.customDelimiter ?? '',
+          amountFormat: fileTypeObj?.amountFormat ?? 'single_column',
+          totalColumns: fileTypeObj?.totalColumns ?? 0,
+          configName: topConfigName ?? ''
+        };
+
+        this.lineConfig = {
+          lineFilterId: lineFilterObj?.id ?? '',
+          lineIdentifierType: lineFilterObj?.lineIdentifierType ?? '',
+          lineIdentifierValue: lineFilterObj?.lineIdentifierValue ?? '',
+          skipHeaderLines: lineFilterObj?.skipHeaderLines ?? '',
+          skipFooterLines: lineFilterObj?.skipFooterLines ?? '',
+
+          tranTypeFilterId: tranTypeFilterObj?.id ?? '',
+          tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
+          tranTypeIdentifierValue: tranTypeFilterObj?.tranTypeIdentifierValue ?? '',
+          debitIdentifier: tranTypeFilterObj?.debitIdentifier ?? '',
+          creditIdentifier: tranTypeFilterObj?.creditIdentifier ?? '',
+          colName: tranTypeFilterObj?.colName ?? ''
+        }
+
+        if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
+          this.initializeColumnMappings(fileTypeObj.columns);
+        } else {
+          this.initializeColumnMappings();
+        }
+
+        this.loading = false;
+        this.renderPreview();
+      },
+      error: (err) => {
+        this.loading = false;
+        console.error('Failed to load config for edit', err);
+        this.snackBar.showErrorNotification(err.message);
+      }
+    });
+  }
+
+
+  testPreview(): void {
+
+
+    const configData = this.buildConfigData();
+
+    const params = new HttpParams()
+      .set('reconType', this.basicConfig.reconType)
+      .set('fileType', this.basicConfig.fileType)
+      .set('mgtType', this.basicConfig.mgtType)
+      .set('reconDate', this.previewConfig.previewDate!)
+      .set('page', String(Math.max(0, this.currentPage - 1)))
+      .set('size', String(this.pageSize))
+      .set('searchValue', this.filterText)
+      .set('previewId', this.previewId)
+      .set('sort', this.sortKey)
+      .set('direction', this.sortDir);
+
+
+    this.previewLoading = true;
+
+    this.rows = []
+    this.headers = []
+    this.totalElements = 0
+    this.totalPages = 0
+    this.currentPage = 1
+    this.pageSize = 10
+
+    this.loading = true;
+    this.service.previewConfig(configData, params).subscribe({
+      next: (res: any) => {
+        this.previewLoading = false;
+        this.previewLoaded = true;
+
+        //setup previewId - this is used to fetch data from backend cache since data is not stored in a db during preview
+        if (!this.previewId) {
+          this.previewId = res.previewId
+        }
+
+
+        this.headers = Array.isArray(res.headers) ? res.headers : [];
+        this.rows = Array.isArray(res.rows) ? res.rows : [];
+        this.currentPage = (typeof res.page === 'number') ? (res.page + 1) : 1;
+        this.pageSize = (typeof res.size === 'number') ? res.size : this.pageSize;
+        this.rowsPerPage = this.pageSize;
+        this.totalElements = (typeof res.totalElements === 'number') ? res.totalElements : 0;
+        this.totalPages = (typeof res.totalPages === 'number') ? res.totalPages : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
+
+        this.applyHeaderLabels();
+      },
+      error: (err: any) => {
+        this.previewLoading = false;
+        this.previewLoaded = false;
+        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.message ?? err));
+      }
+    });
+
+
+
+
+
+
+    // setTimeout(() => {
+    //   try {
+    //     const lines = this.rawFileContent.split('\n').filter(l => l.trim());
+    //     let processedLines = [...lines];
+
+    //     // Apply line filtering
+    //     if (this.lineConfig.lineIdentifierType !== 'all') {
+    //       processedLines = lines.filter(line => {
+    //         switch (this.lineConfig.lineIdentifierType) {
+    //           case 'starts_with':
+    //             return line.startsWith(this.lineConfig.lineIdentifierValue);
+    //           case 'ends_with':
+    //             return line.endsWith(this.lineConfig.lineIdentifierValue);
+    //           case 'contains':
+    //             return line.includes(this.lineConfig.lineIdentifierValue);
+    //           case 'regex':
+    //             try {
+    //               return new RegExp(this.lineConfig.lineIdentifierValue).test(line);
+    //             } catch {
+    //               return false;
+    //             }
+    //           default:
+    //             return true;
+    //         }
+    //       });
+    //     }
+
+    //     // Skip header/footer lines
+    //     if (this.lineConfig.skipHeaderLines > 0) {
+    //       processedLines = processedLines.slice(this.lineConfig.skipHeaderLines);
+    //     }
+    //     if (this.lineConfig.skipFooterLines > 0) {
+    //       processedLines = processedLines.slice(0, -this.lineConfig.skipFooterLines);
+    //     }
+
+    //     // Parse lines based on method
+    //     const parsedData: PreviewRow[] = processedLines.map((line, idx) => {
+    //       const row: PreviewRow = {
+    //         _rowNum: idx + 1,
+    //         _rawLine: line,
+    //         _transactionType: 'UNKNOWN'
+    //       };
+
+    //       if (this.basicConfig.parsingMethod === 'delimited') {
+    //         const delimiter = this.basicConfig.delimiter === '\\t' ? '\t' :
+    //           this.basicConfig.delimiter === 'custom' ? this.basicConfig.customDelimiter :
+    //             this.basicConfig.delimiter;
+    //         const parts = line.split(delimiter);
+
+    //         this.columnMappings.forEach(col => {
+    //           if (col.colIndex !== null && col.colIndex !== undefined) {
+    //             row[col.name] = parts[col.colIndex] || '';
+    //           }
+    //         });
+    //       } else {
+    //         // Fixed width parsing
+    //         this.columnMappings.forEach(col => {
+    //           if (col.startPos !== null && col.endPos !== null) {
+    //             row[col.name] = line.substring(col.startPos, col.endPos).trim();
+    //           }
+    //         });
+    //       }
+
+    //       // Determine transaction type
+    //       if (this.lineConfig.transactionIdentifierType === 'column') {
+    //         const typeCol = this.lineConfig.transactionIdentifierValue;
+    //         const value = row[typeCol] || '';
+    //         row._transactionType = value.toUpperCase().includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
+    //           value.toUpperCase().includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+    //       } else {
+    //         const testValue = line.toUpperCase();
+    //         if (this.lineConfig.transactionIdentifierType === 'contains') {
+    //           row._transactionType = testValue.includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
+    //             testValue.includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+    //         } else if (this.lineConfig.transactionIdentifierType === 'starts_with') {
+    //           row._transactionType = testValue.startsWith(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
+    //             testValue.startsWith(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+    //         }
+    //       }
+
+    //       return row;
+    //     });
+
+    //     this.previewData = parsedData;
+    //     this.showAlert(`Successfully parsed ${parsedData.length} records`, 'success');
+    //   } catch (error: any) {
+    //     this.showAlert(`Error parsing file: ${error.message}`, 'danger');
+    //   } finally {
+    //     this.previewLoading = false;
+    //   }
+    // }, 500);
+  }
+
+  private buildConfigData() {
+    const columnsData = this.columnMappings.map((col: any) => {
+      const colIndex = col.colIndex === '' || col.colIndex === null ? null :
+        (typeof col.colIndex === 'string' ? parseInt(col.colIndex) : col.colIndex);
+
+      const startPos = col.startPos === '' || col.startPos === null ? null :
+        (typeof col.startPos === 'string' ? parseInt(col.startPos) : col.startPos);
+
+      const endPos = col.endPos === '' || col.endPos === null ? null :
+        (typeof col.endPos === 'string' ? parseInt(col.endPos) : col.endPos);
+
+
+      return {
+        id: col.id || null,
+        colName: col.colName,
+        colIndex: colIndex,
+        format: col.format,
+        mandatory: col.mandatory,
+        startPosition: startPos,
+        endPosition: endPos,
+        type: col.type,
+        header: col.header,
+      };
+    });
+
+    const lineFilter = {
+      id: this.lineConfig.lineFilterId,
+      lineIdentifierType: this.lineConfig.lineIdentifierType,
+      lineIdentifierValue: this.lineConfig.lineIdentifierValue,
+      skipHeaderLines: this.lineConfig.skipHeaderLines,
+      skipFooterLines: this.lineConfig.skipFooterLines,
+
+    }
+
+    const trantypeFilter = {
+      id: this.lineConfig.tranTypeFilterId,
+      tranTypeIdentifier: this.lineConfig.tranTypeIdentifier,
+      tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue,
+      debitIdentifier: this.lineConfig.debitIdentifier,
+      creditIdentifier: this.lineConfig.creditIdentifier,
+      colName: this.lineConfig.colName,
+
+    }
+
+    return {
+      id: null,
+      ...this.basicConfig,
+      lineFilter,
+      trantypeFilter,
+      columns: columnsData
+    };
+  }
+
+
+
+  saveConfiguration() {
+ 
+    this.currentStep = 4; 
+
+    const configData = this.buildConfigData();
+    if (this.isEditMode && this.editingConfigId) {
+      configData.id = this.editingConfigId;
+    }
+
+    console.log(configData);
+    console.log("")
+    console.log("")
+    console.log("")
+    console.log(this.pipeline)
+
+    // const apiCall = this.isEditMode ?
+    //   this.service.updateConfiguration(configData) :
+    //   this.service.createConfiguration(configData);
+
+    // apiCall.subscribe({
+    //   next: (res) => {
+    //     this.loading = false;
+    //     this.snackBar.showNotification(
+    //       `Configuration ${this.isEditMode ? 'updated' : 'created'} successfully`,
+    //       'snackbar-success'
+    //     );
+
+    //     this.showOnSuccessDialog()
+
+    //   },
+    //   error: (err) => {
+    //     this.loading = false;
+    //     this.snackBar.showErrorNotification(
+    //       `Failed to ${this.isEditMode ? 'update' : 'create'} configuration: ${err.message}`
+    //     );
+    //   }
+    // });
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  currentStep = 1;
+  alerts: Alert[] = [];
+
+  basicConfig: BasicConfig = {
+    reconType: '',
+    fileType: '',
+    mgtType: '',
+    parsingMethod: 'delimited',
+    delimiter: '|',
+    customDelimiter: '',
+    amountFormat: 'split_columns',
+    totalColumns: 0,
+    configName: ''
+  };
+
+  lineConfig: LineConfig = {
+    lineFilterId: null,
+    lineIdentifierType: 'all',
+    lineIdentifierValue: '',
+    skipHeaderLines: 0,
+    skipFooterLines: 0,
+    tranTypeFilterId: null,
+    tranTypeIdentifier: 'column',
+    tranTypeIdentifierValue: '',
+    debitIdentifier: '',
+    creditIdentifier: '',
+    colName: ''
+  };
+
+  previewConfig: PreviewConfig = {
+    previewDate: ''
+  }
+
+  columnMappings: ColumnMapping[] = [];
+  searchTerm = '';
+  previewData: PreviewRow[] = [];
+  rawFileContent = '';
+  previewLoading = false;
+  today: string = new Date().toISOString().slice(0, 10);
+
+  // Expose constants to template
+  RECON_TYPES = RECON_TYPES;
+  FILE_TYPES = FILE_TYPES;
+  MGT_TYPES = MGT_TYPES;
+  readonly DELIMITER_OPTIONS = DELIMITER_OPTIONS;
+  readonly PARSING_METHODS = PARSING_METHODS;
+  readonly LINE_IDENTIFIER_TYPES = LINE_IDENTIFIER_TYPES;
+  readonly TRANSACTION_IDENTIFIER_TYPES = TRANSACTION_IDENTIFIER_TYPES;
+  COLUMN_FIELDS = COLUMN_FIELDS;
+
+  onBasicConfigChange(): void {
+    if (this.basicConfig.reconType && this.basicConfig.fileType && this.basicConfig.mgtType) {
+      this.basicConfig.configName =
+        `${this.basicConfig.reconType}_${this.basicConfig.fileType}_${this.basicConfig.mgtType}_CONFIG`.toUpperCase();
+    }
+  }
+
+  onParsingMethodChange(): void {
+    this.initializeColumnMappings();
+  }
+
+  initializeColumnMappings(columnsFromBackend?: ColumnMapping[]): void {
+    if (columnsFromBackend && columnsFromBackend.length) {
+      this.columnMappings = columnsFromBackend.map(col => ({
+        id: col.id ?? null,
+        colName: col.colName ?? col.name ?? '',
+        name: col.name ?? col.colName ?? '',
+        type: col.type ?? 'text',
+        required: col.required ?? false,
+        header: col.header ?? '',
+        colIndex: col.colIndex ?? null,
+        startPos: col.startPos ?? null,
+        endPos: col.endPos ?? null,
+        format: col.format ?? this.getDefaultFormat(col.type ?? 'text'),
+        mandatory: col.mandatory ?? false,
+      }));
+    }
+    else {
+      this.columnMappings = COLUMN_FIELDS.map(field => ({
+        ...field,
+        colIndex: null,
+        startPos: null,
+        endPos: null,
+        format: this.getDefaultFormat(field.type),
+        mandatory: field.required
+      }));
+    }
+
+  }
+
+  getDefaultFormat(type: string): string {
+    const formats: { [key: string]: string } = {
+      date: 'yyyy-MM-dd',
+      number: '0.00',
+      text: 'text'
+    };
+    return formats[type] || 'text';
+  }
+
+  showAlert(message: string, type: Alert['type'] = 'info'): void {
+    const id = Date.now();
+    this.alerts.push({ id, message, type });
+    setTimeout(() => this.dismissAlert(id), 5000);
+  }
+
+  dismissAlert(id: number): void {
+    this.alerts = this.alerts.filter(a => a.id !== id);
+  }
+
+  validateStep(step: number): boolean {
+    switch (step) {
+      case 1:
+        if (!this.basicConfig.reconType || !this.basicConfig.fileType || !this.basicConfig.mgtType) {
+          this.showAlert('Please fill all required fields', 'danger');
+          return false;
+        }
+        if (this.basicConfig.delimiter === 'custom' && !this.basicConfig.customDelimiter) {
+          this.showAlert('Please specify custom delimiter', 'danger');
+          return false;
+        }
+        return true;
+
+      case 2:
+        if (this.lineConfig.lineIdentifierType !== 'all' && !this.lineConfig.lineIdentifierValue) {
+          this.showAlert('Please specify line identifier value', 'danger');
+          return false;
+        }
+        if (this.lineConfig.tranTypeIdentifier === 'column' && !this.lineConfig.tranTypeIdentifierValue) {
+          this.showAlert('Please specify transaction type column', 'danger');
+          return false;
+        }
+        return true;
+
+      case 3:
+        const mandatoryUnmapped = this.columnMappings.filter(c => {
+          if (!c.mandatory) return false;
+          if (this.basicConfig.parsingMethod === 'delimited') {
+            return c.colIndex === null || c.colIndex === undefined;
+          } else {
+            return c.startPos === null || c.endPos === null;
+          }
+        });
+
+        if (mandatoryUnmapped.length > 0) {
+          this.showAlert(`Please map mandatory fields: ${mandatoryUnmapped.map(c => c.name).join(', ')}`, 'danger');
+          return false;
+        }
+
+        const mapped = this.columnMappings.filter(c => {
+          if (this.basicConfig.parsingMethod === 'delimited') {
+            return c.colIndex !== null && c.colIndex !== undefined;
+          } else {
+            return c.startPos !== null && c.endPos !== null;
+          }
+        });
+
+        if (mapped.length === 0) {
+          this.showAlert('Please map at least one column', 'danger');
+          return false;
+        }
+        return true;
+
+      default:
+        return true;
+    }
+  }
+
+  changeStep(direction: number): void {
+    if (direction === 1) {
+      if (!this.validateStep(this.currentStep)) return;
+      if (this.currentStep < 5) {
+        this.currentStep++;
+      }
+    } else {
+      if (this.currentStep > 1) {
+        this.currentStep--;
+      }
+    }
+  }
+
+  handleFileUpload(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      this.rawFileContent = e.target?.result as string;
+      this.showAlert('File loaded successfully', 'success');
+    };
+    reader.readAsText(file);
+  }
+
+  loadSampleData(type: keyof typeof SAMPLE_DATA): void {
+    this.rawFileContent = SAMPLE_DATA[type];
+    this.showAlert(`Loaded ${type} sample data`, 'success');
+  }
+
+
+  __testPreview(): void {
+    if (!this.rawFileContent) {
+      this.showAlert('Please upload a file or load sample data', 'warning');
+      return;
+    }
+
+    this.previewLoading = true;
+
+    setTimeout(() => {
+      try {
+        const lines = this.rawFileContent.split('\n').filter(l => l.trim());
+        let processedLines = [...lines];
+
+        // Apply line filtering
+        if (this.lineConfig.lineIdentifierType !== 'all') {
+          processedLines = lines.filter(line => {
+            switch (this.lineConfig.lineIdentifierType) {
+              case 'starts_with':
+                return line.startsWith(this.lineConfig.lineIdentifierValue);
+              case 'ends_with':
+                return line.endsWith(this.lineConfig.lineIdentifierValue);
+              case 'contains':
+                return line.includes(this.lineConfig.lineIdentifierValue);
+              case 'regex':
+                try {
+                  return new RegExp(this.lineConfig.lineIdentifierValue).test(line);
+                } catch {
+                  return false;
+                }
+              default:
+                return true;
+            }
+          });
+        }
+
+        // Skip header/footer lines
+        if (this.lineConfig.skipHeaderLines > 0) {
+          processedLines = processedLines.slice(this.lineConfig.skipHeaderLines);
+        }
+        if (this.lineConfig.skipFooterLines > 0) {
+          processedLines = processedLines.slice(0, -this.lineConfig.skipFooterLines);
+        }
+
+        // Parse lines based on method
+        const parsedData: PreviewRow[] = processedLines.map((line, idx) => {
+          const row: PreviewRow = {
+            _rowNum: idx + 1,
+            _rawLine: line,
+            _transactionType: 'UNKNOWN'
+          };
+
+          if (this.basicConfig.parsingMethod === 'delimited') {
+            const delimiter = this.basicConfig.delimiter === '\\t' ? '\t' :
+              this.basicConfig.delimiter === 'custom' ? this.basicConfig.customDelimiter :
+                this.basicConfig.delimiter;
+            const parts = line.split(delimiter);
+
+            this.columnMappings.forEach(col => {
+              if (col.colIndex !== null && col.colIndex !== undefined) {
+                row[col.name] = parts[col.colIndex] || '';
+              }
+            });
+          } else {
+            // Fixed width parsing
+            this.columnMappings.forEach(col => {
+              if (col.startPos !== null && col.endPos !== null) {
+                row[col.name] = line.substring(col.startPos, col.endPos).trim();
+              }
+            });
+          }
+
+          // Determine transaction type
+          if (this.lineConfig.tranTypeIdentifier === 'column') {
+            const typeCol = this.lineConfig.tranTypeIdentifierValue;
+            const value = row[typeCol] || '';
+            row._transactionType = value.toUpperCase().includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
+              value.toUpperCase().includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+          } else {
+            const testValue = line.toUpperCase();
+            if (this.lineConfig.tranTypeIdentifier === 'contains') {
+              row._transactionType = testValue.includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
+                testValue.includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+            } else if (this.lineConfig.tranTypeIdentifier === 'starts_with') {
+              row._transactionType = testValue.startsWith(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
+                testValue.startsWith(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+            }
+          }
+
+          return row;
+        });
+
+        this.previewData = parsedData;
+        this.showAlert(`Successfully parsed ${parsedData.length} records`, 'success');
+      } catch (error: any) {
+        this.showAlert(`Error parsing file: ${error.message}`, 'danger');
+      } finally {
+        this.previewLoading = false;
+      }
+    }, 500);
+  }
+
+
+
+  autoDetectMappings(): void {
+    this.columnMappings = this.columnMappings.map((col, idx) => {
+      if (col.mandatory && (col.colIndex === null || col.colIndex === undefined)) {
+        return { ...col, colIndex: idx };
+      }
+      return col;
+    });
+    this.showAlert('Auto-detected mandatory column mappings', 'info');
+  }
+
+  clearAllMappings(): void {
+    this.columnMappings = this.columnMappings.map(col => ({
+      ...col,
+      colIndex: null,
+      startPos: null,
+      endPos: null
+    }));
+    this.showAlert('Cleared all mappings', 'info');
+  }
+
+  updateMapping(index: number, field: keyof ColumnMapping, value: any): void {
+    this.columnMappings[index] = {
+      ...this.columnMappings[index],
+      [field]: value
+    };
+  }
+
+  get filteredColumns(): ColumnMapping[] {
+    return this.columnMappings.filter(col =>
+      col.colName.toLowerCase().includes(this.searchTerm.toLowerCase())
+    );
+  }
+
+  get mappedCount(): number {
+    return this.columnMappings.filter(c => {
+      if (this.basicConfig.parsingMethod === 'delimited') {
+        return c.colIndex !== null && c.colIndex !== undefined;
+      } else {
+        return c.startPos !== null && c.endPos !== null;
+      }
+    }).length;
+  }
+
+  get mandatoryCount(): number {
+    return this.columnMappings.filter(c => c.mandatory).length;
+  }
+
+  getTypeColor(type: string): string {
+    const colors: { [key: string]: string } = {
+      date: 'blue',
+      number: 'green',
+      text: 'gray'
+    };
+    return colors[type] || 'gray';
+  }
+
+  get mappedColumns(): ColumnMapping[] {
+    return this.columnMappings.filter(c => {
+      if (this.basicConfig.parsingMethod === 'delimited') {
+        return c.colIndex !== null && c.colIndex !== undefined;
+      } else {
+        return c.startPos !== null && c.endPos !== null;
+      }
+    });
+  }
+
+  getPreviewSlice(): PreviewRow[] {
+    return this.previewData.slice(0, 20);
+  }
+
+  getParsingMethodLabel(): string {
+    return PARSING_METHODS.find(m => m.value === this.basicConfig.parsingMethod)?.label || '';
+  }
+
+  getDelimiterLabel(): string {
+    return DELIMITER_OPTIONS.find(d => d.value === this.basicConfig.delimiter)?.label || '';
+  }
+
+  getLineIdentifierLabel(): string {
+    return LINE_IDENTIFIER_TYPES.find(t => t.value === this.lineConfig.lineIdentifierType)?.label || '';
+  }
+
+  getTransactionIdentifierLabel(): string {
+    return TRANSACTION_IDENTIFIER_TYPES.find(t => t.value === this.lineConfig.tranTypeIdentifier)?.label || '';
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
+  trackByAlertId(index: number, alert: Alert): number {
+    return alert.id;
+  }
+
+}
+
+// interface ColumnMapping {
+//   id?: number | null;
+//   colName: string;
+//   colIndex: number | null | string;
+//   format: string;
+//   mandatory: boolean;
+//   type: string;
+//   description: string;
+// }
+
+interface TxnRow {
+  row: number;
+  transactionDate: string;
+  transactionId: string;
+  amount: number;
+  accountNumber: string;
+  referenceNumber: string;
+  currency: string;
+  transactionType: string;
+  debitAmount: number;
+  creditAmount: number;
+  [k: string]: any;
+}
+
+type RuleType = 'direct' | 'regex' | 'substring' | 'combine' | 'db' | 'cross';
+type ConditionOperator = 'contains' | 'not_contains' | 'equals' | 'not_equals' | 'matches' | 'not_matches' | 'is_empty' | 'not_empty';
+
+interface Condition {
+  col: number;
+  operator: ConditionOperator;
+  value?: string;
+  caseSensitive?: boolean;
+}
+
+interface Rule {
+  type: RuleType;
+  name: string;
+  conditions?: Condition[];
+  conditionLogic?: 'AND' | 'OR';
+  col?: number;
+  regex?: string;
+  flags?: string;
+  start?: number;
+  len?: number;
+  trim?: boolean;
+  cols?: number[];
+  sep?: string;
+  fallbackValue?: string;
+}
+
+interface PreviewResult {
+  rrn: string | null;
+  rule: string | null;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+interface Alert {
+  id: number;
+  message: string;
+  type: 'success' | 'danger' | 'warning' | 'info';
+}
+
+interface BasicConfig {
+  reconType: string;
+  fileType: string;
+  mgtType: string;
+  parsingMethod: string;
+  delimiter: string;
+  customDelimiter: string;
+  amountFormat: string;
+  totalColumns: number;
+  configName: string;
+}
+
+interface PreviewConfig {
+  previewDate: string
+}
+
+interface LineConfig {
+  lineFilterId: number;
+  lineIdentifierType: string;
+  lineIdentifierValue: string;
+  skipHeaderLines: number;
+  skipFooterLines: number;
+  tranTypeFilterId: number;
+  tranTypeIdentifier: string;
+  tranTypeIdentifierValue: string;
+  debitIdentifier: string;
+  creditIdentifier: string;
+  colName: string
+}
+
+interface ColumnField {
+  name: string;
+  type: string;
+  required: boolean;
+  header: string;
+}
+
+interface ColumnMapping extends ColumnField {
+  id?: number | null;
+  colName?: string;  // alias for backward compatibility
+  colIndex: number | null;
+  startPos: number | null;
+  endPos: number | null;
+  format: string;
+  mandatory: boolean;
+}
+
+interface PreviewRow {
+  _rowNum: number;
+  _rawLine: string;
+  _transactionType: string;
+  [key: string]: any;
+}
+
+const SAMPLE_DATA = {
+  delimited: `HEADER|2024-01-15|TRANSACTION FILE
+ACC123456|2024-01-15|TXN001|DEPOSIT|500.00|USD|REF001|Branch A
+ACC123456|2024-01-16|TXN002|WITHDRAWAL|200.00|USD|REF002|Branch B
+FOOTER|TOTAL RECORDS: 2`,
+
+  fixedWidth: `HDR20240115TRANSACTION FILE          
+ACC123456202401151000012000050000USDREF001    DEPOSIT   Branch A
+ACC123456202401161000022000020000USDREF002    WITHDRAWALBranch B
+FTR00002TOTAL RECORDS`,
+
+  tabDelimited: `HEADER\t2024-01-15\tTRANSACTION FILE
+ACC123456\t2024-01-15\tTXN001\tDEPOSIT\t500.00\tUSD\tREF001\tBranch A
+ACC123456\t2024-01-16\tTXN002\tWITHDRAWAL\t200.00\tUSD\tREF002\tBranch B
+FOOTER\tTOTAL RECORDS: 2`
+};
+
+const RECON_TYPES = [];
+const FILE_TYPES = ['Statement', 'Transaction', 'Settlement', 'Posting'];
+const MGT_TYPES = ['Reconciliation', 'Settlement', 'Posting'];
+
+const DELIMITER_OPTIONS = [
+  { label: 'Pipe (|)', value: '|' },
+  { label: 'Comma (,)', value: ',' },
+  { label: 'Semicolon (;)', value: ';' },
+  { label: 'Tilde (~)', value: '~' },
+  { label: 'Tab (\\t)', value: '\\t' },
+  { label: 'Custom', value: 'custom' }
+];
+
+const PARSING_METHODS = [
+  { value: 'delimited', label: 'Delimited (with separator)' },
+  { value: 'fixed_width', label: 'Fixed Width (position-based)' }
+];
+
+const LINE_IDENTIFIER_TYPES = [
+  { value: 'starts_with', label: 'Starts With' },
+  { value: 'ends_with', label: 'Ends With' },
+  { value: 'contains', label: 'Contains' },
+  { value: 'regex', label: 'Regex Pattern' },
+  { value: 'all', label: 'All Lines (no filter)' }
+];
+
+const TRANSACTION_IDENTIFIER_TYPES = [
+  { value: 'amount_columns', label: 'From Amount Columns (Debit/Credit)' },
+  { value: 'column', label: 'Column Value' },
+  { value: 'contains', label: 'Line Contains' },
+  { value: 'starts_with', label: 'Line Starts With' },
+  { value: 'ends_with', label: 'Line Ends With' },
+  { value: 'regex', label: 'Regex Pattern' }
+];
+
+const COLUMN_FIELDS: ColumnField[] = [
+  { name: 'glAccount', type: 'text', required: true, header: 'GL account number' },
+  { name: 'accountNumber', type: 'text', required: false, header: 'Unique account number' },
+  { name: 'tranDate', type: 'date', required: true, header: 'Transaction date' },
+  { name: 'tranId', type: 'text', required: true, header: 'Transaction identifier(ID)' },
+  { name: 'tranType', type: 'text', required: true, header: 'Transaction PartTranType' },
+  { name: 'valueDate', type: 'date', required: false, header: 'Value Date' },
+  { name: 'tranAmount', type: 'number', required: true, header: 'Transaction amount' },
+  { name: 'debitAmount', type: 'number', required: false, header: 'Debit transaction amount' },
+  { name: 'creditAmount', type: 'number', required: false, header: 'Credit transaction amount' },
+  { name: 'tranParticular', type: 'text', required: true, header: 'Transaction particular' },
+  { name: 'tranParticular2', type: 'text', required: false, header: 'Transaction particular 2' },
+  { name: 'transactionCurrency', type: 'text', required: false, header: 'Transaction currency' },
+  { name: 'accountCurrency', type: 'text', required: false, header: 'Currency of the account' },
+  { name: 'refNum', type: 'text', required: false, header: 'Reference number for tracking' },
+  { name: 'tranRemarks', type: 'text', required: false, header: 'Remarks or notes for the transaction' },
+  { name: 'rate', type: 'number', required: false, header: 'Exchange or interest rate applied' },
+  { name: 'solId', type: 'text', required: false, header: 'Branch system identifier' },
+  { name: 'tranEventCode', type: 'text', required: false, header: 'Code representing the transaction event' },
+  { name: 'invoiceId', type: 'text', required: false, header: 'Linked invoice identifier' },
+  { name: 'consumerId', type: 'text', required: false, header: 'Customer/consumer identifier' },
+  { name: 'paymentTrackingId', type: 'text', required: false, header: 'Identifier for tracking payment' },
+  { name: 'channel', type: 'text', required: false, header: 'Transaction channel (ATM, Mobile, etc.) code' },
+  { name: 'refCurrency', type: 'text', required: false, header: 'Reference currency code' },
+  { name: 'branchCode', type: 'text', required: false, header: 'Branch identifier where transaction occurred' },
+  { name: 'finResponseCode', type: 'text', required: false, header: 'Finacle response code' },
+  { name: 'tranStatus', type: 'text', required: false, header: 'Status of the transaction' }
+];

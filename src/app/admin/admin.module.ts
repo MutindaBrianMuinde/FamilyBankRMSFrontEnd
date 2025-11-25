@@ -9,7 +9,7 @@ import { MatPaginatorModule } from "@angular/material/paginator";
 import { MatRadioModule } from "@angular/material/radio";
 import { MatSortModule } from "@angular/material/sort";
 import { MatTableModule } from "@angular/material/table";
-import { MatTabsModule } from "@angular/material/tabs"; 
+import { MatTabsModule } from "@angular/material/tabs";
 import { ComponentsModule } from "../shared/components/components.module";
 import { SharedModule } from "../shared/shared.module";
 import { AdminRoutingModule } from "./admin-routing.module";
@@ -26,7 +26,7 @@ import { AdminDashboardModule } from "./dashboard/dashboard.module";
     CommonModule,
     SharedModule,
     MatIconModule,
-    MatTableModule, 
+    MatTableModule,
     ComponentsModule,
     MatSortModule,
     MatPaginatorModule,
@@ -34,8 +34,8 @@ import { AdminDashboardModule } from "./dashboard/dashboard.module";
     MatTabsModule,
     MatDialogModule,
     MatRadioModule,
-    AdminDashboardModule,
     MatCardModule,
+    AdminDashboardModule,
   ],
   providers: [CdkColumnDef, DatePipe],
 })

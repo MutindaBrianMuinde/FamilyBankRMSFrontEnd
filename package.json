@@ -39,6 +39,7 @@
     "@popperjs/core": "^2.11.8",
     "@swimlane/ngx-charts": "^23.1.0",
     "@swimlane/ngx-datatable": "^22.0.0",
+    "@tailwindcss/postcss": "^4.1.17",
     "@types/d3-shape": "^3.0.2",
     "@types/pdfmake": "^0.2.2",
     "acorn": "^8.6.0",
@@ -56,6 +57,7 @@
     "feather-icons": "^4.29.2",
     "file-saver": "^2.0.5",
     "jspdf": "^3.0.3",
+    "lucide-angular": "^0.552.0",
     "material-icons-font": "^2.1.0",
     "moment": "^2.29.1",
     "ng-apexcharts": "^1.11.0",
@@ -103,6 +105,7 @@
     "npm": "^10.9.4",
     "protractor": "^7.0.0",
     "run-sequence": "^2.2.1",
+    "tailwindcss": "^4.1.17",
     "ts-node": "~10.4.0",
     "tslint": "~6.1.3"
   }
