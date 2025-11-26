@@ -1767,7 +1767,15 @@ export class AddGfrConfigurationComponent implements OnInit {
               regexCaptureGroup: balanceConfigObj.openingBalanceRule.regexCaptureGroup ?? 1,
               fallbackValue: balanceConfigObj.openingBalanceRule.fallbackValue,
               description: balanceConfigObj.openingBalanceRule.description
-            } : this.balanceConfig.openingBalanceRule,
+            } : {
+              // Default disabled opening balance rule when null from backend
+              balanceType: 'OPENING',
+              enabled: false,
+              extractionMethod: 'RUNNING_BALANCE',
+              staticRowPosition: 'FIRST',
+              identifierMatchType: 'CONTAINS',
+              regexCaptureGroup: 1
+            },
             closingBalanceRule: balanceConfigObj.closingBalanceRule ? {
               id: balanceConfigObj.closingBalanceRule.id ?? null,
               balanceType: 'CLOSING',
@@ -1789,7 +1797,15 @@ export class AddGfrConfigurationComponent implements OnInit {
               regexCaptureGroup: balanceConfigObj.closingBalanceRule.regexCaptureGroup ?? 1,
               fallbackValue: balanceConfigObj.closingBalanceRule.fallbackValue,
               description: balanceConfigObj.closingBalanceRule.description
-            } : this.balanceConfig.closingBalanceRule
+            } : {
+              // Default disabled closing balance rule when null from backend
+              balanceType: 'CLOSING',
+              enabled: false,
+              extractionMethod: 'RUNNING_BALANCE',
+              staticRowPosition: 'LAST',
+              identifierMatchType: 'CONTAINS',
+              regexCaptureGroup: 1
+            }
           };
         }
 
