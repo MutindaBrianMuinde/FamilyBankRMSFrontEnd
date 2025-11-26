@@ -1,138 +1,132 @@
 <nav #navbar class="navbar active">
     <div class="container-fluid">
-        <div class="navbar-header" *ngIf="isReconDashboardHome">
+        <div class="flex items-center justify-between h-16">
 
-            
-            <!-- Toggle button - hidden on home page -->
-            <a href="#" onClick="return false;" class="bars" 
-               *ngIf="!isReconDashboardHome" 
-               (click)="mobileMenuSidebarOpen($event,'overlay-open')"></a>
-        </div>
-        
-        <div class="collapse navbar-collapse" [ngbCollapse]="isNavbarCollapsed">
-            <!-- Navigation Menu -->
-            <ul class="nav navbar-nav main-navigation" *ngIf="isReconDashboardHome">
-                <!-- Home -->
-                <li class="nav-item" [class.active]="isHomePage">
-                    <a class="nav-link" routerLink="/recon-dashboard/home" routerLinkActive="active">
-                        <app-feather-icons [icon]="'home'" [class]="'header-icon'"></app-feather-icons>
-                        Home
-                    </a>
-                </li>
-                
-                <!-- About -->
-                <!-- <li class="nav-item">
-                    <a class="nav-link" routerLink="/about" routerLinkActive="active">
-                        <app-feather-icons [icon]="'info'" [class]="'header-icon'"></app-feather-icons>
-                        About
-                    </a>
-                </li> -->
-                
-                <!-- Dashboard -->
-                <li class="nav-item">
-                    <a class="nav-link" [routerLink]="dashboardPage" routerLinkActive="active">
-                        <app-feather-icons [icon]="'dashboard'" [class]="'header-icon'"></app-feather-icons>
-                        Dashboard
-                    </a>
-                </li>
-                
-                <!-- Download - User Guide -->
-                <li class="nav-item dropdown" ngbDropdown>
-                    <a class="nav-link dropdown-toggle" ngbDropdownToggle>
-                        <app-feather-icons [icon]="'download'" [class]="'header-icon'"></app-feather-icons>
-                        Downloads
-                    </a>
-                    <div ngbDropdownMenu>
-                        <button class="dropdown-item" (click)="downloadUserGuide()">
-                            <app-feather-icons [icon]="'file-text'" [class]="'dropdown-icon'"></app-feather-icons>
-                            User Guide
-                        </button>
-                        <button class="dropdown-item" (click)="downloadTechnicalGuide()">
-                            <app-feather-icons [icon]="'settings'" [class]="'dropdown-icon'"></app-feather-icons>
-                            Technical Documentation
-                        </button>
-                    </div>
-                </li>
+            <!-- Left: Brand + Mobile Toggles (from OLD file) -->
+            <div class="flex items-center gap-4">
 
+                <!-- Mobile Sidebar Toggle (Hamburger) - from OLD -->
+                <button type="button" class="lg:hidden p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"
+                    (click)="mobileMenuSidebarOpen($event, 'overlay-open')" aria-label="Open sidebar">
+                    <app-feather-icons [icon]="'menu'" class="w-5 h-5"></app-feather-icons>
+                </button>
 
-                 <li class="nav-item">
-                    <a class="nav-link" [routerLink]="homePage" routerLinkActive="active">
-                        <app-feather-icons [icon]="'dashboard'" [class]="'header-icon'"></app-feather-icons>
-                        Profile
-                    </a>
-                </li>
-            </ul>
+                <!-- Brand -->
+                <a routerLink="{{homePage}}" class="flex items-center gap-2">
+                    <span class="text-xl font-bold text-gray-800 logo-nam">EMT-RECONMASTER</span>
+                </a>
 
-            <!-- Sidemenu Collapse - hidden on home page -->
-            <ul class="float-start collapse-menu-icon" *ngIf="!isReconDashboardHome">
-                <li>
-                    <button mat-icon-button (click)="callSidemenuCollapse()" class="sidemenu-collapse l-bg-brown">
-                        <app-feather-icons [icon]="'menu'" [class]="'header-icon'"></app-feather-icons>
-                    </button>
-                </li>
-            </ul>
-            
-            <ul class="nav navbar-nav navbar-right">
-                <!-- Language Switcher -->
-                <li class="language-switch dropdown" ngbDropdown *ngIf="showLanguageSwitcher">
-                    <a ngbDropdownToggle class="nav-link dropdown-toggle d-flex align-items-center">
-                        <span class="me-2 fw-bold">{{ shortCode || 'EN' }}</span>
+                <!-- Desktop Sidebar Collapse Toggle - from OLD -->
+                <button mat-icon-button (click)="callSidemenuCollapse()"
+                    class="hidden lg:block p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"
+                    [class.l-bg-brown]="true">
+                    <app-feather-icons [icon]="'menu'" class="w-5 h-5 header-icon"></app-feather-icons>
+                </button>
+
+                <!-- Navigation Menu from NEW file -->
+                <ul class="nav navbar-nav main-navigation hidden md:flex ml-4" *ngIf="isReconDashboardHome">
+                    <li class="nav-item" [class.active]="isHomePage">
+                        <a class="nav-link" routerLink="/recon-dashboard/home" routerLinkActive="active">
+                            <app-feather-icons [icon]="'home'" [class]="'header-icon'"></app-feather-icons>
+                            Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" [routerLink]="dashboardPage" routerLinkActive="active">
+                            <app-feather-icons [icon]="'dashboard'" [class]="'header-icon'"></app-feather-icons>
+                            Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown" ngbDropdown>
+                        <a class="nav-link dropdown-toggle" ngbDropdownToggle>
+                            <app-feather-icons [icon]="'download'" [class]="'header-icon'"></app-feather-icons>
+                            Downloads
+                        </a>
+                        <div ngbDropdownMenu>
+                            <button class="dropdown-item" (click)="downloadUserGuide()">
+                                <app-feather-icons [icon]="'file-text'" [class]="'dropdown-icon'"></app-feather-icons>
+                                User Guide
+                            </button>
+                            <button class="dropdown-item" (click)="downloadTechnicalGuide()">
+                                <app-feather-icons [icon]="'settings'" [class]="'dropdown-icon'"></app-feather-icons>
+                                Technical Documentation
+                            </button>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Right: Icons + User Dropdown (from OLD file) -->
+            <div class="flex items-center gap-2">
+
+                <!-- Language Switcher - from OLD -->
+                <div class="dropdown" ngbDropdown *ngIf="showLanguageSwitcher">
+                    <a ngbDropdownToggle
+                        class="flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer">
+                        <span>{{ shortCode || 'EN' }}</span>
                     </a>
-                    <div ngbDropdownMenu style="min-width: auto; width: 160px;">
-                        <button *ngFor="let lang of listLang" class="dropdown-item d-flex align-items-center"
-                            (click)="setLanguage(lang.text, lang.lang, lang.short)">
-                            <span class="me-2 fw-bold">{{ lang.short }}</span>
+                    <div ngbDropdownMenu
+                        class="mt-1 w-40 rounded-lg shadow-lg bg-white ring-1 ring-gray-200 overflow-hidden">
+                        <button *ngFor="let lang of listLang" (click)="setLanguage(lang.text, lang.lang, lang.short)"
+                            class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2">
+                            <span class="font-medium">{{ lang.short }}</span>
                             {{ lang.text }}
                         </button>
                     </div>
-                </li>
+                </div>
 
-                <!-- Full Screen Button -->
-                <li class="fullscreen">
-                    <button mat-icon-button (click)="callFullscreen()" class=" nav-notification-icons l-bg-brown"
-                        [matTooltip]="isFullscreen ? 'Minimize' : 'Maximize'">
-                        <app-feather-icons [icon]="'maximize'" [class]="'header-icon'"></app-feather-icons>
-                    </button>
-                </li>
+                <!-- Fullscreen Button - from OLD -->
+                <button mat-icon-button (click)="callFullscreen()"
+                    class="p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"
+                    [matTooltip]="isFullscreen ? 'Minimize' : 'Maximize'">
+                    <app-feather-icons [icon]="'maximize'" class="w-5 h-5 header-icon"></app-feather-icons>
+                </button>
 
-                <!-- User Profile -->
-                <li class="nav-item user_profile btnUserDropdown" ngbDropdown>
-                    <div class="chip dropdown-toggle" ngbDropdownToggle class="nav-notification-icons pt-0">
-                        <img src="{{userImg}}" class="user_img" width="32" height="32" alt="User">
-                        <span>{{ firstName }} {{ lastName }}</span>
+                <!-- User Profile Dropdown - from OLD -->
+                <div class="nav-item" ngbDropdown>
+                    <div ngbDropdownToggle
+                        class="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer select-none">
+                        <img [src]="userImg" alt="User"
+                            class="w-8 h-8 rounded-full object-cover ring-2 ring-white shadow-sm">
+                        <span class="text-sm font-medium text-gray-700 truncate max-w-[120px]">
+                            {{ firstName }} {{ lastName }}
+                        </span>
                     </div>
-                    <div ngbDropdownMenu class="notification-dropdown pullDown">
-                        <div class="noti-list" style="position: relative; max-width: 600px; max-height: 300px;">
-                            <ul class="menu">
-                                <li class="body">
-                                    <ul class="user_dw_menu">
-                                        <li>
-                                            <a href="javascript:void(0);" (click)="backToDashboard()">
-                                                <app-feather-icons [icon]="'home'"
-                                                    [class]="'user-menu-icons'"></app-feather-icons>Back to Dashboard
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a routerLink="/change-password">
-                                                <app-feather-icons [icon]="'key'"
-                                                    [class]="'user-menu-icons'"></app-feather-icons>
-                                                Change password
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="javascript:void(0);" (click)="logout()">
-                                                <app-feather-icons [icon]="'log-out'"
-                                                    [class]="'user-menu-icons'"></app-feather-icons>
-                                                Logout
-                                            </a>
-                                        </li>
-                                    </ul>
+
+                    <div ngbDropdownMenu
+                        class="mt-2 w-64 origin-top-right right-0 rounded-xl shadow-lg bg-white ring-1 ring-gray-200 overflow-hidden z-50">
+                        <div class="py-1">
+                            <ul class="space-y-1">
+                                <li>
+                                    <a href="javascript:void(0);" (click)="backToDashboard()"
+                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                                        <app-feather-icons [icon]="'home'"
+                                            class="w-4 h-4 text-gray-500"></app-feather-icons>
+                                        <span>Back to Dashboard</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a routerLink="/change-password"
+                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                                        <app-feather-icons [icon]="'key'"
+                                            class="w-4 h-4 text-gray-500"></app-feather-icons>
+                                        <span>Change password</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="javascript:void(0);" (click)="logout()"
+                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors">
+                                        <app-feather-icons [icon]="'log-out'"
+                                            class="w-4 h-4 text-red-500"></app-feather-icons>
+                                        <span>Logout</span>
+                                    </a>
                                 </li>
                             </ul>
                         </div>
                     </div>
-                </li>
-            </ul>
+                </div>
+
+            </div>
         </div>
     </div>
 </nav>

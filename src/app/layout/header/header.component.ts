@@ -32,7 +32,7 @@ export class HeaderComponent
   userImg: string;
   homePage: string;
   dashboardPage: string;
-  isNavbarCollapsed = true;
+  isNavbarCollapsed = false; // CHANGED: false instead of true
   showLanguageSwitcher: boolean = false;
   isFullscreen: boolean = false;
   shortCode: string;
@@ -44,9 +44,8 @@ export class HeaderComponent
   isOpenSidebar: boolean;
   firstName: string;
   lastName: string;
-  // isHomePage: boolean = false;
+  isHomePage: boolean = false; // ADDED: This was missing
   isReconDashboardHome: boolean = false;
-
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -124,10 +123,12 @@ export class HeaderComponent
       .pipe(filter(event => event instanceof NavigationEnd))
       .subscribe((event: NavigationEnd) => {
         this.checkIfHomePage(event.url);
+        this.checkIfCurrentPageIsHome(event.url); // ADDED: Check for active home page
       });
 
     // Initial check
     this.checkIfHomePage(this.router.url);
+    this.checkIfCurrentPageIsHome(this.router.url); // ADDED: Initial home page check
 
     // Fetching the subsidiary for dynamic display
     const getReceivedSubsidiary = () => {
@@ -218,6 +219,11 @@ export class HeaderComponent
 
   checkIfHomePage(url: string): void {
     this.isReconDashboardHome = url === '/' || url === '/home' || url.includes('/recon-dashboard/home');
+  }
+
+  // ADDED: Method to check if current page is home for active styling
+  checkIfCurrentPageIsHome(url: string): void {
+    this.isHomePage = url === '/recon-dashboard/home' || url.endsWith('/home');
   }
 
   downloadUserGuide(): void {
@@ -319,6 +325,11 @@ export class HeaderComponent
       this.renderer.addClass(this.document.body, "side-closed");
       this.renderer.addClass(this.document.body, "submenu-closed");
     }
+  }
+
+  // ADDED: Additional toggle method for navbar
+  toggleNavbar(): void {
+    this.isNavbarCollapsed = !this.isNavbarCollapsed;
   }
 
   logout(): void {
