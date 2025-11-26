@@ -7,7 +7,7 @@ import { report } from "./reports";
 // import { cards } from "./cards_n_merchant";
 export const ROUTES: RouteInfo[] = [
   ...admin,
-  ...httum_and_archives,
+  // ...httum_and_archives,
   ...roles_users_audits,
   ...report,
 ];

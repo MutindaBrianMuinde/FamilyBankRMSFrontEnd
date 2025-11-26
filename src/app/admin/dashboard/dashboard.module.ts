@@ -24,7 +24,7 @@ import { DashboardRoutingModule } from "./dashboard-routing.module";
 import { AuditingComponent } from "./auditing/components/auditing/auditing.component";
 import { LandingComponent } from "./landing/landing.component";
 import { MatChipsModule } from '@angular/material/chips';
-import { TranslateModule } from "@ngx-translate/core";
+// import { TranslateModule } from "@ngx-translate/core";
 import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
 import { SystemMonitoringComponent } from './system-monitoring/system-monitoring.component';
 import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
@@ -63,7 +63,6 @@ import { Activity, AlertCircle, BarChart2, CheckCircle, Clock, Cpu, Database, Gl
     MatCheckboxModule,
     MatRadioModule,
     CommonModule,
-    TranslateModule,
     LucideAngularModule.pick({ 
       Activity, Database, Mail, HardDrive, Cpu, Clock, 
       TrendingUp, Globe, AlertCircle, CheckCircle, XCircle, 

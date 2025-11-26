@@ -9,10 +9,6 @@ import {
   _IdGenerator
 } from "./chunk-LSTYNDCY.js";
 import {
-  _CdkPrivateStyleLoader,
-  _bindEventWithOptions
-} from "./chunk-QT7RU344.js";
-import {
   CdkScrollable,
   CdkScrollableModule,
   ScrollDispatcher,
@@ -25,6 +21,10 @@ import {
 } from "./chunk-A5UO6MZV.js";
 import "./chunk-HKOSBBP2.js";
 import "./chunk-YW4RGGYS.js";
+import {
+  _CdkPrivateStyleLoader,
+  _bindEventWithOptions
+} from "./chunk-QT7RU344.js";
 import {
   coerceElement,
   coerceNumberProperty
