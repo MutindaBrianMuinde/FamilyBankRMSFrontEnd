@@ -1,7 +1,7 @@
 const roles_users_audits = [
   {
     path: "",
-    title: "ROLES, USERS,AUDITS AND CONFIGS",
+    title: "ROLES, USERS,AUDITS",
     moduleName: "",
     iconType: "",
     icon: "",
@@ -139,7 +139,7 @@ const roles_users_audits = [
     submenu: [
       {
         path: "/admin/configurations/subsidiary",
-        title: "View Subsidiary",
+        title: "Subsidiary",
         moduleName: "subsidiary",
         iconType: "",
         icon: "",
