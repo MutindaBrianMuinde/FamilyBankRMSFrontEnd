@@ -34,23 +34,23 @@ const report = [
       ],
       submenu: [],
     },
-    {
-      path: "/admin/recon-reports/assign-gls",
-      title: "Assign GLs",
-      moduleName: "reports",
-      iconType: "feather",
-      icon: "file-text",
-      class: "",
-      groupTitle: false,
-      badge: "",
-      badgeClass: "",
-      role: ["ROLE_SUPERUSER"],
-      privileges: [""],
-      subsidiary: [
-        "AdminModule",
-      ],
-      submenu: [],
-    },
+    // {
+    //   path: "/admin/recon-reports/assign-gls",
+    //   title: "Assign GLs",
+    //   moduleName: "reports",
+    //   iconType: "feather",
+    //   icon: "file-text",
+    //   class: "",
+    //   groupTitle: false,
+    //   badge: "",
+    //   badgeClass: "",
+    //   role: ["ROLE_SUPERUSER"],
+    //   privileges: [""],
+    //   subsidiary: [
+    //     "AdminModule",
+    //   ],
+    //   submenu: [],
+    // },
   
   ];
   
