@@ -409,16 +409,16 @@
                                                 <div class="col-span-3">
                                                     <label class="block text-xs font-medium text-gray-700 mb-1">Start
                                                         Position</label>
-                                                    <input type="number" min="0" [ngModel]="column.startPos"
-                                                        (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'startPos', $event === '' ? null : +$event)"
+                                                    <input type="number" min="0" [ngModel]="column.startPosition"
+                                                        (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'startPosition', $event === '' ? null : +$event)"
                                                         class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
                                                         placeholder="e.g., 0">
                                                 </div>
                                                 <div class="col-span-3">
                                                     <label class="block text-xs font-medium text-gray-700 mb-1">End
                                                         Position</label>
-                                                    <input type="number" min="0" [ngModel]="column.endPos"
-                                                        (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'endPos', $event === '' ? null : +$event)"
+                                                    <input type="number" min="0" [ngModel]="column.endPosition"
+                                                        (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'endPosition', $event === '' ? null : +$event)"
                                                         class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
                                                         placeholder="e.g., 10">
                                                 </div>

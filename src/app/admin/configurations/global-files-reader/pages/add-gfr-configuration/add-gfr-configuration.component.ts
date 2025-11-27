@@ -2143,8 +2143,8 @@ export class AddGfrConfigurationComponent implements OnInit {
         required: col.required ?? false,
         header: col.header ?? '',
         colIndex: col.colIndex ?? null,
-        startPos: col.startPos ?? null,
-        endPos: col.endPos ?? null,
+        startPosition: col.startPosition ?? null,
+        endPosition: col.endPosition ?? null,
         format: col.format ?? this.getDefaultFormat(col.type ?? 'text'),
         mandatory: col.mandatory ?? false,
       }));
@@ -2153,8 +2153,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       this.columnMappings = COLUMN_FIELDS.map(field => ({
         ...field,
         colIndex: null,
-        startPos: null,
-        endPos: null,
+        startPosition: null,
+        endPosition: null,
         format: this.getDefaultFormat(field.type),
         mandatory: field.required
       }));
@@ -2211,7 +2211,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           if (this.basicConfig.parsingMethod === 'delimited') {
             return c.colIndex === null || c.colIndex === undefined;
           } else {
-            return c.startPos === null || c.endPos === null;
+            return c.startPosition === null || c.endPosition === null;
           }
         });
 
@@ -2224,7 +2224,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           if (this.basicConfig.parsingMethod === 'delimited') {
             return c.colIndex !== null && c.colIndex !== undefined;
           } else {
-            return c.startPos !== null && c.endPos !== null;
+            return c.startPosition !== null && c.endPosition !== null;
           }
         });
 
@@ -2342,8 +2342,8 @@ export class AddGfrConfigurationComponent implements OnInit {
           } else {
             // Fixed width parsing
             this.columnMappings.forEach(col => {
-              if (col.startPos !== null && col.endPos !== null) {
-                row[col.colName] = line.substring(col.startPos, col.endPos).trim();
+              if (col.startPosition !== null && col.endPosition !== null) {
+                row[col.colName] = line.substring(col.startPosition, col.endPosition).trim();
               }
             });
           }
@@ -2418,7 +2418,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       if (this.basicConfig.parsingMethod === 'delimited') {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
-        return c.startPos !== null && c.endPos !== null;
+        return c.startPosition !== null && c.endPosition !== null;
       }
     }).length;
   }
@@ -2441,7 +2441,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       if (this.basicConfig.parsingMethod === 'delimited') {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
-        return c.startPos !== null && c.endPos !== null;
+        return c.startPosition !== null && c.endPosition !== null;
       }
     });
   }
@@ -2660,8 +2660,8 @@ interface ColumnMapping extends ColumnField {
   id?: number | null;
   colName?: string;  // alias for backward compatibility
   colIndex: number | null;
-  startPos: number | null;
-  endPos: number | null;
+  startPosition: number | null;
+  endPosition: number | null;
   format: string;
   mandatory: boolean;
 }
