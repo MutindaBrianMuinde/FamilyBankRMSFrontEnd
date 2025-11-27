@@ -2,63 +2,7 @@
     color: #8F2C1F;
 }
 
-/* Navbar Styles */
-.navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
 
-/* Main Navigation */
-.main-navigation {
-    display: flex;
-    align-items: center;
-    
-    .nav-item {
-        margin-right: 15px;
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-            color: #333;
-            text-decoration: none;
-            padding: 8px 12px;
-            border-radius: 4px;
-            transition: background-color 0.3s ease;
-
-            &:hover {
-                background-color: #f8f9fa;
-            }
-
-            &.active {
-                background-color: #007bff;
-                color: white;
-            }
-
-            .header-icon {
-                margin-right: 5px;
-                width: 16px;
-                height: 16px;
-            }
-        }
-    }
-}
-
-/* Responsive Styles */
-@media (max-width: 768px) {
-    .main-navigation {
-        flex-direction: column;
-        
-        .nav-item {
-            margin-right: 0;
-            width: 100%;
-
-            .nav-link {
-                justify-content: flex-start;
-            }
-        }
-    }
-}
 
 /* Dropdown Animation */
 [ngbDropdownMenu] {
