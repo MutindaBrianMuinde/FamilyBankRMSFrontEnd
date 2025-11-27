@@ -28,9 +28,9 @@ export class CurrencyComponent implements OnInit {
 
   // Pagination & Sorting
   page = 0;
-  pageSize = 10;
+  size = 10;
   sortBy = '';
-  sortDir = 'asc';
+  direction = 'asc';
 
   constructor(
     private dialog: MatDialog,
@@ -45,7 +45,7 @@ export class CurrencyComponent implements OnInit {
 
   // loadCurrencies(): void {
   //   this.isLoading = true;
-  //   this.configService.getAllCurrencies(this.page, this.pageSize, this.sortBy, this.sortDir)
+  //   this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction)
   //     .subscribe({
   //       next: (res: any) => {
   //         this.currencies = res.content || res; // adjust based on API
@@ -63,10 +63,10 @@ export class CurrencyComponent implements OnInit {
   // }
 loadCurrencies(): void {
     this.isLoading = true;
-    this.configService.getAllCurrencies(this.page, this.pageSize, this.sortBy, this.sortDir)
+    this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          this.currencies = res.data.content || []; 
+          this.currencies = res.result?.data || []; 
           // this.currencies = res.data?.content || []; 
           this.dataSource = new MatTableDataSource(this.currencies);
           this.dataSource.paginator = this.paginator;
