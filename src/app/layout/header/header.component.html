@@ -1,133 +1,111 @@
-<nav #navbar class="navbar active bg-white shadow-sm border-b border-gray-200">
+<nav #navbar class="navbar active bg-white shadow-md">
     <div class="container-fluid">
         <div class="flex items-center justify-between h-16 px-4">
 
             <!-- Left: Brand + Mobile Toggles -->
-            <div class="flex items-center gap-6 flex-1"> <!-- Added flex-1 and increased gap -->
+            <div class="flex items-center gap-6">
 
-                <!-- Mobile Sidebar Toggle with bigger left margin -->
+                <!-- Mobile Sidebar Toggle (Hamburger) -->
                 <button type="button" 
-                    class="lg:hidden p-3 rounded-md text-gray-600 hover:bg-gray-100 transition-colors ml-2" 
-                    (click)="mobileMenuSidebarOpen($event, 'overlay-open')" 
-                    aria-label="Open sidebar">
-                    <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons> <!-- Increased icon size -->
+                        class="block lg:hidden p-2 rounded-md text-red-900 hover:bg-red-100 transition-colors ml-6"
+                        (click)="callSidemenuCollapse()" 
+                        aria-label="Toggle sidebar">
+                    <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
                 </button>
 
-                <!-- Desktop Sidebar Collapse Toggle with bigger margin -->
-                <button mat-icon-button (click)="callSidemenuCollapse()"
-                    class="hidden lg:flex items-center justify-center p-3 rounded-md text-gray-600 hover:bg-gray-100 transition-colors ml-4" 
-                    [class.l-bg-brown]="false">
-                    <app-feather-icons [icon]="'menu'" class="w-6 h-6 header-icon"></app-feather-icons> <!-- Increased icon size -->
+                <!-- Desktop Sidebar Collapse Toggle -->
+                <button (click)="callSidemenuCollapse()"
+                        class="hidden lg:block p-2 flex items-center rounded-md text-red-900 hover:bg-red-100 transition-colors">
+                    <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
                 </button>
-
-                <!-- Navigation Menu - Centered with even spacing -->
-                <ul class="nav navbar-nav main-navigation hidden md:flex items-center gap-8 mx-auto" *ngIf="isReconDashboardHome"> <!-- Added gap-8 and mx-auto -->
-                    <li class="nav-item" [class.active]="isHomePage">
-                        <a class="nav-link flex items-center gap-2 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors font-medium" 
-                           routerLink="/recon-dashboard/home" 
-                           routerLinkActive="active bg-blue-50 text-blue-700 border border-blue-200">
-                            <app-feather-icons [icon]="'home'" class="w-5 h-5"></app-feather-icons>
-                            <span>Home</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link flex items-center gap-2 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors font-medium" 
-                           [routerLink]="dashboardPage" 
-                           routerLinkActive="active bg-blue-50 text-blue-700 border border-blue-200">
-                            <app-feather-icons [icon]="'dashboard'" class="w-5 h-5"></app-feather-icons>
-                            <span>Dashboard</span>
-                        </a>
-                    </li>
-                    <li class="nav-item dropdown" ngbDropdown>
-                        <a class="nav-link dropdown-toggle flex items-center gap-2 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors font-medium cursor-pointer" 
-                           ngbDropdownToggle>
-                            <app-feather-icons [icon]="'download'" class="w-5 h-5"></app-feather-icons>
-                            <span>Downloads</span>
-                        </a>
-                        <div ngbDropdownMenu class="mt-2 rounded-xl shadow-lg border border-gray-200 bg-white">
-                            <button class="dropdown-item flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors w-full text-left"
-                                (click)="downloadUserGuide()">
-                                <app-feather-icons [icon]="'file-text'" class="w-4 h-4 text-gray-500"></app-feather-icons>
-                                <span class="font-medium">User Guide</span>
-                            </button>
-                            <button class="dropdown-item flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors w-full text-left"
-                                (click)="downloadTechnicalGuide()">
-                                <app-feather-icons [icon]="'settings'" class="w-4 h-4 text-gray-500"></app-feather-icons>
-                                <span class="font-medium">Technical Documentation</span>
-                            </button>
-                        </div>
-                    </li>
-                </ul>
             </div>
 
-            <!-- Right: Icons + User Dropdown with even spacing -->
-            <div class="flex items-center gap-4 flex-1 justify-end"> <!-- Added gap-4, flex-1, and justify-end -->
-
-                <!-- Language Switcher -->
-                <div class="dropdown" ngbDropdown *ngIf="showLanguageSwitcher">
-                    <a ngbDropdownToggle
-                        class="flex items-center gap-2 px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer font-medium">
-                        <span class="font-semibold">{{ shortCode || 'EN' }}</span>
+            <!-- Navigation Menu -->
+            <ul class="nav navbar-nav main-navigation hidden md:flex flex-grow justify-center">
+                <li class="nav-item mx-4">
+                    <a class="nav-link flex items-center" routerLink="/recon-dashboard/home" routerLinkActive="active">
+                        <app-feather-icons [icon]="'home'" class="header-icon"></app-feather-icons>
+                        Home
                     </a>
-                    <div ngbDropdownMenu
-                        class="mt-2 w-48 rounded-xl shadow-lg bg-white border border-gray-200 overflow-hidden">
-                        <button *ngFor="let lang of listLang" 
-                            (click)="setLanguage(lang.text, lang.lang, lang.short)"
-                            class="w-full text-left px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-3 border-b border-gray-100 last:border-b-0">
-                            <span class="font-semibold text-sm">{{ lang.short }}</span>
-                            <span class="text-sm">{{ lang.text }}</span>
+                </li>
+                <li class="nav-item mx-4">
+                    <a class="nav-link flex items-center" [routerLink]="dashboardPage" routerLinkActive="active">
+                        <app-feather-icons [icon]="'grid'" class="header-icon"></app-feather-icons>
+                        Dashboard
+                    </a>
+                </li>
+                <li class="nav-item dropdown mx-4" ngbDropdown>
+                    <a class="nav-link dropdown-toggle flex items-center" ngbDropdownToggle>
+                        <app-feather-icons [icon]="'download'" class="header-icon"></app-feather-icons>
+                        Downloads
+                    </a>
+                    <div ngbDropdownMenu>
+                        <button class="dropdown-item" (click)="downloadUserGuide()">
+                            <app-feather-icons [icon]="'file-text'" class="dropdown-icon"></app-feather-icons>
+                            User Guide
+                        </button>
+                        <button class="dropdown-item" (click)="downloadTechnicalGuide()">
+                            <app-feather-icons [icon]="'settings'" class="dropdown-icon"></app-feather-icons>
+                            Technical Documentation
                         </button>
                     </div>
-                </div>
+                </li>
+            </ul>
+
+            <!-- Right: Icons + User Dropdown -->
+            <div class="flex items-center gap-4">
+
+                <!-- Notification Bell -->
+                <button class="relative p-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors">
+                    <app-feather-icons [icon]="'bell'" class="w-5 h-5"></app-feather-icons>
+                    <span class="absolute top-0 right-0 inline-block w-2 h-2 bg-red-600 rounded-full animate-pulse"></span>
+                </button>
 
                 <!-- Fullscreen Button -->
                 <button mat-icon-button (click)="callFullscreen()"
-                    class="p-3 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
-                    [matTooltip]="isFullscreen ? 'Minimize' : 'Maximize'">
-                    <app-feather-icons [icon]="'maximize'" class="w-5 h-5"></app-feather-icons>
+                        class="p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors">
+                    <app-feather-icons [icon]="'maximize'" class="w-5 h-5 text-gray-900"></app-feather-icons>
                 </button>
 
                 <!-- User Profile Dropdown -->
                 <div class="nav-item" ngbDropdown>
                     <div ngbDropdownToggle
-                        class="flex items-center gap-3 px-4 py-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer select-none">
-                        <img [src]="userImg" alt="User"
-                            class="w-9 h-9 rounded-full object-cover ring-2 ring-gray-200 shadow-sm">
-                        <span class="text-sm font-semibold text-gray-700 truncate max-w-[140px]">
+                         class="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer select-none">
+                        <img [src]="userImg" alt="User" class="w-8 h-8 rounded-full object-cover ring-2 ring-white shadow-sm">
+                        <span class="text-sm font-medium text-gray-700 truncate max-w-[120px]">
                             {{ firstName }} {{ lastName }}
                         </span>
                     </div>
 
                     <div ngbDropdownMenu
-                        class="mt-2 w-64 rounded-xl shadow-lg bg-white border border-gray-200 overflow-hidden z-50">
-                        <div class="py-2">
+                         class="mt-2 w-64 origin-top-right right-0 rounded-xl shadow-lg bg-white ring-1 ring-gray-200 overflow-hidden z-50">
+                        <div class="py-1">
                             <ul class="space-y-1">
                                 <li>
                                     <a href="javascript:void(0);" (click)="backToDashboard()"
-                                        class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors">
+                                       class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
                                         <app-feather-icons [icon]="'home'" class="w-4 h-4 text-gray-500"></app-feather-icons>
-                                        <span class="font-medium">Back to Dashboard</span>
+                                        <span>Back to Dashboard</span>
                                     </a>
                                 </li>
                                 <li>
                                     <a routerLink="/change-password"
-                                        class="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors">
+                                       class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
                                         <app-feather-icons [icon]="'key'" class="w-4 h-4 text-gray-500"></app-feather-icons>
-                                        <span class="font-medium">Change password</span>
+                                        <span>Change password</span>
                                     </a>
                                 </li>
-                                <li class="border-t border-gray-100 mt-1 pt-1">
+                                <li>
                                     <a href="javascript:void(0);" (click)="logout()"
-                                        class="flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 transition-colors">
+                                       class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors">
                                         <app-feather-icons [icon]="'log-out'" class="w-4 h-4 text-red-500"></app-feather-icons>
-                                        <span class="font-medium">Logout</span>
+                                        <span>Logout</span>
                                     </a>
                                 </li>
                             </ul>
                         </div>
                     </div>
                 </div>
-
             </div>
         </div>
     </div>

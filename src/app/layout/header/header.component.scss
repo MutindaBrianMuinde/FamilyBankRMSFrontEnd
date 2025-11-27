@@ -2,7 +2,47 @@
     color: #8F2C1F;
 }
 
+/* Navbar Styles */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
 
+/* Main Navigation */
+.main-navigation {
+    display: flex;
+    align-items: center;
+
+    .nav-item {
+        margin-right: 15px;
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            color: #333;
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: background-color 0.3s ease;
+
+            &:hover {
+                background-color: #f8f9fa;
+            }
+
+            &.active {
+                background-color: #007bff;
+                color: white;
+            }
+
+            .header-icon {
+                margin-right: 5px;
+                width: 20px; // Adjusted size
+                height: 20px; // Adjusted size
+            }
+        }
+    }
+}
 
 /* Dropdown Animation */
 [ngbDropdownMenu] {
@@ -15,10 +55,6 @@
     0% {
         opacity: 0;
         transform: translateY(-8px) scale(0.95);
-    }
-    60% {
-        opacity: 1;
-        transform: translateY(2px) scale(1.02);
     }
     100% {
         opacity: 1;
