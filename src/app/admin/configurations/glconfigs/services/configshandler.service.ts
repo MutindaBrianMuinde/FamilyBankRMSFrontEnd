@@ -17,12 +17,12 @@ export class ConfigshandlerService {
 
   constructor(private http: HttpClient) { }
 
-  getAllSubsidiaries(page: number, size: number, sortField: string, sortDirection: string): Observable<any> {
+  getAllSubsidiaries(page: number, size: number, sortBy: string, direction: string): Observable<any> {
     const params = {
       page: page.toString(),
       size: size.toString(),
-      sortField: sortField,
-      sortDirection: sortDirection
+      sortBy: sortBy,
+      direction: direction
     };
 
     return this.http.get<any>(`${this.subsidiary_url}getAll`, { params });
@@ -105,8 +105,8 @@ export class ConfigshandlerService {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
   }
 
-  getAllModuleTypes(page: number, size: number, sortField: string, sortDirection: string) {
-    const params = { page: page.toString(), size: size.toString(), sortField: sortField, sortDirection: sortDirection };
+  getAllModuleTypes(page: number, size: number, sortBy: string, direction: string) {
+    const params = { page: page.toString(), size: size.toString(), sortBy: sortBy, direction: direction };
     return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
   }
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */

@@ -41,10 +41,12 @@ displayedColumns: string[] = [
   currentUser: any;
   Subsidiarieservice: any;
 
- currentPage: number = 0; 
-pageSize: number = 10; 
-sortField: string ="";
-sortDirection: string ="asc";
+//  currentPage: number = 0; 
+ page: number = 0; 
+// pageSize: number = 10; 
+size: number = 10; 
+sortBy: string ="";
+direction: string ="asc";
 
   constructor(
     public dialog: MatDialog,
@@ -57,18 +59,18 @@ sortDirection: string ="asc";
 
     // this.currentUser = this.tokenCookieService.getUser().username;
 
-     this.getSubsidiaries(this.currentPage, this.pageSize, this.sortField, this.sortDirection);
+     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
   }
 
   refresh() {
     
-     this.getSubsidiaries(this.currentPage, this.pageSize, this.sortField, this.sortDirection);
+     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
   }
 
- getSubsidiaries(page: number, size: number, sortField: string, sortDirection: string) {
-  this.configService.getAllSubsidiaries(page, size, sortField, sortDirection).subscribe(
+ getSubsidiaries(page: number, size: number, sortBy: string, direction: string) {
+  this.configService.getAllSubsidiaries(page, size, sortBy, direction).subscribe(
     (res) => {
-      this.Subsidiaries = res.content; // Adjust based on your API response structure
+      this.Subsidiaries = res.result?.data || res;
 
       if (!!this.Subsidiaries) {
         this.isLoading = false;
