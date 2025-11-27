@@ -1835,6 +1835,8 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   testPreview(): void {
 
+    // Reset previewId to ensure a fresh preview request instead of using cached data
+    this.previewId = '';
 
     const configData = this.buildConfigData();
 
@@ -2021,6 +2023,8 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (this.isEditMode && this.editingConfigId) {
       configData.id = this.editingConfigId;
     }
+
+    // console.log(configData)
 
     const apiCall = this.isEditMode ?
       this.service.updateConfiguration(configData) :
