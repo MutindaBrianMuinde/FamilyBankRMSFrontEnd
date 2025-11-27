@@ -1,10 +1,9 @@
-import { Component, OnInit, OnDestroy, ViewChild, Inject } from "@angular/core";
+import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatStepper } from '@angular/material/stepper';
 import { Observable } from 'rxjs';
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
@@ -40,15 +39,13 @@ interface GLAccountData {
   styleUrls: ['./add-gl-maintenance.component.scss']
 })
 export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
-  @ViewChild('stepper') stepper!: MatStepper;
-  
   // Form Groups
   step1Form: FormGroup;
   step2Form: FormGroup;
 
   // Loading States
   loading = false;
-  currentStep = 0;
+  currentStep = 1;
   uploadingFile = false;
   downloadingTemplate = false;
   templateDownloaded = false;
@@ -109,27 +106,42 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-private createStep1Form(): FormGroup {
-  const form = this.fb.group({
-    glName: ['', [Validators.required, Validators.maxLength(100)]],
-    glNumber: ['', [Validators.required, Validators.maxLength(50)]],
-    statementAccountNumber: ['', [Validators.required, Validators.maxLength(50)]],
-    subsidiaryId: [null, Validators.required],
-    subsidiarySearch: ['', Validators.required],
-    currencyId: [null, Validators.required],
-    currencySearch: ['', Validators.required],
-    currencyCode: ['', [Validators.required, Validators.maxLength(10)]]
-  });
-
- 
-  // Add status field only in edit mode using setControl
-  if (this.data?.mode === 'edit') {
-    // Cast to any so we can add a dynamic control not present in the initial typed group
-    (form as any).setControl('status', this.fb.control(true));
+  // TrackBy functions for better performance
+  trackByIndex(index: number, item: any): number {
+    return index;
   }
 
-  return form;
-}
+  trackByAlertId(index: number, alert: any): number {
+    return alert.id;
+  }
+
+  // Step navigation
+  changeStep(direction: number): void {
+    const newStep = this.currentStep + direction;
+    if (newStep >= 1 && newStep <= 2) {
+      this.currentStep = newStep;
+    }
+  }
+
+  private createStep1Form(): FormGroup {
+    const form = this.fb.group({
+      glName: ['', [Validators.required, Validators.maxLength(100)]],
+      glNumber: ['', [Validators.required, Validators.maxLength(50)]],
+      statementAccountNumber: ['', [Validators.required, Validators.maxLength(50)]],
+      subsidiaryId: [null, Validators.required],
+      subsidiarySearch: ['', Validators.required],
+      currencyId: [null, Validators.required],
+      currencySearch: ['', Validators.required],
+      currencyCode: ['', [Validators.required, Validators.maxLength(10)]]
+    });
+
+    // Add status field only in edit mode using setControl
+    if (this.data?.mode === 'edit') {
+      (form as any).setControl('status', this.fb.control(true));
+    }
+
+    return form;
+  }
 
   private createStep2Form(): FormGroup {
     return this.fb.group({
@@ -254,31 +266,30 @@ private createStep1Form(): FormGroup {
     });
   }
 
-private loadCurrencies(): void {
-  this.loadingCurrencies = true;
-  this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
-    finalize(() => this.loadingCurrencies = false),
-    takeUntil(this.destroy$)
-  ).subscribe({
-    next: (response) => {
-      console.log('Full currency response:', response); // For debugging
-      
-      // Correct way to access the data
-      const data = response.data?.content || response.content || response;
-      
-      this.currencies = Array.isArray(data) ? data.map((item: any) => ({
-        id: item.id,
-        name: item.currencyName, // currencyName exists in your response
-      })) : [];
-      
-      console.log('Mapped currencies:', this.currencies); // Verify mapping
-    },
-    error: (error) => {
-      console.error('Error loading currencies:', error);
-      this.snackBar.open('Failed to load currencies', 'Close', { duration: 2000 });
-    }
-  });
-}
+  private loadCurrencies(): void {
+    this.loadingCurrencies = true;
+    this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
+      finalize(() => this.loadingCurrencies = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response) => {
+        console.log('Full currency response:', response);
+        
+        const data = response.data?.content || response.content || response;
+        
+        this.currencies = Array.isArray(data) ? data.map((item: any) => ({
+          id: item.id,
+          name: item.currencyName,
+        })) : [];
+        
+        console.log('Mapped currencies:', this.currencies);
+      },
+      error: (error) => {
+        console.error('Error loading currencies:', error);
+        this.snackBar.open('Failed to load currencies', 'Close', { duration: 2000 });
+      }
+    });
+  }
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
@@ -299,44 +310,6 @@ private loadCurrencies(): void {
       }
     });
   }
-
-// private loadModuleTypes(): void {
-//   this.loadingModuleTypes = true;
-//   this.configservice.getAllModuleTypes(0, 1000, '', 'asc').pipe(
-//     finalize(() => this.loadingModuleTypes = false),
-//     takeUntil(this.destroy$)
-//   ).subscribe({
-//     next: (response) => {
-//       console.log('Raw module types response:', response);
-      
-//       // Handle various response structures
-//       let data: any[] = [];
-      
-//       if (Array.isArray(response)) {
-//         data = response;
-//       } else if (response && Array.isArray(response.content)) {
-//         data = response.content;
-//       } else if (response && Array.isArray(response.data.content)) {
-//         data = response.data.content;
-//       } else if (response && Array.isArray(response.data)) {
-//         data = response.data;
-//       } else if (response && Array.isArray(response.result)) {
-//         data = response.result;
-//       }
-      
-//       this.moduleTypes = data.map(item => ({
-//         id: item.moduleTypeId || item.id,
-//         name: item.moduleName || item.name
-//       }));
-      
-//       console.log(`Loaded ${this.moduleTypes.length} module types`);
-//     },
-//     error: (error) => {
-//       console.error('Error loading module types:', error);
-//       this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
-//     }
-//   });
-// }
 
   private _filterSubsidiaries(value: string): LookupItem[] {
     if (typeof value !== 'string') return this.subsidiaries;
@@ -458,7 +431,7 @@ private loadCurrencies(): void {
     try {
       this.saveDraftToSession();
       this.snackBar.open('Step saved!', 'Close', { duration: 2000 });
-      this.stepper.next();
+      this.changeStep(1); // Move to next step
     } catch (error: any) {
       this.handleError('Error saving step', error);
     } finally {
@@ -509,40 +482,37 @@ private loadCurrencies(): void {
     }
   }
 
-uploadBulkFile(): void {
-  if (!this.selectedFile) {
-    this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
-    return;
-  }
-  
-  this.uploadingFile = true;
-  const formData = new FormData();
-  formData.append('file', this.selectedFile);
-  
-  this.configservice.uploadGLAccountsBulk(formData).pipe(
-    takeUntil(this.destroy$)
-  ).subscribe({
-    next: (res: any) => {
-      this.uploadingFile = false;
-      console.log('Bulk upload response:', res);
-      this.snackBar.open(res.message, 'Close', { duration: 5000 });
-      
-      this.clearDraft();
-      this.dialogRef.close(true);
-      this.router.navigate(['/admin/configurations/gl-maintenance']);
-    },
-    error: (error: any) => {
-      console.error('Bulk upload failed:', error);
-      this.uploadingFile = false;
-      
-      // Use backend error message or fallback
-      const errorMessage = error?.error?.message || 
-                          error?.message 
-      
-      this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+  uploadBulkFile(): void {
+    if (!this.selectedFile) {
+      this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
+      return;
     }
-  });
-}
+    
+    this.uploadingFile = true;
+    const formData = new FormData();
+    formData.append('file', this.selectedFile);
+    
+    this.configservice.uploadGLAccountsBulk(formData).pipe(
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (res: any) => {
+        this.uploadingFile = false;
+        console.log('Bulk upload response:', res);
+        this.snackBar.open(res.message, 'Close', { duration: 5000 });
+        
+        this.clearDraft();
+        this.dialogRef.close(true);
+        this.router.navigate(['/admin/configurations/gl-maintenance']);
+      },
+      error: (error: any) => {
+        console.error('Bulk upload failed:', error);
+        this.uploadingFile = false;
+        
+        const errorMessage = error?.error?.message || error?.message || 'Bulk upload failed';
+        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+      }
+    });
+  }
 
   toggleBulkUpload(): void {
     this.showBulkUpload = !this.showBulkUpload;
@@ -570,11 +540,11 @@ uploadBulkFile(): void {
       postingFile: this.step2Form.value.postingFile!,
       tolerance: this.step2Form.value.tolerance!,
       accessFee: this.step2Form.value.accessFee!
-      
     };
+    
     if (this.data?.mode === 'edit' && this.step1Form.get('status')) {
-  glAccountData.status = this.step1Form.value.status;
-}
+      glAccountData.status = this.step1Form.value.status;
+    }
 
     const apiCall = this.data?.mode === 'edit' 
       ? this.configservice.updateGLAccount(this.data.glAccount.id, glAccountData)
