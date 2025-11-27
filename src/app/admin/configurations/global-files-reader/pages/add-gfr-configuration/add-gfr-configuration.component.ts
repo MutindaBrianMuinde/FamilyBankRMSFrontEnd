@@ -1902,11 +1902,11 @@ export class AddGfrConfigurationComponent implements OnInit {
       const colIndex = col.colIndex === '' || col.colIndex === null ? null :
         (typeof col.colIndex === 'string' ? parseInt(col.colIndex) : col.colIndex);
 
-      const startPos = col.startPos === '' || col.startPos === null ? null :
-        (typeof col.startPos === 'string' ? parseInt(col.startPos) : col.startPos);
+      const startPosition = col.startPosition === '' || col.startPosition === null ? null :
+        (typeof col.startPosition === 'string' ? parseInt(col.startPosition) : col.startPosition);
 
-      const endPos = col.endPos === '' || col.endPos === null ? null :
-        (typeof col.endPos === 'string' ? parseInt(col.endPos) : col.endPos);
+      const endPosition = col.endPosition === '' || col.endPosition === null ? null :
+        (typeof col.endPosition === 'string' ? parseInt(col.endPosition) : col.endPosition);
 
 
       return {
@@ -1915,8 +1915,8 @@ export class AddGfrConfigurationComponent implements OnInit {
         colIndex: colIndex,
         format: col.format,
         mandatory: col.mandatory,
-        startPosition: startPos,
-        endPosition: endPos,
+        startPosition: startPosition,
+        endPosition: endPosition,
         type: col.type,
         header: col.header,
       };
