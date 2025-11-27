@@ -3,11 +3,11 @@
         <div class="flex items-center justify-between h-16 px-4">
 
             <!-- Left: Brand + Mobile Toggles -->
-            <div class="flex items-center gap-6">
+            <div class="flex items-center ml-0 lg:ml-45 gap-6">
 
                 <!-- Mobile Sidebar Toggle (Hamburger) -->
                 <button type="button" 
-                        class="block lg:hidden p-2 rounded-md text-red-900 hover:bg-red-100 transition-colors ml-6"
+                        class="block lg:hidden p-2 rounded-md mx-4  text-customRed  transition-colors"
                         (click)="callSidemenuCollapse()" 
                         aria-label="Toggle sidebar">
                     <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
@@ -15,7 +15,7 @@
 
                 <!-- Desktop Sidebar Collapse Toggle -->
                 <button (click)="callSidemenuCollapse()"
-                        class="hidden lg:block p-2 flex items-center rounded-md text-red-900 hover:bg-red-100 transition-colors">
+                        class="hidden lg:block p-2 mx-4 rounded-md text-red-900 hover:bg-red-100 transition-colors">
                     <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
                 </button>
             </div>
