@@ -27,8 +27,8 @@ export class ModuleTypesComponent implements OnInit {
   // Pagination & Sorting
   page = 0;
   size = 10;
-  sortField = '';
-  sortDirection = 'asc';
+  sortBy = '';
+  direction = 'asc';
 
   constructor(
     private dialog: MatDialog,
@@ -61,10 +61,10 @@ export class ModuleTypesComponent implements OnInit {
   // }
 getModules(): void {
     this.isLoading = true;
-    this.configService.getAllModuleTypes(this.page, this.size, this.sortField, this.sortDirection)
+    this.configService.getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = res?.content|| []; 
+          this.moduleTypes = res.result?.data || []; 
           // this.moduleTypes = res.data?.content || []; 
           this.dataSource = new MatTableDataSource(this.moduleTypes);
           this.dataSource.paginator = this.paginator;
@@ -78,15 +78,7 @@ getModules(): void {
         }
       });
 }
-  pageSize(page: number, pageSize: any, sortBy: any, sortDir: any) {
-    throw new Error('Method not implemented.');
-  }
-  sortBy(page: number, pageSize: any, sortBy: any, sortDir: any) {
-    throw new Error('Method not implemented.');
-  }
-  sortDir(page: number, pageSize: any, sortBy: any, sortDir: any) {
-    throw new Error('Method not implemented.');
-  }
+ 
   refresh(): void {
     this.getModules();
   }
