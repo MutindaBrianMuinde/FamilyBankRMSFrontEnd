@@ -27,7 +27,7 @@ export class ModuleTypesComponent implements OnInit {
   // Pagination & Sorting
   page = 0;
   size = 10;
-  sortBy = '';
+  sortBy = 'id';
   direction = 'asc';
 
   constructor(
