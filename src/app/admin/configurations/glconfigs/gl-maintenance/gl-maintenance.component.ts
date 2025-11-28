@@ -207,7 +207,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       this.configService.deleteGLAccount(data.id).subscribe({
         next: (response) => {
           this.notificationService.alertSuccess('GL Account deactivated successfully');
-          this.refresh();
+          // this.refresh();
         },
         error: (err) => {
           const errorMsg = err.error?.message || 'Failed to deactivate GL Account';

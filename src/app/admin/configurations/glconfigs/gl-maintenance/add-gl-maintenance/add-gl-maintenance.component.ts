@@ -9,6 +9,20 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
 
+
+
+export enum ReconType {
+  MOBILE = 'MOBILE',
+  NOSTROS = 'NOSTROS',
+  CARDS = 'CARDS',
+  IMTS = 'IMTS',
+  ATM = 'ATM',
+  CONTROLLED = 'CONTROLLED'
+}
+
+
+
+
 interface LookupItem {
   id: number;
   name: string;
@@ -21,7 +35,7 @@ interface GLAccountData {
   statementAccountNumber: string;
   subsidiaryId: number;
   currencyId: number;
-  currencyCode: string;
+  // currencyCode: string;
   moduleTypeId: number;
   processType: string;
   varianceCheck: boolean;
@@ -29,6 +43,7 @@ interface GLAccountData {
   postingFile: boolean;
   tolerance: number;
   accessFee: number;
+  reconType: ReconType;
   status?: boolean;
 }
 
@@ -42,6 +57,12 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Form Groups
   step1Form: FormGroup;
   step2Form: FormGroup;
+
+ // Recon Types
+  reconTypes: ReconType[] = Object.values(ReconType);
+  ReconType = ReconType; // Make enum available in template
+
+
 
   // Loading States
   loading = false;
@@ -115,6 +136,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     return alert.id;
   }
 
+
+    trackByReconType(index: number, reconType: ReconType): string {
+    return reconType;
+  }
+
   // Step navigation
   changeStep(direction: number): void {
     const newStep = this.currentStep + direction;
@@ -132,8 +158,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       subsidiarySearch: ['', Validators.required],
       currencyId: [null, Validators.required],
       currencySearch: ['', Validators.required],
-      currencyCode: ['', [Validators.required, Validators.maxLength(10)]]
-    });
+      reconType: ['', Validators.required]    });
 
     // Add status field only in edit mode using setControl
     if (this.data?.mode === 'edit') {
@@ -164,7 +189,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       statementAccountNumber: glAccount.statementAccountNumber,
       subsidiaryId: glAccount.subsidiaryId,
       currencyId: glAccount.currencyId,
-      currencyCode: glAccount.currencyCode
+      // currencyCode: glAccount.currencyCode,
+      reconType: glAccount.reconType // Populate reconType
     });
 
     // Step 2 - Configuration
@@ -252,7 +278,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (response) => {
-        const data = response.content || response;
+        const data = response.result?.data || response;
         this.subsidiaries = Array.isArray(data) ? data.map((item: any) => ({
           id: item.subsidiaryId || item.id,
           name: item.subsidiaryName || item.name,
@@ -275,7 +301,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       next: (response) => {
         console.log('Full currency response:', response);
         
-        const data = response.data?.content || response.content || response;
+        // const data = response.data?.content || response.content || response;
+        const data = response.result?.data || response;
         
         this.currencies = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
@@ -293,12 +320,12 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.configservice.getAllModuleTypes(0, 1000, 'moduleName', 'asc').pipe(
+    this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({
       next: (response) => {
-        const data = response.content || response;
+        const data = response.result?.data || response;
         this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
           name: item.moduleName || item.name
@@ -532,14 +559,15 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       statementAccountNumber: this.step1Form.value.statementAccountNumber!,
       subsidiaryId: this.step1Form.value.subsidiaryId!,
       currencyId: this.step1Form.value.currencyId!,
-      currencyCode: this.step1Form.value.currencyCode!,
+      // currencyCode: this.step1Form.value.currencyCode!,
       moduleTypeId: this.step2Form.value.moduleTypeId!,
       processType: this.step2Form.value.processType!,
       varianceCheck: this.step2Form.value.varianceCheck!,
       autoPosting: this.step2Form.value.autoPosting!,
       postingFile: this.step2Form.value.postingFile!,
       tolerance: this.step2Form.value.tolerance!,
-      accessFee: this.step2Form.value.accessFee!
+      accessFee: this.step2Form.value.accessFee!,
+      reconType: this.step1Form.value.reconType!
     };
     
     if (this.data?.mode === 'edit' && this.step1Form.get('status')) {
