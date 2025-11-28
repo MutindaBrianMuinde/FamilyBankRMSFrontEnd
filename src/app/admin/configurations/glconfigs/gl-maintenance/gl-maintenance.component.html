@@ -67,6 +67,10 @@
                         <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Currency</mat-header-cell>
                         <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-10">{{ row.currencyName }} ({{ row.currencyCode }})</mat-cell>
                       </ng-container>
+                      <ng-container matColumnDef="reconType">
+                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Recon types</mat-header-cell>
+                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-10">{{ row.reconType }} </mat-cell>
+                      </ng-container>
                       <!-- Module Type Column -->
                       <ng-container matColumnDef="moduleTypeName">
                         <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Module Type</mat-header-cell>

@@ -28,6 +28,7 @@ interface GLAccount {
   postingFile: boolean;
   tolerance: number;
   accessFee: number;
+  reconType : string;
   status: boolean;
 }
 
@@ -48,6 +49,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     "currencyName",
     "moduleTypeName",
     "processType",
+    "reconType",
     "status",
     "actions"
   ];
