@@ -155,7 +155,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     dialogConfig.maxHeight = '90vh';
     dialogConfig.panelClass = 'file-configuration-dialog';
 
-    const dialogRef = this.dialog.open(AddFileConfigurationComponent, dialogConfig);
+    const dialogRef = this.dialog.open(FileConfigsComponent, dialogConfig);
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
@@ -192,7 +192,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       fileConfiguration: data
     };
 
-    const dialogRef = this.dialog.open(AddFileConfigurationComponent, dialogConfig);
+    const dialogRef = this.dialog.open(FileConfigsComponent, dialogConfig);
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {

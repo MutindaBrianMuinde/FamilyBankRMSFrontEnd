@@ -200,6 +200,18 @@ deleteFileConfiguration(id: number): Observable<any> {
   return this.http.delete(`${this.filesconfigs_url}/${id}`);
 }
 
+
+
+// File Configuration Bulk Upload Methods
+downloadFileConfigurationTemplate(): Observable<any> {
+  return this.http.get(`${this.filesconfigs_url}/template`, { 
+    responseType: 'blob' 
+  });
+}
+
+uploadFileConfigurationsBulk(formData: FormData): Observable<any> {
+  return this.http.post(`${this.filesconfigs_url}/bulk-upload`, formData);
+}
 /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
 
 }
