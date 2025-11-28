@@ -14,6 +14,7 @@ export class ConfigshandlerService {
   currency_url = environment.apiUrl + "/api/v1/currencies";
   moduleType_url = environment.apiUrl + "/api/v1/module-type";
   glmaintenance_url = environment.apiUrl + "/api/v1/gl-maintenance";
+  filesconfigs_url = environment.apiUrl + "/api/v1/file-configs";
 
   constructor(private http: HttpClient) { }
 
@@ -174,6 +175,34 @@ export class ConfigshandlerService {
   deleteGLAccount(id: number): Observable<any> {
     return this.http.delete(`${this.glmaintenance_url}/${id}`);
   }
+  // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
+
+
+  /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
+// File Configuration Methods
+getAllFileConfigurations(): Observable<any> {
+  return this.http.get(`${this.filesconfigs_url}`);
 }
+
+getFileConfigurationById(id: number): Observable<any> {
+  return this.http.get(`${this.filesconfigs_url}/${id}`);
+}
+
+createFileConfiguration(data: any): Observable<any> {
+  return this.http.post(`${this.filesconfigs_url}`, data);
+}
+
+updateFileConfiguration(id: number, data: any): Observable<any> {
+  return this.http.put(`${this.filesconfigs_url}/${id}`, data);
+}
+
+deleteFileConfiguration(id: number): Observable<any> {
+  return this.http.delete(`${this.filesconfigs_url}/${id}`);
+}
+
+/*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
+
+}
+
 
 
