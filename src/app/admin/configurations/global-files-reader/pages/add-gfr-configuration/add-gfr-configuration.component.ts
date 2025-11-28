@@ -649,7 +649,15 @@ export class AddGfrConfigurationComponent implements OnInit {
   // validation for column mappings
   validateColumnMappings(): boolean {
     const mapped = this.columnMappings.filter(c => c.colIndex !== null);
-    const mandatoryUnmapped = this.columnMappings.filter(c => c.mandatory && c.colIndex === null);
+    
+    // Filter mandatory columns - exclude tranType if tranTypeIdentifier is not 'column'
+    const mandatoryUnmapped = this.columnMappings.filter(c => {
+      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+        return false; // Don't require tranType if it's extracted from other conditions
+      }
+      return c.mandatory && c.colIndex === null;
+    });
+    
     if (mandatoryUnmapped.length > 0) {
       this.showAlert(`Please map all mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`, 'danger');
       return false;
@@ -673,7 +681,14 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (!this.fileTypeConfigForm.value.mgtType) issues.push('mgtType is required');
     if (!this.fileTypeConfigForm.value.amountFormat) issues.push('amountFormat is required');
 
-    const mandatoryUnmapped = this.columnMappings.filter(c => c.mandatory && c.colIndex === null);
+    // Filter mandatory columns - exclude tranType if tranTypeIdentifier is not 'column'
+    const mandatoryUnmapped = this.columnMappings.filter(c => {
+      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+        return false; // Don't require tranType if it's extracted from other conditions
+      }
+      return c.mandatory && c.colIndex === null;
+    });
+    
     if (mandatoryUnmapped.length) issues.push(`Unmapped mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`);
 
     this.validationMessages = issues;
@@ -2199,14 +2214,23 @@ export class AddGfrConfigurationComponent implements OnInit {
           this.showAlert('Please specify line identifier value', 'danger');
           return false;
         }
-        if (this.lineConfig.tranTypeIdentifier === 'column' && !this.lineConfig.tranTypeIdentifierValue) {
-          this.showAlert('Please specify transaction type column', 'danger');
+        // No need to validate tranTypeIdentifierValue for 'column' option
+        // as it will be mapped in Step 3 with other columns
+        if (this.lineConfig.tranTypeIdentifier !== 'column' && 
+            this.lineConfig.tranTypeIdentifier !== 'amount_columns' && 
+            (!this.lineConfig.debitIdentifier || !this.lineConfig.creditIdentifier)) {
+          this.showAlert('Please specify debit and credit identifiers', 'danger');
           return false;
         }
         return true;
 
       case 3:
         const mandatoryUnmapped = this.columnMappings.filter(c => {
+          // Skip tranType validation if it's not being used as a column
+          if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+            return false;
+          }
+          
           if (!c.mandatory) return false;
           if (this.basicConfig.parsingMethod === 'delimited') {
             return c.colIndex === null || c.colIndex === undefined;
@@ -2221,6 +2245,11 @@ export class AddGfrConfigurationComponent implements OnInit {
         }
 
         const mapped = this.columnMappings.filter(c => {
+          // Skip tranType from count if it's not being used as a column
+          if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+            return false;
+          }
+          
           if (this.basicConfig.parsingMethod === 'delimited') {
             return c.colIndex !== null && c.colIndex !== undefined;
           } else {
@@ -2350,10 +2379,20 @@ export class AddGfrConfigurationComponent implements OnInit {
 
           // Determine transaction type
           if (this.lineConfig.tranTypeIdentifier === 'column') {
-            const typeCol = this.lineConfig.tranTypeIdentifierValue;
-            const value = row[typeCol] || '';
-            row._transactionType = value.toUpperCase().includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
-              value.toUpperCase().includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+            // Use the mapped tranType column if available
+            const tranTypeCol = this.columnMappings.find(c => c.colName === 'tranType');
+            if (tranTypeCol) {
+              const value = row['tranType'] || '';
+              row._transactionType = value.toUpperCase().includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
+                value.toUpperCase().includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+            } else {
+              row._transactionType = 'UNKNOWN';
+            }
+          } else if (this.lineConfig.tranTypeIdentifier === 'amount_columns') {
+            // Determine based on debit/credit amount columns
+            const debitAmt = parseFloat(row['debitAmount']) || 0;
+            const creditAmt = parseFloat(row['creditAmount']) || 0;
+            row._transactionType = debitAmt > 0 ? 'DEBIT' : creditAmt > 0 ? 'CREDIT' : 'UNKNOWN';
           } else {
             const testValue = line.toUpperCase();
             if (this.lineConfig.tranTypeIdentifier === 'contains') {
@@ -2408,13 +2447,26 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   get filteredColumns(): ColumnMapping[] {
-    return this.columnMappings.filter(col =>
-      col.colName.toLowerCase().includes(this.searchTerm.toLowerCase())
-    );
+    return this.columnMappings.filter(col => {
+      // Filter by search term
+      const matchesSearch = col.colName.toLowerCase().includes(this.searchTerm.toLowerCase());
+      
+      // If tranType column, only show it when tranTypeIdentifier is 'column'
+      if (col.colName === 'tranType') {
+        return matchesSearch && this.lineConfig.tranTypeIdentifier === 'column';
+      }
+      
+      return matchesSearch;
+    });
   }
 
   get mappedCount(): number {
     return this.columnMappings.filter(c => {
+      // If tranType column, only count it when tranTypeIdentifier is 'column'
+      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+        return false;
+      }
+      
       if (this.basicConfig.parsingMethod === 'delimited') {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
@@ -2424,7 +2476,13 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   get mandatoryCount(): number {
-    return this.columnMappings.filter(c => c.mandatory).length;
+    return this.columnMappings.filter(c => {
+      // If tranType column, only count it as mandatory when tranTypeIdentifier is 'column'
+      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+        return false;
+      }
+      return c.mandatory;
+    }).length;
   }
 
   getTypeColor(type: string): string {
@@ -2438,6 +2496,11 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   get mappedColumns(): ColumnMapping[] {
     return this.columnMappings.filter(c => {
+      // If tranType column, only include it when tranTypeIdentifier is 'column'
+      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+        return false;
+      }
+      
       if (this.basicConfig.parsingMethod === 'delimited') {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
