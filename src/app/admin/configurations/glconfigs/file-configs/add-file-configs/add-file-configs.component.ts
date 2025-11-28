@@ -92,21 +92,22 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
   }
 
   private createForm(): FormGroup {
-    const form = this.fb.group({
+    // Create base form controls
+    const formControls: any = {
       fileName: ['', [Validators.required, Validators.maxLength(100)]],
       fileExtension: ['', [Validators.required, Validators.maxLength(10)]],
       fileType: ['', Validators.required],
       fileDateFormat: ['', Validators.required],
       glMaintenanceId: [null, Validators.required],
       glMaintenanceSearch: ['', Validators.required]
-    });
+    };
 
-    // Add status field only in edit mode
+    // Add status control if in edit mode
     if (this.data?.mode === 'edit') {
-      form.addControl('status', this.fb.control(true));
+      formControls.status = [true];
     }
 
-    return form;
+    return this.fb.group(formControls);
   }
 
   private populateForm(fileConfiguration: any): void {
@@ -119,7 +120,7 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
     });
 
     // Set status if in edit mode
-    if (this.data?.mode === 'edit') {
+    if (this.data?.mode === 'edit' && this.form.get('status')) {
       this.form.patchValue({
         status: fileConfiguration.status
       });
@@ -330,9 +331,6 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
   clearForm(): void {
     if (confirm('Are you sure you want to clear all fields?')) {
       this.form.reset();
-      if (this.data?.mode === 'edit') {
-        this.form.addControl('status', this.fb.control(true));
-      }
       this.snackBar.open('Form cleared', 'Close', { duration: 2000 });
     }
   }
