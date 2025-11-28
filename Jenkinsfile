@@ -10,7 +10,7 @@ pipeline {
         stage('Server intergrations'){
             steps{
                 sh 'cp /var/lib/jenkins/ci-files/recon/onprem/frontend/environment.prod.ts src/environments/'
-		sh 'cp /var/lib/jenkins/co-files/recon/onprem/frontend/environment.ts /src/environments'
+		sh 'cp /var/lib/jenkins/ci-files/recon/onprem/frontend/environment.ts /src/environments'
             }
         }
 
