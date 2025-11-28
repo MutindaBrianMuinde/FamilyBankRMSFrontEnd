@@ -1,7 +1,7 @@
 <section class="content">
   <div class="content-block">
     <div class="block-header">
-      <app-breadcrumb [title]="'File Configurations'" [items]="['Home', 'File Configurations']" [active_item]="'All Files'"></app-breadcrumb>
+      <app-breadcrumb [title]="'File Configuration'" [items]="['Home', 'File Configuration']" [active_item]="'All File Configurations'"></app-breadcrumb>
     </div>
     <div class="card">
       <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
@@ -38,22 +38,16 @@
                   <div *ngIf="dataSource && dataSource.data.length > 0; else noDataTemplate">
                     <mat-table #table [dataSource]="dataSource" matSort class="mat-cell">
 
-                      <!-- ID Column -->
-                      <ng-container matColumnDef="id">
-                        <th mat-header-cell *matHeaderCellDef mat-sort-header class="text-start"> ID </th>
-                        <td mat-cell *matCellDef="let row" class="text-start"> {{ row.id }} </td>
-                      </ng-container>
-
-                      <!-- GL Maintenance Column -->
-                      <ng-container matColumnDef="glMaintenanceName">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-15">GL Account</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-15">{{ row.glMaintenanceName || 'N/A' }}</mat-cell>
-                      </ng-container>
-
                       <!-- File Name Column -->
                       <ng-container matColumnDef="fileName">
                         <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-20">File Name</mat-header-cell>
                         <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-20">{{ row.fileName }}</mat-cell>
+                      </ng-container>
+
+                      <!-- File Extension Column -->
+                      <ng-container matColumnDef="fileExtension">
+                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-15">File Extension</mat-header-cell>
+                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-15">{{ row.fileExtension }}</mat-cell>
                       </ng-container>
 
                       <!-- File Type Column -->
@@ -66,16 +60,16 @@
                         </mat-cell>
                       </ng-container>
 
-                      <!-- File Extension Column -->
-                      <ng-container matColumnDef="fileExtension">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Extension</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-10">{{ row.fileExtension }}</mat-cell>
-                      </ng-container>
-
-                      <!-- Date Format Column -->
+                      <!-- File Date Format Column -->
                       <ng-container matColumnDef="fileDateFormat">
                         <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-15">Date Format</mat-header-cell>
                         <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-15">{{ row.fileDateFormat }}</mat-cell>
+                      </ng-container>
+
+                      <!-- GL Name Column -->
+                      <ng-container matColumnDef="glName">
+                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-20">GL Name</mat-header-cell>
+                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-20">{{ row.glName }}</mat-cell>
                       </ng-container>
 
                       <!-- Status Column -->
@@ -120,14 +114,14 @@
                   <!-- No data template -->
                   <ng-template #noDataTemplate>
                     <div class="no-data-message" *ngIf="!isLoading">
-                      <mat-icon class="no-data-icon">description</mat-icon>
+                      <mat-icon class="no-data-icon">inventory_2</mat-icon>
                       <h3>No File Configurations Found</h3>
                       <p>There are no file configurations to display. Click "Add File Configuration" to create a new one.</p>
                     </div>
                   </ng-template>
 
                   <mat-paginator [pageSize]="10" [pageSizeOptions]="[5, 10, 20, 50, 100]"
-                    aria-label="Select page of file configurations"></mat-paginator>
+                    aria-label="Select page of File Configurations"></mat-paginator>
                 </div>
               </div>
             </div>

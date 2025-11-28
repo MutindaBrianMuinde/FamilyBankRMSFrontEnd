@@ -8,34 +8,16 @@ import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
-// import { AddFileConfigurationComponent } from "./add-file-configuration/add-file-configuration.component";
-
-// File Type Enum
-export enum FileType {
-  CORE = 'CORE',
-  THIRD_PARTY = 'THIRD_PARTY'
-}
-
-// Date Format Enum
-export enum DateFormat {
-  YYYY_MM_DD = 'YYYY-MM-DD',
-  DD_MM_YYYY = 'DD-MM-YYYY',
-  MM_DD_YYYY = 'MM-DD-YYYY',
-  YYYYMMDD = 'YYYYMMDD',
-  DDMMYYYY = 'DDMMYYYY',
-  MMDDYYYY = 'MMDDYYYY',
-  YYYY_MM_DD_HH_MM_SS = 'YYYY-MM-DD HH:MM:SS',
-  DD_MM_YYYY_HH_MM_SS = 'DD-MM-YYYY HH:MM:SS'
-}
+import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
 
 interface FileConfiguration {
   id?: number;
   glMaintenanceId: number;
-  glMaintenanceName?: string;
-  fileType: FileType;
+  glName?: string;
+  fileType: 'CORE' | 'THIRD_PARTY';
   fileName: string;
   fileExtension: string;
-  fileDateFormat: DateFormat;
+  fileDateFormat: string;
   status: boolean;
 }
 @Component({
@@ -47,12 +29,11 @@ interface FileConfiguration {
 export class FileConfigsComponent implements OnInit, AfterViewInit {
   
   displayedColumns: string[] = [
-    "id",
-    "glMaintenanceName",
     "fileName",
-    "fileType",
     "fileExtension",
+    "fileType",
     "fileDateFormat",
+    "glName",
     "status",
     "actions"
   ];
@@ -70,10 +51,6 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   isLoading: boolean = true;
   fileConfigurations: FileConfiguration[] = [];
   
-  // Enums for templates
-  FileType = FileType;
-  DateFormat = DateFormat;
-
   // Pagination
   currentPage: number = 0;
   pageSize: number = 10;
@@ -151,11 +128,11 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     dialogConfig.disableClose = false;
     dialogConfig.autoFocus = true;
     dialogConfig.width = '95vw';
-    dialogConfig.maxWidth = '800px';
+    dialogConfig.maxWidth = '1000px';
     dialogConfig.maxHeight = '90vh';
     dialogConfig.panelClass = 'file-configuration-dialog';
 
-    const dialogRef = this.dialog.open(FileConfigsComponent, dialogConfig);
+    const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
@@ -168,7 +145,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
    * View File Configuration Details
    */
   viewFileConfiguration(data: FileConfiguration): void {
-    this.router.navigate([`/admin/configurations/file-configurations/view-file-configuration`], {
+    this.router.navigate([`/admin/configurations/file-configuration/view-file-configuration`], {
       state: {
         function_type: "VIEW",
         data
@@ -184,7 +161,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     dialogConfig.disableClose = false;
     dialogConfig.autoFocus = true;
     dialogConfig.width = '95vw';
-    dialogConfig.maxWidth = '800px';
+    dialogConfig.maxWidth = '1000px';
     dialogConfig.maxHeight = '90vh';
     dialogConfig.panelClass = 'file-configuration-dialog';
     dialogConfig.data = {
@@ -192,7 +169,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       fileConfiguration: data
     };
 
-    const dialogRef = this.dialog.open(FileConfigsComponent, dialogConfig);
+    const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
@@ -223,11 +200,20 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   /**
    * Activate File Configuration
    */
-  activateFileConfiguration(data: FileConfiguration): void {
-    if (confirm(`Are you sure you want to activate File Configuration "${data.fileName}"?`)) {
-      this.notificationService.alertInfo('Activate functionality to be implemented');
-    }
-  }
+  // activateFileConfiguration(data: FileConfiguration): void {
+  //   if (confirm(`Are you sure you want to activate File Configuration "${data.fileName}"?`)) {
+  //     this.configService.activateFileConfiguration(data.id).subscribe({
+  //       next: (response) => {
+  //         this.notificationService.alertSuccess('File Configuration activated successfully');
+  //         this.refresh();
+  //       },
+  //       error: (err) => {
+  //         const errorMsg = err.error?.message || 'Failed to activate File Configuration';
+  //         this.notificationService.alertError(errorMsg);
+  //       }
+  //     });
+  //   }
+  // }
 
   /**
    * Apply filter to table
@@ -265,6 +251,30 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   }
 
   /**
+   * Export to Excel
+   */
+  exportToExcel(): void {
+    this.notificationService.alertInfo('Exporting to Excel...');
+    
+    this.configService.downloadFileConfigurationTemplate().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `File_Configurations_Export_${new Date().getTime()}.xlsx`;
+        link.click();
+        window.URL.revokeObjectURL(url);
+        
+        this.notificationService.alertSuccess('Export completed successfully');
+      },
+      error: (err) => {
+        const errorMsg = err.error?.message || 'Failed to export data';
+        this.notificationService.alertError(errorMsg);
+      }
+    });
+  }
+
+  /**
    * Get status badge class
    */
   getStatusClass(status: boolean): string {
@@ -281,7 +291,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   /**
    * Get file type badge class
    */ 
-  getFileTypeClass(fileType: FileType): string {
-    return fileType === FileType.CORE ? 'badge-primary' : 'badge-info';
+  getFileTypeClass(fileType: string): string {
+    return fileType === 'CORE' ? 'badge-primary' : 'badge-info';
   }
 }

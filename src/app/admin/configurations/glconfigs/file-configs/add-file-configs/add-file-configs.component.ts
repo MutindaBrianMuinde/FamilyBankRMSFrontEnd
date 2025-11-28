@@ -8,20 +8,24 @@ import { Observable } from 'rxjs';
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { FileType, DateFormat } from "../file-configs.component";
 
-interface GLAccountLookup {
+export enum FileType {
+  CORE = 'CORE',
+  THIRD_PARTY = 'THIRD_PARTY'
+}
+
+interface LookupItem {
   id: number;
-  glName: string;
-  glNumber: string;
+  name: string;
+  code?: string;
 }
 
 interface FileConfigurationData {
+  glMaintenanceId: number;
+  fileType: FileType;
   fileName: string;
   fileExtension: string;
-  fileType: FileType;
-  fileDateFormat: DateFormat;
-  glMaintenanceId: number;
+  fileDateFormat: string;
   status?: boolean;
 }
 
@@ -31,32 +35,56 @@ interface FileConfigurationData {
   templateUrl: './add-file-configs.component.html',
   styleUrl: './add-file-configs.component.scss'
 })
-export class AddFileConfigsComponent  implements OnInit, OnDestroy {
-  // Single Form Group (No Stepper)
-  form: FormGroup;
+export class AddFileConfigsComponent implements OnInit, OnDestroy {
+  // Main Form
+  configForm: FormGroup;
 
-  // Enums and Arrays
+  // File Types
   fileTypes: FileType[] = Object.values(FileType);
-  dateFormats: DateFormat[] = Object.values(DateFormat);
   FileType = FileType;
-  DateFormat = DateFormat;
+
+  // File Extensions
+  fileExtensions: string[] = ['.xml', '.txt', '.pdf', '.xlsx', '.xls', '.csv'];
+
+  // Date Formats
+  dateFormats: string[] = [
+    'yyyy-MM-dd',
+    'dd-MM-yyyy',
+    'MM-dd-yyyy',
+    'yyyy/MM/dd',
+    'dd/MM/yyyy',
+    'MM/dd/yyyy',
+    'yyyyMMdd',
+    'ddMMyyyy',
+    'MMddyyyy',
+    'dd-MMM-yyyy',
+    'MMM-dd-yyyy',
+    'yyyy-MMM-dd',
+    'dd/MMM/yyyy',
+    'MMM/dd/yyyy',
+    'yyyy/MMM/dd',
+    'dd.MM.yyyy',
+    'MM.dd.yyyy',
+    'yyyy.MM.dd'
+  ];
 
   // Loading States
   loading = false;
-  
-  // Bulk Upload States
-  showBulkUpload = false;
   uploadingFile = false;
   downloadingTemplate = false;
   templateDownloaded = false;
-  selectedFile: File | null = null;
+
+  // Bulk upload stepper
+  currentUploadStep = 1;
+  showBulkUpload = false;
 
   // Lookup Data
-  glAccounts: GLAccountLookup[] = [];
+  glAccounts: LookupItem[] = [];
   loadingGLAccounts = false;
+  filteredGLAccounts!: Observable<LookupItem[]>;
 
-  // Filtered Lookup Data (for autocomplete)
-  filteredGLAccounts!: Observable<GLAccountLookup[]>;
+  // File Upload
+  selectedFile: File | null = null;
 
   private destroy$ = new Subject<void>();
 
@@ -69,13 +97,13 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    this.form = this.createForm();
+    this.configForm = this.createForm();
   }
 
   ngOnInit(): void {
     this.setupAutocomplete();
     this.loadGLAccounts();
-    
+
     if (this.data?.mode === 'edit' && this.data?.fileConfiguration) {
       this.populateForm(this.data.fileConfiguration);
     }
@@ -86,51 +114,36 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // TrackBy functions
-  trackByIndex(index: number, item: any): number {
-    return index;
-  }
-
   private createForm(): FormGroup {
-    // Create base form controls
-    const formControls: any = {
+    const form = this.fb.group({
       fileName: ['', [Validators.required, Validators.maxLength(100)]],
-      fileExtension: ['', [Validators.required, Validators.maxLength(10)]],
+      fileExtension: ['', [Validators.required, Validators.maxLength(20)]],
       fileType: ['', Validators.required],
-      fileDateFormat: ['', Validators.required],
       glMaintenanceId: [null, Validators.required],
-      glMaintenanceSearch: ['', Validators.required]
-    };
-
-    // Add status control if in edit mode
-    if (this.data?.mode === 'edit') {
-      formControls.status = [true];
-    }
-
-    return this.fb.group(formControls);
-  }
-
-  private populateForm(fileConfiguration: any): void {
-    this.form.patchValue({
-      fileName: fileConfiguration.fileName,
-      fileExtension: fileConfiguration.fileExtension,
-      fileType: fileConfiguration.fileType,
-      fileDateFormat: fileConfiguration.fileDateFormat,
-      glMaintenanceId: fileConfiguration.glMaintenanceId
+      glMaintenanceSearch: ['', Validators.required],
+      fileDateFormat: ['', Validators.required]
     });
 
-    // Set status if in edit mode
-    if (this.data?.mode === 'edit' && this.form.get('status')) {
-      this.form.patchValue({
-        status: fileConfiguration.status
-      });
+    if (this.data?.mode === 'edit') {
+      (form as any).setControl('status', this.fb.control(true));
     }
 
-    // Set search field after data loads
+    return form;
+  }
+
+  private populateForm(fileConfig: any): void {
+    this.configForm.patchValue({
+      fileName: fileConfig.fileName,
+      fileExtension: fileConfig.fileExtension,
+      fileType: fileConfig.fileType,
+      glMaintenanceId: fileConfig.glMaintenanceId,
+      fileDateFormat: fileConfig.fileDateFormat
+    });
+
     setTimeout(() => {
-      const glAccount = this.glAccounts.find(g => g.id === fileConfiguration.glMaintenanceId);
+      const glAccount = this.glAccounts.find(gl => gl.id === fileConfig.glMaintenanceId);
       if (glAccount) {
-        this.form.patchValue({
+        this.configForm.patchValue({
           glMaintenanceSearch: this.displayGLAccount(glAccount)
         });
       }
@@ -138,7 +151,7 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
   }
 
   private setupAutocomplete(): void {
-    this.filteredGLAccounts = this.form.get('glMaintenanceSearch')!.valueChanges.pipe(
+    this.filteredGLAccounts = this.configForm.get('glMaintenanceSearch')!.valueChanges.pipe(
       startWith(''),
       debounceTime(300),
       distinctUntilChanged(),
@@ -156,8 +169,8 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
         const data = response.result?.data || response;
         this.glAccounts = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
-          glName: item.glName,
-          glNumber: item.glNumber
+          name: item.glName,
+          code: item.glNumber
         })) : [];
       },
       error: (error) => {
@@ -167,32 +180,35 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
     });
   }
 
-  private _filterGLAccounts(value: string): GLAccountLookup[] {
+  private _filterGLAccounts(value: string): LookupItem[] {
     if (typeof value !== 'string') return this.glAccounts;
     const filterValue = value.toLowerCase();
-    return this.glAccounts.filter(g =>
-      g.glName.toLowerCase().includes(filterValue) ||
-      g.glNumber.toLowerCase().includes(filterValue)
+    return this.glAccounts.filter(gl =>
+      gl.name.toLowerCase().includes(filterValue) ||
+      (gl.code && gl.code.toLowerCase().includes(filterValue))
     );
   }
 
-  // Display function for autocomplete
-  displayGLAccount = (item: GLAccountLookup): string => {
-    return item ? `${item.glName} (${item.glNumber})` : '';
+  displayGLAccount = (item: LookupItem): string => {
+    return item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
   }
 
-  // Selection handler
-  onGLMaintenanceSelected(event: any): void {
-    const glAccount = event.option.value as GLAccountLookup;
-    this.form.patchValue({
+  onGLAccountSelected(event: any): void {
+    const glAccount = event.option.value as LookupItem;
+    this.configForm.patchValue({
       glMaintenanceId: glAccount.id,
       glMaintenanceSearch: this.displayGLAccount(glAccount)
     });
   }
 
-  // Bulk Upload Methods
+  // Bulk upload methods
   toggleBulkUpload(): void {
     this.showBulkUpload = !this.showBulkUpload;
+    if (this.showBulkUpload) {
+      this.currentUploadStep = 1;
+      this.selectedFile = null;
+      this.templateDownloaded = false;
+    }
   }
 
   downloadTemplate(): void {
@@ -209,6 +225,7 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
         window.URL.revokeObjectURL(url);
         this.templateDownloaded = true;
         this.downloadingTemplate = false;
+        this.currentUploadStep = 2;
         this.snackBar.open('Template downloaded successfully', 'Close', { duration: 2000 });
       },
       error: (error) => {
@@ -228,6 +245,7 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
       ];
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
+        this.currentUploadStep = 3;
         this.snackBar.open(`File selected: ${file.name}`, 'Close', { duration: 2000 });
       } else {
         this.snackBar.open('Please select a valid Excel file (.xls or .xlsx)', 'Close', { duration: 2000 });
@@ -251,45 +269,43 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: any) => {
         this.uploadingFile = false;
-        console.log('Bulk upload response:', res);
-        this.snackBar.open(res.message, 'Close', { duration: 5000 });
-        
+        this.snackBar.open(res.message || 'File configurations uploaded successfully', 'Close', { duration: 5000 });
         this.dialogRef.close(true);
-        this.router.navigate(['/admin/configurations/file-configurations']);
+        this.router.navigate(['/admin/configurations/file-configuration']);
       },
       error: (error: any) => {
         console.error('Bulk upload failed:', error);
         this.uploadingFile = false;
-        
         const errorMessage = error?.error?.message || error?.message || 'Bulk upload failed';
         this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
       }
     });
   }
 
-  // Form submission for both creation and updation
+  // Form submission
   onSubmit(): void {
-    if (!this.form.valid) {
+    if (!this.configForm.valid) {
+      this.configForm.markAllAsTouched();
       this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
       return;
     }
 
     this.loading = true;
-    const fileConfigurationData: FileConfigurationData = {
-      fileName: this.form.value.fileName!,
-      fileExtension: this.form.value.fileExtension!,
-      fileType: this.form.value.fileType!,
-      fileDateFormat: this.form.value.fileDateFormat!,
-      glMaintenanceId: this.form.value.glMaintenanceId!
+    const fileConfigData: FileConfigurationData = {
+      glMaintenanceId: this.configForm.value.glMaintenanceId!,
+      fileType: this.configForm.value.fileType!,
+      fileName: this.configForm.value.fileName!,
+      fileExtension: this.configForm.value.fileExtension!,
+      fileDateFormat: this.configForm.value.fileDateFormat!
     };
     
-    if (this.data?.mode === 'edit' && this.form.get('status')) {
-      fileConfigurationData.status = this.form.value.status;
+    if (this.data?.mode === 'edit' && this.configForm.get('status')) {
+      fileConfigData.status = this.configForm.value.status;
     }
 
     const apiCall = this.data?.mode === 'edit' 
-      ? this.configservice.updateFileConfiguration(this.data.fileConfiguration.id, fileConfigurationData)
-      : this.configservice.createFileConfiguration(fileConfigurationData);
+      ? this.configservice.updateFileConfiguration(this.data.fileConfiguration.id, fileConfigData)
+      : this.configservice.createFileConfiguration(fileConfigData);
 
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
@@ -309,29 +325,15 @@ export class AddFileConfigsComponent  implements OnInit, OnDestroy {
     });
   }
 
-  private handleError(message: string, error: any): void {
-    this.snackBar.open(message, 'Close', { duration: 5000 });
-    console.error(message, error);
-  }
-
   onClose(): void {
     this.dialogRef.close();
   }
 
   onCancel(): void {
-    if (this.form.dirty) {
-      if (confirm('You have unsaved changes. Are you sure you want to cancel?')) {
-        this.dialogRef.close();
-      }
-    } else {
-      this.dialogRef.close();
-    }
+    this.dialogRef.close();
   }
 
-  clearForm(): void {
-    if (confirm('Are you sure you want to clear all fields?')) {
-      this.form.reset();
-      this.snackBar.open('Form cleared', 'Close', { duration: 2000 });
-    }
+  trackByIndex(index: number): number {
+    return index;
   }
 }
