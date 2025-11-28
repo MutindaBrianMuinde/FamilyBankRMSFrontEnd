@@ -333,6 +333,17 @@
   font-size: inherit;
 }
 
+// .custom-select {
+//     border-radius: 6px;
+// }
+.form-select,
+.form-input {
+    border: 1px solid #ced4da;
+    box-shadow: none;
+    outline: none;
+}
+
+
 // Responsive design
 @media (max-width: 768px) {
   .p-4 {
@@ -357,4 +368,6 @@
     height: 32px;
     font-size: 0.875rem;
   }
+
+
 }

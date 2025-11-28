@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
+import { Component, OnInit, OnDestroy, Inject, HostListener } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
@@ -61,6 +61,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
  // Recon Types
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType; // Make enum available in template
+  showReconTypeDropdown = false;
 
 
 
@@ -116,6 +117,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.loadDraftFromSession();
     this.setupFormSubscriptions();
     
+    // Close dropdown when clicking outside
+    // document.addEventListener('click', this.handleClickOutside.bind(this));
+
     // If edit mode, populate form with data
     if (this.data?.mode === 'edit' && this.data?.glAccount) {
       this.populateForm(this.data.glAccount);
@@ -125,7 +129,52 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+
+   // Remove event listener
+    // document.removeEventListener('click', this.handleClickOutside.bind(this))
+    
   }
+
+   // Toggle dropdown visibility
+  toggleReconTypeDropdown(): void {
+    this.showReconTypeDropdown = !this.showReconTypeDropdown;
+  }
+
+  // Select recon type
+  selectReconType(reconType: ReconType): void {
+    this.step1Form.patchValue({
+      reconType: reconType
+    });
+    this.showReconTypeDropdown = false;
+    this.step1Form.get('reconType')?.markAsTouched();
+  }
+
+  // Handle click outside to close dropdown
+  // private handleClickOutside(event: Event): void {
+  //   const target = event.target as HTMLElement;
+  //   const dropdownElement = document.querySelector('[aria-labelledby="reconTypeDropdown"]');
+  //   const buttonElement = document.querySelector('button[aria-label="Select Recon Type"]');
+    
+  //   if (dropdownElement && 
+  //       !dropdownElement.contains(target) && 
+  //       !target.closest('button[aria-label="Select Recon Type"]')) {
+  //     this.showReconTypeDropdown = false;
+  //   }
+  // }
+
+
+
+    // HostListener for click outside dropdown
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    const target = event.target as HTMLElement;
+    const dropdownContainer = target.closest('.recon-type-dropdown-container');
+    
+    if (!dropdownContainer) {
+      this.showReconTypeDropdown = false;
+    }
+  }
+
 
   // TrackBy functions for better performance
   trackByIndex(index: number, item: any): number {
