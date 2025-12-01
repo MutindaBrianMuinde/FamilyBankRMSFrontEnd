@@ -802,6 +802,10 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   // ------------ API load (server-side paging/sort/search) -------------
   loadPreview() {
+    // Initialize newRule.colIndex if not already set
+    if (this.newRule.colIndex === undefined && this.mappedColumnsForRRN.length > 0) {
+      this.newRule.colIndex = this.mappedColumnsForRRN[0].index;
+    }
 
     const configData = this.buildConfigData();
 
@@ -1054,7 +1058,9 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   // Get only mapped columns with their actual file column indices
   get mappedColumnsForRRN(): Array<{index: number, name: string, header: string}> {
-    return this.columnMappings
+    // For RRN extraction, we need to use the ACTUAL file column indices from headers
+    // not the configured colIndex values
+    const result = this.columnMappings
       .filter(col => {
         if (this.basicConfig.parsingMethod === 'delimited') {
           return col.colIndex !== null && col.colIndex !== undefined;
@@ -1062,19 +1068,48 @@ export class AddGfrConfigurationComponent implements OnInit {
           return col.startPosition !== null && col.endPosition !== null;
         }
       })
-      .map(col => ({
-        index: this.basicConfig.parsingMethod === 'delimited' 
-          ? col.colIndex! 
-          : col.startPosition!,
-        name: col.colName,
-        header: col.header || col.colName
-      }))
+      .map((col, arrayIndex) => {
+        // Find the actual index in the headers array
+        const actualIndex = this.headers.findIndex(h => h === (col.header || col.colName));
+        
+        return {
+          index: actualIndex >= 0 ? actualIndex : (typeof col.colIndex === 'string' ? parseInt(col.colIndex) : col.colIndex!),
+          name: col.colName,
+          header: col.header || col.colName
+        };
+      })
+      .filter(col => col.index >= 0)
       .sort((a, b) => a.index - b.index);
+    
+    return result;
   }
 
   // Get formatted string of mapped columns for display
   get mappedColumnsDisplay(): string {
     return this.mappedColumnsForRRN.map(c => `${c.index}:${c.name}`).join(', ');
+  }
+
+  // Check if a column index is mapped
+  isColumnMapped(colIndex: number): boolean {
+    return this.columnMappings.some(col => {
+      if (this.basicConfig.parsingMethod === 'delimited') {
+        return col.colIndex === colIndex;
+      } else {
+        return col.startPosition === colIndex;
+      }
+    });
+  }
+
+  // Get the mapped column name for a given index
+  getMappedColumnName(colIndex: number): string {
+    const mappedCol = this.columnMappings.find(col => {
+      if (this.basicConfig.parsingMethod === 'delimited') {
+        return col.colIndex === colIndex;
+      } else {
+        return col.startPosition === colIndex;
+      }
+    });
+    return mappedCol ? mappedCol.colName : '';
   }
 
   copyColumn(idx: number) {
@@ -1103,13 +1138,22 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   onTypeChange() {
     this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
+    // Ensure colIndex is set for types that need it
+    if (this.newRule.colIndex === undefined && this.mappedColumnsForRRN.length > 0) {
+      this.newRule.colIndex = this.mappedColumnsForRRN[0].index;
+    }
   }
 
   addCondition() {
     if (!this.newRule.conditions) {
       this.newRule.conditions = [];
     }
-    this.newRule.conditions = [...this.newRule.conditions, { col: 0, operator: 'CONTAINS', value: '' }];
+    const firstMappedCol = this.mappedColumnsForRRN[0];
+    this.newRule.conditions = [...this.newRule.conditions, { 
+      col: firstMappedCol?.index ?? 0, 
+      operator: 'CONTAINS', 
+      value: '' 
+    }];
   }
 
   removeCondition(idx: number) {
@@ -1147,7 +1191,9 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   applyRule(rule: Rule, row: string[]): string | null {
-    if (rule.type === 'DIRECT') return row[rule.colIndex!] ?? '';
+    if (rule.type === 'DIRECT') {
+      return row[rule.colIndex!] ?? '';
+    }
     if (rule.type === 'REGEX') {
       const src = (row[rule.colIndex!] ?? '').toString();
       try {
@@ -1179,10 +1225,6 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   runPreview() {
-
-    console.log("RRN rules impl")
-    console.log(this.pipeline);
-
     this.runningPreview = true
     this.previewResults = this.rows.map(r => this.computeRRN(r));
     this.runningPreview = false
@@ -1193,9 +1235,26 @@ export class AddGfrConfigurationComponent implements OnInit {
       ? this.combineColsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
       : this.newRule.colIndexes;
 
+    // Ensure colIndex is a number, not a string
+    const colIndex = this.newRule.colIndex !== undefined && this.newRule.colIndex !== null
+      ? (typeof this.newRule.colIndex === 'string' ? parseInt(this.newRule.colIndex) : this.newRule.colIndex)
+      : undefined;
+
+    // Ensure start and len are numbers
+    const start = this.newRule.start !== undefined && this.newRule.start !== null
+      ? (typeof this.newRule.start === 'string' ? parseInt(this.newRule.start) : this.newRule.start)
+      : undefined;
+
+    const len = this.newRule.len !== undefined && this.newRule.len !== null
+      ? (typeof this.newRule.len === 'string' ? parseInt(this.newRule.len) : this.newRule.len)
+      : undefined;
+
     const rule: Rule = {
       ...this.newRule,
       name: this.newRule.name || `${this.newRule.type}-${Date.now() % 1000}`,
+      colIndex: colIndex,
+      start: start,
+      len: len,
       colIndexes: cols,
       conditions: this.newRule.conditions || [],
       conditionLogic: this.newRule.conditionLogic || 'AND'
@@ -1217,7 +1276,14 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   clearForm() {
-    this.newRule = { type: 'DIRECT', name: '', conditions: [], conditionLogic: 'AND' };
+    const firstMappedCol = this.mappedColumnsForRRN[0];
+    this.newRule = { 
+      type: 'DIRECT', 
+      name: '', 
+      conditions: [], 
+      conditionLogic: 'AND',
+      colIndex: firstMappedCol?.index
+    };
     this.combineColsInput = '';
     this.editingIndex = null;
   }
