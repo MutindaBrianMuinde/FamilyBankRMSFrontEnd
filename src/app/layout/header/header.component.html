@@ -3,22 +3,21 @@
         <div class="flex items-center justify-between h-16 px-4">
 
             <!-- Left: Brand + Mobile Toggles -->
-            <div class="flex items-center ml-0 lg:ml-45 gap-6">
+           <div class="flex items-center ml-0 lg:ml-[45px] gap-6">
 
-                <!-- Mobile Sidebar Toggle (Hamburger) -->
-                <button type="button" 
-                        class="block lg:hidden p-2 rounded-md mx-4  text-customRed family-blue2 transition-colors"
-                        (click)="callSidemenuCollapse()" 
-                        aria-label="Toggle sidebar">
-                    <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
-                </button>
+    <!-- Mobile Sidebar Toggle (Hamburger) -->
+    <button type="button"
+        class="block lg:hidden p-2 rounded-md mx-4 text-customRed  transition-colors"
+        (click)="callSidemenuCollapse()" aria-label="Toggle sidebar">
+        <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
+    </button>
 
-                <!-- Desktop Sidebar Collapse Toggle -->
-                <button (click)="callSidemenuCollapse()"
-                        class="hidden lg:block p-2 mx-4 rounded-md text-blue-900  family-blue2 hover:bg-cyan-100 transition-colors">
-                    <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
-                </button>
-            </div>
+    <!-- Desktop Sidebar Collapse Toggle -->
+    <!-- <button (click)="callSidemenuCollapse()"
+        class="hidden lg:block p-2 mx-4 rounded-md text-blue-900 ml-[45px] mr-[15px] family-blue2 hover:bg-cyan-100 transition-colors">
+        <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
+    </button> -->
+</div>
 
             <!-- Navigation Menu -->
             <ul class="nav navbar-nav main-navigation hidden md:flex flex-grow justify-center">
@@ -58,47 +57,52 @@
                 <!-- Notification Bell -->
                 <button class="relative p-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors">
                     <app-feather-icons [icon]="'bell'" class="w-5 h-5"></app-feather-icons>
-                    <span class="absolute top-0 right-0 inline-block w-2 h-2 bg-red-600 rounded-full animate-pulse"></span>
+                    <span
+                        class="absolute top-0 right-0 inline-block w-2 h-2 bg-red-600 rounded-full animate-pulse"></span>
                 </button>
 
                 <!-- Fullscreen Button -->
                 <button mat-icon-button (click)="callFullscreen()"
-                        class="p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors">
+                    class="p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors">
                     <app-feather-icons [icon]="'maximize'" class="w-5 h-5 text-gray-900"></app-feather-icons>
                 </button>
 
                 <!-- User Profile Dropdown -->
                 <div class="nav-item" ngbDropdown>
                     <div ngbDropdownToggle
-                         class="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer select-none">
-                        <img [src]="userImg" alt="User" class="w-8 h-8 rounded-full object-cover ring-2 ring-white shadow-sm">
+                        class="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer select-none">
+                        <img [src]="userImg" alt="User"
+                            class="w-8 h-8 rounded-full object-cover ring-2 ring-white shadow-sm">
                         <span class="text-sm font-medium text-gray-700 truncate max-w-[120px]">
                             {{ firstName }} {{ lastName }}
                         </span>
                     </div>
 
                     <div ngbDropdownMenu
-                         class="mt-2 w-64 origin-top-right right-0 rounded-xl shadow-lg bg-white ring-1 ring-gray-200 overflow-hidden z-50">
+                        class="mt-2 w-64 origin-top-right right-0 rounded-xl shadow-lg bg-white ring-1 ring-gray-200 overflow-hidden z-50">
                         <div class="py-1">
                             <ul class="space-y-1">
                                 <li>
                                     <a href="javascript:void(0);" (click)="backToDashboard()"
-                                       class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
-                                        <app-feather-icons [icon]="'home'" class="w-4 h-4 text-gray-500"></app-feather-icons>
+                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                                        <app-feather-icons [icon]="'home'"
+                                            class="w-4 h-4 text-gray-500"></app-feather-icons>
                                         <span>Back to Dashboard</span>
                                     </a>
                                 </li>
                                 <li>
                                     <a routerLink="/change-password"
-                                       class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
-                                        <app-feather-icons [icon]="'key'" class="w-4 h-4 text-gray-500"></app-feather-icons>
+                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                                        <app-feather-icons [icon]="'key'"
+                                            class="w-4 h-4 text-gray-500"></app-feather-icons>
                                         <span>Change password</span>
                                     </a>
                                 </li>
                                 <li>
                                     <a href="javascript:void(0);" (click)="logout()"
-                                       class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors">
-                                        <app-feather-icons [icon]="'log-out'" class="w-4 h-4 text-red-500"></app-feather-icons>
+                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors">
+                                        <app-feather-icons [icon]="'log-out'"
+                                            class="w-4 h-4 text-red-500"></app-feather-icons>
                                         <span>Logout</span>
                                     </a>
                                 </li>

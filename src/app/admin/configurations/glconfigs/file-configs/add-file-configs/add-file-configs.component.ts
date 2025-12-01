@@ -259,11 +259,11 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
       return;
     }
-    
+
     this.uploadingFile = true;
     const formData = new FormData();
     formData.append('file', this.selectedFile);
-    
+
     this.configservice.uploadFileConfigurationsBulk(formData).pipe(
       takeUntil(this.destroy$)
     ).subscribe({
@@ -298,20 +298,20 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       fileExtension: this.configForm.value.fileExtension!,
       fileDateFormat: this.configForm.value.fileDateFormat!
     };
-    
+
     if (this.data?.mode === 'edit' && this.configForm.get('status')) {
       fileConfigData.status = this.configForm.value.status;
     }
 
-    const apiCall = this.data?.mode === 'edit' 
+    const apiCall = this.data?.mode === 'edit'
       ? this.configservice.updateFileConfiguration(this.data.fileConfiguration.id, fileConfigData)
       : this.configservice.createFileConfiguration(fileConfigData);
 
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
-        const successMessage = this.data?.mode === 'edit' 
-          ? 'File Configuration updated successfully!' 
+        const successMessage = this.data?.mode === 'edit'
+          ? 'File Configuration updated successfully!'
           : 'File Configuration added successfully!';
         this.snackBar.open(successMessage, 'Close', { duration: 2000 });
         this.dialogRef.close(true);

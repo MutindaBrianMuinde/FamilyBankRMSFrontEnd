@@ -1,8 +1,7 @@
 import {
   Title
-} from "./chunk-2N4B5AUF.js";
-import "./chunk-FZYEREF2.js";
-import "./chunk-7TYX4JZZ.js";
+} from "./chunk-XECN7IJR.js";
+import "./chunk-F7TRHYNF.js";
 import {
   HashLocationStrategy,
   LOCATION_INITIALIZED,
@@ -10,10 +9,11 @@ import {
   LocationStrategy,
   PathLocationStrategy,
   ViewportScroller
-} from "./chunk-6OM6FCWC.js";
+} from "./chunk-KDLVY76H.js";
+import "./chunk-VVKC2X7X.js";
 import {
   DOCUMENT
-} from "./chunk-UT62MKVE.js";
+} from "./chunk-5PIE434L.js";
 import {
   APP_BOOTSTRAP_LISTENER,
   ApplicationRef,
@@ -80,7 +80,7 @@ import {
   ɵɵloadQuery,
   ɵɵqueryRefresh,
   ɵɵsanitizeUrlOrResourceUrl
-} from "./chunk-VQ5CGFIK.js";
+} from "./chunk-WR6H3PML.js";
 import "./chunk-PEBH6BBU.js";
 import {
   defer,
@@ -5901,7 +5901,7 @@ function mapToCanDeactivate(providers) {
 function mapToResolve(provider) {
   return (...params) => inject(provider).resolve(...params);
 }
-var VERSION = new Version("19.2.15");
+var VERSION = new Version("19.2.16");
 export {
   ActivatedRoute,
   ActivatedRouteSnapshot,
@@ -5988,7 +5988,7 @@ export {
 @angular/router/fesm2022/router_module-DTJgGWLd.mjs:
 @angular/router/fesm2022/router.mjs:
   (**
-   * @license Angular v19.2.15
+   * @license Angular v19.2.16
    * (c) 2010-2025 Google LLC. https://angular.io/
    * License: MIT
    *)

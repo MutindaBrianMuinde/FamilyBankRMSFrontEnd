@@ -1,7 +1,7 @@
 import {
   BrowserModule,
   DomRendererFactory2
-} from "./chunk-FZYEREF2.js";
+} from "./chunk-F7TRHYNF.js";
 import {
   AUTO_STYLE,
   AnimationGroupPlayer,
@@ -10,11 +10,11 @@ import {
   sequence,
   style,
   ɵPRE_STYLE
-} from "./chunk-NUEDIEID.js";
-import "./chunk-6OM6FCWC.js";
+} from "./chunk-G2X4OXKE.js";
+import "./chunk-KDLVY76H.js";
 import {
   DOCUMENT
-} from "./chunk-UT62MKVE.js";
+} from "./chunk-5PIE434L.js";
 import {
   ANIMATION_MODULE_TYPE,
   Inject,
@@ -29,7 +29,7 @@ import {
   ɵɵdefineInjector,
   ɵɵdefineNgModule,
   ɵɵinject
-} from "./chunk-VQ5CGFIK.js";
+} from "./chunk-WR6H3PML.js";
 import "./chunk-PEBH6BBU.js";
 import "./chunk-WPM5VTLQ.js";
 import "./chunk-4S3KYZTJ.js";
@@ -4200,7 +4200,7 @@ export {
 @angular/animations/fesm2022/browser.mjs:
 @angular/platform-browser/fesm2022/animations.mjs:
   (**
-   * @license Angular v19.2.15
+   * @license Angular v19.2.16
    * (c) 2010-2025 Google LLC. https://angular.io/
    * License: MIT
    *)

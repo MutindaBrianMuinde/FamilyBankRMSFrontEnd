@@ -1,16 +1,16 @@
 import {
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR
-} from "./chunk-PBYZSV7D.js";
+} from "./chunk-SARYMMCF.js";
 import {
   NgTemplateOutlet,
   PercentPipe,
   formatDate
-} from "./chunk-6OM6FCWC.js";
+} from "./chunk-KDLVY76H.js";
 import {
   DOCUMENT,
   isPlatformBrowser
-} from "./chunk-UT62MKVE.js";
+} from "./chunk-5PIE434L.js";
 import {
   ApplicationRef,
   Attribute,
@@ -101,7 +101,7 @@ import {
   ɵɵtextInterpolate,
   ɵɵtextInterpolate1,
   ɵɵviewQuery
-} from "./chunk-VQ5CGFIK.js";
+} from "./chunk-WR6H3PML.js";
 import "./chunk-PEBH6BBU.js";
 import {
   NEVER,
@@ -17330,7 +17330,7 @@ export {
 
 @angular/core/fesm2022/rxjs-interop.mjs:
   (**
-   * @license Angular v19.2.15
+   * @license Angular v19.2.16
    * (c) 2010-2025 Google LLC. https://angular.io/
    * License: MIT
    *)
