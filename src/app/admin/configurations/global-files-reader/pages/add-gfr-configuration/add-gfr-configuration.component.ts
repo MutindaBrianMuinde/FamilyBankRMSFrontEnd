@@ -649,7 +649,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   // validation for column mappings
   validateColumnMappings(): boolean {
     const mapped = this.columnMappings.filter(c => c.colIndex !== null);
-    
+
     // Filter mandatory columns - exclude tranType if tranTypeIdentifier is not 'column'
     const mandatoryUnmapped = this.columnMappings.filter(c => {
       if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
@@ -657,7 +657,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       }
       return c.mandatory && c.colIndex === null;
     });
-    
+
     if (mandatoryUnmapped.length > 0) {
       this.showAlert(`Please map all mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`, 'danger');
       return false;
@@ -688,7 +688,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       }
       return c.mandatory && c.colIndex === null;
     });
-    
+
     if (mandatoryUnmapped.length) issues.push(`Unmapped mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`);
 
     this.validationMessages = issues;
@@ -1050,6 +1050,31 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   get colList(): string {
     return this.headers.map((c, i) => `${i}:${c}`).join(', ');
+  }
+
+  // Get only mapped columns with their actual file column indices
+  get mappedColumnsForRRN(): Array<{index: number, name: string, header: string}> {
+    return this.columnMappings
+      .filter(col => {
+        if (this.basicConfig.parsingMethod === 'delimited') {
+          return col.colIndex !== null && col.colIndex !== undefined;
+        } else {
+          return col.startPosition !== null && col.endPosition !== null;
+        }
+      })
+      .map(col => ({
+        index: this.basicConfig.parsingMethod === 'delimited' 
+          ? col.colIndex! 
+          : col.startPosition!,
+        name: col.colName,
+        header: col.header || col.colName
+      }))
+      .sort((a, b) => a.index - b.index);
+  }
+
+  // Get formatted string of mapped columns for display
+  get mappedColumnsDisplay(): string {
+    return this.mappedColumnsForRRN.map(c => `${c.index}:${c.name}`).join(', ');
   }
 
   copyColumn(idx: number) {
@@ -2216,9 +2241,9 @@ export class AddGfrConfigurationComponent implements OnInit {
         }
         // No need to validate tranTypeIdentifierValue for 'column' option
         // as it will be mapped in Step 3 with other columns
-        if (this.lineConfig.tranTypeIdentifier !== 'column' && 
-            this.lineConfig.tranTypeIdentifier !== 'amount_columns' && 
-            (!this.lineConfig.debitIdentifier || !this.lineConfig.creditIdentifier)) {
+        if (this.lineConfig.tranTypeIdentifier !== 'column' &&
+          this.lineConfig.tranTypeIdentifier !== 'amount_columns' &&
+          (!this.lineConfig.debitIdentifier || !this.lineConfig.creditIdentifier)) {
           this.showAlert('Please specify debit and credit identifiers', 'danger');
           return false;
         }
@@ -2230,7 +2255,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
             return false;
           }
-          
+
           if (!c.mandatory) return false;
           if (this.basicConfig.parsingMethod === 'delimited') {
             return c.colIndex === null || c.colIndex === undefined;
@@ -2249,7 +2274,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
             return false;
           }
-          
+
           if (this.basicConfig.parsingMethod === 'delimited') {
             return c.colIndex !== null && c.colIndex !== undefined;
           } else {
@@ -2420,13 +2445,51 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
   autoDetectMappings(): void {
-    this.columnMappings = this.columnMappings.map((col, idx) => {
-      if (col.mandatory && (col.colIndex === null || col.colIndex === undefined)) {
-        return { ...col, colIndex: idx };
+    // Auto-detect mappings based on preview data headers if available
+    // This attempts to match column names intelligently rather than just sequential assignment
+
+    if (!this.previewData || this.previewData.length === 0) {
+      this.showAlert('Please run a preview first to enable auto-detection', 'warning');
+      return;
+    }
+
+    // Get the first row to extract available column keys
+    const firstRow = this.previewData[0];
+    const availableColumns = Object.keys(firstRow).filter(key => !key.startsWith('_'));
+
+    let mappedCount = 0;
+
+    this.columnMappings = this.columnMappings.map((col) => {
+      // Skip if already mapped
+      if (this.basicConfig.parsingMethod === 'delimited' && col.colIndex !== null) {
+        return col;
       }
+      if (this.basicConfig.parsingMethod !== 'delimited' && col.startPosition !== null && col.endPosition !== null) {
+        return col;
+      }
+
+      // Try to find a matching column name in preview data
+      const matchIndex = availableColumns.findIndex(availCol =>
+        availCol.toLowerCase() === col.colName.toLowerCase() ||
+        availCol.toLowerCase().includes(col.colName.toLowerCase()) ||
+        col.colName.toLowerCase().includes(availCol.toLowerCase())
+      );
+
+      if (matchIndex >= 0) {
+        mappedCount++;
+        if (this.basicConfig.parsingMethod === 'delimited') {
+          return { ...col, colIndex: matchIndex };
+        }
+      }
+
       return col;
     });
-    this.showAlert('Auto-detected mandatory column mappings', 'info');
+
+    if (mappedCount > 0) {
+      this.showAlert(`Auto-detected ${mappedCount} column mapping(s)`, 'success');
+    } else {
+      this.showAlert('Could not auto-detect any mappings. Please map columns manually.', 'info');
+    }
   }
 
   clearAllMappings(): void {
@@ -2450,12 +2513,12 @@ export class AddGfrConfigurationComponent implements OnInit {
     return this.columnMappings.filter(col => {
       // Filter by search term
       const matchesSearch = col.colName.toLowerCase().includes(this.searchTerm.toLowerCase());
-      
+
       // If tranType column, only show it when tranTypeIdentifier is 'column'
       if (col.colName === 'tranType') {
         return matchesSearch && this.lineConfig.tranTypeIdentifier === 'column';
       }
-      
+
       return matchesSearch;
     });
   }
@@ -2466,7 +2529,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
         return false;
       }
-      
+
       if (this.basicConfig.parsingMethod === 'delimited') {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
@@ -2500,7 +2563,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
         return false;
       }
-      
+
       if (this.basicConfig.parsingMethod === 'delimited') {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
