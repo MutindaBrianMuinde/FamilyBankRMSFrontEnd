@@ -1052,34 +1052,26 @@
                                             <table class="min-w-full custom-table">
                                                 <thead class="bg-slate-100">
                                                     <tr>
-                                                        <th *ngFor="let name of headers"
-                                                            class="px-2 py-2 text-left text-xs text-slate-600">
-                                                            {{name}}</th>
-                                                        <th class="px-2 py-2 text-left text-xs text-slate-600">
-                                                            RRN
-                                                            (computed)</th>
-                                                        <th class="px-2 py-2 text-left text-xs text-slate-600">
-                                                            Rule
+                                                        <th *ngFor="let name of headers; let hIdx = index"
+                                                            class="px-2 py-2 text-left text-xs text-slate-600"
+                                                            [class.bg-green-100]="name.toLowerCase() === 'rrn'"
+                                                            [class.bg-blue-100]="name.toLowerCase() === 'rule'">
+                                                            {{name}}
                                                         </th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     <tr *ngFor="let row of rows; let rIdx = index">
-                                                        <td *ngFor="let cell of row" class="px-2 py-2 text-slate-900">
-                                                            <span class="text-xs">{{cell}}</span>
-                                                        </td>
-                                                        <td class="px-2 py-2"
-                                                            [style.background]="previewResults[rIdx]?.rrn ? '#ecfdf5' : '#fee2e2'">
-                                                            <span class="code"
-                                                                [class.text-green-800]="previewResults[rIdx]?.rrn"
-                                                                [class.text-red-600]="!previewResults[rIdx]?.rrn">
-                                                                {{previewResults[rIdx]?.rrn || 'NO MATCH'}}
+                                                        <td *ngFor="let cell of row; let cIdx = index" 
+                                                            class="px-2 py-2"
+                                                            [class.text-slate-900]="headers[cIdx]?.toLowerCase() !== 'rrn'"
+                                                            [style.background]="headers[cIdx]?.toLowerCase() === 'rrn' ? (cell ? '#ecfdf5' : '#fee2e2') : 'transparent'">
+                                                            <span class="text-xs"
+                                                                [class.code]="headers[cIdx]?.toLowerCase() === 'rrn'"
+                                                                [class.text-green-800]="headers[cIdx]?.toLowerCase() === 'rrn' && cell"
+                                                                [class.text-red-600]="headers[cIdx]?.toLowerCase() === 'rrn' && !cell">
+                                                                {{headers[cIdx]?.toLowerCase() === 'rrn' ? (cell || 'NO MATCH') : cell}}
                                                             </span>
-                                                        </td>
-                                                        <td class="px-2 py-2">
-                                                            <span
-                                                                class="text-xs text-slate-600">{{previewResults[rIdx]?.rule
-                                                                || '-'}}</span>
                                                         </td>
                                                     </tr>
                                                 </tbody>

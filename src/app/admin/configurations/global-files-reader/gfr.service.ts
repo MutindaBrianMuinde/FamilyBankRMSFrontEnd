@@ -53,4 +53,9 @@ export class GfrService {
     return this.http.post<any>(reconTypesUrl, previewRequest, { params });
   }
 
+  previewRRNPipeline(pipelineRequest: any, params: HttpParams) {
+    const rrnPreviewUrl = `${environment.apiUrl}/api/v1/gfr/preview/rrn`;
+    return this.http.post<any>(rrnPreviewUrl, pipelineRequest, { params });
+  }
+
 }

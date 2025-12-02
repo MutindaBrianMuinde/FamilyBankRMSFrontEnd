@@ -842,6 +842,9 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.totalElements = (typeof res.totalElements === 'number') ? res.totalElements : 0;
         this.totalPages = (typeof res.totalPages === 'number') ? res.totalPages : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
 
+        // Initialize preview results as NO MATCH for all rows
+        this.previewResults = this.rows.map(() => ({ rrn: null, rule: null }));
+
         this.applyHeaderLabels();
       },
       error: (err: any) => {
@@ -1224,10 +1227,108 @@ export class AddGfrConfigurationComponent implements OnInit {
     return { rrn: null, rule: null };
   }
 
+  // Build RRN Pipeline request for backend
+  private buildRRNPipelineRequest() {
+    const rules = this.pipeline.map(rule => ({
+      id: rule.id || null,
+      name: rule.name,
+      type: rule.type,
+      fallbackValue: rule.fallbackValue || null,
+      priorityOrder: rule.priorityOrder || 0,
+      colIndex: rule.colIndex ?? null,
+      conditionLogic: rule.conditionLogic || 'AND',
+      value: null, // Not used in current rules
+      cols: rule.colIndexes || null,
+      separator: rule.sep || null,
+      prefix: null, // Not used yet
+      suffix: null, // Not used yet
+      regex: rule.regex || null,
+      flags: rule.flags || null,
+      captureGroup: 0, // Default capture group
+      substrStart: rule.start ?? null,
+      substrLen: rule.len ?? null,
+      trimResult: rule.trim ?? false,
+      conditions: (rule.conditions || []).map(cond => ({
+        col: cond.col,
+        operator: cond.operator,
+        value: cond.value || '',
+        caseSensitive: cond.caseSensitive ?? false
+      }))
+    }));
+
+    return {
+      id: this.referencePipeline?.id ?? null,
+      name: null,
+      description: null,
+      globalFallback: null,
+      createdBy: this.referencePipeline?.createdBy ?? null,
+      createdAt: this.referencePipeline?.createdAt ?? null,
+      updatedAt: this.referencePipeline?.updatedAt ?? null,
+      updatedBy: this.referencePipeline?.updatedBy ?? null,
+      rules: rules
+    };
+  }
+
   runPreview() {
-    this.runningPreview = true
-    this.previewResults = this.rows.map(r => this.computeRRN(r));
-    this.runningPreview = false
+    // Allow running preview even with empty pipeline to clear RRN values
+    // if (this.pipeline.length === 0) {
+    //   this.snackBar.showNotification('Please add at least one rule to the pipeline', 'snackbar-info');
+    //   return;
+    // }
+
+    // Ensure preview date is available
+    const reconDate = this.previewDate || this.previewConfig.previewDate;
+    if (!reconDate) {
+      this.snackBar.showNotification('Please select a preview date first', 'snackbar-error');
+      return;
+    }
+
+    this.runningPreview = true;
+
+    // Build full configuration including the RRN pipeline
+    const configData = this.buildConfigData();
+    
+    // Build params similar to loadPreview
+    const params = new HttpParams()
+      .set('reconType', this.fileTypeConfigForm.value.reconType)
+      .set('fileType', this.fileTypeConfigForm.value.fileType)
+      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
+      .set('reconDate', reconDate)
+      .set('page', String(Math.max(0, this.currentPage - 1)))
+      .set('size', String(this.pageSize))
+      .set('searchValue', this.filterText)
+      .set('previewId', this.previewId || '')
+      .set('sort', this.sortKey)
+      .set('direction', this.sortDir);
+
+    this.service.previewRRNPipeline(configData, params).subscribe({
+      next: (res: any) => {
+        this.runningPreview = false;
+        
+        // Update previewId if backend returns a new one
+        if (res.previewId) {
+          this.previewId = res.previewId;
+        }
+        
+        // Update table data with rows that include RRN
+        if (res.rows && Array.isArray(res.rows)) {
+          this.rows = res.rows;
+        }
+        
+        // Update headers - backend should return headers including 'rrn' column
+        if (res.headers && Array.isArray(res.headers)) {
+          this.headers = res.headers;
+        }
+        
+        // No longer need separate previewResults - RRN is in the row data
+        this.snackBar.showNotification('RRN preview generated successfully', 'snackbar-success');
+      },
+      error: (err: any) => {
+        this.runningPreview = false;
+        console.error('RRN preview error:', err);
+        this.snackBar.showNotification('Failed to generate RRN preview: ' + (err?.error?.message || err?.message || 'Unknown error'), 'snackbar-error');
+      }
+    });
   }
 
   // Convert preview header index back to configured column index
@@ -1285,6 +1386,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       conditionLogic: this.newRule.conditionLogic || 'AND'
     } as Rule;
 
+    console.log(rule)
+
     if (this.editingIndex !== null) {
       // Replace the rule at the editing index
       this.pipeline[this.editingIndex] = rule;
@@ -1325,8 +1428,10 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   remove(idx: number) {
+    console.log(`Removing rule at index ${idx}, pipeline length before: ${this.pipeline.length}`);
     this.pipeline.splice(idx, 1);
-    this.updatePriorities()
+    console.log(`Pipeline length after removal: ${this.pipeline.length}`);
+    this.updatePriorities();
     this.runPreview();
   }
 
