@@ -1230,15 +1230,40 @@ export class AddGfrConfigurationComponent implements OnInit {
     this.runningPreview = false
   }
 
+  // Convert preview header index back to configured column index
+  private getConfiguredColIndex(previewIndex: number): number {
+    // Find which column mapping corresponds to this preview header index
+    const headerName = this.headers[previewIndex];
+    const mapping = this.columnMappings.find(c => (c.header || c.colName) === headerName);
+    
+    if (mapping && mapping.colIndex !== null && mapping.colIndex !== undefined) {
+      const configuredIndex = typeof mapping.colIndex === 'string' ? parseInt(mapping.colIndex) : mapping.colIndex;
+      console.log(`Converting preview index ${previewIndex} (${headerName}) → configured index ${configuredIndex}`);
+      return configuredIndex;
+    }
+    
+    console.warn(`No mapping found for preview index ${previewIndex}, using as-is`);
+    // Fallback to preview index if no mapping found
+    return previewIndex;
+  }
+
   addOrUpdateRule() {
     const cols = this.newRule.type === 'COMBINE'
       ? this.combineColsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
       : this.newRule.colIndexes;
 
-    // Ensure colIndex is a number, not a string
-    const colIndex = this.newRule.colIndex !== undefined && this.newRule.colIndex !== null
-      ? (typeof this.newRule.colIndex === 'string' ? parseInt(this.newRule.colIndex) : this.newRule.colIndex)
-      : undefined;
+    // Convert preview index back to configured colIndex for backend
+    let configuredColIndex: number | undefined = undefined;
+    if (this.newRule.colIndex !== undefined && this.newRule.colIndex !== null) {
+      const previewIndex = typeof this.newRule.colIndex === 'string' ? parseInt(this.newRule.colIndex) : this.newRule.colIndex;
+      configuredColIndex = this.getConfiguredColIndex(previewIndex);
+    }
+
+    // Convert condition columns from preview indices to configured indices
+    const configuredConditions = (this.newRule.conditions || []).map(cond => ({
+      ...cond,
+      col: this.getConfiguredColIndex(cond.col)
+    }));
 
     // Ensure start and len are numbers
     const start = this.newRule.start !== undefined && this.newRule.start !== null
@@ -1252,11 +1277,11 @@ export class AddGfrConfigurationComponent implements OnInit {
     const rule: Rule = {
       ...this.newRule,
       name: this.newRule.name || `${this.newRule.type}-${Date.now() % 1000}`,
-      colIndex: colIndex,
+      colIndex: configuredColIndex,
       start: start,
       len: len,
       colIndexes: cols,
-      conditions: this.newRule.conditions || [],
+      conditions: configuredConditions,
       conditionLogic: this.newRule.conditionLogic || 'AND'
     } as Rule;
 
