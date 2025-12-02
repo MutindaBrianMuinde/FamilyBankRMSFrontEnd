@@ -260,8 +260,8 @@ ngOnInit() {
 
   setMenuHeight() {
     this.innerHeight = window.innerHeight;
-    const height = this.innerHeight - this.headerHeight;
-    this.listMaxHeight = height + "";
+    // const height = this.innerHeight - this.headerHeight;
+    // this.listMaxHeight = height + "";
     this.listMaxWidth = "500px";
   }
 
