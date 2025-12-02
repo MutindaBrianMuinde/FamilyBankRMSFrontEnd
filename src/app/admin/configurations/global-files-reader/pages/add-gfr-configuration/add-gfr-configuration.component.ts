@@ -842,8 +842,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.totalElements = (typeof res.totalElements === 'number') ? res.totalElements : 0;
         this.totalPages = (typeof res.totalPages === 'number') ? res.totalPages : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
 
-        // Initialize preview results as NO MATCH for all rows
-        this.previewResults = this.rows.map(() => ({ rrn: null, rule: null }));
+        // RRN is now embedded in row data from backend, no need for separate previewResults
 
         this.applyHeaderLabels();
       },
@@ -998,7 +997,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
   pipeline: Rule[] = [];
-  previewResults: PreviewResult[] = [];
+  // previewResults removed - RRN is now embedded in row data from backend
 
   referencePipeline: ReferencePipeline;
 
@@ -1166,65 +1165,6 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   trackByConditionIndex(index: number, item: any): number {
     return index;
-  }
-
-  evaluateCondition(cond: Condition, row: string[]): boolean {
-    const cell = (row[cond.col] ?? '').toString();
-    const compare = cond.value ?? '';
-    const c = cond.caseSensitive ? cell : cell.toLowerCase();
-    const v = cond.caseSensitive ? compare : compare.toLowerCase();
-
-    switch (cond.operator) {
-      case 'CONTAINS': return c.includes(v);
-      case 'NOT_CONTAINS': return !c.includes(v);
-      case 'EQUALS': return c === v;
-      case 'NOT_EQUALS': return c !== v;
-      case 'MATCHES': try { return new RegExp(compare).test(cell); } catch { return false; }
-      case 'NOT_MATCHES': try { return !new RegExp(compare).test(cell); } catch { return false; }
-      case 'IS_EMPTY': return c.trim() === '';
-      case 'NOT_EMPTY': return c.trim() !== '';
-      default: return true;
-    }
-  }
-
-  evaluateConditions(rule: Rule, row: string[]): boolean {
-    if (!rule.conditions?.length) return true;
-    const results = rule.conditions.map(c => this.evaluateCondition(c, row));
-    return rule.conditionLogic === 'OR' ? results.some(r => r) : results.every(r => r);
-  }
-
-  applyRule(rule: Rule, row: string[]): string | null {
-    if (rule.type === 'DIRECT') {
-      return row[rule.colIndex!] ?? '';
-    }
-    if (rule.type === 'REGEX') {
-      const src = (row[rule.colIndex!] ?? '').toString();
-      try {
-        const re = new RegExp(rule.regex!, rule.flags ?? '');
-        const m = re.exec(src);
-        return m ? (m[1] ?? m[0]) : null;
-      } catch { return null; }
-    }
-    if (rule.type === 'SUBSTRING') {
-      const src = (row[rule.colIndex!] ?? '').toString();
-      const out = src.substring(rule.start!, rule.start! + (rule.len ?? 0));
-      return rule.trim ? out.trim() : out;
-    }
-    if (rule.type === 'COMBINE') {
-      const parts = (rule.colIndexes ?? []).map(i => (row[i] ?? '').toString());
-      return parts.join(rule.sep ?? '');
-    }
-    return null;
-  }
-
-  computeRRN(row: string[]): PreviewResult {
-    for (const rule of this.pipeline) {
-      if (!this.evaluateConditions(rule, row)) continue;
-      const val = this.applyRule(rule, row);
-      if (val && val.trim()) return { rrn: val, rule: rule.name };
-      if (rule.fallbackValue) return { rrn: rule.fallbackValue, rule: rule.name + ' (fallback)' };
-    }
-    return { rrn: null, rule: null };
   }
 
   // Build RRN Pipeline request for backend
@@ -1455,41 +1395,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     });
   }
 
-
-  test(idx: number) {
-    const rule = this.pipeline[idx];
-    const results = this.rows.map(row => this.applyRule(rule, row) || '<no match>');
-    alert(`Test results for "${rule.name}":\n\n${results.map((v, i) => `row ${i}: ${v}`).join('\n')}`);
-  }
-
-  exportRules() {
-    const data = { pipeline: this.pipeline, headers: this.headers, sampleRows: this.rows.slice(0, 10) };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'rrn-rules.json'; a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  importRules() {
-    const input = document.createElement('input');
-    input.type = 'file'; input.accept = '.json';
-    input.onchange = (e: any) => {
-      const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.onload = (ev: any) => {
-        try {
-          const obj = JSON.parse(ev.target.result);
-          this.pipeline = obj.pipeline || [];
-          this.headers = obj.headers || this.headers;
-          this.rows = obj.sampleRows || this.rows;
-          this.runPreview();
-        } catch { alert('Invalid import file'); }
-      };
-      reader.readAsText(file);
-    };
-    input.click();
-  }
+  // Export/Import rules removed - rules are now managed on backend
 
   runRegex() {
     try {
@@ -2915,10 +2821,7 @@ interface Rule {
   priorityOrder: number;
 }
 
-interface PreviewResult {
-  rrn: string | null;
-  rule: string | null;
-}
+// PreviewResult interface removed - RRN is now embedded in row data from backend
 
 
 
