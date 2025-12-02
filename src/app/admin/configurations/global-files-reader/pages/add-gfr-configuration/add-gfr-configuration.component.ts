@@ -1167,48 +1167,6 @@ export class AddGfrConfigurationComponent implements OnInit {
     return index;
   }
 
-  // Build RRN Pipeline request for backend
-  private buildRRNPipelineRequest() {
-    const rules = this.pipeline.map(rule => ({
-      id: rule.id || null,
-      name: rule.name,
-      type: rule.type,
-      fallbackValue: rule.fallbackValue || null,
-      priorityOrder: rule.priorityOrder || 0,
-      colIndex: rule.colIndex ?? null,
-      conditionLogic: rule.conditionLogic || 'AND',
-      value: null, // Not used in current rules
-      cols: rule.colIndexes || null,
-      separator: rule.sep || null,
-      prefix: null, // Not used yet
-      suffix: null, // Not used yet
-      regex: rule.regex || null,
-      flags: rule.flags || null,
-      captureGroup: 0, // Default capture group
-      substrStart: rule.start ?? null,
-      substrLen: rule.len ?? null,
-      trimResult: rule.trim ?? false,
-      conditions: (rule.conditions || []).map(cond => ({
-        col: cond.col,
-        operator: cond.operator,
-        value: cond.value || '',
-        caseSensitive: cond.caseSensitive ?? false
-      }))
-    }));
-
-    return {
-      id: this.referencePipeline?.id ?? null,
-      name: null,
-      description: null,
-      globalFallback: null,
-      createdBy: this.referencePipeline?.createdBy ?? null,
-      createdAt: this.referencePipeline?.createdAt ?? null,
-      updatedAt: this.referencePipeline?.updatedAt ?? null,
-      updatedBy: this.referencePipeline?.updatedBy ?? null,
-      rules: rules
-    };
-  }
-
   runPreview() {
     // Allow running preview even with empty pipeline to clear RRN values
     // if (this.pipeline.length === 0) {
