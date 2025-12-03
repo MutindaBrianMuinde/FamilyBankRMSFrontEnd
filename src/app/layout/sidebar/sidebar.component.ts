@@ -11,6 +11,7 @@ import {
 } from "@angular/core";
 import { ROUTES } from "./sidebar-items";
 import { AuthService } from "src/app/core/service/auth.service";
+import {SharedModule} from "../../shared/shared.module";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import {RouteInfo} from "./sidebar.metadata";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
