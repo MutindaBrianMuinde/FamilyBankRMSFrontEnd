@@ -4,7 +4,7 @@
         <!-- Menu -->
         <div class="menu">
             <ul class="list"
-            >
+                [ngStyle]="{'position' : 'relative', 'max-height' : listMaxHeight+'px', 'max-width' : listMaxWidth+'px'}" >
                 <li class="text-center">
                     <div class="profile-userpic">
                         <div class="image">
@@ -25,7 +25,7 @@
                         *ngIf="!sidebarItem.groupTitle;" [state]="{data:{privileges: sidebarItem.privileges}}"
                         [ngClass]="[sidebarItem.class]" (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
                         class="menu-top">
-                        <i class="sidebarIcon l-bg-brown" [attr.data-feather]="sidebarItem.icon" aria-hidden="true"></i>
+                        <i-feather [name]="sidebarItem.icon" class="sidebarIcon l-bg-brown"></i-feather>
                         <span class="hide-menu">{{sidebarItem.title | translate}}
                         </span>
                         <span *ngIf="sidebarItem.badge != '' "
@@ -67,40 +67,40 @@
                 <li>
                     <!-- <li>
                         <a href="javascript:void(0);" (click)="backToDashboard()">
-                            <i class="user-menu-icons" data-feather="home" aria-hidden="true"></i>Back to Dashboard
+                            <i-feather name="'home'" [class]="'user-menu-icons'"></i-feather>Back to Dashboard
                         </a>
                     </li> -->
                     <a class="" (click)="backToDashboard()" class="menu-top">
-                    <i class="sidebarIcon l-bg-brown" data-feather="home" aria-hidden="true"></i>
+                    <i-feather name="home" class="sidebarIcon l-bg-brown"></i-feather>
                         <span class="hide-menu">Dashboard
                         </span>
                     </a>
                 </li>
                    <li class="nav-item mx-4">
-                    <a class="nav-link flex items-center" routerLinkActive="active">
-                        <i class="header-icon" data-feather="grid" aria-hidden="true"></i>
+                    <a class="nav-link flex items-center" [routerLink]="dashboardPage" routerLinkActive="active">
+                        <i-feather name="'grid'" class="header-icon"></i-feather>
                         Reconciliation
                     </a>
                 </li>
                 <li class="nav-item dropdown mx-4" ngbDropdown>
                     <a class="nav-link dropdown-toggle flex items-center" ngbDropdownToggle>
-                        <i class="header-icon" data-feather="download" aria-hidden="true"></i>
+                        <i-feather name="'download'" class="header-icon"></i-feather>
                         Downloads
                     </a>
                     <div ngbDropdownMenu>
                         <button class="dropdown-item" (click)="downloadUserGuide()">
-                            <i class="dropdown-icon" data-feather="file-text" aria-hidden="true"></i>
+                            <i-feather name="'file-text'" class="dropdown-icon"></i-feather>
                             User Guide
                         </button>
                         <button class="dropdown-item" (click)="downloadTechnicalGuide()">
-                            <i class="dropdown-icon" data-feather="settings" aria-hidden="true"></i>
+                            <i-feather name="'settings'" class="dropdown-icon"></i-feather>
                             Technical Documentation
                         </button>
                     </div>
                 </li>
                   <li>
                     <a class="" (click)="logout()" class="menu-top">
-                        <i class="sidebarIcon l-bg-brown" data-feather="log-out" aria-hidden="true"></i>
+                        <i-feather name="log-out" class="sidebarIcon l-bg-brown"></i-feather>
                         <span class="hide-menu">Log Out
                         </span>
                     </a>
