@@ -1354,6 +1354,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   // Export/Import rules removed - rules are now managed on backend
+  // Balance extraction methods removed - now handled by backend API
 
   runRegex() {
     try {
@@ -1368,203 +1369,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     }
   }
 
-  // ========== Balance Extraction Methods ==========
-
-  extractBalance(rule: BalanceRule): number | null {
-    if (!rule.enabled || this.rows.length === 0) return null;
-
-    try {
-      switch (rule.extractionMethod) {
-        case 'RUNNING_BALANCE':
-          return this.extractRunningBalance(rule);
-
-        case 'STATIC_VALUE':
-          return this.extractStaticValue(rule);
-
-        case 'ROW_IDENTIFIER':
-          return this.extractByRowIdentifier(rule);
-
-        case 'CALCULATION':
-          return this.extractByCalculation(rule);
-
-        case 'REGEX_EXTRACTION':
-          return this.extractByRegex(rule);
-
-        default:
-          return null;
-      }
-    } catch (error) {
-      console.error(`Balance extraction error for ${rule.balanceType}:`, error);
-      return rule.fallbackValue ?? null;
-    }
-  }
-
-  extractRunningBalance(rule: BalanceRule): number | null {
-    if (rule.balanceColumnIndex === null || rule.balanceColumnIndex === undefined) return null;
-
-    const colIdx = rule.balanceColumnIndex;
-
-    if (rule.balanceType === 'OPENING') {
-      // First non-empty value in the balance column
-      for (const row of this.rows) {
-        const value = this.parseNumericValue(row[colIdx]);
-        if (value !== null) return value;
-      }
-    } else {
-      // Last non-empty value in the balance column
-      for (let i = this.rows.length - 1; i >= 0; i--) {
-        const value = this.parseNumericValue(this.rows[i][colIdx]);
-        if (value !== null) return value;
-      }
-    }
-
-    return null;
-  }
-
-  extractStaticValue(rule: BalanceRule): number | null {
-    if (rule.staticColumnIndex === null || rule.staticColumnIndex === undefined) return null;
-
-    const colIdx = rule.staticColumnIndex;
-    let rowIdx: number;
-
-    switch (rule.staticRowPosition) {
-      case 'FIRST':
-        rowIdx = 0;
-        break;
-      case 'LAST':
-        rowIdx = this.rows.length - 1;
-        break;
-      case 'SPECIFIC':
-        rowIdx = (rule.staticRowNumber ?? 1) - 1; // Convert to 0-based
-        break;
-      default:
-        return null;
-    }
-
-    if (rowIdx < 0 || rowIdx >= this.rows.length) return null;
-
-    return this.parseNumericValue(this.rows[rowIdx][colIdx]);
-  }
-
-  extractByRowIdentifier(rule: BalanceRule): number | null {
-    if (rule.identifierColumnIndex === null ||
-      rule.identifierColumnIndex === undefined ||
-      rule.valueColumnIndex === null ||
-      rule.valueColumnIndex === undefined) {
-      return null;
-    }
-
-    const identifierCol = rule.identifierColumnIndex;
-    const valueCol = rule.valueColumnIndex;
-    const identifierValue = (rule.identifierValue || '').toLowerCase();
-
-    for (const row of this.rows) {
-      const cellValue = (row[identifierCol] || '').toString().toLowerCase();
-      let matches = false;
-
-      switch (rule.identifierMatchType) {
-        case 'EQUALS':
-          matches = cellValue === identifierValue;
-          break;
-        case 'CONTAINS':
-          matches = cellValue.includes(identifierValue);
-          break;
-        case 'STARTS_WITH':
-          matches = cellValue.startsWith(identifierValue);
-          break;
-        case 'ENDS_WITH':
-          matches = cellValue.endsWith(identifierValue);
-          break;
-        case 'REGEX':
-          try {
-            matches = new RegExp(rule.identifierValue || '').test(cellValue);
-          } catch {
-            matches = false;
-          }
-          break;
-      }
-
-      if (matches) {
-        return this.parseNumericValue(row[valueCol]);
-      }
-    }
-
-    return null;
-  }
-
-  extractByCalculation(rule: BalanceRule): number | null {
-    if (!rule.calculationExpression || !rule.calculationColumns || rule.calculationColumns.length === 0) {
-      return null;
-    }
-
-    // Use appropriate row based on balance type
-    const rowIdx = rule.balanceType === 'OPENING' ? 0 : this.rows.length - 1;
-    if (rowIdx < 0 || rowIdx >= this.rows.length) return null;
-
-    const row = this.rows[rowIdx];
-    let expression = rule.calculationExpression;
-
-    // Replace column references like {0}, {1}, etc. with actual values
-    rule.calculationColumns.forEach((colIdx, i) => {
-      const value = this.parseNumericValue(row[colIdx]) ?? 0;
-      expression = expression.replace(new RegExp(`\\{${i}\\}`, 'g'), value.toString());
-    });
-
-    try {
-      // Safely evaluate the expression
-      // Only allow basic arithmetic operations
-      const sanitized = expression.replace(/[^0-9+\-*/().\s]/g, '');
-      return eval(sanitized);
-    } catch (error) {
-      console.error('Calculation error:', error);
-      return null;
-    }
-  }
-
-  extractByRegex(rule: BalanceRule): number | null {
-    if (!rule.regexPattern || rule.regexColumnIndex === null || rule.regexColumnIndex === undefined) {
-      return null;
-    }
-
-    const colIdx = rule.regexColumnIndex;
-    const captureGroup = rule.regexCaptureGroup ?? 1;
-
-    // Search through rows based on balance type
-    const rows = rule.balanceType === 'OPENING' ? this.rows : [...this.rows].reverse();
-
-    for (const row of rows) {
-      const cellValue = (row[colIdx] || '').toString();
-
-      try {
-        const regex = new RegExp(rule.regexPattern, rule.regexFlags || '');
-        const match = regex.exec(cellValue);
-
-        if (match && match[captureGroup]) {
-          const value = this.parseNumericValue(match[captureGroup]);
-          if (value !== null) return value;
-        }
-      } catch (error) {
-        console.error('Regex extraction error:', error);
-      }
-    }
-
-    return null;
-  }
-
-  parseNumericValue(value: any): number | null {
-    if (value === null || value === undefined || value === '') return null;
-
-    // Convert to string and clean
-    let cleaned = value.toString()
-      .trim()
-      .replace(/,/g, '') // Remove thousand separators
-      .replace(/[^\d.-]/g, ''); // Keep only digits, minus, and decimal
-
-    if (cleaned === '' || cleaned === '-') return null;
-
-    const parsed = parseFloat(cleaned);
-    return isNaN(parsed) ? null : parsed;
-  }
+  // ========== Balance Extraction Methods removed - now handled by backend API ==========
 
   previewBalances(): void {
     this.balancePreview.errors = [];
@@ -1575,43 +1380,76 @@ export class AddGfrConfigurationComponent implements OnInit {
       return;
     }
 
-    // Extract opening balance
-    if (this.balanceConfig.openingBalanceRule?.enabled) {
-      this.balancePreview.openingBalance = this.extractBalance(this.balanceConfig.openingBalanceRule);
-      this.balancePreview.openingSource = this.getBalanceSource(this.balanceConfig.openingBalanceRule);
+    // Ensure preview date is available
+    const reconDate = this.previewDate || this.previewConfig.previewDate;
+    if (!reconDate) {
+      this.snackBar.showNotification('Please select a preview date first', 'snackbar-error');
+      return;
+    }
 
-      if (this.balancePreview.openingBalance === null) {
-        this.balancePreview.errors.push('Failed to extract opening balance');
+    // Build full configuration including the balance config
+    const configData = this.buildConfigData();
+    
+    // Build params similar to loadPreview
+    const params = new HttpParams()
+      .set('reconType', this.fileTypeConfigForm.value.reconType)
+      .set('fileType', this.fileTypeConfigForm.value.fileType)
+      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
+      .set('reconDate', reconDate)
+      .set('previewId', this.previewId || '');
+
+    this.service.previewBalance(configData, params).subscribe({
+      next: (res: any) => {
+        // Update previewId if backend returns a new one
+        if (res.previewId) {
+          this.previewId = res.previewId;
+        }
+        
+        // Update balance preview from response
+        if (res.openingBalance !== undefined) {
+          this.balancePreview.openingBalance = res.openingBalance;
+          this.balancePreview.openingSource = res.openingSource || this.getBalanceSource(this.balanceConfig.openingBalanceRule);
+        } else {
+          this.balancePreview.openingBalance = null;
+          this.balancePreview.openingSource = 'Not configured';
+        }
+
+        if (res.closingBalance !== undefined) {
+          this.balancePreview.closingBalance = res.closingBalance;
+          this.balancePreview.closingSource = res.closingSource || this.getBalanceSource(this.balanceConfig.closingBalanceRule);
+        } else {
+          this.balancePreview.closingBalance = null;
+          this.balancePreview.closingSource = 'Not configured';
+        }
+
+        // Handle errors from backend
+        if (res.errors && Array.isArray(res.errors)) {
+          this.balancePreview.errors = res.errors;
+        } else {
+          this.balancePreview.errors = [];
+        }
+
+        // Determine status based on response
+        const hasOpening = !this.balanceConfig.openingBalanceRule?.enabled || this.balancePreview.openingBalance !== null;
+        const hasClosing = !this.balanceConfig.closingBalanceRule?.enabled || this.balancePreview.closingBalance !== null;
+
+        if (hasOpening && hasClosing) {
+          this.balancePreview.status = 'SUCCESS';
+        } else if (hasOpening || hasClosing) {
+          this.balancePreview.status = 'PARTIAL';
+        } else {
+          this.balancePreview.status = 'FAILED';
+        }
+
+        this.snackBar.showNotification('Balance preview generated successfully', 'snackbar-success');
+      },
+      error: (err: any) => {
+        console.error('Balance preview error:', err);
+        this.balancePreview.status = 'FAILED';
+        this.balancePreview.errors = [err?.error?.message || err?.message || 'Failed to extract balance'];
+        this.snackBar.showNotification('Failed to generate balance preview: ' + (err?.error?.message || err?.message || 'Unknown error'), 'snackbar-error');
       }
-    } else {
-      this.balancePreview.openingBalance = null;
-      this.balancePreview.openingSource = 'Not configured';
-    }
-
-    // Extract closing balance
-    if (this.balanceConfig.closingBalanceRule?.enabled) {
-      this.balancePreview.closingBalance = this.extractBalance(this.balanceConfig.closingBalanceRule);
-      this.balancePreview.closingSource = this.getBalanceSource(this.balanceConfig.closingBalanceRule);
-
-      if (this.balancePreview.closingBalance === null) {
-        this.balancePreview.errors.push('Failed to extract closing balance');
-      }
-    } else {
-      this.balancePreview.closingBalance = null;
-      this.balancePreview.closingSource = 'Not configured';
-    }
-
-    // Determine status
-    const hasOpening = !this.balanceConfig.openingBalanceRule?.enabled || this.balancePreview.openingBalance !== null;
-    const hasClosing = !this.balanceConfig.closingBalanceRule?.enabled || this.balancePreview.closingBalance !== null;
-
-    if (hasOpening && hasClosing) {
-      this.balancePreview.status = 'SUCCESS';
-    } else if (hasOpening || hasClosing) {
-      this.balancePreview.status = 'PARTIAL';
-    } else {
-      this.balancePreview.status = 'FAILED';
-    }
+    });
   }
 
   getBalanceSource(rule: BalanceRule): string {
