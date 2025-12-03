@@ -7,8 +7,8 @@ import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
-// import { AddFileSourceComponent } from "./add-file-source/add-file-source.component";
+import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
+import { AddFileSourceComponent } from "./add-file-source/add-file-source.component";
 
 
 interface FileSource {
@@ -35,12 +35,12 @@ interface FileSource {
 
 @Component({
   selector: 'app-maintain-src-location',
- standalone: false,
+  standalone: false,
   templateUrl: './maintain-src-location.component.html',
   styleUrl: './maintain-src-location.component.sass'
 })
 export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
-  
+
   displayedColumns: string[] = [
     "sourceType",
     "hostname",
@@ -54,16 +54,16 @@ export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
   dataSource: MatTableDataSource<FileSource>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
-  
+
   contextMenu: MatMenuTrigger;
   contextMenuPosition = { x: "0px", y: "0px" };
   selection = new SelectionModel<FileSource>(true, []);
-  
+
   data: any;
   error: any;
   isLoading: boolean = true;
   fileSources: FileSource[] = [];
-  
+
   // Pagination
   currentPage: number = 0;
   pageSize: number = 10;
@@ -74,7 +74,7 @@ export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
   constructor(
     public dialog: MatDialog,
     private router: Router,
-    private configService: ConfigshandlerService,
+    // private configService: ConfigshandlerService,
     private notificationService: NotificationService
   ) {
     // Initialize dataSource in constructor to prevent undefined errors
@@ -100,16 +100,16 @@ export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
    */
   loadFileSources(): void {
     this.isLoading = true;
-    
+
     this.configService.getAllFileSources().subscribe({
       next: (res) => {
         // Handle paginated response
         this.fileSources = res.result?.data || res;
         this.totalElements = res.totalElements || this.fileSources.length;
-        
+
         // Update dataSource with new data instead of recreating it
         this.dataSource.data = this.fileSources;
-        
+
         // Re-set paginator and sort after data update
         setTimeout(() => {
           if (this.paginator) {
@@ -119,7 +119,7 @@ export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
             this.dataSource.sort = this.sort;
           }
         });
-        
+
         this.isLoading = false;
       },
       error: (err) => {
@@ -238,12 +238,12 @@ export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
    */
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
-    
+
     // Safe check for dataSource
     if (!this.dataSource) {
       return;
     }
-    
+
     this.dataSource.filter = filterValue.trim().toLowerCase();
 
     if (this.dataSource.paginator) {

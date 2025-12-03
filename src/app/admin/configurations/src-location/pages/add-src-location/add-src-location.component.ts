@@ -56,10 +56,11 @@ interface FileSourceData {
 
 @Component({
   selector: 'app-add-src-location',
-  imports: [],
+  standalone: false,
   templateUrl: './add-src-location.component.html',
-  styleUrl: './add-src-location.component.sass'
+  styleUrls: './add-src-location.component.sass'
 })
+
 export class AddSrcLocationComponent implements OnInit, OnDestroy {
   mainForm: FormGroup;
   loading = false;
@@ -123,7 +124,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   constructor(
     private fb: FormBuilder,
-    public dialogRef: MatDialogRef<AddFileSourceComponent>,
+    public dialogRef: MatDialogRef<AddSrcLocationComponent>,
     private router: Router,
     private notificationService: NotificationService,
     private configService: ConfigshandlerService,

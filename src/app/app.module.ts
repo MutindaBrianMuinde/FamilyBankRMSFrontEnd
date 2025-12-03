@@ -64,8 +64,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MaintainSrcLocationRoutingModule } from './admin/configurations/maintain-src-location/maintain-src-location/maintain-src-location-routing.module';
-
 export function createTranslateLoader(http: HttpClient) {
   return new TranslateHttpLoader(http, 'assets/i18n/', '.json');
 }
@@ -114,7 +112,6 @@ export function createTranslateLoader(http: HttpClient) {
 
     CoreModule,
     SharedModule,
-    MaintainSrcLocationRoutingModule,
   ],
   providers: [
     { provide: LocationStrategy, useClass: HashLocationStrategy },
