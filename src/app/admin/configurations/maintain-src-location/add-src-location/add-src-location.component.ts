@@ -1,0 +1,314 @@
+import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
+import { FormBuilder, FormGroup, Validators, FormControl } from "@angular/forms";
+import { Router } from "@angular/router";
+import { Subject } from "rxjs";
+import { takeUntil } from 'rxjs/operators';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { NotificationService } from "src/app/data/services/notification.service";
+import { ConfigshandlerService } from "../../services/configshandler.service";
+
+
+
+export enum SourceType {
+  EMAIL = 'EMAIL',
+  SFTP = 'SFTP',
+  API = 'API',
+  DATABASE = 'DATABASE'
+}
+
+export enum EmailAccountType {
+  IMAP = 'IMAP',
+  POP3 = 'POP3',
+  MICROSOFT_EXCHANGE = 'Microsoft Exchange',
+  OUTLOOK = 'Outlook',
+  GMAIL = 'Gmail'
+}
+
+interface FieldConfig {
+  name: string;
+  label: string;
+  type: 'text' | 'number' | 'password' | 'select';
+  required: boolean;
+  options?: string[];
+}
+
+interface FileSourceData {
+  sourceType: SourceType;
+  localPath?: string;
+  remotePath?: string;
+  hostname?: string;
+  port?: number;
+  username?: string;
+  password?: string;
+  apiKey?: string;
+  query?: string;
+  status?: boolean;
+  reconFileConfigId: number;
+  databaseType?: string;
+  databaseName?: string;
+  collectionName?: string;
+  authDatabase?: string;
+  clientId?: string;
+  clientSecret?: string;
+  emailAccountType?: EmailAccountType;
+}
+
+@Component({
+  selector: 'app-add-src-location',
+  imports: [],
+  templateUrl: './add-src-location.component.html',
+  styleUrl: './add-src-location.component.sass'
+})
+export class AddSrcLocationComponent implements OnInit, OnDestroy {
+  mainForm: FormGroup;
+  loading = false;
+  currentStep = 1;
+  totalSteps = 1;
+  isEditMode = false;
+
+  sourceTypes = Object.values(SourceType);
+  emailAccountTypes = Object.values(EmailAccountType);
+
+  // Field configurations for each source type
+  private fieldConfigs: { [key: string]: FieldConfig[] } = {
+    [SourceType.SFTP]: [
+      { name: 'localPath', label: 'Local Path', type: 'text', required: true },
+      { name: 'remotePath', label: 'Remote Path', type: 'text', required: true },
+      { name: 'hostname', label: 'Hostname', type: 'text', required: true },
+      { name: 'port', label: 'Port', type: 'number', required: true },
+      { name: 'username', label: 'Username', type: 'text', required: true },
+      { name: 'password', label: 'Password', type: 'password', required: true },
+      { name: 'reconFileConfigId', label: 'Recon File Config ID', type: 'number', required: true }
+    ],
+    [SourceType.DATABASE]: [
+      { name: 'localPath', label: 'Local Path', type: 'text', required: true },
+      { name: 'remotePath', label: 'Remote Path', type: 'text', required: true },
+      { name: 'hostname', label: 'Hostname', type: 'text', required: true },
+      { name: 'port', label: 'Port', type: 'number', required: true },
+      { name: 'username', label: 'Username', type: 'text', required: true },
+      { name: 'password', label: 'Password', type: 'password', required: true },
+      { name: 'query', label: 'Query', type: 'text', required: false },
+      { name: 'reconFileConfigId', label: 'Recon File Config ID', type: 'number', required: true },
+      { name: 'databaseType', label: 'Database Type', type: 'text', required: true },
+      { name: 'databaseName', label: 'Database Name', type: 'text', required: true },
+      { name: 'authDatabase', label: 'Auth Database', type: 'text', required: false }
+    ],
+    [SourceType.API]: [
+      { name: 'localPath', label: 'Local Path', type: 'text', required: true },
+      { name: 'remotePath', label: 'Remote Path', type: 'text', required: true },
+      { name: 'hostname', label: 'Hostname', type: 'text', required: true },
+      { name: 'username', label: 'Username', type: 'text', required: true },
+      { name: 'password', label: 'Password', type: 'password', required: true },
+      { name: 'reconFileConfigId', label: 'Recon File Config ID', type: 'number', required: true }
+    ],
+    [SourceType.EMAIL]: [
+      { name: 'hostname', label: 'Hostname', type: 'text', required: true },
+      { name: 'port', label: 'Port', type: 'number', required: true },
+      { name: 'clientId', label: 'Client ID', type: 'text', required: true },
+      { name: 'clientSecret', label: 'Client Secret', type: 'password', required: true },
+      { name: 'username', label: 'Username', type: 'text', required: true },
+      { name: 'password', label: 'Password', type: 'password', required: true },
+      { 
+        name: 'emailAccountType', 
+        label: 'Email Account Type', 
+        type: 'select', 
+        required: true,
+        options: Object.values(EmailAccountType)
+      }
+    ]
+  };
+
+  private destroy$ = new Subject<void>();
+
+  constructor(
+    private fb: FormBuilder,
+    public dialogRef: MatDialogRef<AddFileSourceComponent>,
+    private router: Router,
+    private notificationService: NotificationService,
+    private configService: ConfigshandlerService,
+    private snackBar: MatSnackBar,
+    @Inject(MAT_DIALOG_DATA) public data: any
+  ) {
+    this.mainForm = this.createForm();
+    this.isEditMode = this.data?.mode === 'edit';
+  }
+
+  ngOnInit(): void {
+    // If edit mode, populate form with data
+    if (this.isEditMode && this.data?.fileSource) {
+      this.populateForm(this.data.fileSource);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private createForm(): FormGroup {
+    const form = this.fb.group({
+      sourceType: ['', Validators.required]
+    });
+
+    // Add status field only in edit mode
+    if (this.isEditMode) {
+      form.addControl('status', this.fb.control(true));
+    }
+
+    return form;
+  }
+
+  // Dynamic form field management
+  onSourceTypeChange(): void {
+    const sourceType = this.mainForm.get('sourceType')?.value;
+    if (!sourceType) return;
+
+    // Remove all existing dynamic fields
+    Object.keys(this.mainForm.controls).forEach(key => {
+      if (key !== 'sourceType' && key !== 'status') {
+        this.mainForm.removeControl(key);
+      }
+    });
+
+    // Add new fields based on source type
+    const fields = this.fieldConfigs[sourceType] || [];
+    fields.forEach(field => {
+      const validators = field.required ? [Validators.required] : [];
+      this.mainForm.addControl(field.name, this.fb.control('', validators));
+    });
+
+    // Calculate total steps (6 fields per step)
+    this.calculateSteps();
+    this.currentStep = 1;
+  }
+
+  private calculateSteps(): void {
+    const sourceType = this.mainForm.get('sourceType')?.value;
+    if (!sourceType) {
+      this.totalSteps = 1;
+      return;
+    }
+
+    const fields = this.fieldConfigs[sourceType] || [];
+    // Always count sourceType as field, plus dynamic fields
+    const totalFields = 1 + fields.length;
+    
+    // 6 fields per step
+    this.totalSteps = Math.max(1, Math.ceil(totalFields / 6));
+  }
+
+  getCurrentStepFields(): FieldConfig[] {
+    const sourceType = this.mainForm.get('sourceType')?.value;
+    if (!sourceType) return [];
+
+    const allFields = this.fieldConfigs[sourceType] || [];
+    
+    // For step 1, exclude sourceType from field count (it's shown separately)
+    if (this.currentStep === 1) {
+      return allFields.slice(0, 6);
+    }
+
+    // For subsequent steps
+    const startIndex = 6 + (this.currentStep - 2) * 6;
+    const endIndex = startIndex + 6;
+    return allFields.slice(startIndex, endIndex);
+  }
+
+  getStepArray(): number[] {
+    return Array.from({ length: this.totalSteps }, (_, i) => i + 1);
+  }
+
+  isCurrentStepValid(): boolean {
+    const currentFields = this.getCurrentStepFields();
+    const sourceTypeValid = this.mainForm.get('sourceType')?.valid || false;
+    
+    if (this.currentStep === 1 && !sourceTypeValid) {
+      return false;
+    }
+
+    return currentFields.every(field => {
+      const control = this.mainForm.get(field.name);
+      return !control || control.valid;
+    });
+  }
+
+  changeStep(direction: number): void {
+    const newStep = this.currentStep + direction;
+    if (newStep >= 1 && newStep <= this.totalSteps) {
+      if (direction > 0 && !this.isCurrentStepValid()) {
+        this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+        return;
+      }
+      this.currentStep = newStep;
+    }
+  }
+
+  private populateForm(fileSource: any): void {
+    // Set source type first
+    this.mainForm.patchValue({
+      sourceType: fileSource.sourceType
+    });
+
+    // Trigger field creation
+    this.onSourceTypeChange();
+
+    // Then populate all fields
+    setTimeout(() => {
+      this.mainForm.patchValue(fileSource);
+    }, 100);
+  }
+
+  onSubmit(): void {
+    if (!this.mainForm.valid) {
+      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      Object.keys(this.mainForm.controls).forEach(key => {
+        this.mainForm.get(key)?.markAsTouched();
+      });
+      return;
+    }
+
+    this.loading = true;
+    const fileSourceData: FileSourceData = this.mainForm.value;
+
+    // Don't send status on creation
+    if (!this.isEditMode) {
+      delete fileSourceData.status;
+    }
+
+    const apiCall = this.isEditMode
+      ? this.configService.updateFileSource(this.data.fileSource.id, fileSourceData)
+      : this.configService.createFileSource(fileSourceData);
+
+    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.loading = false;
+        const successMessage = this.isEditMode
+          ? 'File Source updated successfully!'
+          : 'File Source created successfully!';
+        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        this.dialogRef.close(true);
+      },
+      error: (error: any) => {
+        this.loading = false;
+        console.error('Failed to save File Source:', error);
+        const errorMessage = error.error?.message || error.message || 'Failed to save File Source';
+        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+      }
+    });
+  }
+
+  onCancel(): void {
+    if (this.mainForm.dirty) {
+      if (confirm('You have unsaved changes. Are you sure you want to cancel?')) {
+        this.dialogRef.close();
+      }
+    } else {
+      this.dialogRef.close();
+    }
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+}

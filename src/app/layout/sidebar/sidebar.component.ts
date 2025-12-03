@@ -44,6 +44,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // @Output() change = new EventEmitter<RouteInfo>();
   exported_Route: RouteInfo;
   received_Subsidiary: string;
+  dashboardPage: string;
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -224,6 +225,8 @@ canView(route: RouteInfo): boolean {
 
 ngOnInit() {
   this.currentUser = this.tokenStorageService.getUser();
+      this.dashboardPage = "home/dashboard-home";
+
   
   // Removed subsidiary cookie check - no longer needed
   // const getReceivedSubsidiary = () => {
@@ -260,8 +263,8 @@ ngOnInit() {
 
   setMenuHeight() {
     this.innerHeight = window.innerHeight;
-    // const height = this.innerHeight - this.headerHeight;
-    // this.listMaxHeight = height + "";
+    const height = this.innerHeight - this.headerHeight;
+    this.listMaxHeight = height + "";
     this.listMaxWidth = "500px";
   }
 
@@ -296,7 +299,53 @@ ngOnInit() {
   logout(): void {
     this.authService.logout();
     this.router.navigate(["/authentication/signin"]);
+    
   }
+
+
+  
+  downloadUserGuide(): void {
+    // Implement your user guide download logic here
+    console.log('Downloading user guide...');
+    
+    // Example implementation:
+    // const link = document.createElement('a');
+    // link.href = 'assets/documents/user-guide.pdf';
+    // link.download = 'User-Guide.pdf';
+    // link.click();
+    
+    // Or if you have a service:
+    // this.fileService.downloadUserGuide().subscribe(blob => {
+    //   const url = window.URL.createObjectURL(blob);
+    //   const link = document.createElement('a');
+    //   link.href = url;
+    //   link.download = 'User-Guide.pdf';
+    //   link.click();
+    //   window.URL.revokeObjectURL(url);
+    // });
+  }
+
+  downloadTechnicalGuide(): void {
+    // Implement your technical guide download logic here
+    console.log('Downloading technical guide...');
+    
+    // Example implementation:
+    // const link = document.createElement('a');
+    // link.href = 'assets/documents/technical-documentation.pdf';
+    // link.download = 'Technical-Documentation.pdf';
+    // link.click();
+    
+    // Or if you have a service:
+    // this.fileService.downloadTechnicalGuide().subscribe(blob => {
+    //   const url = window.URL.createObjectURL(blob);
+    //   const link = document.createElement('a');
+    //   link.href = url;
+    //   link.download = 'Technical-Documentation.pdf';
+    //   link.click();
+    //   window.URL.revokeObjectURL(url);
+    // });
+  }
+
 
   backToDashboard() {
     this.router.navigate(["/recon-dashboard/home"]);

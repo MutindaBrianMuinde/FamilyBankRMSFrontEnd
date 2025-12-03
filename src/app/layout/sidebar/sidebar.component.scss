@@ -4,31 +4,3 @@
     color: #0693e3;
 }
 
-.sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 250px; // or your preferred width
-  height: auto; // Remove fixed height
-  min-height: 60px; // Minimum height for logo area
-  max-height: none; // No max height restriction
-  background-color: #fff;
-  box-shadow: 2px 0 5px rgba(0,0,0,0.1);
-  z-index: 1000; // Higher than header
-  overflow-y: auto; // Allow scrolling if content is long
-  
-  .menu {
-    height: auto; // Remove fixed height
-    
-    ul.list {
-      height: auto !important; // Override inline styles
-      max-height: none !important; // Remove max-height restriction
-    }
-  }
-}
-
-// Adjust main content area to account for sidebar
-.content {
-  margin-left: 250px; // Same as sidebar width
-  margin-top: 76px; // Header height (60px) + some padding
-}

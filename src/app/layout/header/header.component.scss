@@ -4,25 +4,9 @@
 
 /* Navbar Styles */
 .navbar {
-  position: fixed;
-  top: 60px; // Start below sidebar logo area
-  left: 0;
-  right: 0;
-  height: 60px;
-  z-index: 999; // Lower than sidebar
-  background-color: white;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-  
-  // Adjust for when sidebar is open/closed
-  transition: margin-left 0.3s ease;
-  
-  &.sidebar-open {
-    margin-left: 250px;
-  }
-  
-  &.sidebar-closed {
-    margin-left: 60px; // Collapsed sidebar width
-  }
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
 /* Main Navigation */

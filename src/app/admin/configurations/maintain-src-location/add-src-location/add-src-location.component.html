@@ -1,0 +1,247 @@
+<div class="p-4 component-animation">
+
+  <!-- Custom Stepper (Only show when more than 6 fields) -->
+  <div class="mx-auto mb-8" *ngIf="totalSteps > 1">
+    <!-- Step Indicator -->
+    <div class="mx-auto mb-8 flex items-center justify-center gap-4 max-w-3xl">
+      <ng-container *ngFor="let step of getStepArray(); trackBy: trackByIndex">
+        <div class="flex items-center">
+          <div [ngClass]="currentStep >= step ? 'family-blue2 text-white' : 'bg-gray-200 text-gray-600'"
+            class="w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-colors duration-300">
+            <svg *ngIf="currentStep > step" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span *ngIf="currentStep <= step">{{ step }}</span>
+          </div>
+          <div *ngIf="step < totalSteps" [ngClass]="currentStep > step ? 'family-blue2' : 'bg-gray-200'"
+            class="w-24 h-1 mx-2 transition-colors duration-300"></div>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Source Type Selection (Always First) -->
+  <div *ngIf="currentStep === 1" class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div class="mb-6">
+      <span class="text-xl font-semibold text-gray-900 flex items-center">
+        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        Source Configuration
+      </span>
+      <p class="text-gray-600 text-sm mt-1">Select source type and enter configuration details</p>
+    </div>
+
+    <form [formGroup]="mainForm" class="space-y-4">
+      <!-- Source Type Selection -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-2">Source Type *</label>
+        <select formControlName="sourceType" (change)="onSourceTypeChange()"
+          class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+          <option value="">Select Source Type</option>
+          <option *ngFor="let type of sourceTypes" [value]="type">{{ type }}</option>
+        </select>
+        <div *ngIf="mainForm.get('sourceType')?.invalid && mainForm.get('sourceType')?.touched"
+          class="text-red-600 text-xs mt-1">
+          Source Type is required
+        </div>
+      </div>
+
+      <!-- Dynamic Fields Based on Source Type - Step 1 (First 6 fields) -->
+      <div class="grid grid-cols-2 gap-4" *ngIf="mainForm.get('sourceType')?.value && getCurrentStepFields().length > 0">
+        <ng-container *ngFor="let field of getCurrentStepFields()">
+          
+          <!-- Text/Number Inputs -->
+          <div *ngIf="field.type !== 'select' && field.type !== 'checkbox'">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              {{ field.label }} <span *ngIf="field.required">*</span>
+            </label>
+            <input 
+              [type]="field.type" 
+              [formControlName]="field.name"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              [placeholder]="'Enter ' + field.label">
+            <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched"
+              class="text-red-600 text-xs mt-1">
+              {{ field.label }} is required
+            </div>
+          </div>
+
+          <!-- Select Dropdowns -->
+          <div *ngIf="field.type === 'select'">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              {{ field.label }} <span *ngIf="field.required">*</span>
+            </label>
+            <select 
+              [formControlName]="field.name"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+              <option value="">Select {{ field.label }}</option>
+              <option *ngFor="let option of field.options" [value]="option">{{ option }}</option>
+            </select>
+            <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched"
+              class="text-red-600 text-xs mt-1">
+              {{ field.label }} is required
+            </div>
+          </div>
+
+        </ng-container>
+      </div>
+
+      <!-- Status Checkbox (only in edit mode) -->
+      <div *ngIf="isEditMode && currentStep === totalSteps" class="bg-gray-50 rounded-lg p-4">
+        <label class="flex items-center space-x-2 cursor-pointer">
+          <input type="checkbox" formControlName="status"
+            class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+          <span class="text-sm text-gray-700">Active Status</span>
+        </label>
+      </div>
+
+      <!-- Navigation Buttons -->
+      <div class="mt-6 flex justify-between items-center">
+        <button *ngIf="currentStep > 1" (click)="changeStep(-1)" type="button"
+          class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 flex items-center space-x-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Back</span>
+        </button>
+
+        <div class="flex gap-3 ml-auto">
+          <button (click)="onCancel()" type="button"
+            class="px-6 py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700 flex items-center space-x-2">
+            <span>Cancel</span>
+          </button>
+          
+          <!-- Next Button (if not last step) -->
+          <button *ngIf="currentStep < totalSteps" (click)="changeStep(1)" type="button"
+            [disabled]="!isCurrentStepValid()"
+            class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center space-x-2">
+            <span>Next</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+
+          <!-- Submit Button (if last step) -->
+          <button *ngIf="currentStep === totalSteps" (click)="onSubmit()" type="button"
+            [disabled]="loading || !mainForm.valid"
+            class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center space-x-2">
+            <span *ngIf="!loading">{{ isEditMode ? 'Update' : 'Submit' }}</span>
+            <span *ngIf="loading" class="flex items-center space-x-2">
+              <span class="material-icons text-sm animate-spin">sync</span>
+              <span>Loading...</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Additional Steps (if more than 6 fields) -->
+  <div *ngIf="currentStep > 1" class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div class="mb-6">
+      <span class="text-xl font-semibold text-gray-900 flex items-center">
+        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        Additional Configuration
+      </span>
+      <p class="text-gray-600 text-sm mt-1">Complete the remaining configuration details</p>
+    </div>
+
+    <form [formGroup]="mainForm" class="space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <ng-container *ngFor="let field of getCurrentStepFields()">
+          
+          <!-- Text/Number Inputs -->
+          <div *ngIf="field.type !== 'select' && field.type !== 'checkbox'">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              {{ field.label }} <span *ngIf="field.required">*</span>
+            </label>
+            <input 
+              [type]="field.type" 
+              [formControlName]="field.name"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              [placeholder]="'Enter ' + field.label">
+            <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched"
+              class="text-red-600 text-xs mt-1">
+              {{ field.label }} is required
+            </div>
+          </div>
+
+          <!-- Select Dropdowns -->
+          <div *ngIf="field.type === 'select'">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              {{ field.label }} <span *ngIf="field.required">*</span>
+            </label>
+            <select 
+              [formControlName]="field.name"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+              <option value="">Select {{ field.label }}</option>
+              <option *ngFor="let option of field.options" [value]="option">{{ option }}</option>
+            </select>
+            <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched"
+              class="text-red-600 text-xs mt-1">
+              {{ field.label }} is required
+            </div>
+          </div>
+
+        </ng-container>
+      </div>
+
+      <!-- Status Checkbox (only in edit mode and last step) -->
+      <div *ngIf="isEditMode && currentStep === totalSteps" class="bg-gray-50 rounded-lg p-4">
+        <label class="flex items-center space-x-2 cursor-pointer">
+          <input type="checkbox" formControlName="status"
+            class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+          <span class="text-sm text-gray-700">Active Status</span>
+        </label>
+      </div>
+
+      <!-- Navigation Buttons (same as above) -->
+      <div class="mt-6 flex justify-between items-center">
+        <button (click)="changeStep(-1)" type="button"
+          class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 flex items-center space-x-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Back</span>
+        </button>
+
+        <div class="flex gap-3 ml-auto">
+          <button (click)="onCancel()" type="button"
+            class="px-6 py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700 flex items-center space-x-2">
+            <span>Cancel</span>
+          </button>
+          
+          <button *ngIf="currentStep < totalSteps" (click)="changeStep(1)" type="button"
+            [disabled]="!isCurrentStepValid()"
+            class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center space-x-2">
+            <span>Next</span>
+          </button>
+
+          <button *ngIf="currentStep === totalSteps" (click)="onSubmit()" type="button"
+            [disabled]="loading || !mainForm.valid"
+            class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center space-x-2">
+            <span *ngIf="!loading">{{ isEditMode ? 'Update' : 'Submit' }}</span>
+            <span *ngIf="loading" class="flex items-center space-x-2">
+              <span class="material-icons text-sm animate-spin">sync</span>
+              <span>Loading...</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
