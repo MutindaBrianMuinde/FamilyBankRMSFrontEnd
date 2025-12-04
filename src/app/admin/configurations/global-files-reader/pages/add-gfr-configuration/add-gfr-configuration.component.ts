@@ -1253,9 +1253,30 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     // Convert preview index back to configured colIndex for backend
     let configuredColIndex: number | undefined = undefined;
+    let startPosition: number | null = null;
+    let endPosition: number | null = null;
+    
     if (this.newRule.colIndex !== undefined && this.newRule.colIndex !== null) {
       const previewIndex = typeof this.newRule.colIndex === 'string' ? parseInt(this.newRule.colIndex) : this.newRule.colIndex;
-      configuredColIndex = this.getConfiguredColIndex(previewIndex);
+      
+      if (this.basicConfig.parsingMethod === 'fixed_width') {
+        // For fixed_width, extract startPosition and endPosition from columnMappings
+        const mapping = this.columnMappings[previewIndex];
+        if (mapping) {
+          startPosition = mapping.startPosition;
+          endPosition = mapping.endPosition;
+          console.log(`Fixed width extraction: Column "${mapping.header}" (index ${previewIndex})`);
+          console.log(`  - startPosition: ${startPosition}`);
+          console.log(`  - endPosition: ${endPosition}`);
+          console.log(`  - Full mapping:`, mapping);
+        } else {
+          console.warn(`No column mapping found at index ${previewIndex} for fixed_width extraction`);
+        }
+      } else {
+        // For delimited, use colIndex
+        configuredColIndex = this.getConfiguredColIndex(previewIndex);
+        console.log(`Delimited extraction: Preview index ${previewIndex} -> Configured colIndex: ${configuredColIndex}`);
+      }
     }
 
     // Convert condition columns from preview indices to configured indices
@@ -1273,10 +1294,10 @@ export class AddGfrConfigurationComponent implements OnInit {
       ? (typeof this.newRule.len === 'string' ? parseInt(this.newRule.len) : this.newRule.len)
       : undefined;
 
+    // Build the base rule object
     const rule: Rule = {
       ...this.newRule,
       name: this.newRule.name || `${this.newRule.type}-${Date.now() % 1000}`,
-      colIndex: configuredColIndex,
       start: start,
       len: len,
       colIndexes: cols,
@@ -1284,7 +1305,22 @@ export class AddGfrConfigurationComponent implements OnInit {
       conditionLogic: this.newRule.conditionLogic || 'AND'
     } as Rule;
 
-    console.log(rule)
+    // Add extraction fields based on parsing method
+    if (this.basicConfig.parsingMethod === 'delimited') {
+      if (configuredColIndex !== undefined) {
+        rule.colIndex = configuredColIndex;
+      }
+    } else if (this.basicConfig.parsingMethod === 'fixed_width') {
+      // For fixed_width, include startPosition and endPosition
+      if (startPosition !== null) {
+        rule.startPosition = startPosition;
+      }
+      if (endPosition !== null) {
+        rule.endPosition = endPosition;
+      }
+    }
+
+    console.log('Final rule object:', rule)
 
     if (this.editingIndex !== null) {
       // Replace the rule at the editing index
@@ -2606,6 +2642,8 @@ interface Rule {
   conditions?: Condition[];
   conditionLogic?: 'AND' | 'OR';
   colIndex?: number;
+  startPosition?: number;  // For fixed_width extraction
+  endPosition?: number;    // For fixed_width extraction
   regex?: string;
   flags?: string;
   start?: number;
