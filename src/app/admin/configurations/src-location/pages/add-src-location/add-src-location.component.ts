@@ -1,14 +1,12 @@
 import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
-import { FormBuilder, FormGroup, Validators, FormControl } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil } from 'rxjs/operators';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../../services/configshandler.service";
-
-
+import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 
 export enum SourceType {
   EMAIL = 'EMAIL',
@@ -44,7 +42,7 @@ interface FileSourceData {
   apiKey?: string;
   query?: string;
   status?: boolean;
-  reconFileConfigId: number;
+  reconFileConfigId?: number;
   databaseType?: string;
   databaseName?: string;
   collectionName?: string;
@@ -58,11 +56,10 @@ interface FileSourceData {
   selector: 'app-add-src-location',
   standalone: false,
   templateUrl: './add-src-location.component.html',
-  styleUrls: './add-src-location.component.sass'
+  styleUrls: ['./add-src-location.component.scss']
 })
-
 export class AddSrcLocationComponent implements OnInit, OnDestroy {
-  mainForm: FormGroup;
+  mainForm: UntypedFormGroup;
   loading = false;
   currentStep = 1;
   totalSteps = 1;
@@ -123,7 +120,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     public dialogRef: MatDialogRef<AddSrcLocationComponent>,
     private router: Router,
     private notificationService: NotificationService,
@@ -131,8 +128,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    this.mainForm = this.createForm();
     this.isEditMode = this.data?.mode === 'edit';
+    this.mainForm = this.createForm();
   }
 
   ngOnInit(): void {
@@ -147,17 +144,15 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private createForm(): FormGroup {
-    const form = this.fb.group({
+  private createForm(): UntypedFormGroup {
+    const formConfig: any = {
       sourceType: ['', Validators.required]
-    });
+    };
 
-    // Add status field only in edit mode
-    if (this.isEditMode) {
-      form.addControl('status', this.fb.control(true));
-    }
+    // Always include status field
+    formConfig.status = [this.isEditMode ? true : false];
 
-    return form;
+    return this.fb.group(formConfig);
   }
 
   // Dynamic form field management
@@ -270,7 +265,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     }
 
     this.loading = true;
-    const fileSourceData: FileSourceData = this.mainForm.value;
+    const fileSourceData: FileSourceData = { ...this.mainForm.value };
 
     // Don't send status on creation
     if (!this.isEditMode) {

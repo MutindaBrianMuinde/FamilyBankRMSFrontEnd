@@ -7,10 +7,9 @@ import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
-import { AddFileSourceComponent } from "./add-file-source/add-file-source.component";
-
-
+// import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
+import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
+import { AddSrcLocationComponent } from "../add-src-location/add-src-location.component";
 interface FileSource {
   id?: number;
   sourceType: 'EMAIL' | 'SFTP' | 'API' | 'DATABASE';
@@ -34,10 +33,10 @@ interface FileSource {
 }
 
 @Component({
-  selector: 'app-maintain-src-location',
   standalone: false,
+  selector: 'app-maintain-src-location',
   templateUrl: './maintain-src-location.component.html',
-  styleUrl: './maintain-src-location.component.sass'
+  styleUrls: ['./maintain-src-location.component.sass']
 })
 export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
 
@@ -74,7 +73,7 @@ export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
   constructor(
     public dialog: MatDialog,
     private router: Router,
-    // private configService: ConfigshandlerService,
+    private configService: ConfigshandlerService,
     private notificationService: NotificationService
   ) {
     // Initialize dataSource in constructor to prevent undefined errors
@@ -150,7 +149,7 @@ export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
     dialogConfig.maxHeight = '90vh';
     dialogConfig.panelClass = 'file-source-dialog';
 
-    const dialogRef = this.dialog.open(AddFileSourceComponent, dialogConfig);
+    const dialogRef = this.dialog.open(AddSrcLocationComponent, dialogConfig);
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
@@ -187,7 +186,7 @@ export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
       fileSource: data
     };
 
-    const dialogRef = this.dialog.open(AddFileSourceComponent, dialogConfig);
+    const dialogRef = this.dialog.open(AddSrcLocationComponent, dialogConfig);
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
