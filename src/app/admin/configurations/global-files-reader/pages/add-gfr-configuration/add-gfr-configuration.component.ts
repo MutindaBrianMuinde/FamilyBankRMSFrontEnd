@@ -1058,26 +1058,38 @@ export class AddGfrConfigurationComponent implements OnInit {
     // For RRN extraction, we need to use the ACTUAL file column indices from headers
     // not the configured colIndex values
     const result = this.columnMappings
-      .filter(col => {
+      .map((col, arrayIndex) => ({ col, arrayIndex }))  // Keep track of array index
+      .filter(({ col }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
           return col.colIndex !== null && col.colIndex !== undefined;
         } else {
-          return col.startPosition !== null && col.endPosition !== null;
+          // For fixed_width, include columns that have positions OR are mapped
+          return (col.startPosition !== null && col.endPosition !== null) || 
+                 (col.colIndex !== null && col.colIndex !== undefined);
         }
       })
-      .map((col, arrayIndex) => {
-        // Find the actual index in the headers array
-        const actualIndex = this.headers.findIndex(h => h === (col.header || col.colName));
-        
-        return {
-          index: actualIndex >= 0 ? actualIndex : (typeof col.colIndex === 'string' ? parseInt(col.colIndex) : col.colIndex!),
-          name: col.colName,
-          header: col.header || col.colName
-        };
+      .map(({ col, arrayIndex }) => {
+        if (this.basicConfig.parsingMethod === 'delimited') {
+          // For delimited, find the actual index in headers
+          const actualIndex = this.headers.findIndex(h => h === (col.header || col.colName));
+          return {
+            index: actualIndex >= 0 ? actualIndex : arrayIndex,
+            name: col.colName,
+            header: col.header || col.colName
+          };
+        } else {
+          // For fixed_width, use the array index as the preview index
+          // This is the position in the columnMappings array
+          return {
+            index: arrayIndex,
+            name: col.colName,
+            header: col.header || col.colName
+          };
+        }
       })
-      .filter(col => col.index >= 0)
-      .sort((a, b) => a.index - b.index);
+      .filter(col => col.index >= 0);
     
+    console.log('mappedColumnsForRRN:', result);
     return result;
   }
 

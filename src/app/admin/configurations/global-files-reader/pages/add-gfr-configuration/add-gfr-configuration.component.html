@@ -855,7 +855,8 @@
                                                             <label class="text-xs text-slate-600">Column
                                                                 Index</label>
                                                             <select [(ngModel)]="newRule.colIndex"
-                                                                class="w-full border rounded px-2 py-1 text-sm text-slate-900 bg-gray-200">
+                                                                class="w-full border border-slate-300 rounded px-2 py-1 text-sm text-slate-900  focus:border-blue-500 focus:outline-none cursor-pointer">
+                                                                <option [ngValue]="undefined" disabled>-- Select a column --</option>
                                                                 <option *ngFor="let col of mappedColumnsForRRN"
                                                                     [ngValue]="col.index">#{{col.index}} - {{col.name}}
                                                                 </option>
