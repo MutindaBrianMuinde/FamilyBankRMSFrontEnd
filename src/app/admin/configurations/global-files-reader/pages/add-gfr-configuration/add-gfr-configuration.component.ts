@@ -1732,6 +1732,9 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
         if (referencePipeline) {
+          console.log('=== LOADING REFERENCE PIPELINE FROM BACKEND ===');
+          console.log('Raw referencePipeline:', referencePipeline);
+          
           this.referencePipeline = {
             id: referencePipeline.id,
             createdBy: referencePipeline.createdBy,
@@ -1759,6 +1762,8 @@ export class AddGfrConfigurationComponent implements OnInit {
 
             // Rule-type specific fields
             colIndex: r.colIndex ?? undefined,
+            startPosition: r.startPosition ?? undefined,  // For fixed_width
+            endPosition: r.endPosition ?? undefined,      // For fixed_width
             regex: r.regex ?? '',
             flags: r.flags ?? '',
             captureGroup: r.captureGroup ?? 1,
@@ -1772,6 +1777,9 @@ export class AddGfrConfigurationComponent implements OnInit {
             prefix: r.prefix || '',
             suffix: r.suffix || ''
           } as Rule));
+          
+          console.log('Loaded pipeline rules:', this.pipeline);
+          console.log('First rule details:', this.pipeline[0]);
 
           // Always re-run preview so RRN column shows correct values
           // Sometimes preview rows may not yet be populated when navigating into edit mode
@@ -1870,7 +1878,10 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
+          console.log('=== LOADING COLUMNS FROM BACKEND ===');
+          console.log('Columns from backend:', fileTypeObj.columns);
           this.initializeColumnMappings(fileTypeObj.columns);
+          console.log('columnMappings after init:', this.columnMappings);
         } else {
           this.initializeColumnMappings();
         }
