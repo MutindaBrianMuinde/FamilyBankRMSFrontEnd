@@ -36,7 +36,7 @@ interface FileSource {
   standalone: false,
   selector: 'app-maintain-src-location',
   templateUrl: './maintain-src-location.component.html',
-  styleUrls: ['./maintain-src-location.component.sass']
+  styleUrls: ['./maintain-src-location.component.scss']
 })
 export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
 

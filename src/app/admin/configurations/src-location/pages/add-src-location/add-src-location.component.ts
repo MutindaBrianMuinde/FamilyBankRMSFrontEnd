@@ -28,7 +28,7 @@ interface FieldConfig {
   label: string;
   type: 'text' | 'number' | 'password' | 'select';
   required: boolean;
-  options?: string[];
+  options?: string[] | any[];
 }
 
 interface FileSourceData {
@@ -52,6 +52,11 @@ interface FileSourceData {
   emailAccountType?: EmailAccountType;
 }
 
+interface ReconFileConfig {
+  id: number;
+  fileName: string;
+}
+
 @Component({
   selector: 'app-add-src-location',
   standalone: false,
@@ -67,6 +72,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   sourceTypes = Object.values(SourceType);
   emailAccountTypes = Object.values(EmailAccountType);
+  reconFileConfigs: ReconFileConfig[] = [];
 
   // Field configurations for each source type
   private fieldConfigs: { [key: string]: FieldConfig[] } = {
@@ -77,7 +83,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: 'port', label: 'Port', type: 'number', required: true },
       { name: 'username', label: 'Username', type: 'text', required: true },
       { name: 'password', label: 'Password', type: 'password', required: true },
-      { name: 'reconFileConfigId', label: 'Recon File Config ID', type: 'number', required: true }
+      { name: 'reconFileConfigId', label: 'Recon File Config', type: 'select', required: true, options: [] }
     ],
     [SourceType.DATABASE]: [
       { name: 'localPath', label: 'Local Path', type: 'text', required: true },
@@ -87,7 +93,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: 'username', label: 'Username', type: 'text', required: true },
       { name: 'password', label: 'Password', type: 'password', required: true },
       { name: 'query', label: 'Query', type: 'text', required: false },
-      { name: 'reconFileConfigId', label: 'Recon File Config ID', type: 'number', required: true },
+      { name: 'reconFileConfigId', label: 'Recon File Config', type: 'select', required: true, options: [] },
       { name: 'databaseType', label: 'Database Type', type: 'text', required: true },
       { name: 'databaseName', label: 'Database Name', type: 'text', required: true },
       { name: 'authDatabase', label: 'Auth Database', type: 'text', required: false }
@@ -98,7 +104,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: 'hostname', label: 'Hostname', type: 'text', required: true },
       { name: 'username', label: 'Username', type: 'text', required: true },
       { name: 'password', label: 'Password', type: 'password', required: true },
-      { name: 'reconFileConfigId', label: 'Recon File Config ID', type: 'number', required: true }
+      { name: 'reconFileConfigId', label: 'Recon File Config', type: 'select', required: true, options: [] }
     ],
     [SourceType.EMAIL]: [
       { name: 'hostname', label: 'Hostname', type: 'text', required: true },
@@ -107,10 +113,10 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: 'clientSecret', label: 'Client Secret', type: 'password', required: true },
       { name: 'username', label: 'Username', type: 'text', required: true },
       { name: 'password', label: 'Password', type: 'password', required: true },
-      { 
-        name: 'emailAccountType', 
-        label: 'Email Account Type', 
-        type: 'select', 
+      {
+        name: 'emailAccountType',
+        label: 'Email Account Type',
+        type: 'select',
         required: true,
         options: Object.values(EmailAccountType)
       }
@@ -133,6 +139,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // Fetch recon file configs
+    this.loadReconFileConfigs();
+
     // If edit mode, populate form with data
     if (this.isEditMode && this.data?.fileSource) {
       this.populateForm(this.data.fileSource);
@@ -142,6 +151,41 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  private loadReconFileConfigs(): void {
+    this.configService.getAllFileConfigurations()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          // Handle the response structure
+          const configs = res.result?.data || res;
+          
+          // Map to the format we need (id and fileName)
+          this.reconFileConfigs = configs.map((config: any) => ({
+            id: config.id,
+            fileName: config.fileName
+          }));
+          
+          // Update the options in fieldConfigs
+          this.updateReconFileConfigOptions();
+        },
+        error: (error: any) => {
+          console.error('Failed to load recon file configs:', error);
+          this.snackBar.open('Failed to load recon file configs', 'Close', { duration: 3000 });
+        }
+      });
+  }
+
+  private updateReconFileConfigOptions(): void {
+    // Update options for reconFileConfigId in all source types
+    Object.keys(this.fieldConfigs).forEach(sourceType => {
+      const fields = this.fieldConfigs[sourceType];
+      const reconField = fields.find(f => f.name === 'reconFileConfigId');
+      if (reconField) {
+        reconField.options = this.reconFileConfigs;
+      }
+    });
   }
 
   private createForm(): UntypedFormGroup {
@@ -189,7 +233,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     const fields = this.fieldConfigs[sourceType] || [];
     // Always count sourceType as field, plus dynamic fields
     const totalFields = 1 + fields.length;
-    
+
     // 6 fields per step
     this.totalSteps = Math.max(1, Math.ceil(totalFields / 6));
   }
@@ -199,7 +243,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     if (!sourceType) return [];
 
     const allFields = this.fieldConfigs[sourceType] || [];
-    
+
     // For step 1, exclude sourceType from field count (it's shown separately)
     if (this.currentStep === 1) {
       return allFields.slice(0, 6);
@@ -218,7 +262,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   isCurrentStepValid(): boolean {
     const currentFields = this.getCurrentStepFields();
     const sourceTypeValid = this.mainForm.get('sourceType')?.valid || false;
-    
+
     if (this.currentStep === 1 && !sourceTypeValid) {
       return false;
     }

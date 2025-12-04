@@ -56,7 +56,7 @@
       <div class="grid grid-cols-2 gap-4" *ngIf="mainForm.get('sourceType')?.value && getCurrentStepFields().length > 0">
         <ng-container *ngFor="let field of getCurrentStepFields()">
           
-          <!-- Text/Number Inputs -->
+          <!-- Text/Number/Password Inputs -->
           <div *ngIf="field.type !== 'select' && field.type !== 'checkbox'">
             <label class="block text-sm font-medium text-gray-700 mb-2">
               {{ field.label }} <span *ngIf="field.required">*</span>
@@ -72,8 +72,8 @@
             </div>
           </div>
 
-          <!-- Select Dropdowns -->
-          <div *ngIf="field.type === 'select'">
+          <!-- Select Dropdowns - Regular Options (String values) -->
+          <div *ngIf="field.type === 'select' && field.name !== 'reconFileConfigId'">
             <label class="block text-sm font-medium text-gray-700 mb-2">
               {{ field.label }} <span *ngIf="field.required">*</span>
             </label>
@@ -82,6 +82,25 @@
               class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
               <option value="">Select {{ field.label }}</option>
               <option *ngFor="let option of field.options" [value]="option">{{ option }}</option>
+            </select>
+            <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched"
+              class="text-red-600 text-xs mt-1">
+              {{ field.label }} is required
+            </div>
+          </div>
+
+          <!-- Select Dropdown - Recon File Config (Object values with ID and fileName) -->
+          <div *ngIf="field.type === 'select' && field.name === 'reconFileConfigId'">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              {{ field.label }} <span *ngIf="field.required">*</span>
+            </label>
+            <select 
+              [formControlName]="field.name"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+              <option value="">Select {{ field.label }}</option>
+              <option *ngFor="let config of reconFileConfigs" [value]="config.id">
+                {{ config.fileName }}
+              </option>
             </select>
             <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched"
               class="text-red-600 text-xs mt-1">
@@ -163,7 +182,7 @@
       <div class="grid grid-cols-2 gap-4">
         <ng-container *ngFor="let field of getCurrentStepFields()">
           
-          <!-- Text/Number Inputs -->
+          <!-- Text/Number/Password Inputs -->
           <div *ngIf="field.type !== 'select' && field.type !== 'checkbox'">
             <label class="block text-sm font-medium text-gray-700 mb-2">
               {{ field.label }} <span *ngIf="field.required">*</span>
@@ -179,8 +198,8 @@
             </div>
           </div>
 
-          <!-- Select Dropdowns -->
-          <div *ngIf="field.type === 'select'">
+          <!-- Select Dropdowns - Regular Options (String values) -->
+          <div *ngIf="field.type === 'select' && field.name !== 'reconFileConfigId'">
             <label class="block text-sm font-medium text-gray-700 mb-2">
               {{ field.label }} <span *ngIf="field.required">*</span>
             </label>
@@ -189,6 +208,25 @@
               class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
               <option value="">Select {{ field.label }}</option>
               <option *ngFor="let option of field.options" [value]="option">{{ option }}</option>
+            </select>
+            <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched"
+              class="text-red-600 text-xs mt-1">
+              {{ field.label }} is required
+            </div>
+          </div>
+
+          <!-- Select Dropdown - Recon File Config (Object values with ID and fileName) -->
+          <div *ngIf="field.type === 'select' && field.name === 'reconFileConfigId'">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              {{ field.label }} <span *ngIf="field.required">*</span>
+            </label>
+            <select 
+              [formControlName]="field.name"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+              <option value="">Select {{ field.label }}</option>
+              <option *ngFor="let config of reconFileConfigs" [value]="config.id">
+                {{ config.fileName }}
+              </option>
             </select>
             <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched"
               class="text-red-600 text-xs mt-1">
