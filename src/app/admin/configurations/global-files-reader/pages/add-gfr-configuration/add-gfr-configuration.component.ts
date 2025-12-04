@@ -802,11 +802,6 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   // ------------ API load (server-side paging/sort/search) -------------
   loadPreview() {
-    // Initialize newRule.colIndex if not already set
-    if (this.newRule.colIndex === undefined && this.mappedColumnsForRRN.length > 0) {
-      this.newRule.colIndex = this.mappedColumnsForRRN[0].index;
-    }
-
     const configData = this.buildConfigData();
 
     // map UI state -> API params (API expects zero-based page)
@@ -1140,10 +1135,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   onTypeChange() {
     this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
-    // Ensure colIndex is set for types that need it
-    if (this.newRule.colIndex === undefined && this.mappedColumnsForRRN.length > 0) {
-      this.newRule.colIndex = this.mappedColumnsForRRN[0].index;
-    }
+    // Let user select from dropdown - don't auto-reset
   }
 
   addCondition() {
@@ -1246,6 +1238,55 @@ export class AddGfrConfigurationComponent implements OnInit {
     return previewIndex;
   }
 
+  // Convert configured colIndex back to preview index (reverse of getConfiguredColIndex)
+  private getPreviewIndexFromConfigured(configuredColIndex: number): number {
+    // Find the mapping with this configured colIndex
+    const mapping = this.columnMappings.find(c => {
+      const colIdx = typeof c.colIndex === 'string' ? parseInt(c.colIndex) : c.colIndex;
+      return colIdx === configuredColIndex;
+    });
+    
+    if (mapping) {
+      // Find this mapping's header in the preview headers
+      const headerName = mapping.header || mapping.colName;
+      const previewIndex = this.headers.findIndex(h => h === headerName);
+      if (previewIndex >= 0) {
+        console.log(`Converting configured index ${configuredColIndex} → preview index ${previewIndex} (${headerName})`);
+        return previewIndex;
+      }
+    }
+    
+    console.warn(`No preview index found for configured colIndex ${configuredColIndex}, using as-is`);
+    return configuredColIndex;
+  }
+
+  // Convert startPosition/endPosition to preview index for fixed_width
+  private getPreviewIndexFromPositions(startPos: number | null, endPos: number | null): number {
+    // Find the mapping with these positions
+    const mapping = this.columnMappings.find(c => 
+      c.startPosition === startPos && c.endPosition === endPos
+    );
+    
+    if (mapping) {
+      // Find this mapping in the preview headers
+      const headerName = mapping.header || mapping.colName;
+      const previewIndex = this.headers.findIndex(h => h === headerName);
+      if (previewIndex >= 0) {
+        console.log(`Converting positions ${startPos}-${endPos} → preview index ${previewIndex} (${headerName})`);
+        return previewIndex;
+      }
+    }
+    
+    // Fallback: find by array index in columnMappings
+    const arrayIndex = this.columnMappings.findIndex(c => 
+      c.startPosition === startPos && c.endPosition === endPos
+    );
+    
+    console.warn(`No preview index found for positions ${startPos}-${endPos}, using array index ${arrayIndex}`);
+    return arrayIndex >= 0 ? arrayIndex : 0;
+  }
+
+
   addOrUpdateRule() {
     const cols = this.newRule.type === 'COMBINE'
       ? this.combineColsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
@@ -1338,13 +1379,12 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   clearForm() {
-    const firstMappedCol = this.mappedColumnsForRRN[0];
     this.newRule = { 
       type: 'DIRECT', 
       name: '', 
       conditions: [], 
       conditionLogic: 'AND',
-      colIndex: firstMappedCol?.index
+      colIndex: undefined  // Don't auto-select, let user choose
     };
     this.combineColsInput = '';
     this.editingIndex = null;
@@ -1352,13 +1392,46 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   edit(idx: number) {
     const rule = this.pipeline[idx];
+    
+    // Convert the rule's colIndex or positions back to preview index for the dropdown
+    let previewColIndex: number | undefined = undefined;
+    
+    if (this.basicConfig.parsingMethod === 'fixed_width') {
+      // For fixed_width, convert startPosition/endPosition to preview index
+      if (rule.startPosition !== undefined || rule.endPosition !== undefined) {
+        previewColIndex = this.getPreviewIndexFromPositions(
+          rule.startPosition ?? null, 
+          rule.endPosition ?? null
+        );
+      }
+    } else {
+      // For delimited, convert configured colIndex to preview index
+      if (rule.colIndex !== undefined) {
+        previewColIndex = this.getPreviewIndexFromConfigured(rule.colIndex);
+      }
+    }
+    
+    // Convert condition columns from configured indices to preview indices
+    const previewConditions = (rule.conditions || []).map(cond => {
+      // Find the preview index for this configured column
+      const previewCol = this.getPreviewIndexFromConfigured(cond.col);
+      return {
+        ...cond,
+        col: previewCol
+      };
+    });
+    
     this.newRule = {
       ...rule,
-      conditions: rule.conditions ? [...rule.conditions] : []
+      colIndex: previewColIndex,
+      conditions: previewConditions
     };
     this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
     this.editingIndex = idx;
-    // Do not remove the rule from the pipeline here; just mark it for editing
+    
+    console.log('Editing rule:', rule);
+    console.log('Converted to preview colIndex:', previewColIndex);
+    console.log('newRule:', this.newRule);
   }
 
   remove(idx: number) {
