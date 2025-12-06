@@ -2155,7 +2155,11 @@ export class AddGfrConfigurationComponent implements OnInit {
     customDelimiter: '',
     amountFormat: 'split_columns',
     totalColumns: 0,
-    configName: ''
+    configName: '',
+    // XML-specific
+    recordPath: '',
+    namespace: '',
+    useNamespace: false
   };
 
   lineConfig: LineConfig = {
@@ -2182,6 +2186,13 @@ export class AddGfrConfigurationComponent implements OnInit {
   rawFileContent = '';
   previewLoading = false;
   today: string = new Date().toISOString().slice(0, 10);
+
+  // XML-specific properties
+  xmlContent: string = '';
+  xmlTree: XMLTreeNode | null = null;
+  xmlValidationStatus: XMLValidationStatus | null = null;
+  private expandedNodes: Set<string> = new Set();  // Track expanded node paths
+  copiedItem: string | null = null;  // Track currently copied item for visual feedback
 
   // Expose constants to template
   RECON_TYPES = RECON_TYPES;
@@ -2217,6 +2228,11 @@ export class AddGfrConfigurationComponent implements OnInit {
         endPosition: col.endPosition ?? null,
         format: col.format ?? this.getDefaultFormat(col.type ?? 'text'),
         mandatory: col.mandatory ?? false,
+        // XML fields
+        xmlPath: col.xmlPath ?? '',
+        extractionType: col.extractionType ?? 'element',
+        attributeName: col.attributeName ?? '',
+        defaultValue: col.defaultValue ?? ''
       }));
     }
     else {
@@ -2226,7 +2242,12 @@ export class AddGfrConfigurationComponent implements OnInit {
         startPosition: null,
         endPosition: null,
         format: this.getDefaultFormat(field.type),
-        mandatory: field.required
+        mandatory: field.required,
+        // XML fields
+        xmlPath: '',
+        extractionType: 'element' as const,
+        attributeName: '',
+        defaultValue: ''
       }));
     }
 
@@ -2527,9 +2548,340 @@ export class AddGfrConfigurationComponent implements OnInit {
       ...col,
       colIndex: null,
       startPos: null,
-      endPos: null
+      endPos: null,
+      xmlPath: '',
+      defaultValue: ''
     }));
     this.showAlert('Cleared all mappings', 'info');
+  }
+
+  // === XML Parsing Methods ===
+  
+  handleXMLFileUpload(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target?.result as string;
+        this.xmlContent = content;
+        this.parseXMLStructure(content);
+      };
+      reader.readAsText(file);
+    }
+  }
+
+  loadSampleXML(): void {
+    const sampleXML = `<?xml version="1.0" encoding="UTF-8"?>
+<BankStatement xmlns="http://example.com/banking">
+  <Header>
+    <StatementDate>2024-01-15</StatementDate>
+    <AccountNumber>ACC123456</AccountNumber>
+  </Header>
+  <Transactions>
+    <Transaction>
+      <TranID>TXN001</TranID>
+      <TranDate>2024-01-15</TranDate>
+      <TranType>DEBIT</TranType>
+      <Amount currency="USD">500.00</Amount>
+      <Description>Payment to vendor</Description>
+      <Reference>REF001</Reference>
+    </Transaction>
+    <Transaction>
+      <TranID>TXN002</TranID>
+      <TranDate>2024-01-16</TranDate>
+      <TranType>CREDIT</TranType>
+      <Amount currency="USD">1200.00</Amount>
+      <Description>Customer deposit</Description>
+      <Reference>REF002</Reference>
+    </Transaction>
+  </Transactions>
+</BankStatement>`;
+    this.xmlContent = sampleXML;
+    this.parseXMLStructure(sampleXML);
+  }
+
+  parseXMLStructure(xmlString: string): void {
+    try {
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
+
+      // Check for parsing errors
+      const parserError = xmlDoc.querySelector('parsererror');
+      if (parserError) {
+        this.xmlValidationStatus = {
+          success: false,
+          message: 'Invalid XML structure',
+          details: parserError.textContent
+        };
+        return;
+      }
+
+      // Build tree structure
+      const tree = this.buildTreeFromNode(xmlDoc.documentElement);
+      this.xmlTree = tree;
+      
+      // Auto-expand first 2 levels
+      this.expandedNodes.clear();
+      this.autoExpandToLevel(tree, 0, 2);
+      
+      this.xmlValidationStatus = {
+        success: true,
+        message: 'XML parsed successfully',
+        details: null
+      };
+    } catch (error: any) {
+      this.xmlValidationStatus = {
+        success: false,
+        message: 'Failed to parse XML',
+        details: error.message
+      };
+    }
+  }
+
+  private autoExpandToLevel(node: XMLTreeNode, currentLevel: number, maxLevel: number): void {
+    if (currentLevel < maxLevel) {
+      this.expandedNodes.add(node.path);
+      node.children.forEach(child => {
+        this.autoExpandToLevel(child, currentLevel + 1, maxLevel);
+      });
+    }
+  }
+
+  toggleNodeExpansion(node: XMLTreeNode): void {
+    if (this.expandedNodes.has(node.path)) {
+      this.expandedNodes.delete(node.path);
+    } else {
+      this.expandedNodes.add(node.path);
+    }
+  }
+
+  isNodeExpanded(node: XMLTreeNode): boolean {
+    return this.expandedNodes.has(node.path);
+  }
+
+  buildTreeFromNode(node: Element, path: string = '', siblingIndex: number = 0): XMLTreeNode {
+    // Create unique path by including sibling index to differentiate between multiple nodes with same name
+    const currentPath = path ? `${path}.${node.nodeName}[${siblingIndex}]` : `${node.nodeName}[0]`;
+
+    const result: XMLTreeNode = {
+      name: node.nodeName,
+      path: currentPath,
+      type: 'element',
+      attributes: [],
+      children: [],
+      value: null
+    };
+
+    // Get attributes
+    if (node.attributes) {
+      for (let i = 0; i < node.attributes.length; i++) {
+        const attr = node.attributes[i];
+        result.attributes.push({
+          name: attr.name,
+          value: attr.value,
+          path: `${currentPath}@${attr.name}`
+        });
+      }
+    }
+
+    // Get children - track indices per tag name for unique paths
+    if (node.childNodes) {
+      const childElementIndices: { [tagName: string]: number } = {};
+      
+      for (let i = 0; i < node.childNodes.length; i++) {
+        const child = node.childNodes[i];
+        if (child.nodeType === 1) {
+          // Element nodes
+          const childElement = child as Element;
+          const tagName = childElement.nodeName;
+          
+          // Increment index for this tag name
+          if (!childElementIndices[tagName]) {
+            childElementIndices[tagName] = 0;
+          }
+          
+          result.children.push(
+            this.buildTreeFromNode(childElement, currentPath, childElementIndices[tagName])
+          );
+          
+          childElementIndices[tagName]++;
+        } else if (child.nodeType === 3 && child.nodeValue?.trim()) {
+          // Text nodes
+          result.value = child.nodeValue.trim();
+        }
+      }
+    }
+
+    return result;
+  }
+
+  testXMLExtraction(): void {
+    try {
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(this.xmlContent, 'text/xml');
+
+      // Check for parser errors
+      const parserError = xmlDoc.querySelector('parsererror');
+      if (parserError) {
+        throw new Error('Invalid XML: ' + parserError.textContent);
+      }
+
+      // Navigate to record path
+      const pathParts = (this.basicConfig.recordPath || '').split('.');
+
+      // Start from root element
+      let parentNode: Element | Document = xmlDoc.documentElement;
+
+      // Navigate to parent of repeating records
+      for (let i = 1; i < pathParts.length - 1; i++) {
+        const part = pathParts[i];
+        const elements = (parentNode as Element).getElementsByTagName(part);
+        if (elements.length === 0) {
+          throw new Error(`Path not found: ${pathParts.slice(0, i + 1).join('.')}`);
+        }
+        parentNode = elements[0];
+      }
+
+      // Get all repeating record elements
+      const recordTagName = pathParts[pathParts.length - 1];
+      const records = (parentNode as Element).getElementsByTagName(recordTagName);
+
+      if (records.length === 0) {
+        throw new Error(`No records found at path: ${this.basicConfig.recordPath}`);
+      }
+
+      const extractedData: PreviewRow[] = [];
+
+      for (let i = 0; i < records.length; i++) {
+        const record = records[i];
+        const rowData: PreviewRow = {
+          _rowNum: i + 1,
+          _rawLine: '',
+          _transactionType: 'UNKNOWN'
+        };
+
+        this.columnMappings.forEach(mapping => {
+          if (!mapping.xmlPath) {
+            rowData[mapping.colName || ''] = mapping.defaultValue || '';
+            return;
+          }
+
+          let value = '';
+
+          if (mapping.extractionType === 'element') {
+            // Direct child elements
+            const elements = record.getElementsByTagName(mapping.xmlPath);
+            if (elements.length > 0) {
+              value = elements[0].textContent?.trim() || '';
+            }
+          } else if (mapping.extractionType === 'attribute') {
+            const parts = mapping.xmlPath.split('@');
+            if (parts.length === 2) {
+              const elementName = parts[0];
+              const attrName = parts[1];
+              const elements = record.getElementsByTagName(elementName);
+              if (elements.length > 0) {
+                value = elements[0].getAttribute(attrName) || '';
+              }
+            } else {
+              // Direct attribute on record element
+              value = record.getAttribute(mapping.xmlPath) || '';
+            }
+          } else if (mapping.extractionType === 'mixed') {
+            // Try element first, then attribute
+            const elements = record.getElementsByTagName(mapping.xmlPath);
+            if (elements.length > 0) {
+              value = elements[0].textContent?.trim() || '';
+            } else {
+              value = record.getAttribute(mapping.xmlPath) || '';
+            }
+          }
+
+          rowData[mapping.colName || ''] = value || mapping.defaultValue || '';
+        });
+
+        extractedData.push(rowData);
+      }
+
+      this.previewData = extractedData;
+      this.xmlValidationStatus = {
+        success: true,
+        message: `Successfully extracted ${extractedData.length} records from ${this.basicConfig.recordPath}`,
+        details: `Found ${records.length} transaction records`
+      };
+    } catch (error: any) {
+      console.error('Extraction error:', error);
+      this.xmlValidationStatus = {
+        success: false,
+        message: 'Extraction failed',
+        details: error.message
+      };
+      this.previewData = [];
+    }
+  }
+
+  autoDetectXMLMappings(): void {
+    if (!this.xmlTree) {
+      this.showAlert('Please load XML first to enable auto-detection', 'warning');
+      return;
+    }
+
+    const findMatchingPath = (columnName: string, node: XMLTreeNode, parentPath: string = ''): string | null => {
+      const currentPath = parentPath ? `${parentPath}.${node.name}` : node.name;
+
+      // Check if current node name matches column
+      if (node.name.toLowerCase().includes(columnName.toLowerCase()) ||
+        columnName.toLowerCase().includes(node.name.toLowerCase())) {
+        return node.name;
+      }
+
+      // Check children
+      for (const child of node.children) {
+        const result = findMatchingPath(columnName, child, currentPath);
+        if (result) return result;
+      }
+
+      return null;
+    };
+
+    let mappedCount = 0;
+    this.columnMappings = this.columnMappings.map(mapping => {
+      const matchedPath = findMatchingPath(mapping.colName || '', this.xmlTree!);
+      if (matchedPath) {
+        mappedCount++;
+        return { ...mapping, xmlPath: matchedPath };
+      }
+      return mapping;
+    });
+
+    if (mappedCount > 0) {
+      this.showAlert(`Auto-detected ${mappedCount} XML tag mapping(s)`, 'success');
+    } else {
+      this.showAlert('Could not auto-detect any XML mappings. Please map tags manually.', 'info');
+    }
+  }
+
+  copyToClipboard(text: string, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    
+    navigator.clipboard.writeText(text).then(() => {
+      // Set the copied item for visual feedback
+      this.copiedItem = text;
+      
+      // Clear the feedback after 1.5 seconds
+      setTimeout(() => {
+        this.copiedItem = null;
+      }, 1500);
+    }).catch(() => {
+      this.showAlert('Failed to copy to clipboard', 'danger');
+    });
+  }
+
+  isCopied(text: string): boolean {
+    return this.copiedItem === text;
   }
 
   updateMapping(index: number, field: keyof ColumnMapping, value: any): void {
@@ -2560,7 +2912,9 @@ export class AddGfrConfigurationComponent implements OnInit {
         return false;
       }
 
-      if (this.basicConfig.parsingMethod === 'delimited') {
+      if (this.basicConfig.parsingMethod === 'xml') {
+        return c.xmlPath !== null && c.xmlPath !== undefined && c.xmlPath !== '';
+      } else if (this.basicConfig.parsingMethod === 'delimited') {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
         return c.startPosition !== null && c.endPosition !== null;
@@ -2594,7 +2948,9 @@ export class AddGfrConfigurationComponent implements OnInit {
         return false;
       }
 
-      if (this.basicConfig.parsingMethod === 'delimited') {
+      if (this.basicConfig.parsingMethod === 'xml') {
+        return c.xmlPath !== null && c.xmlPath !== undefined && c.xmlPath !== '';
+      } else if (this.basicConfig.parsingMethod === 'delimited') {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
         return c.startPosition !== null && c.endPosition !== null;
@@ -2784,6 +3140,10 @@ interface BasicConfig {
   amountFormat: string;
   totalColumns: number;
   configName: string;
+  // XML-specific fields
+  recordPath?: string;
+  namespace?: string;
+  useNamespace?: boolean;
 }
 
 interface PreviewConfig {
@@ -2819,6 +3179,26 @@ interface ColumnMapping extends ColumnField {
   endPosition: number | null;
   format: string;
   mandatory: boolean;
+  // XML-specific fields
+  xmlPath?: string;
+  extractionType?: 'element' | 'attribute' | 'mixed';
+  attributeName?: string;
+  defaultValue?: string;
+}
+
+interface XMLTreeNode {
+  name: string;
+  path: string;
+  type: 'element' | 'text';
+  attributes: { name: string; value: string; path: string }[];
+  children: XMLTreeNode[];
+  value: string | null;
+}
+
+interface XMLValidationStatus {
+  success: boolean;
+  message: string;
+  details: string | null;
 }
 
 interface PreviewRow {
@@ -2860,7 +3240,8 @@ const DELIMITER_OPTIONS = [
 
 const PARSING_METHODS = [
   { value: 'delimited', label: 'Delimited (with separator)' },
-  { value: 'fixed_width', label: 'Fixed Width (position-based)' }
+  { value: 'fixed_width', label: 'Fixed Width (position-based)' },
+  { value: 'xml', label: 'XML (Hierarchical)' }
 ];
 
 const LINE_IDENTIFIER_TYPES = [
