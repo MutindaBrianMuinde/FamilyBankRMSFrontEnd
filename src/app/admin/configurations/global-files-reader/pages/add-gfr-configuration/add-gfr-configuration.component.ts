@@ -2580,33 +2580,23 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   loadSampleXML(): void {
-    const sampleXML = `<?xml version="1.0" encoding="UTF-8"?>
-<BankStatement xmlns="http://example.com/banking">
-  <Header>
-    <StatementDate>2024-01-15</StatementDate>
-    <AccountNumber>ACC123456</AccountNumber>
-  </Header>
-  <Transactions>
-    <Transaction>
-      <TranID>TXN001</TranID>
-      <TranDate>2024-01-15</TranDate>
-      <TranType>DEBIT</TranType>
-      <Amount currency="USD">500.00</Amount>
-      <Description>Payment to vendor</Description>
-      <Reference>REF001</Reference>
-    </Transaction>
-    <Transaction>
-      <TranID>TXN002</TranID>
-      <TranDate>2024-01-16</TranDate>
-      <TranType>CREDIT</TranType>
-      <Amount currency="USD">1200.00</Amount>
-      <Description>Customer deposit</Description>
-      <Reference>REF002</Reference>
-    </Transaction>
-  </Transactions>
-</BankStatement>`;
-    this.xmlContent = sampleXML;
-    this.parseXMLStructure(sampleXML);
+    // Load the SWIFT MT940 sample XML from assets
+    fetch('/assets/data/sample-swift-mt940.xml')
+      .then(response => response.text())
+      .then(xmlContent => {
+        this.xmlContent = xmlContent;
+        this.parseXMLStructure(xmlContent);
+        
+        // Auto-configure for SWIFT MT940 structure
+        this.basicConfig.recordPath = 'Saa:DataPDU.Saa:Body.Document.BkToCstmrStmt.Stmt.Ntry';
+        this.basicConfig.useNamespace = true;
+        
+        this.showAlert('Loaded SWIFT MT940 sample XML', 'success');
+      })
+      .catch(error => {
+        console.error('Failed to load sample XML:', error);
+        this.showAlert('Failed to load sample XML file', 'danger');
+      });
   }
 
   parseXMLStructure(xmlString: string): void {
@@ -2735,33 +2725,59 @@ export class AddGfrConfigurationComponent implements OnInit {
         throw new Error('Invalid XML: ' + parserError.textContent);
       }
 
-      // Navigate to record path
-      const pathParts = (this.basicConfig.recordPath || '').split('.');
-
-      // Start from root element
-      let parentNode: Element | Document = xmlDoc.documentElement;
-
-      // Navigate to parent of repeating records
-      for (let i = 1; i < pathParts.length - 1; i++) {
-        const part = pathParts[i];
-        const elements = (parentNode as Element).getElementsByTagName(part);
-        if (elements.length === 0) {
-          throw new Error(`Path not found: ${pathParts.slice(0, i + 1).join('.')}`);
-        }
-        parentNode = elements[0];
+      if (!this.basicConfig.recordPath || this.basicConfig.recordPath.trim() === '') {
+        throw new Error('Please specify the Record Path (e.g., Document.BkToCstmrStmt.Stmt.Ntry)');
       }
 
-      // Get all repeating record elements
-      const recordTagName = pathParts[pathParts.length - 1];
-      const records = (parentNode as Element).getElementsByTagName(recordTagName);
+      // Navigate to record path - handle both namespace-aware and non-namespace paths
+      const pathParts = this.basicConfig.recordPath.split('.');
+      let currentNodes: Element[] = [xmlDoc.documentElement];
 
+      // Navigate through each path segment
+      for (let i = 1; i < pathParts.length; i++) {
+        const tagName = pathParts[i];
+        const nextNodes: Element[] = [];
+
+        // For each current node, find matching children
+        currentNodes.forEach(node => {
+          // Try exact match first
+          let found = Array.from(node.getElementsByTagName(tagName));
+          
+          // If not found and we have namespace prefix, try without namespace
+          if (found.length === 0 && tagName.includes(':')) {
+            const localName = tagName.split(':')[1];
+            found = Array.from(node.getElementsByTagName(localName));
+          }
+          
+          // If still not found, try with all possible namespace prefixes
+          if (found.length === 0) {
+            const allElements = Array.from(node.getElementsByTagName('*'));
+            found = allElements.filter(el => {
+              const localName = el.localName || el.tagName.split(':').pop();
+              return localName === tagName || localName === tagName.split(':').pop();
+            });
+          }
+
+          nextNodes.push(...found);
+        });
+
+        if (nextNodes.length === 0) {
+          throw new Error(`Path segment not found: ${tagName} in ${pathParts.slice(0, i + 1).join('.')}`);
+        }
+
+        currentNodes = nextNodes;
+      }
+
+      const records = currentNodes;
       if (records.length === 0) {
         throw new Error(`No records found at path: ${this.basicConfig.recordPath}`);
       }
 
+      console.log(`Found ${records.length} records at path:`, this.basicConfig.recordPath);
+
       const extractedData: PreviewRow[] = [];
 
-      for (let i = 0; i < records.length; i++) {
+      for (let i = 0; i < Math.min(records.length, 100); i++) {  // Limit to 100 records for preview
         const record = records[i];
         const rowData: PreviewRow = {
           _rowNum: i + 1,
@@ -2770,44 +2786,70 @@ export class AddGfrConfigurationComponent implements OnInit {
         };
 
         this.columnMappings.forEach(mapping => {
-          if (!mapping.xmlPath) {
+          if (!mapping.xmlPath || mapping.xmlPath.trim() === '') {
             rowData[mapping.colName || ''] = mapping.defaultValue || '';
             return;
           }
 
           let value = '';
 
-          if (mapping.extractionType === 'element') {
-            // Direct child elements
-            const elements = record.getElementsByTagName(mapping.xmlPath);
-            if (elements.length > 0) {
-              value = elements[0].textContent?.trim() || '';
-            }
-          } else if (mapping.extractionType === 'attribute') {
-            const parts = mapping.xmlPath.split('@');
-            if (parts.length === 2) {
-              const elementName = parts[0];
-              const attrName = parts[1];
-              const elements = record.getElementsByTagName(elementName);
-              if (elements.length > 0) {
-                value = elements[0].getAttribute(attrName) || '';
+          try {
+            if (mapping.extractionType === 'attribute') {
+              // Handle attribute extraction: "ElementName@attributeName" or "@attributeName"
+              if (mapping.xmlPath.includes('@')) {
+                const [elementPath, attrName] = mapping.xmlPath.split('@');
+                
+                if (elementPath) {
+                  // Get element first, then attribute
+                  const element = this.getElementByPath(record, elementPath);
+                  if (element) {
+                    value = element.getAttribute(attrName) || element.getAttribute(attrName.split(':').pop() || '') || '';
+                  }
+                } else {
+                  // Direct attribute on record element
+                  value = record.getAttribute(attrName) || record.getAttribute(attrName.split(':').pop() || '') || '';
+                }
               }
-            } else {
-              // Direct attribute on record element
-              value = record.getAttribute(mapping.xmlPath) || '';
+            } else if (mapping.extractionType === 'element') {
+              // Direct element text content
+              const element = this.getElementByPath(record, mapping.xmlPath);
+              if (element) {
+                value = element.textContent?.trim() || '';
+              }
+            } else if (mapping.extractionType === 'mixed') {
+              // Try element first, then attribute
+              const element = this.getElementByPath(record, mapping.xmlPath);
+              if (element) {
+                value = element.textContent?.trim() || '';
+              } else if (mapping.xmlPath.includes('@')) {
+                const [elementPath, attrName] = mapping.xmlPath.split('@');
+                const elem = elementPath ? this.getElementByPath(record, elementPath) : record;
+                if (elem) {
+                  value = elem.getAttribute(attrName) || elem.getAttribute(attrName.split(':').pop() || '') || '';
+                }
+              }
             }
-          } else if (mapping.extractionType === 'mixed') {
-            // Try element first, then attribute
-            const elements = record.getElementsByTagName(mapping.xmlPath);
-            if (elements.length > 0) {
-              value = elements[0].textContent?.trim() || '';
-            } else {
-              value = record.getAttribute(mapping.xmlPath) || '';
+
+            // Apply default value if no value found
+            if (!value && mapping.defaultValue) {
+              value = mapping.defaultValue;
             }
+
+          } catch (err: any) {
+            console.warn(`Error extracting ${mapping.colName} from ${mapping.xmlPath}:`, err.message);
+            value = mapping.defaultValue || '';
           }
 
-          rowData[mapping.colName || ''] = value || mapping.defaultValue || '';
+          rowData[mapping.colName || ''] = value;
         });
+
+        // Determine transaction type from tranType or CdtDbtInd
+        const tranTypeValue = (rowData['tranType'] || rowData['CdtDbtInd'] || '').toString().toUpperCase();
+        if (tranTypeValue.includes('DBIT') || tranTypeValue.includes('DEBIT') || tranTypeValue === 'D') {
+          rowData._transactionType = 'DEBIT';
+        } else if (tranTypeValue.includes('CRDT') || tranTypeValue.includes('CREDIT') || tranTypeValue === 'C') {
+          rowData._transactionType = 'CREDIT';
+        }
 
         extractedData.push(rowData);
       }
@@ -2816,8 +2858,11 @@ export class AddGfrConfigurationComponent implements OnInit {
       this.xmlValidationStatus = {
         success: true,
         message: `Successfully extracted ${extractedData.length} records from ${this.basicConfig.recordPath}`,
-        details: `Found ${records.length} transaction records`
+        details: `Total found: ${records.length} records${records.length > 100 ? ' (showing first 100)' : ''}`
       };
+      
+      this.showAlert(`Extracted ${extractedData.length} transactions successfully`, 'success');
+      
     } catch (error: any) {
       console.error('Extraction error:', error);
       this.xmlValidationStatus = {
@@ -2826,7 +2871,51 @@ export class AddGfrConfigurationComponent implements OnInit {
         details: error.message
       };
       this.previewData = [];
+      this.showAlert(`Extraction failed: ${error.message}`, 'danger');
     }
+  }
+
+  /**
+   * Helper method to get an element by nested path with namespace support
+   * Example paths: "NtryDtls.TxDtls.Refs.MsgId" or "Amt" or "BkTxCd.Prtry.Cd"
+   */
+  private getElementByPath(rootElement: Element, path: string): Element | null {
+    const parts = path.split('.');
+    let currentElement: Element | null = rootElement;
+
+    for (const tagName of parts) {
+      if (!currentElement) return null;
+
+      // Try exact match first
+      let found = currentElement.getElementsByTagName(tagName);
+      
+      // If not found and we have namespace prefix, try without namespace
+      if (found.length === 0 && tagName.includes(':')) {
+        const localName = tagName.split(':')[1];
+        found = currentElement.getElementsByTagName(localName);
+      }
+      
+      // If still not found, try matching local name
+      if (found.length === 0) {
+        const allElements = Array.from(currentElement.getElementsByTagName('*'));
+        const matched = allElements.find(el => {
+          const localName = el.localName || el.tagName.split(':').pop();
+          return localName === tagName || localName === tagName.split(':').pop();
+        });
+        if (matched) {
+          currentElement = matched;
+          continue;
+        }
+      }
+
+      if (found.length > 0) {
+        currentElement = found[0] as Element;
+      } else {
+        return null;
+      }
+    }
+
+    return currentElement;
   }
 
   autoDetectXMLMappings(): void {
@@ -2835,18 +2924,86 @@ export class AddGfrConfigurationComponent implements OnInit {
       return;
     }
 
-    const findMatchingPath = (columnName: string, node: XMLTreeNode, parentPath: string = ''): string | null => {
-      const currentPath = parentPath ? `${parentPath}.${node.name}` : node.name;
+    // Smart mapping based on common XML tag patterns for SWIFT and banking files
+    const fieldMappings: { [key: string]: string[] } = {
+      // Transaction identifiers
+      'tranId': ['MsgId', 'TranID', 'InstrId', 'TxId', 'TransactionId', 'RefNum', 'UETR'],
+      'refNum': ['InstrId', 'MsgId', 'EndToEndId', 'RefNum', 'Reference', 'TxRef'],
+      
+      // Dates
+      'tranDate': ['BookgDt', 'TranDate', 'TransactionDate', 'Dt', 'Date', 'CreDtTm'],
+      'valueDate': ['ValDt', 'ValueDate', 'Dt'],
+      
+      // Amounts
+      'tranAmount': ['Amt', 'Amount', 'TranAmount', 'TransactionAmount'],
+      'debitAmount': ['DbAmt', 'DebitAmount', 'Dbt'],
+      'creditAmount': ['CrAmt', 'CreditAmount', 'Cdt'],
+      
+      // Transaction type
+      'tranType': ['CdtDbtInd', 'TranType', 'TransactionType', 'Type', 'Cd'],
+      
+      // Account info
+      'accountNumber': ['Acct', 'Account', 'AcctNum', 'IBAN', 'Id'],
+      'transactionCurrency': ['Ccy', 'Currency', 'Curr'],
+      
+      // Description/Particulars
+      'tranParticular': ['AddtlTxInf', 'Description', 'Desc', 'Narrative', 'Ustrd'],
+      
+      // Other fields
+      'glAccount': ['GLAccount', 'GL', 'LedgerAccount'],
+      'branchCode': ['Branch', 'BranchCode', 'BrnchId']
+    };
 
-      // Check if current node name matches column
-      if (node.name.toLowerCase().includes(columnName.toLowerCase()) ||
-        columnName.toLowerCase().includes(node.name.toLowerCase())) {
-        return node.name;
+    const findMatchingPath = (
+      columnName: string, 
+      node: XMLTreeNode, 
+      currentPath: string = '',
+      maxDepth: number = 10,
+      currentDepth: number = 0
+    ): string | null => {
+      if (currentDepth > maxDepth) return null;
+
+      const possibleNames = fieldMappings[columnName] || [columnName];
+      const nodePath = currentPath ? `${currentPath}.${node.name}` : node.name;
+
+      // Check if current node name matches any possible name
+      for (const possibleName of possibleNames) {
+        const nodeLocalName = node.name.split(':').pop() || node.name;
+        const possibleLocalName = possibleName.split(':').pop() || possibleName;
+        
+        if (nodeLocalName.toLowerCase() === possibleLocalName.toLowerCase()) {
+          // Return path without root element and index notation
+          const cleanPath = nodePath
+            .split('.')
+            .filter(p => !p.match(/\[0\]$/))
+            .map(p => p.replace(/\[\d+\]$/, ''))
+            .slice(1) // Remove root element
+            .join('.');
+          return cleanPath || node.name.replace(/\[\d+\]$/, '');
+        }
       }
 
-      // Check children
+      // Check attributes
+      for (const attr of node.attributes) {
+        for (const possibleName of possibleNames) {
+          const attrLocalName = attr.name.split(':').pop() || attr.name;
+          const possibleLocalName = possibleName.split(':').pop() || possibleName;
+          
+          if (attrLocalName.toLowerCase() === possibleLocalName.toLowerCase()) {
+            const cleanPath = nodePath
+              .split('.')
+              .filter(p => !p.match(/\[0\]$/))
+              .map(p => p.replace(/\[\d+\]$/, ''))
+              .slice(1)
+              .join('.');
+            return `${cleanPath}@${attr.name}`;
+          }
+        }
+      }
+
+      // Recursively check children
       for (const child of node.children) {
-        const result = findMatchingPath(columnName, child, currentPath);
+        const result = findMatchingPath(columnName, child, nodePath, maxDepth, currentDepth + 1);
         if (result) return result;
       }
 
@@ -2863,16 +3020,32 @@ export class AddGfrConfigurationComponent implements OnInit {
         return mapping;
       }
       
+      // Skip if already mapped
+      if (mapping.xmlPath && mapping.xmlPath.trim() !== '') {
+        return mapping;
+      }
+
       const matchedPath = findMatchingPath(mapping.colName || '', this.xmlTree!);
       if (matchedPath) {
         mappedCount++;
-        return { ...mapping, xmlPath: matchedPath };
+        
+        // Determine extraction type based on path
+        const extractionType = matchedPath.includes('@') ? 'attribute' : 'element';
+        
+        return { 
+          ...mapping, 
+          xmlPath: matchedPath,
+          extractionType: extractionType
+        };
       }
       return mapping;
     });
 
     if (mappedCount > 0) {
-      this.showAlert(`Auto-detected ${mappedCount} mandatory field mapping(s)${skippedCount > 0 ? ` (skipped ${skippedCount} optional fields)` : ''}`, 'success');
+      this.showAlert(
+        `Auto-detected ${mappedCount} mandatory field mapping(s)${skippedCount > 0 ? ` (skipped ${skippedCount} optional fields)` : ''}`, 
+        'success'
+      );
     } else {
       this.showAlert('Could not auto-detect any mappings for mandatory fields. Please map tags manually.', 'info');
     }
