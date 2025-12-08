@@ -1927,7 +1927,11 @@ export class AddGfrConfigurationComponent implements OnInit {
             colIndexes: r.cols || [],
             sep: r.valueSeparator || '',
             prefix: r.prefix || '',
-            suffix: r.suffix || ''
+            suffix: r.suffix || '',
+            
+            // XML-specific fields
+            xmlPath: r.xmlPath ?? undefined,
+            attributeName: r.attributeName ?? undefined
           } as Rule));
           
           console.log('Loaded pipeline rules:', this.pipeline);
@@ -2146,6 +2150,15 @@ export class AddGfrConfigurationComponent implements OnInit {
       const endPosition = col.endPosition === '' || col.endPosition === null ? null :
         (typeof col.endPosition === 'string' ? parseInt(col.endPosition) : col.endPosition);
 
+      // Parse xmlPath to extract attributeName if format is "Tag@attribute"
+      let xmlPath = col.xmlPath || null;
+      let attributeName = null;
+      
+      if (col.extractionType === 'attribute' && xmlPath && xmlPath.includes('@')) {
+        const parts = xmlPath.split('@');
+        xmlPath = parts[0];
+        attributeName = parts[1] || null;
+      }
 
       return {
         id: col.id || null,
@@ -2157,6 +2170,11 @@ export class AddGfrConfigurationComponent implements OnInit {
         endPosition: endPosition,
         type: col.type,
         header: col.header,
+        // XML-specific fields
+        xmlPath: xmlPath,
+        extractionType: col.extractionType || null,
+        attributeName: attributeName,
+        defaultValue: col.defaultValue || null
       };
     });
 
@@ -2185,7 +2203,36 @@ export class AddGfrConfigurationComponent implements OnInit {
       createdAt: this.referencePipeline?.createdAt ?? null,
       updatedBy: this.referencePipeline?.updatedBy ?? null,
       updatedAt: this.referencePipeline?.updatedAt ?? null,
-      rules: this.pipeline ?? null
+      rules: (this.pipeline || []).map(rule => ({
+        id: rule.id ?? null,
+        name: rule.name,
+        type: rule.type,
+        fallbackValue: rule.fallbackValue || null,
+        priorityOrder: rule.priorityOrder,
+        colIndex: rule.colIndex ?? null,
+        conditionLogic: rule.conditionLogic || 'AND',
+        startPosition: rule.startPosition ?? null,
+        endPosition: rule.endPosition ?? null,
+        value: null,  // Not used in frontend currently
+        cols: rule.colIndexes || [],
+        separator: rule.sep || null,
+        prefix: rule.prefix || null,
+        suffix: rule.suffix || null,
+        regex: rule.regex || null,
+        flags: rule.flags || null,
+        captureGroup: rule.captureGroup ?? null,
+        substrStart: rule.substrStart ?? null,
+        substrLen: rule.substrLen ?? null,
+        trimResult: rule.trim ?? true,
+        xmlPath: rule.xmlPath || null,
+        attributeName: rule.attributeName || null,
+        conditions: (rule.conditions || []).map(cond => ({
+          col: cond.col,
+          operator: cond.operator,
+          value: cond.value,
+          caseSensitive: cond.caseSensitive ?? false
+        }))
+      }))
     }
 
     // Build balance configuration
@@ -2393,23 +2440,31 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   initializeColumnMappings(columnsFromBackend?: ColumnMapping[]): void {
     if (columnsFromBackend && columnsFromBackend.length) {
-      this.columnMappings = columnsFromBackend.map(col => ({
-        id: col.id ?? null,
-        colName: col.colName ?? col.colName ?? '',
-        type: col.type ?? 'text',
-        required: col.required ?? false,
-        header: col.header ?? '',
-        colIndex: col.colIndex ?? null,
-        startPosition: col.startPosition ?? null,
-        endPosition: col.endPosition ?? null,
-        format: col.format ?? this.getDefaultFormat(col.type ?? 'text'),
-        mandatory: col.mandatory ?? false,
-        // XML fields
-        xmlPath: col.xmlPath ?? '',
-        extractionType: col.extractionType ?? 'element',
-        attributeName: col.attributeName ?? '',
-        defaultValue: col.defaultValue ?? ''
-      }));
+      this.columnMappings = columnsFromBackend.map(col => {
+        // Combine xmlPath and attributeName for UI display (Tag@attribute format)
+        let xmlPathDisplay = col.xmlPath ?? '';
+        if (col.extractionType === 'attribute' && col.attributeName) {
+          xmlPathDisplay = `${col.xmlPath}@${col.attributeName}`;
+        }
+        
+        return {
+          id: col.id ?? null,
+          colName: col.colName ?? col.colName ?? '',
+          type: col.type ?? 'text',
+          required: col.required ?? false,
+          header: col.header ?? '',
+          colIndex: col.colIndex ?? null,
+          startPosition: col.startPosition ?? null,
+          endPosition: col.endPosition ?? null,
+          format: col.format ?? this.getDefaultFormat(col.type ?? 'text'),
+          mandatory: col.mandatory ?? false,
+          // XML fields - combine path and attribute for UI
+          xmlPath: xmlPathDisplay,
+          extractionType: col.extractionType ?? 'element',
+          attributeName: col.attributeName ?? '',  // Keep for reference
+          defaultValue: col.defaultValue ?? ''
+        };
+      });
     }
     else {
       this.columnMappings = COLUMN_FIELDS.map(field => ({
@@ -3469,13 +3524,21 @@ interface Rule {
   endPosition?: number;    // For fixed_width extraction
   regex?: string;
   flags?: string;
-  start?: number;
-  len?: number;
+  captureGroup?: number;
+  start?: number;  // For SUBSTRING
+  len?: number;    // For SUBSTRING
+  substrStart?: number;
+  substrLen?: number;
   trim?: boolean;
   colIndexes?: number[];
   sep?: string;
+  prefix?: string;
+  suffix?: string;
   fallbackValue?: string;
   priorityOrder: number;
+  // XML-specific fields for RRN extraction
+  xmlPath?: string;
+  attributeName?: string;
 }
 
 // PreviewResult interface removed - RRN is now embedded in row data from backend
