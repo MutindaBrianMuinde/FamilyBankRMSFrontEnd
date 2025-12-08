@@ -53,7 +53,7 @@
       </div>
 
       <!-- Dynamic Fields Based on Source Type - Step 1 (First 6 fields) -->
-      <div class="grid grid-cols-2 gap-4" *ngIf="mainForm.get('sourceType')?.value && getCurrentStepFields().length > 0">
+      <div class="grid grid-cols-2 gap-4" *ngIf="mainForm.get('sourceType')?.value && getCurrentStepFields().length > 0 && !showApiTester">
         <ng-container *ngFor="let field of getCurrentStepFields()">
           
           <!-- Text/Number/Password Inputs -->
@@ -109,6 +109,139 @@
           </div>
 
         </ng-container>
+      </div>
+
+      <!-- API Tester Section (Only for API Source Type) -->
+      <div *ngIf="showApiTester" class="api-tester-section">
+        <div class="bg-gray-900 rounded-lg p-6 text-white">
+          <h3 class="text-lg font-semibold mb-4 flex items-center">
+            <svg class="mr-2" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            API Endpoint Tester
+          </h3>
+
+          <form [formGroup]="apiTesterForm">
+            <!-- Method and URL Row -->
+            <div class="flex gap-2 mb-4">
+              <select formControlName="method" class="px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-white w-32">
+                <option *ngFor="let method of httpMethods" [value]="method">{{ method }}</option>
+              </select>
+              <input type="text" formControlName="url" placeholder="http://localhost:8005/api/v1/checkUser/NPVA"
+                class="flex-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500">
+              <button type="button" (click)="sendApiRequest()" [disabled]="apiLoading"
+                class="px-6 py-2 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
+                <span *ngIf="!apiLoading">Send</span>
+                <span *ngIf="apiLoading" class="flex items-center">
+                  <span class="material-icons text-sm animate-spin mr-1">sync</span>
+                  Sending...
+                </span>
+              </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="border-b border-gray-700 mb-4">
+              <div class="flex gap-4">
+                <button type="button" (click)="activeTab = 'params'" [class.border-blue-500]="activeTab === 'params'"
+                  [class.text-blue-500]="activeTab === 'params'"
+                  class="px-4 py-2 border-b-2 border-transparent hover:text-blue-400 transition-colors">
+                  Params
+                </button>
+                <button type="button" (click)="activeTab = 'headers'" [class.border-blue-500]="activeTab === 'headers'"
+                  [class.text-blue-500]="activeTab === 'headers'"
+                  class="px-4 py-2 border-b-2 border-transparent hover:text-blue-400 transition-colors">
+                  Headers <span class="ml-1 text-xs bg-gray-700 px-2 py-0.5 rounded">({{ headers.length }})</span>
+                </button>
+                <button type="button" (click)="activeTab = 'body'" [class.border-blue-500]="activeTab === 'body'"
+                  [class.text-blue-500]="activeTab === 'body'"
+                  class="px-4 py-2 border-b-2 border-transparent hover:text-blue-400 transition-colors">
+                  Body
+                </button>
+              </div>
+            </div>
+
+            <!-- Params Tab -->
+            <div *ngIf="activeTab === 'params'" class="mb-4">
+              <div class="bg-gray-800 rounded-md p-4">
+                <div class="grid grid-cols-12 gap-2 mb-2 text-sm text-gray-400 font-semibold">
+                  <div class="col-span-5">Key</div>
+                  <div class="col-span-6">Value</div>
+                  <div class="col-span-1"></div>
+                </div>
+                <div formArrayName="params">
+                  <div *ngFor="let param of params.controls; let i = index" [formGroupName]="i" class="grid grid-cols-12 gap-2 mb-2">
+                    <input type="text" formControlName="key" placeholder="Key"
+                      class="col-span-5 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md text-white placeholder-gray-500">
+                    <input type="text" formControlName="value" placeholder="Value"
+                      class="col-span-6 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md text-white placeholder-gray-500">
+                    <button type="button" (click)="removeParam(i)"
+                      class="col-span-1 px-2 py-2 text-red-400 hover:text-red-300">
+                      <span class="material-icons text-sm">delete</span>
+                    </button>
+                  </div>
+                </div>
+                <button type="button" (click)="addParam()"
+                  class="mt-2 px-4 py-2 bg-gray-700 text-white rounded-md text-sm hover:bg-gray-600">
+                  + Add Parameter
+                </button>
+              </div>
+            </div>
+
+            <!-- Headers Tab -->
+            <div *ngIf="activeTab === 'headers'" class="mb-4">
+              <div class="bg-gray-800 rounded-md p-4">
+                <div class="grid grid-cols-12 gap-2 mb-2 text-sm text-gray-400 font-semibold">
+                  <div class="col-span-5">Key</div>
+                  <div class="col-span-6">Value</div>
+                  <div class="col-span-1"></div>
+                </div>
+                <div formArrayName="headers">
+                  <div *ngFor="let header of headers.controls; let i = index" [formGroupName]="i" class="grid grid-cols-12 gap-2 mb-2">
+                    <input type="text" formControlName="key" placeholder="Key"
+                      class="col-span-5 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md text-white placeholder-gray-500">
+                    <input type="text" formControlName="value" placeholder="Value"
+                      class="col-span-6 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md text-white placeholder-gray-500">
+                    <button type="button" (click)="removeHeader(i)"
+                      class="col-span-1 px-2 py-2 text-red-400 hover:text-red-300">
+                      <span class="material-icons text-sm">delete</span>
+                    </button>
+                  </div>
+                </div>
+                <button type="button" (click)="addHeader()"
+                  class="mt-2 px-4 py-2 bg-gray-700 text-white rounded-md text-sm hover:bg-gray-600">
+                  + Add Header
+                </button>
+              </div>
+            </div>
+
+            <!-- Body Tab -->
+            <div *ngIf="activeTab === 'body'" class="mb-4">
+              <div class="bg-gray-800 rounded-md p-4">
+                <textarea formControlName="body" rows="8" placeholder='{ "key": "value" }'
+                  class="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-md text-white placeholder-gray-500 font-mono text-sm"></textarea>
+              </div>
+            </div>
+
+            <!-- Response Section -->
+            <div *ngIf="apiResponse !== null || statusCode !== null" class="mt-4">
+              <div class="flex justify-between items-center mb-2">
+                <h4 class="font-semibold">Response</h4>
+                <div class="flex gap-2 items-center text-sm">
+                  <span *ngIf="statusCode" [class.text-green-400]="statusCode >= 200 && statusCode < 300"
+                    [class.text-red-400]="statusCode >= 400"
+                    class="px-2 py-1 rounded bg-gray-800">
+                    Status: {{ statusCode }}
+                  </span>
+                  <span class="text-gray-400">{{ responseTime }}ms</span>
+                </div>
+              </div>
+              <div class="bg-gray-800 rounded-md p-4 overflow-auto max-h-96">
+                <pre class="text-sm text-gray-300">{{ apiResponse | json }}</pre>
+              </div>
+            </div>
+          </form>
+        </div>
       </div>
 
       <!-- Status Checkbox (only in edit mode) -->

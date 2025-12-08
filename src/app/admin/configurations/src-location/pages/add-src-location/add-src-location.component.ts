@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, FormArray, FormGroup, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil } from 'rxjs/operators';
@@ -7,6 +7,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 export enum SourceType {
   EMAIL = 'EMAIL',
@@ -74,6 +75,16 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   emailAccountTypes = Object.values(EmailAccountType);
   reconFileConfigs: ReconFileConfig[] = [];
 
+  // API Tester Properties
+  showApiTester = false;
+  apiTesterForm: FormGroup;
+  httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
+  activeTab = 'params';
+  apiResponse: any = null;
+  apiLoading = false;
+  responseTime = 0;
+  statusCode: number | null = null;
+
   // Field configurations for each source type
   private fieldConfigs: { [key: string]: FieldConfig[] } = {
     [SourceType.SFTP]: [
@@ -132,17 +143,17 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configService: ConfigshandlerService,
     private snackBar: MatSnackBar,
+    private http: HttpClient,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     this.isEditMode = this.data?.mode === 'edit';
     this.mainForm = this.createForm();
+    this.apiTesterForm = this.createApiTesterForm();
   }
 
   ngOnInit(): void {
-    // Fetch recon file configs
     this.loadReconFileConfigs();
 
-    // If edit mode, populate form with data
     if (this.isEditMode && this.data?.fileSource) {
       this.populateForm(this.data.fileSource);
     }
@@ -153,21 +164,131 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  private createApiTesterForm(): FormGroup {
+    return this.fb.group({
+      method: ['GET'],
+      url: [''],
+      params: this.fb.array([]),
+      headers: this.fb.array([this.createKeyValuePair()]),
+      body: ['']
+    });
+  }
+
+  private createKeyValuePair(): FormGroup {
+    return this.fb.group({
+      key: [''],
+      value: [''],
+      enabled: [true]
+    });
+  }
+
+  get params(): FormArray {
+    return this.apiTesterForm.get('params') as FormArray;
+  }
+
+  get headers(): FormArray {
+    return this.apiTesterForm.get('headers') as FormArray;
+  }
+
+  addParam(): void {
+    this.params.push(this.createKeyValuePair());
+  }
+
+  removeParam(index: number): void {
+    this.params.removeAt(index);
+  }
+
+  addHeader(): void {
+    this.headers.push(this.createKeyValuePair());
+  }
+
+  removeHeader(index: number): void {
+    if (this.headers.length > 1) {
+      this.headers.removeAt(index);
+    }
+  }
+
+  sendApiRequest(): void {
+    const method = this.apiTesterForm.value.method;
+    let url = this.apiTesterForm.value.url;
+
+    if (!url) {
+      this.snackBar.open('Please enter a URL', 'Close', { duration: 2000 });
+      return;
+    }
+
+    // Build query params
+    const enabledParams = this.params.value.filter((p: any) => p.enabled && p.key);
+    if (enabledParams.length > 0) {
+      const queryString = enabledParams
+        .map((p: any) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
+        .join('&');
+      url += (url.includes('?') ? '&' : '?') + queryString;
+    }
+
+    // Build headers
+    let httpHeaders = new HttpHeaders();
+    const enabledHeaders = this.headers.value.filter((h: any) => h.enabled && h.key);
+    enabledHeaders.forEach((h: any) => {
+      httpHeaders = httpHeaders.set(h.key, h.value);
+    });
+
+    this.apiLoading = true;
+    this.apiResponse = null;
+    this.statusCode = null;
+    const startTime = Date.now();
+
+    let request;
+    const body = this.apiTesterForm.value.body;
+
+    switch (method) {
+      case 'GET':
+        request = this.http.get(url, { headers: httpHeaders, observe: 'response' });
+        break;
+      case 'POST':
+        request = this.http.post(url, body ? JSON.parse(body) : {}, { headers: httpHeaders, observe: 'response' });
+        break;
+      case 'PUT':
+        request = this.http.put(url, body ? JSON.parse(body) : {}, { headers: httpHeaders, observe: 'response' });
+        break;
+      case 'DELETE':
+        request = this.http.delete(url, { headers: httpHeaders, observe: 'response' });
+        break;
+      case 'PATCH':
+        request = this.http.patch(url, body ? JSON.parse(body) : {}, { headers: httpHeaders, observe: 'response' });
+        break;
+      default:
+        request = this.http.get(url, { headers: httpHeaders, observe: 'response' });
+    }
+
+    request.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (response: any) => {
+        this.responseTime = Date.now() - startTime;
+        this.statusCode = response.status;
+        this.apiResponse = response.body;
+        this.apiLoading = false;
+        this.snackBar.open(`Request successful - ${response.status}`, 'Close', { duration: 2000 });
+      },
+      error: (error: any) => {
+        this.responseTime = Date.now() - startTime;
+        this.statusCode = error.status || 0;
+        this.apiResponse = error.error || { message: error.message };
+        this.apiLoading = false;
+        this.snackBar.open(`Request failed - ${error.status || 'Network Error'}`, 'Close', { duration: 3000 });
+      }
+    });
+  }
+
   private loadReconFileConfigs(): void {
     this.configService.getAllFileConfigurations()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          // Handle the response structure
           const configs = res.result?.data || res;
-          
-          // Map to the format we need (id and fileName)
           this.reconFileConfigs = configs.map((config: any) => ({
             id: config.id,
             fileName: config.fileName
           }));
-          
-          // Update the options in fieldConfigs
           this.updateReconFileConfigOptions();
         },
         error: (error: any) => {
@@ -178,7 +299,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   private updateReconFileConfigOptions(): void {
-    // Update options for reconFileConfigId in all source types
     Object.keys(this.fieldConfigs).forEach(sourceType => {
       const fields = this.fieldConfigs[sourceType];
       const reconField = fields.find(f => f.name === 'reconFileConfigId');
@@ -192,33 +312,29 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     const formConfig: any = {
       sourceType: ['', Validators.required]
     };
-
-    // Always include status field
     formConfig.status = [this.isEditMode ? true : false];
-
     return this.fb.group(formConfig);
   }
 
-  // Dynamic form field management
   onSourceTypeChange(): void {
     const sourceType = this.mainForm.get('sourceType')?.value;
     if (!sourceType) return;
 
-    // Remove all existing dynamic fields
+    // Check if API type is selected
+    this.showApiTester = sourceType === SourceType.API;
+
     Object.keys(this.mainForm.controls).forEach(key => {
       if (key !== 'sourceType' && key !== 'status') {
         this.mainForm.removeControl(key);
       }
     });
 
-    // Add new fields based on source type
     const fields = this.fieldConfigs[sourceType] || [];
     fields.forEach(field => {
       const validators = field.required ? [Validators.required] : [];
       this.mainForm.addControl(field.name, this.fb.control('', validators));
     });
 
-    // Calculate total steps (6 fields per step)
     this.calculateSteps();
     this.currentStep = 1;
   }
@@ -231,10 +347,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     }
 
     const fields = this.fieldConfigs[sourceType] || [];
-    // Always count sourceType as field, plus dynamic fields
     const totalFields = 1 + fields.length;
-
-    // 6 fields per step
     this.totalSteps = Math.max(1, Math.ceil(totalFields / 6));
   }
 
@@ -244,12 +357,10 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
     const allFields = this.fieldConfigs[sourceType] || [];
 
-    // For step 1, exclude sourceType from field count (it's shown separately)
     if (this.currentStep === 1) {
       return allFields.slice(0, 6);
     }
 
-    // For subsequent steps
     const startIndex = 6 + (this.currentStep - 2) * 6;
     const endIndex = startIndex + 6;
     return allFields.slice(startIndex, endIndex);
@@ -285,15 +396,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   private populateForm(fileSource: any): void {
-    // Set source type first
     this.mainForm.patchValue({
       sourceType: fileSource.sourceType
     });
 
-    // Trigger field creation
     this.onSourceTypeChange();
 
-    // Then populate all fields
     setTimeout(() => {
       this.mainForm.patchValue(fileSource);
     }, 100);
@@ -311,7 +419,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     this.loading = true;
     const fileSourceData: FileSourceData = { ...this.mainForm.value };
 
-    // Don't send status on creation
     if (!this.isEditMode) {
       delete fileSourceData.status;
     }
