@@ -400,8 +400,8 @@
                                     <div>
                                         <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4">
                                             <div class="flex justify-between items-center">
-                                                <span class="font-medium text-slate-900">XML Tag Mapping</span>
-                                                <div class="space-x-2">
+                                                <span class="font-medium text-slate-900">Bulk Operations</span>
+                                                <div class="flex gap-2">
                                                     <button (click)="autoDetectXMLMappings()"
                                                         class="px-3 py-1.5 bg-red-800 text-white rounded-md text-sm hover:bg-red-900 transition">
                                                         Auto Detect
@@ -411,7 +411,7 @@
                                                         Clear All
                                                     </button>
                                                     <button (click)="testXMLExtraction()"
-                                                        class="px-3 py-1.5 bg-green-600 text-white rounded-md text-sm hover:bg-green-700 flex items-center gap-2">
+                                                        class="px-3 py-1.5 bg-green-600 text-white rounded-md text-sm hover:bg-green-700 transition flex items-center gap-2">
                                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                                                             viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                                             stroke-width="2">
@@ -447,8 +447,8 @@
                                                     </div>
                                                 </div>
 
-                                                <div class="grid grid-cols-3 gap-2">
-                                                    <div>
+                                                <div class="grid grid-cols-12 gap-2">
+                                                    <div class="col-span-3">
                                                         <label class="block text-xs font-medium text-slate-900 mb-1">
                                                             Type
                                                         </label>
@@ -461,7 +461,7 @@
                                                         </select>
                                                     </div>
 
-                                                    <div class="col-span-2">
+                                                    <div class="col-span-6">
                                                         <label class="block text-xs font-medium text-slate-900 mb-1">
                                                             XML Path
                                                         </label>
@@ -469,6 +469,17 @@
                                                             (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'xmlPath', $event)"
                                                             [placeholder]="column.extractionType === 'attribute' ? 'Tag@attr' : 'TagName'"
                                                             class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-xs font-mono text-slate-900">
+                                                    </div>
+
+                                                    <div class="col-span-3">
+                                                        <label>
+                                                            <div class="flex items-center justify-center gap-2 text-xs text-slate-900 h-full pt-5">
+                                                                <input type="checkbox" [ngModel]="column.mandatory"
+                                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'mandatory', $event)"
+                                                                    class="rounded">
+                                                                <span>Mandatory</span>
+                                                            </div>
+                                                        </label>
                                                     </div>
                                                 </div>
                                             </div>
