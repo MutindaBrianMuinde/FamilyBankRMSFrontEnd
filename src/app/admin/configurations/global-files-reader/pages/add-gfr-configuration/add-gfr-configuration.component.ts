@@ -1021,7 +1021,12 @@ export class AddGfrConfigurationComponent implements OnInit {
       extractionMethod: 'RUNNING_BALANCE',
       staticRowPosition: 'FIRST',
       identifierMatchType: 'CONTAINS',
-      regexCaptureGroup: 1
+      regexCaptureGroup: 1,
+      // XML defaults
+      xmlRecordPath: '',
+      xmlValuePath: 'Amt',
+      xmlConditionPath: 'Tp.CdOrPrtry.Cd',
+      xmlConditionValue: 'PRCD'
     },
     closingBalanceRule: {
       balanceType: 'CLOSING',
@@ -1029,7 +1034,12 @@ export class AddGfrConfigurationComponent implements OnInit {
       extractionMethod: 'RUNNING_BALANCE',
       staticRowPosition: 'LAST',
       identifierMatchType: 'CONTAINS',
-      regexCaptureGroup: 1
+      regexCaptureGroup: 1,
+      // XML defaults
+      xmlRecordPath: '',
+      xmlValuePath: 'Amt',
+      xmlConditionPath: 'Tp.CdOrPrtry.Cd',
+      xmlConditionValue: 'CLBD'
     }
   };
 
@@ -1501,17 +1511,21 @@ export class AddGfrConfigurationComponent implements OnInit {
       return;
     }
 
-    // Ensure preview date is available
+    // For XML parsing method, use client-side extraction
+    if (this.basicConfig.parsingMethod === 'xml') {
+      this.previewXMLBalances();
+      return;
+    }
+
+    // For delimited/fixed_width, use backend API
     const reconDate = this.previewDate || this.previewConfig.previewDate;
     if (!reconDate) {
       this.snackBar.showNotification('Please select a preview date first', 'snackbar-error');
       return;
     }
 
-    // Build full configuration including the balance config
     const configData = this.buildConfigData();
     
-    // Build params similar to loadPreview
     const params = new HttpParams()
       .set('reconType', this.fileTypeConfigForm.value.reconType)
       .set('fileType', this.fileTypeConfigForm.value.fileType)
@@ -1521,12 +1535,10 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     this.service.previewBalance(configData, params).subscribe({
       next: (res: any) => {
-        // Update previewId if backend returns a new one
         if (res.previewId) {
           this.previewId = res.previewId;
         }
         
-        // Update balance preview from response
         if (res.openingBalance !== undefined) {
           this.balancePreview.openingBalance = res.openingBalance;
           this.balancePreview.openingSource = res.openingSource || this.getBalanceSource(this.balanceConfig.openingBalanceRule);
@@ -1543,14 +1555,12 @@ export class AddGfrConfigurationComponent implements OnInit {
           this.balancePreview.closingSource = 'Not configured';
         }
 
-        // Handle errors from backend
         if (res.errors && Array.isArray(res.errors)) {
           this.balancePreview.errors = res.errors;
         } else {
           this.balancePreview.errors = [];
         }
 
-        // Determine status based on response
         const hasOpening = !this.balanceConfig.openingBalanceRule?.enabled || this.balancePreview.openingBalance !== null;
         const hasClosing = !this.balanceConfig.closingBalanceRule?.enabled || this.balancePreview.closingBalance !== null;
 
@@ -1573,6 +1583,64 @@ export class AddGfrConfigurationComponent implements OnInit {
     });
   }
 
+  /**
+   * Preview XML balances client-side
+   */
+  private previewXMLBalances(): void {
+    this.balancePreview.errors = [];
+
+    // Extract opening balance
+    if (this.balanceConfig.openingBalanceRule?.enabled) {
+      if (this.balanceConfig.openingBalanceRule.extractionMethod === 'XML_EXTRACTION') {
+        const openingBalance = this.extractXMLBalance(this.balanceConfig.openingBalanceRule);
+        this.balancePreview.openingBalance = openingBalance;
+        this.balancePreview.openingSource = this.getBalanceSource(this.balanceConfig.openingBalanceRule);
+        
+        if (openingBalance === null) {
+          this.balancePreview.errors.push('Failed to extract opening balance - check XML path and condition');
+        }
+      } else {
+        this.balancePreview.errors.push('Opening balance: Only XML_EXTRACTION method is supported for XML files');
+      }
+    } else {
+      this.balancePreview.openingBalance = null;
+      this.balancePreview.openingSource = 'Not enabled';
+    }
+
+    // Extract closing balance
+    if (this.balanceConfig.closingBalanceRule?.enabled) {
+      if (this.balanceConfig.closingBalanceRule.extractionMethod === 'XML_EXTRACTION') {
+        const closingBalance = this.extractXMLBalance(this.balanceConfig.closingBalanceRule);
+        this.balancePreview.closingBalance = closingBalance;
+        this.balancePreview.closingSource = this.getBalanceSource(this.balanceConfig.closingBalanceRule);
+        
+        if (closingBalance === null) {
+          this.balancePreview.errors.push('Failed to extract closing balance - check XML path and condition');
+        }
+      } else {
+        this.balancePreview.errors.push('Closing balance: Only XML_EXTRACTION method is supported for XML files');
+      }
+    } else {
+      this.balancePreview.closingBalance = null;
+      this.balancePreview.closingSource = 'Not enabled';
+    }
+
+    // Determine status
+    const hasOpening = !this.balanceConfig.openingBalanceRule?.enabled || this.balancePreview.openingBalance !== null;
+    const hasClosing = !this.balanceConfig.closingBalanceRule?.enabled || this.balancePreview.closingBalance !== null;
+
+    if (hasOpening && hasClosing) {
+      this.balancePreview.status = 'SUCCESS';
+      this.snackBar.showNotification('XML balance extraction successful', 'snackbar-success');
+    } else if (hasOpening || hasClosing) {
+      this.balancePreview.status = 'PARTIAL';
+      this.snackBar.showNotification('Partial balance extraction - check configuration', 'snackbar-info');
+    } else {
+      this.balancePreview.status = 'FAILED';
+      this.snackBar.showNotification('Balance extraction failed - check XML paths', 'snackbar-error');
+    }
+  }
+
   getBalanceSource(rule: BalanceRule): string {
     switch (rule.extractionMethod) {
       case 'RUNNING_BALANCE':
@@ -1585,6 +1653,8 @@ export class AddGfrConfigurationComponent implements OnInit {
         return `Calculation: ${rule.calculationExpression}`;
       case 'REGEX_EXTRACTION':
         return `Regex pattern "${rule.regexPattern}" from column ${rule.regexColumnIndex}`;
+      case 'XML_EXTRACTION':
+        return `XML path: ${rule.xmlRecordPath} → ${rule.xmlValuePath}${rule.xmlConditionValue ? ` (where ${rule.xmlConditionPath} = ${rule.xmlConditionValue})` : ''}`;
       default:
         return 'Unknown';
     }
@@ -1625,6 +1695,88 @@ export class AddGfrConfigurationComponent implements OnInit {
       .split(',')
       .map(s => parseInt(s.trim()))
       .filter(n => !isNaN(n));
+  }
+
+  /**
+   * Extract balance from XML for preview
+   */
+  private extractXMLBalance(rule: BalanceRule): number | null {
+    if (!this.xmlContent || !rule.xmlRecordPath || !rule.xmlValuePath) {
+      return null;
+    }
+
+    try {
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(this.xmlContent, 'text/xml');
+
+      // Navigate to balance record path
+      const pathParts = rule.xmlRecordPath.split('.');
+      let currentNodes: Element[] = [xmlDoc.documentElement];
+
+      for (let i = 1; i < pathParts.length; i++) {
+        const tagName = pathParts[i];
+        const nextNodes: Element[] = [];
+
+        currentNodes.forEach(node => {
+          let found = Array.from(node.getElementsByTagName(tagName));
+          
+          if (found.length === 0 && tagName.includes(':')) {
+            const localName = tagName.split(':')[1];
+            found = Array.from(node.getElementsByTagName(localName));
+          }
+          
+          if (found.length === 0) {
+            const allElements = Array.from(node.getElementsByTagName('*'));
+            found = allElements.filter(el => {
+              const localName = el.localName || el.tagName.split(':').pop();
+              return localName === tagName || localName === tagName.split(':').pop();
+            });
+          }
+
+          nextNodes.push(...found);
+        });
+
+        if (nextNodes.length === 0) {
+          return null;
+        }
+
+        currentNodes = nextNodes;
+      }
+
+      // Filter by condition if specified
+      let targetNode: Element | null = null;
+
+      if (rule.xmlConditionPath && rule.xmlConditionValue) {
+        for (const node of currentNodes) {
+          const conditionElement = this.getElementByPath(node, rule.xmlConditionPath);
+          if (conditionElement && conditionElement.textContent?.trim() === rule.xmlConditionValue) {
+            targetNode = node;
+            break;
+          }
+        }
+      } else {
+        // No condition - take first match
+        targetNode = currentNodes[0] || null;
+      }
+
+      if (!targetNode) {
+        return null;
+      }
+
+      // Extract value
+      const valueElement = this.getElementByPath(targetNode, rule.xmlValuePath);
+      if (valueElement) {
+        const valueText = valueElement.textContent?.trim() || '';
+        const value = parseFloat(valueText.replace(/,/g, ''));
+        return isNaN(value) ? null : value;
+      }
+
+      return null;
+
+    } catch (error: any) {
+      console.error('XML balance extraction error:', error);
+      return null;
+    }
   }
 
 
@@ -1832,6 +1984,10 @@ export class AddGfrConfigurationComponent implements OnInit {
               regexFlags: balanceConfigObj.openingBalanceRule.regexFlags,
               regexColumnIndex: balanceConfigObj.openingBalanceRule.regexColumnIndex,
               regexCaptureGroup: balanceConfigObj.openingBalanceRule.regexCaptureGroup ?? 1,
+              xmlRecordPath: balanceConfigObj.openingBalanceRule.xmlRecordPath ?? '',
+              xmlValuePath: balanceConfigObj.openingBalanceRule.xmlValuePath ?? 'Amt',
+              xmlConditionPath: balanceConfigObj.openingBalanceRule.xmlConditionPath ?? 'Tp.CdOrPrtry.Cd',
+              xmlConditionValue: balanceConfigObj.openingBalanceRule.xmlConditionValue ?? 'PRCD',
               fallbackValue: balanceConfigObj.openingBalanceRule.fallbackValue,
               description: balanceConfigObj.openingBalanceRule.description
             } : {
@@ -1841,7 +1997,11 @@ export class AddGfrConfigurationComponent implements OnInit {
               extractionMethod: 'RUNNING_BALANCE',
               staticRowPosition: 'FIRST',
               identifierMatchType: 'CONTAINS',
-              regexCaptureGroup: 1
+              regexCaptureGroup: 1,
+              xmlRecordPath: '',
+              xmlValuePath: 'Amt',
+              xmlConditionPath: 'Tp.CdOrPrtry.Cd',
+              xmlConditionValue: 'PRCD'
             },
             closingBalanceRule: balanceConfigObj.closingBalanceRule ? {
               id: balanceConfigObj.closingBalanceRule.id ?? null,
@@ -1862,6 +2022,10 @@ export class AddGfrConfigurationComponent implements OnInit {
               regexFlags: balanceConfigObj.closingBalanceRule.regexFlags,
               regexColumnIndex: balanceConfigObj.closingBalanceRule.regexColumnIndex,
               regexCaptureGroup: balanceConfigObj.closingBalanceRule.regexCaptureGroup ?? 1,
+              xmlRecordPath: balanceConfigObj.closingBalanceRule.xmlRecordPath ?? '',
+              xmlValuePath: balanceConfigObj.closingBalanceRule.xmlValuePath ?? 'Amt',
+              xmlConditionPath: balanceConfigObj.closingBalanceRule.xmlConditionPath ?? 'Tp.CdOrPrtry.Cd',
+              xmlConditionValue: balanceConfigObj.closingBalanceRule.xmlConditionValue ?? 'CLBD',
               fallbackValue: balanceConfigObj.closingBalanceRule.fallbackValue,
               description: balanceConfigObj.closingBalanceRule.description
             } : {
@@ -1871,7 +2035,11 @@ export class AddGfrConfigurationComponent implements OnInit {
               extractionMethod: 'RUNNING_BALANCE',
               staticRowPosition: 'LAST',
               identifierMatchType: 'CONTAINS',
-              regexCaptureGroup: 1
+              regexCaptureGroup: 1,
+              xmlRecordPath: '',
+              xmlValuePath: 'Amt',
+              xmlConditionPath: 'Tp.CdOrPrtry.Cd',
+              xmlConditionValue: 'CLBD'
             }
           };
         }
@@ -2043,6 +2211,10 @@ export class AddGfrConfigurationComponent implements OnInit {
         regexFlags: this.balanceConfig.openingBalanceRule.regexFlags,
         regexColumnIndex: this.balanceConfig.openingBalanceRule.regexColumnIndex,
         regexCaptureGroup: this.balanceConfig.openingBalanceRule.regexCaptureGroup,
+        xmlRecordPath: this.balanceConfig.openingBalanceRule.xmlRecordPath,
+        xmlValuePath: this.balanceConfig.openingBalanceRule.xmlValuePath,
+        xmlConditionPath: this.balanceConfig.openingBalanceRule.xmlConditionPath,
+        xmlConditionValue: this.balanceConfig.openingBalanceRule.xmlConditionValue,
         fallbackValue: this.balanceConfig.openingBalanceRule.fallbackValue,
         description: this.balanceConfig.openingBalanceRule.description
       } : null,
@@ -2065,6 +2237,10 @@ export class AddGfrConfigurationComponent implements OnInit {
         regexFlags: this.balanceConfig.closingBalanceRule.regexFlags,
         regexColumnIndex: this.balanceConfig.closingBalanceRule.regexColumnIndex,
         regexCaptureGroup: this.balanceConfig.closingBalanceRule.regexCaptureGroup,
+        xmlRecordPath: this.balanceConfig.closingBalanceRule.xmlRecordPath,
+        xmlValuePath: this.balanceConfig.closingBalanceRule.xmlValuePath,
+        xmlConditionPath: this.balanceConfig.closingBalanceRule.xmlConditionPath,
+        xmlConditionValue: this.balanceConfig.closingBalanceRule.xmlConditionValue,
         fallbackValue: this.balanceConfig.closingBalanceRule.fallbackValue,
         description: this.balanceConfig.closingBalanceRule.description
       } : null
@@ -3211,7 +3387,7 @@ interface ReferencePipeline {
 }
 
 type BalanceType = 'OPENING' | 'CLOSING';
-type BalanceExtractionMethod = 'RUNNING_BALANCE' | 'STATIC_VALUE' | 'ROW_IDENTIFIER' | 'CALCULATION' | 'REGEX_EXTRACTION';
+type BalanceExtractionMethod = 'RUNNING_BALANCE' | 'STATIC_VALUE' | 'ROW_IDENTIFIER' | 'CALCULATION' | 'REGEX_EXTRACTION' | 'XML_EXTRACTION';
 
 interface BalanceRule {
   id?: number;
@@ -3242,6 +3418,12 @@ interface BalanceRule {
   regexFlags?: string;
   regexColumnIndex?: number;
   regexCaptureGroup?: number;
+
+  // For XML
+  xmlRecordPath?: string;      // e.g., "Document.BkToCstmrStmt.Stmt.Bal"
+  xmlValuePath?: string;        // e.g., "Amt"
+  xmlConditionPath?: string;    // e.g., "Tp.CdOrPrtry.Cd"
+  xmlConditionValue?: string;   // e.g., "PRCD" or "CLBD"
 
   // Common
   fallbackValue?: number;
