@@ -88,7 +88,12 @@ const routes: Routes = [
     {
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
-  }
+  },
+    {
+    path: 'recon-status',
+    loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
+  },
+
 ];
 
 @NgModule({
