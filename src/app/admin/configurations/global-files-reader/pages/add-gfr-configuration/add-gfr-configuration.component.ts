@@ -2308,11 +2308,16 @@ export class AddGfrConfigurationComponent implements OnInit {
           }
 
           if (!c.mandatory) return false;
+          
+          // Check based on parsing method
           if (this.basicConfig.parsingMethod === 'delimited') {
             return c.colIndex === null || c.colIndex === undefined;
-          } else {
+          } else if (this.basicConfig.parsingMethod === 'fixed_width') {
             return c.startPosition === null || c.endPosition === null;
+          } else if (this.basicConfig.parsingMethod === 'xml') {
+            return !c.xmlPath || c.xmlPath.trim() === '';
           }
+          return false;
         });
 
         if (mandatoryUnmapped.length > 0) {
@@ -2328,9 +2333,12 @@ export class AddGfrConfigurationComponent implements OnInit {
 
           if (this.basicConfig.parsingMethod === 'delimited') {
             return c.colIndex !== null && c.colIndex !== undefined;
-          } else {
+          } else if (this.basicConfig.parsingMethod === 'fixed_width') {
             return c.startPosition !== null && c.endPosition !== null;
+          } else if (this.basicConfig.parsingMethod === 'xml') {
+            return c.xmlPath && c.xmlPath.trim() !== '';
           }
+          return false;
         });
 
         if (mapped.length === 0) {
@@ -2846,7 +2854,15 @@ export class AddGfrConfigurationComponent implements OnInit {
     };
 
     let mappedCount = 0;
+    let skippedCount = 0;
+    
     this.columnMappings = this.columnMappings.map(mapping => {
+      // Only auto-detect for mandatory/required fields
+      if (!mapping.mandatory) {
+        skippedCount++;
+        return mapping;
+      }
+      
       const matchedPath = findMatchingPath(mapping.colName || '', this.xmlTree!);
       if (matchedPath) {
         mappedCount++;
@@ -2856,9 +2872,9 @@ export class AddGfrConfigurationComponent implements OnInit {
     });
 
     if (mappedCount > 0) {
-      this.showAlert(`Auto-detected ${mappedCount} XML tag mapping(s)`, 'success');
+      this.showAlert(`Auto-detected ${mappedCount} mandatory field mapping(s)${skippedCount > 0 ? ` (skipped ${skippedCount} optional fields)` : ''}`, 'success');
     } else {
-      this.showAlert('Could not auto-detect any XML mappings. Please map tags manually.', 'info');
+      this.showAlert('Could not auto-detect any mappings for mandatory fields. Please map tags manually.', 'info');
     }
   }
 
