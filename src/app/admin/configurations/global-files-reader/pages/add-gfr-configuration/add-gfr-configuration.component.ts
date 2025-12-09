@@ -1064,7 +1064,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   // Get only mapped columns with their actual file column indices
-  get mappedColumnsForRRN(): Array<{index: number, name: string, header: string}> {
+  get mappedColumnsForRRN(): Array<{index: number, name: string, header: string, xmlPath?: string}> {
     // For RRN extraction, we need to use the ACTUAL file column indices from headers
     // not the configured colIndex values
     const result = this.columnMappings
@@ -1072,11 +1072,15 @@ export class AddGfrConfigurationComponent implements OnInit {
       .filter(({ col }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
           return col.colIndex !== null && col.colIndex !== undefined;
-        } else {
+        } else if (this.basicConfig.parsingMethod === 'fixed_width') {
           // For fixed_width, include columns that have positions OR are mapped
           return (col.startPosition !== null && col.endPosition !== null) || 
                  (col.colIndex !== null && col.colIndex !== undefined);
+        } else if (this.basicConfig.parsingMethod === 'xml') {
+          // For XML, include columns that have xmlPath configured
+          return col.xmlPath && col.xmlPath.trim() !== '';
         }
+        return false;
       })
       .map(({ col, arrayIndex }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
@@ -1087,7 +1091,7 @@ export class AddGfrConfigurationComponent implements OnInit {
             name: col.colName,
             header: col.header || col.colName
           };
-        } else {
+        } else if (this.basicConfig.parsingMethod === 'fixed_width') {
           // For fixed_width, use the array index as the preview index
           // This is the position in the columnMappings array
           return {
@@ -1095,7 +1099,20 @@ export class AddGfrConfigurationComponent implements OnInit {
             name: col.colName,
             header: col.header || col.colName
           };
+        } else if (this.basicConfig.parsingMethod === 'xml') {
+          // For XML, use array index and include xmlPath for reference
+          return {
+            index: arrayIndex,
+            name: col.colName,
+            header: col.header || col.colName,
+            xmlPath: col.xmlPath
+          };
         }
+        return {
+          index: arrayIndex,
+          name: col.colName,
+          header: col.header || col.colName
+        };
       })
       .filter(col => col.index >= 0);
     
@@ -1380,6 +1397,27 @@ export class AddGfrConfigurationComponent implements OnInit {
       }
       if (endPosition !== null) {
         rule.endPosition = endPosition;
+      }
+    } else if (this.basicConfig.parsingMethod === 'xml') {
+      // For XML, bind to the column's xmlPath and attributeName
+      if (configuredColIndex !== undefined && configuredColIndex !== null) {
+        const selectedColumn = this.columnMappings[configuredColIndex];
+        if (selectedColumn) {
+          // Parse xmlPath to extract path and attribute (if format is "Tag@attr")
+          let xmlPath = selectedColumn.xmlPath || '';
+          let attributeName = null;
+          
+          if (selectedColumn.extractionType === 'attribute' && xmlPath.includes('@')) {
+            const parts = xmlPath.split('@');
+            xmlPath = parts[0];
+            attributeName = parts[1] || null;
+          }
+          
+          rule.xmlPath = xmlPath;
+          rule.attributeName = attributeName;
+          // Keep colIndex for reference/preview purposes
+          rule.colIndex = configuredColIndex;
+        }
       }
     }
 
@@ -2203,36 +2241,62 @@ export class AddGfrConfigurationComponent implements OnInit {
       createdAt: this.referencePipeline?.createdAt ?? null,
       updatedBy: this.referencePipeline?.updatedBy ?? null,
       updatedAt: this.referencePipeline?.updatedAt ?? null,
-      rules: (this.pipeline || []).map(rule => ({
-        id: rule.id ?? null,
-        name: rule.name,
-        type: rule.type,
-        fallbackValue: rule.fallbackValue || null,
-        priorityOrder: rule.priorityOrder,
-        colIndex: rule.colIndex ?? null,
-        conditionLogic: rule.conditionLogic || 'AND',
-        startPosition: rule.startPosition ?? null,
-        endPosition: rule.endPosition ?? null,
-        value: null,  // Not used in frontend currently
-        cols: rule.colIndexes || [],
-        separator: rule.sep || null,
-        prefix: rule.prefix || null,
-        suffix: rule.suffix || null,
-        regex: rule.regex || null,
-        flags: rule.flags || null,
-        captureGroup: rule.captureGroup ?? null,
-        substrStart: rule.substrStart ?? null,
-        substrLen: rule.substrLen ?? null,
-        trimResult: rule.trim ?? true,
-        xmlPath: rule.xmlPath || null,
-        attributeName: rule.attributeName || null,
-        conditions: (rule.conditions || []).map(cond => ({
-          col: cond.col,
-          operator: cond.operator,
-          value: cond.value,
-          caseSensitive: cond.caseSensitive ?? false
-        }))
-      }))
+      rules: (this.pipeline || []).map(rule => {
+        // For XML, convert colIndexes to xmlPaths
+        let cols: any[] = rule.colIndexes || [];
+        let xmlPaths: string[] | null = null;
+        
+        if (this.basicConfig.parsingMethod === 'xml' && cols.length > 0) {
+          // Map indices to XML paths
+          xmlPaths = cols.map((idx: number) => {
+            const column = this.columnMappings[idx];
+            if (column && column.xmlPath) {
+              // Parse xmlPath to get just the path (strip @attribute if present)
+              let xmlPath = column.xmlPath;
+              if (column.extractionType === 'attribute' && xmlPath.includes('@')) {
+                xmlPath = xmlPath.split('@')[0];
+              }
+              return xmlPath;
+            }
+            return null;
+          }).filter((p: any) => p !== null) as string[];
+          
+          // For XML, don't send cols (indices), only send xmlPaths
+          cols = [];
+        }
+        
+        return {
+          id: rule.id ?? null,
+          name: rule.name,
+          type: rule.type,
+          fallbackValue: rule.fallbackValue || null,
+          priorityOrder: rule.priorityOrder,
+          colIndex: rule.colIndex ?? null,
+          conditionLogic: rule.conditionLogic || 'AND',
+          startPosition: rule.startPosition ?? null,
+          endPosition: rule.endPosition ?? null,
+          value: null,  // Not used in frontend currently
+          cols: cols,
+          xmlPaths: xmlPaths,
+          separator: rule.sep || null,
+          prefix: rule.prefix || null,
+          suffix: rule.suffix || null,
+          regex: rule.regex || null,
+          flags: rule.flags || null,
+          captureGroup: rule.captureGroup ?? null,
+          substrStart: rule.substrStart ?? null,
+          substrLen: rule.substrLen ?? null,
+          trimResult: rule.trim ?? true,
+          xmlPath: rule.xmlPath || null,
+          attributeName: rule.attributeName || null,
+          conditions: (rule.conditions || []).map(cond => ({
+            col: cond.col,
+            operator: cond.operator,
+            value: cond.value,
+            caseSensitive: cond.caseSensitive ?? false
+          }))
+        };
+      })
     }
 
     // Build balance configuration
