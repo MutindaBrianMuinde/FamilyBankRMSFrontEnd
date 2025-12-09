@@ -1380,6 +1380,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       name: this.newRule.name || `${this.newRule.type}-${Date.now() % 1000}`,
       start: start,
       len: len,
+      substrStart: start,  // Map to backend field name
+      substrLen: len,      // Map to backend field name
       colIndexes: cols,
       conditions: configuredConditions,
       conditionLogic: this.newRule.conditionLogic || 'AND'
