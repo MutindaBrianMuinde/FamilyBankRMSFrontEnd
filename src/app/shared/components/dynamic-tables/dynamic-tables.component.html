@@ -1,0 +1,85 @@
+<div
+  class="bg-white shadow-md rounded-xl overflow-hidden border border-gray-200"
+>
+  <!-- Table -->
+  <div class="overflow-x-auto">
+    <table class="w-full">
+      <!-- Column Headers -->
+      <!-- Column Headers -->
+      <thead>
+        <tr class="border-b-2 border-blue-800">
+          <th
+            *ngFor="let col of columns"
+            class="px-6 py-3 text-sm font-semibold text-cyan-600 whitespace-nowrap"
+          >
+            {{ col.label }}
+          </th>
+
+          <th
+            *ngIf="actions.length > 0"
+            class="px-6 py-3 text-sm font-semibold text-cyan-600"
+          >
+            Action
+          </th>
+        </tr>
+      </thead>
+
+      <!-- Table Body -->
+      <tbody>
+        <tr
+          *ngFor="let row of data; let i = index"
+          class="border-b border-gray-200 even:bg-gray-50 hover:bg-gray-100 transition"
+        >
+          <td
+            *ngFor="let col of columns"
+            class="px-6 py-3 text-sm text-gray-700 whitespace-nowrap"
+          >
+            {{ row[col.field] }}
+          </td>
+
+          <!-- Action Buttons -->
+          <td
+            *ngIf="actions.length > 0"
+            class="px-6 py-3 flex gap-2 whitespace-nowrap"
+          >
+            <button
+              *ngFor="let action of actions"
+              (click)="action.onClick(row)"
+              [ngClass]="{
+                'text-blue-600 border-blue-600': action.label === 'View',
+                'text-green-600 border-green-600': action.label === 'Edit',
+                'text-red-600 border-red-600': action.label === 'Delete'
+              }"
+              class="border px-3 py-1 text-sm rounded-md hover:bg-gray-100 transition"
+            >
+              {{ action.label }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Table Footer -->
+  <!-- <div
+    class="px-6 py-4 flex justify-between items-center text-sm text-gray-500"
+  >
+    Showing 10 of 16 Users
+
+    <div class="flex items-center gap-2">
+      <button class="w-8 h-8 grid place-items-center border rounded-md">
+        ←
+      </button>
+
+      <button
+        class="w-8 h-8 grid place-items-center bg-blue-600 text-white rounded-md"
+      >
+        2
+      </button>
+
+      <button class="w-8 h-8 grid place-items-center border rounded-md">
+        →
+      </button>
+    </div>
+  </div> -->
+</div>

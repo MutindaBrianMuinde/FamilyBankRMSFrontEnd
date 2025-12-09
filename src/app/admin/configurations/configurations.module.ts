@@ -95,7 +95,7 @@ import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.comp
         ReactiveFormsModule,
         MatButtonModule, 
         MatSnackBarModule,
-        MatDialogModule 
+        MatDialogModule
     ]
 })
 export class ConfigurationsModule {

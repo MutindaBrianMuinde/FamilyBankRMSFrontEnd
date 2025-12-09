@@ -12,7 +12,8 @@ import { ExceptionsVerificationResponseComponent } from './exceptions-verificati
 // import { PerfectScrollbarModule } from "ngx-perfect-scrollbar";
 import { MatIconModule } from "@angular/material/icon";
 import { VerifyHttumTransactionComponent } from './verify-httum-transaction/verify-httum-transaction.component';
-import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component';  
+import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component';
+import { DynamicTablesComponent } from './dynamic-tables/dynamic-tables.component';  
 
 @NgModule({
   declarations: [
@@ -24,9 +25,10 @@ import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.componen
     NotificationDialogComponent,
     ExceptionsVerificationResponseComponent, 
     VerifyHttumTransactionComponent,
-    ConfirmDialogComponent,  
+    ConfirmDialogComponent,
+    DynamicTablesComponent,
   ],
   imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule],
-  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent],
+  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, DynamicTablesComponent],
 })
 export class ComponentsModule { }

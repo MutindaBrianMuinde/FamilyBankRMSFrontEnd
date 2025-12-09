@@ -7,6 +7,7 @@ import {
   Renderer2,
   AfterViewInit,
   OnDestroy,
+  ViewChild,
 } from "@angular/core";
 import { Router, NavigationEnd } from "@angular/router";
 import { ConfigService } from "src/app/config/config.service";
@@ -16,23 +17,25 @@ import { TokenStorageService } from "src/app/core/service/token-storage.service"
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
+import { SidebarComponent } from "../sidebar/sidebar.component";
 
 const document: any = window.document;
 
 @Component({
-    selector: "app-header",
-    templateUrl: "./header.component.html",
-    styleUrls: ["./header.component.scss"],
-    standalone: false
+  selector: "app-header",
+  templateUrl: "./header.component.html",
+  styleUrls: ["./header.component.scss"],
+  standalone: false,
 })
 export class HeaderComponent
   extends UnsubscribeOnDestroyAdapter
-  implements OnInit, AfterViewInit, OnDestroy {
+  implements OnInit, AfterViewInit, OnDestroy
+{
   public config: any = {};
   userImg: string;
   homePage: string;
   dashboardPage: string;
-  isNavbarCollapsed = false; // CHANGED: false instead of true
+  isNavbarCollapsed = false;
   showLanguageSwitcher: boolean = false;
   isFullscreen: boolean = false;
   shortCode: string;
@@ -44,8 +47,14 @@ export class HeaderComponent
   isOpenSidebar: boolean;
   firstName: string;
   lastName: string;
-  isHomePage: boolean = false; // ADDED: This was missing
+  isHomePage: boolean = false;
   isReconDashboardHome: boolean = false;
+  listLang = [
+    { lang: "en", text: "English", short: "EN" },
+    { lang: "fr", text: "French", short: "FR" },
+  ];
+
+  @ViewChild('sidebar') sidebar!: SidebarComponent;
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -60,83 +69,23 @@ export class HeaderComponent
     super();
   }
 
-  listLang = [
-    { text: "English", short: "EN", lang: "en" },
-    { text: "French", short: "FR", lang: "fr" },
-  ];
-
-  notifications: any[] = [
-    {
-      message: "Please check your mail",
-      time: "14 mins ago",
-      icon: "mail",
-      color: "nfc-green",
-      status: "msg-unread",
-    },
-    {
-      message: "New Employee Added..",
-      time: "22 mins ago",
-      icon: "person_add",
-      color: "nfc-blue",
-      status: "msg-read",
-    },
-    {
-      message: "Your leave is approved!! ",
-      time: "3 hours ago",
-      icon: "event_available",
-      color: "nfc-orange",
-      status: "msg-read",
-    },
-    {
-      message: "Lets break for lunch...",
-      time: "5 hours ago",
-      icon: "lunch_dining",
-      color: "nfc-blue",
-      status: "msg-read",
-    },
-    {
-      message: "Employee report generated",
-      time: "14 mins ago",
-      icon: "description",
-      color: "nfc-green",
-      status: "msg-read",
-    },
-    {
-      message: "Please check your mail",
-      time: "22 mins ago",
-      icon: "mail",
-      color: "nfc-red",
-      status: "msg-read",
-    },
-    {
-      message: "Salary credited...",
-      time: "3 hours ago",
-      icon: "paid",
-      color: "nfc-purple",
-      status: "msg-read",
-    },
-  ];
-
   ngOnInit() {
-    // Subscribe to router events to detect home page
     this.subs.sink = this.router.events
-      .pipe(filter(event => event instanceof NavigationEnd))
+      .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe((event: NavigationEnd) => {
         this.checkIfHomePage(event.url);
-        this.checkIfCurrentPageIsHome(event.url); // ADDED: Check for active home page
+        this.checkIfCurrentPageIsHome(event.url);
       });
 
-    // Initial check
     this.checkIfHomePage(this.router.url);
-    this.checkIfCurrentPageIsHome(this.router.url); // ADDED: Initial home page check
+    this.checkIfCurrentPageIsHome(this.router.url);
 
-    // Fetching the subsidiary for dynamic display
     const getReceivedSubsidiary = () => {
-      const cookieValue = getCookie('selected_Subsidiary');
+      const cookieValue = getCookie("selected_Subsidiary");
       return JSON.parse(cookieValue) || null;
     };
     this.subsidiary = getReceivedSubsidiary();
-    this.showLanguageSwitcher = this.subsidiary === 'DRC';
+    this.showLanguageSwitcher = this.subsidiary === "DRC";
 
     this.config = this.configService.configData;
     const userRole = this.tokenStorage.getUser().roles[0];
@@ -146,15 +95,6 @@ export class HeaderComponent
 
     this.homePage = "admin/dashboard";
     this.dashboardPage = "home/dashboard-home";
-
-    // if (userRole === "ROLE_ADMIN") {
-    //   this.homePage = "admin/dashboard";
-    // } else if (userRole === "ROLE_USER") {
-    //   this.homePage = "user/dashboard";
-    // } else {
-    //   // 404?
-    //   this.homePage = "page-not-found";
-    // }
 
     this.langStoreValue = sessionStorage.getItem("lang");
     const val = this.listLang.find((x) => x.lang === this.langStoreValue);
@@ -169,10 +109,12 @@ export class HeaderComponent
   }
 
   ngAfterViewInit() {
-    // set theme on startup
     if (sessionStorage.getItem("theme")) {
       this.renderer.removeClass(this.document.body, this.config.layout.variant);
-      this.renderer.addClass(this.document.body, sessionStorage.getItem("theme"));
+      this.renderer.addClass(
+        this.document.body,
+        sessionStorage.getItem("theme")
+      );
     } else {
       this.renderer.addClass(this.document.body, this.config.layout.variant);
     }
@@ -218,54 +160,20 @@ export class HeaderComponent
   }
 
   checkIfHomePage(url: string): void {
-    this.isReconDashboardHome = url === '/' || url === '/home' || url.includes('/recon-dashboard/home');
+    this.isReconDashboardHome =
+      url === "/" || url === "/home" || url.includes("/recon-dashboard/home");
   }
 
-  // ADDED: Method to check if current page is home for active styling
   checkIfCurrentPageIsHome(url: string): void {
-    this.isHomePage = url === '/recon-dashboard/home' || url.endsWith('/home');
+    this.isHomePage = url === "/recon-dashboard/home" || url.endsWith("/home");
   }
 
   downloadUserGuide(): void {
-    // Implement your user guide download logic here
-    console.log('Downloading user guide...');
-    
-    // Example implementation:
-    // const link = document.createElement('a');
-    // link.href = 'assets/documents/user-guide.pdf';
-    // link.download = 'User-Guide.pdf';
-    // link.click();
-    
-    // Or if you have a service:
-    // this.fileService.downloadUserGuide().subscribe(blob => {
-    //   const url = window.URL.createObjectURL(blob);
-    //   const link = document.createElement('a');
-    //   link.href = url;
-    //   link.download = 'User-Guide.pdf';
-    //   link.click();
-    //   window.URL.revokeObjectURL(url);
-    // });
+    console.log("Downloading user guide...");
   }
 
   downloadTechnicalGuide(): void {
-    // Implement your technical guide download logic here
-    console.log('Downloading technical guide...');
-    
-    // Example implementation:
-    // const link = document.createElement('a');
-    // link.href = 'assets/documents/technical-documentation.pdf';
-    // link.download = 'Technical-Documentation.pdf';
-    // link.click();
-    
-    // Or if you have a service:
-    // this.fileService.downloadTechnicalGuide().subscribe(blob => {
-    //   const url = window.URL.createObjectURL(blob);
-    //   const link = document.createElement('a');
-    //   link.href = url;
-    //   link.download = 'Technical-Documentation.pdf';
-    //   link.click();
-    //   window.URL.revokeObjectURL(url);
-    // });
+    console.log("Downloading technical guide...");
   }
 
   callFullscreen() {
@@ -304,7 +212,7 @@ export class HeaderComponent
     this.shortCode = short;
     this.langStoreValue = lang;
     this.languageService.setLanguage(lang);
-    sessionStorage.setItem("lang", lang); // persist selection
+    sessionStorage.setItem("lang", lang);
   }
 
   mobileMenuSidebarOpen(event: any, className: string) {
@@ -316,18 +224,13 @@ export class HeaderComponent
     }
   }
 
+  // Updated method to toggle sidebar using the sidebar component's method
   callSidemenuCollapse() {
-    const hasClass = this.document.body.classList.contains("side-closed");
-    if (hasClass) {
-      this.renderer.removeClass(this.document.body, "side-closed");
-      this.renderer.removeClass(this.document.body, "submenu-closed");
-    } else {
-      this.renderer.addClass(this.document.body, "side-closed");
-      this.renderer.addClass(this.document.body, "submenu-closed");
+    if (this.sidebar) {
+      this.sidebar.toggleSidebar();
     }
   }
 
-  // ADDED: Additional toggle method for navbar
   toggleNavbar(): void {
     this.isNavbarCollapsed = !this.isNavbarCollapsed;
   }
@@ -342,7 +245,7 @@ export class HeaderComponent
   }
 
   backToDashboard() {
-    this.showLanguageSwitcher = false; // hide language dropdown
+    this.showLanguageSwitcher = false;
     this.router.navigate(["/recon-dashboard/home"]);
   }
 
@@ -351,7 +254,6 @@ export class HeaderComponent
   }
 
   ngOnDestroy() {
-    // UnsubscribeOnDestroyAdapter will handle the cleanup automatically
     super.ngOnDestroy();
   }
 }
