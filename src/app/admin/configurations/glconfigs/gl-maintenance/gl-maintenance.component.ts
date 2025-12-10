@@ -108,9 +108,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     }
   }
 
-  /**
-   * Load GL Accounts from API
-   */
+
   loadGLAccounts(): void {
     this.isLoading = true;
     
@@ -144,9 +142,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     });
   }
 
-  /**
-   * Refresh the table data
-   */
   refresh(): void {
     this.loadGLAccounts();
   }
@@ -178,9 +173,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     }
   }
 
-  /**
-   * Apply filter to table
-   */
+
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
     
@@ -196,27 +189,21 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     }
   }
 
-  /**
-   * Handle page change
-   */
+
   onPageChange(event: any): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
     this.loadGLAccounts();
   }
 
-  /**
-   * Handle sort change
-   */
+
   onSortChange(event: any): void {
     this.sortField = event.active;
     this.sortDirection = event.direction;
     this.loadGLAccounts();
   }
 
-  /**
-   * Export to Excel
-   */
+
   exportToExcel(): void {
     this.notificationService.alertInfo('Exporting to Excel...');
     
@@ -238,23 +225,17 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     });
   }
 
-  /**
-   * Get status badge class
-   */
+
   getStatusClass(status: boolean): string {
     return status ? 'badge-success' : 'badge-danger';
   }
 
-  /**
-   * Get status text
-   */
+
   getStatusText(status: boolean): string {
     return status ? 'Active' : 'Inactive';
   }
 
-  /**
-   * Get process type badge class
-   */ 
+
   getProcessTypeClass(processType: string): string {
     return processType === 'SETTLEMENT' ? 'badge-primary' : 'badge-info';
   }

@@ -1,4 +1,6 @@
-<div class="bg-white shadow-md rounded-xl overflow-hidden border border-gray-200 font-sans">
+<div
+  class="bg-white shadow-md rounded-xl overflow-hidden border border-gray-200 font-sans"
+>
   <!-- Table -->
   <div class="overflow-x-auto">
     <table class="w-full table-auto">
@@ -7,16 +9,22 @@
         <tr class="border-b-2 border-blue-800">
           <th
             *ngFor="let col of columns"
-            class="px-4 py-2 text-sm font-semibold text-cyan-600 tracking-wide"
-            style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;"
+            class="px-2 py-1 text-sm font-semibold text-cyan-600 tracking-wide"
+            style="
+              font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial,
+                sans-serif;
+            "
           >
             {{ col.label }}
           </th>
 
           <th
             *ngIf="actions.length > 0"
-            class="px-4 py-2 text-sm font-semibold text-cyan-600 tracking-wide"
-            style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;"
+            class="px-2 py-1 text-sm font-semibold text-cyan-600 tracking-wide"
+            style="
+              font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial,
+                sans-serif;
+            "
           >
             Action
           </th>
@@ -31,34 +39,41 @@
         >
           <td
             *ngFor="let col of columns"
-            class="px-4 py-2 text-sm text-gray-900 min-w-0 truncate"
-            style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 400;"
+            class="px-2 py-1 text-sm text-gray-900 min-w-0 truncate"
+            style="
+              font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial,
+                sans-serif;
+              font-weight: 400;
+            "
           >
             {{ row[col.field] }}
           </td>
 
           <!-- Action Buttons -->
           <td
-            *ngIf="actions.length > 0"
-            class="px-4 py-1 flex gap-2 whitespace-nowrap"
-          >
-            <button
-              *ngFor="let action of actions"
-              (click)="action.onClick(row)"
-              [ngClass]="{
-                'text-sky-600 border-sky-600': action.label === 'View',
-                'text-amber-600 border-amber-600': action.label === 'Edit',
-                'text-emerald-600 border-emerald-600': action.label === 'Activate',
-                'text-rose-600 border-rose-600': action.label === 'Deactivate',
-                'text-red-600 border-red-600': action.label === 'Delete'
-              }"
-              class="border flex items-center gap-1 px-2 py-0.5 text-sm rounded-md hover:bg-gray-100 transition"
-              style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 500;"
-            >
-              <mat-icon class="text-base">{{ action.icon }}</mat-icon>
-              {{ action.label }}
-            </button>
-          </td>
+  *ngIf="actions.length > 0"
+  class="px-2 py-1 flex gap-1 whitespace-nowrap justify-center"
+>
+  <button
+    *ngFor="let action of actions"
+    (click)="action.onClick(row)"
+    matTooltip="{{ !action.label ? getActionLabel(action.icon) : '' }}"
+    matTooltipPosition="below"
+    [ngClass]="{
+      'text-sky-600 border-sky-600': action.icon === 'visibility',
+      'text-amber-600 border-amber-600': action.icon === 'edit',
+      'text-emerald-600 border-emerald-600': action.icon === 'check_circle',
+      'text-rose-600 border-rose-600': action.icon === 'block',
+      'text-red-600 border-red-600': action.icon === 'delete'
+    }"
+    class="border flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-gray-100 transition"
+    style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 500;"
+  >
+    <mat-icon class="text-base">{{ action.icon }}</mat-icon>
+    <!-- Conditionally show label if it exists -->
+    <span *ngIf="action.label">{{ action.label }}</span>
+  </button>
+</td>
         </tr>
       </tbody>
     </table>

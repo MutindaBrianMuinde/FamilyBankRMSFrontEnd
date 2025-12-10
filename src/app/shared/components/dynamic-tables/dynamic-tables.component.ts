@@ -33,4 +33,15 @@ export class DynamicTablesComponent {
     const end = start + this.pageSize;
     this.pagedData = this.data.slice(start, end);
   }
+
+  getActionLabel(icon: string): string {
+    switch (icon) {
+      case 'visibility': return 'View';
+      case 'edit': return 'Edit';
+      case 'check_circle': return 'Activate';
+      case 'block': return 'Deactivate';
+      case 'delete': return 'Delete';
+      default: return '';
+    }
+  }
 }
