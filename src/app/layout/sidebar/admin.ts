@@ -328,6 +328,53 @@ const admin = [
     ],
   },
 
+{
+  path: "",
+  title: "Matching Configurations",
+  moduleName: "matching-configs",
+  iconType: "feather",
+  icon: "link",
+  class: "menu-toggle",
+  groupTitle: false,
+  badge: "",
+  badgeClass: "",
+  role: ["ROLE_SUPERUSER"],
+  privileges: ["MANAGE_MATCHING_CONFIGS"],
+  subsidiary: ["AdminModule"],
+  submenu: [
+    {
+      path: "/admin/configurations/matching-configs",
+      title: "Matching Configurations",
+      moduleName: "matching-configs-list",
+      iconType: "",
+      icon: "",
+      class: "ml-menu",
+      groupTitle: false,
+      badge: "",
+      badgeClass: "",
+      role: ["ROLE_SUPERUSER"],
+      privileges: ["MANAGE_MATCHING_CONFIGS"],
+      subsidiary: ["AdminModule"],
+      submenu: [],
+    },
+    {
+      path: "/admin/configurations/matching-rules-configs",
+      title: "Matching Rule Configurations", 
+      moduleName: "matching-rules-configs-list",
+      iconType: "",
+      icon: "",
+      class: "ml-menu",
+      groupTitle: false,
+      badge: "",
+      badgeClass: "",
+      role: ["ROLE_SUPERUSER"],
+      privileges: ["MANAGE_MATCHING_RULES"],
+      subsidiary: ["AdminModule"],
+      submenu: [],
+    },
+  ],
+},
+
 ];
 
 export { admin };

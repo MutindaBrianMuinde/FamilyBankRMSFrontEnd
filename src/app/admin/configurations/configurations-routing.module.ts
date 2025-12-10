@@ -16,7 +16,8 @@ import { GlMaintenanceComponent } from "./glconfigs/gl-maintenance/gl-maintenanc
 import { ViewFileConfigsComponent } from "./glconfigs/file-configs/view-file-configs/view-file-configs.component";
 import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-configs/add-file-configs.component";
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
-
+import { MatchingConfigsListComponent } from "./matching-configs/matching-configs-list/matching-configs-list.component";
+import { MatchingRulesConfigListComponent } from "./matching-rules-configs/matching-rules-configs-list/matching-rules-configs-list.component";
 const routes: Routes = [
   {
     path: "recon_management",
@@ -79,6 +80,20 @@ const routes: Routes = [
     {
     path: "file-configs/create-config",
     component: AddFileConfigsComponent,
+  },
+    {
+    path: 'matching-configs',
+    component: MatchingConfigsListComponent,
+    data: {
+      title: 'Matching Configurations'
+    }
+  },
+  {
+    path: 'matching-rules-configs',
+    component: MatchingRulesConfigListComponent,
+    data: {
+      title: 'Matching Rule Configurations'
+    }
   },
     {
     path: "file-configs/view-config",

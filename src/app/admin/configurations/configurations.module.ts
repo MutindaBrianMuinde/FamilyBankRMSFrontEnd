@@ -12,6 +12,8 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle'; 
+import { MatProgressBarModule } from '@angular/material/progress-bar'; 
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { ConfigurationsRoutingModule } from './configurations-routing.module';
@@ -44,8 +46,10 @@ import { EditGlMaintenanceComponent } from './glconfigs/gl-maintenance/edit-gl-m
 import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
 import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
-
-
+import { MatchingConfigsListComponent } from './matching-configs/matching-configs-list/matching-configs-list.component';
+import { AddMatchingConfigsComponent } from './matching-configs/add-matching-configs/add-matching-configs.component';
+import { MatchingRulesConfigListComponent } from './matching-rules-configs/matching-rules-configs-list/matching-rules-configs-list.component';
+import { AddMatchingRulesConfigComponent } from './matching-rules-configs/add-matching-rules-config/add-matching-rules-config.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
@@ -68,7 +72,11 @@ import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.comp
         EditGlMaintenanceComponent,
         FileConfigsComponent,
         AddFileConfigsComponent,
-        ViewFileConfigsComponent
+        ViewFileConfigsComponent, 
+        MatchingConfigsListComponent,
+        AddMatchingConfigsComponent,
+        MatchingRulesConfigListComponent,
+        AddMatchingRulesConfigComponent
 
 
     ],
@@ -76,6 +84,8 @@ import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.comp
         CommonModule,
         ConfigurationsRoutingModule,
         MatTableModule,
+        MatSlideToggleModule,
+        MatProgressBarModule,
         MatPaginatorModule,
         MatSortModule,
         ComponentsModule,
