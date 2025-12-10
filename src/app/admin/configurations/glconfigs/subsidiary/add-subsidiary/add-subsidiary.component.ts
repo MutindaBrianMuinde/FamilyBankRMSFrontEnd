@@ -1,71 +1,96 @@
-import { Component, OnInit } from "@angular/core";
-import { FormBuilder, UntypedFormGroup } from "@angular/forms";
-import { Router } from "@angular/router";
-import { takeUntil } from "rxjs";
-import { TokenStorageService } from "src/app/core/service/token-storage.service";
-import { NotificationService } from "src/app/data/services/notification.service";
-import { BaseComponent } from "src/app/shared/components/base/base.component";
-import { FormsModule } from '@angular/forms'; // Import FormsModule
-import { MatDialogRef } from '@angular/material/dialog';
-
-
-// import { Privilege } from "../../data/types/privilege";
-import { NestedTreeControl } from "@angular/cdk/tree";
-import { MatTreeNestedDataSource } from "@angular/material/tree";
-import { SelectionModel } from "@angular/cdk/collections";
-// import { UserError } from "../../../../shared/data/error";
-import { UserError } from "../../../../../shared/data/error";
-import { ConfigshandlerService } from "../../services/configshandler.service";
-import { MatFormField, MatLabel } from "@angular/material/form-field";
-import { ComponentsModule } from "src/app/shared/components/components.module";
+import { Component, Inject, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { ConfigshandlerService } from '../../services/configshandler.service';
+import { NotificationService } from 'src/app/data/services/notification.service';
 
 @Component({
   selector: 'app-add-subsidiary',
   templateUrl: './add-subsidiary.component.html',
   styleUrls: ['./add-subsidiary.component.scss'],
-  standalone: false,
-  // imports: [MatFormField, ComponentsModule, MatLabel]
+  standalone: false
 })
-export class AddSubsidiaryComponent  {
-  subsidiaryName: string = '';
-  subsidiaryCode: string = '';
-  shortName: string = '';
-  loading: boolean = false;
+export class AddSubsidiaryComponent implements OnInit {
+  mode: 'add' | 'view' | 'update' | 'delete' = 'add';
+  isReadonly = false;
+
+  subsidiaryId = '';
+  subsidiaryName = '';
+  subsidiaryCode = '';
+  shortName = '';
+  loading = false;
 
   constructor(
     private dialogRef: MatDialogRef<AddSubsidiaryComponent>,
-    private router: Router,
-    private notificationService: NotificationService,
-    private configservice: ConfigshandlerService // Ensure you have a service to handle the API request
+    @Inject(MAT_DIALOG_DATA) public data: any,
+    private configService: ConfigshandlerService,
+    private notificationService: NotificationService
   ) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    if (this.data) {
+      this.mode = this.data.mode;
+      if (this.data.row) {
+        const row = this.data.row;
+        this.subsidiaryId = row.id;
+        this.subsidiaryName = row.subsidiaryName;
+        this.subsidiaryCode = row.subsidiaryCode;
+        this.shortName = row.shortName;
+      }
+    }
+
+    if (this.mode === 'view') {
+      this.isReadonly = true;
+    }
+  }
 
   onSubmit() {
-    this.loading = true;
+    if (this.isReadonly) return;
 
-    const subsidiaryData = {
+    this.loading = true;
+    const payload = {
       subsidiaryName: this.subsidiaryName,
       subsidiaryCode: this.subsidiaryCode,
-      shortName: this.shortName,
+      shortName: this.shortName
     };
 
-    this.configservice.createSubsidiary(subsidiaryData).subscribe({
-      next: (res) => {
-        this.notificationService.alertSuccess('Subsidiary added successfully!');
-        this.router.navigate(['/admin/configurations/subsidiary']); 
+    let request$;
+    if (this.mode === 'update') {
+      request$ = this.configService.updateSubsidiary(this.subsidiaryId, payload);
+    } else if (this.mode === 'add') {
+      request$ = this.configService.createSubsidiary(payload);
+    } else {
+      return;
+    }
+
+    request$.subscribe({
+      next: () => {
+        this.notificationService.alertSuccess('Subsidiary saved successfully!');
+        this.dialogRef.close();
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError('Failed to add subsidiary: ' + err.message);
+        this.notificationService.alertError('Failed to save subsidiary: ' + err.message);
       },
-      complete: () => {
-        this.loading = false;
-      }
+      complete: () => (this.loading = false)
     });
   }
 
-    onClose() {
-    this.dialogRef.close(); 
+  onClose() {
+    this.dialogRef.close();
   }
+
+  getDialogTitle(): string {
+  switch (this.mode) {
+    case 'add':
+      return 'Add Subsidiary';
+    case 'update':
+      return 'Edit Subsidiary';
+    case 'view':
+      return 'View Subsidiary';
+    case 'delete':
+      return 'Delete Subsidiary';
+    default:
+      return 'Subsidiary';
+  }
+}
 }

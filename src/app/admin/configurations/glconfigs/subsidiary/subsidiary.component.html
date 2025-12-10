@@ -1,99 +1,40 @@
-<section class="content">
-  <div class="content-block">
-    <div class="block-header">
-      <!-- breadcrumb -->
-      <app-breadcrumb
-        [title]="'Subsidiary Management'"
-        [items]="['Home', 'Subsidiary']"
-        [active_item]="'All Subsidiaries'"
-      >
-      </app-breadcrumb>
-    </div>
-
-    <!-- Widgets -->
-    <!-- <app-gen-widgets></app-gen-widgets> -->
-    <!-- #END# Widgets -->
-
-    <div class="card">
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <div class="card mt-4">
+      <!-- spacing between card and page elements -->
       <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
         <div class="boxs mail_listing">
           <div class="row">
             <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
               <div class="body">
+                <!-- add spacing above the entire table region -->
                 <div class="table-responsive">
-                  <div class="materialTableHeader">
-                    <div class="row">
-                      <div class="col-8">
-                        <ul class="header-buttons-left ms-0">
-                          <li class="dropdown">
-                            <h2>View Subsidiaries</h2>
-                          </li>
-                          <li class="dropdown m-l-20">
-                            <label for="search-input"
-                              ><i class="material-icons search-icon"
-                                >search</i
-                              ></label
-                            >
-                            <input
-                              placeholder="Filter..."
-                              type="text"
-                              (keyup)="applyFilter($event)"
-                              #filter
-                              class="browser-default search-field"
-                              aria-label="Search box"
-                            />
-                          </li>
-                          <li>
-                            <div class="m-l-10" matTooltip="ADD">
-                              <button
-                                mat-mini-fab
-                                color="primary"
-                                (click)="addSubsidiary()"
-                              >
-                                <mat-icon class="col-white">add</mat-icon>
-                              </button>
-                            </div>
-                          </li>
-                          <li>
-                            <div class="m-l-10" matTooltip="REFRESH">
-                              <button
-                                mat-mini-fab
-                                color="primary"
-                                (click)="refresh()"
-                              >
-                                <mat-icon class="col-white">refresh</mat-icon>
-                              </button>
-                            </div>
-                          </li>
-                        </ul>
-                      </div>
-                      <div class="col-4">
-                        <ul class="header-buttons"></ul>
-                      </div>
+                  <div>
+                    <app-dynamic-table-headers
+                      [showSearch]="true"
+                      searchPlaceholder="Search subsidiaries..."
+                      [buttons]="tableHeaderButtons"
+                      (search)="applyFilter($event)"
+                      (buttonClick)="onHeaderButton($event)"
+                    ></app-dynamic-table-headers>
+
+                    <!-- wrap table with margin-top -->
+                    <div class="mt-2">
+                      <app-dynamic-tables
+                        [columns]="columns"
+                        [data]="Subsidiaries"
+                        [actions]="actions"
+                      ></app-dynamic-tables>
                     </div>
                   </div>
-                  <app-dynamic-tables
-                    [columns]="columns"
-                    [data]="Subsidiaries"
-                    [actions]="actions"
-                  >
-                  </app-dynamic-tables>
-
-                  <!-- Loading spinner -->
+                  <!-- LOADER -->
                   <div *ngIf="isLoading" class="tbl-spinner">
                     <mat-progress-spinner
                       color="primary"
                       [diameter]="40"
                       mode="indeterminate"
-                    >
-                    </mat-progress-spinner>
+                    ></mat-progress-spinner>
                   </div>
-
-                  <mat-paginator
-                    [pageSize]="10"
-                    [pageSizeOptions]="[1, 2, 5, 10, 20, 30, 40, 50, 100]"
-                    aria-label="Select page of users"
-                  ></mat-paginator>
                 </div>
               </div>
             </div>

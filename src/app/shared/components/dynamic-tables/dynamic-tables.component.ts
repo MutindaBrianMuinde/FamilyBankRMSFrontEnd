@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+import { PageEvent } from '@angular/material/paginator';
 
 @Component({
   selector: 'app-dynamic-tables',
@@ -10,6 +11,26 @@ export class DynamicTablesComponent {
  @Input() columns: { label: string; field: string }[] = [];
   @Input() data: any[] = [];
 
-  // Optional: actions (e.g. view/edit/delete)
   @Input() actions: any[] = [];
+  pageSize = 5;
+  pageIndex = 0;
+  pageSizeOptions = [5, 10, 25, 100];
+
+  pagedData: any[] = [];
+
+  ngOnChanges(): void {
+    this.updatePagedData();
+  }
+
+  onPageChange(event: PageEvent) {
+    this.pageSize = event.pageSize;
+    this.pageIndex = event.pageIndex;
+    this.updatePagedData();
+  }
+
+  private updatePagedData() {
+    const start = this.pageIndex * this.pageSize;
+    const end = start + this.pageSize;
+    this.pagedData = this.data.slice(start, end);
+  }
 }

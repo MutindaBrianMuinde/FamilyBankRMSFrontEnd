@@ -3,21 +3,20 @@
 >
   <!-- Table -->
   <div class="overflow-x-auto">
-    <table class="w-full">
-      <!-- Column Headers -->
+    <table class="w-full table-auto">
       <!-- Column Headers -->
       <thead>
         <tr class="border-b-2 border-blue-800">
           <th
             *ngFor="let col of columns"
-            class="px-6 py-3 text-sm font-semibold text-cyan-600 whitespace-nowrap"
+            class="px-4 py-2 text-sm font-semibold text-cyan-600"
           >
             {{ col.label }}
           </th>
 
           <th
             *ngIf="actions.length > 0"
-            class="px-6 py-3 text-sm font-semibold text-cyan-600"
+            class="px-4 py-2 text-sm font-semibold text-cyan-600"
           >
             Action
           </th>
@@ -27,12 +26,12 @@
       <!-- Table Body -->
       <tbody>
         <tr
-          *ngFor="let row of data; let i = index"
+          *ngFor="let row of pagedData; let i = index"
           class="border-b border-gray-200 even:bg-gray-50 hover:bg-gray-100 transition"
         >
           <td
             *ngFor="let col of columns"
-            class="px-6 py-3 text-sm text-gray-700 whitespace-nowrap"
+            class="px-4 py-2 text-sm text-gray-700 min-w-0 truncate"
           >
             {{ row[col.field] }}
           </td>
@@ -40,18 +39,21 @@
           <!-- Action Buttons -->
           <td
             *ngIf="actions.length > 0"
-            class="px-6 py-3 flex gap-2 whitespace-nowrap"
+            class="px-4 py-1 flex gap-2 whitespace-nowrap"
           >
             <button
               *ngFor="let action of actions"
               (click)="action.onClick(row)"
               [ngClass]="{
-                'text-blue-600 border-blue-600': action.label === 'View',
-                'text-green-600 border-green-600': action.label === 'Edit',
+                'text-sky-600 border-sky-600': action.label === 'View',
+                'text-amber-600 border-amber-600': action.label === 'Edit',
+                'text-emerald-600 border-emerald-600': action.label === 'Activate',
+                'text-rose-600 border-rose-600': action.label === 'Deactivate',
                 'text-red-600 border-red-600': action.label === 'Delete'
               }"
-              class="border px-3 py-1 text-sm rounded-md hover:bg-gray-100 transition"
+              class="border flex items-center gap-1 px-2 py-0.5 text-sm rounded-md hover:bg-gray-100 transition"
             >
+              <mat-icon class="text-base">{{ action.icon }}</mat-icon>
               {{ action.label }}
             </button>
           </td>
@@ -60,26 +62,12 @@
     </table>
   </div>
 
-  <!-- Table Footer -->
-  <!-- <div
-    class="px-6 py-4 flex justify-between items-center text-sm text-gray-500"
+  <mat-paginator
+    [length]="data.length"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="pageSizeOptions"
+    showFirstLastButtons
+    (page)="onPageChange($event)"
   >
-    Showing 10 of 16 Users
-
-    <div class="flex items-center gap-2">
-      <button class="w-8 h-8 grid place-items-center border rounded-md">
-        ←
-      </button>
-
-      <button
-        class="w-8 h-8 grid place-items-center bg-blue-600 text-white rounded-md"
-      >
-        2
-      </button>
-
-      <button class="w-8 h-8 grid place-items-center border rounded-md">
-        →
-      </button>
-    </div>
-  </div> -->
+  </mat-paginator>
 </div>
