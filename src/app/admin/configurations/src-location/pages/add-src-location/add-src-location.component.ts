@@ -106,6 +106,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   responseTime = 0;
   statusCode: number | null = null;
 
+  // Configuration sub-steps
+  configStep = 1; // 1: Basic Info, 2: Auth & Headers, 3: Body & Attributes
+
   // Field configurations for each source type
   private fieldConfigs: { [key: string]: FieldConfig[] } = {
     [SourceType.SFTP]: [
@@ -303,6 +306,18 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     return this.apiConfigForm.get('authType')?.value || AuthType.NO_AUTH;
   }
 
+  // Navigation methods
+  changeApiStep(step: number): void {
+    this.apiStep = step;
+    if (step === 2) {
+      this.configStep = 1; // Reset to first config step when switching to config
+    }
+  }
+
+  changeConfigStep(step: number): void {
+    this.configStep = step;
+  }
+
   sendApiRequest(): void {
     const method = this.apiTesterForm.value.method;
     let url = this.apiTesterForm.value.url;
@@ -475,11 +490,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       this.currentStep = 1;
     } else {
       this.apiStep = 1;
+      this.configStep = 1;
     }
-  }
-
-  changeApiStep(step: number): void {
-    this.apiStep = step;
   }
 
   private calculateSteps(): void {

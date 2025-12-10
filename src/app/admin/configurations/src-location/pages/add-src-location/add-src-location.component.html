@@ -220,7 +220,7 @@
     </div>
   </div>
 
-  <!-- API Configuration (75% width, separate container) -->
+  <!-- API Configuration -->
   <div *ngIf="showApiConfiguration" class="api-wrapper">
     <div class="api-container">
       <!-- API Stepper -->
@@ -238,7 +238,7 @@
         </div>
       </div>
 
-      <!-- Step 1: API Tester -->
+      <!-- Step 1: API Tester (with Auth in tabs) -->
       <div *ngIf="apiStep === 1" class="api-tester">
         <div class="api-header">
           <h2 class="api-title">
@@ -263,39 +263,7 @@
             </button>
           </div>
 
-          <!-- Auth Type Selection -->
-          <div class="auth-section">
-            <label class="section-label">Authorization</label>
-            <select formControlName="authType" class="auth-select">
-              <option *ngFor="let auth of authTypes" [value]="auth">{{ auth }}</option>
-            </select>
-
-            <!-- Auth Fields Based on Type -->
-            <div class="auth-fields" [ngSwitch]="getTesterAuthType()">
-              <div *ngSwitchCase="'API Key'" class="auth-inputs">
-                <input type="text" formControlName="apiKeyHeader" placeholder="Header Name (e.g., X-API-Key)" class="auth-input">
-                <input type="text" formControlName="apiKey" placeholder="API Key Value" class="auth-input">
-              </div>
-              <div *ngSwitchCase="'Bearer Token'" class="auth-inputs">
-                <input type="text" formControlName="bearerToken" placeholder="Bearer Token" class="auth-input full-width">
-              </div>
-              <div *ngSwitchCase="'Basic Auth'" class="auth-inputs">
-                <input type="text" formControlName="basicUsername" placeholder="Username" class="auth-input">
-                <input type="password" formControlName="basicPassword" placeholder="Password" class="auth-input">
-              </div>
-              <div *ngSwitchCase="'JWT Bearer'" class="auth-inputs">
-                <input type="text" formControlName="jwtToken" placeholder="JWT Token" class="auth-input full-width">
-              </div>
-              <div *ngSwitchCase="'OAuth 2.0'" class="auth-inputs">
-                <input type="text" formControlName="oauth2Token" placeholder="Access Token" class="auth-input full-width">
-              </div>
-              <div *ngSwitchDefault class="auth-message">
-                This request does not use any authorization.
-              </div>
-            </div>
-          </div>
-
-          <!-- Tabs -->
+          <!-- Tabs including Authorization -->
           <div class="tabs-container">
             <div class="tabs">
               <button type="button" (click)="activeTab = 'params'" [class.active]="activeTab === 'params'" class="tab-button">
@@ -303,6 +271,9 @@
               </button>
               <button type="button" (click)="activeTab = 'headers'" [class.active]="activeTab === 'headers'" class="tab-button">
                 Headers <span class="tab-badge">{{ testerHeaders.length }}</span>
+              </button>
+              <button type="button" (click)="activeTab = 'auth'" [class.active]="activeTab === 'auth'" class="tab-button">
+                Authorization
               </button>
               <button type="button" (click)="activeTab = 'body'" [class.active]="activeTab === 'body'" class="tab-button">
                 Body
@@ -353,6 +324,42 @@
               <button type="button" (click)="addTesterHeader()" class="add-button">+ Add Header</button>
             </div>
 
+            <!-- Authorization Tab -->
+            <div *ngIf="activeTab === 'auth'" class="tab-content">
+              <div class="auth-tab-content">
+                <div class="auth-type-select">
+                  <label class="section-label">Authorization Type</label>
+                  <select formControlName="authType" class="auth-select">
+                    <option *ngFor="let auth of authTypes" [value]="auth">{{ auth }}</option>
+                  </select>
+                </div>
+
+                <!-- Auth Fields Based on Type -->
+                <div class="auth-fields" [ngSwitch]="getTesterAuthType()">
+                  <div *ngSwitchCase="'API Key'" class="auth-inputs">
+                    <input type="text" formControlName="apiKeyHeader" placeholder="Header Name (e.g., X-API-Key)" class="auth-input">
+                    <input type="text" formControlName="apiKey" placeholder="API Key Value" class="auth-input">
+                  </div>
+                  <div *ngSwitchCase="'Bearer Token'" class="auth-inputs">
+                    <input type="text" formControlName="bearerToken" placeholder="Bearer Token" class="auth-input full-width">
+                  </div>
+                  <div *ngSwitchCase="'Basic Auth'" class="auth-inputs">
+                    <input type="text" formControlName="basicUsername" placeholder="Username" class="auth-input">
+                    <input type="password" formControlName="basicPassword" placeholder="Password" class="auth-input">
+                  </div>
+                  <div *ngSwitchCase="'JWT Bearer'" class="auth-inputs">
+                    <input type="text" formControlName="jwtToken" placeholder="JWT Token" class="auth-input full-width">
+                  </div>
+                  <div *ngSwitchCase="'OAuth 2.0'" class="auth-inputs">
+                    <input type="text" formControlName="oauth2Token" placeholder="Access Token" class="auth-input full-width">
+                  </div>
+                  <div *ngSwitchDefault class="auth-message">
+                    This request does not use any authorization.
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Body Tab -->
             <div *ngIf="activeTab === 'body'" class="tab-content">
               <textarea formControlName="body" rows="10" placeholder='{ "key": "value" }' class="body-textarea"></textarea>
@@ -384,7 +391,7 @@
         </form>
       </div>
 
-      <!-- Step 2: Configuration Form -->
+      <!-- Step 2: Configuration Form with 3 sub-steps -->
       <div *ngIf="apiStep === 2" class="api-config">
         <div class="api-header">
           <h2 class="api-title">
@@ -395,153 +402,210 @@
           </h2>
         </div>
 
+        <!-- Configuration Sub-Stepper -->
+        <div class="config-stepper">
+          <div class="stepper-nav">
+            <button (click)="changeConfigStep(1)" [class.active]="configStep === 1" class="stepper-button">
+              <span class="step-number">1</span>
+              <span class="step-label">Basic Info</span>
+            </button>
+            <div class="stepper-line"></div>
+            <button (click)="changeConfigStep(2)" [class.active]="configStep === 2" class="stepper-button">
+              <span class="step-number">2</span>
+              <span class="step-label">Auth & Headers</span>
+            </button>
+            <div class="stepper-line"></div>
+            <button (click)="changeConfigStep(3)" [class.active]="configStep === 3" class="stepper-button">
+              <span class="step-number">3</span>
+              <span class="step-label">Body & Attributes</span>
+            </button>
+          </div>
+        </div>
+
         <form [formGroup]="apiConfigForm" class="config-form">
-          <!-- Basic Fields -->
-          <div class="form-grid">
-            <div class="form-field">
-              <label class="field-label">Local Path *</label>
-              <input type="text" formControlName="localPath" placeholder="Enter local path" class="field-input">
-              <div *ngIf="apiConfigForm.get('localPath')?.invalid && apiConfigForm.get('localPath')?.touched" class="field-error">
-                Local Path is required
-              </div>
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">Remote Path *</label>
-              <input type="text" formControlName="remotePath" placeholder="Enter remote path" class="field-input">
-              <div *ngIf="apiConfigForm.get('remotePath')?.invalid && apiConfigForm.get('remotePath')?.touched" class="field-error">
-                Remote Path is required
-              </div>
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">Hostname *</label>
-              <input type="text" formControlName="hostname" placeholder="Enter hostname" class="field-input">
-              <div *ngIf="apiConfigForm.get('hostname')?.invalid && apiConfigForm.get('hostname')?.touched" class="field-error">
-                Hostname is required
-              </div>
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">Recon File Config *</label>
-              <select formControlName="reconFileConfigId" class="field-select">
-                <option value="">Select Recon File Config</option>
-                <option *ngFor="let config of reconFileConfigs" [value]="config.id">{{ config.fileName }}</option>
-              </select>
-              <div *ngIf="apiConfigForm.get('reconFileConfigId')?.invalid && apiConfigForm.get('reconFileConfigId')?.touched" class="field-error">
-                Recon File Config is required
-              </div>
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">Username</label>
-              <input type="text" formControlName="username" placeholder="Enter username" class="field-input">
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">Password</label>
-              <input type="password" formControlName="password" placeholder="Enter password" class="field-input">
-            </div>
-          </div>
-
-          <!-- Auth Configuration -->
-          <div class="config-section">
-            <h3 class="section-title">Authentication</h3>
-            <select formControlName="authType" class="auth-select-config">
-              <option *ngFor="let auth of authTypes" [value]="auth">{{ auth }}</option>
-            </select>
-
-            <div class="auth-fields-config" [ngSwitch]="getConfigAuthType()">
-              <div *ngSwitchCase="'API Key'" class="auth-inputs-grid">
-                <div class="form-field">
-                  <label class="field-label">Header Name</label>
-                  <input type="text" formControlName="apiKeyHeader" placeholder="e.g., X-API-Key" class="field-input">
-                </div>
-                <div class="form-field">
-                  <label class="field-label">API Key</label>
-                  <input type="text" formControlName="apiKey" placeholder="Enter API Key" class="field-input">
+          <!-- Step 1: Basic Fields -->
+          <div *ngIf="configStep === 1" class="config-step">
+            <div class="form-grid-two-col">
+              <div class="form-field">
+                <label class="field-label">Local Path *</label>
+                <input type="text" formControlName="localPath" placeholder="Enter local path" class="field-input">
+                <div *ngIf="apiConfigForm.get('localPath')?.invalid && apiConfigForm.get('localPath')?.touched" class="field-error">
+                  Local Path is required
                 </div>
               </div>
-              <div *ngSwitchCase="'Bearer Token'" class="auth-inputs-grid">
-                <div class="form-field full-width">
-                  <label class="field-label">Bearer Token</label>
-                  <input type="text" formControlName="bearerToken" placeholder="Enter Bearer Token" class="field-input">
-                </div>
-              </div>
-              <div *ngSwitchCase="'Basic Auth'" class="auth-inputs-grid">
-                <div class="form-field">
-                  <label class="field-label">Username</label>
-                  <input type="text" formControlName="basicUsername" placeholder="Username" class="field-input">
-                </div>
-                <div class="form-field">
-                  <label class="field-label">Password</label>
-                  <input type="password" formControlName="basicPassword" placeholder="Password" class="field-input">
-                </div>
-              </div>
-              <div *ngSwitchCase="'JWT Bearer'" class="auth-inputs-grid">
-                <div class="form-field full-width">
-                  <label class="field-label">JWT Token</label>
-                  <input type="text" formControlName="jwtToken" placeholder="Enter JWT Token" class="field-input">
-                </div>
-              </div>
-              <div *ngSwitchCase="'OAuth 2.0'" class="auth-inputs-grid">
-                <div class="form-field">
-                  <label class="field-label">Client ID</label>
-                  <input type="text" formControlName="oauth2ClientId" placeholder="Client ID" class="field-input">
-                </div>
-                <div class="form-field">
-                  <label class="field-label">Client Secret</label>
-                  <input type="password" formControlName="oauth2ClientSecret" placeholder="Client Secret" class="field-input">
-                </div>
-                <div class="form-field full-width">
-                  <label class="field-label">Access Token</label>
-                  <input type="text" formControlName="oauth2Token" placeholder="Access Token" class="field-input">
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <!-- Headers Section -->
-          <div class="config-section">
-            <h3 class="section-title">Headers</h3>
-            <div formArrayName="configHeaders">
-              <div *ngFor="let header of configHeaders.controls; let i = index" [formGroupName]="i" class="key-value-row-config">
-                <input type="text" formControlName="key" placeholder="Key" class="key-input-config">
-                <input type="text" formControlName="value" placeholder="Value" class="value-input-config">
-                <button type="button" (click)="removeConfigHeader(i)" class="delete-button-config">×</button>
+              <div class="form-field">
+                <label class="field-label">Remote Path *</label>
+                <input type="text" formControlName="remotePath" placeholder="Enter remote path" class="field-input">
+                <div *ngIf="apiConfigForm.get('remotePath')?.invalid && apiConfigForm.get('remotePath')?.touched" class="field-error">
+                  Remote Path is required
+                </div>
               </div>
-            </div>
-            <button type="button" (click)="addConfigHeader()" class="add-button-config">+ Add Header</button>
-          </div>
 
-          <!-- Body Section -->
-          <div class="config-section">
-            <h3 class="section-title">Request Body (JSON)</h3>
-            <textarea formControlName="bodyJson" rows="8" placeholder='{ "key": "value" }' class="body-textarea-config"></textarea>
-          </div>
+              <div class="form-field">
+                <label class="field-label">Hostname *</label>
+                <input type="text" formControlName="hostname" placeholder="Enter hostname" class="field-input">
+                <div *ngIf="apiConfigForm.get('hostname')?.invalid && apiConfigForm.get('hostname')?.touched" class="field-error">
+                  Hostname is required
+                </div>
+              </div>
 
-          <!-- API Attributes Section -->
-          <div class="config-section">
-            <h3 class="section-title">API Attributes</h3>
-            <div formArrayName="apiAttributes">
-              <div *ngFor="let attr of apiAttributes.controls; let i = index" [formGroupName]="i" class="attribute-row">
-                <input type="text" formControlName="attributeName" placeholder="Attribute Name" class="attr-name-input">
-                <input type="text" formControlName="attributeValue" placeholder="Attribute Value" class="attr-value-input">
-                <select formControlName="type" class="attr-type-select">
-                  <option *ngFor="let type of attributeTypes" [value]="type">{{ type }}</option>
+              <div class="form-field">
+                <label class="field-label">Recon File Config *</label>
+                <select formControlName="reconFileConfigId" class="field-select">
+                  <option value="">Select Recon File Config</option>
+                  <option *ngFor="let config of reconFileConfigs" [value]="config.id">{{ config.fileName }}</option>
                 </select>
-                <button type="button" (click)="removeApiAttribute(i)" class="delete-button-config">×</button>
+                <div *ngIf="apiConfigForm.get('reconFileConfigId')?.invalid && apiConfigForm.get('reconFileConfigId')?.touched" class="field-error">
+                  Recon File Config is required
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label">Username</label>
+                <input type="text" formControlName="username" placeholder="Enter username" class="field-input">
+              </div>
+
+              <div class="form-field">
+                <label class="field-label">Password</label>
+                <input type="password" formControlName="password" placeholder="Enter password" class="field-input">
               </div>
             </div>
-            <button type="button" (click)="addApiAttribute()" class="add-button-config">+ Add Attribute</button>
           </div>
 
-          <!-- Navigation -->
+          <!-- Step 2: Auth & Headers -->
+          <div *ngIf="configStep === 2" class="config-step">
+            <!-- Auth Configuration -->
+            <div class="config-section">
+              <h3 class="section-title">Authentication</h3>
+              <select formControlName="authType" class="auth-select-config">
+                <option *ngFor="let auth of authTypes" [value]="auth">{{ auth }}</option>
+              </select>
+
+              <div class="auth-fields-config" [ngSwitch]="getConfigAuthType()">
+                <div *ngSwitchCase="'API Key'" class="auth-inputs-grid-two-col">
+                  <div class="form-field">
+                    <label class="field-label">Header Name</label>
+                    <input type="text" formControlName="apiKeyHeader" placeholder="e.g., X-API-Key" class="field-input">
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label">API Key</label>
+                    <input type="text" formControlName="apiKey" placeholder="Enter API Key" class="field-input">
+                  </div>
+                </div>
+                <div *ngSwitchCase="'Bearer Token'" class="auth-inputs-grid-two-col">
+                  <div class="form-field full-width">
+                    <label class="field-label">Bearer Token</label>
+                    <input type="text" formControlName="bearerToken" placeholder="Enter Bearer Token" class="field-input">
+                  </div>
+                </div>
+                <div *ngSwitchCase="'Basic Auth'" class="auth-inputs-grid-two-col">
+                  <div class="form-field">
+                    <label class="field-label">Username</label>
+                    <input type="text" formControlName="basicUsername" placeholder="Username" class="field-input">
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label">Password</label>
+                    <input type="password" formControlName="basicPassword" placeholder="Password" class="field-input">
+                  </div>
+                </div>
+                <div *ngSwitchCase="'JWT Bearer'" class="auth-inputs-grid-two-col">
+                  <div class="form-field full-width">
+                    <label class="field-label">JWT Token</label>
+                    <input type="text" formControlName="jwtToken" placeholder="Enter JWT Token" class="field-input">
+                  </div>
+                </div>
+                <div *ngSwitchCase="'OAuth 2.0'" class="auth-inputs-grid-two-col">
+                  <div class="form-field">
+                    <label class="field-label">Client ID</label>
+                    <input type="text" formControlName="oauth2ClientId" placeholder="Client ID" class="field-input">
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label">Client Secret</label>
+                    <input type="password" formControlName="oauth2ClientSecret" placeholder="Client Secret" class="field-input">
+                  </div>
+                  <div class="form-field full-width">
+                    <label class="field-label">Access Token</label>
+                    <input type="text" formControlName="oauth2Token" placeholder="Access Token" class="field-input">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Headers Section with Add button at top right -->
+            <div class="config-section">
+              <div class="section-header">
+                <h3 class="section-title">Headers</h3>
+                <button type="button" (click)="addConfigHeader()" class="add-header-button">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  Add Header
+                </button>
+              </div>
+              <div formArrayName="configHeaders">
+                <div *ngFor="let header of configHeaders.controls; let i = index" [formGroupName]="i" class="key-value-row-config">
+                  <input type="text" formControlName="key" placeholder="Key" class="key-input-config">
+                  <input type="text" formControlName="value" placeholder="Value" class="value-input-config">
+                  <button type="button" (click)="removeConfigHeader(i)" class="delete-button-config">×</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Body & API Attributes -->
+          <div *ngIf="configStep === 3" class="config-step">
+            <!-- Body Section -->
+            <div class="config-section">
+              <h3 class="section-title">Request Body (JSON)</h3>
+              <textarea formControlName="bodyJson" rows="8" placeholder='{ "key": "value" }' class="body-textarea-config"></textarea>
+            </div>
+
+            <!-- API Attributes Section -->
+            <div class="config-section">
+              <h3 class="section-title">API Attributes</h3>
+              <div formArrayName="apiAttributes">
+                <div *ngFor="let attr of apiAttributes.controls; let i = index" [formGroupName]="i" class="attribute-row-two-col">
+                  <div class="attribute-field">
+                    <input type="text" formControlName="attributeName" placeholder="Attribute Name" class="attr-name-input">
+                  </div>
+                  <div class="attribute-field">
+                    <input type="text" formControlName="attributeValue" placeholder="Attribute Value" class="attr-value-input">
+                  </div>
+                  <div class="attribute-field">
+                    <select formControlName="type" class="attr-type-select">
+                      <option *ngFor="let type of attributeTypes" [value]="type">{{ type }}</option>
+                    </select>
+                  </div>
+                  <div class="attribute-field">
+                    <button type="button" (click)="removeApiAttribute(i)" class="delete-button-config">×</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" (click)="addApiAttribute()" class="add-button-config">+ Add Attribute</button>
+            </div>
+          </div>
+
+          <!-- Navigation for Configuration Steps -->
           <div class="form-actions">
-            <button type="button" (click)="changeApiStep(1)" class="back-button">← Back to Tester</button>
+            <div class="left-actions">
+              <button *ngIf="configStep > 1" type="button" (click)="changeConfigStep(configStep - 1)" class="back-button">
+                ← Back
+              </button>
+              <button *ngIf="configStep === 1" type="button" (click)="changeApiStep(1)" class="back-button">
+                ← Back to Tester
+              </button>
+            </div>
+            
             <div class="right-actions">
               <button type="button" (click)="onCancel()" class="cancel-button">Cancel</button>
-              <button type="button" (click)="onSubmit()" [disabled]="loading || !apiConfigForm.valid" class="submit-button">
+              
+              <button *ngIf="configStep < 3" type="button" (click)="changeConfigStep(configStep + 1)" class="next-button">
+                Next →
+              </button>
+              
+              <button *ngIf="configStep === 3" type="button" (click)="onSubmit()" [disabled]="loading || !apiConfigForm.valid" class="submit-button">
                 <span *ngIf="!loading">Save Configuration</span>
                 <span *ngIf="loading">Saving...</span>
               </button>
