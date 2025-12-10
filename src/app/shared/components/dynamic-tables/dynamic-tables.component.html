@@ -1,6 +1,4 @@
-<div
-  class="bg-white shadow-md rounded-xl overflow-hidden border border-gray-200"
->
+<div class="bg-white shadow-md rounded-xl overflow-hidden border border-gray-200 font-sans">
   <!-- Table -->
   <div class="overflow-x-auto">
     <table class="w-full table-auto">
@@ -9,14 +7,16 @@
         <tr class="border-b-2 border-blue-800">
           <th
             *ngFor="let col of columns"
-            class="px-4 py-2 text-sm font-semibold text-cyan-600"
+            class="px-4 py-2 text-sm font-semibold text-cyan-600 tracking-wide"
+            style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;"
           >
             {{ col.label }}
           </th>
 
           <th
             *ngIf="actions.length > 0"
-            class="px-4 py-2 text-sm font-semibold text-cyan-600"
+            class="px-4 py-2 text-sm font-semibold text-cyan-600 tracking-wide"
+            style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;"
           >
             Action
           </th>
@@ -31,7 +31,8 @@
         >
           <td
             *ngFor="let col of columns"
-            class="px-4 py-2 text-sm text-gray-700 min-w-0 truncate"
+            class="px-4 py-2 text-sm text-gray-900 min-w-0 truncate"
+            style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 400;"
           >
             {{ row[col.field] }}
           </td>
@@ -52,6 +53,7 @@
                 'text-red-600 border-red-600': action.label === 'Delete'
               }"
               class="border flex items-center gap-1 px-2 py-0.5 text-sm rounded-md hover:bg-gray-100 transition"
+              style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 500;"
             >
               <mat-icon class="text-base">{{ action.icon }}</mat-icon>
               {{ action.label }}
