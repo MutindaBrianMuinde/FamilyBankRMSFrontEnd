@@ -1,187 +1,54 @@
-<section class="content">
-    <div class="content-block">
-        <div class="block-header">
-            <!-- breadcrumb -->
-            <app-breadcrumb [title]="'Audit Table'" [items]="['Home', 'Audit']"
-                [active_item]="'Audit Table'"></app-breadcrumb>
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <div class="card mt-4">
+      <div class="body">
+        <!-- Date filter -->
+        <form [formGroup]="dateForm" (ngSubmit)="fetchByDate()" class="flex gap-4 mb-4">
+          <div class="w-1/4">
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="audit-date">
+              Choose a date
+            </label>
+            <input
+              type="date"
+              id="audit-date"
+              formControlName="date"
+              class="block w-full border border-gray-300 rounded-md p-2 focus:ring focus:ring-blue-500 focus:border-blue-500"
+              [max]="maxDate"
+            />
+          </div>
+          <div class="flex items-end">
+            <button
+              type="submit"
+              class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+              [disabled]="dateForm.invalid || loading"
+            >
+              Fetch
+            </button>
+          </div>
+        </form>
+
+        <!-- Dynamic table header -->
+        <app-dynamic-table-headers
+          [showSearch]="true"
+          searchPlaceholder="Search Audit Trail..."
+          [buttons]="tableHeaderButtons"
+          (search)="applyFilter($event)"
+          (buttonClick)="onHeaderButton($event)"
+        ></app-dynamic-table-headers>
+
+        <!-- Dynamic table -->
+        <div class="mt-2">
+          <app-dynamic-tables
+            [columns]="columns"
+            [data]="dataSource.data"
+          ></app-dynamic-tables>
         </div>
 
-        <div class="card">
-            <div class="body">
-                <form class="mx-4" [formGroup]="dateForm" (ngSubmit)="fetchByDate()">
-                    <div class="row align-items-center">
-                        <div class="col-3">
-                            <mat-form-field appearance="outline" class="w-100">
-                                <mat-label>Choose a date</mat-label>
-                                <input matInput [matDatepicker]="picker" [matDatepickerFilter]="pastDateOnly"
-                                    formControlName="date">
-                                <mat-hint>MM/DD/YYYY</mat-hint>
-                                <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-                                <mat-datepicker #picker></mat-datepicker>
-                            </mat-form-field>
-                        </div>
-                        <div class="col-3">
-                            <div>
-                                <button mat-raised-button matStepperNext color="primary" type="submit"
-                                    [disabled]="dateForm.invalid || loading" [class.auth-spinner]="loading"> Fetch
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-            </div>
+        <!-- Loader -->
+        <div *ngIf="loading" class="flex justify-center mt-4">
+          <mat-progress-spinner color="primary" diameter="40" mode="indeterminate"></mat-progress-spinner>
         </div>
-
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-            <div class="card">
-                <div class="header">
-                    <h2 class="font-bold col-brown">Audit Table</h2>
-                </div>
-                <div class="body">
-                    <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                        <div class="table-responsive">
-                            <div class="materialTableHeader">
-                                <div class="row">
-                                    <div class="col-8">
-                                        <ul class="header-buttons-left ms-0">
-                                            <li class="dropdown">
-                                                <h2>Audit Trail</h2>
-                                            </li>
-                                            <li class="dropdown m-l-20">
-                                                <label for="search-input"><i
-                                                        class="material-icons search-icon">search</i></label>
-                                                <input placeholder="Filter..." type="text" id="search-input"
-                                                    (keyup)="applyFilter($event)" #filter
-                                                    class="browser-default search-field" aria-label="Search box" />
-                                            </li>
-                                            <li>
-                                                <div class="m-l-10" matTooltip="REFRESH">
-                                                    <button mat-mini-fab color="primary" (click)="refresh()">
-                                                        <mat-icon class="col-white">refresh</mat-icon>
-                                                    </button>
-                                                </div>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                    <div class="col-4">
-                                        <ul class="header-buttons">
-
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <mat-table [dataSource]="dataSource" matSort class="mat-cell">
-
-                                <ng-container matColumnDef="timestamp">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Timestamp
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-2">
-                                        <div class="d-flex align-items-center gap-2 pt-1">
-                                            <i class="bi bi-clock text-muted"></i>
-                                            <div>
-                                                <div class="fw-medium">{{ row.timestamp | date: 'yyyy-MM-dd' }}</div>
-                                                <div class="text-muted small">{{ row.timestamp | date: 'HH:mm:ss' }}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </mat-cell>
-                                </ng-container>
-
-                                <ng-container matColumnDef="moduleType">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Module
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-2">
-                                        <span class="badge py-1 small {{ getCategoryClass(row.moduleType) }}">
-                                            {{ row.moduleType }}
-                                        </span>
-                                    </mat-cell>
-                                </ng-container>
-
-                                <ng-container matColumnDef="eventType">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">eventType
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-1">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="p-2 bg-light rounded">
-                                                <i class="bi bi-{{ getEventIcon(row.eventType) }}"></i>
-                                            </div>
-                                            <span class="fw-medium">{{ row.eventType }}</span>
-                                        </div>
-                                    </mat-cell>
-                                </ng-container>
-
-                                <ng-container matColumnDef="userEmail">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">User
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-2">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="avatar-sm rounded-circle d-flex align-items-center justify-content-center text-white fw-bold small"
-                                                style="background: linear-gradient(135deg, #0d6efd, #6f42c1); width: 32px; height: 32px;">
-                                                {{ row.userEmail.charAt(0).toUpperCase() }}
-                                            </div>
-                                            <div class="text-truncate" style="max-width: 200px;">{{ row.userEmail }}
-                                            </div>
-                                        </div>
-                                    </mat-cell>
-                                </ng-container>
-
-                                <ng-container matColumnDef="activity">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Activity
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-2">
-                                        {{ row.activity }}
-                                    </mat-cell>
-                                </ng-container>
-
-                                <ng-container matColumnDef="status">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-1">Status
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-1">
-                                        <div *ngIf="row.status == 'SUCCESS'">
-                                            <span class="badge badge-pill badge-primary col-green">
-                                                {{ "Success" }}</span>
-                                        </div>
-                                        <div *ngIf="row.status == 'FAILED'">
-                                            <span class="badge badge-pill badge-primary col-red">
-                                                {{ "Failed" }}</span>
-                                        </div>
-                                    </mat-cell>
-                                </ng-container>
-
-                                <ng-container matColumnDef="actions">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header class="col-2">Status
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="col-2">
-                                        <button mat-icon-button color="primary" (click)="$event.stopPropagation()"
-                                            (click)="detailsCall(row)" class="tbl-action-btn">
-                                            <app-feather-icons [icon]="'eye'"
-                                                [class]="'tbl-fav-eye'"></app-feather-icons>
-                                        </button>
-                                    </mat-cell>
-                                </ng-container>
-
-                                <mat-header-row *matHeaderRowDef="columns"></mat-header-row>
-                                <mat-row *matRowDef="let row; let i = index columns: columns" [class.odd-row]="i % 2"
-                                    [class.even-row]="!(i % 2)" [style.cursor]="'pointer'" matRipple>
-                                </mat-row>
-
-                                <mat-cell *matNoDataRow colspan="4">
-                                    No data matching the filter
-                                </mat-cell>
-                            </mat-table>
-
-                            <div *ngIf="dataSource.data.length == 0" class="no-results p-5">
-                                No records exist
-                            </div>
-
-                            <mat-paginator #allRecordsPaginator="matPaginator" [length]="totalRows"
-                                [pageIndex]="currentPage" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions"
-                                (page)="pageChanged($event)" aria-label="Select page of Transactions"></mat-paginator>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+      </div>
     </div>
+  </div>
 </section>

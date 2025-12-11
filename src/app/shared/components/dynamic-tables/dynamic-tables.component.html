@@ -51,22 +51,12 @@
           >
             <ng-container [ngSwitch]="col.type">
               <span
-                *ngSwitchCase="'badge'"
-                class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
-                [ngClass]="{
-    'border-2 !border-emerald-900 text-emerald-600': row?.[col.field]?.toLowerCase() === 'active',
-    'border-2 !border-rose-900 text-rose-600': row?.[col.field]?.toLowerCase() === 'locked',
-    'border-2 !border-red-900 text-red-600': row?.[col.field]?.toLowerCase() === 'deleted',
-    'border-2 !border-gray-400 text-gray-400': !row?.[col.field]
-  }"
-              >
-                {{
-    row?.[col.field]?.toLowerCase() === 'active' ? 'Active' :
-    row?.[col.field]?.toLowerCase() === 'locked' ? 'Locked' :
-    row?.[col.field]?.toLowerCase() === 'deleted' ? 'Deleted' :
-    'N/A'
-                }}
-              </span>
+  *ngSwitchCase="'badge'"
+  class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
+  [ngClass]="'border-2 border-' + getStatusBadge(row?.[col.field]).color + '-900 text-' + getStatusBadge(row?.[col.field]).color + '-600'"
+>
+  {{ getStatusBadge(row?.[col.field]).text }}
+</span>
 
               <!-- FORMATTED DATE -->
               <span *ngSwitchCase="'date'">

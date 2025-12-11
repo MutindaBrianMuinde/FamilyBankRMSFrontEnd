@@ -21,9 +21,27 @@ import { merge, tap } from "rxjs";
 })
 export class AuditingComponent implements OnInit {
 
-    columns = ["timestamp", "moduleType", "eventType", "userEmail", "activity", "status", "actions"];
+    tableHeaderButtons = [
+  { id: "refresh", label: "Refresh", icon: "refresh", variant: "primary" }
+];
+
+columns = [
+  { label: "Timestamp", field: "timestamp" },
+  { label: "Module", field: "moduleType" },
+  { label: "Event Type", field: "eventType" },
+  { label: "User", field: "userEmail" },
+  { label: "Activity", field: "activity" },
+  { label: "Status", field: "status" },
+];
+
+onHeaderButton(id: string) {
+  if (id === "refresh") this.fetchByDate();
+}
+
+
 
     date: Date = new Date();
+    maxDate = new Date().toISOString().split('T')[0]; 
     readonly pastDateOnly = pastDateOnly;
     dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>([]);
 

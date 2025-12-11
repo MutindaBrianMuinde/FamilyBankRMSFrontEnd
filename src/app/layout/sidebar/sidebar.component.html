@@ -39,8 +39,8 @@
             (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
             [routerLink]="sidebarItem.class === '' ? [sidebarItem.path] : null"
             [state]="{ data: { privileges: sidebarItem.privileges } }"
-            class="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-red-50 text-gray-700 text-sm font-semibold transition group"
-            [class.bg-red-50]="level1Menu === sidebarItem.moduleName"
+            class="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-gray-100 text-gray-700 text-sm font-semibold transition group"
+            [class.bg-cyan-50]="level1Menu === sidebarItem.moduleName"
           >
             <div class="flex items-center gap-2">
               <i-feather
@@ -50,7 +50,7 @@
               <span>{{ sidebarItem.title | translate }}</span>
               <span
                 *ngIf="sidebarItem.badge"
-                class="ml-2 px-1.5 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-700"
+                class="ml-2 px-1.5 py-0.5 text-xs font-medium rounded-full bg-cyan-100 text-cyan-700"
               >
                 {{ sidebarItem.badge }}
               </span>
@@ -88,7 +88,7 @@
                   "
                   [state]="{ data: { privileges: sidebarSubItem.privileges } }"
                   class="flex items-center gap-2 px-3 py-2 text-xs rounded-md hover:bg-gray-100 text-gray-600 font-semibold transition"
-                  [class.text-red-600]="
+                  [class.text-cyan-600]="
                     level2Menu === sidebarSubItem.moduleName
                   "
                 >
@@ -134,7 +134,7 @@
                         callLevel3Toggle($event, sidebarSubsubItem.moduleName)
                       "
                       class="flex items-center gap-1 px-3 py-1.5 text-xs rounded hover:bg-gray-100 text-gray-500 font-semibold"
-                      [class.text-red-600]="
+                      [class.text-cyan-600]="
                         level3Menu === sidebarSubsubItem.moduleName
                       "
                     >
@@ -156,15 +156,13 @@
   </nav>
 
   <!-- BOTTOM: Fixed Logout -->
-  <div
-    class="h-14 border-t border-gray-200 flex items-center justify-center px-6 bg-white"
+ <div class="h-14 border-t border-gray-200 flex items-center justify-center bg-white">
+  <button
+    (click)="logout()"
+    class="flex items-center gap-3 w-full h-full justify-center hover:bg-gray-100 text-cyan-600 font-medium transition"
   >
-    <button
-      (click)="logout()"
-      class="flex items-center gap-3 w-full px-6 py-4 rounded-xl hover:bg-gray-50 text-red-600 font-medium transition"
-    >
-      <i-feather name="log-out" class="w-5 h-5"></i-feather>
-      <span>Log Out</span>
-    </button>
-  </div>
+    <i-feather name="log-out" class="w-5 h-5"></i-feather>
+    <span>Log Out</span>
+  </button>
+</div>
 </aside>

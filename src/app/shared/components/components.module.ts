@@ -15,6 +15,7 @@ import { VerifyHttumTransactionComponent } from "./verify-httum-transaction/veri
 import { ConfirmDialogComponent } from "./confirm-dialog/confirm-dialog.component";
 import { DynamicTablesComponent } from "./dynamic-tables/dynamic-tables.component";
 import { DynamicTableHeadersComponent } from "./dynamic-table-headers/dynamic-table-headers.component";
+import { FormsModule } from "@angular/forms";
 
 @NgModule({
   declarations: [
@@ -30,7 +31,7 @@ import { DynamicTableHeadersComponent } from "./dynamic-table-headers/dynamic-ta
     DynamicTablesComponent,
     DynamicTableHeadersComponent,
   ],
-  imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule],
+  imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule, FormsModule],
   exports: [
     FileUploadComponent,
     BreadcrumbComponent,

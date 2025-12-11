@@ -63,4 +63,18 @@ export class DynamicTablesComponent {
     Deleted: "bg-red-600",
     Inactive: "bg-orange-600",
   };
+
+  getStatusBadge(status: any) {
+  // Handle numeric statuses
+  if (status === 1 || status === '1') return { text: 'Active', color: 'emerald' };
+  if (status === 0 || status === '0') return { text: 'Inactive', color: 'gray' };
+
+  // Handle textual statuses
+  const s = (status || '').toString().toLowerCase();
+  if (s === 'active') return { text: 'Active', color: 'emerald' };
+  if (s === 'locked') return { text: 'Locked', color: 'rose' };
+  if (s === 'deleted') return { text: 'Deleted', color: 'red' };
+
+  return { text: 'N/A', color: 'gray' };
+}
 }

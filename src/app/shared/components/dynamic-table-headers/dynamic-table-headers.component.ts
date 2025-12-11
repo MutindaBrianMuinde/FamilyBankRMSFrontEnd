@@ -20,7 +20,7 @@ export interface HeaderButton {
 })
 export class DynamicTableHeadersComponent {
 
-  @Input() title?: string;
+ @Input() title?: string;
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Filter...';
   @Input() buttons: HeaderButton[] = [];
@@ -28,9 +28,16 @@ export class DynamicTableHeadersComponent {
   @Output() search = new EventEmitter<string>();
   @Output() buttonClick = new EventEmitter<string>();
 
+  searchText: string = '';
+
   onKey(event: Event) {
     const v = (event.target as HTMLInputElement).value;
     this.search.emit(v);
+  }
+
+  clearSearch() {
+    this.searchText = '';
+    this.search.emit('');
   }
 
   handleClick(btn: HeaderButton) {
