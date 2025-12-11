@@ -6,14 +6,16 @@ import {
   OnInit,
   Renderer2,
   AfterViewInit,
+  OnDestroy,
 } from "@angular/core";
-import { Router } from "@angular/router";
+import { Router, NavigationEnd } from "@angular/router";
 import { ConfigService } from "src/app/config/config.service";
 import { AuthService } from "src/app/core/service/auth.service";
 import { LanguageService } from "src/app/core/service/language.service";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
+import { filter } from "rxjs/operators";
 
 const document: any = window.document;
 
@@ -25,14 +27,15 @@ const document: any = window.document;
 })
 export class HeaderComponent
   extends UnsubscribeOnDestroyAdapter
-  implements OnInit, AfterViewInit {
+  implements OnInit, AfterViewInit, OnDestroy {
   public config: any = {};
   userImg: string;
   homePage: string;
-  isNavbarCollapsed = true;
+  dashboardPage: string;
+  isNavbarCollapsed = false; // CHANGED: false instead of true
   showLanguageSwitcher: boolean = false;
   isFullscreen: boolean = false;
-  shortCode: string; // add this property
+  shortCode: string;
   subsidiary: any;
   flagvalue;
   countryName;
@@ -41,6 +44,8 @@ export class HeaderComponent
   isOpenSidebar: boolean;
   firstName: string;
   lastName: string;
+  isHomePage: boolean = false; // ADDED: This was missing
+  isReconDashboardHome: boolean = false;
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -54,10 +59,12 @@ export class HeaderComponent
   ) {
     super();
   }
+
   listLang = [
     { text: "English", short: "EN", lang: "en" },
     { text: "French", short: "FR", lang: "fr" },
   ];
+
   notifications: any[] = [
     {
       message: "Please check your mail",
@@ -109,8 +116,21 @@ export class HeaderComponent
       status: "msg-read",
     },
   ];
+
   ngOnInit() {
-    //fetching the subsidiary for dynamic display
+    // Subscribe to router events to detect home page
+    this.subs.sink = this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe((event: NavigationEnd) => {
+        this.checkIfHomePage(event.url);
+        this.checkIfCurrentPageIsHome(event.url); // ADDED: Check for active home page
+      });
+
+    // Initial check
+    this.checkIfHomePage(this.router.url);
+    this.checkIfCurrentPageIsHome(this.router.url); // ADDED: Initial home page check
+
+    // Fetching the subsidiary for dynamic display
     const getReceivedSubsidiary = () => {
       const cookieValue = getCookie('selected_Subsidiary');
       return JSON.parse(cookieValue) || null;
@@ -125,6 +145,7 @@ export class HeaderComponent
     this.userImg = "assets/images/user/profile_img.png";
 
     this.homePage = "admin/dashboard";
+    this.dashboardPage = "home/dashboard-home";
 
     // if (userRole === "ROLE_ADMIN") {
     //   this.homePage = "admin/dashboard";
@@ -195,6 +216,16 @@ export class HeaderComponent
       }
     }
   }
+
+  checkIfHomePage(url: string): void {
+    this.isReconDashboardHome = url === '/' || url === '/home' || url.includes('/recon-dashboard/home');
+  }
+
+  // ADDED: Method to check if current page is home for active styling
+  checkIfCurrentPageIsHome(url: string): void {
+    this.isHomePage = url === '/recon-dashboard/home' || url.endsWith('/home');
+  }
+
   callFullscreen() {
     if (
       !document.fullscreenElement &&
@@ -225,6 +256,7 @@ export class HeaderComponent
       }
     }
   }
+
   setLanguage(text: string, lang: string, short: string) {
     this.countryName = text;
     this.shortCode = short;
@@ -232,6 +264,7 @@ export class HeaderComponent
     this.languageService.setLanguage(lang);
     sessionStorage.setItem("lang", lang); // persist selection
   }
+
   mobileMenuSidebarOpen(event: any, className: string) {
     const hasClass = event.target.classList.contains(className);
     if (hasClass) {
@@ -240,6 +273,7 @@ export class HeaderComponent
       this.renderer.addClass(this.document.body, className);
     }
   }
+
   callSidemenuCollapse() {
     const hasClass = this.document.body.classList.contains("side-closed");
     if (hasClass) {
@@ -251,8 +285,13 @@ export class HeaderComponent
     }
   }
 
+  // ADDED: Additional toggle method for navbar
+  toggleNavbar(): void {
+    this.isNavbarCollapsed = !this.isNavbarCollapsed;
+  }
+
   logout(): void {
-    this.authService.logout();;
+    this.authService.logout();
     this.router.navigate(["/authentication/signin"]);
   }
 
@@ -269,4 +308,8 @@ export class HeaderComponent
     this.router.navigate(["/change-password"]);
   }
 
+  ngOnDestroy() {
+    // UnsubscribeOnDestroyAdapter will handle the cleanup automatically
+    super.ngOnDestroy();
+  }
 }

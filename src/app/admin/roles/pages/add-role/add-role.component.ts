@@ -170,53 +170,55 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
     this.dataSource.data = this.rolesInTree;
   }
 
-  onSubmit() {
-    this.loading = true;
-    const role: Role = {
-      name: this.roleName.toUpperCase(),
-      privileges: this.selection.selected,
-    };
-    if (!!this.rolesData) {
-      role.id = this.rolesData.id;
-    }
-    if (this.function_type == "ADD") {
-      this.roleService.createRole(role).subscribe({
-        next: (res) => {
-          this.notificationAPI.alertSuccess(res.message);
-          this.loading = false;
-          this.clearAll();
-        },
-        error: (err) => {
-          this.loading = false;
-          throw new UserError(err.message);
-        },
-      });
-    } else if (this.function_type == "UPDATE") {
-      this.roleService.updateRole(role).subscribe({
-        next: (res) => {
-          this.loading = false;
-          this.notificationAPI.alertSuccess(res.message);
-          this.clearAll();
-        },
-        error: (err) => {
-          this.loading = false;
-          throw new UserError(err.message);
-        },
-      });
-    } else if (this.function_type == "DELETE"){
-      this.roleService.deactivateRole(this.rolesData.id).subscribe({
-        next: res=>{
-          this.loading = false;
-          this.notificationAPI.alertSuccess(res.message);
-          this.clearAll();
-        },
-        error: (err)=>{
-          this.loading = false;
-          throw new UserError(err.message);
-        }
-      })
-    }
+onSubmit() {
+  this.loading = true;
+  const role: Role = {
+    name: this.roleName.toUpperCase(),
+    privileges: Array.from(this.selection.selected), // use selected string IDs directly
+  };
+  
+  if (!!this.rolesData) {
+    role.id = this.rolesData.id;
   }
+
+  if (this.function_type === "ADD") {
+    this.roleService.createRole(role).subscribe({
+      next: (res) => {
+        this.notificationAPI.alertSuccess(res.message);
+        this.loading = false;
+        this.clearAll();
+      },
+      error: (err) => {
+        this.loading = false;
+        throw new UserError(err.message);
+      },
+    });
+  } else if (this.function_type === "UPDATE") {
+    this.roleService.updateRole(role).subscribe({
+      next: (res) => {
+        this.loading = false;
+        this.notificationAPI.alertSuccess(res.message);
+        this.clearAll();
+      },
+      error: (err) => {
+        this.loading = false;
+        throw new UserError(err.message);
+      },
+    });
+  } else if (this.function_type === "DELETE") {
+    this.roleService.deactivateRole(this.rolesData.id).subscribe({
+      next: (res) => {
+        this.loading = false;
+        this.notificationAPI.alertSuccess(res.message);
+        this.clearAll();
+      },
+      error: (err) => {
+        this.loading = false;
+        throw new UserError(err.message);
+      }
+    });
+  }
+}
 
   clearAll(): void {
     this.roleName = "";

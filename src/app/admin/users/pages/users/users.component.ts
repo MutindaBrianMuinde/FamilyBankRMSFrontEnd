@@ -273,7 +273,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     }
 
     addNew() {
-        this.router.navigate(["/admin/user-accounts/add-account"]);
+        this.router.navigate(["/admin/"]);
     }
 
     applyFilter(event: Event) {

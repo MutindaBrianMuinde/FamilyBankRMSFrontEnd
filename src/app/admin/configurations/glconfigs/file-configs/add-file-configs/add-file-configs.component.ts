@@ -1,0 +1,339 @@
+import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
+import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { Router } from "@angular/router";
+import { Subject } from "rxjs";
+import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Observable } from 'rxjs';
+import { NotificationService } from "src/app/data/services/notification.service";
+import { ConfigshandlerService } from "../../services/configshandler.service";
+import { MatSnackBar } from '@angular/material/snack-bar';
+
+export enum FileType {
+  CORE = 'CORE',
+  THIRD_PARTY = 'THIRD_PARTY'
+}
+
+interface LookupItem {
+  id: number;
+  name: string;
+  code?: string;
+}
+
+interface FileConfigurationData {
+  glMaintenanceId: number;
+  fileType: FileType;
+  fileName: string;
+  fileExtension: string;
+  fileDateFormat: string;
+  status?: boolean;
+}
+
+@Component({
+  standalone: false,
+  selector: 'app-add-file-configs',
+  templateUrl: './add-file-configs.component.html',
+  styleUrl: './add-file-configs.component.scss'
+})
+export class AddFileConfigsComponent implements OnInit, OnDestroy {
+  // Main Form
+  configForm: FormGroup;
+
+  // File Types
+  fileTypes: FileType[] = Object.values(FileType);
+  FileType = FileType;
+
+  // File Extensions
+  fileExtensions: string[] = ['.xml', '.txt', '.pdf', '.xlsx', '.xls', '.csv'];
+
+  // Date Formats
+  dateFormats: string[] = [
+    'yyyy-MM-dd',
+    'dd-MM-yyyy',
+    'MM-dd-yyyy',
+    'yyyy/MM/dd',
+    'dd/MM/yyyy',
+    'MM/dd/yyyy',
+    'yyyyMMdd',
+    'ddMMyyyy',
+    'MMddyyyy',
+    'dd-MMM-yyyy',
+    'MMM-dd-yyyy',
+    'yyyy-MMM-dd',
+    'dd/MMM/yyyy',
+    'MMM/dd/yyyy',
+    'yyyy/MMM/dd',
+    'dd.MM.yyyy',
+    'MM.dd.yyyy',
+    'yyyy.MM.dd'
+  ];
+
+  // Loading States
+  loading = false;
+  uploadingFile = false;
+  downloadingTemplate = false;
+  templateDownloaded = false;
+
+  // Bulk upload stepper
+  currentUploadStep = 1;
+  showBulkUpload = false;
+
+  // Lookup Data
+  glAccounts: LookupItem[] = [];
+  loadingGLAccounts = false;
+  filteredGLAccounts!: Observable<LookupItem[]>;
+
+  // File Upload
+  selectedFile: File | null = null;
+
+  private destroy$ = new Subject<void>();
+
+  constructor(
+    private fb: FormBuilder,
+    public dialogRef: MatDialogRef<AddFileConfigsComponent>,
+    private router: Router,
+    private notificationService: NotificationService,
+    private configservice: ConfigshandlerService,
+    private snackBar: MatSnackBar,
+    @Inject(MAT_DIALOG_DATA) public data: any
+  ) {
+    this.configForm = this.createForm();
+  }
+
+  ngOnInit(): void {
+    this.setupAutocomplete();
+    this.loadGLAccounts();
+
+    if (this.data?.mode === 'edit' && this.data?.fileConfiguration) {
+      this.populateForm(this.data.fileConfiguration);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private createForm(): FormGroup {
+    const form = this.fb.group({
+      fileName: ['', [Validators.required, Validators.maxLength(100)]],
+      fileExtension: ['', [Validators.required, Validators.maxLength(20)]],
+      fileType: ['', Validators.required],
+      glMaintenanceId: [null, Validators.required],
+      glMaintenanceSearch: ['', Validators.required],
+      fileDateFormat: ['', Validators.required]
+    });
+
+    if (this.data?.mode === 'edit') {
+      (form as any).setControl('status', this.fb.control(true));
+    }
+
+    return form;
+  }
+
+  private populateForm(fileConfig: any): void {
+    this.configForm.patchValue({
+      fileName: fileConfig.fileName,
+      fileExtension: fileConfig.fileExtension,
+      fileType: fileConfig.fileType,
+      glMaintenanceId: fileConfig.glMaintenanceId,
+      fileDateFormat: fileConfig.fileDateFormat
+    });
+
+    setTimeout(() => {
+      const glAccount = this.glAccounts.find(gl => gl.id === fileConfig.glMaintenanceId);
+      if (glAccount) {
+        this.configForm.patchValue({
+          glMaintenanceSearch: this.displayGLAccount(glAccount)
+        });
+      }
+    }, 1000);
+  }
+
+  private setupAutocomplete(): void {
+    this.filteredGLAccounts = this.configForm.get('glMaintenanceSearch')!.valueChanges.pipe(
+      startWith(''),
+      debounceTime(300),
+      distinctUntilChanged(),
+      map(value => this._filterGLAccounts(value || ''))
+    );
+  }
+
+  private loadGLAccounts(): void {
+    this.loadingGLAccounts = true;
+    this.configservice.getAllGLAccounts().pipe(
+      finalize(() => this.loadingGLAccounts = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response) => {
+        const data = response.result?.data || response;
+        this.glAccounts = Array.isArray(data) ? data.map((item: any) => ({
+          id: item.id,
+          name: item.glName,
+          code: item.glNumber
+        })) : [];
+      },
+      error: (error) => {
+        console.error('Error loading GL accounts:', error);
+        this.snackBar.open('Failed to load GL accounts', 'Close', { duration: 2000 });
+      }
+    });
+  }
+
+  private _filterGLAccounts(value: string): LookupItem[] {
+    if (typeof value !== 'string') return this.glAccounts;
+    const filterValue = value.toLowerCase();
+    return this.glAccounts.filter(gl =>
+      gl.name.toLowerCase().includes(filterValue) ||
+      (gl.code && gl.code.toLowerCase().includes(filterValue))
+    );
+  }
+
+  displayGLAccount = (item: LookupItem): string => {
+    return item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
+  }
+
+  onGLAccountSelected(event: any): void {
+    const glAccount = event.option.value as LookupItem;
+    this.configForm.patchValue({
+      glMaintenanceId: glAccount.id,
+      glMaintenanceSearch: this.displayGLAccount(glAccount)
+    });
+  }
+
+  // Bulk upload methods
+  toggleBulkUpload(): void {
+    this.showBulkUpload = !this.showBulkUpload;
+    if (this.showBulkUpload) {
+      this.currentUploadStep = 1;
+      this.selectedFile = null;
+      this.templateDownloaded = false;
+    }
+  }
+
+  downloadTemplate(): void {
+    this.downloadingTemplate = true;
+    this.configservice.downloadFileConfigurationTemplate().pipe(
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `File_Configuration_Template_${new Date().getTime()}.xlsx`;
+        link.click();
+        window.URL.revokeObjectURL(url);
+        this.templateDownloaded = true;
+        this.downloadingTemplate = false;
+        this.currentUploadStep = 2;
+        this.snackBar.open('Template downloaded successfully', 'Close', { duration: 2000 });
+      },
+      error: (error) => {
+        console.error('Failed to download template:', error);
+        this.downloadingTemplate = false;
+        this.snackBar.open('Failed to download template', 'Close', { duration: 2000 });
+      }
+    });
+  }
+
+  onFileSelected(event: any): void {
+    const file = event.target.files[0];
+    if (file) {
+      const allowedTypes = [
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      ];
+      if (allowedTypes.includes(file.type)) {
+        this.selectedFile = file;
+        this.currentUploadStep = 3;
+        this.snackBar.open(`File selected: ${file.name}`, 'Close', { duration: 2000 });
+      } else {
+        this.snackBar.open('Please select a valid Excel file (.xls or .xlsx)', 'Close', { duration: 2000 });
+        event.target.value = '';
+      }
+    }
+  }
+
+  uploadBulkFile(): void {
+    if (!this.selectedFile) {
+      this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
+      return;
+    }
+
+    this.uploadingFile = true;
+    const formData = new FormData();
+    formData.append('file', this.selectedFile);
+
+    this.configservice.uploadFileConfigurationsBulk(formData).pipe(
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (res: any) => {
+        this.uploadingFile = false;
+        this.snackBar.open(res.message || 'File configurations uploaded successfully', 'Close', { duration: 5000 });
+        this.dialogRef.close(true);
+        this.router.navigate(['/admin/configurations/file-configuration']);
+      },
+      error: (error: any) => {
+        console.error('Bulk upload failed:', error);
+        this.uploadingFile = false;
+        const errorMessage = error?.error?.message || error?.message || 'Bulk upload failed';
+        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+      }
+    });
+  }
+
+  // Form submission
+  onSubmit(): void {
+    if (!this.configForm.valid) {
+      this.configForm.markAllAsTouched();
+      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      return;
+    }
+
+    this.loading = true;
+    const fileConfigData: FileConfigurationData = {
+      glMaintenanceId: this.configForm.value.glMaintenanceId!,
+      fileType: this.configForm.value.fileType!,
+      fileName: this.configForm.value.fileName!,
+      fileExtension: this.configForm.value.fileExtension!,
+      fileDateFormat: this.configForm.value.fileDateFormat!
+    };
+
+    if (this.data?.mode === 'edit' && this.configForm.get('status')) {
+      fileConfigData.status = this.configForm.value.status;
+    }
+
+    const apiCall = this.data?.mode === 'edit'
+      ? this.configservice.updateFileConfiguration(this.data.fileConfiguration.id, fileConfigData)
+      : this.configservice.createFileConfiguration(fileConfigData);
+
+    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.loading = false;
+        const successMessage = this.data?.mode === 'edit'
+          ? 'File Configuration updated successfully!'
+          : 'File Configuration added successfully!';
+        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        this.dialogRef.close(true);
+      },
+      error: (error: any) => {
+        this.loading = false;
+        console.error('Failed to save File Configuration:', error);
+        const errorMessage = error.error?.message || error.message || 'Failed to save File Configuration';
+        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+      }
+    });
+  }
+
+  onClose(): void {
+    this.dialogRef.close();
+  }
+
+  onCancel(): void {
+    this.dialogRef.close();
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+}

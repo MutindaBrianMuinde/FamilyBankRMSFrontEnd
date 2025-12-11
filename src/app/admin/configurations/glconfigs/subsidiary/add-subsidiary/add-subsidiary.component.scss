@@ -1,0 +1,93 @@
+// SCSS Variables for reusability
+$max-form-width: 800px;
+$border-radius-default: 8px;
+$border-radius-small: 4px;
+$border-color: #ccc;
+$box-shadow-default: 0 2px 10px rgba(0, 0, 0, 0.1);
+$padding-default: 20px;
+$padding-input: 10px;
+$padding-button-small: 4px 8px;
+$padding-button-full: 8px;
+$font-size-small: 0.875rem;
+$button-min-width: 100px;
+$button-margin: 0 5px;
+
+// Form Container
+.form-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: $max-form-width;
+  margin: 0 auto;
+}
+
+// Dialog Title with Close Button
+.dialog-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .close-button {
+    margin-left: auto;
+    color: inherit;
+  }
+}
+
+// Standalone Close Button (if not nested)
+.close-button {
+  margin-left: auto;
+  color: inherit;
+}
+
+// Form Card Container
+.form-card {
+  max-width: $max-form-width;
+  margin: 0 auto;
+  padding: $padding-default;
+  border-radius: $border-radius-default;
+  box-shadow: $box-shadow-default;
+}
+
+// Form Controls
+.form-control {
+  width: 100%;
+  padding: $padding-input;
+  border: 1px solid $border-color;
+  border-radius: $border-radius-small;
+}
+
+// Material Form Field
+.mat-form-field {
+  width: 100%;
+}
+
+// Button Row Container
+.button-row {
+  margin-top: $padding-default;
+  width: 100%;
+
+  .small-button {
+    padding: $padding-button-small;
+    font-size: $font-size-small;
+  }
+
+  .full-width-button {
+    flex: 1;
+    margin: $button-margin;
+    padding: $padding-button-full;
+    min-width: $button-min-width;
+  }
+}
+
+// Standalone Button Classes (if not nested)
+.small-button {
+  padding: $padding-button-small;
+  font-size: $font-size-small;
+}
+
+.full-width-button {
+  flex: 1;
+  margin: $button-margin;
+  padding: $padding-button-full;
+  min-width: $button-min-width;
+}

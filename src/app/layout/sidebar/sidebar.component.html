@@ -67,7 +67,7 @@
                 <li>
                     <!-- <li>
                         <a href="javascript:void(0);" (click)="backToDashboard()">
-                            <app-feather-icons [icon]="'home'" [class]="'user-menu-icons'"></app-feather-icons>Back to Dashboard
+                            <i-feather name="'home'" [class]="'user-menu-icons'"></i-feather>Back to Dashboard
                         </a>
                     </li> -->
                     <a class="" (click)="backToDashboard()" class="menu-top">
@@ -76,7 +76,29 @@
                         </span>
                     </a>
                 </li>
-                <li>
+                   <li class="nav-item mx-4">
+                    <a class="nav-link flex items-center" [routerLink]="dashboardPage" routerLinkActive="active">
+                        <i-feather name="'grid'" class="header-icon"></i-feather>
+                        Reconciliation
+                    </a>
+                </li>
+                <li class="nav-item dropdown mx-4" ngbDropdown>
+                    <a class="nav-link dropdown-toggle flex items-center" ngbDropdownToggle>
+                        <i-feather name="'download'" class="header-icon"></i-feather>
+                        Downloads
+                    </a>
+                    <div ngbDropdownMenu>
+                        <button class="dropdown-item" (click)="downloadUserGuide()">
+                            <i-feather name="'file-text'" class="dropdown-icon"></i-feather>
+                            User Guide
+                        </button>
+                        <button class="dropdown-item" (click)="downloadTechnicalGuide()">
+                            <i-feather name="'settings'" class="dropdown-icon"></i-feather>
+                            Technical Documentation
+                        </button>
+                    </div>
+                </li>
+                  <li>
                     <a class="" (click)="logout()" class="menu-top">
                         <i-feather name="log-out" class="sidebarIcon l-bg-brown"></i-feather>
                         <span class="hide-menu">Log Out

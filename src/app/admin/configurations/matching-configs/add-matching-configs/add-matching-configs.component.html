@@ -1,0 +1,111 @@
+<div class="p-4 component-animation">
+  <h2 mat-dialog-title class="mb-4 text-xl font-semibold text-gray-800 border-b pb-2">
+    {{ mode === 'add' ? 'Add New Matching Configuration' : 
+       mode === 'edit' ? 'Edit Matching Configuration' : 
+       'View Matching Configuration' }}
+  </h2>
+
+  <div mat-dialog-content>
+    <form [formGroup]="matchingConfigForm" (ngSubmit)="onSubmit()" class="space-y-6">
+      
+      <!-- Configuration Name and Module Type Side by Side -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Config Name -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Configuration Name *</label>
+          <input type="text" formControlName="matchingConfigName"
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                 placeholder="Enter configuration name"
+                 [readonly]="mode === 'view'">
+          <div *ngIf="matchingConfigName?.invalid && matchingConfigName?.touched" class="text-red-600 text-xs mt-1">
+            <span *ngIf="matchingConfigName?.errors?.['required']">Configuration name is required</span>
+            <span *ngIf="matchingConfigName?.errors?.['minlength']">Minimum 3 characters required</span>
+            <span *ngIf="matchingConfigName?.errors?.['maxlength']">Maximum 100 characters allowed</span>
+          </div>
+        </div>
+
+        <!-- Module Type -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Module Type *</label>
+          <select formControlName="moduleTypeId"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  [disabled]="mode === 'view'">
+            <option value="">Select Module Type</option>
+            <option *ngFor="let module of moduleTypes" 
+                    [value]="module.id"
+                    [disabled]="module.deletedBy !== null">
+              {{ module.moduleName }}
+              <span *ngIf="module.deletedBy !== null" class="text-red-500 text-xs ml-2">
+                (Deleted)
+              </span>
+            </option>
+          </select>
+          <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">
+            Loading module types...
+          </div>
+          <div *ngIf="moduleTypeId?.invalid && moduleTypeId?.touched" class="text-red-600 text-xs mt-1">
+            Module type is required
+          </div>
+
+          <!-- Show selected module name in view mode -->
+          <div *ngIf="mode === 'view' && moduleTypeId?.value" class="mt-2">
+            <span class="text-sm text-gray-600">
+              Selected: <strong>{{ getModuleName(moduleTypeId.value) }}</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Toggle - Only show in edit mode -->
+      <div *ngIf="mode === 'edit'" class="bg-gray-50 rounded-lg p-4">
+        <label class="block text-sm font-medium text-gray-700 mb-3">Status</label>
+        <div class="flex items-center space-x-4">
+          <mat-slide-toggle formControlName="status" color="primary">
+            <span class="ml-2 text-gray-700">
+              {{ matchingConfigForm.get('status')?.value ? 'Active' : 'Inactive' }}
+            </span>
+          </mat-slide-toggle>
+          <p class="text-xs text-gray-500">
+            Active configurations are available for use in matching rules
+          </p>
+        </div>
+      </div>
+
+      <!-- Display Status in view mode -->
+      <div *ngIf="mode === 'view'" class="mb-6">
+        <div class="flex items-center">
+          <span class="text-gray-700 mr-2">Status:</span>
+          <span [ngClass]="{
+            'bg-green-100 text-green-800': matchingConfigForm.get('status')?.value,
+            'bg-red-100 text-red-800': !matchingConfigForm.get('status')?.value
+          }" class="px-3 py-1 rounded-full text-sm font-medium">
+            {{ matchingConfigForm.get('status')?.value ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+      </div>
+
+    </form>
+  </div>
+
+  <div mat-dialog-actions class="flex justify-end space-x-2 pt-4 border-t mt-4">
+    <button mat-button (click)="onCancel()" 
+            class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+      {{ mode === 'view' ? 'Close' : 'Cancel' }}
+    </button>
+    
+    <button *ngIf="mode !== 'view'" 
+            mat-raised-button 
+            color="primary" 
+            (click)="onSubmit()"
+            [disabled]="matchingConfigForm.invalid || isSubmitting"
+            class="px-6 py-2 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center space-x-2">
+      <span *ngIf="!isSubmitting">
+        {{ mode === 'add' ? 'Create' : 'Update' }}
+      </span>
+      <span *ngIf="isSubmitting" class="flex items-center space-x-2">
+        <mat-icon class="animate-spin">sync</mat-icon>
+        <span>{{ mode === 'add' ? 'Creating...' : 'Updating...' }}</span>
+      </span>
+    </button>
+  </div>
+</div>

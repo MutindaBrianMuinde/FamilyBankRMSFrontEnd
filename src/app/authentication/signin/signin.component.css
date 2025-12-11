@@ -1,0 +1,54 @@
+.right-panel {
+  min-height: 100vh;
+  overflow: hidden;
+  position: relative;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.bg-image {
+  position: absolute;
+  width: 700px;
+  height: 898px;
+  top: 42px;
+
+  background: url('assets/images/Maskgroup.png') center/cover no-repeat;
+  border-radius: 20px;
+  opacity: 1;
+  z-index: 0;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+/* .logo-image {
+ width: 171.13px;
+  height: 78.66px;
+  object-fit: contain;
+  margin-bottom: 1rem;
+} */
+
+.text-overlay {
+  position: absolute;
+  bottom: 50px;
+  left: 15%; 
+  text-align: left; 
+  transform: none;  
+
+  font-family: 'Inter', sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 25px;
+  line-height: 30px;
+  color: #FFFFFF;
+  z-index: 2;
+
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* Hide on mobile */
+@media (max-width: 992px) {
+  .right-panel {
+    display: none !important;
+  }
+}

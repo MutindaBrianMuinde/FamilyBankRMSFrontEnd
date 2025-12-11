@@ -31,9 +31,9 @@ export class LandingComponent implements OnInit {
   displaySubsidiary: any; // New property to handle display name
 
   words = [
-    "headquartered in Nairobi.",
+    "headquartered in Tatu City.",
     "the centre for digital banking!",
-    "the home to financial inclusion!",
+    "the home to financial Technology!",
   ];
   currentIndex = 0;
   currentWord = '';

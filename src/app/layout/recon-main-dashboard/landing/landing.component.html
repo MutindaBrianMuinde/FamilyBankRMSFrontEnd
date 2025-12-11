@@ -13,23 +13,23 @@
                 <div *ngIf="!this.hideReconTitle; else elseBlock">
                     <div *ngIf="subsidiary!='Grouped Recon'; else elseBlock">
                         <p class="static-text">
-                            Welcome to the Equity Bank {{displaySubsidiary}} ReconMaster.
+                            Welcome to the EMT {{displaySubsidiary}} ReconMaster.
                         </p>
                     </div>
 
                     <ng-template #elseBlock>
-                        <p class="static-text">Welcome to the Equity Bank Group ReconMaster.</p>
+                        <p class="static-text welcome-text">Welcome to the EMT ReconMaster.</p>
                     </ng-template>
                 </div>
                 <ng-template #elseBlock>
-                    <p class="static-text">Welcome to the Equity Bank {{displaySubsidiary}}.</p>
+                    <p class="static-text welcome-text">Welcome to the Recon-Master {{displaySubsidiary}}.</p>
                 </ng-template>
-                <p class="static-text welcome-text">Equity Bank is</p>
+                <p class="static-text welcome-text">E&M Technology Ltd is</p>
             </div>
 
             <div class="typewriter-container">
                 <h1 class="typewriter-text mat-typography">
-                    <span [ngStyle]="{ 'font-size': '3rem', 'font-weight': 'bold', 'cursor': 'pointer' }"
+                    <span [ngStyle]="{ 'font-size': '2rem', 'font-weight': 'bold', 'cursor': 'pointer' }"
                         (click)="onTextClick()" matRipple>
                         {{ currentWord }}
                     </span>

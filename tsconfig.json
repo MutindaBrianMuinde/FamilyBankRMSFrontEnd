@@ -10,10 +10,10 @@
     "moduleResolution": "node",
     "experimentalDecorators": true,
     "importHelpers": true,
-    "target": "ES2022", 
+    "target": "es2020",
     "lib": [
-      "ES2022",
-      "DOM"
+      "es2020",
+      "dom"
     ],
     "skipLibCheck": true,
     "strict": false,
