@@ -378,7 +378,7 @@ const admin = [
     title: "Status Classifications",
     moduleName: "statusclassifications",
     iconType: "feather",
-    icon: "slidersc",
+    icon: "filter",
     class: "menu-toggle",
     groupTitle: false,
     badge: "",

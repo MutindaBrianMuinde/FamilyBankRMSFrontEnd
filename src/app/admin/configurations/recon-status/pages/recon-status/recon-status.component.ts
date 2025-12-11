@@ -59,7 +59,7 @@ interface StatusCondition {
   selector: 'app-recon-status',
   standalone: false,
   templateUrl: './recon-status.component.html',
-  styleUrls: ['./recon-status.component.sass']
+  styleUrls: ['./recon-status.component.scss']
 })
 export class ReconStatusComponent implements OnInit, AfterViewInit {
   
