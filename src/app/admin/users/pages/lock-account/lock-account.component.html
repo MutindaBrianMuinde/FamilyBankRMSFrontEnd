@@ -1,36 +1,53 @@
-<div class="container">
-  <h3 mat-dialog-title>Are you sure?</h3>
-  <div mat-dialog-content>
-    <div class="row">
-      <!--Gift Icon-->
-      <div class="col text-center">
-        <i class="fas fa-lock fa-6x col-red"></i>
-      </div>
-      <!--Modal Text-->
-      <div class="col-12">
-        <dl class="dl-horizontal">
-          <dt class="pull-left me-2">Username:</dt>
-          <dd>{{ account.email }}</dd>
-          <dt class="pull-left me-2">Firstname:</dt>
-          <dd>{{ account.firstName }}</dd>
-          <dt class="pull-left me-2">Lastname:</dt>
-          <dd>{{ account.lastName }}</dd>
-          <dt class="pull-left me-2">Email:</dt>
-          <dd>{{ account.email }}</dd>
-          <dt class="pull-left me-2">Phonenumber:</dt>
-          <dd>{{ account.phoneNumber }}</dd>
-          <dt class="pull-left me-2">Role:</dt>
-          <dd>{{ account.roles[0].name }}</dd>
-          <dt class="pull-left me-2">Account Active:</dt>
-          <dd>{{ account.acctActive }}</dd>
-        </dl>
-      </div>
+<div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl p-6">
+  <!-- Header -->
+  <h3 class="text-xl font-semibold text-gray-800 mb-4">
+    Are you sure?
+  </h3>
+
+  <!-- Content -->
+  <div class="flex flex-col items-center text-center mb-6">
+    <div class="bg-red-100 text-red-600 p-4 rounded-full mb-4">
+      <i class="fas fa-lock fa-3x"></i>
+    </div>
+
+    <div class="w-full grid grid-cols-2 gap-y-3 gap-x-4 text-left">
+      <div class="font-medium text-gray-600">Username:</div>
+      <div class="text-gray-800">{{ account.email }}</div>
+
+      <div class="font-medium text-gray-600">Firstname:</div>
+      <div class="text-gray-800">{{ account.firstName }}</div>
+
+      <div class="font-medium text-gray-600">Lastname:</div>
+      <div class="text-gray-800">{{ account.lastName }}</div>
+
+      <div class="font-medium text-gray-600">Email:</div>
+      <div class="text-gray-800">{{ account.email }}</div>
+
+      <div class="font-medium text-gray-600">Role:</div>
+      <div class="text-gray-800">{{ account.roles[0].name }}</div>
+
+      <div class="font-medium text-gray-600">Status:</div>
+      <div class="text-gray-800">{{ account.status }}</div>
     </div>
   </div>
-  <mat-dialog-actions align="end" class="mb-1">
-    <button mat-flat-button color="primary" [class.auth-spinner]="loading"  (click)="confirmLock()">
+
+  <!-- Actions -->
+  <div class="flex justify-end space-x-3">
+    <button 
+      mat-flat-button 
+      color="primary" 
+      [class.auth-spinner]="loading"
+      class="!bg-red-600 !text-white hover:!bg-red-700 transition"
+      (click)="confirmLock()">
       Lock Account
     </button>
-    <button mat-flat-button color="accent" (click)="onNoClick()" tabindex="-1">Cancel</button>
-  </mat-dialog-actions>
+
+    <button 
+      mat-flat-button 
+      color="accent" 
+      class="!bg-gray-200 !text-gray-700 hover:!bg-gray-300 transition"
+      (click)="onNoClick()">
+      Cancel
+    </button>
+  </div>
 </div>

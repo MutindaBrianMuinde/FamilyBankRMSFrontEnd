@@ -38,6 +38,7 @@
         <tr
           *ngFor="let row of pagedData; let i = index"
           class="border-b border-gray-200 even:bg-gray-50 hover:bg-gray-100 transition"
+          (click)="rowClick.emit(row)"
         >
           <td
             *ngFor="let col of columns"
@@ -49,30 +50,35 @@
             "
           >
             <ng-container [ngSwitch]="col.type">
-              <!-- ACTIVE / INACTIVE BADGE -->
               <span
                 *ngSwitchCase="'badge'"
-                class="px-2 py-0.5 rounded-full text-white text-xs font-medium"
+                class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
                 [ngClass]="{
-                  'bg-emerald-600': row[col.field] == 1,
-                  'bg-rose-600': row[col.field] == 0
-                }"
+    'border-2 !border-emerald-900 text-emerald-600': row?.[col.field]?.toLowerCase() === 'active',
+    'border-2 !border-rose-900 text-rose-600': row?.[col.field]?.toLowerCase() === 'locked',
+    'border-2 !border-red-900 text-red-600': row?.[col.field]?.toLowerCase() === 'deleted',
+    'border-2 !border-gray-400 text-gray-400': !row?.[col.field]
+  }"
               >
-                {{ row[col.field] == 1 ? "Active" : "Inactive" }}
+                {{
+    row?.[col.field]?.toLowerCase() === 'active' ? 'Active' :
+    row?.[col.field]?.toLowerCase() === 'locked' ? 'Locked' :
+    row?.[col.field]?.toLowerCase() === 'deleted' ? 'Deleted' :
+    'N/A'
+                }}
               </span>
 
               <!-- FORMATTED DATE -->
               <span *ngSwitchCase="'date'">
-                {{ row[col.field] | date : "medium" }}
+                {{ row?.[col.field] | date: 'medium' }}
               </span>
 
               <!-- DEFAULT TEXT -->
               <span *ngSwitchDefault>
-                {{ row[col.field] }}
+                {{ row?.[col.field] }}
               </span>
             </ng-container>
           </td>
-
           <!-- Action Buttons -->
           <td
             *ngIf="actions.length > 0"
@@ -93,7 +99,9 @@
                   'text-emerald-600 border-emerald-600':
                     action.icon === 'check_circle',
                   'text-rose-600 border-rose-600': action.icon === 'block',
-                  'text-red-600 border-red-600': action.icon === 'delete'
+                  'text-red-600 border-red-600': action.icon === 'delete',
+                  'text-purple-600 border-purple-600': action.icon === 'lock',
+                  'text-rose-600 border-rose-600': action.icon === 'lock_open'
                 }"
                 class="border flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-gray-100 transition"
                 style="

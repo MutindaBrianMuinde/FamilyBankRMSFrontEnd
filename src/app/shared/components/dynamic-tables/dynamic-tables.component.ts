@@ -1,15 +1,16 @@
-import { Component, Input } from '@angular/core';
-import { PageEvent } from '@angular/material/paginator';
+import { Component, EventEmitter, Input, Output } from "@angular/core";
+import { PageEvent } from "@angular/material/paginator";
 
 @Component({
-  selector: 'app-dynamic-tables',
+  selector: "app-dynamic-tables",
   standalone: false,
-  templateUrl: './dynamic-tables.component.html',
-  styleUrl: './dynamic-tables.component.sass'
+  templateUrl: "./dynamic-tables.component.html",
+  styleUrl: "./dynamic-tables.component.sass",
 })
 export class DynamicTablesComponent {
- @Input() columns: { label: string; field: string }[] = [];
+  @Input() columns: { label: string; field: string }[] = [];
   @Input() data: any[] = [];
+  @Output() rowClick = new EventEmitter<any>();
 
   @Input() actions: any[] = [];
   pageSize = 5;
@@ -36,12 +37,30 @@ export class DynamicTablesComponent {
 
   getActionLabel(icon: string): string {
     switch (icon) {
-      case 'visibility': return 'View';
-      case 'edit': return 'Edit';
-      case 'check_circle': return 'Activate';
-      case 'block': return 'Deactivate';
-      case 'delete': return 'Delete';
-      default: return '';
+      case "visibility":
+        return "View";
+      case "edit":
+        return "Edit";
+      case "check_circle":
+        return "Activate";
+      case "block":
+        return "Deactivate";
+      case "delete":
+        return "Delete";
+      case "lock":
+        return "Lock";
+      case "lock_open":
+        return "Unlock";
+      default:
+        return "";
     }
   }
+
+  badgeColors: Record<any, string> = {
+    1: "bg-emerald-600", // Active
+    0: "bg-rose-600", // Inactive
+    Locked: "bg-purple-600",
+    Deleted: "bg-red-600",
+    Inactive: "bg-orange-600",
+  };
 }

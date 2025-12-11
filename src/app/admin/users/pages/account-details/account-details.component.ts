@@ -28,6 +28,8 @@ export class AccountDetailsComponent extends BaseComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    console.log("Dialog data received:", this.data);
+  console.log("Account inside dialog:", this.data?.account);
     this.account = this.data.account; 
   }
 }
