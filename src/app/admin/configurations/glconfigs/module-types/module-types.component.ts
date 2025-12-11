@@ -41,13 +41,8 @@ export class ModuleTypesComponent implements OnInit {
       onClick: (row: any) => this.openModuleDialog("UPDATE", row),
     },
     {
-      label: "Activate",
-      icon: "check_circle",
-      onClick: (row: any) => this.openModuleDialog("ACTIVATE", row),
-    },
-    {
-      label: "Deactivate",
-      icon: "block",
+      label: "Delete",
+      icon: "delete",
       onClick: (row: any) => this.openModuleDialog("DEACTIVATE", row),
     },
   ];

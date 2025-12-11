@@ -34,13 +34,8 @@ export class CurrencyComponent implements OnInit {
       onClick: (row: any) => this.editCurrency(row),
     },
     {
-      label: "Activate",
-      icon: "check_circle",
-      onClick: (row: any) => this.activateCurrency(row),
-    },
-    {
-      label: "Deactivate",
-      icon: "block",
+      label: "Delete",
+      icon: "delete",
       onClick: (row: any) => this.deactivateCurrency(row),
     },
   ];

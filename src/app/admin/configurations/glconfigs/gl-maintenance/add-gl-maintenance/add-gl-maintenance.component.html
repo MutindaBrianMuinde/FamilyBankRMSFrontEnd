@@ -108,7 +108,7 @@
   <!-- Custom Stepper -->
   <div class="mx-auto mb-8">
     <!-- Step Indicator -->
-    <div class="mx-auto mb-8 flex items-center justify-center gap-4 max-w-3xl">
+    <div class="mx-auto flex items-center justify-center gap-4 max-w-3xl">
       <ng-container *ngFor="let step of [1, 2]; trackBy: trackByIndex">
         <div class="flex items-center">
           <div
@@ -147,7 +147,7 @@
     <!-- Step 1: Basic Information -->
     <div
       *ngIf="currentStep === 1"
-      class="bg-white rounded-lg shadow-md p-6 mb-6"
+      class="bg-white rounded-lg shadow-md p-2 mb-6"
     >
       <div class="mb-6">
         <span class="text-xl font-semibold text-gray-900 flex items-center">
@@ -290,8 +290,8 @@
                 placeholder="Search subsidiary..."
               />
               <span
-                class="material-icons absolute right-3 top-2 text-gray-400 text-sm"
-                >search</span
+                class="material-icons absolute right-3 top-2 text-gray-400 text-sm cursor-pointer"
+                >expand_more</span
               >
             </div>
             <mat-autocomplete
@@ -336,8 +336,8 @@
                 placeholder="Search currency..."
               />
               <span
-                class="material-icons absolute right-3 top-2 text-gray-400 text-sm"
-                >search</span
+                class="material-icons absolute right-3 top-2 text-gray-400 text-sm cursor-pointer"
+                >expand_more</span
               >
             </div>
             <mat-autocomplete
@@ -432,7 +432,7 @@
               />
               <span
                 class="material-icons absolute right-3 top-2 text-gray-400 text-sm"
-                >search</span
+                >expand_more</span
               >
             </div>
             <mat-autocomplete
