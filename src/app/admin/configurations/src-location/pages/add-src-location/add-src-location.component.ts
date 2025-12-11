@@ -1,0 +1,655 @@
+import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
+import { UntypedFormBuilder, UntypedFormGroup, FormArray, FormGroup, Validators } from "@angular/forms";
+import { Router } from "@angular/router";
+import { Subject } from "rxjs";
+import { takeUntil } from 'rxjs/operators';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { NotificationService } from "src/app/data/services/notification.service";
+import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+
+export enum SourceType {
+  EMAIL = 'EMAIL',
+  SFTP = 'SFTP',
+  API = 'API',
+  DATABASE = 'DATABASE'
+}
+
+export enum EmailAccountType {
+  IMAP = 'IMAP',
+  POP3 = 'POP3',
+  MICROSOFT_EXCHANGE = 'Microsoft Exchange',
+  OUTLOOK = 'Outlook',
+  GMAIL = 'Gmail'
+}
+
+export enum AuthType {
+  NO_AUTH = 'No Auth',
+  API_KEY = 'API Key',
+  BEARER_TOKEN = 'Bearer Token',
+  BASIC_AUTH = 'Basic Auth',
+  JWT_BEARER = 'JWT Bearer',
+  OAUTH2 = 'OAuth 2.0'
+}
+
+export enum ApiAttributeType {
+  PARAMS = 'PARAMS',
+  HEADERS = 'HEADERS',
+  BODY = 'BODY'
+}
+
+interface FieldConfig {
+  name: string;
+  label: string;
+  type: 'text' | 'number' | 'password' | 'select';
+  required: boolean;
+  options?: string[] | any[];
+}
+
+interface FileSourceData {
+  sourceType: SourceType;
+  localPath?: string;
+  remotePath?: string;
+  hostname?: string;
+  port?: number;
+  username?: string;
+  password?: string;
+  apiKey?: string;
+  query?: string;
+  status?: boolean;
+  reconFileConfigId?: number;
+  databaseType?: string;
+  databaseName?: string;
+  collectionName?: string;
+  authDatabase?: string;
+  clientId?: string;
+  clientSecret?: string;
+  emailAccountType?: EmailAccountType;
+  authType?: string;
+  apiAttributes?: any[];
+}
+
+interface ReconFileConfig {
+  id: number;
+  fileName: string;
+}
+
+@Component({
+  selector: 'app-add-src-location',
+  standalone: false,
+  templateUrl: './add-src-location.component.html',
+  styleUrls: ['./add-src-location.component.scss']
+})
+export class AddSrcLocationComponent implements OnInit, OnDestroy {
+  mainForm: UntypedFormGroup;
+  loading = false;
+  currentStep = 1;
+  totalSteps = 1;
+  isEditMode = false;
+
+  sourceTypes = Object.values(SourceType);
+  emailAccountTypes = Object.values(EmailAccountType);
+  reconFileConfigs: ReconFileConfig[] = [];
+
+  // API Specific Properties
+  showApiConfiguration = false;
+  apiStep = 1; // 1 for tester, 2 for configuration
+  apiTesterForm: FormGroup;
+  apiConfigForm: FormGroup;
+  httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
+  authTypes = Object.values(AuthType);
+  attributeTypes = Object.values(ApiAttributeType);
+  activeTab = 'params';
+  apiResponse: any = null;
+  apiLoading = false;
+  responseTime = 0;
+  statusCode: number | null = null;
+
+  // Configuration sub-steps
+  configStep = 1; // 1: Basic Info, 2: Auth & Headers, 3: Body & Attributes
+
+  // Field configurations for each source type
+  private fieldConfigs: { [key: string]: FieldConfig[] } = {
+    [SourceType.SFTP]: [
+      { name: 'localPath', label: 'Local Path', type: 'text', required: true },
+      { name: 'remotePath', label: 'Remote Path', type: 'text', required: true },
+      { name: 'hostname', label: 'Hostname', type: 'text', required: true },
+      { name: 'port', label: 'Port', type: 'number', required: true },
+      { name: 'username', label: 'Username', type: 'text', required: true },
+      { name: 'password', label: 'Password', type: 'password', required: true },
+      { name: 'reconFileConfigId', label: 'Recon File Config', type: 'select', required: true, options: [] }
+    ],
+    [SourceType.DATABASE]: [
+      { name: 'localPath', label: 'Local Path', type: 'text', required: true },
+      { name: 'remotePath', label: 'Remote Path', type: 'text', required: true },
+      { name: 'hostname', label: 'Hostname', type: 'text', required: true },
+      { name: 'port', label: 'Port', type: 'number', required: true },
+      { name: 'username', label: 'Username', type: 'text', required: true },
+      { name: 'password', label: 'Password', type: 'password', required: true },
+      { name: 'query', label: 'Query', type: 'text', required: false },
+      { name: 'reconFileConfigId', label: 'Recon File Config', type: 'select', required: true, options: [] },
+      { name: 'databaseType', label: 'Database Type', type: 'text', required: true },
+      { name: 'databaseName', label: 'Database Name', type: 'text', required: true },
+      { name: 'authDatabase', label: 'Auth Database', type: 'text', required: false }
+    ],
+    [SourceType.EMAIL]: [
+      { name: 'hostname', label: 'Hostname', type: 'text', required: true },
+      { name: 'port', label: 'Port', type: 'number', required: true },
+      { name: 'clientId', label: 'Client ID', type: 'text', required: true },
+      { name: 'clientSecret', label: 'Client Secret', type: 'password', required: true },
+      { name: 'username', label: 'Username', type: 'text', required: true },
+      { name: 'password', label: 'Password', type: 'password', required: true },
+      {
+        name: 'emailAccountType',
+        label: 'Email Account Type',
+        type: 'select',
+        required: true,
+        options: Object.values(EmailAccountType)
+      }
+    ]
+  };
+
+  private destroy$ = new Subject<void>();
+
+  constructor(
+    private fb: UntypedFormBuilder,
+    public dialogRef: MatDialogRef<AddSrcLocationComponent>,
+    private router: Router,
+    private notificationService: NotificationService,
+    private configService: ConfigshandlerService,
+    private snackBar: MatSnackBar,
+    private http: HttpClient,
+    @Inject(MAT_DIALOG_DATA) public data: any
+  ) {
+    this.isEditMode = this.data?.mode === 'edit';
+    this.mainForm = this.createForm();
+    this.apiTesterForm = this.createApiTesterForm();
+    this.apiConfigForm = this.createApiConfigForm();
+  }
+
+  ngOnInit(): void {
+    this.loadReconFileConfigs();
+
+    if (this.isEditMode && this.data?.fileSource) {
+      this.populateForm(this.data.fileSource);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private createApiTesterForm(): FormGroup {
+    return this.fb.group({
+      method: ['GET'],
+      url: [''],
+      authType: [AuthType.NO_AUTH],
+      // Auth fields
+      apiKey: [''],
+      apiKeyHeader: ['X-API-Key'],
+      bearerToken: [''],
+      basicUsername: [''],
+      basicPassword: [''],
+      jwtToken: [''],
+      oauth2Token: [''],
+      // Request data
+      params: this.fb.array([]),
+      headers: this.fb.array([this.createKeyValuePair()]),
+      body: ['']
+    });
+  }
+
+  private createApiConfigForm(): FormGroup {
+    return this.fb.group({
+      localPath: ['', Validators.required],
+      remotePath: ['', Validators.required],
+      hostname: ['', Validators.required],
+      username: [''],
+      password: [''],
+      authType: [AuthType.NO_AUTH, Validators.required],
+      // Auth fields
+      apiKey: [''],
+      apiKeyHeader: [''],
+      bearerToken: [''],
+      basicUsername: [''],
+      basicPassword: [''],
+      jwtToken: [''],
+      oauth2Token: [''],
+      oauth2ClientId: [''],
+      oauth2ClientSecret: [''],
+      // Body
+      bodyJson: [''],
+      // Headers
+      configHeaders: this.fb.array([this.createKeyValuePair()]),
+      // API Attributes
+      apiAttributes: this.fb.array([]),
+      reconFileConfigId: [null, Validators.required]
+    });
+  }
+
+  private createKeyValuePair(): FormGroup {
+    return this.fb.group({
+      key: [''],
+      value: ['']
+    });
+  }
+
+  private createApiAttribute(): FormGroup {
+    return this.fb.group({
+      attributeName: ['', Validators.required],
+      attributeValue: ['', Validators.required],
+      type: ['PARAMS', Validators.required]
+    });
+  }
+
+  // Getters for FormArrays
+  get testerParams(): FormArray {
+    return this.apiTesterForm.get('params') as FormArray;
+  }
+
+  get testerHeaders(): FormArray {
+    return this.apiTesterForm.get('headers') as FormArray;
+  }
+
+  get configHeaders(): FormArray {
+    return this.apiConfigForm.get('configHeaders') as FormArray;
+  }
+
+  get apiAttributes(): FormArray {
+    return this.apiConfigForm.get('apiAttributes') as FormArray;
+  }
+
+  // Array manipulation methods
+  addTesterParam(): void {
+    this.testerParams.push(this.createKeyValuePair());
+  }
+
+  removeTesterParam(index: number): void {
+    this.testerParams.removeAt(index);
+  }
+
+  addTesterHeader(): void {
+    this.testerHeaders.push(this.createKeyValuePair());
+  }
+
+  removeTesterHeader(index: number): void {
+    if (this.testerHeaders.length > 1) {
+      this.testerHeaders.removeAt(index);
+    }
+  }
+
+  addConfigHeader(): void {
+    this.configHeaders.push(this.createKeyValuePair());
+  }
+
+  removeConfigHeader(index: number): void {
+    if (this.configHeaders.length > 1) {
+      this.configHeaders.removeAt(index);
+    }
+  }
+
+  addApiAttribute(): void {
+    this.apiAttributes.push(this.createApiAttribute());
+  }
+
+  removeApiAttribute(index: number): void {
+    this.apiAttributes.removeAt(index);
+  }
+
+  getTesterAuthType(): string {
+    return this.apiTesterForm.get('authType')?.value || AuthType.NO_AUTH;
+  }
+
+  getConfigAuthType(): string {
+    return this.apiConfigForm.get('authType')?.value || AuthType.NO_AUTH;
+  }
+
+  // Navigation methods
+  changeApiStep(step: number): void {
+    this.apiStep = step;
+    if (step === 2) {
+      this.configStep = 1; // Reset to first config step when switching to config
+    }
+  }
+
+  changeConfigStep(step: number): void {
+    this.configStep = step;
+  }
+
+  sendApiRequest(): void {
+    const method = this.apiTesterForm.value.method;
+    let url = this.apiTesterForm.value.url;
+
+    if (!url) {
+      this.snackBar.open('Please enter a URL', 'Close', { duration: 2000 });
+      return;
+    }
+
+    // Build query params
+    const params = this.testerParams.value.filter((p: any) => p.key);
+    if (params.length > 0) {
+      const queryString = params
+        .map((p: any) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
+        .join('&');
+      url += (url.includes('?') ? '&' : '?') + queryString;
+    }
+
+    // Build headers
+    let httpHeaders = new HttpHeaders();
+    const headers = this.testerHeaders.value.filter((h: any) => h.key);
+    headers.forEach((h: any) => {
+      httpHeaders = httpHeaders.set(h.key, h.value);
+    });
+
+    // Add auth headers
+    const authType = this.getTesterAuthType();
+    httpHeaders = this.addAuthHeaders(httpHeaders, authType, this.apiTesterForm.value);
+
+    this.apiLoading = true;
+    this.apiResponse = null;
+    this.statusCode = null;
+    const startTime = Date.now();
+
+    let request;
+    const body = this.apiTesterForm.value.body;
+
+    try {
+      switch (method) {
+        case 'GET':
+          request = this.http.get(url, { headers: httpHeaders, observe: 'response' });
+          break;
+        case 'POST':
+          request = this.http.post(url, body ? JSON.parse(body) : {}, { headers: httpHeaders, observe: 'response' });
+          break;
+        case 'PUT':
+          request = this.http.put(url, body ? JSON.parse(body) : {}, { headers: httpHeaders, observe: 'response' });
+          break;
+        case 'DELETE':
+          request = this.http.delete(url, { headers: httpHeaders, observe: 'response' });
+          break;
+        case 'PATCH':
+          request = this.http.patch(url, body ? JSON.parse(body) : {}, { headers: httpHeaders, observe: 'response' });
+          break;
+        default:
+          request = this.http.get(url, { headers: httpHeaders, observe: 'response' });
+      }
+
+      request.pipe(takeUntil(this.destroy$)).subscribe({
+        next: (response: any) => {
+          this.responseTime = Date.now() - startTime;
+          this.statusCode = response.status;
+          this.apiResponse = response.body;
+          this.apiLoading = false;
+          this.snackBar.open(`Request successful - ${response.status}`, 'Close', { duration: 2000 });
+        },
+        error: (error: any) => {
+          this.responseTime = Date.now() - startTime;
+          this.statusCode = error.status || 0;
+          this.apiResponse = error.error || { message: error.message };
+          this.apiLoading = false;
+          this.snackBar.open(`Request failed - ${error.status || 'Network Error'}`, 'Close', { duration: 3000 });
+        }
+      });
+    } catch (e) {
+      this.apiLoading = false;
+      this.snackBar.open('Invalid JSON in request body', 'Close', { duration: 3000 });
+    }
+  }
+
+  private addAuthHeaders(headers: HttpHeaders, authType: string, formValue: any): HttpHeaders {
+    switch (authType) {
+      case AuthType.API_KEY:
+        if (formValue.apiKey && formValue.apiKeyHeader) {
+          headers = headers.set(formValue.apiKeyHeader, formValue.apiKey);
+        }
+        break;
+      case AuthType.BEARER_TOKEN:
+        if (formValue.bearerToken) {
+          headers = headers.set('Authorization', `Bearer ${formValue.bearerToken}`);
+        }
+        break;
+      case AuthType.BASIC_AUTH:
+        if (formValue.basicUsername && formValue.basicPassword) {
+          const credentials = btoa(`${formValue.basicUsername}:${formValue.basicPassword}`);
+          headers = headers.set('Authorization', `Basic ${credentials}`);
+        }
+        break;
+      case AuthType.JWT_BEARER:
+        if (formValue.jwtToken) {
+          headers = headers.set('Authorization', `Bearer ${formValue.jwtToken}`);
+        }
+        break;
+      case AuthType.OAUTH2:
+        if (formValue.oauth2Token) {
+          headers = headers.set('Authorization', `Bearer ${formValue.oauth2Token}`);
+        }
+        break;
+    }
+    return headers;
+  }
+
+  private loadReconFileConfigs(): void {
+    this.configService.getAllFileConfigurations()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const configs = res.result?.data || res;
+          this.reconFileConfigs = configs.map((config: any) => ({
+            id: config.id,
+            fileName: config.fileName
+          }));
+          this.updateReconFileConfigOptions();
+        },
+        error: (error: any) => {
+          console.error('Failed to load recon file configs:', error);
+          this.snackBar.open('Failed to load recon file configs', 'Close', { duration: 3000 });
+        }
+      });
+  }
+
+  private updateReconFileConfigOptions(): void {
+    Object.keys(this.fieldConfigs).forEach(sourceType => {
+      const fields = this.fieldConfigs[sourceType];
+      const reconField = fields.find(f => f.name === 'reconFileConfigId');
+      if (reconField) {
+        reconField.options = this.reconFileConfigs;
+      }
+    });
+  }
+
+  private createForm(): UntypedFormGroup {
+    const formConfig: any = {
+      sourceType: ['', Validators.required]
+    };
+    formConfig.status = [this.isEditMode ? true : false];
+    return this.fb.group(formConfig);
+  }
+
+  onSourceTypeChange(): void {
+    const sourceType = this.mainForm.get('sourceType')?.value;
+    if (!sourceType) return;
+
+    this.showApiConfiguration = sourceType === SourceType.API;
+
+    if (!this.showApiConfiguration) {
+      Object.keys(this.mainForm.controls).forEach(key => {
+        if (key !== 'sourceType' && key !== 'status') {
+          this.mainForm.removeControl(key);
+        }
+      });
+
+      const fields = this.fieldConfigs[sourceType] || [];
+      fields.forEach(field => {
+        const validators = field.required ? [Validators.required] : [];
+        this.mainForm.addControl(field.name, this.fb.control('', validators));
+      });
+
+      this.calculateSteps();
+      this.currentStep = 1;
+    } else {
+      this.apiStep = 1;
+      this.configStep = 1;
+    }
+  }
+
+  private calculateSteps(): void {
+    const sourceType = this.mainForm.get('sourceType')?.value;
+    if (!sourceType) {
+      this.totalSteps = 1;
+      return;
+    }
+
+    const fields = this.fieldConfigs[sourceType] || [];
+    const totalFields = 1 + fields.length;
+    this.totalSteps = Math.max(1, Math.ceil(totalFields / 6));
+  }
+
+  getCurrentStepFields(): FieldConfig[] {
+    const sourceType = this.mainForm.get('sourceType')?.value;
+    if (!sourceType) return [];
+
+    const allFields = this.fieldConfigs[sourceType] || [];
+
+    if (this.currentStep === 1) {
+      return allFields.slice(0, 6);
+    }
+
+    const startIndex = 6 + (this.currentStep - 2) * 6;
+    const endIndex = startIndex + 6;
+    return allFields.slice(startIndex, endIndex);
+  }
+
+  getStepArray(): number[] {
+    return Array.from({ length: this.totalSteps }, (_, i) => i + 1);
+  }
+
+  isCurrentStepValid(): boolean {
+    const currentFields = this.getCurrentStepFields();
+    const sourceTypeValid = this.mainForm.get('sourceType')?.valid || false;
+
+    if (this.currentStep === 1 && !sourceTypeValid) {
+      return false;
+    }
+
+    return currentFields.every(field => {
+      const control = this.mainForm.get(field.name);
+      return !control || control.valid;
+    });
+  }
+
+  changeStep(direction: number): void {
+    const newStep = this.currentStep + direction;
+    if (newStep >= 1 && newStep <= this.totalSteps) {
+      if (direction > 0 && !this.isCurrentStepValid()) {
+        this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+        return;
+      }
+      this.currentStep = newStep;
+    }
+  }
+
+  private populateForm(fileSource: any): void {
+    this.mainForm.patchValue({
+      sourceType: fileSource.sourceType
+    });
+
+    this.onSourceTypeChange();
+
+    setTimeout(() => {
+      this.mainForm.patchValue(fileSource);
+    }, 100);
+  }
+
+  onSubmit(): void {
+    if (this.showApiConfiguration) {
+      if (!this.apiConfigForm.valid) {
+        this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+        this.apiConfigForm.markAllAsTouched();
+        return;
+      }
+
+      this.loading = true;
+      const apiConfigData = this.apiConfigForm.value;
+      
+      const fileSourceData: any = {
+        sourceType: SourceType.API,
+        ...apiConfigData,
+        apiAttributes: this.apiAttributes.value
+      };
+
+      if (!this.isEditMode) {
+        delete fileSourceData.status;
+      }
+
+      const apiCall = this.isEditMode
+        ? this.configService.updateFileSource(this.data.fileSource.id, fileSourceData)
+        : this.configService.createFileSource(fileSourceData);
+
+      apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+        next: () => {
+          this.loading = false;
+          this.snackBar.open('API Source created successfully!', 'Close', { duration: 2000 });
+          this.dialogRef.close(true);
+        },
+        error: (error: any) => {
+          this.loading = false;
+          console.error('Failed to save API Source:', error);
+          const errorMessage = error.error?.message || error.message || 'Failed to save API Source';
+          this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+        }
+      });
+    } else {
+      if (!this.mainForm.valid) {
+        this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+        Object.keys(this.mainForm.controls).forEach(key => {
+          this.mainForm.get(key)?.markAsTouched();
+        });
+        return;
+      }
+
+      this.loading = true;
+      const fileSourceData: FileSourceData = { ...this.mainForm.value };
+
+      if (!this.isEditMode) {
+        delete fileSourceData.status;
+      }
+
+      const apiCall = this.isEditMode
+        ? this.configService.updateFileSource(this.data.fileSource.id, fileSourceData)
+        : this.configService.createFileSource(fileSourceData);
+
+      apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+        next: () => {
+          this.loading = false;
+          const successMessage = this.isEditMode
+            ? 'File Source updated successfully!'
+            : 'File Source created successfully!';
+          this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+          this.dialogRef.close(true);
+        },
+        error: (error: any) => {
+          this.loading = false;
+          console.error('Failed to save File Source:', error);
+          const errorMessage = error.error?.message || error.message || 'Failed to save File Source';
+          this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+        }
+      });
+    }
+  }
+
+  onCancel(): void {
+    if (this.mainForm.dirty || this.apiConfigForm.dirty) {
+      if (confirm('You have unsaved changes. Are you sure you want to cancel?')) {
+        this.dialogRef.close();
+      }
+    } else {
+      this.dialogRef.close();
+    }
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+}
