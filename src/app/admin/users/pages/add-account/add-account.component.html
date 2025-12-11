@@ -1,100 +1,88 @@
-<section class="content">
-    <div class="content-block">
-        <div class="block-header">
-            <!-- breadcrumb -->
-            <app-breadcrumb [active_item]="'Add User'" [items]="['User']" [title]="'Add User'">
-            </app-breadcrumb>
-        </div>
-        <div class="row clearfix">
-            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12">
-                <div class="card">
-                    <div class="header">
-                        <h2>Add User</h2>
-                    </div>
-                    <div class="body">
+<section class="content pt-20">
+  <div class="max-w-4xl mx-auto">
+    <!-- Card -->
+    <div class="bg-white shadow-lg rounded-xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-2xl font-semibold text-gray-800">Add User</h2>
+      </div>
 
-                        <form [formGroup]="userForm" class="m-4">
-                            <div class="row">
-                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                                    <mat-form-field appearance="outline" class="example-full-width mb-3">
-                                        <mat-label>First name</mat-label>
-                                        <input formControlName="firstName" matInput/>
-                                        <mat-error *ngIf="userForm.get('firstName').hasError('required')">
-                                            First name is required
-                                        </mat-error>
-                                    </mat-form-field>
-                                </div>
-                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                                    <mat-form-field appearance="outline" class="example-full-width mb-3">
-                                        <mat-label>Last name</mat-label>
-                                        <input formControlName="lastName" matInput required/>
-                                        <mat-error *ngIf="userForm.get('lastName').hasError('required')">
-                                            Last name is required
-                                        </mat-error>
-                                    </mat-form-field>
-                                </div>
-                                <!--                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">-->
-                                <!--                                    <mat-form-field class="example-full-width mb-3" appearance="outline">-->
-                                <!--                                        <mat-label>Email</mat-label>-->
-                                <!--                                        <input formControlName="email" matInput/>-->
-                                <!--                                        <mat-error *ngIf="userForm.get('email').hasError('required')">-->
-                                <!--                                            Email is required-->
-                                <!--                                        </mat-error>-->
-                                <!--                                    </mat-form-field>-->
-                                <!--                                </div>-->
-                            </div>
-
-                            <div class="row">
-
-                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                                    <mat-form-field appearance="outline" class="example-full-width mb-1">
-                                        <mat-label>Role</mat-label>
-                                        <input formControlName="role" matInput/>
-                                        <button (click)="roleLookup()" [attr.aria-label]="'Hide password'"
-                                                mat-icon-button
-                                                matSuffix>
-                                            <mat-icon>search</mat-icon>
-                                        </button>
-                                    </mat-form-field>
-                                </div>
-                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                                    <mat-form-field appearance="outline" class="example-full-width mb-3">
-                                        <mat-label>Email</mat-label>
-                                        <input formControlName="email" matInput/>
-                                        <mat-error *ngIf="userForm.get('email').hasError('required')">
-                                            Email is required
-                                        </mat-error>
-                                    </mat-form-field>
-                                </div>
-                                <!--                                </div>-->
-                                <!--                                <div class="col-xl-4 col-lg- col-md-12 col-sm-12 mb-3">-->
-                                <!--                                    <mat-form-field class="example-full-width mb-3" appearance="outline">-->
-                                <!--                                        <mat-label>Mobile</mat-label>-->
-                                <!--                                        <input matInput formControlName="phoneNumber" required/>-->
-                                <!--                                        <mat-error *ngIf="userForm.get('phoneNumber').hasError('required')">-->
-                                <!--                                            Mobile name is required-->
-                                <!--                                        </mat-error>-->
-                                <!--                                    </mat-form-field>-->
-                                <!--                                </div>-->
-                            </div>
-                            <div class="row">
-                                <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
-                                    <button (click)="addUser()" [class.auth-spinner]="loading"
-                                            [disabled]="!userForm.valid"
-                                            [disabled]="loading" class="btn-space" color="primary"
-                                            mat-raised-button>
-                                        Submit
-                                    </button>
-                                    <button (click)=" onCancel()" mat-button type="button">
-                                        Cancel
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-
-                    </div>
-                </div>
+      <!-- Form Body -->
+      <div class="px-6 py-6">
+        <form [formGroup]="userForm" class="space-y-6">
+          <!-- Name Fields -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="firstName" class="block text-sm font-medium text-gray-700 mb-1">
+                First Name <span class="text-red-500">*</span>
+              </label>
+              <input id="firstName" formControlName="firstName" type="text"
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 placeholder-gray-400"/>
+              <p *ngIf="userForm.get('firstName').touched && userForm.get('firstName').hasError('required')"
+                 class="text-red-500 text-sm mt-1">
+                First name is required
+              </p>
             </div>
-        </div>
+
+            <div>
+              <label for="lastName" class="block text-sm font-medium text-gray-700 mb-1">
+                Last Name <span class="text-red-500">*</span>
+              </label>
+              <input id="lastName" formControlName="lastName" type="text"
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 placeholder-gray-400"/>
+              <p *ngIf="userForm.get('lastName').touched && userForm.get('lastName').hasError('required')"
+                 class="text-red-500 text-sm mt-1">
+                Last name is required
+              </p>
+            </div>
+          </div>
+
+          <!-- Role and Email Fields -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="relative">
+              <label for="role" class="block text-sm font-medium text-gray-700 mb-1">
+                Role <span class="text-red-500">*</span>
+              </label>
+              <input id="role" formControlName="roleName" type="text"
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 placeholder-gray-400"/>
+                     <input type="hidden" formControlName="roleId" />
+              <button type="button" (click)="roleLookup()"
+                      class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-blue-500">
+                <mat-icon>search</mat-icon>
+              </button>
+              <p *ngIf="userForm.get('roleName').touched && userForm.get('roleName').hasError('required')"
+                 class="text-red-500 text-sm mt-1">
+                Role is required
+              </p>
+            </div>
+
+            <div>
+              <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
+                Email <span class="text-red-500">*</span>
+              </label>
+              <input id="email" formControlName="email" type="email"
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 placeholder-gray-400"/>
+              <p *ngIf="userForm.get('email').touched && userForm.get('email').hasError('required')"
+                 class="text-red-500 text-sm mt-1">
+                Email is required
+              </p>
+            </div>
+          </div>
+
+          <!-- Buttons -->
+          <div class="flex flex-wrap gap-4 justify-end pt-4">
+            <button (click)="addUser()"
+                    [disabled]="!userForm.valid || loading"
+                    class="bg-blue-600 text-white px-6 py-2 rounded-lg shadow hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition">
+              Submit
+            </button>
+            <button (click)="onCancel()" type="button"
+                    class="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
+  </div>
 </section>
