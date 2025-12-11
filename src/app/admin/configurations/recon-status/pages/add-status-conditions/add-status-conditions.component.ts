@@ -81,6 +81,7 @@ interface StatusConditionData {
   reason: string;
   priority: number;
   isCarriedForward: boolean;
+  hasManualMatching: boolean;
   moduleTypeId: number;
   conditions: Condition[];
 }
@@ -160,6 +161,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       reason: ['', [Validators.required, Validators.maxLength(500)]],
       priority: [0, [Validators.required, Validators.min(0), Validators.max(10)]],
       isCarriedForward: [false, Validators.required],
+      hasManualMatching: [false, Validators.required],
       moduleTypeId: [null, Validators.required],
       conditions: this.fb.array([])
     });
@@ -396,6 +398,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       reason: statusCondition.reason,
       priority: statusCondition.priority,
       isCarriedForward: statusCondition.isCarriedForward,
+      hasManualMatching: statusCondition.hasManualMatching,
       moduleTypeId: statusCondition.moduleTypeId
     });
 
