@@ -34,8 +34,8 @@ import { AdminDashboardModule } from "./dashboard/dashboard.module";
     MatTabsModule,
     MatDialogModule,
     MatRadioModule,
-    AdminDashboardModule,
     MatCardModule,
+    AdminDashboardModule,
   ],
   providers: [CdkColumnDef, DatePipe],
 })

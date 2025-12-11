@@ -1,53 +1,70 @@
-<nav #navbar class="navbar active">
+<nav #navbar class="navbar active bg-white shadow-md">
     <div class="container-fluid">
-        <div class="flex items-center justify-between h-16">
+        <div class="flex items-center justify-between h-16 px-4">
 
             <!-- Left: Brand + Mobile Toggles -->
-            <div class="flex items-center gap-4">
+           <div class="flex items-center ml-0 lg:ml-[45px] gap-6">
 
-                <!-- Mobile Sidebar Toggle (Hamburger) -->
-                <button type="button" class="lg:hidden p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"
-                    (click)="mobileMenuSidebarOpen($event, 'overlay-open')" aria-label="Open sidebar">
-                    <app-feather-icons [icon]="'menu'" class="w-5 h-5"></app-feather-icons>
-                </button>
+    <!-- Mobile Sidebar Toggle (Hamburger) -->
+    <button type="button"
+        class="block lg:hidden p-2 rounded-md mx-4 text-customRed  transition-colors"
+        (click)="callSidemenuCollapse()" aria-label="Toggle sidebar">
+        <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
+    </button>
 
-                <!-- Brand -->
-                <a routerLink="{{homePage}}" class="flex items-center gap-2">
-                    <span class="text-xl font-bold text-gray-800 logo-nam">EMT-RECONMASTER</span>
-                </a>
+    <!-- Desktop Sidebar Collapse Toggle -->
+    <!-- <button (click)="callSidemenuCollapse()"
+        class="hidden lg:block p-2 mx-4 rounded-md text-blue-900 ml-[45px] mr-[15px] family-blue2 hover:bg-cyan-100 transition-colors">
+        <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
+    </button> -->
+</div>
 
-                <!-- Desktop Sidebar Collapse Toggle -->
-                <button mat-icon-button (click)="callSidemenuCollapse()"
-                    class="hidden lg:block p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"
-                    [class.l-bg-brown]="true">
-                    <app-feather-icons [icon]="'menu'" class="w-5 h-5 header-icon"></app-feather-icons>
-                </button>
-            </div>
-
-            <!-- Right: Icons + User Dropdown -->
-            <div class="flex items-center gap-2">
-
-                <!-- Language Switcher -->
-                <div class="dropdown" ngbDropdown *ngIf="showLanguageSwitcher">
-                    <a ngbDropdownToggle
-                        class="flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer">
-                        <span>{{ shortCode || 'EN' }}</span>
+            <!-- Navigation Menu -->
+            <ul class="nav navbar-nav main-navigation hidden md:flex flex-grow justify-center">
+                <!-- <li class="nav-item mx-4">
+                    <a class="nav-link flex items-center" routerLink="/recon-dashboard/home" routerLinkActive="active">
+                        <app-feather-icons [icon]="'home'" class="header-icon"></app-feather-icons>
+                        Home
                     </a>
-                    <div ngbDropdownMenu
-                        class="mt-1 w-40 rounded-lg shadow-lg bg-white ring-1 ring-gray-200 overflow-hidden">
-                        <button *ngFor="let lang of listLang" (click)="setLanguage(lang.text, lang.lang, lang.short)"
-                            class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2">
-                            <span class="font-medium">{{ lang.short }}</span>
-                            {{ lang.text }}
+                </li> -->
+                <!-- <li class="nav-item mx-4">
+                    <a class="nav-link flex items-center" [routerLink]="dashboardPage" routerLinkActive="active">
+                        <app-feather-icons [icon]="'grid'" class="header-icon"></app-feather-icons>
+                        Dashboard
+                    </a>
+                </li> -->
+                <!-- <li class="nav-item dropdown mx-4" ngbDropdown>
+                    <a class="nav-link dropdown-toggle flex items-center" ngbDropdownToggle>
+                        <app-feather-icons [icon]="'download'" class="header-icon"></app-feather-icons>
+                        Downloads
+                    </a>
+                    <div ngbDropdownMenu>
+                        <button class="dropdown-item" (click)="downloadUserGuide()">
+                            <app-feather-icons [icon]="'file-text'" class="dropdown-icon"></app-feather-icons>
+                            User Guide
+                        </button>
+                        <button class="dropdown-item" (click)="downloadTechnicalGuide()">
+                            <app-feather-icons [icon]="'settings'" class="dropdown-icon"></app-feather-icons>
+                            Technical Documentation
                         </button>
                     </div>
-                </div>
+                </li> -->
+            </ul>
+
+            <!-- Right: Icons + User Dropdown -->
+            <div class="flex items-center gap-4">
+
+                <!-- Notification Bell -->
+                <button class="relative p-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors">
+                    <app-feather-icons [icon]="'bell'" class="w-5 h-5"></app-feather-icons>
+                    <span
+                        class="absolute top-0 right-0 inline-block w-2 h-2 bg-red-600 rounded-full animate-pulse"></span>
+                </button>
 
                 <!-- Fullscreen Button -->
                 <button mat-icon-button (click)="callFullscreen()"
-                    class="p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"
-                    [matTooltip]="isFullscreen ? 'Minimize' : 'Maximize'">
-                    <app-feather-icons [icon]="'maximize'" class="w-5 h-5 header-icon"></app-feather-icons>
+                    class="p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors">
+                    <app-feather-icons [icon]="'maximize'" class="w-5 h-5 text-gray-900"></app-feather-icons>
                 </button>
 
                 <!-- User Profile Dropdown -->
@@ -93,7 +110,6 @@
                         </div>
                     </div>
                 </div>
-
             </div>
         </div>
     </div>

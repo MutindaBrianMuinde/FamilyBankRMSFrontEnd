@@ -8,7 +8,7 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 @Component({
     selector: "app-signin",
     templateUrl: "./signin.component.html",
-    styleUrls: ["./signin.component.scss"],
+    styleUrls: ["./signin.component.css"],
     standalone: false
 })
 export class SigninComponent
@@ -49,6 +49,10 @@ export class SigninComponent
         window.onpopstate = null;
     }
 
+    //helper for better UX
+    markAsTouched(controlName: string) {
+  this.authForm.get(controlName)?.markAsTouched();
+}
 
     get f() {
         return this.authForm.controls;

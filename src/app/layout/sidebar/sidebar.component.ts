@@ -11,6 +11,7 @@ import {
 } from "@angular/core";
 import { ROUTES } from "./sidebar-items";
 import { AuthService } from "src/app/core/service/auth.service";
+import {SharedModule} from "../../shared/shared.module";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import {RouteInfo} from "./sidebar.metadata";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -44,6 +45,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // @Output() change = new EventEmitter<RouteInfo>();
   exported_Route: RouteInfo;
   received_Subsidiary: string;
+  dashboardPage: string;
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -122,51 +124,66 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * canView - verifies whether a user has the privilege to view a certain link
-   * @Param route: the route being requested
-   * @Return: true if the user can access false if otherwise
-   */
-  canViewB(route: RouteInfo): boolean {
-    const router_privileges = route.privileges;
-    const user_privileges: string[] = this.currentUser.roles[0].accessRights.map((Privilege) => Privilege.accessRights);
-    const routeSubsidiaries: string[] = route.subsidiary
-    for (let country of this.received_Subsidiary) {
-      const countryFound = routeSubsidiaries.find(sub => sub == country)
-    //  console.log("FOundCountry:::", countryFound);
+  // /**
+  //  * canView - verifies whether a user has the privilege to view a certain link
+  //  * @Param route: the route being requested
+  //  * @Return: true if the user can access false if otherwise
+  //  */
+  // canViewB(route: RouteInfo): boolean {
+  //   const router_privileges = route.privileges;
+  //   const user_privileges: string[] = this.currentUser.roles[0].accessRights.map((Privilege) => Privilege.accessRights);
+  //   const routeSubsidiaries: string[] = route.subsidiary
+  //   for (let country of this.received_Subsidiary) {
+  //     const countryFound = routeSubsidiaries.find(sub => sub == country)
+  //   //  console.log("FOundCountry:::", countryFound);
 
-      if (!!countryFound) {
-        for (let privilege of router_privileges) {
-          const privilege_found = user_privileges.find(priv => priv == privilege);
-          if (!!privilege_found)
-            return true;
-        }
-        return false;
-        this.snackbar.showNotification("snackbar-danger", "You do not have the rights to access this resource!!")
+  //     if (!!countryFound) {
+  //       for (let privilege of router_privileges) {
+  //         const privilege_found = user_privileges.find(priv => priv == privilege);
+  //         if (!!privilege_found)
+  //           return true;
+  //       }
+  //       return false;
+  //       this.snackbar.showNotification("snackbar-danger", "You do not have the rights to access this resource!!")
 
-      }
-    }
-  }
+  //     }
+  //   }
+  // }
 
-  canView(route: RouteInfo): boolean {
-    const router_privileges = route.privileges;
-    const user_privileges: string[] = this.currentUser.roles[0].accessRights.map((Privilege) => Privilege.accessRights);
-    const routeSubsidiaries: string[] = route.subsidiary;
+  // canView(route: RouteInfo): boolean {
+  //   const router_privileges = route.privileges;
+  //   const user_privileges: string[] = this.currentUser.roles[0].accessRights.map((Privilege) => Privilege.accessRights);
+  //   const routeSubsidiaries: string[] = route.subsidiary;
     
-    const hasMatch = this.hasMatchingCountry(this.received_Subsidiary, routeSubsidiaries);
-    if (hasMatch) {
-      for (let privilege of router_privileges) {
-        const privilege_found = user_privileges.find(priv => priv == privilege);
-        if (!!privilege_found)
-          return true;
-      }
-    } else {
-      // this.snackbar.showNotification("snackbar-danger", "You do not have the rights to access this resource!!")
-    }
-    return false;
+  //   const hasMatch = this.hasMatchingCountry(this.received_Subsidiary, routeSubsidiaries);
+  //   if (hasMatch) {
+  //     for (let privilege of router_privileges) {
+  //       const privilege_found = user_privileges.find(priv => priv == privilege);
+  //       if (!!privilege_found)
+  //         return true;
+  //     }
+  //   } else {
+  //     // this.snackbar.showNotification("snackbar-danger", "You do not have the rights to access this resource!!")
+  //   }
+  //   return false;
 
 
-  }
+  // }
+
+
+
+  /**
+ * canView - simplified to always return true, removing privilege checks
+ * @Param route: the route being requested
+ * @Return: always returns true
+ */
+canView(route: RouteInfo): boolean {
+  return true; // Simply return true to show all items
+}
+
+// You can also remove or comment out these methods as they're no longer needed:
+// canViewB(route: RouteInfo): boolean { ... }
+// hasMatchingCountry(...): boolean { ... }
 
 
   hasMatchingCountry(received_Subsidiary: string, routeSubsidiaries: string[]): boolean {
@@ -182,30 +199,56 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
 
-  ngOnInit() {
-    this.currentUser = this.tokenStorageService.getUser();
-    const getReceivedSubsidiary = () => {
-      const cookieValue = getCookie('selected_Subsidiary');
-      return JSON.parse(cookieValue) || null;
-    };
-    this.received_Subsidiary = getReceivedSubsidiary();
+  // ngOnInit() {
+  //   this.currentUser = this.tokenStorageService.getUser();
+  //   const getReceivedSubsidiary = () => {
+  //     const cookieValue = getCookie('selected_Subsidiary');
+  //     return JSON.parse(cookieValue) || null;
+  //   };
+  //   this.received_Subsidiary = getReceivedSubsidiary();
 
-    if (this.currentUser) {
-      let userRole = this.currentUser.roles[0].name;
-      this.userFullName = this.currentUser.username;
-      this.userImg = "assets/images/equity2.jpg";
+  //   if (this.currentUser) {
+  //     let userRole = this.currentUser.roles[0].name;
+  //     this.userFullName = this.currentUser.username;
+  //     this.userImg = "assets/images/logo1.png";
 
-      this.sidebarItems = ROUTES.filter((x) => this.canView(x));
-    }
-    this.initLeftSidebar();
-    this.bodyTag = this.document.body;
+  //     this.sidebarItems = ROUTES.filter((x) => this.canView(x));
+  //   }
+  //   this.initLeftSidebar();
+  //   this.bodyTag = this.document.body;
 
-    //printing everything in the local storage:
-    for (const key of Object.keys(localStorage)) {
-      const value = localStorage.getItem(key);
-    }
+  //   //printing everything in the local storage:
+  //   for (const key of Object.keys(localStorage)) {
+  //     const value = localStorage.getItem(key);
+  //   }
 
+  // }
+
+ngOnInit() {
+  this.currentUser = this.tokenStorageService.getUser();
+      this.dashboardPage = "home/dashboard-home";
+
+  
+  // Removed subsidiary cookie check - no longer needed
+  // const getReceivedSubsidiary = () => {
+  //   const cookieValue = getCookie('selected_Subsidiary');
+  //   return JSON.parse(cookieValue) || null;
+  // };
+  // this.received_Subsidiary = getReceivedSubsidiary();
+  
+  if (this.currentUser) {
+    let userRole = this.currentUser.roles[0].name;
+    this.userFullName = this.currentUser.username;
+    this.userImg = "assets/images/logo1.png";
+    
+    // Show all routes without filtering
+    this.sidebarItems = ROUTES;
   }
+  
+  this.initLeftSidebar();
+  this.bodyTag = this.document.body;
+}
+
 
 
   ngOnDestroy() {
@@ -257,7 +300,53 @@ export class SidebarComponent implements OnInit, OnDestroy {
   logout(): void {
     this.authService.logout();
     this.router.navigate(["/authentication/signin"]);
+    
   }
+
+
+  
+  downloadUserGuide(): void {
+    // Implement your user guide download logic here
+    console.log('Downloading user guide...');
+    
+    // Example implementation:
+    // const link = document.createElement('a');
+    // link.href = 'assets/documents/user-guide.pdf';
+    // link.download = 'User-Guide.pdf';
+    // link.click();
+    
+    // Or if you have a service:
+    // this.fileService.downloadUserGuide().subscribe(blob => {
+    //   const url = window.URL.createObjectURL(blob);
+    //   const link = document.createElement('a');
+    //   link.href = url;
+    //   link.download = 'User-Guide.pdf';
+    //   link.click();
+    //   window.URL.revokeObjectURL(url);
+    // });
+  }
+
+  downloadTechnicalGuide(): void {
+    // Implement your technical guide download logic here
+    console.log('Downloading technical guide...');
+    
+    // Example implementation:
+    // const link = document.createElement('a');
+    // link.href = 'assets/documents/technical-documentation.pdf';
+    // link.download = 'Technical-Documentation.pdf';
+    // link.click();
+    
+    // Or if you have a service:
+    // this.fileService.downloadTechnicalGuide().subscribe(blob => {
+    //   const url = window.URL.createObjectURL(blob);
+    //   const link = document.createElement('a');
+    //   link.href = url;
+    //   link.download = 'Technical-Documentation.pdf';
+    //   link.click();
+    //   window.URL.revokeObjectURL(url);
+    // });
+  }
+
 
   backToDashboard() {
     this.router.navigate(["/recon-dashboard/home"]);

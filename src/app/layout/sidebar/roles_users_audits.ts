@@ -1,7 +1,9 @@
+
+
 const roles_users_audits = [
   {
     path: "",
-    title: "ROLES, USERS AND AUDITS",
+    title: "ROLES, USERS,AUDITS",
     moduleName: "",
     iconType: "",
     icon: "",
@@ -9,8 +11,8 @@ const roles_users_audits = [
     groupTitle: true,
     badge: "",
     badgeClass: "",
-    role: ["All"],
-    privileges: ["VIEW_ROLES", "VIEW_USERS", "VIEW_AUDITTRAIL"],
+    role: ["ROLE_SUPERUSER"],
+    privileges: ["VIEW_ROLES", "VIEW_USERS", "VIEW_AUDITTRAIL", "CREATE_SUBSIDIARY"],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -121,17 +123,19 @@ const roles_users_audits = [
       },
     ],
   },
+
+  // This is the working Audit pattern - notice it has a path and menu-toggle class
   {
-    path: "/admin/dashboard/audit-trail",
+    path: "/admin/dashboard/audit-trail", // HAS PATH
     title: "Audit",
     moduleName: "audit-trail",
     iconType: "",
     icon: "bar-chart",
-    class: "menu-toggle",
+    class: "menu-toggle", // SAME CLASS
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: [""],
+    role: ["ROLE_SUPERUSER"],
     privileges: ["VIEW_AUDITTRAIL"],
     subsidiary: ["AdminModule"],
     submenu: [
@@ -176,7 +180,7 @@ const roles_users_audits = [
         groupTitle: false,
         badge: "",
         badgeClass: "",
-        role: [""],
+        role: ["ROLE_SUPERUSER"],
         privileges: ["VIEW_AUDITTRAIL"],
         subsidiary: ["AdminModule"],
         submenu: [],

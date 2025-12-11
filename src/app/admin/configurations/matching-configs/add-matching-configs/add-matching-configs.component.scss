@@ -1,0 +1,160 @@
+// ::ng-deep {
+//   // Ensure form fields take full width
+//   .mat-mdc-form-field {
+//     width: 100% !important;
+//   }
+
+//   // Dialog styling
+//   .mat-mdc-dialog-content {
+//     max-height: 70vh !important;
+//   }
+
+//   // Success/error states for status badge
+//   .bg-green-100 {
+//     background-color: rgba(209, 250, 229, 0.8) !important;
+//   }
+
+//   .bg-red-100 {
+//     background-color: rgba(254, 226, 226, 0.8) !important;
+//   }
+
+//   .text-green-800 {
+//     color: #166534 !important;
+//   }
+
+//   .text-red-800 {
+//     color: #991b1b !important;
+//   }
+
+//   // Grid layout for responsive design
+//   .grid {
+//     display: grid;
+//   }
+
+//   .grid-cols-1 {
+//     grid-template-columns: repeat(1, minmax(0, 1fr));
+//   }
+
+//   @media (min-width: 768px) {
+//     .md\:grid-cols-2 {
+//       grid-template-columns: repeat(2, minmax(0, 1fr));
+//     }
+//   }
+
+//   .gap-4 {
+//     gap: 1rem;
+//   }
+
+//   // Animation
+//   .component-animation {
+//     animation: fadeIn 0.3s ease-in-out;
+//   }
+
+//   @keyframes fadeIn {
+//     from {
+//       opacity: 0;
+//       transform: translateY(-10px);
+//     }
+//     to {
+//       opacity: 1;
+//       transform: translateY(0);
+//     }
+//   }
+
+//   // Spinner animation
+//   .animate-spin {
+//     animation: spin 1s linear infinite;
+//   }
+
+//   @keyframes spin {
+//     from {
+//       transform: rotate(0deg);
+//     }
+//     to {
+//       transform: rotate(360deg);
+//     }
+//   }
+// }
+
+::ng-deep {
+  // Ensure form fields take full width
+  .mat-mdc-form-field {
+    width: 100% !important;
+  }
+
+  // Fix for Tailwind conflict: Remove unwanted border in outline notch
+  .mdc-notched-outline__notch {
+    border-right: none !important;
+  }
+
+  // Dialog styling
+  .mat-mdc-dialog-content {
+    max-height: 70vh !important;
+  }
+
+  // Success/error states for status badge
+  .bg-green-100 {
+    background-color: rgba(209, 250, 229, 0.8) !important;
+  }
+
+  .bg-red-100 {
+    background-color: rgba(254, 226, 226, 0.8) !important;
+  }
+
+  .text-green-800 {
+    color: #166534 !important;
+  }
+
+  .text-red-800 {
+    color: #991b1b !important;
+  }
+
+  // Grid layout for responsive design
+  .grid {
+    display: grid;
+  }
+
+  .grid-cols-1 {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+
+  @media (min-width: 768px) {
+    .md\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .gap-4 {
+    gap: 1rem;
+  }
+
+  // Animation
+  .component-animation {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  // Spinner animation
+  .animate-spin {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

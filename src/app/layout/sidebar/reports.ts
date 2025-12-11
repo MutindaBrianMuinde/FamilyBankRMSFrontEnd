@@ -28,29 +28,29 @@ const report = [
       badge: "",
       badgeClass: "",
       role: ["ROLE_SUPERUSER"],
-      privileges: ["GENERATE_DAILY_RECON_REPORTS"],
+      privileges: [""],
       subsidiary: [
         "AdminModule",
       ],
       submenu: [],
     },
-    {
-      path: "/admin/recon-reports/assign-gls",
-      title: "Assign GLs",
-      moduleName: "reports",
-      iconType: "feather",
-      icon: "file-text",
-      class: "",
-      groupTitle: false,
-      badge: "",
-      badgeClass: "",
-      role: ["ROLE_SUPERUSER"],
-      privileges: ["GENERATE_DAILY_RECON_REPORTS"],
-      subsidiary: [
-        "AdminModule",
-      ],
-      submenu: [],
-    },
+    // {
+    //   path: "/admin/recon-reports/assign-gls",
+    //   title: "Assign GLs",
+    //   moduleName: "reports",
+    //   iconType: "feather",
+    //   icon: "file-text",
+    //   class: "",
+    //   groupTitle: false,
+    //   badge: "",
+    //   badgeClass: "",
+    //   role: ["ROLE_SUPERUSER"],
+    //   privileges: [""],
+    //   subsidiary: [
+    //     "AdminModule",
+    //   ],
+    //   submenu: [],
+    // },
   
   ];
   
