@@ -1,61 +1,7 @@
-// Sidebar component styles
-.sidebar {
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+aside a {
+  color: #374151 !important; /* text-gray-700 */
 }
 
-// Overlay styles for mobile/tablet
-.overlay-open {
-  overflow: hidden;
-  
-  &::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    z-index: 40;
-  }
-}
-
-// Smooth transitions
-.sidebar {
-  transition: transform 0.3s ease-in-out;
-}
-
-// Active menu states
-.active {
-  > a {
-    background-color: rgba(239, 68, 68, 0.1);
-    color: #dc2626;
-  }
-}
-
-.activeSub {
-  > div > a {
-    color: #dc2626;
-  }
-}
-
-.activeSubSub {
-  > a {
-    color: #dc2626;
-  }
-}
-
-// Responsive adjustments
-@media (max-width: 1023px) {
-  .sidebar {
-    &:not(.-translate-x-full) {
-      box-shadow: 2px 0 16px rgba(0, 0, 0, 0.15);
-    }
-  }
-}
-
-// Desktop - ensure sidebar is always visible
-@media (min-width: 1024px) {
-  .sidebar {
-    transform: translateX(0) !important;
-  }
+aside a.bg-gray-100 {
+  color: #111827 !important; /* text-gray-900 */
 }

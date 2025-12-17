@@ -58,8 +58,8 @@ export class MaintainGfrConfigurationComponent implements OnInit {
 
   // 🔹 HEADER BUTTONS
   tableHeaderButtons = [
-    { id: 'create', label: 'Add', icon: 'add', variant: 'primary' },
-    { id: 'refresh', label: 'Refresh', icon: 'refresh', variant: 'danger' },
+    { id: 'create', label: 'Add', icon: 'add', variant: 'gradient' },
+    // { id: 'refresh', label: 'Refresh', icon: 'refresh', variant: 'danger' },
   ];
 
   constructor(

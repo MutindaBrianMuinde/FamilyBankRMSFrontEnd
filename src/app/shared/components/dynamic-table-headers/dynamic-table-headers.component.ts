@@ -16,7 +16,7 @@ export interface HeaderButton {
   selector: 'app-dynamic-table-headers',
   standalone: false,
   templateUrl: './dynamic-table-headers.component.html',
-  styleUrl: './dynamic-table-headers.component.sass'
+  styleUrl: './dynamic-table-headers.component.scss'
 })
 export class DynamicTableHeadersComponent {
 

@@ -1,4 +1,19 @@
 const admin = [
+   {
+    path: "/recon-dashboard/home",
+    title: "Dashboard",
+    moduleName: "gfr-management",
+    iconType: "feather",
+    icon: "tool",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER", "All"],
+    privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
   {
     path: "",
     title: "SYSTEM CONFIGURATIONS",
