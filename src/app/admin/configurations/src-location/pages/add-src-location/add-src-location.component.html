@@ -1,10 +1,14 @@
-<div class="component-animation" [class.api-fullwidth]="showApiConfiguration">
+<div class="component-animation relative" [class.api-fullwidth]="showApiConfiguration">
 
   <!-- Regular Forms for Non-API Source Types -->
-  <div *ngIf="!showApiConfiguration" class="p-4">
+  <div *ngIf="!showApiConfiguration" class="p-3">
+    <button (click)="onCancel()"
+          class="absolute top-3 right-3 text-gray-500 hover:text-gray-800 text-2xl font-bold z-50">
+    <mat-icon>close</mat-icon>
+  </button>
     <!-- Custom Stepper -->
-    <div class="mx-auto mb-8" *ngIf="totalSteps > 1">
-      <div class="mx-auto mb-8 flex items-center justify-center gap-4 max-w-3xl">
+    <div class="mx-auto mb-4" *ngIf="totalSteps > 1">
+      <div class="mx-auto flex items-center justify-center gap-4 max-w-3xl">
         <ng-container *ngFor="let step of getStepArray(); trackBy: trackByIndex">
           <div class="flex items-center">
             <div [ngClass]="currentStep >= step ? 'family-blue2 text-white' : 'bg-gray-200 text-gray-600'"
@@ -22,7 +26,7 @@
     </div>
 
     <!-- Source Type Selection -->
-    <div *ngIf="currentStep === 1" class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div *ngIf="currentStep === 1" class="bg-white rounded-lg shadow-md p-2 mb-6">
       <div class="mb-6">
         <span class="text-xl font-semibold text-gray-900 flex items-center">
           <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -116,7 +120,7 @@
               class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400">
               Next
             </button>
-            <button *ngIf="currentStep === totalSteps" (click)="onSubmit()" type="button" [disabled]="loading || !mainForm.valid"
+            <button *ngIf="currentStep === totalSteps && !isViewMode" (click)="onSubmit()" type="button" [disabled]="loading || !mainForm.valid"
               class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400">
               <span *ngIf="!loading">{{ isEditMode ? 'Update' : 'Submit' }}</span>
               <span *ngIf="loading">Loading...</span>

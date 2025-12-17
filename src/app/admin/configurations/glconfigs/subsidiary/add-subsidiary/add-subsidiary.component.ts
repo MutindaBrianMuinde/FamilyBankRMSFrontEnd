@@ -44,36 +44,54 @@ export class AddSubsidiaryComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.isReadonly) return;
+  if (this.isReadonly) return;
 
-    this.loading = true;
-    const payload = {
-      subsidiaryName: this.subsidiaryName,
-      subsidiaryCode: this.subsidiaryCode,
-      shortName: this.shortName
-    };
+  this.loading = true;
 
-    let request$;
-    if (this.mode === 'update') {
-      request$ = this.configService.updateSubsidiary(this.subsidiaryId, payload);
-    } else if (this.mode === 'add') {
-      request$ = this.configService.createSubsidiary(payload);
-    } else {
-      return;
-    }
-
-    request$.subscribe({
+  if (this.mode === 'delete') {
+    // call delete service
+    this.configService.deleteSub(this.subsidiaryId).subscribe({
       next: () => {
-        this.notificationService.alertSuccess('Subsidiary saved successfully!');
+        this.notificationService.alertSuccess('Subsidiary deleted successfully!');
         this.dialogRef.close();
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError('Failed to save subsidiary: ' + err.message);
+        this.notificationService.alertError('Failed to delete subsidiary: ' + err.message);
       },
       complete: () => (this.loading = false)
     });
+    return;
   }
+
+  // add/update payload
+  const payload = {
+    subsidiaryName: this.subsidiaryName,
+    subsidiaryCode: this.subsidiaryCode,
+    shortName: this.shortName
+  };
+
+  let request$;
+  if (this.mode === 'update') {
+    request$ = this.configService.updateSubsidiary(this.subsidiaryId, payload);
+  } else if (this.mode === 'add') {
+    request$ = this.configService.createSubsidiary(payload);
+  } else {
+    return;
+  }
+
+  request$.subscribe({
+    next: () => {
+      this.notificationService.alertSuccess('Subsidiary saved successfully!');
+      this.dialogRef.close();
+    },
+    error: (err) => {
+      this.loading = false;
+      this.notificationService.alertError('Failed to save subsidiary: ' + err.message);
+    },
+    complete: () => (this.loading = false)
+  });
+}
 
   onClose() {
     this.dialogRef.close();

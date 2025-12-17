@@ -37,7 +37,9 @@
         <div *ngIf="!sidebarItem.groupTitle">
           <a
             (click)="callLevel1Toggle($event, sidebarItem.moduleName)"
-            [routerLink]="sidebarItem.class === '' ? [sidebarItem.path] : null"
+            [routerLink]="sidebarItem.submenu?.length === 0 ? [sidebarItem.path] : null"
+            routerLinkActive="bg-gray-200 text-gray-600"
+            [routerLinkActiveOptions]="{ exact: true }"
             [state]="{ data: { privileges: sidebarItem.privileges } }"
             class="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-gray-100 text-gray-700 text-sm font-semibold transition group"
             [class.bg-cyan-50]="level1Menu === sidebarItem.moduleName"
@@ -81,11 +83,9 @@
               <div *ngIf="canView(sidebarSubItem)">
                 <a
                   (click)="callLevel2Toggle($event, sidebarSubItem.moduleName)"
-                  [routerLink]="
-                    sidebarSubItem.submenu?.length > 0
-                      ? null
-                      : [sidebarSubItem.path]
-                  "
+                  [routerLink]="sidebarSubItem.submenu?.length === 0 ? [sidebarSubItem.path] : null"
+                  routerLinkActive="bg-cyan-50 text-cyan-600"
+                  [routerLinkActiveOptions]="{ exact: true }"
                   [state]="{ data: { privileges: sidebarSubItem.privileges } }"
                   class="flex items-center gap-2 px-3 py-2 text-xs rounded-md hover:bg-gray-100 text-gray-600 font-semibold transition"
                   [class.text-cyan-600]="
@@ -129,7 +129,7 @@
                   >
                     <a
                       *ngIf="canView(sidebarSubsubItem)"
-                      [routerLink]="[sidebarSubsubItem.path]"
+                      [routerLink]="sidebarSubsubItem.submenu?.length === 0 ? [sidebarSubsubItem.path] : null"
                       (click)="
                         callLevel3Toggle($event, sidebarSubsubItem.moduleName)
                       "
@@ -156,13 +156,13 @@
   </nav>
 
   <!-- BOTTOM: Fixed Logout -->
- <div class="h-14 border-t border-gray-200 flex items-center justify-center bg-white">
-  <button
-    (click)="logout()"
-    class="flex items-center gap-3 w-full h-full justify-center hover:bg-gray-100 text-cyan-600 font-medium transition"
-  >
-    <i-feather name="log-out" class="w-5 h-5"></i-feather>
-    <span>Log Out</span>
-  </button>
-</div>
+  <div class="mt-auto h-14 border-t border-gray-200 bg-white">
+    <button
+      (click)="logout()"
+      class="flex items-center gap-3 w-full h-full justify-center hover:bg-gray-100 text-red-600 font-medium transition"
+    >
+      <i-feather name="log-out" class="w-5 h-5"></i-feather>
+      <span>Log Out</span>
+    </button>
+  </div>
 </aside>

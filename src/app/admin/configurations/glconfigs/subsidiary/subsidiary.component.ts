@@ -38,8 +38,8 @@ export class SubsidiaryComponent implements OnInit {
   ];
 
   tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "primary" },
-    { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
+    { id: "create", label: "Add", icon: "add", variant: "gradient" },
+    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
   ];
 
   Subsidiaries: any[] = [];
@@ -111,7 +111,7 @@ export class SubsidiaryComponent implements OnInit {
     data?: any
   ) {
     const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
-      width: "600px",
+      width: "800px",
       disableClose: false,
       autoFocus: true,
       data: { mode, row: data },

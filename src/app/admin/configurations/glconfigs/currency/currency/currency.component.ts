@@ -41,8 +41,8 @@ export class CurrencyComponent implements OnInit {
   ];
 
   tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "primary" },
-    { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
+    { id: "create", label: "Add", icon: "add", variant: "gradient" },
+    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
   ];
 
   displayedColumns: string[] = ["id", "currencyName", "status", "actions"];

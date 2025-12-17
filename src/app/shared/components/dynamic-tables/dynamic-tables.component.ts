@@ -8,7 +8,14 @@ import { PageEvent } from "@angular/material/paginator";
   styleUrl: "./dynamic-tables.component.sass",
 })
 export class DynamicTablesComponent {
-  @Input() columns: { label: string; field: string }[] = [];
+ @Input() columns: {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date' | 'text';
+  badgeText?: (row: any) => string;
+  badgeClass?: (row: any) => string;
+  fallback?: string;
+}[] = [];
   @Input() data: any[] = [];
   @Output() rowClick = new EventEmitter<any>();
 
@@ -64,17 +71,34 @@ export class DynamicTablesComponent {
     Inactive: "bg-orange-600",
   };
 
-  getStatusBadge(status: any) {
-  // Handle numeric statuses
-  if (status === 1 || status === '1') return { text: 'Active', color: 'emerald' };
-  if (status === 0 || status === '0') return { text: 'Inactive', color: 'gray' };
+ getStatusBadge(value: any) {
+  // ✅ BOOLEAN (your case)
+  if (value === true) {
+    return { text: 'Active', color: 'emerald' };
+  }
 
-  // Handle textual statuses
-  const s = (status || '').toString().toLowerCase();
+  if (value === false) {
+    return { text: 'Inactive', color: 'rose' };
+  }
+
+  // Numeric
+  if (value === 1 || value === '1') {
+    return { text: 'Active', color: 'emerald' };
+  }
+
+  if (value === 0 || value === '0') {
+    return { text: 'Inactive', color: 'gray' };
+  }
+
+  // Textual
+  const s = (value ?? '').toString().toLowerCase();
+
   if (s === 'active') return { text: 'Active', color: 'emerald' };
-  if (s === 'locked') return { text: 'Locked', color: 'rose' };
+  if (s === 'inactive') return { text: 'Inactive', color: 'gray' };
+  if (s === 'locked') return { text: 'Locked', color: 'purple' };
   if (s === 'deleted') return { text: 'Deleted', color: 'red' };
 
-  return { text: 'N/A', color: 'gray' };
+  // ❌ NOT A STATUS (e.g. SFTP)
+  return { text: value ?? 'N/A', color: 'blue' };
 }
 }

@@ -22,60 +22,69 @@ interface GLAccount {
   currencyCode: string;
   moduleTypeId: number;
   moduleTypeName: string;
-  processType: 'SETTLEMENT' | 'RECONCILIATION';
+  processType: "SETTLEMENT" | "RECONCILIATION";
   varianceCheck: boolean;
   autoPosting: boolean;
   postingFile: boolean;
   tolerance: number;
   accessFee: number;
-  reconType : string;
+  reconType: string;
   status: boolean;
 }
 
 @Component({
   standalone: false,
-  selector: 'app-gl-maintenance',
-  templateUrl: './gl-maintenance.component.html',
-  styleUrls: ['./gl-maintenance.component.scss']
+  selector: "app-gl-maintenance",
+  templateUrl: "./gl-maintenance.component.html",
+  styleUrls: ["./gl-maintenance.component.scss"],
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
-  
- columns = [
-    { label: 'GL Name', field: 'glName' },
-    { label: 'GL Number', field: 'glNumber' },
-    { label: 'Statement Account Number', field: 'statementAccountNumber' },
-    { label: 'Subsidiary', field: 'subsidiaryName' },
-    { label: 'Currency', field: 'currencyName', extraField: 'currencyCode' },
-    { label: 'Module Type', field: 'moduleTypeName' },
-    { label: 'Process Type', field: 'processType' },
-    { label: 'Recon types', field: 'reconType' },
-    { label: 'Status', field: 'status' },
+  columns = [
+    { label: "ID", field: "id" },
+    { label: "GL Name", field: "glName" },
+    { label: "GL Number", field: "glNumber" },
+    { label: "Statement Account Number", field: "statementAccountNumber" },
+    { label: "Subsidiary", field: "subsidiaryName" },
+    { label: "Currency", field: "currencyName", extraField: "currencyCode" },
+    { label: "Module Type", field: "moduleTypeName" },
+    { label: "Process Type", field: "processType" },
+    { label: "Recon types", field: "reconType" },
+    { label: "Status", field: "status" },
   ];
 
- actions = [
-    { icon: 'visibility', onClick: (row: GLAccount) => this.openGLDialog('VIEW', row) },
-    { icon: 'edit', onClick: (row: GLAccount) => this.openGLDialog('UPDATE', row) },
-    { icon: 'delete', onClick: (row: GLAccount) => this.openGLDialog('DEACTIVATE', row) },
+  actions = [
+    {
+      icon: "visibility",
+      onClick: (row: GLAccount) => this.openGLDialog("VIEW", row),
+    },
+    {
+      icon: "edit",
+      onClick: (row: GLAccount) => this.openGLDialog("UPDATE", row),
+    },
+    {
+      icon: "delete",
+      onClick: (row: GLAccount) => this.openGLDialog("DEACTIVATE", row),
+    },
   ];
 
   tableHeaderButtons = [
-    { id: 'create', label: 'Add GL', icon: 'add', variant: 'primary' },
-    { id: 'refresh', label: 'Refresh', icon: 'refresh', variant: 'danger' },
+    { id: "create", label: "Add GL", icon: "add", variant: "gradient" },
+    // { id: 'refresh', label: 'Refresh', icon: 'refresh', variant: 'danger' },
   ];
 
   dataSource: MatTableDataSource<GLAccount>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
-  
+
   contextMenu: MatMenuTrigger;
   contextMenuPosition = { x: "0px", y: "0px" };
   selection = new SelectionModel<GLAccount>(true, []);
-  
+
   data: any;
   error: any;
   isLoading: boolean = true;
   glAccounts: GLAccount[] = [];
-  
+
   // Pagination
   currentPage: number = 0;
   pageSize: number = 10;
@@ -107,19 +116,18 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     }
   }
 
-
   loadGLAccounts(): void {
     this.isLoading = true;
-    
+
     this.configService.getAllGLAccounts().subscribe({
       next: (res) => {
         // Handle paginated response
         this.glAccounts = res.result?.data || res;
         this.totalElements = res.totalElements || this.glAccounts.length;
-        
+
         // Update dataSource with new data instead of recreating it
         this.dataSource.data = this.glAccounts;
-        
+
         // Re-set paginator and sort after data update
         setTimeout(() => {
           if (this.paginator) {
@@ -129,15 +137,16 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
             this.dataSource.sort = this.sort;
           }
         });
-        
+
         this.isLoading = false;
       },
       error: (err) => {
-        console.error('Error fetching GL accounts:', err);
+        console.error("Error fetching GL accounts:", err);
         this.isLoading = false;
-        const errorMsg = err.error?.message || err.message || 'Failed to load GL accounts';
+        const errorMsg =
+          err.error?.message || err.message || "Failed to load GL accounts";
         this.notificationService.alertError(errorMsg);
-      }
+      },
     });
   }
 
@@ -145,42 +154,49 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.loadGLAccounts();
   }
 
- openGLDialog(actionType: 'ADD' | 'UPDATE' | 'VIEW' | 'ACTIVATE' | 'DEACTIVATE', data?: GLAccount) {
+  openGLDialog(
+    actionType: "ADD" | "UPDATE" | "VIEW" | "ACTIVATE" | "DEACTIVATE",
+    data?: GLAccount
+  ) {
     const dialogRef = this.dialog.open(AddGlMaintenanceComponent, {
-      width: '95vw',
-      maxWidth: '1000px',
-      maxHeight: '90vh',
+      width: "95vw",
+      maxWidth: "1000px",
+      maxHeight: "90vh",
       autoFocus: true,
-      panelClass: 'gl-maintenance-dialog',
-      data: { actionType, data }
+      panelClass: "gl-maintenance-dialog",
+      data: { actionType, data },
     });
 
     dialogRef.afterClosed().subscribe((result) => {
-      if (result === 'success') this.refresh();
+      if (result === "success") this.refresh();
     });
   }
 
   addGLAccount(): void {
-    this.openGLDialog('ADD');
+    this.openGLDialog("ADD");
   }
 
-   onHeaderButton(id: string) {
+  onHeaderButton(id: string) {
     switch (id) {
-      case 'refresh': this.refresh(); break;
-      case 'create': this.addGLAccount(); break;
-      default: console.warn('Unhandled header action', id);
+      case "refresh":
+        this.refresh();
+        break;
+      case "create":
+        this.addGLAccount();
+        break;
+      default:
+        console.warn("Unhandled header action", id);
     }
   }
 
-
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
-    
+
     // Safe check for dataSource
     if (!this.dataSource) {
       return;
     }
-    
+
     this.dataSource.filter = filterValue.trim().toLowerCase();
 
     if (this.dataSource.paginator) {
@@ -188,13 +204,11 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     }
   }
 
-
   onPageChange(event: any): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
     this.loadGLAccounts();
   }
-
 
   onSortChange(event: any): void {
     this.sortField = event.active;
@@ -202,40 +216,36 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.loadGLAccounts();
   }
 
-
   exportToExcel(): void {
-    this.notificationService.alertInfo('Exporting to Excel...');
-    
+    this.notificationService.alertInfo("Exporting to Excel...");
+
     this.configService.downloadGLAccountTemplate().subscribe({
       next: (blob) => {
         const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
+        const link = document.createElement("a");
         link.href = url;
         link.download = `GL_Accounts_Export_${new Date().getTime()}.xlsx`;
         link.click();
         window.URL.revokeObjectURL(url);
-        
-        this.notificationService.alertSuccess('Export completed successfully');
+
+        this.notificationService.alertSuccess("Export completed successfully");
       },
       error: (err) => {
-        const errorMsg = err.error?.message || 'Failed to export data';
+        const errorMsg = err.error?.message || "Failed to export data";
         this.notificationService.alertError(errorMsg);
-      }
+      },
     });
   }
 
-
   getStatusClass(status: boolean): string {
-    return status ? 'badge-success' : 'badge-danger';
+    return status ? "badge-success" : "badge-danger";
   }
-
 
   getStatusText(status: boolean): string {
-    return status ? 'Active' : 'Inactive';
+    return status ? "Active" : "Inactive";
   }
 
-
   getProcessTypeClass(processType: string): string {
-    return processType === 'SETTLEMENT' ? 'badge-primary' : 'badge-info';
+    return processType === "SETTLEMENT" ? "badge-primary" : "badge-info";
   }
 }

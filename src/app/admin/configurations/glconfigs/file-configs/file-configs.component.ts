@@ -72,7 +72,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   // SHOW ONLY WHEN status === true
   {
     label: "Deactivate",
-    icon: "block",
+    icon: "lock",
     show: (row: any) => row.status === true,
     onClick: (row: any) => this.deactivateFileConfiguration(row),
   },
@@ -91,9 +91,9 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       id: "add",
       label: "Add File Configuration",
       icon: "add",
-      variant: "primary",
+      variant: "gradient",
     },
-    { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
+    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
   ];
 
   onHeaderButton(id: string) {

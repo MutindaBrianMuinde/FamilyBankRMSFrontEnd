@@ -1,28 +1,28 @@
-/* Global styles and sass imports */
-@import "material-icons-font/sass/variables";
+/* You can add global styles to this file, and also import other style files */@import "material-icons-font/sass/variables";
 @import "material-icons-font/sass/mixins";
-
 $MaterialIcons_FontPath: "material-icons-font/fonts";
-
 @import "material-icons-font/sass/main";
 @import "material-icons-font/sass/Regular";
 
-/* Correct Tailwind usage (PostCSS directives, NOT Sass imports) */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailwind CSS */
+@import "tailwindcss";
+
+// @tailwind base;
+// @tailwind components;
+// @tailwind utilities;
+
 
 /* Default light mode styles */
 .static-text {
   font-size: 52px;
-  color: #922a21;
+  color: #922A21;
   margin: 5px 0;
 }
 
 .welcome-text {
   font-size: 36px;
   font-weight: bold;
-  color: #922a21;
+  color: #922A21;
 }
 
 .typewriter-text {
@@ -38,11 +38,11 @@ body.dark-mode-text .welcome-text {
 }
 
 body.dark-mode-text .typewriter-text {
-  color: #922a21 !important;
+  color: #922A21 !important;
 }
 
 html {
-  font-size: 18px;
+  font-size: 18px; /* change the value as needed */
 }
 
 .odd-row {

@@ -9,7 +9,7 @@
         <tr class="border-b-2 border-blue-800">
           <th
             *ngFor="let col of columns"
-            class="px-2 py-1 text-sm font-semibold text-cyan-600 tracking-wide"
+            class="px-2 py-1 text-sm font-semibold text-[#0693e3] tracking-wide"
             style="
               font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial,
                 sans-serif;
@@ -51,12 +51,20 @@
           >
             <ng-container [ngSwitch]="col.type">
               <span
-  *ngSwitchCase="'badge'"
-  class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
-  [ngClass]="'border-2 border-' + getStatusBadge(row?.[col.field]).color + '-900 text-' + getStatusBadge(row?.[col.field]).color + '-600'"
->
-  {{ getStatusBadge(row?.[col.field]).text }}
-</span>
+                *ngSwitchCase="'badge'"
+                class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
+                [ngClass]="
+    col.badgeClass
+      ? col.badgeClass(row)
+      : 'border-2 border-' + getStatusBadge(row?.[col.field]).color + '-900 text-' + getStatusBadge(row?.[col.field]).color + '-600'
+  "
+              >
+                {{
+    col.badgeText
+      ? col.badgeText(row)
+      : getStatusBadge(row?.[col.field]).text
+                }}
+              </span>
 
               <!-- FORMATTED DATE -->
               <span *ngSwitchCase="'date'">
