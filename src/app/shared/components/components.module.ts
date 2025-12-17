@@ -13,6 +13,7 @@ import { ExceptionsVerificationResponseComponent } from './exceptions-verificati
 import { MatIconModule } from "@angular/material/icon";
 import { VerifyHttumTransactionComponent } from './verify-httum-transaction/verify-httum-transaction.component';
 import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component';  
+import { CardComponent } from "./card/card.component";
 
 @NgModule({
   declarations: [
@@ -26,7 +27,7 @@ import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.componen
     VerifyHttumTransactionComponent,
     ConfirmDialogComponent,  
   ],
-  imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule],
-  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent],
+  imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent],
+  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent],
 })
 export class ComponentsModule { }
