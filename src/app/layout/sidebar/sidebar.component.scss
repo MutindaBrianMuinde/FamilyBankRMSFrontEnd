@@ -1,61 +1,29 @@
-// Sidebar component styles
-.sidebar {
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+aside a {
+  color: #374151 !important; /* text-gray-700 */
 }
 
-// Overlay styles for mobile/tablet
-.overlay-open {
-  overflow: hidden;
-  
-  &::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    z-index: 40;
-  }
+aside a.bg-gray-100 {
+  color: #111827 !important; /* text-gray-900 */
 }
 
-// Smooth transitions
-.sidebar {
-  transition: transform 0.3s ease-in-out;
+/* Hide scrollbar by default */
+.sidebar-scroll {
+  scrollbar-width: none; /* Firefox */
 }
 
-// Active menu states
-.active {
-  > a {
-    background-color: rgba(239, 68, 68, 0.1);
-    color: #dc2626;
-  }
+.sidebar-scroll::-webkit-scrollbar {
+  width: 8px; /* Thin scrollbar */
+  background: transparent; /* Hide track */
 }
 
-.activeSub {
-  > div > a {
-    color: #dc2626;
-  }
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0); /* invisible by default */
+  border-radius: 4px;
+  transition: background-color 0.3s;
 }
 
-.activeSubSub {
-  > a {
-    color: #dc2626;
-  }
+/* When scrolling, show thumb */
+.sidebar-scroll.scrolling::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.3);
 }
 
-// Responsive adjustments
-@media (max-width: 1023px) {
-  .sidebar {
-    &:not(.-translate-x-full) {
-      box-shadow: 2px 0 16px rgba(0, 0, 0, 0.15);
-    }
-  }
-}
-
-// Desktop - ensure sidebar is always visible
-@media (min-width: 1024px) {
-  .sidebar {
-    transform: translateX(0) !important;
-  }
-}

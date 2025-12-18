@@ -65,7 +65,8 @@
           <select formControlName="moduleTypeId"
             class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none">
             <option value="" class="text-gray-500">Select Module Type</option>
-            <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id" class="text-gray-900">
+            <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id" class="text-gray-900"
+                    [selected]="statusConditionForm.get('moduleTypeId')?.value === moduleType.id">
               {{ moduleType.name }}
             </option>
           </select>
@@ -74,16 +75,19 @@
             class="text-red-600 text-xs mt-1">
             Module Type is required
           </div>
+          <div *ngIf="statusConditionForm.get('moduleTypeId')?.value && moduleTypes.length > 0" class="text-green-600 text-xs mt-1">
+            Selected: {{ getModuleTypeName(statusConditionForm.get('moduleTypeId')?.value) }}
+          </div>
         </div>
 
         <!-- Checkboxes -->
-       <div class="flex items-center pt-6">
+        <div class="flex items-center pt-6">
           <label class="flex items-center space-x-2 mr-4 cursor-pointer">
             <input type="checkbox" formControlName="isCarriedForward"
               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
             <span class="text-sm text-gray-700">Is Carried Forward</span>
           </label>
-           <label class="flex items-center space-x-2 cursor-pointer">
+          <label class="flex items-center space-x-2 cursor-pointer">
             <input type="checkbox" formControlName="hasManualMatching"
               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
             <span class="text-sm text-gray-700">Has Manual Matching</span>
@@ -103,8 +107,6 @@
           <span *ngIf="statusConditionForm.get('reason')?.hasError('maxlength')">Maximum 500 characters allowed</span>
         </div>
       </div>
-
-      
     </form>
   </div>
 

@@ -1,129 +1,147 @@
-import { DatePipe } from '@angular/common';
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
-import { MatPaginator, PageEvent } from '@angular/material/paginator';
-import { MatSort, Sort } from '@angular/material/sort';
-import { MatTableDataSource } from '@angular/material/table';
-import { Subject, takeUntil } from 'rxjs';
-import { UserError } from 'src/app/shared/data/error';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { GfrService } from '../../gfr.service';
+import { Component, OnInit } from '@angular/core';
+import { PageEvent } from '@angular/material/paginator';
 import { Router } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
+import { GfrService } from '../../gfr.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 @Component({
   selector: 'app-maintain-gfr-configuration',
-  standalone: false,
   templateUrl: './maintain-gfr-configuration.component.html',
-  styleUrls: ['./maintain-gfr-configuration.component.scss']
+  styleUrls: ['./maintain-gfr-configuration.component.scss'],
+  standalone: false,
 })
 export class MaintainGfrConfigurationComponent implements OnInit {
 
-  constructor(
-    private datePipe: DatePipe,
-    private gfrService: GfrService,
-    private dialog: MatDialog,
-    private snackbar: SnackbarService,
-    private router: Router
+  private destroy$ = new Subject<void>();
 
-  ) {
-  }
+  reconConfigs: any[] = [];
+  isLoading = false;
 
-  subject = new Subject<void>();
-
-  displayedColumns: string[] = [
-    // "configName",
-    "reconType",
-    "fileType",
-    "mgtType",
-    "delimiter",
-    "totalColumns",
-    "skipLines",
-    "amountFormat",
-    "action"
-  ];
-
-  dataSource!: MatTableDataSource<any>;
-
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-
-  isLoading: boolean;
+  // Pagination
   totalRows = 0;
   pageSize = 10;
   currentPage = 0;
-  pageSizeOptions: number[] = [10, 25, 50, 75];
+  pageSizeOptions = [10, 25, 50, 75];
 
-  @ViewChild(MatSort) sort!: MatSort;
+  // 🔹 TABLE COLUMNS
+  columns = [
+    { label: 'Recon Type', field: 'reconType' },
+    { label: 'File Type', field: 'fileType' },
+    { label: 'Mgt Type', field: 'mgtType' },
+    { label: 'Delimiter', field: 'delimiter' },
+    { label: 'Total Columns', field: 'totalColumns' },
+    { label: 'Skip Lines', field: 'skipLines' },
+    {
+      label: 'Amount Format',
+      field: 'amountFormat',
+      formatter: (value: string) =>
+        value === 'split_columns'
+          ? 'Split Columns (Debit & Credit)'
+          : 'Single Column (Signed Amounts)',
+    },
+  ];
+
+  // 🔹 ROW ACTIONS
+  actions = [
+    {
+      label: 'Edit',
+      icon: 'edit',
+      onClick: (row: any) => this.editFileConfig(row),
+    },
+    {
+      label: 'View',
+      icon: 'visibility',
+      onClick: (row: any) => this.viewFileConfig(row),
+    },
+  ];
+
+  // 🔹 HEADER BUTTONS
+  tableHeaderButtons = [
+    { id: 'create', label: 'Add', icon: 'add', variant: 'gradient' },
+    // { id: 'refresh', label: 'Refresh', icon: 'refresh', variant: 'danger' },
+  ];
+
+  constructor(
+    private gfrService: GfrService,
+    private router: Router,
+    private snackbar: SnackbarService
+  ) {}
 
   ngOnInit(): void {
-    this.findAllConfigurations(this.currentPage, this.pageSize);
-
-    // Listen for sorting changes
-    this.sort.sortChange.subscribe((sort: Sort) => {
-      this.currentPage = 0; // reset to first page when sorting
-      this.findAllConfigurations(this.currentPage, this.pageSize, sort);
-    });
+    this.loadConfigurations();
   }
 
-  refresh() {
-    this.findAllConfigurations(this.currentPage, this.pageSize);
-  }
-
-  findAllConfigurations(page: number, size: number, sort?: Sort) {
+  loadConfigurations(): void {
     this.isLoading = true;
-    this.dataSource = new MatTableDataSource<any>([]);
-
-    let sortParam = sort ? `${sort.active},${sort.direction}` : null;
 
     this.gfrService
-      .fetchAllFileConfigurations(page, size, sortParam)
-      .pipe(takeUntil(this.subject))
-      .subscribe(
-        (result) => {
+      .fetchAllFileConfigurations(this.currentPage, this.pageSize, null)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          this.reconConfigs = res?.data || [];
+          this.totalRows = res?.totalElements || 0;
           this.isLoading = false;
-          this.dataSource = new MatTableDataSource<any>(result.data);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
         },
-        (err) => {
+        error: (err) => {
           this.isLoading = false;
-          throw new UserError(err.message);
-        }
-      );
+          this.snackbar.alertError(err.message || 'Failed to load configurations');
+        },
+      });
   }
 
-  pageChanged(event: PageEvent) {
+  refresh(): void {
+    this.loadConfigurations();
+  }
+
+  pageChanged(event: PageEvent): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-
-    // this.update.emit([this.currentPage, this.pageSize])
+    this.loadConfigurations();
   }
 
-
-
-  addFileConfig() {
-    this.router.navigate(
-      ['/admin/configurations/global-files-reader'],
-      { queryParams: { action: 'add' } }
+  applyFilter(event: Event): void {
+    const value = (event.target as HTMLInputElement).value.toLowerCase();
+    this.reconConfigs = this.reconConfigs.filter(item =>
+      JSON.stringify(item).toLowerCase().includes(value)
     );
   }
 
-  editFileConfig(data) {
-    this.router.navigate(
-      ['/admin/configurations/global-files-reader'],
-      { queryParams: { action: 'edit', id: data.gpcId } }
-    );
-  }
-
-  viewFileConfig(data) {
-  }
-
-  applyFilter(event: Event) {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
+  // 🔹 HEADER BUTTON HANDLER
+  onHeaderButton(id: string): void {
+    switch (id) {
+      case 'create':
+        this.addFileConfig();
+        break;
+      case 'refresh':
+        this.refresh();
+        break;
+      default:
+        console.warn('Unhandled header action:', id);
     }
   }
 
+  addFileConfig(): void {
+    this.router.navigate(['/admin/configurations/global-files-reader'], {
+      queryParams: { action: 'add' },
+    });
+  }
 
+  editFileConfig(row: any): void {
+    this.router.navigate(['/admin/configurations/global-files-reader'], {
+      queryParams: { action: 'edit', id: row.gpcId },
+    });
+  }
+
+  viewFileConfig(row: any): void {
+    this.router.navigate(['/admin/configurations/global-files-reader'], {
+      queryParams: { action: 'view', id: row.gpcId },
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
 }

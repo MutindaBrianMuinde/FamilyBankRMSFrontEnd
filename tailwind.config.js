@@ -6,9 +6,12 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        customRed: '#ED1C24', 
+        customRed: "#ED1C24",
       },
+    },
+    fontFamily: {
+      inter: ["Inter", "sans-serif"],
     },
   },
   plugins: [],
-}
+};

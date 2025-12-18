@@ -48,8 +48,8 @@ export class ModuleTypesComponent implements OnInit {
   ];
 
   tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "primary" },
-    { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
+    { id: "create", label: "Add", icon: "add", variant: "gradient" },
+    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
   ];
 
   page = 0;
