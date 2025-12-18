@@ -19,6 +19,7 @@ import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DashboardFilterComponent } from "./dashboard-filter/dashboard-filter.component";
 import { MaterialModule } from "../material.module";
+import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.component";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -32,8 +33,9 @@ import { MaterialModule } from "../material.module";
     ConfirmDialogComponent,  
     DashboardFilterComponent,
     DashboardBannerComponent,
+    BreakdownCardComponent
   ],
   imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, MaterialModule],
-  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent, DashboardBannerComponent, DashboardFilterComponent],
+  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent],
 })
 export class ComponentsModule { }
