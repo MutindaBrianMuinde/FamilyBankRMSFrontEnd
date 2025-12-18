@@ -97,6 +97,8 @@ getStatusConditionById(id: number): Observable<any> {
 }
 
 createStatusCondition(data: any): Observable<any> {
+    console.log('Service - Sending data:', JSON.stringify(data));
+
   return this.http.post(`${this.reconStatusurl}/status-conditions`, data);
 }
 

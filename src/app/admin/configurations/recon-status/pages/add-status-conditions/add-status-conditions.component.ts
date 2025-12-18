@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
-import { FormBuilder, FormGroup, FormArray, Validators } from "@angular/forms";
+import { FormBuilder, FormGroup, Validators, AbstractControl } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
@@ -43,28 +43,6 @@ interface Column {
   status: boolean;
 }
 
-interface ColumnResponse {
-  id: number;
-  columnName: string;
-  headerName: string;
-  dataType: string;
-  status: boolean;
-  createdAt?: any[];
-  updatedAt?: any[] | null;
-  createdBy?: string;
-  updatedBy?: string | null;
-}
-
-interface ApiResponse<T> {
-  success: boolean;
-  result: {
-    content?: T[];
-    data?: T[];
-    totalElements?: number;
-    totalPages?: number;
-  };
-}
-
 interface Condition {
   id?: number;
   sequenceOrder: number;
@@ -82,13 +60,20 @@ interface ConditionDisplay extends Condition {
 }
 
 interface StatusConditionData {
+  id?: number;
   statusName: string;
   reason: string;
   priority: number;
   isCarriedForward: boolean;
   hasManualMatching: boolean;
-  moduleTypeId: number;
+  moduleTypeId: number; // Changed to number
   conditions: Condition[];
+}
+
+interface DraftData {
+  formData: any;
+  preview: ConditionDisplay[];
+  timestamp: string;
 }
 
 @Component({
@@ -99,7 +84,7 @@ interface StatusConditionData {
 })
 export class AddStatusConditionsComponent implements OnInit, OnDestroy {
   statusConditionForm: FormGroup;
-  conditionForm: FormGroup; // Single condition form
+  conditionForm: FormGroup;
   operationTypes = Object.values(OperationType);
   conditionCategories = Object.values(ConditionCategory);
   operators = ['>', '>=', '<', '<=', '==', '!='];
@@ -110,12 +95,10 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
   loadingColumns = false;
   loading = false;
 
-  // Draft and preview
   conditionsPreview: ConditionDisplay[] = [];
   draftSaved = false;
-  showPreview = false; // Accordion toggle state
+  showPreview = false;
 
-  // Search filters
   fieldASearch: string = '';
   fieldBSearch: string = '';
 
@@ -154,6 +137,16 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     ).subscribe(() => {
       this.saveDraft();
     });
+
+    // Also save when conditions preview changes
+    this.conditionForm.valueChanges.pipe(
+      debounceTime(1000),
+      takeUntil(this.destroy$)
+    ).subscribe(() => {
+      if (this.conditionForm.dirty) {
+        this.saveDraft();
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -168,7 +161,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       priority: [0, [Validators.required, Validators.min(0), Validators.max(10)]],
       isCarriedForward: [false, Validators.required],
       hasManualMatching: [false, Validators.required],
-      moduleTypeId: [null, Validators.required]
+      moduleTypeId: [null, [Validators.required]]
     });
   }
 
@@ -186,69 +179,83 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
     // Listen to operation type and category changes
     form.get('operationType')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(type => {
-      this.updateValidators(form, type, form.get('conditionCategory')?.value);
+      this.updateConditionValidators(form, type, form.get('conditionCategory')?.value);
     });
 
     form.get('conditionCategory')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(category => {
-      this.updateValidators(form, form.get('operationType')?.value, category);
+      this.updateConditionValidators(form, form.get('operationType')?.value, category);
     });
 
     return form;
   }
 
-  private updateValidators(form: FormGroup, operationType: string, conditionCategory: string): void {
+  private updateConditionValidators(form: FormGroup, operationType: string, conditionCategory: string): void {
     const fieldBControl = form.get('fieldB');
     const literalValueControl = form.get('literalValue');
     const operatorControl = form.get('operator');
 
-    // Reset validators
+    // Reset all controls first
     fieldBControl?.clearValidators();
     literalValueControl?.clearValidators();
     operatorControl?.clearValidators();
+    
+    // Enable all controls
+    fieldBControl?.enable();
+    literalValueControl?.enable();
+    operatorControl?.enable();
 
-    // Check if category contains VS
     const categoryContainsVS = conditionCategory?.includes('VS');
 
-    // AMOUNT_DIFF requires both fieldB and literalValue
-    if (operationType === 'AMOUNT_DIFF') {
-      fieldBControl?.setValidators([Validators.required]);
-      literalValueControl?.setValidators([Validators.required]);
-      operatorControl?.setValidators([Validators.required]);
-    }
-    // TEXT_PREFIX, TEXT_SUFFIX, TEXT_CONTAINS - disable operator
-    else if (['TEXT_PREFIX', 'TEXT_SUFFIX', 'TEXT_CONTAINS'].includes(operationType)) {
-      operatorControl?.disable();
-      form.patchValue({ operator: '' }, { emitEvent: false });
-    }
-    // TEXT_EQUALS - auto-select ==
-    else if (operationType === 'TEXT_EQUALS') {
-      operatorControl?.disable();
-      form.patchValue({ operator: '==' }, { emitEvent: false });
-      operatorControl?.setValidators([Validators.required]);
-    }
-    // TEXT_NOT_EQUALS - auto-select !=
-    else if (operationType === 'TEXT_NOT_EQUALS') {
-      operatorControl?.disable();
-      form.patchValue({ operator: '!=' }, { emitEvent: false });
-      operatorControl?.setValidators([Validators.required]);
-    }
-    // NUMERIC_COMPARISON - fieldB or literalValue required
-    else if (operationType === 'NUMERIC_COMPARISON') {
-      operatorControl?.enable();
-      operatorControl?.setValidators([Validators.required]);
-      // At least one of fieldB or literalValue required
-      form.setValidators(this.atLeastOneRequired('fieldB', 'literalValue'));
-    }
-    else {
-      operatorControl?.enable();
-      operatorControl?.setValidators([Validators.required]);
+    switch (operationType) {
+      case 'AMOUNT_DIFF':
+        fieldBControl?.setValidators([Validators.required]);
+        literalValueControl?.setValidators([Validators.required]);
+        operatorControl?.setValidators([Validators.required]);
+        break;
+        
+      case 'TEXT_PREFIX':
+      case 'TEXT_SUFFIX':
+      case 'TEXT_CONTAINS':
+        operatorControl?.disable();
+        operatorControl?.setValue('', { emitEvent: false });
+        break;
+        
+      case 'TEXT_EQUALS':
+        operatorControl?.disable();
+        operatorControl?.setValue('==', { emitEvent: false });
+        operatorControl?.setValidators([Validators.required]);
+        break;
+        
+      case 'TEXT_NOT_EQUALS':
+        operatorControl?.disable();
+        operatorControl?.setValue('!=', { emitEvent: false });
+        operatorControl?.setValidators([Validators.required]);
+        break;
+        
+      case 'NUMERIC_COMPARISON':
+        operatorControl?.setValidators([Validators.required]);
+        // Set custom validator for at least one of fieldB or literalValue
+        if (categoryContainsVS) {
+          fieldBControl?.setValidators([Validators.required]);
+        } else {
+          form.setValidators(this.atLeastOneRequiredValidator('fieldB', 'literalValue'));
+        }
+        break;
+        
+      case 'DATE_COMPARISON':
+      case 'REGEX_PATTERN_MATCH':
+        operatorControl?.setValidators([Validators.required]);
+        break;
+        
+      default:
+        operatorControl?.setValidators([Validators.required]);
+        break;
     }
 
     // If category contains VS, fieldB is required
-    if (categoryContainsVS) {
+    if (categoryContainsVS && operationType !== 'NUMERIC_COMPARISON') {
       fieldBControl?.setValidators([Validators.required]);
       operatorControl?.setValidators([Validators.required]);
-      operatorControl?.enable();
     }
 
     fieldBControl?.updateValueAndValidity();
@@ -256,12 +263,15 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     operatorControl?.updateValueAndValidity();
   }
 
-  private atLeastOneRequired(...fields: string[]) {
-    return (group: FormGroup) => {
+  private atLeastOneRequiredValidator(...fields: string[]) {
+    return (group: AbstractControl) => {
+      if (!(group instanceof FormGroup)) return null;
+      
       const hasValue = fields.some(field => {
         const control = group.get(field);
         return control && control.value && control.value.toString().trim() !== '';
       });
+      
       return hasValue ? null : { atLeastOneRequired: true };
     };
   }
@@ -273,7 +283,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       // Set sequence order based on preview length
       conditionValue.sequenceOrder = this.conditionsPreview.length;
       
-      // Map columnName to headerName for display
+      // Find column display names
       const fieldAColumn = this.columns.find(c => c.columnName === conditionValue.fieldA);
       const fieldBColumn = this.columns.find(c => c.columnName === conditionValue.fieldB);
       
@@ -286,17 +296,8 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       this.conditionsPreview.push(conditionDisplay);
       this.snackBar.open('Condition added to preview', 'Close', { duration: 2000 });
       
-      // Reset the form but keep the sequence order incremented
-      this.conditionForm.reset({
-        id: 0,
-        sequenceOrder: this.conditionsPreview.length,
-        operationType: '',
-        conditionCategory: '',
-        fieldA: '',
-        operator: '',
-        fieldB: '',
-        literalValue: ''
-      });
+      // Reset the form for next condition
+      this.resetConditionForm();
       
       // Clear search filters
       this.fieldASearch = '';
@@ -307,6 +308,19 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       this.conditionForm.markAllAsTouched();
       this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
     }
+  }
+
+  private resetConditionForm(): void {
+    this.conditionForm.reset({
+      id: 0,
+      sequenceOrder: this.conditionsPreview.length,
+      operationType: '',
+      conditionCategory: '',
+      fieldA: '',
+      operator: '',
+      fieldB: '',
+      literalValue: ''
+    });
   }
 
   removeFromPreview(index: number): void {
@@ -374,45 +388,64 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
   }
 
   private saveDraft(): void {
-    const draft = {
+    const draft: DraftData = {
       formData: this.statusConditionForm.value,
       preview: this.conditionsPreview,
       timestamp: new Date().toISOString()
     };
-    localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
+    sessionStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
     this.draftSaved = true;
   }
 
   private loadDraft(): void {
-    const draft = localStorage.getItem(this.DRAFT_KEY);
+    const draft = sessionStorage.getItem(this.DRAFT_KEY);
     if (draft && !this.data?.mode) {
-      const parsed = JSON.parse(draft);
-      this.statusConditionForm.patchValue(parsed.formData);
-      this.conditionsPreview = parsed.preview || [];
-      
-      // Update sequence order in condition form
-      this.conditionForm.patchValue({ 
-        sequenceOrder: this.conditionsPreview.length 
-      });
-      
-      this.draftSaved = true;
-      this.snackBar.open('Draft restored', 'Close', { duration: 2000 });
+      try {
+        const parsed: DraftData = JSON.parse(draft);
+        
+        // Check if draft is not too old (optional, e.g., 24 hours)
+        const draftDate = new Date(parsed.timestamp);
+        const now = new Date();
+        const hoursDiff = (now.getTime() - draftDate.getTime()) / (1000 * 60 * 60);
+        
+        if (hoursDiff <= 24) { // Keep draft for 24 hours
+          this.statusConditionForm.patchValue(parsed.formData);
+          this.conditionsPreview = parsed.preview || [];
+          
+          // Update sequence order in condition form
+          this.conditionForm.patchValue({ 
+            sequenceOrder: this.conditionsPreview.length 
+          });
+          
+          this.draftSaved = true;
+          this.snackBar.open('Draft restored from session storage', 'Close', { duration: 2000 });
+        } else {
+          // Clear expired draft
+          this.clearDraft();
+        }
+      } catch (error) {
+        console.error('Error loading draft:', error);
+        this.clearDraft();
+      }
     }
   }
 
   private clearDraft(): void {
-    localStorage.removeItem(this.DRAFT_KEY);
+    sessionStorage.removeItem(this.DRAFT_KEY);
     this.draftSaved = false;
   }
 
   private populateForm(statusCondition: any): void {
+    // Clear any existing draft when editing
+    this.clearDraft();
+    
     this.statusConditionForm.patchValue({
       statusName: statusCondition.statusName,
       reason: statusCondition.reason,
       priority: statusCondition.priority,
       isCarriedForward: statusCondition.isCarriedForward,
       hasManualMatching: statusCondition.hasManualMatching,
-      moduleTypeId: statusCondition.moduleTypeId
+      moduleTypeId: Number(statusCondition.moduleTypeId) // Ensure it's a number
     });
 
     if (statusCondition.conditions && statusCondition.conditions.length > 0) {
@@ -449,21 +482,35 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.loading = true;
     
     // Clean conditions - remove display fields and ensure proper structure
-    const cleanedConditions: Condition[] = this.conditionsPreview.map(cond => ({
-      id: cond.id || 0,
-      sequenceOrder: cond.sequenceOrder,
-      operationType: cond.operationType,
-      conditionCategory: cond.conditionCategory,
-      fieldA: cond.fieldA,
-      operator: cond.operator || '',
-      fieldB: cond.fieldB || '',
-      literalValue: cond.literalValue || ''
-    }));
+    const cleanedConditions: Condition[] = this.conditionsPreview.map(cond => {
+      // For operation types that don't use operator, ensure it's empty string
+      let operator = cond.operator || '';
+      if (['TEXT_PREFIX', 'TEXT_SUFFIX', 'TEXT_CONTAINS'].includes(cond.operationType)) {
+        operator = '';
+      }
+      
+      return {
+        id: cond.id || 0,
+        sequenceOrder: cond.sequenceOrder,
+        operationType: cond.operationType,
+        conditionCategory: cond.conditionCategory,
+        fieldA: cond.fieldA,
+        operator: operator,
+        fieldB: cond.fieldB || '',
+        literalValue: cond.literalValue || ''
+      };
+    });
 
     const statusConditionData: StatusConditionData = {
       ...this.statusConditionForm.value,
+      moduleTypeId: Number(this.statusConditionForm.value.moduleTypeId), // Ensure it's a number
       conditions: cleanedConditions
     };
+
+    // Add id for edit mode
+    if (this.data?.mode === 'edit' && this.data?.statusCondition?.id) {
+      statusConditionData.id = this.data.statusCondition.id;
+    }
 
     console.log('Submitting payload:', JSON.stringify(statusConditionData, null, 2));
 
@@ -480,20 +527,35 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
           ? 'Status Condition updated successfully!'
           : 'Status Condition created successfully!';
         this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-        this.clearDraft();
+        this.clearDraft(); // Clear draft after successful submission
         this.dialogRef.close(true);
       },
       error: (error: any) => {
         console.error('Failed to save Status Condition:', error);
-        const errorMessage = error.error?.message || error.message || 'Failed to save Status Condition';
+        
+        // Log detailed error information
+        if (error.error) {
+          console.error('Error details:', error.error);
+        }
+        
+        let errorMessage = 'Failed to save Status Condition';
+        if (error.error?.message) {
+          errorMessage = error.error.message;
+        } else if (error.message) {
+          errorMessage = error.message;
+        } else if (error.status === 400) {
+          errorMessage = 'Bad Request: Please check your input data';
+        }
+        
         this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
       }
     });
   }
 
   onClose(): void {
-    if (this.statusConditionForm.dirty || this.conditionsPreview.length > 0) {
-      if (confirm('You have unsaved changes. Your draft has been saved. Are you sure you want to close?')) {
+    if (this.statusConditionForm.dirty || this.conditionsPreview.length > 0 || this.conditionForm.dirty) {
+      const confirmClose = confirm('You have unsaved changes. Your draft has been saved in session storage. Are you sure you want to close?');
+      if (confirmClose) {
         this.dialogRef.close();
       }
     } else {
@@ -503,6 +565,16 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
   onCancel(): void {
     this.onClose();
+  }
+
+  clearAllDrafts(): void {
+    if (confirm('Are you sure you want to clear all saved drafts? This action cannot be undone.')) {
+      this.clearDraft();
+      this.statusConditionForm.reset();
+      this.conditionsPreview = [];
+      this.resetConditionForm();
+      this.snackBar.open('All drafts cleared', 'Close', { duration: 2000 });
+    }
   }
 
   formatEnumValue(value: string): string {
