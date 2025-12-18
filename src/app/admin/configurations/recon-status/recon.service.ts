@@ -178,12 +178,19 @@ export class ReconService {
     );
   }
 
-  softDeleteStatusCondition(id: number): Observable<any> {
+ softDeleteStatusCondition(id: number): Observable<any> {
     const headers = new HttpHeaders({
       'Content-Type': 'application/json'
     });
     
-    return this.http.put(`${this.reconStatusurl}/soft-delete`, { id: id }, { headers });
+    return this.http.put(`${this.reconStatusurl}/soft-delete`, { id: id }, { headers }).pipe(
+      map((response: any) => {
+        if (response && response.entity) {
+          return response.entity;
+        }
+        return response;
+      })
+    );
   }
 
   restoreStatusCondition(id: number): Observable<any> {
