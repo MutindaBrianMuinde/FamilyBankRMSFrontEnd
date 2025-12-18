@@ -16,6 +16,9 @@ import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.componen
 import { CardComponent } from "./card/card.component";
 import { DashboardBannerComponent } from "./dashboard-banner/dashboard-banner.component";
 import { CommonModule } from "@angular/common";
+import { FormsModule, ReactiveFormsModule } from "@angular/forms";
+import { DashboardFilterComponent } from "./dashboard-filter/dashboard-filter.component";
+import { MaterialModule } from "../material.module";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -27,8 +30,10 @@ import { CommonModule } from "@angular/common";
     ExceptionsVerificationResponseComponent, 
     VerifyHttumTransactionComponent,
     ConfirmDialogComponent,  
+    DashboardFilterComponent,
+    DashboardBannerComponent,
   ],
-  imports: [CommonModule, SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, DashboardBannerComponent],
-  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent,DashboardBannerComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, MaterialModule],
+  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent, DashboardBannerComponent, DashboardFilterComponent],
 })
 export class ComponentsModule { }

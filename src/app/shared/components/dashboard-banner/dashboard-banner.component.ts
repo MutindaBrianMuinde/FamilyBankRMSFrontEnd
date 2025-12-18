@@ -1,11 +1,11 @@
-import { CommonModule } from '@angular/common';
+// import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 
 @Component({
   selector: 'app-dashboard-banner',
-  imports: [CommonModule],
   templateUrl: './dashboard-banner.component.html',
-  styleUrl: './dashboard-banner.component.scss'
+  styleUrl: './dashboard-banner.component.scss',
+  standalone: false,
 })
 export class DashboardBannerComponent {
 

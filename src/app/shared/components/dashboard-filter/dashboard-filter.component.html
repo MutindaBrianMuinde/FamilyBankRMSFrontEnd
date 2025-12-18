@@ -1,0 +1,32 @@
+<div class="filter-wrapper">
+    <form class="filter-content" [formGroup]="filterForm">
+        <!-- Filter by Subsidiary -->
+        <div class="filter subsidiary" *ngIf="filterConfig.filterBySubsidiary">
+            <mat-select formControlName="subsidiary" placeholder="Select Subsidiary">
+                <mat-option *ngFor="let subsidiary of subsidiaries" [value]="subsidiary.name">
+                    {{ subsidiary.name }}
+                </mat-option>
+            </mat-select>
+        </div>
+
+        <!-- Filter by Module Type -->
+        <div class="filter module-type" *ngIf="filterConfig.filterByModuleType">
+            <mat-select formControlName="moduleType" placeholder="Select Module">
+                <mat-option *ngFor="let module of moduleTypes" [value]="module.name">{{ module.name }}</mat-option>
+            </mat-select>
+        </div>
+
+        <!-- Filter By Process Type -->
+        <div class="filter process-type" *ngIf="filterConfig.filterByProcessType">
+            <mat-select formControlName="moduleType" placeholder="Select Process">
+                <mat-option *ngFor="let process of processTypes" [value]="process.name">{{ process.name }}</mat-option>
+            </mat-select>
+        </div>
+
+        <!-- Filter by Date Range -->
+        <div class="filter date" *ngIf="filterConfig.filterByDate">
+
+        </div>
+
+    </form>
+</div>
