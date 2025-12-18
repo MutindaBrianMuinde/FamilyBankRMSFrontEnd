@@ -1,54 +1,162 @@
+/* Right panel container */
 .right-panel {
   min-height: 100vh;
-  overflow: hidden;
-  position: relative;
-  padding: 20px;
   display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: flex-end;
+  padding: 20px;
 }
 
-.bg-image {
-  position: absolute;
-  width: 700px;
-  height: 898px;
-  top: 42px;
+/* Wrapper for image + text */
+.right-content {
+  position: relative;
+  display: flex;
+  align-items: center; /* center vertically */
+  justify-content: center;
+  width: 100%;
+  max-width: 671px; /* constrain image width */
+}
 
-  background: url('assets/images/Maskgroup.png') center/cover no-repeat;
+/* Signin image */
+.signin-image {
+  width: 100%;
+  height: auto;
+  max-width: 671px;
+  max-height: 898px;
+  object-fit: cover;
   border-radius: 20px;
-  opacity: 1;
-  z-index: 0;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
-/* .logo-image {
- width: 171.13px;
-  height: 78.66px;
-  object-fit: contain;
-  margin-bottom: 1rem;
-} */
-
-.text-overlay {
+/* Text description overlay on image */
+.text-description {
   position: absolute;
-  bottom: 50px;
-  left: 15%; 
-  text-align: left; 
-  transform: none;  
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 437px;
+  height: 153px;
 
   font-family: 'Inter', sans-serif;
-  font-style: normal;
   font-weight: 500;
-  font-size: 25px;
-  line-height: 30px;
+  font-size: 38px;
+  line-height: 46px;
   color: #FFFFFF;
-  z-index: 2;
+  text-align: left;
 
   text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.6);
 }
 
-/* Hide on mobile */
+/* Form welcome text */
+.welcome-text {
+  color: #00A5E4;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 24px;
+  margin: 0;
+}
+
+.login-subtext {
+  font-family: 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 24px;
+  margin: 0;
+  color: #6c757d;
+}
+
+/* Checkbox styles */
+.custom-checkbox {
+  position: relative;
+  display: inline-block;
+  width: 23px;
+  height: 19px;
+}
+
+.custom-checkbox-input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 0;
+  width: 0;
+}
+
+.custom-checkbox-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 19px;
+  width: 23px;
+  border: 2px solid #2E3092;
+  border-radius: 5px;
+  background-color: transparent;
+}
+
+.custom-checkbox-input:checked ~ .custom-checkbox-label {
+  background-color: transparent;
+}
+
+.custom-checkbox-input:checked ~ .custom-checkbox-label::after {
+  content: "";
+  position: absolute;
+  display: block;
+  left: 7px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid #2E3092;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.remember-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  color: #000000;
+  font-weight: 500;
+  line-height: 52px;
+}
+
+.forgot-password {
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  color: #000000;
+  line-height: 52px;
+  text-decoration: none;
+}
+
+/* Mobile/Tablet adjustments */
 @media (max-width: 992px) {
+  .vh-100 {
+    flex-wrap: nowrap; /* keep left-right layout */
+  }
+
   .right-panel {
-    display: none !important;
+    padding: 10px;
+  }
+
+  .right-content {
+    max-width: 100%;
+  }
+
+  .signin-image {
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+  }
+
+  .text-description {
+    width: 80%;
+    font-size: 28px;
+    line-height: 34px;
+    bottom: 20px;
+  }
+
+  /* Keep left-right layout instead of stacking */
+  .col-12.col-lg-6 {
+    flex: 0 0 50%;
+    max-width: 50%;
   }
 }
