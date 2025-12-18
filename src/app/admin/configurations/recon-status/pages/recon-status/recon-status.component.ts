@@ -47,7 +47,7 @@ interface StatusCondition {
   reason: string;
   priority: number;
   isCarriedForward: boolean;
-  hasManualMatching?: boolean; // Added missing field
+  hasManualMatching?: boolean;
   moduleTypeId?: number;
   moduleTypeName?: string;
   conditions: Condition[];
@@ -89,6 +89,9 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
   isLoading: boolean = true;
   statusConditions: StatusCondition[] = [];
   
+  // Module types cache for mapping
+  moduleTypes: any[] = [];
+  
   // Pagination
   currentPage: number = 0;
   pageSize: number = 10;
@@ -108,7 +111,7 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    this.loadStatusConditions();
+    this.loadModuleTypes();
   }
 
   ngAfterViewInit(): void {
@@ -118,6 +121,39 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
         this.dataSource.sort = this.sort;
       });
     }
+  }
+
+  /**
+   * Load Module Types for mapping
+   */
+  loadModuleTypes(): void {
+    this.configService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
+      next: (response) => {
+        const data = response.result?.data || response;
+        this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
+          id: item.id,
+          name: item.name || item.moduleName
+        })) : [];
+        
+        // After module types are loaded, load status conditions
+        this.loadStatusConditions();
+      },
+      error: (error) => {
+        console.error('Error loading module types:', error);
+        this.notificationService.alertError('Failed to load module types');
+        // Still try to load status conditions
+        this.loadStatusConditions();
+      }
+    });
+  }
+
+  /**
+   * Get module type name by ID
+   */
+  getModuleTypeName(moduleTypeId: number): string {
+    if (!moduleTypeId) return 'N/A';
+    const moduleType = this.moduleTypes.find(mt => mt.id === moduleTypeId);
+    return moduleType ? moduleType.name : `ID: ${moduleTypeId}`;
   }
 
   /**
@@ -145,7 +181,7 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
           isCarriedForward: item.isCarriedForward,
           hasManualMatching: item.hasManualMatching || false,
           moduleTypeId: item.moduleTypeId,
-          moduleTypeName: item.moduleTypeName || 'N/A', // You might need to fetch this separately
+          moduleTypeName: this.getModuleTypeName(item.moduleTypeId), // Map module type ID to name
           conditions: item.conditions || [],
           createdAt: item.createdAt,
           createdBy: item.createdBy,
@@ -185,7 +221,7 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
    */
   refresh(): void {
     this.currentPage = 0;
-    this.loadStatusConditions();
+    this.loadModuleTypes(); // Reload module types and then status conditions
   }
 
   /**
@@ -199,6 +235,10 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
     dialogConfig.maxWidth = '1200px';
     dialogConfig.maxHeight = '90vh';
     dialogConfig.panelClass = 'status-condition-dialog';
+    dialogConfig.data = {
+      mode: 'add',
+      moduleTypes: this.moduleTypes // Pass module types to dialog
+    };
 
     const dialogRef = this.dialog.open(AddStatusConditionsComponent, dialogConfig);
 
@@ -234,7 +274,8 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
     dialogConfig.panelClass = 'status-condition-dialog';
     dialogConfig.data = {
       mode: 'edit',
-      statusCondition: data
+      statusCondition: data,
+      moduleTypes: this.moduleTypes // Pass module types to dialog
     };
 
     const dialogRef = this.dialog.open(AddStatusConditionsComponent, dialogConfig);
