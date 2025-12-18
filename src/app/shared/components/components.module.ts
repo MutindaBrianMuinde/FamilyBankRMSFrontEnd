@@ -20,6 +20,7 @@ import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DashboardFilterComponent } from "./dashboard-filter/dashboard-filter.component";
 import { MaterialModule } from "../material.module";
 import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.component";
+import { DateRangePickerComponent } from "./date-range-picker/date-range-picker.component";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -33,7 +34,8 @@ import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.componen
     ConfirmDialogComponent,  
     DashboardFilterComponent,
     DashboardBannerComponent,
-    BreakdownCardComponent
+    BreakdownCardComponent,
+    DateRangePickerComponent
   ],
   imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, MaterialModule],
   exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent],

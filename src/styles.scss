@@ -9,6 +9,13 @@ $MaterialIcons_FontPath: "material-icons-font/fonts";
 // @tailwind components;
 // @tailwind utilities;
 
+//Family Bank Colors
+:root{
+  --dark-blue: #2a5caa;
+  --light-blue: #00a5e4;
+  --grey: #edeeef;
+}
+
 /* Default light mode styles */
 .static-text {
   font-size: 52px;

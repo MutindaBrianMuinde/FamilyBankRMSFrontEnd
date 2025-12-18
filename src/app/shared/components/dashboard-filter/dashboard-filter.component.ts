@@ -1,6 +1,8 @@
 // import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
+import { DateRangePickerComponent } from '../date-range-picker/date-range-picker.component';
 
 @Component({
   selector: 'app-dashboard-filter',
@@ -35,7 +37,8 @@ export class DashboardFilterComponent {
   filterForm!: FormGroup;
 
   constructor(
-    private formBuilder: FormBuilder
+    private formBuilder: FormBuilder,
+    private dialog: MatDialog,
   ){
     this.filterForm = this.formBuilder.group({
       subsidiary: [''],
@@ -46,4 +49,10 @@ export class DashboardFilterComponent {
     })
   }
 
+  openDatePicker(){
+    this.dialog.open(DateRangePickerComponent, {
+      // width: '800px',
+      maxHeight: '85vh',
+    });
+  }
 }

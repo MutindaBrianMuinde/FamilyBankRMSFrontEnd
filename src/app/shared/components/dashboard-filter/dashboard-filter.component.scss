@@ -24,7 +24,7 @@
 .mat-mdc-select {
   align-items: center;
   justify-content: space-between;
-  border: 1px solid #d1d5db;
+  border: 1px solid #2a5caa;
   border-radius: 6px;
   padding-bottom: 0.55rem;
   padding-top: 0.55rem;
@@ -36,48 +36,39 @@
   width: 95%;
 }
 
+::ng-deep .mat-mdc-select-placeholder{
+  color: black;
+  font-size: 14px;
+  font-weight: 400;
+}
+
 ::ng-deep .mat-mdc-select-trigger{
   padding-left: 10px;
 }
+
 
 ::ng-deep .cdk-overlay-pane{
   border-radius: 6px !important;
   margin-top: 15px !important;
 }
 
-// .filter{
-  
-// }
+.clickable-input {
+  cursor: pointer;
+  padding: 0.6rem 1rem;
+  font-size: 16px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  background-color: white;
+  border: 1px solid #2a5caa;
+  width: 100%;
+}
 
-// .custom-select {
-//   width: 100%;
-//   padding: 0.6rem 1rem;
-//   font-size: 16px;
-//   font-weight: 500;
-//   border-radius: 6px;
-//   border: 1px solid #ccc;
-//   background-color: #fff;
-//   cursor: pointer;
+input::placeholder{
+  color: black;
+  font-size: 14px;
+  font-weight: 400;
+}
 
-//   /* remove default browser styles */
-//   appearance: none;
-//   -webkit-appearance: none;
-//   -moz-appearance: none;
-
-//   /* custom arrow */
-//   background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-//   background-repeat: no-repeat;
-//   background-position: right 1rem center;
-//   background-size: 12px;
-// }
-
-// .custom-select:focus {
-//   outline: none;
-//   border-color: #2a5caa;
-// }
-
-// .custom-select:disabled {
-//   background-color: #f5f5f5;
-//   cursor: not-allowed;
-// }
-
+.clickable-input:focus {
+  outline: none;
+}
