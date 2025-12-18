@@ -220,7 +220,7 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
    */
   deleteStatusCondition(data: StatusCondition): void {
     if (confirm(`Are you sure you want to delete Status Condition "${data.statusName}"?`)) {
-      this.reconService.deleteStatusCondition(data.id).subscribe({
+      this.reconService.softDeleteStatusCondition(data.id).subscribe({
         next: (response) => {
           this.notificationService.alertSuccess('Status Condition deleted successfully');
           this.refresh();
