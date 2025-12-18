@@ -89,25 +89,25 @@ export class ReconService {
 
 // Status Conditions Methods
 getAllStatusConditions(): Observable<any> {
-  return this.http.get(`${this.reconStatusurl}/status-conditions`);
+  return this.http.get(`${this.reconStatusurl}/recon-status-config`);
 }
 
 getStatusConditionById(id: number): Observable<any> {
-  return this.http.get(`${this.reconStatusurl}/status-conditions/${id}`);
+  return this.http.get(`${this.reconStatusurl}/recon-status-config/${id}`);
 }
 
 createStatusCondition(data: any): Observable<any> {
     console.log('Service - Sending data:', JSON.stringify(data));
 
-  return this.http.post(`${this.reconStatusurl}/status-conditions`, data);
+  return this.http.post(`${this.reconStatusurl}/recon-status-config`, data);
 }
 
 updateStatusCondition(id: number, data: any): Observable<any> {
-  return this.http.put(`${this.reconStatusurl}/status-conditions/${id}`, data);
+  return this.http.put(`${this.reconStatusurl}/recon-status-config/${id}`, data);
 }
 
 deleteStatusCondition(id: number): Observable<any> {
-  return this.http.delete(`${this.reconStatusurl}/status-conditions/${id}`);
+  return this.http.delete(`${this.reconStatusurl}/recon-status-config/${id}`);
 }
 
 // Module Types Methods
