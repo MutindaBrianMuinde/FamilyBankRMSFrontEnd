@@ -201,11 +201,19 @@ export class ReconService {
     return this.http.put(`${this.reconStatusurl}/restore`, { id: id }, { headers });
   }
 
-  permanentDeleteStatusCondition(id: number): Observable<any> {
+permanentDeleteStatusCondition(id: number): Observable<any> {
     const params = new HttpParams()
       .set('id', id.toString());
     
-    return this.http.delete(`${this.reconStatusurl}/permanent-delete`, { params });
+    return this.http.delete(`${this.reconStatusurl}/permanent-delete`, { params }).pipe(
+      map((response: any) => {
+        if (response && response.entity) {
+          return response.entity;
+        }
+        return response;
+      })
+    );
+
   }
 
   searchStatusConditions(page: number = 0, size: number = 10, searchValue: string = ''): Observable<any> {
@@ -227,12 +235,6 @@ export class ReconService {
     );
   }
 
-  /**
-   * Get status conditions by module type with pagination
-   * @param moduleTypeId Module type ID
-   * @param page Page number (0-based)
-   * @param size Page size
-   */
   getStatusConditionsByModuleType(moduleTypeId: number, page: number = 0, size: number = 10): Observable<any> {
     const params = new HttpParams()
       .set('page', page.toString())
@@ -249,9 +251,6 @@ export class ReconService {
     return this.http.get(`${environment.apiUrl}/api/v1/module-types/all`);
   }
 
-  getModuleTypeById(id: number): Observable<any> {
-    return this.http.get(`${environment.apiUrl}/api/v1/module-types/${id}`);
-  }
 
   /*******************************************============END OF RECON CONFIGURATIONS SERVICE=======================**************************** */
 }
