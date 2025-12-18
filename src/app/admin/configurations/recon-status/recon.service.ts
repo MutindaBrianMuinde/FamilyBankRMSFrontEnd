@@ -208,12 +208,6 @@ export class ReconService {
     return this.http.delete(`${this.reconStatusurl}/permanent-delete`, { params });
   }
 
-  /**
-   * Search status conditions with pagination
-   * @param page Page number (0-based)
-   * @param size Page size
-   * @param searchValue Search string
-   */
   searchStatusConditions(page: number = 0, size: number = 10, searchValue: string = ''): Observable<any> {
     let params = new HttpParams()
       .set('page', page.toString())
@@ -223,7 +217,14 @@ export class ReconService {
       params = params.set('searchValue', searchValue.trim());
     }
     
-    return this.http.get(`${this.reconStatusurl}/search`, { params });
+    return this.http.get(`${this.reconStatusurl}/search`, { params }).pipe(
+      map((response: any) => {
+        if (response && response.entity) {
+          return response.entity;
+        }
+        return response;
+      })
+    );
   }
 
   /**
