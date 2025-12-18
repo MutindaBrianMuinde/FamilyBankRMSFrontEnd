@@ -15,6 +15,7 @@ export class ConfigshandlerService {
   moduleType_url = environment.apiUrl + "/api/v1/module-type";
   glmaintenance_url = environment.apiUrl + "/api/v1/gl-maintenance";
   filesconfigs_url = environment.apiUrl + "/api/v1/file-configs";
+  srclocation_url = environment.apiUrl + "/api/v1/source-locations";
 
   constructor(private http: HttpClient) { }
 
@@ -213,6 +214,26 @@ uploadFileConfigurationsBulk(formData: FormData): Observable<any> {
   return this.http.post(`${this.filesconfigs_url}/bulk-upload`, formData);
 }
 /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
+
+getAllFileSources(): Observable<any> {
+  return this.http.get(`${this.srclocation_url}`);
+}
+
+createFileSource(data: any): Observable<any> {
+  return this.http.post(`${this.srclocation_url}`, data);
+}
+
+updateFileSource(id: number, data: any): Observable<any> {
+  return this.http.put(`${this.srclocation_url}/${id}`, data);
+}
+
+deleteFileSource(id: number): Observable<any> {
+  return this.http.delete(`${this.srclocation_url}/${id}`);
+}
+
+activateFileSource(id: number): Observable<any> {
+  return this.http.patch(`${this.srclocation_url}/file-sources/${id}/activate`, {});
+}
 
 }
 

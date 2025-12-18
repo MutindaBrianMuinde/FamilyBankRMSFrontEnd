@@ -34,10 +34,12 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
   ngOnInit(): void {
     this.userForm = this.fb.group({
       email: ["", [Validators.required]],
-      firstName: [""],
-      lastName: [""],
+      firstName: ["", [Validators.required]],
+      lastName: ["", [Validators.required]],
       // phoneNumber: [""],
-      role: [""],
+      // role: ["", [Validators.required]],
+      roleId: ["", [Validators.required]],
+      roleName: ["", [Validators.required]],
     });
   }
 
@@ -57,7 +59,8 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
       (result) => {
         console.log("Result ", result);
         this.userForm.patchValue({
-          role: result.data.id,
+          roleId: result.data.id,
+          roleName: result.data.name,
         });
       },
       (err) => {
@@ -69,8 +72,13 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
   addUser() {
     this.loading = true;
 
+    const payload = {
+    ...this.userForm.value,
+    role: this.userForm.value.roleId, // API expects ID
+  };
+
     this.userService
-      .createUserAccounts(this.userForm.value)
+      .createUserAccounts(payload)
       .pipe(takeUntil(this.subject))
       .subscribe(
         (res) => {

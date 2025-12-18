@@ -1,94 +1,186 @@
-<section class="content">
-  <div class="content-block">
-    <div class="block-header">
-      <app-breadcrumb [title]="'Roles Management'" [items]="['User']" [active_item]="'Roles'"></app-breadcrumb>
-    </div>
+<section class="content ml-60 !pt-12 pb-6 px-6 bg-gray-50 min-h-screen">
+  <div class="max-w-7xl mx-auto space-y-6">
+    <!-- Optional: Page Title -->
+    <h1 class="text-2xl font-bold text-gray-800"></h1>
 
-    <div class="card">
-      <div class="header">
-        <mat-progress-bar mode="indeterminate" *ngIf="isLoading"></mat-progress-bar>
+    <!-- Roles Card -->
+    <div
+      class="bg-white shadow-lg rounded-2xl border border-gray-200 overflow-hidden flex flex-col h-[calc(100vh-4rem)]"
+    >
+      <!-- Loading Bar -->
+      <div>
+        <mat-progress-bar
+          *ngIf="isLoading"
+          mode="indeterminate"
+          class="h-1 bg-blue-200"
+        ></mat-progress-bar>
       </div>
-      <div class="body">
-        <div class="row">
-          <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-1">
-            <mat-form-field class="example-full-width text-uppercase" appearance="outline">
-              <mat-label>Role Name</mat-label>
-              <input class="text-uppercase" matInput required #nameInput [(ngModel)]="roleName"
-                [readonly]="!!rolesData" />
-            </mat-form-field>
-          </div>
+
+      <!-- Card Body -->
+      <div class="p-6 flex-1 flex flex-col space-y-6 overflow-hidden">
+        <!-- Role Name Input -->
+        <div class="w-full">
+          <label
+            class="block text-gray-700 font-semibold text-sm uppercase mb-2"
+          >
+            Role Name
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="roleName"
+            #nameInput
+            [readonly]="!!rolesData"
+            placeholder="Enter role name"
+            class="w-full px-4 py-3 rounded-lg border border-gray-300 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 shadow-sm text-gray-900 uppercase placeholder-gray-400 transition"
+          />
         </div>
 
-        <div class="row overflow-hidden" style="height: 420px">
-          <div class="col-5 h-100 overflow-hidden card">
-            <span class="h6 bg-light header">SELECTION TREE</span>
-            <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" class="example-tree overflow-auto body">
-              <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle>
-                <mat-checkbox [value]="node.accessRight.accessRights" (change)="childChanged(node)" [checked]="
-                    selection.isSelected(node.accessRight.accessRights)
-                  " [disabled]="
-                    function_type !== 'ADD' && function_type !== 'UPDATE'
-                  ">{{ node.name | uppercase }}</mat-checkbox>
-              </mat-tree-node>
+        <!-- Selection Tree & Selected Privileges -->
+        <div
+          class="flex flex-row flex-nowrap gap-6 flex-1 overflow-hidden min-w-0"
+        >
+          <!-- Selection Tree -->
+          <div
+            class="w-5/12 min-w-0 bg-white border border-gray-200 rounded-lg shadow-sm flex flex-col"
+          >
+            <div
+              class="bg-gray-100 px-4 py-2 font-semibold text-gray-700 text-sm"
+            >
+              SELECTION TREE
+            </div>
 
-              <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChild">
-                <div class="mat-tree-node {{ !node.category ? 'col-6' : '' }}">
-                  <button mat-icon-button matTreeNodeToggle [attr.aria-label]="'Toggle ' + node.name">
-                    <mat-icon class="mat-icon-rtl-mirror fw-bold">
+            <div class="flex-1 overflow-auto p-4">
+              <mat-tree
+                [dataSource]="dataSource"
+                [treeControl]="treeControl"
+                class="space-y-2"
+              >
+                <!-- Leaf Node -->
+                <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle>
+                  <div
+                    class="flex items-center gap-2 pl-4 hover:bg-gray-50 rounded-md transition"
+                  >
+                    <mat-checkbox
+                      [value]="node.accessRight?.accessRights"
+                      (change)="childChanged(node)"
+                      [checked]="
+                        selection.isSelected(node.accessRight?.accessRights)
+                      "
+                      [disabled]="
+                        function_type !== 'ADD' && function_type !== 'UPDATE'
+                      "
+                      class="rounded-full accent-blue-500 text-gray-800"
+                    >
+                      {{ node.name | uppercase }}
+                    </mat-checkbox>
+                  </div>
+                </mat-tree-node>
+
+                <!-- Nested Node -->
+                <mat-nested-tree-node
+                  *matTreeNodeDef="let node; when: hasChild"
+                >
+                  <div
+                    class="flex items-center gap-2 cursor-pointer pl-2 hover:bg-gray-100 rounded-md transition"
+                    (click)="treeControl.toggle(node)"
+                  >
+                    <mat-icon class="text-gray-500">
                       {{
-                      treeControl.isExpanded(node)
-                      ? "expand_more"
-                      : "chevron_right"
+                        treeControl.isExpanded(node)
+                          ? "expand_more"
+                          : "chevron_right"
                       }}
                     </mat-icon>
-                  </button>
-                  <span class="fw-bold">
-                    <mat-checkbox [matBadge]="
-                        selectionMap.get(node.name).selected.selected.length
-                      " matBadgeColor="accent" [matBadgeHidden]="
-                        selectionMap.get(node.name).selected.selected.length ==
-                        0
-                      " matBadgeSize="small" (change)="selectAllByCategoryOrSubCategory(node, $event)" [checked]="
-                        selectionMap.get(node.name).selected.selected.length ===
-                        selectionMap.get(node.name).total
-                      " [disabled]="
+
+                    <mat-checkbox
+                      (change)="selectAllByCategoryOrSubCategory(node, $event)"
+                      [checked]="
+                        selectionMap.get(node.name)?.selected.selected
+                          .length === selectionMap.get(node.name)?.total
+                      "
+                      [disabled]="
                         function_type !== 'ADD' && function_type !== 'UPDATE'
-                      ">{{ node.name | uppercase }}
-                    </mat-checkbox></span>
-                </div>
-                <div [class.example-tree-invisible]="!treeControl.isExpanded(node)" role="group">
-                  <ng-container matTreeNodeOutlet></ng-container>
-                </div>
-              </mat-nested-tree-node>
-            </mat-tree>
+                      "
+                      class="font-semibold text-gray-800 rounded-full accent-blue-500"
+                    >
+                      {{ node.name | uppercase }}
+                    </mat-checkbox>
+                  </div>
+
+                  <div
+                    [class.hidden]="!treeControl.isExpanded(node)"
+                    class="pl-6 transition-all duration-200"
+                  >
+                    <ng-container matTreeNodeOutlet></ng-container>
+                  </div>
+                </mat-nested-tree-node>
+              </mat-tree>
+            </div>
           </div>
-          <div class="col-7 h-100 overflow-hidden card">
-            <span class="h6 bg-light header">SELECTED PRIVILEGES</span>
-            <mat-chip-listbox aria-label="selected" style="overflow-y: auto; overflow-x: hidden" class="body">
-              <mat-chip-option [removable]="true" *ngFor="let each of selection.selected">{{ nodesDict[each].name |
-                uppercase
-                }}
-                <button *ngIf="function_type == 'ADD' || function_type == 'UPDATE'" matChipRemove
-                  [attr.aria-label]="'remove ' + each" (click)="removeSelected(each)">
-                  <mat-icon>cancel</mat-icon>
-                </button>
-              </mat-chip-option>
-            </mat-chip-listbox>
+
+          <!-- Selected Privileges -->
+          <div
+            class="w-7/12 min-w-0 bg-white border border-gray-200 rounded-lg shadow-sm flex flex-col"
+          >
+            <div
+              class="bg-gray-100 px-4 py-2 font-semibold text-gray-700 text-sm"
+            >
+              SELECTED PRIVILEGES
+            </div>
+
+            <div class="flex-1 overflow-auto p-4">
+              <mat-chip-listbox aria-label="selected" class="space-y-2">
+                <mat-chip-option
+                  *ngFor="let each of selection.selected"
+                  [removable]="true"
+                  class="bg-blue-50 text-blue-700 font-medium rounded-full px-3 py-1 hover:bg-blue-100 transition"
+                >
+                  {{ nodesDict[each]?.name | uppercase }}
+
+                  <button
+                    *ngIf="
+                      function_type === 'ADD' || function_type === 'UPDATE'
+                    "
+                    matChipRemove
+                    (click)="removeSelected(each)"
+                    class="ml-1 text-red-500 hover:text-red-700"
+                  >
+                    <mat-icon class="w-4 h-4">cancel</mat-icon>
+                  </button>
+                </mat-chip-option>
+              </mat-chip-listbox>
+            </div>
           </div>
         </div>
 
-        <div class="row justify-content-end w-100 px-5">
-          <button mat-raised-button type="button" class="col-2 mx-2" routerLink="/admin/roles/view" [disabled]="loading"
-            color="accent">
+        <!-- Action Buttons -->
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-x-6">
+          <!-- BACK Button -->
+          <button
+            mat-raised-button
+            type="button"
+            routerLink="/admin/roles/view"
+            [disabled]="loading"
+            class="flex items-center space-x-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
+          >
             <mat-icon>arrow_back</mat-icon>
-            BACK
+            <span>BACK</span>
           </button>
-          <button *ngIf="function_type !== 'VIEW'" [disabled]="
-              nameInput.value.length == 0 ||
-              selection.selected.length == 0 ||
-              loading
-            " (click)="onSubmit()" mat-raised-button class="col-2 mx-2" color="primary">
-            <span *ngIf="loading" class="spinner-border spinner-border-sm mr-1"></span>{{ function_type }}
+
+          <!-- ADD / UPDATE Button -->
+          <button
+            *ngIf="function_type !== 'VIEW'"
+            [disabled]="!roleName || selection.selected.length === 0 || loading"
+            (click)="onSubmit()"
+            class="flex items-center space-x-2 px-4 py-2 rounded-lg text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+            [ngStyle]="{ 'background-color': '#0693e3', hover: 'bg-cyan-500' }"
+          >
+            <span
+              *ngIf="loading"
+              class="spinner-border spinner-border-sm mr-1"
+            ></span>
+            {{ function_type }}
           </button>
         </div>
       </div>
