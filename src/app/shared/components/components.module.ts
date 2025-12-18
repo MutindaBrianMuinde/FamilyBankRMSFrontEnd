@@ -14,7 +14,8 @@ import { MatIconModule } from "@angular/material/icon";
 import { VerifyHttumTransactionComponent } from './verify-httum-transaction/verify-httum-transaction.component';
 import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component';  
 import { CardComponent } from "./card/card.component";
-
+import { DashboardBannerComponent } from "./dashboard-banner/dashboard-banner.component";
+import { CommonModule } from "@angular/common";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -27,7 +28,7 @@ import { CardComponent } from "./card/card.component";
     VerifyHttumTransactionComponent,
     ConfirmDialogComponent,  
   ],
-  imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent],
-  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent],
+  imports: [CommonModule, SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, DashboardBannerComponent],
+  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent,DashboardBannerComponent],
 })
 export class ComponentsModule { }
