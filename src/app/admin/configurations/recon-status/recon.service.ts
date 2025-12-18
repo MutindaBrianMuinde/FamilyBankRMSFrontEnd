@@ -121,33 +121,25 @@ export class ReconService {
 
 
 
-
-
-
-
-
-
-
-  /**
-   * Get status condition by ID using search endpoint
-   * @param id Status condition ID
-   */
-  searchReconStatus(id: number): Observable<any> {
+  searchStatusCondition(id: number): Observable<any> {
     const params = new HttpParams()
       .set('page', '0')
-      .set('size', '1')
+      .set('size', '10')
       .set('searchValue', id.toString());
 
     return this.http.get(`${this.reconStatusurl}/search`, { params }).pipe(
       map((response: any) => {
-        // Assuming the search returns paginated response
-        if (response && response.content && response.content.length > 0) {
-          return response.content[0];
+        // Extract data from the response structure
+        if (response && response.entity && response.entity.data && response.entity.data.length > 0) {
+          return response.entity.data[0];
         }
         return null;
       })
     );
   }
+
+
+
 
   createStatusCondition(data: any): Observable<any> {
     console.log('Service - Creating status condition:', JSON.stringify(data, null, 2));
