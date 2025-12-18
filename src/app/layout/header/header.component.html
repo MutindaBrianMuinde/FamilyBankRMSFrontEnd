@@ -1,116 +1,62 @@
-<nav #navbar class="navbar active bg-white shadow-md">
-    <div class="container-fluid">
-        <div class="flex items-center justify-between h-16 px-4">
-
-            <!-- Left: Brand + Mobile Toggles -->
-           <div class="flex items-center ml-0 lg:ml-[45px] gap-6">
-
-    <!-- Mobile Sidebar Toggle (Hamburger) -->
-    <button type="button"
-        class="block lg:hidden p-2 rounded-md mx-4 text-customRed  transition-colors"
-        (click)="callSidemenuCollapse()" aria-label="Toggle sidebar">
-        <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
-    </button>
-
-    <!-- Desktop Sidebar Collapse Toggle -->
-    <!-- <button (click)="callSidemenuCollapse()"
-        class="hidden lg:block p-2 mx-4 rounded-md text-blue-900 ml-[45px] mr-[15px] family-blue2 hover:bg-cyan-100 transition-colors">
-        <app-feather-icons [icon]="'menu'" class="w-6 h-6"></app-feather-icons>
-    </button> -->
-</div>
-
-            <!-- Navigation Menu -->
-            <ul class="nav navbar-nav main-navigation hidden md:flex flex-grow justify-center">
-                <li class="nav-item mx-4">
-                    <a class="nav-link flex items-center" routerLink="/recon-dashboard/home" routerLinkActive="active">
-                        <app-feather-icons [icon]="'home'" class="header-icon"></app-feather-icons>
-                        Home
-                    </a>
-                </li>
-                <li class="nav-item mx-4">
-                    <a class="nav-link flex items-center" [routerLink]="dashboardPage" routerLinkActive="active">
-                        <app-feather-icons [icon]="'grid'" class="header-icon"></app-feather-icons>
-                        Dashboard
-                    </a>
-                </li>
-                <li class="nav-item dropdown mx-4" ngbDropdown>
-                    <a class="nav-link dropdown-toggle flex items-center" ngbDropdownToggle>
-                        <app-feather-icons [icon]="'download'" class="header-icon"></app-feather-icons>
-                        Downloads
-                    </a>
-                    <div ngbDropdownMenu>
-                        <button class="dropdown-item" (click)="downloadUserGuide()">
-                            <app-feather-icons [icon]="'file-text'" class="dropdown-icon"></app-feather-icons>
-                            User Guide
-                        </button>
-                        <button class="dropdown-item" (click)="downloadTechnicalGuide()">
-                            <app-feather-icons [icon]="'settings'" class="dropdown-icon"></app-feather-icons>
-                            Technical Documentation
-                        </button>
-                    </div>
-                </li>
-            </ul>
-
-            <!-- Right: Icons + User Dropdown -->
-            <div class="flex items-center gap-4">
-
-                <!-- Notification Bell -->
-                <button class="relative p-2 text-gray-600 hover:bg-gray-100 rounded-md transition-colors">
-                    <app-feather-icons [icon]="'bell'" class="w-5 h-5"></app-feather-icons>
-                    <span
-                        class="absolute top-0 right-0 inline-block w-2 h-2 bg-red-600 rounded-full animate-pulse"></span>
-                </button>
-
-                <!-- Fullscreen Button -->
-                <button mat-icon-button (click)="callFullscreen()"
-                    class="p-2 rounded-md text-gray-600 hover:bg-gray-100 transition-colors">
-                    <app-feather-icons [icon]="'maximize'" class="w-5 h-5 text-gray-900"></app-feather-icons>
-                </button>
-
-                <!-- User Profile Dropdown -->
-                <div class="nav-item" ngbDropdown>
-                    <div ngbDropdownToggle
-                        class="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer select-none">
-                        <img [src]="userImg" alt="User"
-                            class="w-8 h-8 rounded-full object-cover ring-2 ring-white shadow-sm">
-                        <span class="text-sm font-medium text-gray-700 truncate max-w-[120px]">
-                            {{ firstName }} {{ lastName }}
-                        </span>
-                    </div>
-
-                    <div ngbDropdownMenu
-                        class="mt-2 w-64 origin-top-right right-0 rounded-xl shadow-lg bg-white ring-1 ring-gray-200 overflow-hidden z-50">
-                        <div class="py-1">
-                            <ul class="space-y-1">
-                                <li>
-                                    <a href="javascript:void(0);" (click)="backToDashboard()"
-                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
-                                        <app-feather-icons [icon]="'home'"
-                                            class="w-4 h-4 text-gray-500"></app-feather-icons>
-                                        <span>Back to Dashboard</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a routerLink="/change-password"
-                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
-                                        <app-feather-icons [icon]="'key'"
-                                            class="w-4 h-4 text-gray-500"></app-feather-icons>
-                                        <span>Change password</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="javascript:void(0);" (click)="logout()"
-                                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors">
-                                        <app-feather-icons [icon]="'log-out'"
-                                            class="w-4 h-4 text-red-500"></app-feather-icons>
-                                        <span>Logout</span>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<nav
+  class="fixed top-0 z-40 bg-white border-b border-gray-200 h-17 mb-20 transition-all duration-300"
+  [ngStyle]="{ left: sidebar.isSidebarCollapsed ? '0' : '15rem', right: '0' }"
+>
+  <div class="flex items-center justify-between h-full px-6">
+    <!-- Left: Search + Refresh/Export -->
+    <div class="flex items-center gap-4">
+      <!-- Mobile Menu Button -->
+      <button
+        (click)="callSidemenuCollapse()"
+        class="lg:hidden p-2 rounded-md hover:bg-gray-100 transition-colors"
+      >
+        <app-feather-icons
+          [icon]="'menu'"
+          class="w-6 h-6 text-gray-800"
+        ></app-feather-icons>
+      </button>
     </div>
+
+    <!-- Right: User -->
+    <div class="flex items-center gap-2">
+      <!-- Buttons -->
+      <button
+        mat-icon-button
+        (click)="callFullscreen()"
+        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100/20 transition-colors"
+      >
+        <app-feather-icons
+          [icon]="'maximize'"
+          class="w-5 h-5 text-gray-900"
+        ></app-feather-icons>
+      </button>
+
+      <button
+        mat-icon-button
+        class="p-2 rounded-lg text-gray-600 hover:bg-gray-100/20 transition-colors"
+      >
+        <img
+          src="assets/images/notifications.png"
+          alt="Notifications"
+          class="w-5 h-5"
+        />
+      </button>
+
+      <!-- User Info -->
+      <div class="flex items-center gap-2 mr-6">
+        <div class="relative">
+          <img
+            src="assets/images/avatar.png"
+            alt="User"
+            class="w-8 h-8 rounded-full ring-2 ring-white shadow"
+          />
+        </div>
+        <div class="flex flex-col leading-tight">
+          <span class="text-sm font-semibold text-gray-700">John Sina</span>
+          <span class="text-xs text-gray-500">sina&#64;gmail.com</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <app-sidebar #sidebar></app-sidebar>
 </nav>

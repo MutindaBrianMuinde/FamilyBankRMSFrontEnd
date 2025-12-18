@@ -11,17 +11,18 @@ import {
 } from "@angular/core";
 import { ROUTES } from "./sidebar-items";
 import { AuthService } from "src/app/core/service/auth.service";
+import { SharedModule } from "../../shared/shared.module";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
-import {RouteInfo} from "./sidebar.metadata";
+import { RouteInfo } from "./sidebar.metadata";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { TransferPointService } from "src/app/shared/services/transfer-point.service";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 
 @Component({
-    selector: "app-sidebar",
-    templateUrl: "./sidebar.component.html",
-    styleUrls: ["./sidebar.component.scss"],
-    standalone: false
+  selector: "app-sidebar",
+  templateUrl: "./sidebar.component.html",
+  styleUrls: ["./sidebar.component.scss"],
+  standalone: false,
 })
 export class SidebarComponent implements OnInit, OnDestroy {
   public sidebarItems: RouteInfo[];
@@ -39,11 +40,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
   currentRoute: string;
   routerObj = null;
   country_found: boolean;
+  isSidebarCollapsed = false;
+  window = window;
 
   currentUser: any;
-  // @Output() change = new EventEmitter<RouteInfo>();
+
   exported_Route: RouteInfo;
   received_Subsidiary: string;
+  dashboardPage: string;
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
@@ -53,13 +57,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private router: Router,
     private tokenStorageService: TokenStorageService,
     private snackbar: SnackbarService,
-    private transferPointManService: TransferPointService,
-
+    private transferPointManService: TransferPointService
   ) {
     const body = this.elementRef.nativeElement.closest("body");
     this.routerObj = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
-        // logic for select active menu in dropdown
         const role = ["ROLE_ADMIN", "ROLE_CLERK"];
         const currenturl = event.url.split("?")[0];
         const firstString = currenturl.split("/").slice(1)[0];
@@ -72,11 +74,26 @@ export class SidebarComponent implements OnInit, OnDestroy {
           this.level2Menu = event.url.split("/")[2];
         }
 
-        // close sidebar on mobile screen after menu select
         this.renderer.removeClass(this.document.body, "overlay-open");
       }
     });
+  }
 
+  ngAfterViewInit() {
+    const sidebarNav =
+      this.elementRef.nativeElement.querySelector(".sidebar-scroll");
+    let scrollTimeout: any;
+
+    if (sidebarNav) {
+      sidebarNav.addEventListener("scroll", () => {
+        sidebarNav.classList.add("scrolling");
+
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+          sidebarNav.classList.remove("scrolling");
+        }, 800); // hide scrollbar 0.8s after scroll stops
+      });
+    }
   }
 
   @HostListener("window:resize", ["$event"])
@@ -122,130 +139,79 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  // /**
-  //  * canView - verifies whether a user has the privilege to view a certain link
-  //  * @Param route: the route being requested
-  //  * @Return: true if the user can access false if otherwise
-  //  */
-  // canViewB(route: RouteInfo): boolean {
-  //   const router_privileges = route.privileges;
-  //   const user_privileges: string[] = this.currentUser.roles[0].accessRights.map((Privilege) => Privilege.accessRights);
-  //   const routeSubsidiaries: string[] = route.subsidiary
-  //   for (let country of this.received_Subsidiary) {
-  //     const countryFound = routeSubsidiaries.find(sub => sub == country)
-  //   //  console.log("FOundCountry:::", countryFound);
-
-  //     if (!!countryFound) {
-  //       for (let privilege of router_privileges) {
-  //         const privilege_found = user_privileges.find(priv => priv == privilege);
-  //         if (!!privilege_found)
-  //           return true;
-  //       }
-  //       return false;
-  //       this.snackbar.showNotification("snackbar-danger", "You do not have the rights to access this resource!!")
-
-  //     }
-  //   }
-  // }
-
-  // canView(route: RouteInfo): boolean {
-  //   const router_privileges = route.privileges;
-  //   const user_privileges: string[] = this.currentUser.roles[0].accessRights.map((Privilege) => Privilege.accessRights);
-  //   const routeSubsidiaries: string[] = route.subsidiary;
-    
-  //   const hasMatch = this.hasMatchingCountry(this.received_Subsidiary, routeSubsidiaries);
-  //   if (hasMatch) {
-  //     for (let privilege of router_privileges) {
-  //       const privilege_found = user_privileges.find(priv => priv == privilege);
-  //       if (!!privilege_found)
-  //         return true;
-  //     }
-  //   } else {
-  //     // this.snackbar.showNotification("snackbar-danger", "You do not have the rights to access this resource!!")
-  //   }
-  //   return false;
-
-
-  // }
-
-
-
   /**
- * canView - simplified to always return true, removing privilege checks
- * @Param route: the route being requested
- * @Return: always returns true
- */
-canView(route: RouteInfo): boolean {
-  return true; // Simply return true to show all items
-}
+   * canView - simplified to always return true, removing privilege checks
+   * @Param route: the route being requested
+   * @Return: always returns true
+   */
+  canView(route: RouteInfo): boolean {
+    return true;
+  }
 
-// You can also remove or comment out these methods as they're no longer needed:
-// canViewB(route: RouteInfo): boolean { ... }
-// hasMatchingCountry(...): boolean { ... }
-
-
-  hasMatchingCountry(received_Subsidiary: string, routeSubsidiaries: string[]): boolean {
+  hasMatchingCountry(
+    received_Subsidiary: string,
+    routeSubsidiaries: string[]
+  ): boolean {
     const countryToMatch = received_Subsidiary;
-     for (let subsidiary of routeSubsidiaries) {
-      const sub_found = routeSubsidiaries.find(sub => sub == subsidiary);
-      if (countryToMatch == sub_found){
+    for (let subsidiary of routeSubsidiaries) {
+      const sub_found = routeSubsidiaries.find((sub) => sub == subsidiary);
+      if (countryToMatch == sub_found) {
         return true;
       }
-       
     }
     return false;
   }
 
+  ngOnInit() {
+    this.currentUser = this.tokenStorageService.getUser();
 
-  // ngOnInit() {
-  //   this.currentUser = this.tokenStorageService.getUser();
-  //   const getReceivedSubsidiary = () => {
-  //     const cookieValue = getCookie('selected_Subsidiary');
-  //     return JSON.parse(cookieValue) || null;
-  //   };
-  //   this.received_Subsidiary = getReceivedSubsidiary();
+    if (this.currentUser) {
+      let userRole = this.currentUser.roles[0].name;
+      this.userFullName = this.currentUser.username;
+      this.userImg = "assets/images/logo1.png";
 
-  //   if (this.currentUser) {
-  //     let userRole = this.currentUser.roles[0].name;
-  //     this.userFullName = this.currentUser.username;
-  //     this.userImg = "assets/images/logo1.png";
+      this.sidebarItems = ROUTES;
+    }
 
-  //     this.sidebarItems = ROUTES.filter((x) => this.canView(x));
-  //   }
-  //   this.initLeftSidebar();
-  //   this.bodyTag = this.document.body;
+    this.bodyTag = this.document.body;
 
-  //   //printing everything in the local storage:
-  //   for (const key of Object.keys(localStorage)) {
-  //     const value = localStorage.getItem(key);
-  //   }
+    // Initialize sidebar collapsed state based on screen size
+    this.isSidebarCollapsed = window.innerWidth < 1024;
+    this.updateSidebarClasses();
 
-  // }
-
-ngOnInit() {
-  this.currentUser = this.tokenStorageService.getUser();
-  
-  // Removed subsidiary cookie check - no longer needed
-  // const getReceivedSubsidiary = () => {
-  //   const cookieValue = getCookie('selected_Subsidiary');
-  //   return JSON.parse(cookieValue) || null;
-  // };
-  // this.received_Subsidiary = getReceivedSubsidiary();
-  
-  if (this.currentUser) {
-    let userRole = this.currentUser.roles[0].name;
-    this.userFullName = this.currentUser.username;
-    this.userImg = "assets/images/logo1.png";
-    
-    // Show all routes without filtering
-    this.sidebarItems = ROUTES;
+    this.initLeftSidebar();
   }
-  
-  this.initLeftSidebar();
-  this.bodyTag = this.document.body;
-}
 
+  @HostListener("window:resize", ["$event"])
+  onResize(event: any) {
+    // Collapse automatically on small screens
+    this.isSidebarCollapsed = window.innerWidth < 1024;
+    this.updateSidebarClasses();
+  }
 
+  toggleSidebar() {
+    this.isSidebarCollapsed = !this.isSidebarCollapsed;
+    this.updateSidebarClasses();
+  }
+
+  private updateSidebarClasses() {
+    const sidebar = this.document.querySelector(".sidebar");
+    if (!sidebar) return;
+
+    if (this.isSidebarCollapsed) {
+      sidebar.classList.add("-translate-x-full");
+      sidebar.classList.remove("translate-x-0");
+      this.renderer.removeClass(this.document.body, "overlay-open");
+    } else {
+      sidebar.classList.remove("-translate-x-full");
+      sidebar.classList.add("translate-x-0");
+
+      // Only show overlay for small screens
+      if (window.innerWidth < 1024) {
+        this.renderer.addClass(this.document.body, "overlay-open");
+      }
+    }
+  }
 
   ngOnDestroy() {
     this.routerObj.unsubscribe();
@@ -253,7 +219,7 @@ ngOnInit() {
 
   initLeftSidebar() {
     const _this = this;
-    // Set menu height
+
     _this.setMenuHeight();
     _this.checkStatuForResize(true);
   }
@@ -298,7 +264,59 @@ ngOnInit() {
     this.router.navigate(["/authentication/signin"]);
   }
 
+  downloadUserGuide(): void {
+    // Implement your user guide download logic here
+    console.log("Downloading user guide...");
+
+    // Example implementation:
+    // const link = document.createElement('a');
+    // link.href = 'assets/documents/user-guide.pdf';
+    // link.download = 'User-Guide.pdf';
+    // link.click();
+
+    // Or if you have a service:
+    // this.fileService.downloadUserGuide().subscribe(blob => {
+    //   const url = window.URL.createObjectURL(blob);
+    //   const link = document.createElement('a');
+    //   link.href = url;
+    //   link.download = 'User-Guide.pdf';
+    //   link.click();
+    //   window.URL.revokeObjectURL(url);
+    // });
+  }
+
+  downloadTechnicalGuide(): void {
+    // Implement your technical guide download logic here
+    console.log("Downloading technical guide...");
+
+    // Example implementation:
+    // const link = document.createElement('a');
+    // link.href = 'assets/documents/technical-documentation.pdf';
+    // link.download = 'Technical-Documentation.pdf';
+    // link.click();
+
+    // Or if you have a service:
+    // this.fileService.downloadTechnicalGuide().subscribe(blob => {
+    //   const url = window.URL.createObjectURL(blob);
+    //   const link = document.createElement('a');
+    //   link.href = url;
+    //   link.download = 'Technical-Documentation.pdf';
+    //   link.click();
+    //   window.URL.revokeObjectURL(url);
+    // });
+  }
+
   backToDashboard() {
     this.router.navigate(["/recon-dashboard/home"]);
+  }
+  @HostListener("document:click", ["$event"])
+  onClickOutside(event: MouseEvent) {
+    if (
+      this.isSidebarCollapsed === false &&
+      window.innerWidth < 1024 &&
+      !this.elementRef.nativeElement.contains(event.target)
+    ) {
+      this.toggleSidebar();
+    }
   }
 }

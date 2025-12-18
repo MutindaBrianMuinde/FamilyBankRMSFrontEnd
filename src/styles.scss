@@ -3,11 +3,14 @@
 $MaterialIcons_FontPath: "material-icons-font/fonts";
 @import "material-icons-font/sass/main";
 @import "material-icons-font/sass/Regular";
+
+/* Tailwind CSS */
 @import "tailwindcss";
 
 // @tailwind base;
 // @tailwind components;
 // @tailwind utilities;
+
 
 /* Default light mode styles */
 .static-text {
@@ -54,6 +57,12 @@ html {
   background-color: transparent !important;
   box-shadow: none;
 }
+
 .download-icon:hover {
   cursor: pointer;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
 }

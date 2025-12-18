@@ -100,6 +100,15 @@ const routes: Routes = [
     component: ViewFileConfigsComponent,
   },
   { path: 'global-files-reader', loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) },
+    {
+    path: 'src-location',
+    loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
+  },
+    {
+    path: 'recon-status',
+    loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
+  },
+
 ];
 
 @NgModule({
