@@ -5,3 +5,25 @@ aside a {
 aside a.bg-gray-100 {
   color: #111827 !important; /* text-gray-900 */
 }
+
+/* Hide scrollbar by default */
+.sidebar-scroll {
+  scrollbar-width: none; /* Firefox */
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 8px; /* Thin scrollbar */
+  background: transparent; /* Hide track */
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0); /* invisible by default */
+  border-radius: 4px;
+  transition: background-color 0.3s;
+}
+
+/* When scrolling, show thumb */
+.sidebar-scroll.scrolling::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
