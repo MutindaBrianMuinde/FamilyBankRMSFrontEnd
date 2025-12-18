@@ -11,7 +11,7 @@ import {
 } from "@angular/core";
 import { ROUTES } from "./sidebar-items";
 import { AuthService } from "src/app/core/service/auth.service";
-import {SharedModule} from "../../shared/shared.module";
+import { SharedModule } from "../../shared/shared.module";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { RouteInfo } from "./sidebar.metadata";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -77,6 +77,23 @@ export class SidebarComponent implements OnInit, OnDestroy {
         this.renderer.removeClass(this.document.body, "overlay-open");
       }
     });
+  }
+
+  ngAfterViewInit() {
+    const sidebarNav =
+      this.elementRef.nativeElement.querySelector(".sidebar-scroll");
+    let scrollTimeout: any;
+
+    if (sidebarNav) {
+      sidebarNav.addEventListener("scroll", () => {
+        sidebarNav.classList.add("scrolling");
+
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+          sidebarNav.classList.remove("scrolling");
+        }, 800); // hide scrollbar 0.8s after scroll stops
+      });
+    }
   }
 
   @HostListener("window:resize", ["$event"])
@@ -245,21 +262,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
   logout(): void {
     this.authService.logout();
     this.router.navigate(["/authentication/signin"]);
-    
   }
 
-
-  
   downloadUserGuide(): void {
     // Implement your user guide download logic here
-    console.log('Downloading user guide...');
-    
+    console.log("Downloading user guide...");
+
     // Example implementation:
     // const link = document.createElement('a');
     // link.href = 'assets/documents/user-guide.pdf';
     // link.download = 'User-Guide.pdf';
     // link.click();
-    
+
     // Or if you have a service:
     // this.fileService.downloadUserGuide().subscribe(blob => {
     //   const url = window.URL.createObjectURL(blob);
@@ -273,14 +287,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   downloadTechnicalGuide(): void {
     // Implement your technical guide download logic here
-    console.log('Downloading technical guide...');
-    
+    console.log("Downloading technical guide...");
+
     // Example implementation:
     // const link = document.createElement('a');
     // link.href = 'assets/documents/technical-documentation.pdf';
     // link.download = 'Technical-Documentation.pdf';
     // link.click();
-    
+
     // Or if you have a service:
     // this.fileService.downloadTechnicalGuide().subscribe(blob => {
     //   const url = window.URL.createObjectURL(blob);
@@ -291,7 +305,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
     //   window.URL.revokeObjectURL(url);
     // });
   }
-
 
   backToDashboard() {
     this.router.navigate(["/recon-dashboard/home"]);
