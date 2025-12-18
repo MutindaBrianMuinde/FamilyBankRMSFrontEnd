@@ -1,4 +1,3 @@
-
 import { SelectionModel } from "@angular/cdk/collections";
 import { Component, OnInit, ViewChild, AfterViewInit } from "@angular/core";
 import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
@@ -11,8 +10,6 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { AddStatusConditionsComponent } from "../add-status-conditions/add-status-conditions.component";
 import { ReconService } from "../../recon.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
-// import { ConfigshandlerService } from "../services/configshandler.service";
-// import { AddStatusConditionComponent } from "./add-status-condition/add-status-condition.component";
 
 export enum OperationType {
   DATE_COMPARISON = 'DATE_COMPARISON',
@@ -45,14 +42,20 @@ interface Condition {
 }
 
 interface StatusCondition {
-  id?: number;
+  id: number;
   statusName: string;
   reason: string;
   priority: number;
   isCarriedForward: boolean;
-  moduleTypeId: number;
+  hasManualMatching?: boolean; // Added missing field
+  moduleTypeId?: number;
   moduleTypeName?: string;
   conditions: Condition[];
+  createdAt?: any[];
+  createdBy?: string;
+  updatedAt?: any[];
+  updatedBy?: string;
+  isActive?: boolean;
 }
 
 @Component({
@@ -91,7 +94,8 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
   pageSize: number = 10;
   sortField: string = "statusName";
   sortDirection: string = "asc";
-  totalElements: number = 0;
+  totalItems: number = 0;
+  totalPages: number = 0;
 
   constructor(
     public dialog: MatDialog,
@@ -122,21 +126,48 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
   loadStatusConditions(): void {
     this.isLoading = true;
     
-    this.reconService.getAllStatusConditions().subscribe({
+    this.reconService.getAllStatusConditions(this.currentPage, this.pageSize).subscribe({
       next: (res) => {
-        this.statusConditions = res.result?.data || res;
-        this.totalElements = res.totalElements || this.statusConditions.length;
+        console.log('API Response:', res);
+        
+        // Extract data from response structure
+        const statusData = res.data || [];
+        this.totalItems = res.totalItems || 0;
+        this.totalPages = res.totalPages || 0;
+        this.currentPage = res.currentPage || 0;
+        
+        // Process data to ensure proper structure
+        this.statusConditions = statusData.map((item: any) => ({
+          id: item.id,
+          statusName: item.statusName,
+          reason: item.reason,
+          priority: item.priority,
+          isCarriedForward: item.isCarriedForward,
+          hasManualMatching: item.hasManualMatching || false,
+          moduleTypeId: item.moduleTypeId,
+          moduleTypeName: item.moduleTypeName || 'N/A', // You might need to fetch this separately
+          conditions: item.conditions || [],
+          createdAt: item.createdAt,
+          createdBy: item.createdBy,
+          updatedAt: item.updatedAt,
+          updatedBy: item.updatedBy,
+          isActive: item.isActive
+        }));
         
         this.dataSource.data = this.statusConditions;
         
-        setTimeout(() => {
-          if (this.paginator) {
-            this.dataSource.paginator = this.paginator;
-          }
-          if (this.sort) {
-            this.dataSource.sort = this.sort;
-          }
-        });
+        // Set up paginator
+        if (this.paginator) {
+          this.paginator.length = this.totalItems;
+          this.paginator.pageIndex = this.currentPage;
+          this.paginator.pageSize = this.pageSize;
+          this.dataSource.paginator = this.paginator;
+        }
+        
+        // Set up sort
+        if (this.sort) {
+          this.dataSource.sort = this.sort;
+        }
         
         this.isLoading = false;
       },
@@ -153,6 +184,7 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
    * Refresh the table data
    */
   refresh(): void {
+    this.currentPage = 0;
     this.loadStatusConditions();
   }
 
@@ -289,5 +321,16 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
     if (priority <= 3) return 'badge-danger';
     if (priority <= 6) return 'badge-warning';
     return 'badge-info';
+  }
+
+  /**
+   * Initialize paginator after data is loaded
+   */
+  initializePaginator(): void {
+    if (this.paginator) {
+      this.paginator.page.subscribe((event: any) => {
+        this.onPageChange(event);
+      });
+    }
   }
 }
