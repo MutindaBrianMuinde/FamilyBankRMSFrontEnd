@@ -21,6 +21,7 @@ import { DashboardFilterComponent } from "./dashboard-filter/dashboard-filter.co
 import { MaterialModule } from "../material.module";
 import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.component";
 import { DateRangePickerComponent } from "./date-range-picker/date-range-picker.component";
+import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -35,9 +36,10 @@ import { DateRangePickerComponent } from "./date-range-picker/date-range-picker.
     DashboardFilterComponent,
     DashboardBannerComponent,
     BreakdownCardComponent,
-    DateRangePickerComponent
+    DateRangePickerComponent,
+    ProgressBarComponent
   ],
   imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, MaterialModule],
-  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent],
+  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent, CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent, ProgressBarComponent],
 })
 export class ComponentsModule { }
