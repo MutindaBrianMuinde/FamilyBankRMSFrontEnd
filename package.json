@@ -96,11 +96,13 @@
     "@types/jasmine": "~3.10.2",
     "@types/jasminewd2": "~2.0.10",
     "@types/node": "^18.0.0",
+    "autoprefixer": "^10.4.22",
+    "codelyzer": "^0.0.28",
     "del": "^6.0.0",
     "install": "^0.13.0",
     "jasmine-core": "~3.10.1",
     "jasmine-spec-reporter": "~7.0.0",
-    "karma": "~6.3.9",
+    "karma": "^6.4.4",
     "karma-chrome-launcher": "~3.1.0",
     "karma-coverage-istanbul-reporter": "~3.0.3",
     "karma-jasmine": "~4.0.1",
@@ -111,6 +113,6 @@
     "run-sequence": "^2.2.1",
     "tailwindcss": "^4.1.18",
     "ts-node": "~10.4.0",
-    "typescript": "~5.8.0"
+    "tslint": "~6.1.3"
   }
 }
