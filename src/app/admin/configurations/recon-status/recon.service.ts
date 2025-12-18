@@ -76,7 +76,24 @@ export class ReconService {
 
   /********************************************=========CONFIGURE RECON SERVICE =============********************* */
 
-  // Status Conditions Methods
+  // // Status Conditions Methods
+
+  // /**
+  //  * Get all status conditions with pagination
+  //  * @param page Page number (0-based)
+  //  * @param size Page size
+  //  */
+  // getAllStatusConditions(page: number = 0, size: number = 10): Observable<any> {
+  //   const params = new HttpParams()
+  //     .set('page', page.toString())
+  //     .set('size', size.toString());
+
+  //   return this.http.get(`${this.reconStatusurl}/all`, { params });
+  // }
+
+
+  
+ // Status Conditions Methods
 
   /**
    * Get all status conditions with pagination
@@ -88,8 +105,28 @@ export class ReconService {
       .set('page', page.toString())
       .set('size', size.toString());
 
-    return this.http.get(`${this.reconStatusurl}/all`, { params });
+    return this.http.get(`${this.reconStatusurl}/all`, { params }).pipe(
+      map((response: any) => {
+        // Extract data from the response structure
+        if (response && response.entity) {
+          return {
+            ...response.entity,
+            data: response.entity.data || []
+          };
+        }
+        return response;
+      })
+    );
   }
+
+
+
+
+
+
+
+
+
 
   /**
    * Get status condition by ID using search endpoint
