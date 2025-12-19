@@ -1,37 +1,43 @@
-<h4 mat-dialog-title class="dialog-title"> Add Currency
-    <button mat-icon-button (click)="onClose()" mat-dialog-close class="close-button">
-        <mat-icon>close</mat-icon>
-    </button>
-</h4>
-<mat-dialog-content>
-    <div class="content">
-        <div class="content-block">
-            <div class="card form-card">
-                <div class="body">
-                    <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="form-center">
-                        <div class="row">
-                            <div class="col-md-8 mb-3">
-                                <input type="text" id="currencyName" required [(ngModel)]="currencyName"
-                                    name="currencyName" placeholder="Currency Name" class="form-control" />
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <mat-checkbox [(ngModel)]="status" name="status">Active</mat-checkbox>
-                            </div>
-                        </div>
+<h2 class="flex justify-between items-center text-xl font-semibold px-4 py-2 border-b border-gray-200">
+  {{ dialogTitle }}
+  <button (click)="onClose()" class="text-gray-500 hover:text-gray-800">
+    <mat-icon>close</mat-icon>
+  </button>
+</h2>
 
-                        <div class="button-row" style="display: flex; justify-content: space-between; width: 50%;">
-                            <button type="button" mat-raised-button color="warn" (click)="onClose()"
-                                class="small-button btn btn-danger">
-                                Cancel
-                            </button>
-                            <button type="submit" mat-raised-button color="primary"
-                                class="small-button btn btn-primary" [disabled]="!currencyForm.valid">
-                                Submit
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+<div class="p-6">
+  <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="space-y-6">
+    <div>
+      <label for="currencyName" class="block text-gray-700 font-medium mb-2">Currency Name</label>
+      <input 
+        id="currencyName"
+        type="text"
+        [(ngModel)]="currencyName"
+        name="currencyName"
+        required
+        [readonly]="isViewMode"
+        placeholder="Enter currency name"
+        class="w-full px-4 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
     </div>
-</mat-dialog-content>
+
+    <!-- Buttons -->
+    <div class="flex justify-end gap-4">
+     <button
+            type="button"
+            (click)="onClose()"
+            class="px-4 py-2 !rounded-xl border border-red-500 text-red-500 hover:bg-red-50 transition"
+          >
+            Cancel
+          </button>
+
+      <button 
+        type="submit" 
+        [disabled]="isViewMode || !currencyForm.valid || loading"
+        class="px-4 py-2 rounded-lg bg-[#0693e3] text-white hover:bg-cyan-500 transition disabled:opacity-50"
+      >
+        {{ isViewMode ? 'Close' : 'Submit' }}
+      </button>
+    </div>
+  </form>
+</div>

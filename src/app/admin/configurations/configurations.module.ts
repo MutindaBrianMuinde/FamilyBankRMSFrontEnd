@@ -105,7 +105,7 @@ import { AddMatchingRulesConfigComponent } from './matching-rules-configs/add-ma
         ReactiveFormsModule,
         MatButtonModule, 
         MatSnackBarModule,
-        MatDialogModule 
+        MatDialogModule
     ]
 })
 export class ConfigurationsModule {

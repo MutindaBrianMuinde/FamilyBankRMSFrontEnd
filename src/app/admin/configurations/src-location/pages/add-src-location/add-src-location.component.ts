@@ -87,6 +87,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   currentStep = 1;
   totalSteps = 1;
   isEditMode = false;
+  isViewMode = false;
 
   sourceTypes = Object.values(SourceType);
   emailAccountTypes = Object.values(EmailAccountType);
@@ -163,6 +164,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     this.isEditMode = this.data?.mode === 'edit';
+    this.isViewMode = this.data?.mode === 'view';
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
     this.apiConfigForm = this.createApiConfigForm();
@@ -172,6 +174,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     this.loadReconFileConfigs();
 
     if (this.isEditMode && this.data?.fileSource) {
+      this.populateForm(this.data.fileSource);
+    }
+    if (this.isViewMode && this.data?.fileSource) {
       this.populateForm(this.data.fileSource);
     }
   }
@@ -464,6 +469,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       sourceType: ['', Validators.required]
     };
     formConfig.status = [this.isEditMode ? true : false];
+    formConfig.status = [this.isViewMode ? true : false];
     return this.fb.group(formConfig);
   }
 
@@ -559,6 +565,10 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
     setTimeout(() => {
       this.mainForm.patchValue(fileSource);
+      if (this.isViewMode) {
+        this.mainForm.disable();
+        this.apiConfigForm.disable();
+      }
     }, 100);
   }
 

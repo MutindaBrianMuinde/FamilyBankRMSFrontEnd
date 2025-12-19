@@ -1,0 +1,129 @@
+<div
+  class="bg-white shadow-md rounded-xl overflow-hidden border border-gray-200 font-sans"
+>
+  <!-- Table -->
+  <div class="overflow-x-auto">
+    <table class="w-full table-auto">
+      <!-- Column Headers -->
+      <thead>
+        <tr class="border-b-2 border-blue-800">
+          <th
+            *ngFor="let col of columns"
+            class="px-2 py-1 text-sm font-semibold text-[#0693e3] tracking-wide"
+            style="
+              font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial,
+                sans-serif;
+            "
+          >
+            {{ col.label }}
+          </th>
+
+          <th
+            *ngIf="actions.length > 0"
+            class="px-2 py-1 text-sm font-semibold text-cyan-600 tracking-wide text-center"
+            style="
+              font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial,
+                sans-serif;
+              display: inline-flex;
+              justify-content: center;
+            "
+          >
+            Action
+          </th>
+        </tr>
+      </thead>
+
+      <!-- Table Body -->
+      <tbody>
+        <tr
+          *ngFor="let row of pagedData; let i = index"
+          class="border-b border-gray-200 even:bg-gray-50 hover:bg-gray-100 transition"
+          (click)="rowClick.emit(row)"
+        >
+          <td
+            *ngFor="let col of columns"
+            class="px-2 py-1 text-sm text-gray-900 min-w-0 truncate"
+            style="
+              font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial,
+                sans-serif;
+              font-weight: 400;
+            "
+          >
+            <ng-container [ngSwitch]="col.type">
+              <span
+                *ngSwitchCase="'badge'"
+                class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
+                [ngClass]="
+    col.badgeClass
+      ? col.badgeClass(row)
+      : 'border-2 border-' + getStatusBadge(row?.[col.field]).color + '-900 text-' + getStatusBadge(row?.[col.field]).color + '-600'
+  "
+              >
+                {{
+    col.badgeText
+      ? col.badgeText(row)
+      : getStatusBadge(row?.[col.field]).text
+                }}
+              </span>
+
+              <!-- FORMATTED DATE -->
+              <span *ngSwitchCase="'date'">
+                {{ row?.[col.field] | date: 'medium' }}
+              </span>
+
+              <!-- DEFAULT TEXT -->
+              <span *ngSwitchDefault>
+                {{ row?.[col.field] }}
+              </span>
+            </ng-container>
+          </td>
+          <!-- Action Buttons -->
+          <td
+            *ngIf="actions.length > 0"
+            class="px-2 py-1 gap-1 whitespace-nowrap justify-center"
+            style="display: inline-flex; justify-content: center"
+          >
+            <ng-container *ngFor="let action of actions">
+              <button
+                *ngIf="!action.show || action.show(row)"
+                (click)="action.onClick(row)"
+                matTooltip="{{
+                  !action.label ? getActionLabel(action.icon) : ''
+                }}"
+                matTooltipPosition="below"
+                [ngClass]="{
+                  'text-sky-600 border-sky-600': action.icon === 'visibility',
+                  'text-amber-600 border-amber-600': action.icon === 'edit',
+                  'text-emerald-600 border-emerald-600':
+                    action.icon === 'check_circle',
+                  'text-rose-600 border-rose-600': action.icon === 'block',
+                  'text-red-600 border-red-600': action.icon === 'delete',
+                  'text-purple-600 border-purple-600': action.icon === 'lock',
+                  'text-rose-600 border-rose-600': action.icon === 'lock_open'
+                }"
+                class="border flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-gray-100 transition"
+                style="
+                  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial,
+                    sans-serif;
+                  font-weight: 500;
+                "
+              >
+                <mat-icon class="text-base">{{ action.icon }}</mat-icon>
+                <span *ngIf="action.label">{{ action.label }}</span>
+              </button>
+            </ng-container>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <mat-paginator
+    [length]="data.length"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="pageSizeOptions"
+    showFirstLastButtons
+    (page)="onPageChange($event)"
+  >
+  </mat-paginator>
+</div>

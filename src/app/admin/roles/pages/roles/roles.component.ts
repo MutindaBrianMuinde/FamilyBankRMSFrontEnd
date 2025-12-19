@@ -10,46 +10,71 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { RoleService } from "../../data/services/role.service";
 import { UserError } from "../../../../shared/data/error";
 
-
 @Component({
   selector: "app-roles",
   templateUrl: "./roles.component.html",
   styleUrls: ["./roles.component.sass"],
-  standalone: false
+  standalone: false,
 })
 export class RolesComponent implements OnInit {
-  displayedColumns: string[] = [
-    "id",
-    "name",
-    "postedBy",
-    "postedTime",
-    "actions",
-  ];
-  dataSource!: MatTableDataSource<any>;
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
-  contextMenu: MatMenuTrigger;
-  contextMenuPosition = { x: "0px", y: "0px" };
-
-  selection = new SelectionModel<any>(true, []);
-  data: any;
-  error: any;
-  isLoading: boolean = true;
   Roles: any[] = [];
-  currentUser: any;
+  isLoading = true;
+  dataSource: MatTableDataSource<any>;
+
+  @ViewChild(MatPaginator) paginator: MatPaginator;
+  @ViewChild(MatSort) sort: MatSort;
+
+  columns = [
+    { label: "ID", field: "id" },
+    { label: "Name", field: "name" },
+    { label: "Status", field: "status", type: "badge" },
+    { label: "Created Date", field: "creationDate", type: "date" },
+  ];
+
+  actions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) => this.viewRoleCall(row),
+    },
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: any) => this.editRoleCall(row),
+    },
+    {
+      label: "Delete",
+      icon: "delete",
+      show: (row: any) => row.status == 1,
+      onClick: (row: any) => this.deleteRoleCall(row),
+    },
+  ];
+
+  tableHeaderButtons = [
+    { id: "create", label: "Add", icon: "add", variant: "gradient" },
+    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
+  ];
 
   constructor(
-    public dialog: MatDialog,
     private router: Router,
     private roleService: RoleService,
     private snackbar: SnackbarService
-  ) { }
+  ) {}
 
   ngOnInit(): void {
-
-    // this.currentUser = this.tokenCookieService.getUser().username;
-
     this.getRoles();
+  }
+
+  onHeaderButton(id: string) {
+    switch (id) {
+      case "refresh":
+        this.refresh();
+        break;
+
+      case "create":
+        this.addRoleCall();
+        break;
+    }
   }
 
   refresh() {
@@ -70,7 +95,7 @@ export class RolesComponent implements OnInit {
         }
       },
       (err) => {
-        throw new UserError(err.message);;
+        throw new UserError(err.message);
       }
     );
   }
@@ -82,8 +107,6 @@ export class RolesComponent implements OnInit {
   }
 
   viewRoleCall(data) {
-    // sessionStorage.setItem("viewRolesData", JSON.stringify(data));
-
     console.log(data);
     this.router.navigate([`/admin/roles/add`], {
       state: {
@@ -100,27 +123,23 @@ export class RolesComponent implements OnInit {
         data,
       },
     });
-
-
   }
 
   deleteRoleCall(data) {
-    // sessionStorage.setItem("editRolesData", JSON.stringify(data));
     this.router.navigate([`/admin/roles/add`], {
       state: {
         function_type: "DELETE",
-        data
+        data,
       },
     });
   }
 
   activateRole(data) {
     if (this.hasAccess) {
-      // sessionStorage.setItem("editRolesData", JSON.stringify(data));
       this.router.navigate([`/admin/roles/add`], {
         state: {
           function_type: "ACTIVATE",
-          data
+          data,
         },
       });
     }
@@ -142,10 +161,5 @@ export class RolesComponent implements OnInit {
     dialogConfig.data = {
       data: row,
     };
-    // const dialogRef = this.dialog.open(RoleStatusComponent, dialogConfig);
-
-    // dialogRef.afterClosed().subscribe((result) => {
-    //   this.getRoles();
-    // });
   }
 }

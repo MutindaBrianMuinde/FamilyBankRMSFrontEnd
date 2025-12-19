@@ -4,6 +4,8 @@
 $MaterialIcons_FontPath: "material-icons-font/fonts";
 @import "material-icons-font/sass/main";
 @import "material-icons-font/sass/Regular";
+
+/* Tailwind CSS */
 @import "tailwindcss";
 // @tailwind base;
 // @tailwind components;
@@ -18,6 +20,7 @@ $MaterialIcons_FontPath: "material-icons-font/fonts";
   --orange: rgba(245, 126, 32, 1);
   --red: rgba(237, 29, 36, 1)
 }
+
 
 /* Default light mode styles */
 .static-text {
@@ -64,6 +67,7 @@ html {
   background-color: transparent !important;
   box-shadow: none;
 }
+
 .download-icon:hover {
   cursor: pointer;
 }
@@ -90,4 +94,9 @@ html {
 ::ng-deep .cdk-overlay-pane{
   border-radius: 6px !important;
   margin-top: 15px !important;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
 }
