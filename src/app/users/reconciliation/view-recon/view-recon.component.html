@@ -1,1 +1,129 @@
-<p>view-recon works!</p>
+<section class="font-inter min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
+    <!-- Page Header -->
+    <div class="flex items-start justify-between !mb-3">
+      <div>
+        <h4 class="text-lg font-semibold !text-[#2A5CAA]">
+          Swift Nostro Recon
+        </h4>
+        <p class="text-sm text-gray-500">Manage Swift Nostro Reconciliation</p>
+      </div>
+
+      <button
+        (click)="goBack()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white"
+        style="background-color: #2a5caa"
+      >
+        ← Back
+      </button>
+    </div>
+
+    <!-- Main Card -->
+    <div class="bg-white rounded-2xl border !p-4">
+      <!-- Transaction Details Header -->
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h4 class="text-base font-semibold !text-[#2A5CAA]">
+            Transaction Details
+          </h4>
+          <p class="text-sm text-gray-500">View Single Transaction Details</p>
+        </div>
+
+        <button
+          (click)="openRecon()"
+          class="flex items-center gap-2 px-4 py-2 border-2 !border-[#00a5e4] rounded-lg text-sm font-medium text-[#00a5e4]"
+        >
+          Open Recon →
+        </button>
+      </div>
+
+      <!-- Summary Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <!-- Date -->
+        <div class="border-2 !border-[#00a5e4] rounded-xl px-4 py-2.5 flex items-center">
+          <span class="text-xs font-medium text-gray-500 mr-2"> Date: </span>
+          <span class="text-sm font-semibold text-gray-800">
+            {{ reconDate }}
+          </span>
+        </div>
+
+        <!-- Matched -->
+        <div
+          class="rounded-xl px-4 py-2.5 text-white flex items-center justify-between"
+          style="background-color: #2a5caa"
+        >
+          <span class="text-xs font-medium opacity-90"> Matched Records </span>
+          <span class="text-lg font-semibold">
+            {{ matchedRecords }}
+          </span>
+        </div>
+
+        <!-- Exceptions -->
+        <div
+          class="rounded-xl px-4 py-2.5 text-white flex items-center justify-between"
+          style="background-color: #00a5e4"
+        >
+          <span class="text-xs font-medium opacity-90">
+            Exceptions Records
+          </span>
+          <span class="text-lg font-semibold">
+            {{ exceptionRecords }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="my-6 border-t border-gray-200" />
+
+      <!-- Details Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- GL Details -->
+        <div class="border-2 !border-[#00a5e4] rounded-xl p-5">
+          <h3 class="text-sm font-semibold !text-[#2A5CAA] mb-4">GL Details</h3>
+
+          <div class="divide-y divide-gray-400 text-sm">
+            <div *ngFor="let item of glDetails" class="flex justify-between py-2">
+              <span class="text-gray-500">{{ item.label }}</span>
+              <span class="text-gray-800 font-medium">
+                {{ item.value }}
+              </span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-b-2 border-[#00a5e4] flex justify-between">
+            <span class="font-medium text-gray-700">Difference</span>
+            <span class="font-semibold text-[#2a5caa]">
+              {{ difference }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Statement Details -->
+        <div class="border-2 !border-[#00a5e4] rounded-xl p-5">
+          <h3 class="text-sm font-semibold !text-[#2A5CAA] mb-4">
+            Statement Details
+          </h3>
+
+          <div class="divide-y divide-gray-400 text-sm">
+            <div
+              *ngFor="let item of statementDetails"
+              class="flex justify-between py-2"
+            >
+              <span class="text-gray-500">{{ item.label }}</span>
+              <span class="text-gray-800 font-medium">
+                {{ item.value }}
+              </span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-b-2 border-[#00a5e4] flex justify-between">
+            <span class="font-medium text-gray-700">Difference</span>
+            <span class="font-semibold text-[#2a5caa]">
+              {{ difference }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
