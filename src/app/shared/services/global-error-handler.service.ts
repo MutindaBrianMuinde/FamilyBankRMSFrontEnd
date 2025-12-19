@@ -12,8 +12,7 @@ export class GlobalErrorHandlerService extends ErrorHandler {
   }
 
   handleError(error: Error) {
-    console.log("Error name is: ", error.name);
-    if (error.name === "error" || error.name === "success") {
+    if ( error && error.name === "error" || error.name === "success") {
       this.ngZone.run(() => {
         const data: NotificationDialogData = {
           message: error.message,
@@ -26,8 +25,6 @@ export class GlobalErrorHandlerService extends ErrorHandler {
           maxWidth: "500px"
         });
       });
-    } else {
-      console.error("Error is: ", error);
-    }
+    } 
   }
 }
