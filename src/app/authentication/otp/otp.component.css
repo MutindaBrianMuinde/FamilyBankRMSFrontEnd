@@ -1,52 +1,86 @@
+/* Right panel container */
 .right-panel {
   min-height: 100vh;
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* Wrapper for image + text */
+.right-content {
   position: relative;
-  padding: 20px; 
-  display: flex; 
-  justify-content: center; 
-  align-items: flex-end; 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 671px; /* Same as Signin */
 }
 
-.bg-image {
-  position: absolute;
-  width: 700px; 
-  height: 898px; 
-  top: 42px; /* Set top position */
-  
-  background: url('../../../app/authentication/signin/assets/images/Maskgroup.png') center/cover no-repeat; /* Use cover for background */
-  border-radius: 20px; /* Rounded corners */
-  opacity: 1; 
-  z-index: 0;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); 
+/* OTP image */
+.otp-image {
+  width: 100%;
+  height: auto;
+  max-width: 671px;
+  max-height: 898px;
+  object-fit: cover;
+  border-radius: 20px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
-.logo-image {
-  max-width: 100%;
-  height: auto; 
-  margin-bottom: 15px; 
-}
-
+/* Text overlay on image */
 .text-overlay {
   position: absolute;
-  bottom: 50px;
-  left: 15%; 
-  text-align: left; 
-  transform: none;  
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 437px;
+  height: 153px;
 
   font-family: 'Inter', sans-serif;
-  font-style: normal;
   font-weight: 500;
-  font-size: 25px;
-  line-height: 30px;
+  font-size: 38px;
+  line-height: 46px;
   color: #FFFFFF;
-  z-index: 2;
+  text-align: left;
 
   text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.6);
 }
-/* Hide on mobile */
+
+/* Mobile / Tablet responsiveness */
 @media (max-width: 992px) {
+  .vh-100 {
+    flex-wrap: nowrap; /* keep left-right layout */
+  }
+
   .right-panel {
-    display: none !important;
+    padding: 10px;
+  }
+
+  .right-content {
+    max-width: 100%;
+  }
+
+  .otp-image {
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+  }
+
+  .text-overlay {
+    top: auto;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80%;
+    font-size: 28px;
+    line-height: 34px;
+    text-align: center;
+  }
+
+  /* Keep left-right layout instead of stacking */
+  .col-12.col-lg-6 {
+    flex: 0 0 50%;
+    max-width: 50%;
   }
 }

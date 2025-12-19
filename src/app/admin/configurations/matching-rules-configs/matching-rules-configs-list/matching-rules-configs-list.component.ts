@@ -9,6 +9,7 @@ import { AddMatchingRulesConfigComponent } from '../add-matching-rules-config/ad
 import { MatchingRuleConfigsService } from '../services/matching-rules-configs.service';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
+import { ConfirmationDialogService } from 'src/app/shared/services/confirmation-dialog.service';
 
 interface MatchingConfig {
   id: number;
@@ -81,7 +82,8 @@ export class MatchingRulesConfigListComponent implements OnInit {
     private router: Router,
     private matchingRuleConfigsService: MatchingRuleConfigsService,
     private snackbar: SnackbarService,
-    private http: HttpClient
+    private http: HttpClient,
+    private confirmDialog: ConfirmationDialogService
   ) {}
 
   ngOnInit(): void {
@@ -183,25 +185,7 @@ export class MatchingRulesConfigListComponent implements OnInit {
     this.isLoading = false;
   }
 
-  // processMatchingRuleConfigs(): void {
-  //   this.matchingRuleConfigs.forEach(config => {
-  //     if (!config.matchingConfigName && config.matchingConfigId) {
-  //       const matchingConfig = this.matchingConfigs.find(mc => mc.id === config.matchingConfigId);
-  //       config.matchingConfigName = matchingConfig ? matchingConfig.matchingConfigName : 'N/A';
-  //     }
 
-  //     if (typeof config.status === 'string') {
-  //       config.status = config.status === 'true' || config.status === '1';
-  //     }
-      
-
-  //     // Generate display fields for arrays
-  //     config.sourceColumnsDisplay = config.sourceColumns?.join(', ') || '';
-  //     config.destinationColumnsDisplay = config.destinationColumns?.join(', ') || '';
-  //     config.sourceColumnsTranTypeDisplay = config.sourceColumnsTranType?.join(', ') || '';
-  //     config.destinationColumnsTranTypeDisplay = config.destinationColumnsTranType?.join(', ') || '';
-  //   });
-  // }
   processMatchingRuleConfigs(): void {
     this.matchingRuleConfigs.forEach(config => {
       // Fix matching config name
@@ -318,20 +302,24 @@ export class MatchingRulesConfigListComponent implements OnInit {
     this.dialog.open(AddMatchingRulesConfigComponent, dialogConfig);
   }
 
-  deleteMatchingRuleConfig(data: MatchingRuleConfig): void {
-    if (confirm(`Are you sure you want to delete "${data.matchingRuleName}"? This action cannot be undone.`)) {
-      this.matchingRuleConfigsService.deleteMatchingRuleConfig(data.id).subscribe({
-        next: () => {
-          this.snackbar.alertSuccess('Matching rule configuration deleted successfully');
-          this.refresh();
-        },
-        error: (err) => {
-          console.error('Error deleting:', err);
-          this.snackbar.alertError('Failed to delete: ' + err.message);
-        }
-      });
-    }
+
+      async deleteMatchingRuleConfig(data: MatchingRuleConfig): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      itemName: data.matchingRuleName,
+      message: `Delete matching rule configuration "${data.matchingRuleName}"?`
+    });
+
+    if (!confirmed) return;
+
+    this.matchingRuleConfigsService.deleteMatchingRuleConfig(data.id).subscribe({
+      next: () => {
+        this.snackbar.alertSuccess('Matching rule configuration deleted successfully');
+        this.refresh();
+      },
+      error: (err) => this.snackbar.alertError('Failed to delete: ' + err.message)
+    });
   }
+
 
   getStatusClass(status: boolean): string {
     return status ? 'badge-success' : 'badge-danger';
