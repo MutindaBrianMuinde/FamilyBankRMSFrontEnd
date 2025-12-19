@@ -61,6 +61,7 @@
   justify-content: flex-start;
   align-items: center;
   text-align: left;
+  color: var(--dark-blue);
   font-size: 16px;
   font-weight: 700;
   gap:.5rem;
@@ -147,4 +148,12 @@
 
 .analytics-card.red{
   background-color: var(--orange);
+}
+
+.analytics-header{
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dark-blue);
 }

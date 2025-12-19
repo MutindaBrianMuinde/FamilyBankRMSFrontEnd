@@ -52,15 +52,20 @@
   margin-top: 15px !important;
 }
 
-.clickable-input {
-  cursor: pointer;
-  padding: 0.6rem 1rem;
-  font-size: 16px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-  background-color: white;
-  border: 1px solid #2a5caa;
+.input-wrapper {
+  position: relative;
   width: 100%;
+  cursor: pointer;
+}
+
+.clickable-input {
+  width: 100%;
+  padding: 0.6rem 2.5rem 0.6rem 1rem; /* space for icon */
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid var(--dark-blue);
+  background-color: whitey;
+  cursor: pointer;
 }
 
 input::placeholder{
@@ -71,4 +76,16 @@ input::placeholder{
 
 .clickable-input:focus {
   outline: none;
+  border-color: #2a5caa;
+}
+
+/* Icon inside input */
+.input-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  pointer-events: none; /* click goes to input */
 }

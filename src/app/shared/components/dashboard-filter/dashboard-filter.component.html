@@ -25,8 +25,13 @@
 
         <!-- Filter by Date Range -->
         <div class="filter date" *ngIf="filterConfig.filterByDate">
-        <input type="text" class="clickable-input" placeholder="Select date" readonly (click)="openDatePicker()" />
+            <div class="input-wrapper" (click)="openDatePicker()">
+                <input type="text" class="clickable-input" placeholder="Select date"  />
+
+                <img src="assets/images/icons/date_icon.svg" alt="calendar" class="input-icon" />
+            </div>
         </div>
+
 
     </form>
 </div>
