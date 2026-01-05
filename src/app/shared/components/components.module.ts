@@ -15,8 +15,15 @@ import { VerifyHttumTransactionComponent } from "./verify-httum-transaction/veri
 import { ConfirmDialogComponent } from "./confirm-dialog/confirm-dialog.component";
 import { DynamicTablesComponent } from "./dynamic-tables/dynamic-tables.component";
 import { DynamicTableHeadersComponent } from "./dynamic-table-headers/dynamic-table-headers.component";
-import { FormsModule } from "@angular/forms";
-
+import { CardComponent } from "./card/card.component";
+import { DashboardBannerComponent } from "./dashboard-banner/dashboard-banner.component";
+import { CommonModule } from "@angular/common";
+import { FormsModule, ReactiveFormsModule } from "@angular/forms";
+import { DashboardFilterComponent } from "./dashboard-filter/dashboard-filter.component";
+import { MaterialModule } from "../material.module";
+import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.component";
+import { DateRangePickerComponent } from "./date-range-picker/date-range-picker.component";
+import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -28,16 +35,21 @@ import { FormsModule } from "@angular/forms";
     ExceptionsVerificationResponseComponent,
     VerifyHttumTransactionComponent,
     ConfirmDialogComponent,
+    DashboardFilterComponent,
+    DashboardBannerComponent,
+    BreakdownCardComponent,
+    DateRangePickerComponent,
+    ProgressBarComponent,
     DynamicTablesComponent,
     DynamicTableHeadersComponent,
   ],
-  imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, MaterialModule, FormsModule],
   exports: [
     FileUploadComponent,
     BreadcrumbComponent,
     SpinnerComponent,
     DynamicTablesComponent,
     DynamicTableHeadersComponent,
-  ],
+   CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent, ProgressBarComponent],
 })
 export class ComponentsModule {}

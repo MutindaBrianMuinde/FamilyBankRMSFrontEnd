@@ -1,15 +1,23 @@
+// @use '@angular/material' as mat;
 /* You can add global styles to this file, and also import other style files */@import "material-icons-font/sass/variables";
 @import "material-icons-font/sass/mixins";
 $MaterialIcons_FontPath: "material-icons-font/fonts";
 @import "material-icons-font/sass/main";
 @import "material-icons-font/sass/Regular";
-
-/* Tailwind CSS */
 @import "tailwindcss";
-
 // @tailwind base;
 // @tailwind components;
 // @tailwind utilities;
+
+//Family Bank Colors
+:root{
+  --dark-blue: #2a5caa;
+  --light-blue: #00a5e4;
+  --grey: #edeeef;
+  --green: rgba(5, 175, 33, 1);
+  --orange: rgba(245, 126, 32, 1);
+  --red: rgba(237, 29, 36, 1)
+}
 
 
 /* Default light mode styles */
@@ -60,6 +68,30 @@ html {
 
 .download-icon:hover {
   cursor: pointer;
+}
+
+.mat-mdc-select {
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding-bottom: 0.55rem;
+  padding-top: 0.55rem;
+  padding-right: 10px;
+  background-color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  color: #6b7280;
+  width: 95%;
+}
+
+::ng-deep .mat-mdc-select-trigger{
+  padding-left: 10px;
+}
+
+::ng-deep .cdk-overlay-pane{
+  border-radius: 6px !important;
+  margin-top: 15px !important;
 }
 
 body {
