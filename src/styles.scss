@@ -98,3 +98,28 @@ body {
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
     'Segoe UI', Roboto, sans-serif;
 }
+
+/* =========================
+   Material Icons Alignment Fix
+   ========================= */
+
+mat-icon, .material-icons {
+  display: inline-block;      
+  vertical-align: middle;      
+  line-height: 1.7;              
+  font-size: 1em;             
+  margin: 0;                    
+  position: static;             
+  transform: none;             
+}
+
+.icon-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem; 
+}
+
+.icon-text mat-icon, 
+.icon-text .material-icons {
+  font-size: 1em; 
+}

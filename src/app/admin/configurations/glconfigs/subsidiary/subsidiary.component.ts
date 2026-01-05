@@ -37,12 +37,7 @@ export class SubsidiaryComponent implements OnInit {
     },
   ];
 
-  tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "gradient" },
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
-  ];
-
-  Subsidiaries: any[] = [];
+  subsidiaries: any[] = [];
   isLoading: boolean = true;
 
   page: number = 0;
@@ -77,7 +72,7 @@ export class SubsidiaryComponent implements OnInit {
       .getAllSubsidiaries(page, size, sortBy, direction)
       .subscribe(
         (res) => {
-          this.Subsidiaries = res.result?.data || res;
+          this.subsidiaries = res.result?.data || res;
           this.isLoading = false;
         },
         (err) => {
@@ -122,7 +117,7 @@ export class SubsidiaryComponent implements OnInit {
 
   applyFilter(event: Event) {
     const query = (event.target as HTMLInputElement).value.toLowerCase();
-    this.Subsidiaries = this.Subsidiaries.filter((sub) =>
+    this.subsidiaries = this.subsidiaries.filter((sub) =>
       Object.values(sub).some((v) => String(v).toLowerCase().includes(query))
     );
   }
