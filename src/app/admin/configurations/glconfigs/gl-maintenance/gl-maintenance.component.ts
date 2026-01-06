@@ -5,7 +5,7 @@ import { MatMenuTrigger } from "@angular/material/menu";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddGlMaintenanceComponent } from "./add-gl-maintenance/add-gl-maintenance.component";
@@ -93,6 +93,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   constructor(
     public dialog: MatDialog,
     private router: Router,
+    private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
   ) {
@@ -171,21 +172,8 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   addGLAccount(): void {
-    this.openGLDialog("ADD");
-  }
-
-  onHeaderButton(id: string) {
-    switch (id) {
-      case "refresh":
-        this.refresh();
-        break;
-      case "create":
-        this.addGLAccount();
-        break;
-      default:
-        console.warn("Unhandled header action", id);
-    }
-  }
+  this.router.navigate(['/admin/configurations/gl-maintenance/add']);
+}
 
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
