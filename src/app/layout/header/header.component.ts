@@ -47,6 +47,7 @@ export class HeaderComponent
   isOpenSidebar: boolean;
   firstName: string;
   lastName: string;
+  email: string;
   isHomePage: boolean = false;
   isReconDashboardHome: boolean = false;
   listLang = [
@@ -91,6 +92,7 @@ export class HeaderComponent
     const userRole = this.tokenStorage.getUser().roles[0];
     this.firstName = this.tokenStorage.getUser().firstName;
     this.lastName = this.tokenStorage.getUser().lastName;
+    this.email = this.tokenStorage.getUser().email;
     this.userImg = "assets/images/user/profile_img.png";
 
     this.homePage = "admin/dashboard";

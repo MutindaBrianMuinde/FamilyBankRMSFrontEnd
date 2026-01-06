@@ -38,7 +38,7 @@
 }
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }
@@ -69,8 +69,7 @@
 
 .system-div{
   background-color: white;
-  height: 100%;
-  border: 1px solid var(--dark-blue);
+  height: 100%;  border: 1px solid var(--dark-blue);
   border-radius: 15px;
   padding: 1.5rem 1rem;
 }
