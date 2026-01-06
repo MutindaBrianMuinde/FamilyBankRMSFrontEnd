@@ -1,0 +1,56 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from 'src/environments/environment';
+
+const baseUrl = `${environment.apiUrl}/api/v1/gfr`;
+
+@Injectable({
+  providedIn: 'root'
+})
+export class GfrService {
+
+  constructor(
+    private http: HttpClient,
+  ) { }
+
+  public createConfiguration(request: any): Observable<any> {
+    const addGLUrl = `${environment.apiUrl}/api/v1/gfr/add`;
+    return this.http.post<any>(addGLUrl, request);
+  }
+
+  public getFileTypes(): Observable<any> {
+    const fileTypesUrl = `${environment.apiUrl}/api/v1/gfr/fileTypes`;
+    return this.http.get<any>(fileTypesUrl);
+  }
+
+  public getReconTypes(): Observable<any> {
+    const reconTypesUrl = `${environment.apiUrl}/api/v1/gfr/reconTypes`;
+    return this.http.get<any>(reconTypesUrl);
+  }
+
+  public fetchAllFileConfigurations(page: number, size: number, sort?: string): Observable<any> {
+    let params: any = { page, size };
+    if (sort) {
+      params.sort = sort;
+    }
+    const reconTypesUrl = `${environment.apiUrl}/api/v1/gfr`;
+    return this.http.get<any>(reconTypesUrl, { params: params });
+  }
+
+  public getConfigurationByProductConfig(id: number): Observable<any> {
+    const reconTypesUrl = `${environment.apiUrl}/api/v1/gfr/${id}`;
+    return this.http.get<any>(reconTypesUrl);
+  }
+
+  public updateConfiguration(request: any): Observable<any> {
+    const addGLUrl = `${environment.apiUrl}/api/v1/gfr/update`;
+    return this.http.put<any>(addGLUrl, request);
+  }
+
+  previewConfig(previewRequest: any, params: HttpParams) {
+    const reconTypesUrl = `${environment.apiUrl}/api/v1/gfr/preview`;
+    return this.http.post<any>(reconTypesUrl, previewRequest, { params });
+  }
+
+}

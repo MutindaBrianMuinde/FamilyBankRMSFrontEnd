@@ -1,0 +1,27 @@
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Currencies'"
+      [pageSubtitle]="'Manage system currencies'"
+      [TableSubtitle]="'List of all configured currencies in the system.'"
+      [addButtonLabel]="'Add Currency'"
+      [showAddButton]="true"
+      searchPlaceholder="Search currencies..."
+      [columns]="columns"
+      [data]="currencies"
+      [actions]="actions"
+      (add)="addCurrency()"
+    >
+    </app-dynamic-tables>
+
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,23 @@
+/* Only reset problematic global overrides */
+::ng-deep .tailwind-only mat-icon {
+  display: inline-block !important;  /* allow inline alignment */
+  vertical-align: middle !important; /* override global vertical alignment */
+  line-height: 1.7 !important;         /* prevent baseline drift */
+  position: static !important;       /* remove relative adjustments */
+  transform: none !important;        /* remove global transform */
+  font-family: "Material Icons" !important; /* keep icon font */
+  font-style: normal !important;
+  font-weight: normal !important;
+}
+
+/* Hide scrollbar for Chrome, Safari and Edge */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for Firefox */
+.hide-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE 10+ */
+}
+

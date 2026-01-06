@@ -1,0 +1,141 @@
+import { Component, OnInit, ViewChild } from "@angular/core";
+import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
+import { Router } from "@angular/router";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { ConfigshandlerService } from "../services/configshandler.service";
+import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.component";
+
+@Component({
+  selector: "app-subsidiary",
+  templateUrl: "./subsidiary.component.html",
+  styleUrl: "./subsidiary.component.sass",
+  standalone: false,
+})
+export class SubsidiaryComponent implements OnInit {
+  columns = [
+    { label: "ID", field: "id" },
+    { label: "Subsidiary Name", field: "subsidiaryName" },
+    { label: "Subsidiary Code", field: "subsidiaryCode" },
+    { label: "Short Name", field: "shortName" },
+  ];
+
+  actions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) => this.viewsubsidiary(row),
+    },
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: any) => this.editsubsidiary(row),
+    },
+    {
+      label: "Delete",
+      icon: "delete",
+      onClick: (row: any) => this.deletesubsidiary(row),
+    },
+  ];
+
+  subsidiaries: any[] = [];
+  isLoading: boolean = true;
+
+  page: number = 0;
+  size: number = 10;
+  sortBy: string = "";
+  direction: string = "asc";
+
+  constructor(
+    public dialog: MatDialog,
+    private router: Router,
+    private configService: ConfigshandlerService,
+    private snackbar: SnackbarService
+  ) {}
+
+  ngOnInit(): void {
+    this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
+  }
+
+  refresh() {
+    this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
+  }
+
+  getSubsidiaries(
+    page: number,
+    size: number,
+    sortBy: string,
+    direction: string
+  ) {
+    this.isLoading = true;
+
+    this.configService
+      .getAllSubsidiaries(page, size, sortBy, direction)
+      .subscribe(
+        (res) => {
+          this.subsidiaries = res.result?.data || res;
+          this.isLoading = false;
+        },
+        (err) => {
+          console.error("Error fetching subsidiaries:", err);
+          this.isLoading = false;
+          this.snackbar.alertError(
+            "Failed to load subsidiaries: " + err.message
+          );
+        }
+      );
+  }
+
+  viewsubsidiary(data: any) {
+    this.openSubsidiaryDialog("view", data);
+  }
+
+  editsubsidiary(data: any) {
+    this.openSubsidiaryDialog("update", data);
+  }
+
+  deletesubsidiary(data: any) {
+    this.openSubsidiaryDialog("delete", data);
+  }
+
+  addSubsidiary() {
+    this.openSubsidiaryDialog("add");
+  }
+
+  private openSubsidiaryDialog(
+    mode: "add" | "view" | "update" | "delete",
+    data?: any
+  ) {
+    const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
+      width: "960px",
+      maxWidth: "95vw",
+      minHeight: "50vh",
+      panelClass: ["clean-dialog", "top-aligned-dialog"],
+      autoFocus: false,
+      disableClose: false,
+      data: { mode, row: data },
+    });
+
+    dialogRef.afterClosed().subscribe(() => this.refresh());
+  }
+
+  applyFilter(event: Event) {
+    const query = (event.target as HTMLInputElement).value.toLowerCase();
+    this.subsidiaries = this.subsidiaries.filter((sub) =>
+      Object.values(sub).some((v) => String(v).toLowerCase().includes(query))
+    );
+  }
+
+  onHeaderButton(id: string) {
+    switch (id) {
+      case "refresh":
+        this.refresh();
+        break;
+
+      case "create":
+        this.addSubsidiary();
+        break;
+      default:
+        console.warn("Unhandled header action", id);
+    }
+  }
+}

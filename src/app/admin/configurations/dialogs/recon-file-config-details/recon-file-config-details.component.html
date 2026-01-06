@@ -1,0 +1,30 @@
+<div class="addContainer">
+  <div *ngIf="config" class="contact-details">
+    <div class="modalHeader">
+      <div class="contact-details-name mb-1">File Config Details</div>
+      <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <div mat-dialog-content>
+      <mat-card-content>
+        <div class="row mt-1" style="width: 98%;">
+          <div class="col-5 m-b-10">File Name:</div>
+          <div class="col-7 pro-left m-b-10">{{ config.fileName }}</div>
+          <div class="col-5 m-b-10">File Type:</div>
+          <div class="col-7 pro-left m-b-10">{{ config.fileType }}</div>
+          <div class="col-5 m-b-10">File Extension:</div>
+          <div class="col-7 pro-left m-b-10">{{ config.fileExtension }}</div>
+          <div class="col-5 m-b-10">Recon Type:</div>
+          <div class="col-7 pro-left m-b-10">{{ config.reconType }}</div>
+          <div class="col-5 m-b-10">Date Format:</div>
+          <div class="col-7 pro-left m-b-10">{{ config.fileDateFormat }} </div>
+          <div class="col-5 m-b-10">Remote File Path:</div>
+          <div class="col-7 pro-left m-b-10" tyle="word-wrap: break-word;">{{ config.remoteFilePath }} </div>
+          <div class="col-5 m-b-10">Local File Path:</div>
+          <div class="col-7 pro-left m-b-10" style="word-wrap: break-word;" >{{ config.localFilePath }} </div>
+        </div>
+      </mat-card-content>
+    </div>
+  </div>
+</div>

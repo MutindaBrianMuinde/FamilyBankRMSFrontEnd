@@ -1,0 +1,28 @@
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Module types'"
+      [pageSubtitle]="'Manage system module types'"
+      [TableSubtitle]="'List of all configured module types in the system.'"
+      [addButtonLabel]="'Add Module Type'"
+      [showAddButton]="true"
+      searchPlaceholder="Search module types..."
+      [columns]="columns"
+      [data]="moduleTypes"
+      [actions]="actions"
+      (add)="addModuleType()"
+    >
+    </app-dynamic-tables>
+
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
+    </div>
+  </div>
+</section>
+

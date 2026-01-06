@@ -1,0 +1,28 @@
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'GL Maintenance'"
+      [pageSubtitle]="'Manage system GLs'"
+      [TableSubtitle]="'List of all configured GLs in the system.'"
+      [addButtonLabel]="'Add GL'"
+      [showAddButton]="true"
+      searchPlaceholder="Search GLs..."
+      [columns]="columns"
+      [data]="glAccounts"
+      [actions]="actions"
+      (add)="addGLAccount()"
+    >
+    </app-dynamic-tables>
+
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
+    </div>
+  </div>
+</section>
+

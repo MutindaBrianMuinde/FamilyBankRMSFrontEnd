@@ -1,0 +1,60 @@
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <!-- Total Accounts -->
+  <div
+    (click)="viewInactiveUserAccounts()"
+    class="bg-white rounded-2xl p-4 shadow-sm border !border-blue-600 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
+  >
+    <div class="flex items-center justify-between mb-1">
+      <span class="text-sm text-gray-600">Total Users</span>
+      <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
+        <i class="fas fa-users text-red-600"></i>
+      </div>
+    </div>
+    <p class="text-xl font-bold text-gray-900">{{ totalAccounts }}</p>
+  </div>
+
+  <!-- Total Active Users -->
+  <div
+    (click)="viewActivateUserAccounts()"
+    class="bg-white rounded-2xl p-4 shadow-sm border !border-blue-600 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
+  >
+    <div class="flex items-center justify-between mb-1">
+      <span class="text-sm text-gray-600">Active Users</span>
+      <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center">
+        <i class="fas fa-users text-green-600"></i>
+      </div>
+    </div>
+    <p class="text-xl font-bold text-gray-900">{{ activeAccounts }}</p>
+    <p class="text-xs text-gray-400 mt-1">Click for more details!</p>
+  </div>
+
+  <!-- Locked Accounts -->
+  <div
+    (click)="viewLockedAccounts()"
+    class="bg-white rounded-2xl p-4 shadow-sm border !border-blue-600 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
+  >
+    <div class="flex items-center justify-between mb-1">
+      <span class="text-sm text-gray-600">Locked Users</span>
+      <div class="w-10 h-10 bg-yellow-100 rounded-xl flex items-center justify-center">
+        <i class="fas fa-users text-yellow-600"></i>
+      </div>
+    </div>
+    <p class="text-xl font-bold text-gray-900">{{ lockedAccounts }}</p>
+    <p class="text-xs text-gray-400 mt-1">Click for more details!</p>
+  </div>
+
+  <!-- Deleted Accounts -->
+  <!-- <div
+    (click)="viewdeletedAccounts()"
+    class="bg-white rounded-2xl p-4 shadow-sm border !border-blue-600 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
+  >
+    <div class="flex items-center justify-between mb-1">
+      <span class="text-sm text-gray-600">Deleted Users</span>
+      <div class="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center">
+        <i class="fas fa-users text-purple-600"></i>
+      </div>
+    </div>
+    <p class="text-xl font-bold text-gray-900">{{ deletedAccounts }}</p>
+    <p class="text-xs text-gray-400 mt-1">Click for more details!</p>
+  </div> -->
+</div>

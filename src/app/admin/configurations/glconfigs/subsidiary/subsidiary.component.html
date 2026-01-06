@@ -1,0 +1,28 @@
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Subsidiaries'"
+      [pageSubtitle]="'Manage system subsidiaries'"
+      [TableSubtitle]="'List of all configured subsidiaries in the system.'"
+      [addButtonLabel]="'Add Subsidiary'"
+      [showAddButton]="true"
+      searchPlaceholder="Search subsidiaries..."
+      [columns]="columns"
+      [data]="subsidiaries"
+      [actions]="actions"
+      (add)="addSubsidiary()"
+    >
+    </app-dynamic-tables>
+
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
+    </div>
+  </div>
+</section>
+

@@ -1,0 +1,89 @@
+<section class="h-screen w-full overflow-hidden bg-white grid grid-cols-1 lg:grid-cols-2">
+
+  <!-- LEFT PANEL -->
+  <div class="flex items-center justify-center px-6 lg:px-16 h-full">
+    <div class="w-full max-w-[439px]">
+
+      <!-- Logo -->
+      <img
+        src="assets/images/famlogo2.png"
+        alt="Reconmaster Logo"
+        class="mb-8"
+        style="width:258.51px;height:60.6px;"
+      />
+
+      <!-- Welcome Text -->
+      <div class="mb-6">
+        <p class="font-inter font-bold text-[20px] leading-[24px] text-[#00A5E4]">
+          Welcome to ReconMaster
+        </p>
+        <p class="font-inter font-normal text-[14px] leading-6 text-gray-500">
+          Enter one time OTP to Login
+        </p>
+      </div>
+
+      <!-- OTP FORM -->
+      <form [formGroup]="otpForm" (ngSubmit)="validateOtp()" class="space-y-4">
+
+        <!-- OTP INPUT -->
+        <input
+          type="text"
+          maxlength="6"
+          formControlName="otp"
+          placeholder="Enter OTP"
+          inputmode="numeric"
+          class="w-full h-[52px] mb-2 rounded-[5px] border border-gray-300  px-4  text-center text-[20px] font-inter font-normal
+                 tracking-[0.6em]
+                 placeholder-gray-400
+                 focus:outline-none
+                 focus:ring-2 focus:ring-blue-500
+                 text-black"
+        />
+
+        <!-- Error -->
+        <div *ngIf="error" class="text-red-600 text-sm text-center">
+          {{ error }}
+        </div>
+
+        <!-- Verify Button -->
+        <button
+          type="submit"
+          [disabled]="loading || otpForm.invalid"
+          class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center">
+          <span *ngIf="loading" class="spinner-border spinner-border-sm mr-2"></span>
+          {{ loading ? 'Verifying...' : 'Verify' }}
+        </button>
+
+        <!-- Resend -->
+        <button
+          type="button"
+          (click)="resendOtp()"
+          [disabled]="loading"
+          class="w-full text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline">
+          Resend OTP
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL (HIDDEN ON MOBILE) -->
+  <div class="hidden lg:flex items-center justify-center h-full px-6">
+    <div class="relative w-full flex items-center justify-center h-full">
+
+      <img
+        src="assets/images/OTP.png"
+        alt="OTP Illustration"
+        class="w-full max-w-[920px] max-h-[878px] object-cover rounded-[20px] shadow-lg"
+      />
+
+      <div
+        class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[437px] h-[153px]  text-white font-inter font-medium
+               text-[38px] leading-[1] text-left">
+        An Enterprise<br />
+        Reconciliation and<br />
+        Settlement Solution
+      </div>
+    </div>
+  </div>
+
+</section>

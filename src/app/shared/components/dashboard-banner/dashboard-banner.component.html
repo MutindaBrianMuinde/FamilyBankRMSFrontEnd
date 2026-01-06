@@ -1,0 +1,23 @@
+<div class="banner-wrapper">
+    <div class="banner-content">
+        <div class="banner-text">
+            <div class="banner-title">
+                <span>Welcome Back, {{bannerConfig?.user}}</span>
+                <img src="assets/images/icons/welcome_image.svg" alt="Welcome">
+            </div>
+            <div class="banner-description">
+                Here are the latest Updates from the Last {{bannerConfig?.filter}}
+            </div>
+        </div>
+        <div class="banner-buttons">
+            <button class="button secondary refresh-button" *ngIf="bannerConfig.displayRefreshButton">
+                <img src="assets/images/icons/refresh_icon.svg" alt=".">
+                <span>Refresh</span>
+            </button>
+            <button class="button  primary export-button" *ngIf="bannerConfig.displayExportButton">
+                <img src="assets/images/icons/export_icon.svg" alt="." >
+                <span>Export</span>
+            </button>
+        </div>
+    </div>
+</div>

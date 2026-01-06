@@ -1,0 +1,1862 @@
+<section class="content pt-20">
+  <div class="content-block">
+    <!-- <div class="block-header">
+      <app-breadcrumb
+        [title]="'GFR Configurations'"
+        [items]="['Admin', 'Configurations']"
+        [active_item]="'Global Files Reader Management'"
+      ></app-breadcrumb>
+    </div> -->
+    <div class="row clearfix">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="card">
+          <div class="bg-gray-50 p-6">
+            <!-- Alerts -->
+            <div class="fixed top-4 right-4 z-50 space-y-2">
+              <div
+                *ngFor="let alert of alerts; trackBy: trackByAlertId"
+                [ngClass]="{
+                  'bg-green-100 text-green-800': alert.type === 'success',
+                  'bg-red-100 text-red-800': alert.type === 'danger',
+                  'bg-yellow-100 text-yellow-800': alert.type === 'warning',
+                  'bg-blue-100 text-blue-800': alert.type === 'info'
+                }"
+                class="px-4 py-3 rounded shadow-lg flex items-center space-x-2"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span class="text-sm">{{ alert.message }}</span>
+                <button (click)="dismissAlert(alert.id)" class="ml-2">×</button>
+              </div>
+            </div>
+
+            <div class="mx-auto">
+              <!-- Header -->
+              <div class="mb-8">
+                <span class="text-xl font-bold text-gray-900"
+                  >Enhanced GFR Configuration</span
+                >
+                <p class="text-gray-600 mt-2">
+                  Configure file parsing with advanced options for delimiters,
+                  line identification, and column mapping
+                </p>
+              </div>
+
+              <!-- Step Indicator -->
+              <div
+                class="mx-auto mb-8 flex items-center justify-center gap-4 max-w-3xl"
+              >
+                <ng-container
+                  *ngFor="let step of [1, 2, 3, 4, 5]; trackBy: trackByIndex"
+                >
+                  <div class="flex items-center">
+                    <div
+                      [ngClass]="
+                        currentStep >= step
+                          ? 'bg-red-800 text-white'
+                          : 'bg-gray-200 text-gray-600'
+                      "
+                      class="w-10 h-10 rounded-full flex items-center justify-center font-semibold"
+                    >
+                      <svg
+                        *ngIf="currentStep > step"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      <span *ngIf="currentStep <= step">{{ step }}</span>
+                    </div>
+                    <div
+                      *ngIf="step < 5"
+                      [ngClass]="
+                        currentStep > step ? 'bg-red-800' : 'bg-gray-200'
+                      "
+                      class="w-24 h-1 mx-2"
+                    ></div>
+                  </div>
+                </ng-container>
+              </div>
+
+              <!-- Step 1: Basic Configuration -->
+              <div
+                *ngIf="currentStep === 1"
+                class="bg-white rounded-lg shadow-md p-6"
+              >
+                <div class="mb-6">
+                  <span
+                    class="text-xl font-semibold text-gray-900 flex items-center text-slate-900"
+                  >
+                    <svg
+                      class="mr-2 text-red-800"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="16" x2="12" y2="12"></line>
+                      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    Basic File Configuration
+                  </span>
+                  <p class="text-gray-600 text-sm mt-1">
+                    Set up fundamental parameters for file processing
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >Recon Type *</label
+                    >
+                    <select
+                      [(ngModel)]="basicConfig.reconType"
+                      (ngModelChange)="onBasicConfigChange()"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                    >
+                      <option value="">Select...</option>
+                      <option *ngFor="let type of RECON_TYPES" [value]="type">
+                        {{ type }}
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >File Type *</label
+                    >
+                    <select
+                      [(ngModel)]="basicConfig.fileType"
+                      (ngModelChange)="onBasicConfigChange()"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                    >
+                      <option value="">Select...</option>
+                      <option *ngFor="let type of FILE_TYPES" [value]="type">
+                        {{ type }}
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >Management Type *</label
+                    >
+                    <select
+                      [(ngModel)]="basicConfig.mgtType"
+                      (ngModelChange)="onBasicConfigChange()"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                    >
+                      <option value="">Select...</option>
+                      <option *ngFor="let type of MGT_TYPES" [value]="type">
+                        {{ type }}
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >Parsing Method *</label
+                    >
+                    <select
+                      [(ngModel)]="basicConfig.parsingMethod"
+                      (ngModelChange)="onParsingMethodChange()"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                    >
+                      <option
+                        *ngFor="let method of PARSING_METHODS"
+                        [value]="method.value"
+                      >
+                        {{ method.label }}
+                      </option>
+                    </select>
+                  </div>
+
+                  <ng-container
+                    *ngIf="basicConfig.parsingMethod === 'delimited'"
+                  >
+                    <div>
+                      <label
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                        >Delimiter *</label
+                      >
+                      <select
+                        [(ngModel)]="basicConfig.delimiter"
+                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                      >
+                        <option
+                          *ngFor="let opt of DELIMITER_OPTIONS"
+                          [value]="opt.value"
+                        >
+                          {{ opt.label }}
+                        </option>
+                      </select>
+                    </div>
+
+                    <div *ngIf="basicConfig.delimiter === 'custom'">
+                      <label
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                        >Custom Delimiter *</label
+                      >
+                      <input
+                        type="text"
+                        [(ngModel)]="basicConfig.customDelimiter"
+                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                        placeholder="Enter custom delimiter"
+                      />
+                    </div>
+                  </ng-container>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >Amount Structure *</label
+                    >
+                    <select
+                      [(ngModel)]="basicConfig.amountFormat"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                    >
+                      <option value="split_columns">
+                        Split Columns (Debit & Credit)
+                      </option>
+                      <option value="single_column">
+                        Single Column (Signed Amounts)
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >Total Columns *</label
+                    >
+                    <input
+                      type="text"
+                      [(ngModel)]="basicConfig.totalColumns"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                      placeholder="Enter total columns count"
+                    />
+                  </div>
+
+                  <div class="col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >Configuration Name</label
+                    >
+                    <input
+                      type="text"
+                      [(ngModel)]="basicConfig.configName"
+                      readonly
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-50 text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div class="bg-gray-50 rounded-md px-4 py-1">
+                  <div
+                    class="text-xs font-medium text-gray-700 mb-2 text-slate-400"
+                  >
+                    Quick Preview
+                  </div>
+                  <div class="text-sm space-y-1 text-slate-900">
+                    <p>
+                      <span class="font-semibold text-slate-900">Type:</span>
+                      {{ basicConfig.mgtType || "n/a" }} —
+                      {{ basicConfig.reconType || "n/a" }}
+                    </p>
+                    <p>
+                      <span class="font-semibold text-slate-900">Parsing:</span>
+                      {{ getParsingMethodLabel() }}
+                    </p>
+                    <p *ngIf="basicConfig.parsingMethod === 'delimited'">
+                      <span class="font-semibold text-slate-900"
+                        >Delimiter:</span
+                      >
+                      {{ getDelimiterLabel() }}
+                    </p>
+                    <p>
+                      <span class="font-semibold text-slate-900"
+                        >Amount Structure:</span
+                      >
+                      {{ basicConfig.amountFormat }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 2: Line Identification -->
+              <div
+                *ngIf="currentStep === 2"
+                class="bg-white rounded-lg shadow-md p-6"
+              >
+                <div class="mb-6">
+                  <span
+                    class="text-xl font-semibold text-gray-900 flex items-center"
+                  >
+                    <svg
+                      class="mr-2 text-red-800"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="16" x2="12" y2="12"></line>
+                      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    Line Identification & Transaction Type
+                  </span>
+                  <p class="text-gray-600 text-sm mt-1">
+                    Define how to identify valid data lines and transaction
+                    types
+                  </p>
+                </div>
+
+                <div class="space-y-6">
+                  <!-- Line Filtering -->
+                  <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="font-semibold text-gray-900 mb-1">
+                      Line Filtering
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                      <div class="col-span-2">
+                        <label
+                          class="block text-sm font-medium text-gray-700 mb-2"
+                          >Line Identifier Type *</label
+                        >
+                        <select
+                          [(ngModel)]="lineConfig.lineIdentifierType"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                        >
+                          <option
+                            *ngFor="let type of LINE_IDENTIFIER_TYPES"
+                            [value]="type.value"
+                          >
+                            {{ type.label }}
+                          </option>
+                        </select>
+                      </div>
+
+                      <div
+                        *ngIf="lineConfig.lineIdentifierType !== 'all'"
+                        class="col-span-2"
+                      >
+                        <label
+                          class="block text-sm font-medium text-gray-700 mb-2"
+                        >
+                          {{
+                            lineConfig.lineIdentifierType === "regex"
+                              ? "Regex Pattern"
+                              : "Identifier Value"
+                          }}
+                          *
+                        </label>
+                        <input
+                          type="text"
+                          [(ngModel)]="lineConfig.lineIdentifierValue"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                          [placeholder]="
+                            lineConfig.lineIdentifierType === 'regex'
+                              ? 'e.g., ^ACC\\d+'
+                              : 'e.g., ACC'
+                          "
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          class="block text-sm font-medium text-gray-700 mb-2"
+                          >Skip Header Lines</label
+                        >
+                        <input
+                          type="number"
+                          min="0"
+                          [(ngModel)]="lineConfig.skipHeaderLines"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          class="block text-sm font-medium text-gray-700 mb-2"
+                          >Skip Footer Lines</label
+                        >
+                        <input
+                          type="number"
+                          min="0"
+                          [(ngModel)]="lineConfig.skipFooterLines"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Transaction Type Identification -->
+                  <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="font-semibold text-gray-900 mb-1">
+                      Transaction Type Identification
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                      <div class="col-span-2">
+                        <label
+                          class="block text-sm font-medium text-gray-700 mb-2"
+                          >Identification Method *</label
+                        >
+                        <select
+                          [(ngModel)]="lineConfig.tranTypeIdentifier"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                        >
+                          <option
+                            *ngFor="let type of TRANSACTION_IDENTIFIER_TYPES"
+                            [value]="type.value"
+                          >
+                            {{ type.label }}
+                          </option>
+                        </select>
+                      </div>
+
+                      <div
+                        *ngIf="lineConfig.tranTypeIdentifier === 'column'"
+                        class="col-span-2"
+                      >
+                        <label
+                          class="block text-sm font-medium text-gray-700 mb-2"
+                          >Column Name *</label
+                        >
+                        <select
+                          [(ngModel)]="lineConfig.tranTypeIdentifierValue"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                        >
+                          <option value="">Select column...</option>
+                          <option
+                            *ngFor="let field of COLUMN_FIELDS"
+                            [value]="field.name"
+                          >
+                            {{ field.name }}
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+                    <div
+                      *ngIf="lineConfig.tranTypeIdentifier !== 'amount_columns'"
+                      class="grid grid-cols-2 gap-3 mt-3"
+                    >
+                      <div>
+                        <label
+                          class="block text-sm font-medium text-gray-700 mb-2"
+                          >Debit Identifier *</label
+                        >
+                        <input
+                          type="text"
+                          [(ngModel)]="lineConfig.debitIdentifier"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                          placeholder="e.g., DEBIT, DR, D"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          class="block text-sm font-medium text-gray-700 mb-2"
+                          >Credit Identifier *</label
+                        >
+                        <input
+                          type="text"
+                          [(ngModel)]="lineConfig.creditIdentifier"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                          placeholder="e.g., CREDIT, CR, C"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Info Box -->
+                  <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex items-start">
+                      <svg
+                        class="text-blue-600 mr-2 flex-shrink-0 mt-0.5"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                      </svg>
+                      <div class="text-sm text-blue-800">
+                        <p class="font-semibold mb-1">Configuration Tips:</p>
+                        <ul class="list-disc list-inside space-y-1">
+                          <li>
+                            Use line identifiers to filter out headers, footers,
+                            and irrelevant lines
+                          </li>
+                          <li>
+                            Transaction type can be determined from a specific
+                            column or by searching the entire line
+                          </li>
+                          <li>Identifiers are case-insensitive for matching</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 3: Column Mapping -->
+              <div
+                *ngIf="currentStep === 3"
+                class="bg-white rounded-lg shadow-md p-6"
+              >
+                <div class="mb-6">
+                  <span
+                    class="text-lg font-semibold text-gray-900 flex items-center"
+                  >
+                    <svg
+                      class="mr-2 text-red-800"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="16" x2="12" y2="12"></line>
+                      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    Column Mapping
+                  </span>
+                  <p class="text-gray-600 text-sm mt-1">
+                    Map your file columns to system fields using
+                    {{
+                      basicConfig.parsingMethod === "delimited"
+                        ? "column indexes"
+                        : "fixed width positions"
+                    }}
+                  </p>
+                </div>
+
+                <!-- Bulk Actions -->
+                <div
+                  class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4"
+                >
+                  <div class="flex justify-between items-center">
+                    <span class="font-medium text-gray-700"
+                      >Bulk Operations</span
+                    >
+                    <div class="space-x-2">
+                      <button
+                        (click)="autoDetectMappings()"
+                        class="px-3 py-1.5 bg-red-800 text-white rounded-md text-sm hover:bg-red-900 transition"
+                      >
+                        Auto Detect
+                      </button>
+                      <button
+                        (click)="clearAllMappings()"
+                        class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded-md text-sm hover:bg-gray-300 transition"
+                      >
+                        Clear All
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Search -->
+                <div class="mb-4">
+                  <input
+                    type="text"
+                    [(ngModel)]="searchTerm"
+                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                    placeholder="Search columns..."
+                  />
+                </div>
+
+                <!-- Column Mapping List -->
+                <div
+                  class="space-y-3 max-h-96 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50"
+                >
+                  <div
+                    *ngFor="
+                      let column of filteredColumns;
+                      let i = index;
+                      trackBy: trackByIndex
+                    "
+                    class="bg-white border border-gray-200 rounded-lg px-4 py-3"
+                  >
+                    <div class="flex items-start justify-between">
+                      <div class="flex-1">
+                        <div class="flex items-center space-x-2 mb-1">
+                          <span class="font-semibold text-gray-900">{{
+                            column.colName
+                          }}</span>
+                          <span
+                            [ngClass]="
+                              'bg-' +
+                              getTypeColor(column.type) +
+                              '-100 text-' +
+                              getTypeColor(column.type) +
+                              '-700'
+                            "
+                            class="px-2 py-0.5 text-xs rounded-full"
+                          >
+                            {{ column.type }}
+                          </span>
+                          <span
+                            *ngIf="column.mandatory"
+                            class="px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-700"
+                          >
+                            Required
+                          </span>
+                        </div>
+                        <p class="text-sm text-gray-600">{{ column.header }}</p>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-2 items-end">
+                      <ng-container
+                        *ngIf="basicConfig.parsingMethod === 'delimited'"
+                      >
+                        <div class="col-span-3">
+                          <label
+                            class="block text-xs font-medium text-gray-700 mb-1"
+                            >Column Index</label
+                          >
+                          <input
+                            type="number"
+                            min="0"
+                            [ngModel]="column.colIndex"
+                            (ngModelChange)="
+                              updateMapping(
+                                columnMappings.indexOf(column),
+                                'colIndex',
+                                $event === '' ? null : +$event
+                              )
+                            "
+                            class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                            placeholder="e.g., 0"
+                          />
+                        </div>
+                        <div class="col-span-6">
+                          <label
+                            class="block text-xs font-medium text-gray-700 mb-1"
+                            >Format</label
+                          >
+                          <input
+                            type="text"
+                            [(ngModel)]="column.format"
+                            (ngModelChange)="
+                              updateMapping(
+                                columnMappings.indexOf(column),
+                                'format',
+                                $event
+                              )
+                            "
+                            class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                            placeholder="e.g., yyyy-MM-dd"
+                          />
+                        </div>
+                      </ng-container>
+
+                      <ng-container
+                        *ngIf="basicConfig.parsingMethod !== 'delimited'"
+                      >
+                        <div class="col-span-3">
+                          <label
+                            class="block text-xs font-medium text-gray-700 mb-1"
+                            >Start Position</label
+                          >
+                          <input
+                            type="number"
+                            min="0"
+                            [ngModel]="column.startPos"
+                            (ngModelChange)="
+                              updateMapping(
+                                columnMappings.indexOf(column),
+                                'startPos',
+                                $event === '' ? null : +$event
+                              )
+                            "
+                            class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                            placeholder="e.g., 0"
+                          />
+                        </div>
+                        <div class="col-span-3">
+                          <label
+                            class="block text-xs font-medium text-gray-700 mb-1"
+                            >End Position</label
+                          >
+                          <input
+                            type="number"
+                            min="0"
+                            [ngModel]="column.endPos"
+                            (ngModelChange)="
+                              updateMapping(
+                                columnMappings.indexOf(column),
+                                'endPos',
+                                $event === '' ? null : +$event
+                              )
+                            "
+                            class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                            placeholder="e.g., 10"
+                          />
+                        </div>
+                        <div class="col-span-3">
+                          <label
+                            class="block text-xs font-medium text-gray-700 mb-1"
+                            >Format</label
+                          >
+                          <input
+                            type="text"
+                            [(ngModel)]="column.format"
+                            (ngModelChange)="
+                              updateMapping(
+                                columnMappings.indexOf(column),
+                                'format',
+                                $event
+                              )
+                            "
+                            class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                            placeholder="e.g., yyyy-MM-dd"
+                          />
+                        </div>
+                      </ng-container>
+
+                      <div class="col-span-3">
+                        <label>
+                          <div
+                            class="flex items-center justify-center gap-2 text-xs text-slate-900"
+                          >
+                            <input
+                              type="checkbox"
+                              [(ngModel)]="column.mandatory"
+                              (ngModelChange)="
+                                updateMapping(
+                                  columnMappings.indexOf(column),
+                                  'mandatory',
+                                  $event
+                                )
+                              "
+                              class="rounded"
+                            />
+                            <span>Mandatory</span>
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Summary -->
+                <div
+                  class="mt-4 bg-red-50 border border-red-200 rounded-lg p-4"
+                >
+                  <div class="flex justify-between items-center text-sm">
+                    <span class="text-red-900">
+                      <svg
+                        class="inline mr-2"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                      </svg>
+                      {{ mappedCount }} of {{ columnMappings.length }} columns
+                      mapped
+                    </span>
+                    <span class="text-red-700">
+                      Mandatory: {{ mandatoryCount }} | Optional:
+                      {{ columnMappings.length - mandatoryCount }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 4: Preview & Test -->
+              <div
+                *ngIf="currentStep === 4"
+                class="bg-white rounded-lg shadow-md p-6"
+              >
+                <div class="mb-6">
+                  <span
+                    class="text-lg font-semibold text-gray-900 flex items-center"
+                  >
+                    <svg
+                      class="mr-2 text-red-800"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="16" x2="12" y2="12"></line>
+                      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    Preview & Test Configuration
+                  </span>
+                  <p class="text-gray-600 text-sm mt-1">
+                    Upload a file or use sample data to test your configuration
+                  </p>
+                </div>
+
+                <!-- File Upload & Sample Data -->
+                <div class="mb-6 space-y-4">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >Upload Test File</label
+                    >
+                    <input
+                      type="file"
+                      accept=".txt,.csv,.dat"
+                      (change)="handleFileUpload($event)"
+                      class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100"
+                    />
+                  </div>
+
+                  <div *ngIf="rawFileContent">
+                    <label class="block text-sm font-medium text-gray-700 mb-2"
+                      >Raw File Content (first 500 chars)</label
+                    >
+                    <pre
+                      class="bg-gray-50 border border-gray-300 rounded-md p-3 text-xs overflow-x-auto text-slate-900"
+                      >{{ rawFileContent.substring(0, 500) }}...</pre
+                    >
+                  </div>
+
+                  <div class="w-1/4 mt-4">
+                    <div class="flex flex-col">
+                      <label
+                        class="block text-sm font-medium text-gray-700 mb-2"
+                        >Select Preview Date</label
+                      >
+                      <input
+                        type="date"
+                        [(ngModel)]="previewConfig.previewDate"
+                        class="w-full p-2 border border-gray-300 rounded-lg text-sm bg-gray-100 shadow-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    (click)="testPreview()"
+                    [disabled]="!previewConfig.previewDate || previewLoading"
+                    class="w-full px-4 py-3 bg-red-800 text-white rounded-md font-semibold hover:bg-red-900 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+                  >
+                    <ng-container *ngIf="previewLoading">
+                      <div
+                        class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"
+                      ></div>
+                      <span>Processing...</span>
+                    </ng-container>
+                    <ng-container *ngIf="!previewLoading">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                      </svg>
+                      <span>Test Preview</span>
+                    </ng-container>
+                  </button>
+                </div>
+
+                <!-- Preview Results -->
+                <div *ngIf="rows.length > 0">
+                  <span class="font-semibold text-gray-900 mb-3"
+                    >Preview Results ({{ totalElements }} records)</span
+                  >
+                  <div
+                    class="overflow-x-auto border border-gray-300 rounded-lg"
+                  >
+                    <table class="min-w-full custom-table">
+                      <thead class="bg-gray-50">
+                        <tr>
+                          <th
+                            class="px-3 py-2 text-left text-xs font-medium text-gray-700"
+                          >
+                            #
+                          </th>
+                          <th
+                            *ngFor="let col of headers"
+                            class="px-3 py-2 text-left text-xs font-medium text-gray-700"
+                          >
+                            {{ col }}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody class="bg-white">
+                        <tr
+                          *ngFor="
+                            let row of rows;
+                            let i = index;
+                            trackBy: trackByIndex
+                          "
+                          class="hover:bg-gray-100"
+                        >
+                          <td
+                            class="px-3 py-2 text-xs text-gray-900 font-medium"
+                          >
+                            {{ i + 1 }}
+                          </td>
+                          <td
+                            *ngFor="let cell of row"
+                            class="px-3 py-2 text-sm text-gray-900"
+                          >
+                            <span class="text-xs text-dark">{{ cell }}</span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <p
+                    *ngIf="previewData.length > 20"
+                    class="text-sm text-gray-600 mt-2 text-center"
+                  >
+                    Showing first 20 of {{ previewData.length }} records
+                  </p>
+                </div>
+
+                <!-- Configuration Summary -->
+                <div class="mt-6 bg-gray-50 rounded-lg p-4">
+                  <div class="font-semibold text-gray-900 text-base mb-2">
+                    Configuration Summary
+                  </div>
+                  <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <span class="text-gray-600 text-[14px]">Recon Type:</span>
+                      <span
+                        class="ml-2 font-medium text-[14px] text-gray-900"
+                        >{{ basicConfig.reconType }}</span
+                      >
+                    </div>
+                    <div>
+                      <span class="text-gray-600 text-[14px]">File Type:</span>
+                      <span
+                        class="ml-2 font-medium text-[14px] text-gray-900"
+                        >{{ basicConfig.fileType }}</span
+                      >
+                    </div>
+                    <div>
+                      <span class="text-gray-600 text-[14px]"
+                        >Parsing Method:</span
+                      >
+                      <span
+                        class="ml-2 font-medium text-[14px] text-gray-900"
+                        >{{ getParsingMethodLabel() }}</span
+                      >
+                    </div>
+                    <div>
+                      <span class="text-gray-600 text-[14px]"
+                        >Line Identifier:</span
+                      >
+                      <span
+                        class="ml-2 font-medium text-[14px] text-gray-900"
+                        >{{ getLineIdentifierLabel() }}</span
+                      >
+                    </div>
+                    <div>
+                      <span class="text-gray-600 text-[14px]"
+                        >Transaction ID Method:</span
+                      >
+                      <span
+                        class="ml-2 font-medium text-[14px] text-gray-900"
+                        >{{ getTransactionIdentifierLabel() }}</span
+                      >
+                    </div>
+                    <div>
+                      <span class="text-gray-600 text-[14px]"
+                        >Mapped Columns:</span
+                      >
+                      <span class="ml-2 font-medium text-[14px] text-gray-900"
+                        >{{ mappedCount }}/{{ columnMappings.length }}</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 5: Rrn Builder & Test -->
+              <div
+                *ngIf="currentStep === 5"
+                class="bg-white rounded-lg shadow-md p-6"
+              >
+                <div class="mb-6">
+                  <span
+                    class="text-lg font-semibold text-gray-900 flex items-center"
+                  >
+                    <svg
+                      class="mr-2 text-red-800"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="16" x2="12" y2="12"></line>
+                      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    RRN Builder
+                  </span>
+                  <p class="text-gray-600 text-sm mt-1">
+                    Create hierarchical rules to extract/generate RRNs from
+                    transaction rows
+                  </p>
+                </div>
+
+                <!-- File Upload & Sample Data -->
+                <div class="mb-6 space-y-4">
+                  <!-- Main grid -->
+                  <div class="grid grid-cols-12 gap-6">
+                    <!-- LEFT: File preview -->
+                    <section class="col-span-7 p-4 rounded shadow bg-white">
+                      <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm text-dark font-medium"
+                          >File Preview</span
+                        >
+                        <div class="text-xs text-slate-500">
+                          Sample of first 10 rows
+                        </div>
+                      </div>
+                      <div class="mb-3">
+                        <label class="text-xs text-slate-600"
+                          >Upload CSV (optional)</label
+                        >
+                        <input
+                          #csvInput
+                          type="file"
+                          accept=".csv"
+                          (change)="onCsvUpload($event)"
+                          class="block mt-1 text-sm text-dark"
+                        />
+                      </div>
+                      <div
+                        class="h-[50vh] overflow-auto rounded p-2 bg-slate-50"
+                      >
+                        <table
+                          class="min-w-full text-sm border-collapse border border-gray-400"
+                        >
+                          <thead>
+                            <tr class="text-left text-xs text-slate-600">
+                              <th
+                                *ngFor="let name of headers; let i = index"
+                                class="px-2 py-1 border border-gray-300"
+                              >
+                                <div class="flex items-center gap-2">
+                                  <button
+                                    (click)="copyColumn(i)"
+                                    #copyBtn
+                                    class="px-2 py-0.5 text-xs bg-slate-100 rounded copyCol"
+                                  >
+                                    #{{ i }}
+                                  </button>
+                                  <span class="ml-2">{{ name }}</span>
+                                </div>
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let row of rows.slice(0, 10)">
+                              <td
+                                *ngFor="let cell of row"
+                                class="px-2 py-1 border border-gray-300"
+                              >
+                                <span class="text-xs text-dark">{{
+                                  cell
+                                }}</span>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="mt-3 text-xs text-slate-500">
+                        <div>
+                          <strong>Columns:</strong>
+                          <span class="mono">{{ colList }}</span>
+                        </div>
+                        <div class="mt-1">
+                          Click a column index to copy it to clipboard.
+                        </div>
+                      </div>
+                    </section>
+
+                    <!-- RIGHT: Rule builder -->
+                    <aside class="col-span-5 p-4 rounded shadow bg-white">
+                      <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm font-medium text-slate-900"
+                          >Rule Builder</span
+                        >
+                        <div class="flex gap-2">
+                          <button
+                            (click)="runPreview()"
+                            class="flex align-items-center justify-center px-3 py-1 bg-slate-700 text-white rounded text-sm"
+                          >
+                            <i
+                              *ngIf="!runningPreview"
+                              class="bi bi-play"
+                              style="font-size: 20px"
+                            ></i>
+                            <span *ngIf="!runningPreview">Run Preview</span>
+                            <i
+                              *ngIf="runningPreview"
+                              class="bi bi-arrow-clockwise animate-spin"
+                              style="font-size: 20px"
+                            ></i>
+                            <span *ngIf="runningPreview">Running...</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Rule Form -->
+                      <div class="mb-4 p-3 border rounded bg-slate-50">
+                        <div class="grid grid-cols-2 gap-3 mb-2">
+                          <div>
+                            <label
+                              class="block text-xs font-medium text-slate-700 mb-1"
+                              >Rule Type</label
+                            >
+                            <select
+                              [(ngModel)]="newRule.type"
+                              (ngModelChange)="onTypeChange()"
+                              class="w-full border rounded px-2 py-1 text-sm text-dark bg-gray-200"
+                            >
+                              <option value="direct">Direct Mapping</option>
+                              <option value="regex">Regex Pattern</option>
+                              <option value="substring">Substring</option>
+                              <option value="combine">Combine Columns</option>
+                              <option value="db">Database Lookup (stub)</option>
+                              <option value="cross">
+                                Cross-file Reference (stub)
+                              </option>
+                            </select>
+                          </div>
+                          <div>
+                            <label
+                              class="block text-xs font-medium text-slate-700 mb-1"
+                              >Rule Name</label
+                            >
+                            <input
+                              [(ngModel)]="newRule.name"
+                              placeholder="e.g. PayPal RRN"
+                              class="w-full border rounded px-2 py-1 text-sm text-slate-900"
+                            />
+                          </div>
+                        </div>
+                        <hr class="text-muted" />
+                        <!-- Conditions Section -->
+                        <div class="border-t pt-3 mb-3">
+                          <div class="flex items-center justify-between">
+                            <label class="text-sm font-medium text-slate-700"
+                              >Conditions (Optional)</label
+                            >
+                            <button
+                              (click)="addCondition()"
+                              class="px-2 py-1 text-xs bg-green-100 text-green-700 rounded hover:bg-green-200 flex justify-center items-center gap-1"
+                            >
+                              <i
+                                class="bi bi-node-plus"
+                                style="font-size: 20px"
+                              ></i>
+                              <span class="text-xs"> Add</span>
+                            </button>
+                          </div>
+
+                          <div
+                            *ngIf="newRule.conditions?.length"
+                            class="flex items-center gap-2 mt-2"
+                          >
+                            <label class="text-xs text-slate-600"
+                              >Combine with:</label
+                            >
+                            <select
+                              [(ngModel)]="newRule.conditionLogic"
+                              class="ml-2 border rounded px-2 py-1 text-xs text-slate-900 bg-gray-200"
+                            >
+                              <option value="AND">AND (all must match)</option>
+                              <option value="OR">OR (any must match)</option>
+                            </select>
+                          </div>
+
+                          <div class="space-y-2 mt-2">
+                            <div
+                              *ngFor="
+                                let cond of newRule.conditions;
+                                let cIdx = index;
+                                trackBy: trackByConditionIndex
+                              "
+                              class="flex gap-2 items-start bg-white p-2 rounded border"
+                            >
+                              <div class="flex-1 grid grid-cols-2 gap-2">
+                                <div>
+                                  <label class="text-xs text-slate-600"
+                                    >Column</label
+                                  >
+                                  <select
+                                    [(ngModel)]="cond.col"
+                                    class="w-full border rounded px-2 py-1 text-xs text-slate-900 bg-gray-200"
+                                  >
+                                    <option
+                                      *ngFor="let h of headers; let i = index"
+                                      [value]="i"
+                                    >
+                                      #{{ i }} {{ h }}
+                                    </option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label class="text-xs text-slate-600"
+                                    >Operator</label
+                                  >
+                                  <select
+                                    [(ngModel)]="cond.operator"
+                                    class="w-full border rounded px-2 py-1 text-xs text-slate-900 bg-gray-200"
+                                  >
+                                    <option value="contains">contains</option>
+                                    <option value="not_contains">
+                                      not contains
+                                    </option>
+                                    <option value="equals">equals</option>
+                                    <option value="not_equals">
+                                      not equals
+                                    </option>
+                                    <option value="matches">
+                                      matches regex
+                                    </option>
+                                    <option value="not_matches">
+                                      not matches regex
+                                    </option>
+                                    <option value="is_empty">is empty</option>
+                                    <option value="not_empty">not empty</option>
+                                  </select>
+                                </div>
+                                <div
+                                  class="col-span-2"
+                                  *ngIf="
+                                    !['is_empty', 'not_empty'].includes(
+                                      cond.operator
+                                    )
+                                  "
+                                >
+                                  <input
+                                    [(ngModel)]="cond.value"
+                                    placeholder="Value"
+                                    class="w-full border rounded px-2 py-1 text-xs text-slate-900"
+                                  />
+                                </div>
+                              </div>
+                              <button
+                                (click)="removeCondition(cIdx)"
+                                class="p-1 text-red-600 hover:bg-red-50 rounded mt-5"
+                              >
+                                <i
+                                  class="bi bi-trash"
+                                  style="font-size: 14px; font-weight: 700"
+                                ></i>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <hr class="text-muted" />
+
+                        <!-- Extraction Config -->
+                        <div class="border-t pt-1 space-y-2">
+                          <ng-container [ngSwitch]="newRule.type">
+                            <label class="text-sm font-medium text-slate-700"
+                              >Extraction Configuration</label
+                            >
+                            <!-- Direct -->
+                            <div *ngSwitchCase="'direct'">
+                              <label class="text-xs text-slate-600"
+                                >Column Index</label
+                              >
+                              <select
+                                [(ngModel)]="newRule.col"
+                                class="w-full border rounded px-2 py-1 text-sm text-slate-900 bg-gray-200"
+                              >
+                                <option
+                                  *ngFor="let h of headers; let i = index"
+                                  [value]="i"
+                                >
+                                  #{{ i }} {{ h }}
+                                </option>
+                              </select>
+                            </div>
+
+                            <!-- Regex -->
+                            <div *ngSwitchCase="'regex'" class="space-y-2">
+                              <div>
+                                <label class="text-xs text-slate-600"
+                                  >Regex Pattern</label
+                                >
+                                <input
+                                  [(ngModel)]="newRule.regex"
+                                  placeholder="e.g. (\d{12})"
+                                  class="w-full border rounded px-2 py-1 mono text-sm text-slate-900"
+                                />
+                              </div>
+                              <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                  <label class="text-xs text-slate-600"
+                                    >Source Column</label
+                                  >
+                                  <select
+                                    [(ngModel)]="newRule.col"
+                                    class="w-full border rounded px-2 py-1 text-sm text-slate-900 bg-gray-200"
+                                  >
+                                    <option
+                                      *ngFor="let h of headers; let i = index"
+                                      [value]="i"
+                                    >
+                                      #{{ i }} {{ h }}
+                                    </option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label class="text-xs text-slate-600"
+                                    >Flags</label
+                                  >
+                                  <input
+                                    [(ngModel)]="newRule.flags"
+                                    placeholder="i"
+                                    class="w-full border rounded px-2 py-1 text-sm text-slate-900"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            <!-- Substring -->
+                            <div
+                              *ngSwitchCase="'substring'"
+                              class="grid grid-cols-3 gap-2"
+                            >
+                              <div>
+                                <label class="text-xs text-slate-600"
+                                  >Column</label
+                                >
+                                <select
+                                  [(ngModel)]="newRule.col"
+                                  class="w-full border rounded px-2 py-1 text-sm text-slate-900"
+                                >
+                                  <option
+                                    *ngFor="let h of headers; let i = index"
+                                    [value]="i"
+                                  >
+                                    #{{ i }} {{ h }}
+                                  </option>
+                                </select>
+                              </div>
+                              <div>
+                                <label class="text-xs text-slate-600"
+                                  >Start</label
+                                >
+                                <input
+                                  [(ngModel)]="newRule.start"
+                                  type="number"
+                                  class="w-full border rounded px-2 py-1 text-sm text-slate-900"
+                                />
+                              </div>
+                              <div>
+                                <label class="text-xs text-slate-600"
+                                  >Length</label
+                                >
+                                <input
+                                  [(ngModel)]="newRule.len"
+                                  type="number"
+                                  class="w-full border rounded px-2 py-1 text-sm text-slate-900"
+                                />
+                              </div>
+                            </div>
+
+                            <!-- Combine -->
+                            <div *ngSwitchCase="'combine'" class="space-y-2">
+                              <div>
+                                <label class="text-xs text-slate-600"
+                                  >Columns (comma-separated)</label
+                                >
+                                <input
+                                  [(ngModel)]="combineColsInput"
+                                  placeholder="e.g. 1,3,5"
+                                  class="w-full border rounded px-2 py-1 mono text-sm text-slate-900"
+                                />
+                              </div>
+                              <div>
+                                <label class="text-xs text-slate-600"
+                                  >Separator</label
+                                >
+                                <input
+                                  [(ngModel)]="newRule.sep"
+                                  placeholder="-"
+                                  class="w-full border rounded px-2 py-1 text-sm text-slate-900"
+                                />
+                              </div>
+                            </div>
+                          </ng-container>
+                        </div>
+
+                        <hr class="text-muted" />
+
+                        <!-- Fallback -->
+                        <div class="border-t pt-1">
+                          <label class="text-xs text-slate-600"
+                            >Fallback Value (if extraction fails)</label
+                          >
+                          <input
+                            [(ngModel)]="newRule.fallbackValue"
+                            placeholder="e.g. NO RRN"
+                            class="w-full border rounded px-2 py-1 text-sm text-slate-900"
+                          />
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex justify-between gap-2 mt-3">
+                          <div class="flex gap-2">
+                            <button
+                              (click)="addOrUpdateRule()"
+                              class="px-3 py-1 bg-indigo-600 text-white rounded text-sm"
+                            >
+                              {{
+                                editingIndex !== null
+                                  ? "Update"
+                                  : "Add to
+                                                            Pipeline"
+                              }}
+                            </button>
+                            <button
+                              (click)="clearForm()"
+                              class="px-3 py-1 border rounded text-sm text-slate-900"
+                            >
+                              Clear
+                            </button>
+                          </div>
+                          <button
+                            (click)="showRegexModal = true"
+                            class="px-3 py-1 bg-amber-600 text-white rounded text-sm"
+                          >
+                            Regex Tester
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Pipeline -->
+                      <div>
+                        <span class="text-xs font-medium mb-2 text-slate-900"
+                          >Priority Pipeline ({{ pipeline.length }} rules)</span
+                        >
+                        <div class="flex flex-col gap-2 max-h-96 overflow-auto">
+                          <div
+                            *ngFor="let r of pipeline; let idx = index"
+                            class="px-3 py-2 border rounded flex items-start gap-3 rule-card bg-white"
+                          >
+                            <div class="flex-1">
+                              <div class="flex items-center justify-between">
+                                <div>
+                                  <div
+                                    class="text-xs font-medium text-slate-700"
+                                  >
+                                    {{ r.name }}
+                                  </div>
+                                  <div class="text-xs text-slate-500">
+                                    {{ r.type.toUpperCase() }}
+                                    <span
+                                      *ngIf="r.conditions?.length"
+                                      class="ml-1 px-1 py-0.5 bg-amber-100 text-amber-700 rounded text-xs text-slate-900"
+                                    >
+                                      {{ r.conditions.length }} cond
+                                    </span>
+                                  </div>
+                                </div>
+                                <div class="text-xs text-slate-900">
+                                  #{{ idx + 1 }}
+                                </div>
+                              </div>
+                              <div class="mt-2 text-xs flex gap-2">
+                                <div
+                                  (click)="edit(idx)"
+                                  class="px-2 py-1 bg-blue-100 border rounded text-xs text-blue-600 cursor-pointer"
+                                >
+                                  <i
+                                    class="bi bi-pencil"
+                                    style="font-size: 12px"
+                                  ></i>
+                                  <span class="text-xs"> Edit</span>
+                                </div>
+                                <!-- <button (click)="test(idx)"
+                                                                        class="px-2 py-1 bg-amber-600 text-white rounded text-xs text-slate-900">
+                                                                        <i class="bi bi-brightness-alt-low-fill" style="font-size: 22px;"></i>
+                                                                        Test
+                                                                    </button> -->
+                                <div
+                                  (click)="remove(idx)"
+                                  class="px-2 py-1 bg-red-100 text-red-600 rounded text-xs cursor-pointer"
+                                >
+                                  <i
+                                    class="bi bi-trash"
+                                    style="font-size: 12px"
+                                  ></i>
+                                  <span class="text-xs"> Delete</span>
+                                </div>
+                                <div class="ml-auto flex gap-1">
+                                  <div
+                                    (click)="moveUp(idx)"
+                                    [disabled]="idx === 0"
+                                    class="px-2 py-1 border rounded text-xs text-slate-900 cursor-pointer"
+                                  >
+                                    <i class="bi bi-chevron-up"></i>
+                                  </div>
+                                  <div
+                                    (click)="moveDown(idx)"
+                                    [disabled]="idx === pipeline.length - 1"
+                                    class="px-2 py-1 border rounded text-xs text-slate-900 cursor-pointer"
+                                  >
+                                    <i class="bi bi-chevron-down"></i>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </aside>
+                  </div>
+
+                  <!-- BOTTOM: Preview table -->
+                  <section class="mt-6 p-4 rounded shadow bg-white">
+                    <div class="flex items-center justify-between mb-3">
+                      <span class="font-medium text-base">Preview Results</span>
+                      <div class="text-sm text-slate-500"></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 mb-4">
+                      <div class="d-flex align-items-center">
+                        <label class="me-2 small">Rows per page:</label>
+                        <select
+                          class="form-select form-select-sm custom-select"
+                          style="width: auto"
+                          [(ngModel)]="rowsPerPage"
+                          (ngModelChange)="setRowsPerPage(rowsPerPage)"
+                        >
+                          <option
+                            *ngFor="let n of rowsPerPageOptions"
+                            [ngValue]="n"
+                          >
+                            {{ n }}
+                          </option>
+                        </select>
+                      </div>
+
+                      <div class="d-flex align-items-center">
+                        <label class="me-2 small">Filter:</label>
+                        <input
+                          type="text"
+                          class="form-control form-control-sm"
+                          placeholder="Search..."
+                          [(ngModel)]="filterText"
+                          (keyup)="applyFilter($event)"
+                          (ngModelChange)="currentPage = 1"
+                        />
+                      </div>
+                    </div>
+                    <div class="overflow-auto">
+                      <table
+                        class="min-w-full text-sm border-collapse border border-gray-400"
+                      >
+                        <thead class="bg-slate-100">
+                          <tr>
+                            <th
+                              *ngFor="let name of headers"
+                              class="px-2 py-2 text-left text-xs text-slate-600 border border-gray-300"
+                            >
+                              {{ name }}
+                            </th>
+                            <th
+                              class="px-2 py-2 text-left text-xs text-slate-600 border border-gray-300"
+                            >
+                              RRN (computed)
+                            </th>
+                            <th
+                              class="px-2 py-2 text-left text-xs text-slate-600 border border-gray-300"
+                            >
+                              Rule
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr *ngFor="let row of rows; let rIdx = index">
+                            <td
+                              *ngFor="let cell of row"
+                              class="px-2 py-1 text-slate-900 border border-gray-300"
+                            >
+                              <span class="text-xs">{{ cell }}</span>
+                            </td>
+                            <td
+                              class="px-2 py-1 border border-gray-300"
+                              [style.background]="
+                                previewResults[rIdx]?.rrn
+                                  ? '#ecfdf5'
+                                  : '#fee2e2'
+                              "
+                            >
+                              <span
+                                class="code"
+                                [class.text-green-800]="
+                                  previewResults[rIdx]?.rrn
+                                "
+                                [class.text-red-600]="
+                                  !previewResults[rIdx]?.rrn
+                                "
+                              >
+                                {{ previewResults[rIdx]?.rrn || "NO MATCH" }}
+                              </span>
+                            </td>
+                            <td class="px-2 py-1">
+                              <span
+                                class="text-xs text-slate-600 border border-gray-300"
+                                >{{ previewResults[rIdx]?.rule || "-" }}</span
+                              >
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <!-- pagination -->
+                    <div
+                      class="d-flex flex-column flex-md-row justify-content-between align-items-center mt-3"
+                    >
+                      <div class="small text-muted mb-3 mb-md-0">
+                        Showing {{ getStartIndex() }} to {{ getEndIndex() }} of
+                        {{ totalElements }} records
+                      </div>
+
+                      <div class="d-flex gap-2 align-items-center">
+                        <button
+                          class="btn btn-sm btn-outline-secondary px-3"
+                          (click)="prevPage()"
+                          [disabled]="currentPage === 1"
+                        >
+                          Previous
+                        </button>
+
+                        <ng-container *ngFor="let p of visiblePages">
+                          <button
+                            *ngIf="p !== -1"
+                            class="btn btn-sm"
+                            [ngClass]="{
+                              'btn-primary': p === currentPage,
+                              'btn-outline-secondary': p !== currentPage
+                            }"
+                            (click)="goToPage(p)"
+                          >
+                            {{ p }}
+                          </button>
+                          <span *ngIf="p === -1">...</span>
+                        </ng-container>
+
+                        <button
+                          class="btn btn-sm btn-outline-secondary px-3"
+                          (click)="nextPage()"
+                          [disabled]="currentPage === totalPages"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+
+                  <div class="mt-6">
+                    <button
+                      (click)="saveConfiguration()"
+                      [disabled]="!pipeline || pipeline.length == 0"
+                      class="w-full px-4 py-3 bg-green-600 text-white rounded-md font-semibold hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      <span>Save Configuration</span>
+                    </button>
+                  </div>
+
+                  <!-- Regex tester modal -->
+                  <div
+                    *ngIf="showRegexModal"
+                    class="fixed inset-0 flex items-center justify-center bg-black/40 z-50"
+                  >
+                    <div class="bg-white max-w-2xl w-full rounded shadow p-4">
+                      <div class="flex items-center justify-between mb-3">
+                        <span class="font-medium">Regex Tester</span>
+                        <button
+                          (click)="showRegexModal = false"
+                          class="text-slate-600"
+                        >
+                          X
+                        </button>
+                      </div>
+                      <div class="grid grid-cols-2 gap-4">
+                        <div>
+                          <label class="text-xs text-slate-600"
+                            >Regex (JS)</label
+                          >
+                          <input
+                            [(ngModel)]="regexInput"
+                            class="w-full border text-dark rounded px-2 py-1 mono"
+                            placeholder="e.g. ^TRX(\d{6})"
+                          />
+                          <div class="text-xs text-slate-500 mt-1">
+                            Flags:
+                            <input
+                              [(ngModel)]="regexFlags"
+                              class="border rounded px-1 text-xs"
+                              placeholder="g"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label class="text-xs text-slate-600"
+                            >Sample Input</label
+                          >
+                          <textarea
+                            [(ngModel)]="regexSample"
+                            class="w-full border text-dark rounded px-2 py-1 mono h-28"
+                            placeholder="Paste sample text"
+                          ></textarea>
+                        </div>
+                      </div>
+                      <div class="mt-3">
+                        <button
+                          (click)="runRegex()"
+                          class="px-3 py-1 bg-indigo-600 text-white rounded text-sm"
+                        >
+                          Run
+                        </button>
+                      </div>
+                      <div
+                        class="mt-3 text-sm mono"
+                        [innerHTML]="regexOutput"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Navigation Buttons -->
+              <div class="mt-8 flex justify-between">
+                <button
+                  (click)="changeStep(-1)"
+                  [disabled]="currentStep === 1"
+                  class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                  <span>Previous</span>
+                </button>
+
+                <button
+                  *ngIf="currentStep < 5"
+                  (click)="changeStep(1)"
+                  class="px-6 py-2 bg-red-800 text-white rounded-md hover:bg-red-900 flex items-center space-x-2"
+                >
+                  <span>Next</span>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

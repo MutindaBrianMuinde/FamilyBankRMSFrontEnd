@@ -1,0 +1,62 @@
+<div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl p-6">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-xl font-semibold text-gray-800">Account Details</h2>
+
+    <button
+      (click)="dialogRef.close()"
+      class="p-2 rounded-full hover:bg-gray-200 transition"
+      aria-label="Close dialog"
+    >
+      ✕
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div *ngIf="account" class="grid grid-cols-2 gap-y-3 gap-x-4 text-sm">
+    <div class="text-gray-500 font-medium">Email:</div>
+    <div class="text-gray-800">{{ account.email }}</div>
+
+    <div class="text-gray-500 font-medium">Firstname:</div>
+    <div class="text-gray-800">{{ account.firstName }}</div>
+
+    <div class="text-gray-500 font-medium">Lastname:</div>
+    <div class="text-gray-800">{{ account.lastName }}</div>
+
+    <div class="text-gray-500 font-medium">Role:</div>
+    <div class="text-gray-800">{{ account.roles?.[0]?.name || 'N/A' }}</div>
+
+    <div class="text-gray-500 font-medium">Created On:</div>
+    <div class="text-gray-800">{{ account.creationDate | date : "short" }}</div>
+
+    <!-- Status -->
+    <div class="text-gray-500 font-medium">Account Status:</div>
+    <div>
+      <span
+        [ngClass]="{
+          'border border-rose-700 text-rose-700': account.status == 'Locked',
+          'border border-emerald-700 text-emerald-700':
+            account.status == 'Active',
+          'border border-red-700 text-red-700': account.status == 'Deleted'
+        }"
+        class="px-3 py-1 rounded-full text-xs font-semibold"
+      >
+        {{ account.status }}
+      </span>
+    </div>
+
+    <!-- Logged In -->
+    <div class="text-gray-500 font-medium">Logged In:</div>
+    <div>
+      <span
+        [ngClass]="{
+          'border border-red-600 text-red-700': account.isLoggedIn == 0,
+          'border border-green-700 text-green-700': account.isLoggedIn == 1
+        }"
+        class="px-3 py-1 rounded-full text-xs font-semibold"
+      >
+        {{ account.isLoggedIn ? "Yes" : "No" }}
+      </span>
+    </div>
+  </div>
+</div>
