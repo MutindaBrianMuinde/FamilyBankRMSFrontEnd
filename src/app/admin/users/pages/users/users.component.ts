@@ -93,21 +93,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
     },
   ];
 
-  tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "gradient" },
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
-  ];
-
-  onHeaderButton(id: string) {
-    switch (id) {
-      case "create":
-        this.addNew();
-        break;
-      case "refresh":
-        this.refresh();
-        break;
-    }
-  }
 
   ngOnInit(): void {
     this.getAllUsers();
@@ -317,7 +302,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.router.navigate([`admin/user-accounts/account-logs/${userId}`]);
   }
 
-  addNew() {
+  addNewUser() {
     this.router.navigate(["/admin/user-accounts/add-account"]);
   }
 
