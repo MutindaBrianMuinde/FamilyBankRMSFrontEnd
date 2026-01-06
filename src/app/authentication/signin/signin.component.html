@@ -1,32 +1,30 @@
-<section class="vh-100 d-flex">
+<section class="vh-100 d-flex flex-wrap">
   <!-- Left: Login Form -->
   <div class="col-12 col-lg-6 d-flex align-items-center justify-content-center bg-white p-4 p-lg-5">
     <div class="w-100" style="max-width: 400px;">
       <div class="mx-3 mb-4">
-        <img 
-          src="assets/images/logo.png" 
-          alt="Reconmaster Logo" 
+        <img
+          src="assets/images/famlogo2.png"
+          alt="Reconmaster Logo"
           class="d-block"
           style="width: 171.13px; height: 78.66px; object-fit: contain; margin-bottom: 1rem;"
           onerror="this.src='https://via.placeholder.com/171x79/0066cc/ffffff?text=RECON';" />
       </div>
-
       <form [formGroup]="authForm" (ngSubmit)="onSubmit()">
         <div class="divider my-4">
-          <p class="fw-bold mx-3 mb-0 text-danger">Welcome to Reconmaster</p>
-          <p class="fw-bold mx-3 mb-0 text-muted">Login with your credentials to proceed</p>
+          <p class="mx-3 welcome-text">Welcome to Reconmaster</p>
+          <p class="mx-3 text-muted login-subtext">Login with your credentials to proceed</p>
         </div>
 
         <!-- Email -->
         <div class="form-outline mb-4">
-          <input 
-            type="email" 
-            id="email" 
-            class="form-control form-control-lg" 
-            placeholder="Enter username" 
+          <input
+            type="email"
+            id="email"
+            class="form-control form-control-lg"
+            placeholder="Enter username"
             formControlName="eHolder"
             (blur)="markAsTouched('eHolder')" />
-          
           <div *ngIf="f.eHolder.touched && f.eHolder.errors" class="text-danger small mt-1">
             <div *ngIf="f.eHolder.errors['required']">Email is required</div>
             <div *ngIf="f.eHolder.errors['email']">Please enter a valid email</div>
@@ -35,23 +33,20 @@
 
         <!-- Password with Toggle -->
         <div class="form-outline mb-3 position-relative">
-          <input 
-            [type]="hide ? 'password' : 'text'" 
-            id="password" 
-            class="form-control form-control-lg pe-5" 
-            placeholder="Enter password" 
+          <input
+            [type]="hide ? 'password' : 'text'"
+            id="password"
+            class="form-control form-control-lg pe-5"
+            placeholder="Enter password"
             formControlName="pHolder"
             (blur)="markAsTouched('pHolder')" />
-
-          <!-- Toggle Icon -->
-          <button 
-            type="button" 
+          <button
+            type="button"
             class="btn btn-link position-absolute end-0 top-50 translate-middle-y pe-3 text-muted"
             (click)="hide = !hide"
             [attr.aria-label]="hide ? 'Show password' : 'Hide password'">
             <i class="bi" [class.bi-eye]="hide" [class.bi-eye-slash]="!hide"></i>
           </button>
-
           <div *ngIf="f.pHolder.touched && f.pHolder.errors" class="text-danger small mt-1">
             <div *ngIf="f.pHolder.errors['required']">Password is required</div>
           </div>
@@ -64,31 +59,43 @@
 
         <!-- Login Button -->
         <div class="text-center mt-3">
-          <button 
-            type="submit" 
-            class="btn btn-primary btn-lg w-100 d-flex align-items-center justify-content-center" 
+          <button
+            type="submit"
+            class="btn btn-lg w-100 d-flex align-items-center justify-content-center"
+            style="background-color: #2A5CAA; width: 100%; max-width: 439px; height: 52px;"
             [disabled]="loading || authForm.invalid">
             <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
             {{ loading ? 'Logging in...' : 'Login' }}
           </button>
-          <a href="#!" class="text-primary d-block mt-2 small">Forgot password?</a>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <div class="d-flex align-items-center">
+            <div class="custom-checkbox me-2">
+              <input type="checkbox" id="rememberMe" formControlName="rememberMe" class="custom-checkbox-input">
+              <span class="custom-checkbox-label"></span>
+            </div>
+            <label for="rememberMe" class="remember-label">Remember me</label>
+          </div>
+          <a href="#!" class="forgot-password">Forgot password?</a>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Right: Background + Text -->
-  <div class="col-12 col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative right-panel bg-white">
-    <div class="bg-image"></div>
-    <div class="text-overlay">
-      An Enterprise<br>
-      Reconciliation and<br>
-      Settlement Solution
-    </div>
-    <div class="text-description">
-      An Enterprise<br>
-      Reconciliation and<br>
-      Settlement Solution
+  <div class="col-12 col-lg-6 d-flex align-items-center justify-content-center right-panel bg-white">
+    <div class="right-content">
+      <img
+        src="assets/images/signin.png"
+        alt="Signin Illustration"
+        class="signin-image"
+      />
+      <div class="text-description">
+        An Enterprise<br>
+        Reconciliation and<br>
+        Settlement Solution
+      </div>
     </div>
   </div>
 </section>

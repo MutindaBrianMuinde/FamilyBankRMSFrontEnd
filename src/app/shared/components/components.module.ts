@@ -2,18 +2,28 @@ import { NgModule } from "@angular/core";
 import { FileUploadComponent } from "./file-upload/file-upload.component";
 import { BreadcrumbComponent } from "./breadcrumb/breadcrumb.component";
 import { SharedModule } from "../shared.module";
-import { BaseComponent } from './base/base.component';
+import { BaseComponent } from "./base/base.component";
 import { SpinnerComponent } from "./spinner/spinner.component";
-import { DialogErrorComponent } from './dialog-error/dialog-error.component';
+import { DialogErrorComponent } from "./dialog-error/dialog-error.component";
 import { MatCardModule } from "@angular/material/card";
 import { MatDialogModule } from "@angular/material/dialog";
-import { NotificationDialogComponent } from './notification-dialog/notification-dialog.component';
-import { ExceptionsVerificationResponseComponent } from './exceptions-verification-response/exceptions-verification-response.component'; 
+import { NotificationDialogComponent } from "./notification-dialog/notification-dialog.component";
+import { ExceptionsVerificationResponseComponent } from "./exceptions-verification-response/exceptions-verification-response.component";
 // import { PerfectScrollbarModule } from "ngx-perfect-scrollbar";
 import { MatIconModule } from "@angular/material/icon";
-import { VerifyHttumTransactionComponent } from './verify-httum-transaction/verify-httum-transaction.component';
-import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component';  
-
+import { VerifyHttumTransactionComponent } from "./verify-httum-transaction/verify-httum-transaction.component";
+import { ConfirmDialogComponent } from "./confirm-dialog/confirm-dialog.component";
+import { DynamicTablesComponent } from "./dynamic-tables/dynamic-tables.component";
+import { DynamicTableHeadersComponent } from "./dynamic-table-headers/dynamic-table-headers.component";
+import { CardComponent } from "./card/card.component";
+import { DashboardBannerComponent } from "./dashboard-banner/dashboard-banner.component";
+import { CommonModule } from "@angular/common";
+import { FormsModule, ReactiveFormsModule } from "@angular/forms";
+import { DashboardFilterComponent } from "./dashboard-filter/dashboard-filter.component";
+import { MaterialModule } from "../material.module";
+import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.component";
+import { DateRangePickerComponent } from "./date-range-picker/date-range-picker.component";
+import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -22,11 +32,24 @@ import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.componen
     SpinnerComponent,
     DialogErrorComponent,
     NotificationDialogComponent,
-    ExceptionsVerificationResponseComponent, 
+    ExceptionsVerificationResponseComponent,
     VerifyHttumTransactionComponent,
-    ConfirmDialogComponent,  
+    ConfirmDialogComponent,
+    DashboardFilterComponent,
+    DashboardBannerComponent,
+    BreakdownCardComponent,
+    DateRangePickerComponent,
+    ProgressBarComponent,
+    DynamicTablesComponent,
+    DynamicTableHeadersComponent,
   ],
-  imports: [SharedModule, MatCardModule, MatDialogModule, MatIconModule],
-  exports: [FileUploadComponent, BreadcrumbComponent, SpinnerComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, MaterialModule, FormsModule],
+  exports: [
+    FileUploadComponent,
+    BreadcrumbComponent,
+    SpinnerComponent,
+    DynamicTablesComponent,
+    DynamicTableHeadersComponent,
+   CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent, ProgressBarComponent],
 })
-export class ComponentsModule { }
+export class ComponentsModule {}

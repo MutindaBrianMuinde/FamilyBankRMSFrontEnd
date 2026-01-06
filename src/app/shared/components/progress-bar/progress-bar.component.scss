@@ -1,0 +1,54 @@
+.inputDiv {
+  width: 100%;
+}
+
+.text {
+  font-size: 10px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #2a5caa;
+}
+
+.slider {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  appearance: none;
+  pointer-events: none;
+
+  background-color: #e0e0e0;
+  background-image: linear-gradient(rgba(237, 29, 36, 1), rgba(237, 29, 36, 1));
+  background-repeat: no-repeat;
+  background-size: var(--progress) 100%;
+  transition: background-size 0.3s ease;
+}
+
+/* Remove focus outline */
+.slider:focus {
+  outline: none;
+}
+
+
+/* WebKit thumb (styled as rounded tip) */
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 6px;               /* tip width */
+  height: 6px;              /* tip height */
+  border-radius: 0 50% 50% 0;        /* make it a circle */
+  background: var(--red);       /* same as progress color */
+  border: none;
+  margin-left: -1px;           /* center on track (half of thumb height minus half track height) */
+  cursor: default;            /* indicate non-draggable */
+  pointer-events: none;       /* prevent interaction */
+}
+
+/* Firefox thumb */
+.slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--red);
+  border: none;
+  cursor: default;
+  pointer-events: none;
+}

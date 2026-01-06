@@ -1,0 +1,165 @@
+<div class="calendar-popup">
+  <div class="main-row">
+    <!-- sidebar -->
+    <div class="date-sidebar">
+      <div class="duration-section">
+        <div class="duration-options">
+          <div
+            *ngFor="let duration of durations"
+            [class.active]="duration.value === activeDuration"
+            (click)="selectDuration(duration.value)"
+          >
+            {{ duration.label }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="calendar-container">
+      <!-- Left Calendar -->
+      <div class="calendar">
+        <div class="calendar-header">
+          <button (click)="navigateMonths(-1, 'left')">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <div
+            class="month-year"
+            (click)="showMonthYearPickerLeft = !showMonthYearPickerLeft"
+          >
+            {{ months[currentMonthLeft.getMonth()] }}
+            {{ currentMonthLeft.getFullYear() }}
+          </div>
+        </div>
+
+        <div class="month-year-picker" *ngIf="showMonthYearPickerLeft">
+          <!-- month -->
+          <select
+            [(ngModel)]="selectedMonthLeft"
+            (ngModelChange)="selectMonthYear($event, selectedYearLeft, 'left')"
+          >
+            <option *ngFor="let month of months; let i = index" [value]="i">
+              {{ month }}
+            </option>
+          </select>
+
+          <!-- year -->
+          <select
+            [(ngModel)]="selectedYearLeft"
+            (ngModelChange)="selectMonthYear(selectedMonthLeft, $event, 'left')"
+          >
+            <option *ngFor="let year of years" [value]="year">
+              {{ year }}
+            </option>
+          </select>
+        </div>
+
+        <div class="weekdays">
+          <div>Su</div>
+          <div>Mo</div>
+          <div>Tu</div>
+          <div>We</div>
+          <div>Th</div>
+          <div>Fr</div>
+          <div>Sa</div>
+        </div>
+
+        <div class="days-grid">
+          <div
+            *ngFor="let day of generateCalendarDays(currentMonthLeft)"
+            [class.empty]="day === null"
+            [class.selected]="day !== null && isSelected(day, currentMonthLeft)"
+            [class.in-range]="day !== null && isInRange(day, currentMonthLeft)"
+            (click)="day !== null && selectDate(day, currentMonthLeft)"
+          >
+            {{ day }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Calendar -->
+      <div class="calendar">
+        <div class="calendar-header">
+          <div
+            class="month-year"
+            (click)="showMonthYearPickerRight = !showMonthYearPickerRight"
+          >
+            {{ months[currentMonthRight.getMonth()] }}
+            {{ currentMonthRight.getFullYear() }}
+          </div>
+          <button (click)="navigateMonths(1, 'right')">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+
+        <div class="month-year-picker" *ngIf="showMonthYearPickerRight">
+          <!-- month -->
+          <select
+            [(ngModel)]="selectedMonthRight"
+            (ngModelChange)="
+              selectMonthYear($event, selectedYearRight, 'right')
+            "
+          >
+            <option *ngFor="let month of months; let i = index" [value]="i">
+              {{ month }}
+            </option>
+          </select>
+
+          <!-- year -->
+          <select
+            [(ngModel)]="selectedYearRight"
+            (ngModelChange)="
+              selectMonthYear(selectedMonthRight, $event, 'right')
+            "
+          >
+            <option *ngFor="let year of years" [value]="year">
+              {{ year }}
+            </option>
+          </select>
+        </div>
+
+        <div class="weekdays">
+          <div>Su</div>
+          <div>Mo</div>
+          <div>Tu</div>
+          <div>We</div>
+          <div>Th</div>
+          <div>Fr</div>
+          <div>Sa</div>
+        </div>
+
+        <div class="days-grid">
+          <div
+            *ngFor="let day of generateCalendarDays(currentMonthRight)"
+            [class.empty]="day === null"
+            [class.selected]="
+              day !== null && isSelected(day, currentMonthRight)
+            "
+            [class.in-range]="day !== null && isInRange(day, currentMonthRight)"
+            (click)="day !== null && selectDate(day, currentMonthRight)"
+          >
+            {{ day }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="date-range-display">
+      {{
+        selectedStartDate
+          ? (selectedStartDate | date : "MM/dd/yyyy")
+          : "--/--/----"
+      }}
+      -
+      {{
+        selectedEndDate ? (selectedEndDate | date : "MM/dd/yyyy") : "--/--/----"
+      }}
+    </div>
+
+    <div class="actions">
+      <button class="cancel" (click)="close()">Cancel</button>
+      <button class="apply" (click)="applyDateRange()">Apply</button>
+    </div>
+  </div>
+</div>

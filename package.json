@@ -7,11 +7,14 @@
     "build": "ng build",
     "test": "ng test",
     "lint": "ng lint",
-    "e2e": "ng e2e",
-    "build:css": "npx tailwindcss -i ./src/styles.css -o ./src/output.css --minify",
-    "watch:css": "npx tailwindcss -i ./src/styles.css -o ./src/output.css --watch"
+    "e2e": "ng e2e"
   },
   "private": true,
+  "overrides": {
+    "@angular-devkit/build-angular": {
+      "tailwindcss": "$tailwindcss"
+    }
+  },
   "dependencies": {
     "@angular/animations": "^19.2.15",
     "@angular/cdk": "^19.2.19",
@@ -41,7 +44,7 @@
     "@popperjs/core": "^2.11.8",
     "@swimlane/ngx-charts": "^23.1.0",
     "@swimlane/ngx-datatable": "^22.0.0",
-    "@tailwindcss/postcss": "^4.1.17",
+    "@tailwindcss/postcss": "4.1.18",
     "@types/d3-shape": "^3.0.2",
     "@types/pdfmake": "^0.2.2",
     "acorn": "^8.6.0",
@@ -62,7 +65,7 @@
     "lucide-angular": "^0.552.0",
     "material-icons-font": "^2.1.0",
     "moment": "^2.29.1",
-    "ng-apexcharts": "^1.11.0",
+    "ng-apexcharts": "^1.17.1",
     "ng-click-outside": "^9.0.0",
     "ng-image-fullscreen-view": "^2.0.0",
     "ng-pick-datetime": "^7.0.0",
@@ -81,7 +84,6 @@
     "subsink": "^1.0.2",
     "sweetalert2": "^11.7.23",
     "tslib": "^2.8.1",
-    "typescript": "^5.8.3",
     "ua-parser-js": "^2.0.6",
     "xlsx": "^0.18.5",
     "zone.js": "~0.15.1"
@@ -100,7 +102,7 @@
     "install": "^0.13.0",
     "jasmine-core": "~3.10.1",
     "jasmine-spec-reporter": "~7.0.0",
-    "karma": "~6.3.9",
+    "karma": "^6.4.4",
     "karma-chrome-launcher": "~3.1.0",
     "karma-coverage-istanbul-reporter": "~3.0.3",
     "karma-jasmine": "~4.0.1",
@@ -109,7 +111,7 @@
     "postcss": "^8.5.6",
     "protractor": "^7.0.0",
     "run-sequence": "^2.2.1",
-    "tailwindcss": "^4.1.17",
+    "tailwindcss": "4.1.18",
     "ts-node": "~10.4.0",
     "tslint": "~6.1.3"
   }

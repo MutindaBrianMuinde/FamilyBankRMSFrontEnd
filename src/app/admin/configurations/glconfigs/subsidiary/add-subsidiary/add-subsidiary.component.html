@@ -1,41 +1,86 @@
-<h4 mat-dialog-title class="dialog-title"> Add Subsidiary
-    <button mat-icon-button (click)="onClose()" mat-dialog-close class="close-button">
-        <mat-icon>close</mat-icon>
-    </button></h4>
-<mat-dialog-content>
-    <div class="content">
-        <div class="content-block">
-            <div class="card form-card">
-                <div class="body">
-                    <form (ngSubmit)="onSubmit()" #subsidiaryForm="ngForm" class="form-center">
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <input type="text" id="subsidiaryName" required [(ngModel)]="subsidiaryName"
-                                    name="subsidiaryName" placeholder="Subsidiary Name" class="form-control" />
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <input type="text" id="subsidiaryCode" required [(ngModel)]="subsidiaryCode"
-                                    name="subsidiaryCode" placeholder="Subsidiary Code" class="form-control" />
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <input type="text" id="shortName" required [(ngModel)]="shortName" name="shortName"
-                                    placeholder="Short Name" class="form-control" />
-                            </div>
-                        </div>
+<div class="rounded-2xl shadow-lg">
+  <h4
+    class="flex justify-between items-center text-xl font-semibold px-4 py-2 border-b border-gray-200"
+  >
+    {{ getDialogTitle() }}
+    <button
+      (click)="onClose()"
+      class="text-gray-500 hover:text-gray-700 transition-colors"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </h4>
 
-                        <div class="button-row" style="display: flex; justify-content: space-between; width: 50%;">
-                            <button type="button" mat-raised-button color="warn" (click)="onClose()"
-                                class="small-button btn btn-danger">
-                                Cancel
-                            </button>
-                            <button type="submit" mat-raised-button color="primary"
-                                class="small-button btn btn-primary " [disabled]="!subsidiaryForm.valid">
-                                Submit
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+  <mat-dialog-content class="p-6">
+    <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-2xl">
+      <form (ngSubmit)="onSubmit()" #subsidiaryForm="ngForm" class="space-y-4">
+        <!-- Input Fields: one per line -->
+        <div class="flex flex-col space-y-4">
+          <input
+            type="text"
+            id="subsidiaryName"
+            required
+            [(ngModel)]="subsidiaryName"
+            name="subsidiaryName"
+            placeholder="Subsidiary Name"
+            [disabled]="isReadonly"
+            [ngModelOptions]="{ standalone: true }"
+            class="border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 !text-gray-800 disabled:text-gray-700 bg-white disabled:bg-gray-100 w-full"
+          />
         </div>
+        <div class="flex flex-col space-y-4">
+          <input
+            type="text"
+            id="subsidiaryCode"
+            required
+            [(ngModel)]="subsidiaryCode"
+            name="subsidiaryCode"
+            placeholder="Subsidiary Code"
+            [disabled]="isReadonly"
+            [ngModelOptions]="{ standalone: true }"
+            class="border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 !text-gray-800 disabled:text-gray-700 bg-white disabled:bg-gray-100 w-full"
+          />
+        </div>
+        <div class="flex flex-col space-y-4">
+          <input
+            type="text"
+            id="shortName"
+            required
+            [(ngModel)]="shortName"
+            name="shortName"
+            placeholder="Short Name"
+            [disabled]="isReadonly"
+            [ngModelOptions]="{ standalone: true }"
+            class="border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 !text-gray-800 disabled:text-gray-700 bg-white disabled:bg-gray-100 w-full"
+          />
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-4 mt-4">
+          <button
+            type="button"
+            (click)="onClose()"
+            class="px-4 py-2 !rounded-xl border border-red-500 text-red-500 hover:bg-red-50 transition"
+          >
+            Cancel
+          </button>
+
+          <button
+            *ngIf="!isReadonly"
+            type="submit"
+            [disabled]="!subsidiaryForm.valid || loading"
+            class="px-4 py-2 !rounded-xl bg-[#0693e3] text-white hover:bg-cyan-500 disabled:opacity-50 transition"
+          >
+            {{
+              loading
+                ? mode === "delete"
+                  ? "Deleting..."
+                  : "Saving..."
+                : "Submit"
+            }}
+          </button>
+        </div>
+      </form>
     </div>
-</mat-dialog-content>
+  </mat-dialog-content>
+</div>

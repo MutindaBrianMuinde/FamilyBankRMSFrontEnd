@@ -48,11 +48,14 @@ export class UpdateAccountComponent extends BaseComponent implements OnInit {
   
 
   updateAccountForm() {
-    this.accountForm = this.fb.group({
-      firstName: [this.user.firstName, [Validators.required]],
-      lastName: [this.user.lastName, [Validators.required]],
-    });
-  }
+  this.accountForm = this.fb.group({
+    firstName: [this.user.firstName, [Validators.required]],
+    lastName: [this.user.lastName, [Validators.required]],
+    email: [this.user.email, [Validators.required, Validators.email]],
+    role: [{ value: this.user.roles[0]?.name || '', disabled: true }],
+    status: [{ value: this.user.status, disabled: true }],
+  });
+}
 
   updateAccount() {
     this.loading = true;

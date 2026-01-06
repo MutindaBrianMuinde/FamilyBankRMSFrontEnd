@@ -1,481 +1,82 @@
 <section class="content">
-<div class="dashboard-container content-block">
-  <!-- Header Section -->
-  <div class="mt-5 dashboard-header">
-    <div class="header-content">
-      <div class="header-left">
-        <h1 class="dashboard-title">
-          <mat-icon>analytics</mat-icon>
-          Reconciliation Analytics
-        </h1>
-        <p class="dashboard-subtitle">Real-time transaction reconciliation insights</p>
-      </div>
-      
-      <div class="header-actions">
-        <!-- Period Filter -->
-        <mat-form-field appearance="outline" class="period-selector">
-          <mat-label>Time Period</mat-label>
-          <mat-select [formControl]="selectedPeriod">
-            <mat-option *ngFor="let period of periods" [value]="period.value">
-              {{ period.label }}
-            </mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <!-- Refresh Button -->
-        <button 
-          mat-raised-button 
-          color="primary" 
-          (click)="refresh()"
-          [disabled]="isRefreshing"
-          class="action-button">
-          <mat-icon [class.spinning]="isRefreshing">refresh</mat-icon>
-          Refresh
-        </button>
-
-        <!-- Export Button -->
-        <button 
-          mat-raised-button 
-          color="accent" 
-          (click)="exportReport()"
-          class="action-button">
-          <mat-icon>file_download</mat-icon>
-          Export
-        </button>
-      </div>
+  <div class="dashboard-container content-block">
+    <div *ngIf="isLoading" class="loading-overlay">
+      <mat-progress-spinner mode="indeterminate" diameter="60"></mat-progress-spinner>
+      <p>Loading analytics...</p>
     </div>
-  </div>
+    <app-dashboard-banner></app-dashboard-banner>
+    <app-dashboard-filter></app-dashboard-filter>
+    <!-- Main Dashboard Content -->
+    <div class="dashboard-content" [class.loading]="isLoading">
 
-  <!-- Loading Overlay -->
-  <div *ngIf="isLoading" class="loading-overlay">
-    <mat-progress-spinner mode="indeterminate" diameter="60"></mat-progress-spinner>
-    <p>Loading analytics...</p>
-  </div>
+      <!-- KPI Cards Row -->
+      <div class="kpi-grid">
 
-  <!-- Main Dashboard Content -->
-  <div class="dashboard-content" [class.loading]="isLoading">
-    
-    <!-- KPI Cards Row -->
-    <div class="kpi-grid">
-      <!-- Total Transactions Card -->
-      <div class="kpi-card primary-card">
-        <div class="kpi-icon">
-          <mat-icon>receipt_long</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">Total Transactions</p>
-          <h2 class="kpi-value">{{ stats.totalTransactions?.toLocaleString() }}</h2>
-          <div class="kpi-trend positive">
-            <mat-icon>trending_up</mat-icon>
-            <span>12.5% from last period</span>
-          </div>
-        </div>
+        <!-- Re-use this new shared card, parse data via the input cardData -->
+        <app-card></app-card>
+        <app-card></app-card>
+        <app-card></app-card>
+        <app-card></app-card>
+
       </div>
 
-      <!-- Matched Transactions Card -->
-      <div class="kpi-card success-card">
-        <div class="kpi-icon">
-          <mat-icon>check_circle</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">Matched</p>
-          <h2 class="kpi-value">{{ stats.matched?.toLocaleString() }}</h2>
-          <div class="kpi-meta">
-            <span class="match-rate">{{ formatPercentage(stats.matchRate) }} Match Rate</span>
-          </div>
-        </div>
-      </div>
+      <div class="graph-row">
+        <div class="graph-div"></div>
 
-      <!-- Exceptions Card -->
-      <div class="kpi-card danger-card">
-        <div class="kpi-icon">
-          <mat-icon>error</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">Exceptions</p>
-          <h2 class="kpi-value">{{ stats.exceptions?.toLocaleString() }}</h2>
-          <div class="kpi-meta">
-            <span class="exception-rate">{{ formatPercentage(stats.exceptionRate) }} Exception Rate</span>
-          </div>
-        </div>
-      </div>
 
-      <!-- Reversals Card -->
-      <div class="kpi-card purple-card">
-        <div class="kpi-icon">
-          <mat-icon>undo</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">Reversals</p>
-          <h2 class="kpi-value">{{ stats.reversals?.toLocaleString() }}</h2>
-          <div class="kpi-trend negative">
-            <mat-icon>trending_down</mat-icon>
-            <span>3.2% from last period</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Spillovers Card -->
-      <div class="kpi-card info-card">
-        <div class="kpi-icon">
-          <mat-icon>swap_horiz</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">Spillovers</p>
-          <h2 class="kpi-value">{{ stats.spillovers?.toLocaleString() }}</h2>
-          <div class="kpi-meta">
-            <span>{{ ((stats.spillovers / stats.totalTransactions) * 100).toFixed(1) }}% of total</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Total Amount Card -->
-      <!-- <div class="kpi-card amount-card">
-        <div class="kpi-icon">
-          <mat-icon>money</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">NOSTRO GLS</p>
-          <h2 class="kpi-value">{{ stats.cardsGls?.toLocaleString() }}</h2>
-          <div class="kpi-meta">
-            <span>{{ stats.cardsMatched?.toLocaleString() }} Matched</span>
-          </div>
-        </div>
-      </div> -->
-
-      <!-- IMTS GLS Count Card -->
-      <!-- <div class="kpi-card secondary-card">
-        <div class="kpi-icon">
-          <mat-icon>swap_horiz</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">IMTS GLS</p>
-          <h2 class="kpi-value">{{ stats.imtsGls?.toLocaleString() }}</h2>
-          <div class="kpi-meta">
-            <span>{{ stats.imtsMatched?.toLocaleString() }} Matched</span>
-          </div>
-        </div>
-      </div> -->
-
-      <!-- MOBILE GLS Count Card -->
-      <!-- <div class="kpi-card info-card">
-        <div class="kpi-icon">
-          <mat-icon>smartphone</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">MOBILE GLS</p>
-          <h2 class="kpi-value">{{ stats.mobileGls?.toLocaleString() }}</h2>
-          <div class="kpi-meta">
-            <span>{{ stats.mobileMatched?.toLocaleString() }} Matched</span>
-          </div>
-        </div>
-      </div> -->
-
-      <!-- CARDS GLS Count Card
-      <div class="kpi-card warning-card">
-        <div class="kpi-icon">
-          <mat-icon>credit_card</mat-icon>
-        </div>
-        <div class="kpi-content">
-          <p class="kpi-label">CARDS GLS</p>
-          <h2 class="kpi-value">{{ stats.cardsGls?.toLocaleString() }}</h2>
-          <div class="kpi-meta">
-            <span>{{ stats.cardsMatched?.toLocaleString() }} Matched</span>
-          </div>
-        </div>
-      </div> -->
-
-      <!-- CONTROLLED GLS Count Card -->
-      <!-- <div class="kpi-card purple-card">
-        <div class="kpi-icon">
-          <mat-icon>admin_panel_settings</mat-icon>
-        </div> -->
-        <!-- <div class="kpi-content">
-          <p class="kpi-label">CONTROLLED GLS</p>
-          <h2 class="kpi-value">{{ stats.controlledGls?.toLocaleString() }}</h2>
-          <div class="kpi-meta">
-            <span>{{ stats.controlledMatched?.toLocaleString() }} Matched</span>
-          </div>
-        </div>
-      </div> -->
-    </div>
-
-    <!-- Charts Grid -->
-    <div class="charts-grid">
-      
-      <!-- Status Distribution Chart -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <h3 class="chart-title">
-            <mat-icon>pie_chart</mat-icon>
-            Transaction Status Distribution
-          </h3>
-          <button mat-icon-button matTooltip="More options">
-            <mat-icon>more_vert</mat-icon>
-          </button>
-        </div>
-        <div class="chart-body">
-          <canvas 
-            baseChart
-            [data]="statusDistributionData"
-            [options]="doughnutChartOptions"
-            [type]="'doughnut'"
-            class="chart-canvas">
-          </canvas>
-        </div>
-        <div class="chart-footer">
-          <div class="status-summary">
-            <div class="status-item">
-              <span class="status-dot" [style.background-color]="getStatusColor('matched')"></span>
-              <span>Matched: {{ stats.matched?.toLocaleString() }}</span>
+        <div class="system-div">
+          <div class="system-content">
+            <div class="system-header">
+              <img src="assets/images/icons/syshealth_icon.svg" alt="System">
+              <span>System Health</span>
             </div>
-            <div class="status-item">
-              <span class="status-dot" [style.background-color]="getStatusColor('exceptions')"></span>
-              <span>Exceptions: {{ stats.exceptions?.toLocaleString() }}</span>
+
+            <div class="progress-wrapper">
+              <div class="progress-div">
+                <app-progress-bar></app-progress-bar>
+              </div>
+              <div class="progress-div">
+                <app-progress-bar></app-progress-bar>
+              </div>
+            </div>
+
+            <div class="analytics">
+              <span class="analytics-header">System Health</span>
+              <div class="analytics-row">
+                <div class="analytics-card light">
+                  <span class="analytics-title">API Requests</span>
+                  <span class="analytics-value">2000</span>
+                </div>
+                <div class="analytics-card green">
+                  <span class="analytics-title">Success</span>
+                  <span class="analytics-value">90%</span>
+                </div>
+              </div>
+              <div class="analytics-row">
+                <div class="analytics-card dark">
+                  <span class="analytics-title">Avg. Response Time</span>
+                  <span class="analytics-value">200ms</span>
+                </div>
+                <div class="analytics-card red">
+                  <span class="analytics-title">Errors</span>
+                  <span class="analytics-value">20</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- GL Accounts Grouped Bar Chart -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <h3 class="chart-title">
-            <mat-icon>stacked_bar_chart</mat-icon>
-            GL Accounts Reconciliation Status
-          </h3>
-          <button mat-icon-button matTooltip="More options">
-            <mat-icon>more_vert</mat-icon>
-          </button>
-        </div>
-        <div class="chart-body">
-          <canvas 
-            baseChart
-            [data]="glAccountsBarChartData"
-            [options]="glAccountsBarChartOptions"
-            [type]="'bar'"
-            class="chart-canvas">
-          </canvas>
-        </div>
-        <div class="chart-footer">
-          <div class="status-summary">
-            <div class="status-item">
-              <span class="status-dot" [style.background-color]="'#3b82f6'"></span>
-              <span>Opening Balance</span>
-            </div>
-            <div class="status-item">
-              <span class="status-dot" [style.background-color]="'#10b981'"></span>
-              <span>Closing Balance</span>
-            </div>
-          </div>
-        </div>
+      <div class="kpi-grid">
+        <app-breakdown-card></app-breakdown-card>
+        <app-breakdown-card></app-breakdown-card>
+        <app-breakdown-card></app-breakdown-card>
+        <app-breakdown-card></app-breakdown-card>
       </div>
 
-      <!-- Trend Chart -->
-      <div class="chart-card wide-chart">
-        <div class="chart-header">
-          <h3 class="chart-title">
-            <mat-icon>show_chart</mat-icon>
-            Transaction Trends
-          </h3>
-          <div class="chart-actions">
-            <button mat-button class="chart-filter-btn active">All</button>
-            <button mat-button class="chart-filter-btn">Matched</button>
-            <button mat-button class="chart-filter-btn">Exceptions</button>
-          </div>
-        </div>
-        <div class="chart-body">
-          <canvas 
-            baseChart
-            [data]="trendChartData"
-            [options]="lineChartOptions"
-            [type]="'line'"
-            class="chart-canvas">
-          </canvas>
-        </div>
-      </div>
+      <!-- Charts Grid -->
 
-      <!-- Amount Comparison Chart -->
-      <!-- <div class="chart-card">
-        <div class="chart-header">
-          <h3 class="chart-title">
-            <mat-icon>bar_chart</mat-icon>
-            Amount Analysis
-          </h3>
-          <button mat-icon-button matTooltip="Download chart">
-            <mat-icon>download</mat-icon>
-          </button>
-        </div>
-        <div class="chart-body">
-          <canvas 
-            baseChart
-            [data]="amountBarChartData"
-            [options]="barChartOptions"
-            [type]="'bar'"
-            class="chart-canvas">
-          </canvas>
-        </div>
-      </div> -->
-
-    </div>
-
-    <!-- Detailed Breakdown Section -->
-    <div class="breakdown-section">
-      <h3 class="section-title">
-        <mat-icon>assessment</mat-icon>
-        Detailed Breakdown
-      </h3>
-      
-      <div class="breakdown-grid">
-        <!-- Matched Breakdown -->
-        <div class="breakdown-card">
-          <div class="breakdown-header">
-            <mat-icon class="success-icon">check_circle</mat-icon>
-            <h4>Matched Transactions</h4>
-          </div>
-          <div class="breakdown-stats">
-              <div class="stat-row">
-              <span class="stat-label">Auto-Matched</span>
-              <span class="stat-value">{{ (stats.matched * 0.85).toFixed(0) }}</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Manual Match</span>
-              <span class="stat-value">{{ (stats.matched * 0.15).toFixed(0) }}</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Match Rate</span>
-              <span class="stat-value success-text">{{ formatPercentage(stats.matchRate) }}</span>
-            </div>
-          </div>
-          <button mat-stroked-button color="primary" class="breakdown-action">
-            View Details
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-
-        <!-- Exceptions Breakdown -->
-        <div class="breakdown-card">
-          <div class="breakdown-header">
-            <mat-icon class="danger-icon">error</mat-icon>
-            <h4>Exception Analysis</h4>
-          </div>
-          <div class="breakdown-stats">
-            <div class="stat-row">
-              <span class="stat-label">Amount Mismatch</span>
-              <span class="stat-value">{{ (stats.exceptions * 0.45).toFixed(0) }}</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Date Mismatch</span>
-              <span class="stat-value">{{ (stats.exceptions * 0.30).toFixed(0) }}</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Missing Records</span>
-              <span class="stat-value">{{ (stats.exceptions * 0.25).toFixed(0) }}</span>
-            </div>
-          </div>
-          <button mat-stroked-button color="warn" class="breakdown-action">
-            Resolve Issues
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-
-        <!-- Reversals Breakdown -->
-        <div class="breakdown-card">
-          <div class="breakdown-header">
-            <mat-icon class="purple-icon">undo</mat-icon>
-            <h4>Reversal Tracking</h4>
-          </div>
-          <div class="breakdown-stats">
-            <div class="stat-row">
-              <span class="stat-label">Customer Initiated</span>
-              <span class="stat-value">{{ (stats.reversals * 0.60).toFixed(0) }}</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">System Reversal</span>
-              <span class="stat-value">{{ (stats.reversals * 0.25).toFixed(0) }}</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Chargeback</span>
-              <span class="stat-value">{{ (stats.reversals * 0.15).toFixed(0) }}</span>
-            </div>
-          </div>
-          <button mat-stroked-button color="accent" class="breakdown-action">
-            Track Reversals
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-
-        <!-- Spillovers Breakdown -->
-        <div class="breakdown-card">
-          <div class="breakdown-header">
-            <mat-icon class="info-icon">swap_horiz</mat-icon>
-            <h4>Spillover Management</h4>
-          </div>
-          <div class="breakdown-stats">
-            <div class="stat-row">
-              <span class="stat-label">Next Day Settlement</span>
-              <span class="stat-value">{{ (stats.spillovers * 0.70).toFixed(0) }}</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Pending Approval</span>
-              <span class="stat-value">{{ (stats.spillovers * 0.20).toFixed(0) }}</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Investigation</span>
-              <span class="stat-value">{{ (stats.spillovers * 0.10).toFixed(0) }}</span>
-            </div>
-          </div>
-          <button mat-stroked-button color="primary" class="breakdown-action">
-            Manage Spillovers
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Recent Activity Section -->
-    <div class="activity-section">
-      <div class="section-header">
-        <h3 class="section-title">
-          <mat-icon>history</mat-icon>
-          Recent Activity
-        </h3>
-        <button mat-button color="primary">View All</button>
-      </div>
-      
-      <div class="activity-list">
-        <div class="activity-item">
-          <div class="activity-icon success">
-            <mat-icon>check</mat-icon>
-          </div>
-          <div class="activity-content">
-            <p class="activity-title">Batch Reconciliation Completed</p>
-            <p class="activity-meta">15,234 transactions matched • 2 minutes ago</p>
-          </div>
-        </div>
-
-        <div class="activity-item">
-          <div class="activity-icon warning">
-            <mat-icon>warning</mat-icon>
-          </div>
-          <div class="activity-content">
-            <p class="activity-title">23 Exceptions Detected</p>
-            <p class="activity-meta">Requires manual review • 15 minutes ago</p>
-          </div>
-        </div>
-
-        <div class="activity-item">
-          <div class="activity-icon info">
-            <mat-icon>info</mat-icon>
-          </div>
-          <div class="activity-content">
-            <p class="activity-title">Spillover Processing Started</p>
-            <p class="activity-meta">156 transactions in queue • 30 minutes ago</p>
-          </div>
-        </div>
-      </div>
     </div>
 
   </div>
-</div>
 </section>

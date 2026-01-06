@@ -1,0 +1,14 @@
+<div class="inputDiv">
+      <div class="text">
+        {{progressData.text}}
+      </div>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        [(ngModel)]="progressData.value"
+        [style.--progress.%]="progressData.value"
+        class="slider"
+        #slider
+      />
+    </div>

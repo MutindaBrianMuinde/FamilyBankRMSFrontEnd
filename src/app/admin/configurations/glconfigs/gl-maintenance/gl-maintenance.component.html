@@ -1,140 +1,28 @@
-<section class="content">
-  <div class="content-block">
-    <div class="block-header">
-      <app-breadcrumb [title]="'GL Maintenance'" [items]="['Home', 'GL Maintenance']" [active_item]="'All GLs'"></app-breadcrumb>
-    </div>
-    <div class="card">
-      <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-        <div class="boxs mail_listing">
-          <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-              <div class="body">
-                <div class="table-responsive">
-                  <div class="materialTableHeader">
-                    <div class="row">
-                      <div class="col-8">
-                        <ul class="header-buttons-left ms-0">
-                          <li class="dropdown">
-                            <h2>View GLs</h2>
-                          </li>
-                          <li class="dropdown m-l-20">
-                            <label for="search-input"><i class="material-icons search-icon">search</i></label>
-                            <input placeholder="Filter..." type="text" (keyup)="applyFilter($event)" #filter
-                              class="browser-default search-field" aria-label="Search box">
-                          </li>
-                          <li>
-                            <div class="m-l-10">
-                              <button mat-raised-button color="primary" (click)="addGLAccount()">
-                                Add GL
-                              </button>
-                            </div>
-                          </li>
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'GL Maintenance'"
+      [pageSubtitle]="'Manage system GLs'"
+      [TableSubtitle]="'List of all configured GLs in the system.'"
+      [addButtonLabel]="'Add GL'"
+      [showAddButton]="true"
+      searchPlaceholder="Search GLs..."
+      [columns]="columns"
+      [data]="glAccounts"
+      [actions]="actions"
+      (add)="addGLAccount()"
+    >
+    </app-dynamic-tables>
 
-                  <!-- Safe table container -->
-                  <div *ngIf="dataSource && dataSource.data.length > 0; else noDataTemplate">
-                    <mat-table #table [dataSource]="dataSource" matSort class="mat-cell">
-
-                         <!-- <ng-container matColumnDef="id">
-                        <th mat-header-cell *matHeaderCellDef mat-sort-header class="text-start"> ID </th>
-                        <td mat-cell *matCellDef="let row" class="text-start"> {{ row.id }} </td>
-                      </ng-container> -->
-                      <!-- GL Name Column -->
-                      <ng-container matColumnDef="glName">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-20">GL Name</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-20">{{ row.glName }}</mat-cell>
-                      </ng-container>
-                      <!-- GL Number Column -->
-                      <ng-container matColumnDef="glNumber">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-15">GL Number</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-15">{{ row.glNumber }}</mat-cell>
-                      </ng-container>
-                      <!-- Statement Account Number Column -->
-                      <ng-container matColumnDef="statementAccountNumber">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-20">Statement Account Number</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-20">{{ row.statementAccountNumber }}</mat-cell>
-                      </ng-container>
-                      <!-- Subsidiary Name Column -->
-                      <ng-container matColumnDef="subsidiaryName">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-15">Subsidiary</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-15">{{ row.subsidiaryName }}</mat-cell>
-                      </ng-container>
-                      <!-- Currency Column -->
-                      <ng-container matColumnDef="currencyName">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Currency</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-10">{{ row.currencyName }} ({{ row.currencyCode }})</mat-cell>
-                      </ng-container>
-                      <ng-container matColumnDef="reconType">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Recon types</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-10">{{ row.reconType }} </mat-cell>
-                      </ng-container>
-                      <!-- Module Type Column -->
-                      <ng-container matColumnDef="moduleTypeName">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Module Type</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-10">{{ row.moduleTypeName }}</mat-cell>
-                      </ng-container>
-                      <!-- Process Type Column -->
-                      <ng-container matColumnDef="processType">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Process Type</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-10">{{ row.processType }}</mat-cell>
-                      </ng-container>
-                      <!-- Status Column -->
-                      <ng-container matColumnDef="status">
-                        <mat-header-cell *matHeaderCellDef mat-sort-header class="psl-3 tbl-col-width-per-10">Status</mat-header-cell>
-                        <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-10">
-                          <span [class]="'badge ' + getStatusClass(row.status)">
-                            {{ getStatusText(row.status) }}
-                          </span>
-                        </mat-cell>
-                      </ng-container>
-                      <!-- Actions Column -->
-                      <ng-container matColumnDef="actions">
-                        <mat-header-cell class="column-nowrap psl-3 tbl-col-width-per-15" *matHeaderCellDef>Actions</mat-header-cell>
-                        <mat-cell *matCellDef="let row; let i = index" class="column-nowrap psl-3 tbl-col-width-per-15">
-                          <button mat-icon-button color="accent" (click)="editGL(row)">
-                            <app-feather-icons [icon]="'edit'"></app-feather-icons>
-                          </button>
-                          <button mat-icon-button color="primary" (click)="viewGL(row)">
-                            <app-feather-icons [icon]="'eye'"></app-feather-icons>
-                          </button>
-                          <button *ngIf="row.status" mat-icon-button color="accent" (click)="deactivateGL(row)">
-                            <app-feather-icons [icon]="'lock'"></app-feather-icons>
-                          </button>
-                          <button *ngIf="!row.status" mat-icon-button color="success" (click)="activateGL(row)">
-                            <app-feather-icons [icon]="'unlock'"></app-feather-icons>
-                          </button>
-                        </mat-cell>
-                      </ng-container>
-                      <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
-                      <mat-row *matRowDef="let row; columns: displayedColumns" (click)="viewGL(row)" [style.cursor]="'pointer'" matRipple></mat-row>
-                    </mat-table>
-                  </div>
-
-                  <!-- Loading spinner -->
-                  <div *ngIf="isLoading" class="tbl-spinner">
-                    <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-                  </div>
-
-                  <!-- No data template -->
-                  <ng-template #noDataTemplate>
-                    <div class="no-data-message" *ngIf="!isLoading">
-                      <mat-icon class="no-data-icon">inventory_2</mat-icon>
-                      <h3>No GL Accounts Found</h3>
-                      <p>There are no GL accounts to display. Click "Add GL" to create a new one.</p>
-                    </div>
-                  </ng-template>
-
-                  <mat-paginator [pageSize]="10" [pageSizeOptions]="[5, 10, 20, 50, 100]"
-                    aria-label="Select page of GLs"></mat-paginator>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
   </div>
 </section>
+
