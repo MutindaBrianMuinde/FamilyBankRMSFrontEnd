@@ -15,13 +15,21 @@ import { AddCurrencyComponent } from "../add-currency/add-currency.component";
   standalone: false,
 })
 export class CurrencyComponent implements OnInit {
-  currencies: any[] = [];
+   currencies: any[] = [];
+  isLoading = true;
+
+  /* TABLE COLUMNS */
   columns = [
     { label: "ID", field: "id" },
     { label: "Currency Name", field: "currencyName" },
-    { label: "Status", field: "status" },
+    {
+      label: "Status",
+      field: "status",
+      // type: "badge",
+    },
   ];
 
+  /* ACTIONS (UNCHANGED LOGIC) */
   actions = [
     {
       label: "View",
@@ -40,24 +48,6 @@ export class CurrencyComponent implements OnInit {
     },
   ];
 
-  tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "gradient" },
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
-  ];
-
-  displayedColumns: string[] = ["id", "currencyName", "status", "actions"];
-  dataSource!: MatTableDataSource<any>;
-
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
-
-  isLoading = true;
-
-  page = 0;
-  size = 10;
-  sortBy = "";
-  direction = "asc";
-
   constructor(
     private dialog: MatDialog,
     private router: Router,
@@ -71,36 +61,23 @@ export class CurrencyComponent implements OnInit {
 
   loadCurrencies(): void {
     this.isLoading = true;
-    this.configService
-      .getAllCurrencies(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: any) => {
-          this.currencies = res.result?.data || [];
 
-          this.dataSource = new MatTableDataSource(this.currencies);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error("Error loading currencies:", err);
-          this.snackbar.alertError("Failed to load currencies: " + err.message);
-          this.isLoading = false;
-        },
-      });
-  }
-  refresh(): void {
-    this.loadCurrencies();
+    this.configService.getAllCurrencies(0, 100, "", "asc").subscribe({
+      next: (res: any) => {
+        this.currencies = res.result?.data || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error("Error loading currencies:", err);
+        this.snackbar.alertError(
+          "Failed to load currencies: " + err.message
+        );
+        this.isLoading = false;
+      },
+    });
   }
 
-  applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
-  }
-
+  /* DIALOG HANDLERS */
   openCurrencyDialog(
     actionType: "ADD" | "UPDATE" | "VIEW" | "ACTIVATE" | "DEACTIVATE",
     data?: any
@@ -112,37 +89,29 @@ export class CurrencyComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe((result) => {
-      if (result === "success") this.refresh();
+      if (result === "success") {
+        this.loadCurrencies();
+      }
     });
   }
 
-  addCurrency() {
+  addCurrency(): void {
     this.openCurrencyDialog("ADD");
   }
-  editCurrency(data: any) {
+
+  editCurrency(data: any): void {
     this.openCurrencyDialog("UPDATE", data);
   }
-  viewCurrency(data: any) {
+
+  viewCurrency(data: any): void {
     this.openCurrencyDialog("VIEW", data);
   }
-  activateCurrency(data: any) {
+
+  activateCurrency(data: any): void {
     this.openCurrencyDialog("ACTIVATE", data);
   }
-  deactivateCurrency(data: any) {
+
+  deactivateCurrency(data: any): void {
     this.openCurrencyDialog("DEACTIVATE", data);
-  }
-
-  onHeaderButton(id: string) {
-    switch (id) {
-      case "refresh":
-        this.refresh();
-        break;
-
-      case "create":
-        this.addCurrency();
-        break;
-      default:
-        console.warn("Unhandled header action", id);
-    }
   }
 }

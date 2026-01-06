@@ -33,7 +33,7 @@ export class RolesComponent implements OnInit {
 
   actions = [
     {
-      label: "View",
+      // label: "View",
       icon: "visibility",
       onClick: (row: any) => this.viewRoleCall(row),
     },
