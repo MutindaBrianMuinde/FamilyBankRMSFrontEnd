@@ -6,7 +6,7 @@
                 <img src="assets/images/icons/welcome_image.svg" alt="Welcome">
             </div>
             <div class="banner-description">
-                Here are the latest Updates from the Last {{bannerConfig?.filter}} days
+                Here are the latest Updates from the Last {{bannerConfig?.filter}}
             </div>
         </div>
         <div class="banner-buttons">
@@ -14,8 +14,8 @@
                 <img src="assets/images/icons/refresh_icon.svg" alt=".">
                 <span>Refresh</span>
             </button>
-            <button class="button  primary export-button" >
-                <img src="assets/images/icons/export_icon.svg" alt="." *ngIf="bannerConfig.displayExportButton">
+            <button class="button  primary export-button" *ngIf="bannerConfig.displayExportButton">
+                <img src="assets/images/icons/export_icon.svg" alt="." >
                 <span>Export</span>
             </button>
         </div>
