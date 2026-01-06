@@ -1,5 +1,5 @@
 // import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, computed, Input, signal, Signal, WritableSignal } from '@angular/core';
 
 @Component({
   selector: 'app-dashboard-banner',
