@@ -1,46 +1,28 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
-    <div class="card mt-4">
-      <!-- spacing between card and page elements -->
-      <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-        <div class="boxs mail_listing">
-          <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-              <div class="body">
-                <!-- add spacing above the entire table region -->
-                <div class="table-responsive">
-                  <div>
-                    <app-dynamic-table-headers
-                      [showSearch]="true"
-                      searchPlaceholder="Search subsidiaries..."
-                      [buttons]="tableHeaderButtons"
-                      (search)="applyFilter($event)"
-                      (buttonClick)="onHeaderButton($event)"
-                    ></app-dynamic-table-headers>
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Subsidiaries'"
+      [pageSubtitle]="'Manage system subsidiaries'"
+      [TableSubtitle]="'List of all configured subsidiaries in the system.'"
+      [addButtonLabel]="'Add Subsidiary'"
+      [showAddButton]="true"
+      searchPlaceholder="Search subsidiaries..."
+      [columns]="columns"
+      [data]="subsidiaries"
+      [actions]="actions"
+      (add)="addSubsidiary()"
+    >
+    </app-dynamic-tables>
 
-                    <!-- wrap table with margin-top -->
-                    <div class="mt-2">
-                      <app-dynamic-tables
-                        [columns]="columns"
-                        [data]="Subsidiaries"
-                        [actions]="actions"
-                      ></app-dynamic-tables>
-                    </div>
-                  </div>
-                  <!-- LOADER -->
-                  <div *ngIf="isLoading" class="tbl-spinner">
-                    <mat-progress-spinner
-                      color="primary"
-                      [diameter]="40"
-                      mode="indeterminate"
-                    ></mat-progress-spinner>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
   </div>
 </section>
+

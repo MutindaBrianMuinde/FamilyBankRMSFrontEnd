@@ -8,7 +8,7 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 @Component({
     selector: "app-signin",
     templateUrl: "./signin.component.html",
-    styleUrls: ["./signin.component.css"],
+    styleUrls: [],  // Remove reference to CSS file since using Tailwind
     standalone: false
 })
 export class SigninComponent
@@ -30,7 +30,7 @@ export class SigninComponent
         super();
 
     }
-
+  
     ngOnInit() {
 
         // Push a dummy state to prevent back navigation
@@ -42,6 +42,8 @@ export class SigninComponent
         this.authForm = this.formBuilder.group({
             eHolder: ["", [Validators.required, Validators.email]],
             pHolder: ["", Validators.required],
+            rememberMe: [false]
+            
         });
     }
 

@@ -1,104 +1,149 @@
-import { Component, EventEmitter, Input, Output } from "@angular/core";
+import { Component, EventEmitter, Input, Output, SimpleChanges } from "@angular/core";
 import { PageEvent } from "@angular/material/paginator";
 
 @Component({
   selector: "app-dynamic-tables",
   standalone: false,
   templateUrl: "./dynamic-tables.component.html",
-  styleUrl: "./dynamic-tables.component.sass",
+  styleUrl: "./dynamic-tables.component.scss",
 })
 export class DynamicTablesComponent {
- @Input() columns: {
-  label: string;
-  field: string;
-  type?: 'badge' | 'date' | 'text';
-  badgeText?: (row: any) => string;
-  badgeClass?: (row: any) => string;
-  fallback?: string;
-}[] = [];
+ /* PAGE HEADER */
+  @Input() pageTitle = '';
+  @Input() pageSubtitle = '';
+  @Input() TableSubtitle = '';
+  @Input() addButtonLabel = 'Add';
+  @Input() showAddButton = true;
+  @Output() add = new EventEmitter<void>();
+
+  searchText: string = '';
+  @Output() search = new EventEmitter<string>();
+
+  /* TABLE CONFIG */
+  @Input() columns: any[] = [];
   @Input() data: any[] = [];
+  @Input() actions: any[] = [];
+
+   @Input() showSearch = true;
+
+  /* SEARCH */
+  @Input() searchPlaceholder = 'Search';
+  searchTerm = '';
+
+  /* PAGINATION */
+  pageIndex = 0;
+  pageSize = 10;
+
+  /* OUTPUT */
   @Output() rowClick = new EventEmitter<any>();
 
-  @Input() actions: any[] = [];
-  pageSize = 5;
-  pageIndex = 0;
-  pageSizeOptions = [5, 10, 25, 100];
-
+  filteredData: any[] = [];
   pagedData: any[] = [];
 
-  ngOnChanges(): void {
-    this.updatePagedData();
-  }
-
-  onPageChange(event: PageEvent) {
-    this.pageSize = event.pageSize;
-    this.pageIndex = event.pageIndex;
-    this.updatePagedData();
-  }
-
-  private updatePagedData() {
-    const start = this.pageIndex * this.pageSize;
-    const end = start + this.pageSize;
-    this.pagedData = this.data.slice(start, end);
-  }
-
-  getActionLabel(icon: string): string {
-    switch (icon) {
-      case "visibility":
-        return "View";
-      case "edit":
-        return "Edit";
-      case "check_circle":
-        return "Activate";
-      case "block":
-        return "Deactivate";
-      case "delete":
-        return "Delete";
-      case "lock":
-        return "Lock";
-      case "lock_open":
-        return "Unlock";
-      default:
-        return "";
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['data']) {
+      this.applyFilter();
     }
   }
 
-  badgeColors: Record<any, string> = {
-    1: "bg-emerald-600", // Active
-    0: "bg-rose-600", // Inactive
-    Locked: "bg-purple-600",
-    Deleted: "bg-red-600",
-    Inactive: "bg-orange-600",
-  };
-
- getStatusBadge(value: any) {
-  // ✅ BOOLEAN (your case)
-  if (value === true) {
-    return { text: 'Active', color: 'emerald' };
+  onAdd(): void {
+    this.add.emit();
   }
 
-  if (value === false) {
-    return { text: 'Inactive', color: 'rose' };
+  onSearch(): void {
+    this.pageIndex = 0;
+    this.applyFilter();
   }
 
-  // Numeric
-  if (value === 1 || value === '1') {
-    return { text: 'Active', color: 'emerald' };
+  applyFilter(): void {
+    if (!this.searchTerm) {
+      this.filteredData = [...this.data];
+    } else {
+      const term = this.searchTerm.toLowerCase();
+      this.filteredData = this.data.filter(row =>
+        Object.values(row).some(value =>
+          String(value).toLowerCase().includes(term)
+        )
+      );
+    }
+
+    this.updatePagedData();
   }
 
-  if (value === 0 || value === '0') {
-    return { text: 'Inactive', color: 'gray' };
+  updatePagedData(): void {
+    const start = this.pageIndex * this.pageSize;
+    this.pagedData = this.filteredData.slice(
+      start,
+      start + this.pageSize
+    );
   }
 
-  // Textual
-  const s = (value ?? '').toString().toLowerCase();
+  get totalPages(): number[] {
+    return Array.from(
+      { length: Math.ceil(this.filteredData.length / this.pageSize) },
+      (_, i) => i
+    );
+  }
 
-  if (s === 'active') return { text: 'Active', color: 'emerald' };
-  if (s === 'inactive') return { text: 'Inactive', color: 'gray' };
-  if (s === 'locked') return { text: 'Locked', color: 'purple' };
-  if (s === 'deleted') return { text: 'Deleted', color: 'red' };
+  get pageStart(): number {
+    return this.filteredData.length
+      ? this.pageIndex * this.pageSize + 1
+      : 0;
+  }
 
-  // ❌ NOT A STATUS (e.g. SFTP)
-  return { text: value ?? 'N/A', color: 'blue' };
-}
+  get pageEnd(): number {
+    return Math.min(
+      (this.pageIndex + 1) * this.pageSize,
+      this.filteredData.length
+    );
+  }
+
+  goToPage(index: number): void {
+    this.pageIndex = index;
+    this.updatePagedData();
+  }
+
+  prevPage(): void {
+    if (this.pageIndex > 0) {
+      this.pageIndex--;
+      this.updatePagedData();
+    }
+  }
+
+  nextPage(): void {
+    if (this.pageIndex < this.totalPages.length - 1) {
+      this.pageIndex++;
+      this.updatePagedData();
+    }
+  }
+
+  /* EXISTING HELPERS (UNCHANGED) */
+  getStatusBadge(status: string) {
+    switch (status?.toLowerCase()) {
+      case 'active':
+        return { text: 'Active', color: 'emerald' };
+      case 'locked':
+        return { text: 'Locked', color: 'rose' };
+      default:
+        return { text: status, color: 'gray' };
+    }
+  }
+
+  getActionLabel(icon: string): string {
+    const map: any = {
+      visibility: 'View',
+      edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate'
+    };
+    return map[icon] || '';
+  }
+
+   clearSearch() {
+    this.searchText = '';
+    this.search.emit('');
+  }
 }

@@ -1,51 +1,28 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
-    <div class="card mt-4">
-      <div class="col-12">
-        <div class="boxs mail_listing">
-          <div class="row">
-            <div class="col-12">
-              <div class="body">
-                <div class="table-responsive">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'GL Maintenance'"
+      [pageSubtitle]="'Manage system GLs'"
+      [TableSubtitle]="'List of all configured GLs in the system.'"
+      [addButtonLabel]="'Add GL'"
+      [showAddButton]="true"
+      searchPlaceholder="Search GLs..."
+      [columns]="columns"
+      [data]="glAccounts"
+      [actions]="actions"
+      (add)="addGLAccount()"
+    >
+    </app-dynamic-tables>
 
-                  <!-- Reusable Header -->
-                  <app-dynamic-table-headers
-                    [showSearch]="true"
-                    searchPlaceholder="Search GL Accounts..."
-                    [buttons]="tableHeaderButtons"
-                    (search)="applyFilter($event)"
-                    (buttonClick)="onHeaderButton($event)">
-                  </app-dynamic-table-headers>
-
-                  <!-- Reusable Table -->
-                  <div class="mt-2">
-                    <app-dynamic-tables
-                      [columns]="columns"
-                      [data]="glAccounts"
-                      [actions]="actions"
-                    ></app-dynamic-tables>
-                  </div>
-
-                  <!-- Loader -->
-                  <div *ngIf="isLoading" class="tbl-spinner text-center py-4">
-                    <mat-progress-spinner color="primary" diameter="40" mode="indeterminate"></mat-progress-spinner>
-                  </div>
-
-                  <!-- No Data -->
-                  <ng-template #noData>
-                    <div class="no-data-message text-center" *ngIf="!isLoading">
-                      <mat-icon class="no-data-icon">inventory_2</mat-icon>
-                      <h3>No GL Accounts Found</h3>
-                      <p>Click "Add GL" to create a new GL account.</p>
-                    </div>
-                  </ng-template>
-
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
   </div>
 </section>
+
