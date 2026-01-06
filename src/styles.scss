@@ -123,3 +123,27 @@ mat-icon, .material-icons {
 .icon-text .material-icons {
   font-size: 1em; 
 }
+
+.clean-dialog .mat-dialog-container {
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.clean-dialog mat-dialog-content {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Remove vertical centering */
+.top-aligned-dialog.cdk-overlay-pane {
+  top: 64px !important;
+  transform: none !important;
+}
+
+/* Optional: ensure full height behaves correctly */
+.top-aligned-dialog .mat-dialog-container {
+  max-height: calc(100vh - 128px);
+}
+
+
