@@ -106,9 +106,12 @@ export class SubsidiaryComponent implements OnInit {
     data?: any
   ) {
     const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
-      width: "800px",
+      width: "960px",
+      maxWidth: "95vw",
+      minHeight: "50vh",
+      panelClass: ["clean-dialog", "top-aligned-dialog"],
+      autoFocus: false,
       disableClose: false,
-      autoFocus: true,
       data: { mode, row: data },
     });
 
