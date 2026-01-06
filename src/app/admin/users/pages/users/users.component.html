@@ -1,45 +1,29 @@
-<section class="content pt-20"> <!-- padding to stay below header -->
+
+<section class="content pt-4">
   <div class="content-block mt-4">
-    <!-- Widgets -->
-    <app-user-widgets
-      [activeAccounts]="activeAccounts"
-      [deletedAccounts]="deletedAccounts"
-      [lockedAccounts]="lockedAccounts"
-      [totalAccounts]="totalAccounts"
-    ></app-user-widgets>
-    <!-- #END# Widgets -->
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'System Users'"
+      [pageSubtitle]="'Manage system users'"
+      [TableSubtitle]="'List of all configured users in the system.'"
+      [addButtonLabel]="'Add User'"
+      [showAddButton]="true"
+      searchPlaceholder="Search users..."
+      [columns]="columns"
+      [data]="users"
+      [actions]="actions"
+      (add)="addNew()"
+    >
+    </app-dynamic-tables>
 
-    <div class="card mt-4">
-      <div class="body">
-        <div class="table-responsive">
-          <!-- Reusable dynamic table header -->
-          <app-dynamic-table-headers
-            [showSearch]="true"
-            searchPlaceholder="Search Users..."
-            [buttons]="tableHeaderButtons"
-            (search)="applyFilter($event)"
-            (buttonClick)="onHeaderButton($event)"
-          ></app-dynamic-table-headers>
-
-          <!-- Reusable dynamic table -->
-          <div class="mt-2">
-            <app-dynamic-tables
-              [columns]="columns"
-              [data]="users"
-              [actions]="actions"
-            ></app-dynamic-tables>
-          </div>
-
-          <!-- Loading spinner -->
-          <div *ngIf="isLoading" class="tbl-spinner">
-            <mat-progress-spinner
-              color="primary"
-              [diameter]="40"
-              mode="indeterminate"
-            ></mat-progress-spinner>
-          </div>
-        </div>
-      </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
   </div>
 </section>
+

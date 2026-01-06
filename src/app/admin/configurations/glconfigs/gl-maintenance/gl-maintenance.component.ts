@@ -64,10 +64,22 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       onClick: (row: GLAccount) => this.openGLDialog("UPDATE", row),
     },
     {
-      label: "Delete",
-      icon: "delete",
-      onClick: (row: GLAccount) => this.openGLDialog("DEACTIVATE", row),
+      label: "Deactivate",
+      icon: "lock",
+      show: (row: any) => row.status === true,
+     onClick: (row: GLAccount) => this.openGLDialog("UPDATE", row),
     },
+    {
+      label: "Activate",
+      icon: "check_circle",
+      show: (row: any) => row.status === false,
+      onClick: (row: GLAccount) => this.openGLDialog("UPDATE", row),
+    },
+    // {
+    //   label: "Delete",
+    //   icon: "delete",
+    //   onClick: (row: GLAccount) => this.openGLDialog("DEACTIVATE", row),
+    // },
   ];
 
   dataSource: MatTableDataSource<GLAccount>;

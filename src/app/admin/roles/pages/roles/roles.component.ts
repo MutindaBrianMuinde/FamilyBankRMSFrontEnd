@@ -27,13 +27,13 @@ export class RolesComponent implements OnInit {
   columns = [
     { label: "ID", field: "id" },
     { label: "Name", field: "name" },
-    { label: "Status", field: "status", type: "badge" },
+    { label: "Status", field: "status" },
     { label: "Created Date", field: "creationDate", type: "date" },
   ];
 
   actions = [
     {
-      // label: "View",
+      label: "View",
       icon: "visibility",
       onClick: (row: any) => this.viewRoleCall(row),
     },

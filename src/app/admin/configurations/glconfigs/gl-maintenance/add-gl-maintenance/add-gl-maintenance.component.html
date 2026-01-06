@@ -132,7 +132,7 @@
 
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
-      <div class="px-4 pt-4 pb-2">
+      <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           {{ mode === 'edit' ? 'Edit GL' : 'Create GL' }}
         </h3>
@@ -142,7 +142,7 @@
       </div>
 
       <!-- Form Container -->
-      <div class="px-6 py-6">
+      <div class="px-6 pt-0.5 pb-6">
         <!-- Step 1: Basic Info -->
         <div *ngIf="currentStep === 1">
           <form [formGroup]="step1Form" class="space-y-4">
