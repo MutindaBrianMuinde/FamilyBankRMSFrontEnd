@@ -63,22 +63,19 @@
   color: #881337 !important;
 }
 
-.redbgcolor {
-  background-color: #ef4444 !important;
+
+.lightbluecolor {
+  color: var(--light-blue) !important;
 }
 
-.orangecolor {
-  color: #713f12 !important;
+.lightbluebgcolor {
+  background-color: var(--light-blue) !important;
 }
 
-.orangebgcolor {
-  background-color: #eab308 !important;
+.darkbluecolor {
+  color: var(--dark-blue)
 }
 
-.bluecolor {
-  color: #1e3a8a !important;
-}
-
-.bluebgcolor {
-  background-color: #1e3a8a !important;
+.darkbluebgcolor {
+  background-color: var(--dark-blue) !important;
 }

@@ -15,12 +15,12 @@ export class MultiCardComponent {
   }
 
   getBgColorClass(index: number): string {
-    const bgColors = ['bluebgcolor', 'orangebgcolor', 'redbgcolor'];
-    return bgColors[index] || '';
+    const bgColors = ['darkbluebgcolor', 'lightbluebgcolor'];
+    return bgColors[index] || 'lightbluebgcolor';
   }
 
   getTextColorClass(index: number): string {
-    const textColors = ['bluecolor', 'orangecolor', 'redcolor'];
-    return textColors[index] || '';
+    const textColors = ['darkbluecolor', 'lightbluecolor'];
+    return textColors[index] || 'lightbluecolor';
   }
 }
