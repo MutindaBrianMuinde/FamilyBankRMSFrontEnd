@@ -1,4 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
+import { DateRangePickerComponent } from 'src/app/shared/components/date-range-picker/date-range-picker.component';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { CardConfig } from 'src/app/core/models/analytics.model';
@@ -24,7 +26,7 @@ export class ReconciliationDashboardComponent {
   size = 10;
   sortBy = "id";
   direction = "asc";
-
+  filterDate: any;
   selectedReconType: string = 'Mobile';
   filteredModuleTypes: string[] = [];
   moduleTypes: String[] = []; 
@@ -57,6 +59,7 @@ export class ReconciliationDashboardComponent {
   allmoduletypes: any;
 
   constructor(
+    private dialog: MatDialog,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService
   ) {}
@@ -118,4 +121,19 @@ export class ReconciliationDashboardComponent {
 
   private cardBuilder  = inject(AnalyticsCardBuilderService)
   readonly cards = computed<CardConfig[]>(() => this.cardBuilder.cards());
+
+    openDatePicker(){
+      this.dialog.open(DateRangePickerComponent, {
+        // width: '800px',
+        maxHeight: '85vh',
+        // data: {
+        //   mode: 'single-date'
+        // }
+      });
+      this.dialog.afterAllClosed.subscribe((result: any) => {
+        if (result) {
+          this.filterDate = result?.date;
+        }
+    })
+}
 }

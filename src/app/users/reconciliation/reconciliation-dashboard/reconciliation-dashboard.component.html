@@ -51,11 +51,11 @@
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <!-- Date Picker (with visible placeholder using type=text) -->
         <div class="md:col-span-1 relative">
-          <input type="text" placeholder="Select reconciliation date"
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter"
-            onfocus="(this.type='date')" onblur="if(!this.value)this.type='text'" />
-          <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
-            <img src="assets/images/calendar.svg" alt="Matched" class="w-5 h-5" />
+          <div class="filter date">
+            <div class="input-wrapper" (click)="openDatePicker()">
+              <input type="text" [(ngModel)]="filterDate" class="clickable-input" placeholder="Select date" disabled />
+              <img src="assets/images/icons/date_icon.svg" alt="calendar" class="input-icon" />
+            </div>
           </div>
         </div>
 
