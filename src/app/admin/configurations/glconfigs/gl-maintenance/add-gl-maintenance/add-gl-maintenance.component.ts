@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, Inject, HostListener } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -97,19 +97,21 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Draft Key
   private readonly DRAFT_KEY = 'gl_account_draft';
   private destroy$ = new Subject<void>();
+  mode: 'create' | 'edit' = 'create';
+  private glAccountId: number | null = null;
 
   constructor(
     private fb: FormBuilder,
-    public dialogRef: MatDialogRef<AddGlMaintenanceComponent>,
     private router: Router,
+    private route: ActivatedRoute,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private snackBar: MatSnackBar,
-    @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     this.step1Form = this.createStep1Form();
     this.step2Form = this.createStep2Form();
   }
+
 
   ngOnInit(): void {
     this.setupAutocomplete();
@@ -121,8 +123,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     // document.addEventListener('click', this.handleClickOutside.bind(this));
 
     // If edit mode, populate form with data
-    if (this.data?.mode === 'edit' && this.data?.glAccount) {
-      this.populateForm(this.data.glAccount);
+     const idParam = this.route.snapshot.paramMap.get('id');
+    if (idParam) {
+      this.mode = 'edit';
+      this.glAccountId = +idParam;
+      this.loadGlAccount(this.glAccountId);
     }
   }
 
@@ -210,7 +215,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       reconType: ['', Validators.required]    });
 
     // Add status field only in edit mode using setControl
-    if (this.data?.mode === 'edit') {
+     if (this.mode === 'edit') {
       (form as any).setControl('status', this.fb.control(true));
     }
 
@@ -227,6 +232,20 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       postingFile: [true],
       tolerance: [0, [Validators.required, Validators.min(0)]],
       accessFee: [0, [Validators.required, Validators.min(0)]]
+    });
+  }
+
+   private loadGlAccount(id: number): void {
+    this.loading = true;
+    this.configservice.getGLAccountById(id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (glAccount) => {
+        this.populateForm(glAccount);
+        this.loading = false;
+      },
+      error: (err) => {
+        this.loading = false;
+        this.snackBar.open('Failed to load GL Account', 'Close', { duration: 3000 });
+      }
     });
   }
 
@@ -276,7 +295,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
           moduleTypeSearch: this.displayModuleType(moduleType)
         });
       }
-    }, 1000);
+    }, 500);
   }
 
   private setupAutocomplete(): void {
@@ -461,7 +480,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   private loadDraftFromSession(): void {
-    if (this.data?.mode === 'edit') return; // Don't load draft in edit mode
+    if (this.mode === 'edit') return; // Don't load draft in edit mode
     
     const draftJson = sessionStorage.getItem(this.DRAFT_KEY);
     if (draftJson) {
@@ -577,7 +596,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         this.snackBar.open(res.message, 'Close', { duration: 5000 });
         
         this.clearDraft();
-        this.dialogRef.close(true);
         this.router.navigate(['/admin/configurations/gl-maintenance']);
       },
       error: (error: any) => {
@@ -619,23 +637,24 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       reconType: this.step1Form.value.reconType!
     };
     
-    if (this.data?.mode === 'edit' && this.step1Form.get('status')) {
+    if (this.mode === 'edit' && this.step1Form.get('status')) {
       glAccountData.status = this.step1Form.value.status;
     }
 
-    const apiCall = this.data?.mode === 'edit' 
-      ? this.configservice.updateGLAccount(this.data.glAccount.id, glAccountData)
+    const apiCall = this.mode === 'edit' 
+      ? this.configservice.updateGLAccount(this.glAccountId, glAccountData)
       : this.configservice.createGLAccount(glAccountData);
 
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
         this.clearDraft();
-        const successMessage = this.data?.mode === 'edit' 
+        const successMessage = this.mode === 'edit' 
           ? 'GL Account updated successfully!' 
           : 'GL Account added successfully!';
         this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-        this.dialogRef.close(true);
+        this.router.navigate(['/admin/configurations/gl-maintenance']);
+        // this.dialogRef.close(true);
       },
       error: (error: any) => {
         this.loading = false;
@@ -652,17 +671,19 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   onClose(): void {
-    this.dialogRef.close();
+    this.router.navigate(['/admin/configurations/gl-maintenance']);
+    // this.dialogRef.close();
   }
 
   onCancel(): void {
     if (this.step1Form.dirty || this.step2Form.dirty) {
       if (confirm('You have unsaved changes. Your draft will be saved. Continue?')) {
         this.saveDraftToSession();
-        this.dialogRef.close();
+        // this.dialogRef.close();
       }
     } else {
-      this.dialogRef.close();
+      this.router.navigate(['/admin/configurations/gl-maintenance']);
+      // this.dialogRef.close();
     }
   }
 

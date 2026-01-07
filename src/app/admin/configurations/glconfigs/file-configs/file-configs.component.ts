@@ -5,7 +5,7 @@ import { MatMenuTrigger } from "@angular/material/menu";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
@@ -51,61 +51,40 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     {
       label: "Status",
       field: "status",
-      type: "badge",
+      // type: "badge",
       badgeFn: (v: any) => this.getStatusClass(v),
       textFn: (v: any) => this.getStatusText(v),
     },
   ];
 
   actions = [
-  {
-    label: "View",
-    icon: "visibility",
-    onClick: (row: any) => this.viewFileConfiguration(row),
-  },
-  {
-    label: "Edit",
-    icon: "edit",
-    onClick: (row: any) => this.editFileConfiguration(row),
-  },
-
-  // SHOW ONLY WHEN status === true
-  {
-    label: "Deactivate",
-    icon: "lock",
-    show: (row: any) => row.status === true,
-    onClick: (row: any) => this.deactivateFileConfiguration(row),
-  },
-
-  // SHOW ONLY WHEN status === false
-  {
-    label: "Activate",
-    icon: "check_circle",
-    show: (row: any) => row.status === false,
-    onClick: (row: any) => this.activateFileConfiguration(row),
-  },
-];
-
-  tableHeaderButtons = [
     {
-      id: "add",
-      label: "Add File Configuration",
-      icon: "add",
-      variant: "gradient",
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) => this.viewFileConfiguration(row),
     },
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
-  ];
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: any) => this.editFileConfiguration(row),
+    },
 
-  onHeaderButton(id: string) {
-    switch (id) {
-      case "add":
-        this.addFileConfiguration();
-        break;
-      case "refresh":
-        this.refresh();
-        break;
-    }
-  }
+    // SHOW ONLY WHEN status === true
+    {
+      label: "Deactivate",
+      icon: "lock",
+      show: (row: any) => row.status === true,
+      onClick: (row: any) => this.deactivateFileConfiguration(row),
+    },
+
+    // SHOW ONLY WHEN status === false
+    {
+      label: "Activate",
+      icon: "check_circle",
+      show: (row: any) => row.status === false,
+      onClick: (row: any) => this.activateFileConfiguration(row),
+    },
+  ];
 
   dataSource: MatTableDataSource<FileConfiguration>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -123,6 +102,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   constructor(
     public dialog: MatDialog,
     private router: Router,
+    private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
   ) {
@@ -175,23 +155,28 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   refresh(): void {
     this.loadFileConfigurations();
   }
-  addFileConfiguration(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = false;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = "95vw";
-    dialogConfig.maxWidth = "1000px";
-    dialogConfig.maxHeight = "90vh";
-    dialogConfig.panelClass = "file-configuration-dialog";
+   addFileConfiguration(): void {
+    console.log("Navigating to add GL Account");
+    console.log(this.route);
+  this.router.navigate(['/admin/configurations/file-configs/create-config']);
+}
+  // addFileConfiguration(): void {
+  //   const dialogConfig = new MatDialogConfig();
+  //   dialogConfig.disableClose = false;
+  //   dialogConfig.autoFocus = true;
+  //   dialogConfig.width = "95vw";
+  //   dialogConfig.maxWidth = "1000px";
+  //   dialogConfig.maxHeight = "90vh";
+  //   dialogConfig.panelClass = "file-configuration-dialog";
 
-    const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
+  //   const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
 
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        this.refresh();
-      }
-    });
-  }
+  //   dialogRef.afterClosed().subscribe((result) => {
+  //     if (result) {
+  //       this.refresh();
+  //     }
+  //   });
+  // }
   viewFileConfiguration(data: FileConfiguration): void {
     this.router.navigate(
       [`/admin/configurations/file-configuration/view-file-configuration`],
@@ -250,16 +235,23 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   }
 
   activateFileConfiguration(data: FileConfiguration): void {
-    if (confirm(`Are you sure you want to activate File Configuration "${data.fileName}"?`)) {
+    if (
+      confirm(
+        `Are you sure you want to activate File Configuration "${data.fileName}"?`
+      )
+    ) {
       this.configService.deleteFileConfiguration(data.id).subscribe({
         next: (response) => {
-          this.notificationService.alertSuccess('File Configuration activated successfully');
+          this.notificationService.alertSuccess(
+            "File Configuration activated successfully"
+          );
           this.refresh();
         },
         error: (err) => {
-          const errorMsg = err.error?.message || 'Failed to activate File Configuration';
+          const errorMsg =
+            err.error?.message || "Failed to activate File Configuration";
           this.notificationService.alertError(errorMsg);
-        }
+        },
       });
     }
   }
