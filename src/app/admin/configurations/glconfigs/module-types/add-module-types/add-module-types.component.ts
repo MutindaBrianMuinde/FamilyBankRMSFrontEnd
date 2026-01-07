@@ -89,7 +89,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     if (idParam) {
       this.mode = 'edit';
       this.moduleTypeId = +idParam;
-      this.loadModuleType(this.moduleTypeId);
+      // this.loadModuleType(this.moduleTypeId);
     }
   }
 
@@ -149,19 +149,19 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadModuleType(id: number): void {
-    this.loading = true;
-    this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (moduleType) => {
-        this.populateForm(moduleType);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.loading = false;
-        this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
-      }
-    });
-  }
+  // private loadModuleType(id: number): void {
+  //   this.loading = true;
+  //   this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
+  //     next: (moduleType) => {
+  //       this.populateForm(moduleType);
+  //       this.loading = false;
+  //     },
+  //     error: (err) => {
+  //       this.loading = false;
+  //       this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
+  //     }
+  //   });
+  // }
 
   private populateForm(moduleType: any): void {
     this.moduleForm.patchValue({
@@ -224,21 +224,23 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     }
 
     this.loading = true;
-    const moduleTypeData: ModuleTypeData = {
+    
+    // Construct payload exactly as backend expects
+    const moduleTypeData = {
       moduleName: this.moduleForm.value.moduleName,
-      status: this.mode === 'edit' ? (this.moduleForm.value.status || true) : true,
-      isThirdPartyCombinedFiles: this.moduleForm.value.isThirdPartyCombinedFiles,
-      isCoreCombinedFiles: this.moduleForm.value.isCoreCombinedFiles,
-      hasManyToManyMatching: this.moduleForm.value.hasManyToManyMatching,
-      glNumberMatchWithStatementAccount: this.moduleForm.value.glNumberMatchWithStatementAccount,
-      varianceCheck: this.moduleForm.value.varianceCheck,
-      hasSourceBalance: this.moduleForm.value.hasSourceBalance,
-      hasDestBalance: this.moduleForm.value.hasDestBalance,
-      autoPosting: this.moduleForm.value.autoPosting,
-      postingFile: this.moduleForm.value.postingFile,
+      status: this.mode === 'edit' ? (this.moduleForm.value.status ?? true) : true,
+      isThirdPartyCombinedFiles: this.moduleForm.value.isThirdPartyCombinedFiles ?? false,
+      isCoreCombinedFiles: this.moduleForm.value.isCoreCombinedFiles ?? false,
+      hasManyToManyMatching: this.moduleForm.value.hasManyToManyMatching ?? false,
+      glNumberMatchWithStatementAccount: this.moduleForm.value.glNumberMatchWithStatementAccount ?? false,
+      varianceCheck: this.moduleForm.value.varianceCheck ?? false,
+      hasSourceBalance: this.moduleForm.value.hasSourceBalance ?? false,
+      hasDestBalance: this.moduleForm.value.hasDestBalance ?? false,
+      autoPosting: this.moduleForm.value.autoPosting ?? false,
+      postingFile: this.moduleForm.value.postingFile ?? false,
       processType: this.moduleForm.value.processType,
       reconType: this.moduleForm.value.reconType,
-      subsidiaryId: this.moduleForm.value.subsidiaryId
+      subsidiaryId: this.moduleForm.value.subsidiaryId || 0
     };
 
     const apiCall = this.mode === 'edit' 
@@ -257,6 +259,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       error: (error: any) => {
         this.loading = false;
         console.error('Failed to save Module Type:', error);
+        console.error('Request payload was:', moduleTypeData);
         const errorMessage = error.error?.message || error.message || 'Failed to save Module Type';
         this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
       }
