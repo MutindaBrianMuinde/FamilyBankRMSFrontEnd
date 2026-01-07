@@ -1,8 +1,15 @@
-import { Component } from "@angular/core";
+import { Component, Inject } from "@angular/core";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+
+type ActionType = 'ADD' | 'UPDATE' | 'VIEW' | 'ACTIVATE' | 'DEACTIVATE';
+
+interface CurrencyDialogData {
+  actionType: ActionType;
+  data?: any;
+}
 
 @Component({
   selector: 'app-add-currency',
@@ -14,37 +21,71 @@ export class AddCurrencyComponent {
   currencyName: string = '';
   status: boolean = false;
   loading: boolean = false;
+  actionType!: ActionType;
 
   constructor(
     private dialogRef: MatDialogRef<AddCurrencyComponent>,
     private router: Router,
     private notificationService: NotificationService,
-    private configservice: ConfigshandlerService
+    private configservice: ConfigshandlerService,
+     @Inject(MAT_DIALOG_DATA) public dialogData: CurrencyDialogData
   ) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.actionType = this.dialogData.actionType;
 
-  onSubmit() {
+    if (this.dialogData.data) {
+      this.currencyName = this.dialogData.data.currencyName;
+      this.status = this.dialogData.data.status;
+    }
+  }
+
+  get dialogTitle(): string {
+    switch(this.actionType) {
+      case 'ADD': return 'Add Currency';
+      case 'UPDATE': return 'Update Currency';
+      case 'VIEW': return 'View Currency';
+      case 'ACTIVATE': return 'Activate Currency';
+      case 'DEACTIVATE': return 'Deactivate Currency';
+      default: return 'Currency';
+    }
+  }
+
+  get isViewMode(): boolean {
+    return this.actionType === 'VIEW';
+  }
+
+ onSubmit() {
+    if (this.isViewMode) return;
+
     this.loading = true;
+    const currencyData = { currencyName: this.currencyName, status: this.status };
 
-    const currencyData = {
-      currencyName: this.currencyName,
-      status: this.status,
-    };
+    let request$;
+    switch(this.actionType) {
+      case 'ADD':
+        request$ = this.configservice.createCurrency(currencyData);
+        break;
+      case 'UPDATE':
+        request$ = this.configservice.createCurrency(this.dialogData.data.id);
+        break;
+      case 'ACTIVATE':
+        request$ = this.configservice.createCurrency(this.dialogData.data.id);
+        break;
+      case 'DEACTIVATE':
+        request$ = this.configservice.createCurrency(this.dialogData.data.id);
+        break;
+      default: return;
+    }
 
-    this.configservice.createCurrency(currencyData).subscribe({
-      next: (res) => {
-        this.notificationService.alertSuccess('Currency added successfully!');
-        this.router.navigate(['/admin/configurations/glconfigs/currency']); 
+    request$.subscribe({
+      next: () => {
+        this.notificationService.alertSuccess(`${this.dialogTitle} successful!`);
+        this.dialogRef.close('success');
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError('Failed to add currency: ' + err.message);
-      },
-      complete: () => {
-        this.loading = false;
-        this.dialogRef.close(); 
-        
+        this.notificationService.alertError(`${this.dialogTitle} failed: ${err.message}`);
       }
     });
   }

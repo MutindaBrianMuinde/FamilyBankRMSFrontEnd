@@ -9,6 +9,7 @@ import { AddMatchingConfigsComponent } from '../add-matching-configs/add-matchin
 import { MatchingConfigsService } from '../services/matching-configs.service';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
+import { ConfirmationDialogService } from 'src/app/shared/services/confirmation-dialog.service';
 
 interface ModuleType {
   id: number;
@@ -57,7 +58,8 @@ export class MatchingConfigsListComponent implements OnInit {
     private router: Router,
     private matchingConfigService: MatchingConfigsService,
     private snackbar: SnackbarService,
-    private http: HttpClient
+    private http: HttpClient,
+    private confirmDialog: ConfirmationDialogService
   ) {}
 
   ngOnInit(): void {
@@ -268,20 +270,39 @@ export class MatchingConfigsListComponent implements OnInit {
     this.dialog.open(AddMatchingConfigsComponent, dialogConfig);
   }
 
-  deleteMatchingConfig(data: MatchingConfig): void {
-    if (confirm(`Are you sure you want to delete "${data.matchingConfigName}"? This action cannot be undone.`)) {
-      this.matchingConfigService.deleteMatchingConfig(data.id).subscribe({
-        next: () => {
-          this.snackbar.alertSuccess('Matching configuration deleted successfully');
-          this.refresh();
-        },
-        error: (err) => {
-          console.error('Error deleting:', err);
-          this.snackbar.alertError('Failed to delete: ' + err.message);
-        }
-      });
-    }
-  }
+  // deleteMatchingConfig(data: MatchingConfig): void {
+  //   if (confirm(`Are you sure you want to delete "${data.matchingConfigName}"? This action cannot be undone.`)) {
+  //     this.matchingConfigService.deleteMatchingConfig(data.id).subscribe({
+  //       next: () => {
+  //         this.snackbar.alertSuccess('Matching configuration deleted successfully');
+  //         this.refresh();
+  //       },
+  //       error: (err) => {
+  //         console.error('Error deleting:', err);
+  //         this.snackbar.alertError('Failed to delete: ' + err.message);
+  //       }
+  //     });
+  //   }
+  // }
+
+  async deleteMatchingConfig(data: MatchingConfig): Promise<void> {
+  const confirmed = await this.confirmDialog.confirm({
+    itemName: data.matchingConfigName,
+    message: `Delete matching configuration "${data.matchingConfigName}"?`
+  });
+
+  if (!confirmed) return;
+
+  this.matchingConfigService.deleteMatchingConfig(data.id).subscribe({
+    next: () => {
+      this.snackbar.alertSuccess('Matching configuration deleted successfully');
+      this.refresh();
+    },
+    error: (err) => this.snackbar.alertError('Failed to delete: ' + err.message)
+  });
+}
+
+  
 
   getStatusClass(status: boolean): string {
     return status ? 'badge-success' : 'badge-danger';

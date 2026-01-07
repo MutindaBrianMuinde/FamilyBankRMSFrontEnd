@@ -1,0 +1,61 @@
+/* Match Tailwind input/select styling */
+.tailwind-date-field {
+  width: 100%;
+}
+
+/* Control height + radius */
+.tailwind-date-field .mat-mdc-text-field-wrapper {
+  height: 42px;
+  border-radius: 0.5rem; /* rounded-lg */
+}
+
+/* Align input vertically */
+.tailwind-date-field .mat-mdc-form-field-flex {
+  height: 100%;
+  align-items: center;
+}
+
+/* Border color (gray-300) */
+.tailwind-date-field .mdc-notched-outline__leading,
+.tailwind-date-field .mdc-notched-outline__notch,
+.tailwind-date-field .mdc-notched-outline__trailing {
+  border-color: #d1d5db; /* gray-300 */
+}
+
+/* Input padding (match px-3) */
+.tailwind-date-field input {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  font-size: 0.875rem; /* text-sm */
+  color: #374151; /* gray-700 */
+}
+
+/* Focus state (blue-500) */
+.tailwind-date-field.mat-focused
+  .mdc-notched-outline__leading,
+.tailwind-date-field.mat-focused
+  .mdc-notched-outline__notch,
+.tailwind-date-field.mat-focused
+  .mdc-notched-outline__trailing {
+  border-color: #3b82f6; /* blue-500 */
+  border-width: 1px;
+}
+
+/* Remove Material background */
+.tailwind-date-field .mat-mdc-text-field-wrapper {
+  background-color: white;
+}
+
+.kpi-grid {
+  display: flex;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* reduced width */
+  gap: 16px; /* space between cards */
+  margin-bottom: 24px;
+  overflow-x: auto;       /* Enable horizontal scrolling */
+  padding: 0.5rem 0;      /* Optional vertical padding */
+  gap: 1rem;              /* Space between cards */
+  scroll-behavior: smooth; /* Smooth scroll */
+  -webkit-overflow-scrolling: touch; /* Mobile smooth scroll */
+}
+
+

@@ -1,53 +1,148 @@
-<div class="addContainer">
-  <div class="modalHeader">
-    <div class="editRowModal">
-      <div class="modalHeader clearfix">
-        <img src="../../../../../assets/images/bahati.png" width="30px" height="30px" alt="avatar" />
-        <div class="modal-about">
-          <div class="font-weight-bold p-t-5 ms-2 me-2 font-17">
-            Update User
-          </div>
-        </div>
-      </div>
+<div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl p-6">
+  <!-- Modal Header -->
+  <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center space-x-3">
+      <h2 class="text-lg font-semibold text-gray-800">Update User</h2>
     </div>
-    <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
-      <mat-icon>close</mat-icon>
+    <button
+      (click)="dialogRef.close()"
+      class="text-gray-400 hover:text-gray-600 transition-colors"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="h-6 w-6"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M6 18L18 6M6 6l12 12"
+        />
+      </svg>
     </button>
   </div>
-  <div mat-dialog-content>
-    <form class="register-form m-4" [formGroup]="accountForm" (ngSubmit)="updateAccount()">
-      <div class="row">
-        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
-          <mat-form-field class="example-full-width" appearance="outline">
-            <mat-label>First name</mat-label>
-            <input matInput formControlName="firstName" required />
-            <mat-error *ngIf="accountForm.get('firstName').hasError('required')">
-              First name is required
-            </mat-error>
-          </mat-form-field>
-        </div>
-        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
-          <mat-form-field class="example-full-width" appearance="outline">
-            <mat-label>Last name</mat-label>
-            <input matInput formControlName="lastName" required />
-            <mat-error *ngIf="accountForm.get('lastName').hasError('required')">
-              Last name is required
-            </mat-error>
-          </mat-form-field>
-        </div>
+
+  <!-- Modal Content -->
+  <form
+    class="space-y-4"
+    [formGroup]="accountForm"
+    (ngSubmit)="updateAccount()"
+  >
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- First Name -->
+      <div>
+        <label
+          for="firstName"
+          class="block text-sm font-medium text-gray-700 mb-1"
+          >First Name</label
+        >
+        <input
+          id="firstName"
+          type="text"
+          formControlName="firstName"
+          required
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+        />
+        <p
+          *ngIf="accountForm.get('firstName').hasError('required')"
+          class="text-red-500 text-sm mt-1"
+        >
+          First name is required
+        </p>
       </div>
-      <div class="row">
-        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
-          <div class="example-button-row" align="end">
-            <button mat-raised-button color="primary" [class.auth-spinner]="loading" [disabled]="loading" [disabled]="!accountForm.valid">
-              Save
-            </button>
-            <button mat-raised-button color="warn" (click)="onNoClick()" tabindex="-1">
-              Cancel
-            </button>
-          </div>
-        </div>
+
+      <!-- Last Name -->
+      <div>
+        <label
+          for="lastName"
+          class="block text-sm font-medium text-gray-700 mb-1"
+          >Last Name</label
+        >
+        <input
+          id="lastName"
+          type="text"
+          formControlName="lastName"
+          required
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+        />
+        <p
+          *ngIf="accountForm.get('lastName').hasError('required')"
+          class="text-red-500 text-sm mt-1"
+        >
+          Last name is required
+        </p>
       </div>
-    </form>
-  </div>
+    </div>
+
+    <!-- Email (readonly) -->
+    <div>
+      <label for="email" class="block text-sm font-medium text-gray-700 mb-1"
+        >Email</label
+      >
+      <input
+        id="email"
+        type="email"
+        formControlName="email"
+        required
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+      />
+      <p
+        *ngIf="accountForm.get('email').hasError('required')"
+        class="text-red-500 text-sm mt-1"
+      >
+        Email is required
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Role (readonly) -->
+      <div>
+        <label for="role" class="block text-sm font-medium text-gray-700 mb-1"
+          >Role</label
+        >
+        <input
+          id="role"
+          type="text"
+          formControlName="role"
+          readonly
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+        />
+      </div>
+
+      <!-- Status (readonly) -->
+      <div>
+        <label for="status" class="block text-sm font-medium text-gray-700 mb-1"
+          >Status</label
+        >
+        <input
+          id="status"
+          type="text"
+          formControlName="status"
+          readonly
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+        />
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="flex justify-end space-x-3 mt-4">
+      <button
+        type="submit"
+        [disabled]="loading || !accountForm.valid"
+        class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition"
+      >
+        Save
+      </button>
+      <button
+        type="button"
+        (click)="onNoClick()"
+        class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition"
+      >
+        Cancel
+      </button>
+    </div>
+  </form>
 </div>

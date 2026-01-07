@@ -1,139 +1,28 @@
-<section class="content">
-  <div class="content-block">
-    <div class="block-header">
-      <app-breadcrumb
-        [title]="'Module-types Management'"
-        [items]="['Home', 'Configurations', 'Module-types']"
-        [active_item]="'All Currencies'">
-      </app-breadcrumb>
-    </div>
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Module types'"
+      [pageSubtitle]="'Manage system module types'"
+      [TableSubtitle]="'List of all configured module types in the system.'"
+      [addButtonLabel]="'Add Module Type'"
+      [showAddButton]="true"
+      searchPlaceholder="Search module types..."
+      [columns]="columns"
+      [data]="moduleTypes"
+      [actions]="actions"
+      (add)="addModuleType()"
+    >
+    </app-dynamic-tables>
 
-    <div class="card">
-      <div class="col-12">
-        <div class="boxs mail_listing">
-          <div class="row">
-            <div class="col-12">
-              <div class="body">
-                <div class="table-responsive">
-                  <!-- Header Toolbar -->
-                  <div class="materialTableHeader">
-                    <div class="row align-items-center">
-                      <div class="col-md-8 col-12">
-                        <ul class="header-buttons-left ms-0 d-flex flex-wrap align-items-center gap-3">
-                          <li>
-                            <h2 class="mb-0">View Module Types</h2>
-                          </li>
-                          <li>
-                            <div class="search-box">
-                              <label><i class="material-icons search-icon">search</i></label>
-                              <input
-                                type="text"
-                                placeholder="Filter..."
-                                (keyup)="applyFilter($event)"
-                                class="browser-default search-field"
-                                aria-label="Search">
-                            </div>
-                          </li>
-                          <li>
-                            <button mat-mini-fab color="primary" matTooltip="Add Module" (click)="addModuleType()">
-                              <mat-icon class="col-white">add</mat-icon>
-                            </button>
-                          </li>
-                          <li>
-                            <button mat-mini-fab color="primary" matTooltip="Refresh" (click)="refresh()">
-                              <mat-icon class="col-white">refresh</mat-icon>
-                            </button>
-                          </li>
-                        </ul>
-                      </div>
-                      <div class="col-md-4 col-12 text-md-end mt-2 mt-md-0">
-                        <!-- Optional: Export / More Actions -->
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Responsive Table -->
-                  <div class="mat-elevation-z1">
-                    <table mat-table [dataSource]="dataSource" matSort class="w-100">
-
-                      <!-- ID Column -->
-                      <ng-container matColumnDef="id">
-                        <th mat-header-cell *matHeaderCellDef mat-sort-header class="text-start"> ID </th>
-                        <td mat-cell *matCellDef="let row" class="text-start"> {{ row.id }} </td>
-                      </ng-container>
-
-                      <!-- moduleName Name Column -->
-                      <ng-container matColumnDef="moduleName">
-                        <th mat-header-cell *matHeaderCellDef mat-sort-header> Module Name </th>
-                        <td mat-cell *matCellDef="let row"> {{ row.moduleName }} </td>
-                      </ng-container>
-
-                      <!-- Status Column -->
-                      <ng-container matColumnDef="status">
-                        <th mat-header-cell *matHeaderCellDef mat-sort-header> Status </th>
-                        <td mat-cell *matCellDef="let row">
-                          <span class="badge" 
-                                [class.badge-success]="row.status === true"
-                                [class.badge-danger]="row.status === false">
-                            {{ row.status === true ? 'Active' : 'Inactive' }}
-                          </span>
-                        </td>
-                      </ng-container>
-
-                      <!-- Actions Column -->
-                      <ng-container matColumnDef="actions">
-                        <th mat-header-cell *matHeaderCellDef class="text-center"> Actions </th>
-                        <td mat-cell *matCellDef="let row" class="text-center">
-                          <button mat-icon-button color="accent" (click)="editModule(row); $event.stopPropagation()">
-                            <app-feather-icons [icon]="'edit'"></app-feather-icons>
-                          </button>
-                          <button mat-icon-button color="primary" (click)="viewModule(row); $event.stopPropagation()">
-                            <app-feather-icons [icon]="'eye'"></app-feather-icons>
-                          </button>
-                          <button *ngIf="row.status == 1" mat-icon-button color="warn" 
-                                  (click)="deactivateModule(row); $event.stopPropagation()">
-                            <app-feather-icons [icon]="'lock'"></app-feather-icons>
-                          </button>
-                          <button *ngIf="row.status == 0" mat-icon-button color="success" 
-                                  (click)="activateModule(row); $event.stopPropagation()">
-                            <app-feather-icons [icon]="'unlock'"></app-feather-icons>
-                          </button>
-                        </td>
-                      </ng-container>
-
-                      <!-- Header & Rows -->
-                      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                      <tr mat-row *matRowDef="let row; columns: displayedColumns"
-                          (click)="viewModule(row)"
-                          class="cursor-pointer"></tr>
-
-                      <!-- No Data Row -->
-                      <tr class="mat-row" *matNoDataRow>
-                        <td class="mat-cell text-center" [colSpan]="displayedColumns.length">
-                          No currencies found matching the filter.
-                        </td>
-                      </tr>
-                    </table>
-                  </div>
-
-                  <!-- Loading Spinner -->
-                  <div *ngIf="isLoading" class="text-center py-4">
-                    <mat-progress-spinner color="primary" mode="indeterminate" diameter="40"></mat-progress-spinner>
-                  </div>
-
-                  <!-- Paginator -->
-                  <mat-paginator
-                    [pageSize]="10"
-                    [pageSizeOptions]="[5, 10, 20, 50, 100]"
-                    showFirstLastButtons
-                    aria-label="Select page of currencies">
-                  </mat-paginator>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
   </div>
 </section>
+

@@ -1,139 +1,27 @@
-<section class="content">
-  <div class="content-block">
-    <div class="block-header">
-      <app-breadcrumb
-        [title]="'Currency Management'"
-        [items]="['Home', 'Configurations', 'Currency']"
-        [active_item]="'All Currencies'">
-      </app-breadcrumb>
-    </div>
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Currencies'"
+      [pageSubtitle]="'Manage system currencies'"
+      [TableSubtitle]="'List of all configured currencies in the system.'"
+      [addButtonLabel]="'Add Currency'"
+      [showAddButton]="true"
+      searchPlaceholder="Search currencies..."
+      [columns]="columns"
+      [data]="currencies"
+      [actions]="actions"
+      (add)="addCurrency()"
+    >
+    </app-dynamic-tables>
 
-    <div class="card">
-      <div class="col-12">
-        <div class="boxs mail_listing">
-          <div class="row">
-            <div class="col-12">
-              <div class="body">
-                <div class="table-responsive">
-                  <!-- Header Toolbar -->
-                  <div class="materialTableHeader">
-                    <div class="row align-items-center">
-                      <div class="col-md-8 col-12">
-                        <ul class="header-buttons-left ms-0 d-flex flex-wrap align-items-center gap-3">
-                          <li>
-                            <h2 class="mb-0">View Currencies</h2>
-                          </li>
-                          <li>
-                            <div class="search-box">
-                              <label><i class="material-icons search-icon">search</i></label>
-                              <input
-                                type="text"
-                                placeholder="Filter..."
-                                (keyup)="applyFilter($event)"
-                                class="browser-default search-field"
-                                aria-label="Search">
-                            </div>
-                          </li>
-                          <li>
-                            <button mat-mini-fab color="primary" matTooltip="Add Currency" (click)="addCurrency()">
-                              <mat-icon class="col-white">add</mat-icon>
-                            </button>
-                          </li>
-                          <li>
-                            <button mat-mini-fab color="primary" matTooltip="Refresh" (click)="refresh()">
-                              <mat-icon class="col-white">refresh</mat-icon>
-                            </button>
-                          </li>
-                        </ul>
-                      </div>
-                      <div class="col-md-4 col-12 text-md-end mt-2 mt-md-0">
-                        <!-- Optional: Export / More Actions -->
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Responsive Table -->
-                  <div class="mat-elevation-z1">
-                    <table mat-table [dataSource]="dataSource" matSort class="w-100">
-
-                      <!-- ID Column -->
-                      <ng-container matColumnDef="id">
-                        <th mat-header-cell *matHeaderCellDef mat-sort-header class="text-start"> ID </th>
-                        <td mat-cell *matCellDef="let row" class="text-start"> {{ row.id }} </td>
-                      </ng-container>
-
-                      <!-- Currency Name Column -->
-                      <ng-container matColumnDef="currencyName">
-                        <th mat-header-cell *matHeaderCellDef mat-sort-header> Currency Name </th>
-                        <td mat-cell *matCellDef="let row"> {{ row.currencyName }} </td>
-                      </ng-container>
-
-                      <!-- Status Column -->
-                      <ng-container matColumnDef="status">
-                        <th mat-header-cell *matHeaderCellDef mat-sort-header> Status </th>
-                        <td mat-cell *matCellDef="let row">
-                          <span class="badge" 
-                                [class.badge-success]="row.status === true"
-                                [class.badge-danger]="row.status === false">
-                            {{ row.status === true ? 'Active' : 'Inactive' }}
-                          </span>
-                        </td>
-                      </ng-container>
-
-                      <!-- Actions Column -->
-                      <ng-container matColumnDef="actions">
-                        <th mat-header-cell *matHeaderCellDef class="text-center"> Actions </th>
-                        <td mat-cell *matCellDef="let row" class="text-center">
-                          <button mat-icon-button color="accent" (click)="editCurrency(row); $event.stopPropagation()">
-                            <app-feather-icons [icon]="'edit'"></app-feather-icons>
-                          </button>
-                          <button mat-icon-button color="primary" (click)="viewCurrency(row); $event.stopPropagation()">
-                            <app-feather-icons [icon]="'eye'"></app-feather-icons>
-                          </button>
-                          <button *ngIf="row.status == 1" mat-icon-button color="warn" 
-                                  (click)="deactivateCurrency(row); $event.stopPropagation()">
-                            <app-feather-icons [icon]="'lock'"></app-feather-icons>
-                          </button>
-                          <button *ngIf="row.status == 0" mat-icon-button color="success" 
-                                  (click)="activateCurrency(row); $event.stopPropagation()">
-                            <app-feather-icons [icon]="'unlock'"></app-feather-icons>
-                          </button>
-                        </td>
-                      </ng-container>
-
-                      <!-- Header & Rows -->
-                      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                      <tr mat-row *matRowDef="let row; columns: displayedColumns"
-                          (click)="viewCurrency(row)"
-                          class="cursor-pointer"></tr>
-
-                      <!-- No Data Row -->
-                      <tr class="mat-row" *matNoDataRow>
-                        <td class="mat-cell text-center" [colSpan]="displayedColumns.length">
-                          No currencies found matching the filter.
-                        </td>
-                      </tr>
-                    </table>
-                  </div>
-
-                  <!-- Loading Spinner -->
-                  <div *ngIf="isLoading" class="text-center py-4">
-                    <mat-progress-spinner color="primary" mode="indeterminate" diameter="40"></mat-progress-spinner>
-                  </div>
-
-                  <!-- Paginator -->
-                  <mat-paginator
-                    [pageSize]="10"
-                    [pageSizeOptions]="[5, 10, 20, 50, 100]"
-                    showFirstLastButtons
-                    aria-label="Select page of currencies">
-                  </mat-paginator>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
   </div>
 </section>

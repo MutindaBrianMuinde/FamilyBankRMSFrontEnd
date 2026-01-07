@@ -1,36 +1,52 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
-import { MatTableDataSource } from '@angular/material/table';
-import { Router } from '@angular/router';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { ConfigshandlerService } from '../../services/configshandler.service';
-import { AddCurrencyComponent } from '../add-currency/add-currency.component';
+import { Component, OnInit, ViewChild } from "@angular/core";
+import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
+import { MatPaginator } from "@angular/material/paginator";
+import { MatSort } from "@angular/material/sort";
+import { MatTableDataSource } from "@angular/material/table";
+import { Router } from "@angular/router";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { ConfigshandlerService } from "../../services/configshandler.service";
+import { AddCurrencyComponent } from "../add-currency/add-currency.component";
 
 @Component({
-  selector: 'app-currency',
-  templateUrl: './currency.component.html',
-  styleUrl: './currency.component.scss',
-  standalone: false
+  selector: "app-currency",
+  templateUrl: "./currency.component.html",
+  styleUrl: "./currency.component.scss",
+  standalone: false,
 })
 export class CurrencyComponent implements OnInit {
-
-  // displayedColumns: string[] = ['id', 'currencyCode', 'currencyName', 'symbol', 'actions'];
-  displayedColumns: string[] = ['id', 'currencyName', 'status', 'actions'];
-  dataSource!: MatTableDataSource<any>;
-
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
-
+   currencies: any[] = [];
   isLoading = true;
-  currencies: any[] = [];
 
-  // Pagination & Sorting
-  page = 0;
-  size = 10;
-  sortBy = '';
-  direction = 'asc';
+  /* TABLE COLUMNS */
+  columns = [
+    { label: "ID", field: "id" },
+    { label: "Currency Name", field: "currencyName" },
+    {
+      label: "Status",
+      field: "status",
+      // type: "badge",
+    },
+  ];
+
+  /* ACTIONS (UNCHANGED LOGIC) */
+  actions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) => this.viewCurrency(row),
+    },
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: any) => this.editCurrency(row),
+    },
+    {
+      label: "Delete",
+      icon: "delete",
+      onClick: (row: any) => this.deactivateCurrency(row),
+    },
+  ];
 
   constructor(
     private dialog: MatDialog,
@@ -43,93 +59,59 @@ export class CurrencyComponent implements OnInit {
     this.loadCurrencies();
   }
 
-  // loadCurrencies(): void {
-  //   this.isLoading = true;
-  //   this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction)
-  //     .subscribe({
-  //       next: (res: any) => {
-  //         this.currencies = res.content || res; // adjust based on API
-  //         this.dataSource = new MatTableDataSource(this.currencies);
-  //         this.dataSource.paginator = this.paginator;
-  //         this.dataSource.sort = this.sort;
-  //         this.isLoading = false;
-  //       },
-  //       error: (err) => {
-  //         console.error('Error loading currencies:', err);
-  //         this.snackbar.alertError('Failed to load currencies: ' + err.message);
-  //         this.isLoading = false;
-  //       }
-  //     });
-  // }
-loadCurrencies(): void {
+  loadCurrencies(): void {
     this.isLoading = true;
-    this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: any) => {
-          this.currencies = res.result?.data || []; 
-          // this.currencies = res.data?.content || []; 
-          this.dataSource = new MatTableDataSource(this.currencies);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Error loading currencies:', err);
-          this.snackbar.alertError('Failed to load currencies: ' + err.message);
-          this.isLoading = false;
-        }
-      });
-}
-  refresh(): void {
-    this.loadCurrencies();
+
+    this.configService.getAllCurrencies(0, 100, "", "asc").subscribe({
+      next: (res: any) => {
+        this.currencies = res.result?.data || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error("Error loading currencies:", err);
+        this.snackbar.alertError(
+          "Failed to load currencies: " + err.message
+        );
+        this.isLoading = false;
+      },
+    });
   }
 
-  applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
-  }
+  /* DIALOG HANDLERS */
+  openCurrencyDialog(
+    actionType: "ADD" | "UPDATE" | "VIEW" | "ACTIVATE" | "DEACTIVATE",
+    data?: any
+  ) {
+    const dialogRef = this.dialog.open(AddCurrencyComponent, {
+      width: "600px",
+      autoFocus: true,
+      data: { actionType, data },
+    });
 
-  // Open Add/Edit Dialog
-  addCurrency(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = false;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-
-    const dialogRef = this.dialog.open(AddCurrencyComponent, dialogConfig);
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result === 'success') {
-        this.refresh();
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result === "success") {
+        this.loadCurrencies();
       }
     });
   }
 
-  // Navigation with state
-  viewCurrency(data: any): void {
-    this.router.navigate(['/admin/configurations/glconfigs/currency/add'], {
-      state: { function_type: 'VIEW', data }
-    });
+  addCurrency(): void {
+    this.openCurrencyDialog("ADD");
   }
 
   editCurrency(data: any): void {
-    this.router.navigate(['/admin/configurations/glconfigs/currency/add'], {
-      state: { function_type: 'UPDATE', data }
-    });
+    this.openCurrencyDialog("UPDATE", data);
   }
 
-  deactivateCurrency(data: any): void {
-    this.router.navigate(['/admin/configurations/glconfigs/currency/add'], {
-      state: { function_type: 'DEACTIVATE', data }
-    });
+  viewCurrency(data: any): void {
+    this.openCurrencyDialog("VIEW", data);
   }
 
   activateCurrency(data: any): void {
-    this.router.navigate(['/admin/configurations/glconfigs/currency/add'], {
-      state: { function_type: 'ACTIVATE', data }
-    });
+    this.openCurrencyDialog("ACTIVATE", data);
+  }
+
+  deactivateCurrency(data: any): void {
+    this.openCurrencyDialog("DEACTIVATE", data);
   }
 }

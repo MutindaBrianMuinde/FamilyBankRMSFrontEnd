@@ -29,6 +29,37 @@ export class RolesLookupComponent extends BaseComponent implements OnInit {
   contextMenu: MatMenuTrigger;
   contextMenuPosition = { x: "0px", y: "0px" };
 
+  columns = [
+  { label: 'ID', field: 'id' },
+  { label: 'Name', field: 'name' },
+  { label: 'Created On', field: 'creationDate', type: "date" }
+];
+
+actions = [
+  {
+    label: 'Select',
+    icon: 'check',
+    onClick: (row: any) => this.onSelectRow(row)
+  }
+];
+
+tableHeaderButtons = [
+];
+
+ onHeaderButton(id: string) {
+    switch (id) {
+      case "refresh":
+        this.refresh();
+        break;
+      default:
+        console.warn("Unhandled header action", id);
+    }
+  }
+
+  refresh(): void {
+    this.fetchAllMeetings();
+  }
+
   selection = new SelectionModel<any>(true, []);
 
   meetingDetails: any;
@@ -91,5 +122,18 @@ export class RolesLookupComponent extends BaseComponent implements OnInit {
       this.dataSource.paginator.firstPage();
     }
   }
+
+  formatDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  return date.toLocaleString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true
+  });
+}
 
 }

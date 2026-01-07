@@ -18,9 +18,13 @@ const routes: Routes = [
         canActivate: [AuthGuard],
         loadChildren: () =>
           import("./admin/admin.module").then((m) => m.AdminModule),
-      }
+      },
+      {
+        path: "users", // ✅ USERS NOW USE MAIN LAYOUT
+        loadChildren: () =>
+          import("./users/users.module").then((m) => m.UsersModule),
+      },
     ],
-
   },
   {
     path: "authentication",
@@ -29,11 +33,17 @@ const routes: Routes = [
       import("./authentication/authentication.module").then(
         (m) => m.AuthenticationModule
       ),
-  }, 
+  },
+  // {
+  //   path: "users",
+  //   component: AuthLayoutComponent,
+  //   loadChildren: () =>
+  //     import("./users/users.module").then((m) => m.UsersModule),
+  // },
   {
     path: "change-password",
     component: ChangePasswordComponent,
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
   },
   {
     path: "recon-dashboard",
@@ -44,12 +54,10 @@ const routes: Routes = [
       ),
   },
 
-
   { path: "**", component: Page404Component },
-
 ];
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
   exports: [RouterModule],
 })
-export class AppRoutingModule { }
+export class AppRoutingModule {}

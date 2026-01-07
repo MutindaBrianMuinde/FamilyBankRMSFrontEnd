@@ -1,244 +1,50 @@
-<section class="content">
-    <div class="content-block">
-        <div class="block-header">
-            <!-- breadcrumb -->
-            <app-breadcrumb [title]="'Active Users'" [items]="['Users']" [active_item]="'Active Users'">
-            </app-breadcrumb>
-        </div>
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'System Users'"
+      [pageSubtitle]="'Manage system users'"
+      [TableSubtitle]="'List of all configured users in the system.'"
+      [addButtonLabel]="'Add User'"
+      [showAddButton]="true"
+      searchPlaceholder="Search users..."
+      [columns]="columns"
+      [data]="users"
+      [actions]="actions"
+      (add)="addNewUser()"
+    >
+      <div page-widgets class="kpi-grid mb-4">
+        <app-card
+    [cardData]="{
+      title: 'Total Users',
+      count: totalAccounts,
+      icon: 'accounts_icon.svg'
+    }"
+  ></app-card>
+        <app-card
+    [cardData]="{
+      title: 'Active Users',
+      count: activeAccounts,
+      icon: 'active_icon.svg'
+    }"
+  ></app-card>
+         <app-card
+    [cardData]="{
+      title: 'Locked Users',
+      count: lockedAccounts,
+      icon: 'locked_icon.svg'
+    }"
+  ></app-card>
+      </div>
+    </app-dynamic-tables>
 
-        <!-- Widgets -->
-        <app-user-widgets [activeAccounts]="activeAccounts" [deletedAccounts]="deletedAccounts"
-            [lockedAccounts]="lockedAccounts" [totalAccounts]="totalAccounts"></app-user-widgets>
-        <!-- #END# Widgets -->
-
-        <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                <div class="card">
-                    <div class="body">
-                        <div class="table-responsive">
-                            <div class="materialTableHeader">
-                                <div class="row">
-                                    <div class="col-8">
-                                        <ul class="header-buttons-left ms-0">
-                                            <li class="dropdown">
-                                                <h2>All Accounts</h2>
-                                            </li>
-                                            <li class="dropdown m-l-20">
-                                                <label for="search-input"><i
-                                                        class="material-icons search-icon">search</i></label>
-                                                <input placeholder="Search" type="text" (keyup)="applyFilter($event)"
-                                                    #filter class="browser-default search-field"
-                                                    aria-label="Search box" />
-                                            </li>
-                                            <li>
-                                                <div class="m-l-10" matTooltip="ADD">
-                                                    <button mat-mini-fab color="primary" (click)="addNew()">
-                                                        <mat-icon class="col-white">add</mat-icon>
-                                                    </button>
-                                                </div>
-                                            </li>
-                                            <li>
-                                                <div class="m-l-10" matTooltip="REFRESH">
-                                                    <button mat-mini-fab color="primary" (click)="refresh()">
-                                                        <mat-icon class="col-white">refresh</mat-icon>
-                                                    </button>
-                                                </div>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                    <div class="col-4">
-                                        <ul class="header-buttons">
-
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                            <mat-table #table [dataSource]="dataSource" matSort class="mat-cell">
-                                <ng-container matColumnDef="id">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="column-nowrap psl-3 tbl-col-width-per-2">Id
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user" class="column-nowrap psl-3 tbl-col-width-per-2">{{
-                                        user.id
-                                        }}</mat-cell>
-                                </ng-container>
-                                <ng-container matColumnDef="username">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="column-nowrap psl-3 tbl-col-width-per-12">Username
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user" class="column-nowrap psl-3 tbl-col-width-per-12">{{
-                                        user.username
-                                        }}</mat-cell>
-                                </ng-container>
-                                <ng-container matColumnDef="firstname">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="column-nowrap psl-3 tbl-col-width-per-12">Firstname
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user" (contextmenu)="onContextMenu($event, user)"
-                                        class="column-nowrap psl-3 tbl-col-width-per-12">
-                                        {{ user.firstName }}</mat-cell>
-                                </ng-container>
-                                <ng-container matColumnDef="lastname">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="column-nowrap psl-3 tbl-col-width-per-12">Lastname
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user" (contextmenu)="onContextMenu($event, user)"
-                                        class="column-nowrap psl-3 tbl-col-width-per-12">
-                                        {{ user.lastName }}
-                                    </mat-cell>
-                                </ng-container>
-                                <ng-container matColumnDef="department">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="column-nowrap psl-3 tbl-col-width-per-10">Department
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user" (contextmenu)="onContextMenu($event, user)"
-                                        class="column-nowrap psl-3 tbl-col-width-per-10">
-                                        {{ user.department }}
-                                    </mat-cell>
-                                </ng-container>
-
-                                <ng-container matColumnDef="email">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="column-nowrap psl-3 tbl-col-width-per-50">Email
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user" (contextmenu)="onContextMenu($event, user)"
-                                        class="column-nowrap psl-3 tbl-col-width-per-50">
-                                        {{ user.email }}</mat-cell>
-                                </ng-container>
-                                <ng-container matColumnDef="status">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="psl-3 tbl-col-width-per-8">Status
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let row" class="column-nowrap psl-3 tbl-col-width-per-8">
-                                        <div *ngIf="row.status == 'Locked'">
-                                            <span class="badge badge-pill badge-primary col-purple">
-                                                {{ "Locked" }}</span>
-                                        </div>
-                                        <div *ngIf="row.status == 'Active'">
-                                            <span class="badge badge-pill badge-primary col-green">
-                                                {{ "Active" }}</span>
-                                        </div>
-                                        <div *ngIf="row.status == 'Deleted'">
-                                            <span class="badge badge-pill badge-primary col-red">
-                                                {{ "Deleted" }}</span>
-                                        </div>
-                                    </mat-cell>
-                                </ng-container>
-                                <ng-container matColumnDef="update">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="column-nowrap psl-3 tbl-col-width-per-15">Update Role
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user" class="column-nowrap psl-3 tbl-col-width-per-15">
-                                        <button class="badge badge-solid-blue btn blue btn btn-sm m-1"
-                                            (click)="updateUser(user)">
-                                            Update Role
-                                        </button>
-                                    </mat-cell>
-                                </ng-container>
-                                <ng-container matColumnDef="logs">
-                                    <mat-header-cell *matHeaderCellDef mat-sort-header
-                                        class="column-nowrap psl-3 tbl-col-width-per-8">Account Logs
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user" class="column-nowrap psl-3 tbl-col-width-per-8">
-                                        <button class="badge badge-solid-green btn btn btn-sm m-1"
-                                            (click)="viewAccountLogs(user.id)">
-                                            View Logs
-                                        </button>
-                                    </mat-cell>
-                                </ng-container>
-                                <ng-container matColumnDef="actions">
-                                    <mat-header-cell class="column-nowrap psl-3 tbl-col-width-per-20 pr-0"
-                                        *matHeaderCellDef>Actions
-                                    </mat-header-cell>
-                                    <mat-cell *matCellDef="let user; let i = index"
-                                        class="column-nowrap psl-3 tbl-col-width-per-20 pr-0">
-                                        <button mat-icon-button color="accent" (click)="$event.stopPropagation()"
-                                            (click)="editCall(user)" class="tbl-action-btn">
-                                            <app-feather-icons [icon]="'edit'"
-                                                [class]="'tbl-fav-edit'"></app-feather-icons>
-                                        </button>
-                                        <button *ngIf="user.status == 'Active' || user.status == 'Locked'"
-                                            mat-icon-button color="accent" (click)="$event.stopPropagation()"
-                                            (click)="deleteCall(user)" class="tbl-action-btn">
-                                            <app-feather-icons [icon]="'trash-2'"
-                                                [class]="'tbl-fav-delete'"></app-feather-icons>
-                                        </button>
-                                        <button *ngIf="user.status == 'Deleted'" mat-icon-button color="primary"
-                                            (click)="$event.stopPropagation()" (click)="restoreAccount(user)"
-                                            class="tbl-action-btn">
-                                            <mat-icon>restore_from_trash</mat-icon>
-                                        </button>
-
-                                        <button *ngIf="user.status == 'Active'" mat-icon-button color="accent"
-                                            (click)="$event.stopPropagation()" (click)="lockAccountCall(user)"
-                                            class="tbl-action-btn">
-                                            <app-feather-icons [icon]="'lock'"
-                                                [class]="'tbl-fav-lock'"></app-feather-icons>
-                                        </button>
-                                        <button *ngIf="user.status == 'Locked'" mat-icon-button color="primary"
-                                            (click)="$event.stopPropagation()" (click)="unLockAccountCall(user)"
-                                            class="tbl-action-btn">
-                                            <app-feather-icons [icon]="'unlock'"
-                                                [class]="'tbl-fav-unlock'"></app-feather-icons>
-                                        </button>
-                                        <button mat-icon-button color="primary" (click)="$event.stopPropagation()"
-                                            (click)="detailsCall(user)" class="tbl-action-btn">
-                                            <app-feather-icons [icon]="'eye'"
-                                                [class]="'tbl-fav-eye'"></app-feather-icons>
-                                        </button>
-                                    </mat-cell>
-                                </ng-container>
-
-                                <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
-                                <!-- <mat-row *matRowDef="let row; columns: displayedColumns;"></mat-row> -->
-                                <mat-row *matRowDef="let row; columns: displayedColumns" [style.cursor]="'pointer'"
-                                    matRipple>
-                                </mat-row>
-                                <mat-cell *matNoDataRow colspan="4">
-                                    No data matching the filter "{{ input.value }}"
-                                </mat-cell>
-                            </mat-table>
-
-                            <!-- Loading spinner -->
-                            <div *ngIf="isLoading" class="tbl-spinner">
-                                <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate">
-                                </mat-progress-spinner>
-                            </div>
-                            <!-- context menu start -->
-                            <div style="visibility: hidden; position: fixed" [style.left]="contextMenuPosition.x"
-                                [style.top]="contextMenuPosition.y" [matMenuTriggerFor]="contextMenu"></div>
-                            <mat-menu #contextMenu="matMenu">
-                                <ng-template matMenuContent let-item="item">
-                                    <button mat-menu-item (click)="editCall(item)">
-                                        <mat-icon>create</mat-icon>
-                                        <span>Edit Record</span>
-                                    </button>
-                                    <button mat-menu-item (click)="updateUser(item)">
-                                        <mat-icon>update</mat-icon>
-                                        <span>Update Role</span>
-                                    </button>
-                                    <button mat-menu-item (click)="lockAccountCall(item)">
-                                        <mat-icon>lock</mat-icon>
-                                        <span>Lock Account</span>
-                                    </button>
-                                    <button mat-menu-item (click)="resetPassword(item)">
-                                        <mat-icon>update</mat-icon>
-                                        <span>Reset Password</span>
-                                    </button>
-                                    <button mat-menu-item (click)="killSession(item)">
-                                        <mat-icon>exit</mat-icon>
-                                        <span>Kill session</span>
-                                    </button>
-                                </ng-template>
-                            </mat-menu>
-
-                            <mat-paginator #paginator [pageIndex]="0" [pageSize]="10"
-                                [pageSizeOptions]="[5, 10, 25, 100]">
-                            </mat-paginator>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
+  </div>
 </section>

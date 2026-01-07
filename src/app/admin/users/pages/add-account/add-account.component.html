@@ -1,100 +1,124 @@
-<section class="content">
-    <div class="content-block">
-        <div class="block-header">
-            <!-- breadcrumb -->
-            <app-breadcrumb [active_item]="'Add User'" [items]="['User']" [title]="'Add User'">
-            </app-breadcrumb>
-        </div>
-        <div class="row clearfix">
-            <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12">
-                <div class="card">
-                    <div class="header">
-                        <h2>Add User</h2>
-                    </div>
-                    <div class="body">
+<section class="min-h-screen bg-gray-100 pt-25 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-6xl mx-auto px-6">
+    <!-- Page Title -->
+    <div class="mb-4 flex items-start justify-between">
+      <!-- Left: Title + Description -->
+      <div>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">System Users</h4>
+        <p class="text-xs text-gray-500">Manage System User Accounts</p>
+      </div>
 
-                        <form [formGroup]="userForm" class="m-4">
-                            <div class="row">
-                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                                    <mat-form-field appearance="outline" class="example-full-width mb-3">
-                                        <mat-label>First name</mat-label>
-                                        <input formControlName="firstName" matInput/>
-                                        <mat-error *ngIf="userForm.get('firstName').hasError('required')">
-                                            First name is required
-                                        </mat-error>
-                                    </mat-form-field>
-                                </div>
-                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                                    <mat-form-field appearance="outline" class="example-full-width mb-3">
-                                        <mat-label>Last name</mat-label>
-                                        <input formControlName="lastName" matInput required/>
-                                        <mat-error *ngIf="userForm.get('lastName').hasError('required')">
-                                            Last name is required
-                                        </mat-error>
-                                    </mat-form-field>
-                                </div>
-                                <!--                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">-->
-                                <!--                                    <mat-form-field class="example-full-width mb-3" appearance="outline">-->
-                                <!--                                        <mat-label>Email</mat-label>-->
-                                <!--                                        <input formControlName="email" matInput/>-->
-                                <!--                                        <mat-error *ngIf="userForm.get('email').hasError('required')">-->
-                                <!--                                            Email is required-->
-                                <!--                                        </mat-error>-->
-                                <!--                                    </mat-form-field>-->
-                                <!--                                </div>-->
-                            </div>
-
-                            <div class="row">
-
-                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                                    <mat-form-field appearance="outline" class="example-full-width mb-1">
-                                        <mat-label>Role</mat-label>
-                                        <input formControlName="role" matInput/>
-                                        <button (click)="roleLookup()" [attr.aria-label]="'Hide password'"
-                                                mat-icon-button
-                                                matSuffix>
-                                            <mat-icon>search</mat-icon>
-                                        </button>
-                                    </mat-form-field>
-                                </div>
-                                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                                    <mat-form-field appearance="outline" class="example-full-width mb-3">
-                                        <mat-label>Email</mat-label>
-                                        <input formControlName="email" matInput/>
-                                        <mat-error *ngIf="userForm.get('email').hasError('required')">
-                                            Email is required
-                                        </mat-error>
-                                    </mat-form-field>
-                                </div>
-                                <!--                                </div>-->
-                                <!--                                <div class="col-xl-4 col-lg- col-md-12 col-sm-12 mb-3">-->
-                                <!--                                    <mat-form-field class="example-full-width mb-3" appearance="outline">-->
-                                <!--                                        <mat-label>Mobile</mat-label>-->
-                                <!--                                        <input matInput formControlName="phoneNumber" required/>-->
-                                <!--                                        <mat-error *ngIf="userForm.get('phoneNumber').hasError('required')">-->
-                                <!--                                            Mobile name is required-->
-                                <!--                                        </mat-error>-->
-                                <!--                                    </mat-form-field>-->
-                                <!--                                </div>-->
-                            </div>
-                            <div class="row">
-                                <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
-                                    <button (click)="addUser()" [class.auth-spinner]="loading"
-                                            [disabled]="!userForm.valid"
-                                            [disabled]="loading" class="btn-space" color="primary"
-                                            mat-raised-button>
-                                        Submit
-                                    </button>
-                                    <button (click)=" onCancel()" mat-button type="button">
-                                        Cancel
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-
-                    </div>
-                </div>
-            </div>
-        </div>
+      <!-- Right: Button -->
+      <button
+        (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]"
+      >
+        ← Back
+      </button>
     </div>
+
+    <!-- Main Card -->
+    <div class="bg-white rounded-lg border border-blue-200">
+      <!-- Card Header -->
+      <div class="flex items-center justify-between px-4 pt-4 pb-2">
+        <div>
+          <h3 class="text-base font-semibold !text-[#2A5CAA]">New User</h3>
+          <p class="text-xs text-gray-500">
+            Fill in the form below to add a New User
+          </p>
+        </div>
+      </div>
+
+      <!-- Form Container -->
+      <div class="px-6 pt-2 pb-6">
+        <form [formGroup]="userForm" class="space-y-6">
+          <!-- Name Fields -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                First Name*
+              </label>
+              <input
+                formControlName="firstName"
+                type="text"
+                placeholder="Enter First Name"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                Last Name*
+              </label>
+              <input
+                formControlName="lastName"
+                type="text"
+                placeholder="Enter Last Name"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+
+          <!-- Role & Email -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                Role*
+              </label>
+
+              <div class="relative">
+                <input
+                  formControlName="roleName"
+                  type="text"
+                  placeholder="Select Role"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+                <input type="hidden" formControlName="roleId" />
+
+                <button
+                  type="button"
+                  (click)="roleLookup()"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <mat-icon class="text-base">search</mat-icon>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                Email*
+              </label>
+              <input
+                formControlName="email"
+                type="email"
+                placeholder="Enter Email Address"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+
+          <!-- Buttons (Right aligned, grouped) -->
+          <div class="flex justify-end gap-4">
+            <button
+              type="button"
+              (click)="onCancel()"
+              class="w-32 h-10 text-sm font-medium text-[#2A5CAA] border border-blue-600 rounded-md hover:bg-blue-50 transition"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              (click)="addUser()"
+              [disabled]="!userForm.valid || loading"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition"
+            >
+              Submit
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 </section>

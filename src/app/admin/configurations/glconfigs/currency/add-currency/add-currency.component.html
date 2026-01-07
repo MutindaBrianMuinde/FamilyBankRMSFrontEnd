@@ -1,37 +1,75 @@
-<h4 mat-dialog-title class="dialog-title"> Add Currency
-    <button mat-icon-button (click)="onClose()" mat-dialog-close class="close-button">
-        <mat-icon>close</mat-icon>
-    </button>
-</h4>
-<mat-dialog-content>
-    <div class="content">
-        <div class="content-block">
-            <div class="card form-card">
-                <div class="body">
-                    <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="form-center">
-                        <div class="row">
-                            <div class="col-md-8 mb-3">
-                                <input type="text" id="currencyName" required [(ngModel)]="currencyName"
-                                    name="currencyName" placeholder="Currency Name" class="form-control" />
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <mat-checkbox [(ngModel)]="status" name="status">Active</mat-checkbox>
-                            </div>
-                        </div>
-
-                        <div class="button-row" style="display: flex; justify-content: space-between; width: 50%;">
-                            <button type="button" mat-raised-button color="warn" (click)="onClose()"
-                                class="small-button btn btn-danger">
-                                Cancel
-                            </button>
-                            <button type="submit" mat-raised-button color="primary"
-                                class="small-button btn btn-primary" [disabled]="!currencyForm.valid">
-                                Submit
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
+  <!-- Dialog Header -->
+  <div class="flex items-center justify-between px-8 pt-6 pb-1 border-b">
+    <div>
+      <h3 class="text-base font-semibold !text-[#2A5CAA]">
+        {{ dialogTitle }}
+      </h3>
+      <p class="text-xs text-gray-500">
+        Fill in the form below to add currency
+      </p>
     </div>
-</mat-dialog-content>
+
+    <button
+      (click)="onClose()"
+      class="text-gray-400 hover:text-gray-600 transition"
+    >
+      <mat-icon class="text-xl">close</mat-icon>
+    </button>
+  </div>
+
+  <!-- Dialog Content -->
+  <mat-dialog-content class="overflow-visible">
+    <div class="px-6 py-2">
+      <form
+        (ngSubmit)="onSubmit()"
+        #currencyForm="ngForm"
+        class="space-y-4"
+      >
+        <!-- Currency Name -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            Currency Name*
+          </label>
+          <input
+            type="text"
+            id="currencyName"
+            name="currencyName"
+            required
+            [(ngModel)]="currencyName"
+            [readonly]="isViewMode"
+            placeholder="Enter Currency Name"
+            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                   text-gray-900 placeholder-gray-400
+                   focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+                   disabled:bg-gray-100 disabled:text-gray-600"
+          />
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-4 pt-2">
+          <button
+            type="button"
+            (click)="onClose()"
+            class="w-32 h-10 text-sm font-medium text-red-400
+                   border border-red-600 rounded-md
+                   hover:bg-red-50 transition"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="isViewMode || !currencyForm.valid || loading"
+            class="w-32 h-10 text-sm font-medium text-white
+                   bg-[#00A5E4] rounded-md
+                   hover:bg-[#2A5CAA]
+                   disabled:opacity-50 disabled:cursor-not-allowed transition"
+          >
+            {{ loading ? 'Saving...' : (isViewMode ? 'Close' : 'Submit') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </mat-dialog-content>
+</div>

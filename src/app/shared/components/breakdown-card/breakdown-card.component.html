@@ -1,0 +1,20 @@
+<!-- Reversals Breakdown -->
+<div class="card-wrapper">
+    <div class="breakdown-card">
+        <div class="breakdown-header">
+            <div class="image-mask">
+                <img src="assets/images/icons/matched_icon.svg">
+            </div>
+            <span>{{cardData.title}}</span>
+        </div>
+        <div class="breakdown-stats">
+            <div class="stat-row" *ngFor="let stat of cardData.stats">
+                <span class="stat-label">{{stat.label}}</span>
+                <span class="stat-value">{{stat.value}}</span>
+            </div>
+        </div>
+        <button (click)="navigateToDetails()" class="button">
+            View Details
+        </button>
+    </div>
+</div>

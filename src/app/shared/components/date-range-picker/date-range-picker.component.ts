@@ -1,0 +1,289 @@
+import { Component, EventEmitter, Output } from '@angular/core';
+import { MatDialogRef } from '@angular/material/dialog';
+
+@Component({
+  selector: 'app-date-range-picker',
+  standalone: false,
+  templateUrl: './date-range-picker.component.html',
+  styleUrl: './date-range-picker.component.scss'
+})
+export class DateRangePickerComponent {
+constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
+
+  @Output() dateRangeSelected = new EventEmitter<{ start: Date; end: Date }>();
+  @Output() closed = new EventEmitter<void>();
+
+  currentMonthLeft: Date = new Date();
+  selectedMonthLeft: number = this.currentMonthLeft.getMonth();
+  selectedYearLeft: number = this.currentMonthLeft.getFullYear();
+
+  currentMonthRight: Date = new Date();
+  selectedMonthRight: number = this.currentMonthRight.getMonth();
+  selectedYearRight: number = this.currentMonthRight.getFullYear();
+
+  showMonthYearPickerLeft = false;
+  showMonthYearPickerRight = false;
+
+  selectedStartDate: Date | null = null;
+  selectedEndDate: Date | null = null;
+
+  activeDuration: string = 'Last Month';
+  // months
+  months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  // years
+  years = Array.from(
+    { length: 10 },
+    (_, i) => new Date().getFullYear() - 5 + i
+  );
+  // durations
+  durations = [
+    { label: 'Yesterday', value: 'Yesterday' },
+    { label: 'Last 7 Days', value: 'Last 7 Days' },
+    { label: 'Last 30 Days', value: 'Last 30 Days' },
+    { label: 'This Month', value: 'This Month' },
+    { label: 'Last Month', value: 'Last Month' },
+    { label: 'Custom Range', value: 'Custom Range' },
+  ];
+
+  ngOnInit() {
+    this.setLastMonthDuration();
+  }
+  // setLastMonthDuration
+  setLastMonthDuration() {
+    const today = new Date();
+    const firstDayLastMonth = new Date(
+      today.getFullYear(),
+      today.getMonth() - 1,
+      1
+    );
+    const lastDayLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+
+    this.selectedStartDate = firstDayLastMonth;
+    this.selectedEndDate = lastDayLastMonth;
+    this.activeDuration = 'Last Month';
+
+    // Set calendar views to show the selected range
+    this.currentMonthLeft = new Date(firstDayLastMonth);
+    this.currentMonthRight = new Date(
+      firstDayLastMonth.getFullYear(),
+      firstDayLastMonth.getMonth() + 1,
+      1
+    );
+  }
+  // selectDuration
+  selectDuration(duration: string) {
+    this.activeDuration = duration;
+    const today = new Date();
+
+    switch (duration) {
+      case 'Yesterday':
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        this.selectedStartDate = yesterday;
+        this.selectedEndDate = yesterday;
+        break;
+      case 'Last 7 Days':
+        const sevenDaysAgo = new Date(today);
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+        this.selectedStartDate = sevenDaysAgo;
+        this.selectedEndDate = today;
+        break;
+      case 'Last 30 Days':
+        const thirtyDaysAgo = new Date(today);
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
+        this.selectedStartDate = thirtyDaysAgo;
+        this.selectedEndDate = today;
+        break;
+      case 'This Month':
+        const firstDayThisMonth = new Date(
+          today.getFullYear(),
+          today.getMonth(),
+          1
+        );
+        this.selectedStartDate = firstDayThisMonth;
+        this.selectedEndDate = today;
+        break;
+      case 'Last Month':
+        this.setLastMonthDuration();
+        return;
+      case 'Custom Range':
+        // Keep current selection
+        break;
+    }
+
+    this.currentMonthLeft = this.selectedStartDate
+      ? new Date(this.selectedStartDate)
+      : new Date();
+    this.currentMonthRight = this.selectedStartDate
+      ? new Date(
+          this.selectedStartDate.getFullYear(),
+          this.selectedStartDate.getMonth() + 1,
+          1
+        )
+      : new Date();
+  }
+
+  // selectDate
+  selectDate(day: number, monthDate: Date) {
+    const selectedDate = new Date(
+      monthDate.getFullYear(),
+      monthDate.getMonth(),
+      day
+    );
+
+    if (
+      !this.selectedStartDate ||
+      (this.selectedStartDate && this.selectedEndDate)
+    ) {
+      this.selectedStartDate = selectedDate;
+      this.selectedEndDate = null;
+      this.activeDuration = 'Custom Range';
+    } else if (selectedDate > this.selectedStartDate) {
+      this.selectedEndDate = selectedDate;
+      this.activeDuration = 'Custom Range';
+    } else {
+      this.selectedEndDate = this.selectedStartDate;
+      this.selectedStartDate = selectedDate;
+      this.activeDuration = 'Custom Range';
+    }
+  }
+  // getDaysInMonth
+  getDaysInMonth(date: Date) {
+    return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  }
+  // getFirstDayOfMonth
+  getFirstDayOfMonth(date: Date) {
+    return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
+  }
+  // createDate
+  createDate(year: number, month: number): Date {
+    return new Date(year, month);
+  }
+
+  // generateCalendarDays
+  generateCalendarDays(date: Date): (number | null)[] {
+    const daysInMonth = this.getDaysInMonth(date);
+    const firstDay = this.getFirstDayOfMonth(date);
+    const days: (number | null)[] = [];
+
+    // Add empty slots for days before the first day of the month
+    for (let i = 0; i < firstDay; i++) {
+      days.push(null);
+    }
+
+    // Add days of the month
+    for (let i = 1; i <= daysInMonth; i++) {
+      days.push(i);
+    }
+
+    return days;
+  }
+  // isSelected
+  isSelected(day: number, monthDate: Date): boolean {
+    if (!this.selectedStartDate) return false;
+
+    const currentDate = new Date(
+      monthDate.getFullYear(),
+      monthDate.getMonth(),
+      day
+    );
+
+    if (!this.selectedEndDate) {
+      return currentDate.getTime() === this.selectedStartDate.getTime();
+    }
+
+    return (
+      currentDate >= this.selectedStartDate &&
+      currentDate <= this.selectedEndDate
+    );
+  }
+  // isInRange
+
+  isInRange(day: number, monthDate: Date): boolean {
+    if (!this.selectedStartDate || !this.selectedEndDate) return false;
+
+    const currentDate = new Date(
+      monthDate.getFullYear(),
+      monthDate.getMonth(),
+      day
+    );
+    return (
+      currentDate > this.selectedStartDate && currentDate < this.selectedEndDate
+    );
+  }
+  // navigateMonths
+  navigateMonths(direction: number, calendarSide: 'left' | 'right') {
+    const currentDate =
+      calendarSide === 'left' ? this.currentMonthLeft : this.currentMonthRight;
+    const newDate = new Date(
+      currentDate.getFullYear(),
+      currentDate.getMonth() + direction,
+      1
+    );
+
+    if (calendarSide === 'left') {
+      this.currentMonthLeft = newDate;
+      // Keep right calendar one month ahead
+      this.currentMonthRight = new Date(
+        newDate.getFullYear(),
+        newDate.getMonth() + 1,
+        1
+      );
+    } else {
+      this.currentMonthRight = newDate;
+    }
+  }
+  // selectMonthYear
+  selectMonthYear(month: number, year: number, calendarSide: 'left' | 'right') {
+    const newDate = new Date(year, month, 1);
+
+    if (calendarSide === 'left') {
+      this.selectedMonthLeft = month;
+      this.selectedYearLeft = year;
+      this.currentMonthLeft = newDate;
+      this.currentMonthRight = new Date(year, month + 1, 1);
+      this.showMonthYearPickerLeft = false;
+    } else {
+      this.selectedMonthRight = month;
+      this.selectedYearRight = year;
+      this.currentMonthRight = newDate;
+      this.showMonthYearPickerRight = false;
+    }
+  }
+  // formatDate
+  formatDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are 0-based
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  }
+
+  // applyDateRange
+  applyDateRange() {
+    if (this.selectedStartDate && this.selectedEndDate) {
+      this.dialogRef.close({
+        start: this.formatDate(this.selectedStartDate),
+        end: this.formatDate(this.selectedEndDate),
+      });
+    }
+  }
+  // close
+  close() {
+    this.dialogRef.close();
+  }
+
+}

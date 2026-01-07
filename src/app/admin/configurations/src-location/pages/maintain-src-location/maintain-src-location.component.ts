@@ -1,18 +1,13 @@
-import { SelectionModel } from "@angular/cdk/collections";
-import { Component, OnInit, ViewChild, AfterViewInit } from "@angular/core";
-import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
-import { MatMenuTrigger } from "@angular/material/menu";
-import { MatPaginator } from "@angular/material/paginator";
-import { MatSort } from "@angular/material/sort";
-import { MatTableDataSource } from "@angular/material/table";
+import { Component, Inject, OnInit } from "@angular/core";
+import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-// import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 import { AddSrcLocationComponent } from "../add-src-location/add-src-location.component";
+
 interface FileSource {
   id?: number;
-  sourceType: 'EMAIL' | 'SFTP' | 'API' | 'DATABASE';
+  sourceType: "EMAIL" | "SFTP" | "API" | "DATABASE";
   localPath?: string;
   remotePath?: string;
   hostname?: string;
@@ -33,265 +28,313 @@ interface FileSource {
 }
 
 @Component({
+  selector: "app-maintain-src-location",
+  templateUrl: "./maintain-src-location.component.html",
+  styleUrls: ["./maintain-src-location.component.scss"],
   standalone: false,
-  selector: 'app-maintain-src-location',
-  templateUrl: './maintain-src-location.component.html',
-  styleUrls: ['./maintain-src-location.component.scss']
 })
-export class MaintainSrcLocationComponent implements OnInit, AfterViewInit {
-
-  displayedColumns: string[] = [
-    "sourceType",
-    "hostname",
-    "username",
-    "port",
-    "reconFileConfigId",
-    "status",
-    "actions"
+export class MaintainSrcLocationComponent implements OnInit {
+  columns = [
+    {
+      label: "ID",
+      field: "id",
+    },
+    {
+      label: "Source Type",
+      field: "sourceType",
+      type: "badge",
+      badgeText: (row: any) => row.sourceType,
+      badgeClass: (row: any) => this.getSourceTypeBadge(row.sourceType),
+    },
+    {
+      label: "Hostname",
+      field: "hostname",
+      fallback: "N/A",
+    },
+    {
+      label: "Username",
+      field: "username",
+    },
+    {
+      label: "Port",
+      field: "port",
+      fallback: "N/A",
+    },
+    {
+      label: "Config ID",
+      field: "reconFileConfigId",
+    },
+    {
+      label: "Status",
+      field: "status",
+      type: "badge",
+      badgeText: (row: any) => this.getStatusText(row.status),
+      badgeClass: (row: any) => this.getStatusClass(row.status),
+    },
   ];
 
-  dataSource: MatTableDataSource<FileSource>;
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
+  actions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: FileSource) => this.viewFileSource(row),
+    },
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: FileSource) => this.editFileSource(row),
+    },
+    {
+      label: "Delete",
+      icon: "delete",
+      show: (row: FileSource) => row.status === true,
+      onClick: (row: FileSource) => this.deactivateFileSource(row),
+    },
+    // {
+    //   label: "Deactivate",
+    //   icon: "lock",
+    //   show: (row: FileSource) => row.status === true,
+    //   onClick: (row: FileSource) => this.deactivateFileSource(row),
+    // },
+    // {
+    //   label: "Activate",
+    //   icon: "unlock",
+    //   show: (row: FileSource) => row.status === false,
+    //   onClick: (row: FileSource) => this.activateFileSource(row),
+    // },
+  ];
 
-  contextMenu: MatMenuTrigger;
-  contextMenuPosition = { x: "0px", y: "0px" };
-  selection = new SelectionModel<FileSource>(true, []);
+  tableHeaderButtons = [
+    {
+      id: "create",
+      label: "Add File Source",
+      icon: "add",
+      variant: "gradient",
+    },
+    // {
+    //   id: "refresh",
+    //   label: "Refresh",
+    //   icon: "refresh",
+    //   variant: "danger",
+    // },
+  ];
 
-  data: any;
-  error: any;
-  isLoading: boolean = true;
   fileSources: FileSource[] = [];
-
-  // Pagination
-  currentPage: number = 0;
-  pageSize: number = 10;
-  sortField: string = "sourceType";
-  sortDirection: string = "asc";
-  totalElements: number = 0;
+  filteredFileSources: FileSource[] = [];
+  isLoading = true;
 
   constructor(
-    public dialog: MatDialog,
+    private dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
-  ) {
-    // Initialize dataSource in constructor to prevent undefined errors
-    this.dataSource = new MatTableDataSource<FileSource>([]);
-  }
+  ) {}
 
   ngOnInit(): void {
     this.loadFileSources();
   }
 
-  ngAfterViewInit(): void {
-    // Set paginator and sort after view initialization
-    if (this.dataSource) {
-      setTimeout(() => {
-        this.dataSource.paginator = this.paginator;
-        this.dataSource.sort = this.sort;
-      });
-    }
-  }
-
-  /**
-   * Load File Sources from API
-   */
   loadFileSources(): void {
     this.isLoading = true;
 
     this.configService.getAllFileSources().subscribe({
-      next: (res) => {
-        // Handle paginated response
-        this.fileSources = res.result?.data || res;
-        this.totalElements = res.totalElements || this.fileSources.length;
+      next: (res: any) => {
+        const rawData = res.result?.data || [];
 
-        // Update dataSource with new data instead of recreating it
-        this.dataSource.data = this.fileSources;
+        this.fileSources = rawData.map((item: any) => ({
+          ...item,
 
-        // Re-set paginator and sort after data update
-        setTimeout(() => {
-          if (this.paginator) {
-            this.dataSource.paginator = this.paginator;
-          }
-          if (this.sort) {
-            this.dataSource.sort = this.sort;
-          }
-        });
+          // ✅ flatten nested object
+          reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
 
+          // ✅ ensure explicit values
+          sourceType: item.sourceType ?? "N/A",
+          status:
+            item.status === true || item.status === false ? item.status : false,
+        }));
+
+        this.filteredFileSources = [...this.fileSources];
         this.isLoading = false;
       },
       error: (err) => {
-        console.error('Error fetching file sources:', err);
         this.isLoading = false;
-        const errorMsg = err.error?.message || err.message || 'Failed to load file sources';
-        this.notificationService.alertError(errorMsg);
-      }
+        this.notificationService.alertError(
+          err.error?.message || "Failed to load file sources"
+        );
+      },
     });
   }
 
-  /**
-   * Refresh the table data
-   */
   refresh(): void {
     this.loadFileSources();
   }
 
-  /**
-   * Open Add File Source Dialog
-   */
-  addFileSource(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = false;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '95vw';
-    dialogConfig.maxWidth = '1000px';
-    dialogConfig.maxHeight = '90vh';
-    dialogConfig.panelClass = 'file-source-dialog';
-
-    const dialogRef = this.dialog.open(AddSrcLocationComponent, dialogConfig);
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
+  onHeaderButton(id: string): void {
+    switch (id) {
+      case "create":
+        this.addFileSource();
+        break;
+      case "refresh":
         this.refresh();
-      }
-    });
-  }
-
-  /**
-   * View File Source Details
-   */
-  viewFileSource(data: FileSource): void {
-    this.router.navigate([`/admin/configurations/file-source-maintenance/view`], {
-      state: {
-        function_type: "VIEW",
-        data
-      }
-    });
-  }
-
-  /**
-   * Edit File Source
-   */
-  editFileSource(data: FileSource): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = false;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '95vw';
-    dialogConfig.maxWidth = '1000px';
-    dialogConfig.maxHeight = '90vh';
-    dialogConfig.panelClass = 'file-source-dialog';
-    dialogConfig.data = {
-      mode: 'edit',
-      fileSource: data
-    };
-
-    const dialogRef = this.dialog.open(AddSrcLocationComponent, dialogConfig);
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.notificationService.alertSuccess('File Source updated successfully');
-        this.refresh();
-      }
-    });
-  }
-
-  /**
-   * Delete/Deactivate File Source
-   */
-  deactivateFileSource(data: FileSource): void {
-    if (confirm(`Are you sure you want to deactivate File Source "${data.sourceType}" for config ID ${data.reconFileConfigId}?`)) {
-      this.configService.deleteFileSource(data.id).subscribe({
-        next: (response) => {
-          this.notificationService.alertSuccess('File Source deactivated successfully');
-          this.refresh();
-        },
-        error: (err) => {
-          const errorMsg = err.error?.message || 'Failed to deactivate File Source';
-          this.notificationService.alertError(errorMsg);
-        }
-      });
+        break;
+      default:
+        console.warn("Unhandled header button:", id);
     }
   }
 
-  /**
-   * Activate File Source
-   */
-  activateFileSource(data: FileSource): void {
-    if (confirm(`Are you sure you want to activate File Source "${data.sourceType}" for config ID ${data.reconFileConfigId}?`)) {
-      this.configService.activateFileSource(data.id).subscribe({
-        next: (response) => {
-          this.notificationService.alertSuccess('File Source activated successfully');
-          this.refresh();
-        },
-        error: (err) => {
-          const errorMsg = err.error?.message || 'Failed to activate File Source';
-          this.notificationService.alertError(errorMsg);
-        }
-      });
-    }
-  }
-
-  /**
-   * Apply filter to table
-   */
   applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
+    const value = (event.target as HTMLInputElement).value.toLowerCase().trim();
 
-    // Safe check for dataSource
-    if (!this.dataSource) {
+    if (!value) {
+      this.filteredFileSources = [...this.fileSources];
       return;
     }
 
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.filteredFileSources = this.fileSources.filter((fs) =>
+      Object.values(fs).some((v) =>
+        String(v ?? "")
+          .toLowerCase()
+          .includes(value)
+      )
+    );
+  }
 
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
+  addFileSource(): void {
+    const dialogRef = this.dialog.open(AddSrcLocationComponent, {
+      width: "95vw",
+      maxWidth: "1000px",
+      maxHeight: "90vh",
+      panelClass: "file-source-dialog",
+      autoFocus: true,
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.refresh();
+      }
+    });
+  }
+
+  // viewFileSource(data: FileSource): void {
+  //   this.router.navigate(
+  //     ["/admin/configurations/file-source-maintenance/view"],
+  //     {
+  //       state: {
+  //         function_type: "VIEW",
+  //         data,
+  //       },
+  //     }
+  //   );
+  // }
+
+  viewFileSource(data: FileSource): void {
+  const dialogRef = this.dialog.open(AddSrcLocationComponent, {
+    width: "95vw",
+    maxWidth: "1000px",
+    maxHeight: "90vh",
+    panelClass: "file-source-dialog",
+    autoFocus: true,
+    data: {
+      mode: "view",
+      fileSource: data,
+    },
+    disableClose: true, // optional: prevent closing by clicking outside
+  });
+
+  // You may or may not want to refresh after closing view
+  dialogRef.afterClosed().subscribe((result) => {
+    if (result) {
+      this.refresh();
     }
+  });
+}
+
+  editFileSource(data: FileSource): void {
+    console.log("Editing File Source:", data);
+    const dialogRef = this.dialog.open(AddSrcLocationComponent, {
+      width: "95vw",
+      maxWidth: "1000px",
+      maxHeight: "90vh",
+      panelClass: "file-source-dialog",
+      autoFocus: true,
+      data: {
+        mode: "edit",
+        fileSource: data,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.notificationService.alertSuccess(
+          "File Source updated successfully"
+        );
+        this.refresh();
+      }
+    });
   }
 
-  /**
-   * Handle page change
-   */
-  onPageChange(event: any): void {
-    this.currentPage = event.pageIndex;
-    this.pageSize = event.pageSize;
-    this.loadFileSources();
+  deactivateFileSource(data: FileSource): void {
+    if (
+      !confirm(
+        `Deactivate File Source "${data.sourceType}" for Config ID ${data.reconFileConfigId}?`
+      )
+    ) {
+      return;
+    }
+
+    this.configService.deleteFileSource(data.id).subscribe({
+      next: () => {
+        this.notificationService.alertSuccess(
+          "File Source deactivated successfully"
+        );
+        this.refresh();
+      },
+      error: (err) => {
+        const msg = err.error?.message || "Failed to deactivate File Source";
+        this.notificationService.alertError(msg);
+      },
+    });
   }
 
-  /**
-   * Handle sort change
-   */
-  onSortChange(event: any): void {
-    this.sortField = event.active;
-    this.sortDirection = event.direction;
-    this.loadFileSources();
+  activateFileSource(data: FileSource): void {
+    if (
+      !confirm(
+        `Activate File Source "${data.sourceType}" for Config ID ${data.reconFileConfigId}?`
+      )
+    ) {
+      return;
+    }
+
+    this.configService.activateFileSource(data.id).subscribe({
+      next: () => {
+        this.notificationService.alertSuccess(
+          "File Source activated successfully"
+        );
+        this.refresh();
+      },
+      error: (err) => {
+        const msg = err.error?.message || "Failed to activate File Source";
+        this.notificationService.alertError(msg);
+      },
+    });
   }
 
-  /**
-   * Get status badge class
-   */
   getStatusClass(status: boolean): string {
-    return status ? 'badge-success' : 'badge-danger';
+    return status ? "badge-success" : "badge-danger";
   }
 
-  /**
-   * Get status text
-   */
   getStatusText(status: boolean): string {
-    return status ? 'Active' : 'Inactive';
+    return status ? "Active" : "Inactive";
   }
 
-  /**
-   * Get source type badge class
-   */
   getSourceTypeBadge(sourceType: string): string {
-    const badgeMap: { [key: string]: string } = {
-      'EMAIL': 'badge-info',
-      'SFTP': 'badge-primary',
-      'API': 'badge-warning',
-      'DATABASE': 'badge-success'
+    const badgeMap: Record<string, string> = {
+      EMAIL: "badge-info",
+      SFTP: "badge-primary",
+      API: "badge-warning",
+      DATABASE: "badge-success",
     };
-    return badgeMap[sourceType] || 'badge-secondary';
+
+    return badgeMap[sourceType] || "badge-secondary";
   }
 }
