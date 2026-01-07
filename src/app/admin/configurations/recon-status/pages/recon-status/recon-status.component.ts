@@ -40,14 +40,20 @@ interface Condition {
 }
 
 interface StatusCondition {
-  id?: number;
+  id: number;
   statusName: string;
   reason: string;
   priority: number;
   isCarriedForward: boolean;
-  moduleTypeId: number;
+  hasManualMatching?: boolean;
+  moduleTypeId?: number;
   moduleTypeName?: string;
   conditions: Condition[];
+  createdAt?: any[];
+  createdBy?: string;
+  updatedAt?: any[];
+  updatedBy?: string;
+  isActive?: boolean;
 }
 
 /* ===================== COMPONENT ===================== */
@@ -133,7 +139,7 @@ export class ReconStatusComponent implements OnInit {
   /* ===================== LIFECYCLE ===================== */
 
   ngOnInit(): void {
-    this.loadStatusConditions();
+    this.loadModuleTypes();
   }
 
   /* ===================== API ===================== */
@@ -157,7 +163,8 @@ export class ReconStatusComponent implements OnInit {
   }
 
   refresh(): void {
-    this.loadStatusConditions();
+    this.currentPage = 0;
+    this.loadModuleTypes(); // Reload module types and then status conditions
   }
 
   /* ===================== FILTER ===================== */
@@ -259,5 +266,16 @@ export class ReconStatusComponent implements OnInit {
 
   getCarriedForwardText(value: boolean): string {
     return value ? "Yes" : "No";
+  }
+
+  /**
+   * Initialize paginator after data is loaded
+   */
+  initializePaginator(): void {
+    if (this.paginator) {
+      this.paginator.page.subscribe((event: any) => {
+        this.onPageChange(event);
+      });
+    }
   }
 }
