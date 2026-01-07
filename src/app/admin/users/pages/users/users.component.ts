@@ -31,7 +31,7 @@ import { ResetPasswordComponent } from "../reset-password/reset-password.compone
 @Component({
   selector: "app-users",
   templateUrl: "./users.component.html",
-  styleUrls: ["./users.component.sass"],
+  styleUrls: ["./users.component.scss"],
   standalone: false,
 })
 export class UsersComponent extends BaseComponent implements OnInit {
