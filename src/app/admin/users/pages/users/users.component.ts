@@ -31,7 +31,7 @@ import { ResetPasswordComponent } from "../reset-password/reset-password.compone
 @Component({
   selector: "app-users",
   templateUrl: "./users.component.html",
-  styleUrls: ["./users.component.sass"],
+  styleUrls: ["./users.component.scss"],
   standalone: false,
 })
 export class UsersComponent extends BaseComponent implements OnInit {
@@ -74,37 +74,25 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
   actions = [
     {
+      label: "View",
       icon: "visibility",
       onClick: (row: User) => this.detailsCall(row),
     },
-    { icon: "edit", onClick: (row: User) => this.editCall(row) },
+    { label: "Edit", icon: "edit", onClick: (row: User) => this.editCall(row) },
     {
+      label: "Lock",
       icon: "lock",
       onClick: (row: User) => this.lockAccountCall(row),
       show: (row: any) => row.status?.toLowerCase() === "active", // only show for active users
     },
     {
+      label: "Unlock",
       icon: "lock_open",
       onClick: (row: User) => this.unLockAccountCall(row),
       show: (row: any) => row.status?.toLowerCase() === "locked", // only show for locked users
     },
   ];
 
-  tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "gradient" },
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
-  ];
-
-  onHeaderButton(id: string) {
-    switch (id) {
-      case "create":
-        this.addNew();
-        break;
-      case "refresh":
-        this.refresh();
-        break;
-    }
-  }
 
   ngOnInit(): void {
     this.getAllUsers();
@@ -314,7 +302,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.router.navigate([`admin/user-accounts/account-logs/${userId}`]);
   }
 
-  addNew() {
+  addNewUser() {
     this.router.navigate(["/admin/user-accounts/add-account"]);
   }
 

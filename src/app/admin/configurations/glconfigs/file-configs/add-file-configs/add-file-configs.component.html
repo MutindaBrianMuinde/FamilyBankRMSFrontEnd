@@ -1,225 +1,324 @@
-<div class="p-4 component-animation">
-
-  <!-- Bulk Upload Section with Stepper -->
-  <div class="bulk-upload-section mb-4">
-    <button
-      class="px-4 py-2 bg-cyan-600 text-white rounded-md font-semibold hover:bg-cyan-700 flex items-center space-x-2"
-      (click)="toggleBulkUpload()" type="button">
-      <span class="material-icons text-sm">{{ showBulkUpload ? 'keyboard_arrow_up' : 'upload_file' }}</span>
-      <span>{{ showBulkUpload ? 'Hide Bulk Upload' : 'Bulk Upload Option' }}</span>
-    </button>
-
-    <div *ngIf="showBulkUpload" class="bulk-upload-container mt-3 p-4 border border-gray-300 rounded-lg bg-gray-50">
-      <h5 class="text-lg font-semibold text-gray-900 mb-2">Bulk Upload File Configurations</h5>
-      <p class="text-gray-600 mb-4">Follow these steps to upload multiple file configurations at once:</p>
-
-      <!-- Stepper for Bulk Upload -->
-      <div class="mx-auto mb-6 flex items-center justify-center gap-4 max-w-3xl">
-        <ng-container *ngFor="let step of [1, 2, 3]; trackBy: trackByIndex">
-          <div class="flex items-center">
-            <div [ngClass]="currentUploadStep >= step ? 'bg-cyan-600 text-white' : 'bg-gray-200 text-gray-600'"
-              class="w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-colors duration-300">
-              <svg *ngIf="currentUploadStep > step" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              <span *ngIf="currentUploadStep <= step">{{ step }}</span>
-            </div>
-            <div *ngIf="step < 3" [ngClass]="currentUploadStep > step ? 'bg-cyan-600' : 'bg-gray-200'"
-              class="w-24 h-1 mx-2 transition-colors duration-300"></div>
-          </div>
-        </ng-container>
-      </div>
-
-      <!-- Horizontal Upload Steps -->
-      <div class="grid grid-cols-3 gap-4 mb-4">
-        <!-- Step 1: Download Template -->
-        <div class="upload-step-horizontal">
-          <div class="flex flex-col items-center">
-            <span class="step-number mb-2">1</span>
-            <button
-              class="w-full px-4 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-cyan-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
-              (click)="downloadTemplate()" [disabled]="downloadingTemplate" type="button">
-              <!-- <span class="material-icons text-sm">download</span> -->
-              <span>{{ downloadingTemplate ? 'Downloading...' : 'Download' }}</span>
-            </button>
-            <span *ngIf="templateDownloaded" class="text-cyan-700 flex items-center space-x-1 mt-2 text-xs">
-              <span class="material-icons text-sm">check_circle</span>
-              <span>Downloaded</span>
-            </span>
-          </div>
-        </div>
-
-        <!-- Step 2: Select File -->
-        <div class="upload-step-horizontal">
-          <div class="flex flex-col items-center">
-            <span class="step-number mb-2">2</span>
-            <input type="file" #fileInput accept=".xlsx,.xls" (change)="onFileSelected($event)" style="display:none" />
-            <button
-              class="w-full px-4 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-cyan-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
-              (click)="fileInput.click()" type="button">
-              <span class="material-icons text-sm">attach_file</span>
-              <span>Select File</span>
-            </button>
-            <span *ngIf="selectedFile" class="text-gray-700 text-xs mt-2 truncate w-full text-center" [title]="selectedFile.name">
-              {{ selectedFile.name }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Step 3: Upload -->
-        <div class="upload-step-horizontal">
-          <div class="flex flex-col items-center">
-            <span class="step-number mb-2">3</span>
-            <button
-              class="w-full px-4 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-cyan-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
-              (click)="uploadBulkFile()" [disabled]="!selectedFile || uploadingFile" type="button">
-              <span *ngIf="!uploadingFile" class="material-icons text-sm">cloud_upload</span>
-              <span *ngIf="uploadingFile" class="material-icons text-sm spinner">sync</span>
-              <span>{{ uploadingFile ? 'Uploading...' : 'Upload' }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="border-t border-gray-300 my-4"></div>
-      <p class="text-center text-gray-600 mb-0">OR fill the form manually below</p>
-    </div>
-  </div>
-
-  <!-- Manual Form (No Stepper) -->
-  <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-    <div class="mb-6">
-      <span class="text-xl font-semibold text-gray-900 flex items-center">
-        <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-          <polyline points="14 2 14 8 20 8"></polyline>
-          <line x1="12" y1="18" x2="12" y2="12"></line>
-          <line x1="9" y1="15" x2="15" y2="15"></line>
-        </svg>
-        File Configuration
-      </span>
-      <p class="text-gray-600 text-sm mt-1">Enter all the details for the file configuration</p>
-    </div>
-
-    <form [formGroup]="configForm" class="space-y-4">
-      <div class="grid grid-cols-2 gap-4">
-        <!-- File Name -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">File Name *</label>
-          <input type="text" formControlName="fileName"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
-            placeholder="Enter File Name">
-          <div *ngIf="configForm.get('fileName')?.invalid && configForm.get('fileName')?.touched"
-            class="text-red-600 text-xs mt-1">
-            <span *ngIf="configForm.get('fileName')?.hasError('required')">File Name is required</span>
-            <span *ngIf="configForm.get('fileName')?.hasError('maxlength')">Maximum 100 characters allowed</span>
-          </div>
-        </div>
-
-        <!-- File Extension -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">File Extension *</label>
-          <select formControlName="fileExtension"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
-            <option value="">Select</option>
-            <option *ngFor="let extension of fileExtensions" [value]="extension">
-              {{ extension }}
-            </option>
-          </select>
-          <div *ngIf="configForm.get('fileExtension')?.invalid && configForm.get('fileExtension')?.touched"
-            class="text-red-600 text-xs mt-1">
-            File Extension is required
-          </div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4">
-        <!-- File Type Dropdown -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">File Type *</label>
-          <select formControlName="fileType"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
-            <option value="">Select</option>
-            <option *ngFor="let type of fileTypes" [value]="type">
-              {{ type }}
-            </option>
-          </select>
-          <div *ngIf="configForm.get('fileType')?.invalid && configForm.get('fileType')?.touched"
-            class="text-red-600 text-xs mt-1">
-            File Type is required
-          </div>
-        </div>
-
-        <!-- GL Account Lookup -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">GL Account *</label>
-          <div class="relative">
-            <input type="text" formControlName="glMaintenanceSearch" [matAutocomplete]="autoGLAccount"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 pr-10 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
-              placeholder="Search GL account...">
-            <span class="material-icons absolute right-3 top-2 text-gray-400 text-sm">search</span>
-          </div>
-          <mat-autocomplete #autoGLAccount="matAutocomplete" (optionSelected)="onGLAccountSelected($event)">
-            <mat-option *ngFor="let glAccount of filteredGLAccounts | async" [value]="glAccount">
-              {{ glAccount.name }} <span *ngIf="glAccount.code" class="text-gray-500">({{ glAccount.code }})</span>
-            </mat-option>
-          </mat-autocomplete>
-          <div *ngIf="loadingGLAccounts" class="text-cyan-600 text-xs mt-1">Loading GL accounts...</div>
-          <div *ngIf="configForm.get('glMaintenanceSearch')?.invalid && configForm.get('glMaintenanceSearch')?.touched"
-            class="text-red-600 text-xs mt-1">
-            GL Account is required
-          </div>
-        </div>
-      </div>
-
-      <!-- File Date Format -->
+<section class="min-h-screen bg-gray-100 pt-25 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-6xl mx-auto px-6">
+    <!-- PAGE HEADER -->
+    <div class="mb-4 flex items-start justify-between">
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">File Date Format *</label>
-        <select formControlName="fileDateFormat"
-          class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent">
-          <option value="">Select</option>
-          <option *ngFor="let format of dateFormats" [value]="format">
-            {{ format }}
-          </option>
-        </select>
-        <div *ngIf="configForm.get('fileDateFormat')?.invalid && configForm.get('fileDateFormat')?.touched"
-          class="text-red-600 text-xs mt-1">
-          File Date Format is required
-        </div>
-        <p class="text-gray-500 text-xs mt-2">
-          <strong>Format Examples:</strong><br>
-          yyyy-MM-dd → 2025-01-15<br>
-          dd/MM/yyyy → 15/01/2025<br>
-          MMM-dd-yyyy → Jan-15-2025
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+          File Configuration
+        </h4>
+        <p class="text-xs text-gray-500">
+          Add or upload new file configurations
         </p>
       </div>
 
-      <!-- Status Checkbox (only in edit mode) -->
-      <div *ngIf="data?.mode === 'edit'" class="bg-gray-50 rounded-lg p-4">
-        <label class="flex items-center space-x-2 cursor-pointer">
-          <input type="checkbox" formControlName="status"
-            class="w-4 h-4 text-cyan-600 border-gray-300 rounded focus:ring-cyan-500">
-          <span class="text-sm text-gray-700">Active Status</span>
-        </label>
+      <button
+        type="button"
+        (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]"
+      >
+        ← Back
+      </button>
+    </div>
+
+    <!-- BULK UPLOAD CARD -->
+    <div class="bg-white rounded-lg border border-blue-200 mb-6">
+      <div class="flex items-center justify-between px-4 pt-4 pb-2">
+        <div>
+          <h3 class="text-base font-semibold !text-[#2A5CAA]">Bulk Upload</h3>
+          <p class="text-xs text-gray-500">
+            Upload multiple file configurations at once
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="toggleBulkUpload()"
+          class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA]"
+        >
+          {{ showBulkUpload ? "Hide" : "Bulk Upload" }}
+        </button>
       </div>
 
-      <div class="mt-6 flex justify-end gap-3">
-        <button (click)="onCancel()"
-          class="px-6 py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700 flex items-center space-x-2">
-          <span>Cancel</span>
-        </button>
-        <button (click)="onSubmit()" [disabled]="loading || !configForm.valid"
-          class="px-6 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-cyan-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center space-x-2 submit-btn">
-          <span *ngIf="!loading">{{ data?.mode === 'edit' ? 'Update' : 'Submit' }}</span>
-          <span *ngIf="loading" class="flex items-center space-x-2">
-            <span class="material-icons text-sm animate-spin">sync</span>
-            <span>Loading...</span>
-          </span>
-        </button>
+      <div *ngIf="showBulkUpload" class="px-6 pb-6">
+        <!-- STEPPER -->
+        <div
+          class="mx-auto my-6 flex items-center justify-center gap-4 max-w-3xl"
+        >
+          <ng-container *ngFor="let step of [1, 2, 3]; trackBy: trackByIndex">
+            <div class="flex items-center">
+              <div
+                class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold"
+                [ngClass]="
+                  currentUploadStep >= step
+                    ? 'bg-[#2A5CAA] text-white'
+                    : 'bg-gray-200 text-gray-500'
+                "
+              >
+                <ng-container *ngIf="currentUploadStep > step; else stepNo">
+                  ✓
+                </ng-container>
+                <ng-template #stepNo>{{ step }}</ng-template>
+              </div>
+              <div
+                *ngIf="step < 3"
+                class="w-24 h-1 mx-2"
+                [ngClass]="
+                  currentUploadStep > step ? 'bg-[#2A5CAA]' : 'bg-gray-200'
+                "
+              ></div>
+            </div>
+          </ng-container>
+        </div>
+
+        <!-- BULK ACTIONS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- DOWNLOAD -->
+          <div class="text-center">
+            <button
+              type="button"
+              (click)="downloadTemplate()"
+              [disabled]="downloadingTemplate"
+              class="w-full h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
+            >
+              {{ downloadingTemplate ? "Downloading..." : "Download Template" }}
+            </button>
+
+            <p *ngIf="templateDownloaded" class="text-xs text-green-600 mt-2">
+              Template downloaded
+            </p>
+          </div>
+
+          <!-- SELECT FILE -->
+          <div class="text-center">
+            <input
+              type="file"
+              #fileInput
+              accept=".xls,.xlsx"
+              (change)="onFileSelected($event)"
+              hidden
+            />
+
+            <button
+              type="button"
+              (click)="fileInput.click()"
+              class="w-full h-10 text-sm font-medium text-[#2A5CAA] border border-blue-600 rounded-md hover:bg-blue-50"
+            >
+              Select File
+            </button>
+
+            <p *ngIf="selectedFile" class="text-xs text-gray-600 mt-2 truncate">
+              {{ selectedFile.name }}
+            </p>
+          </div>
+
+          <!-- UPLOAD -->
+          <div class="text-center">
+            <button
+              type="button"
+              (click)="uploadBulkFile()"
+              [disabled]="!selectedFile || uploadingFile"
+              class="w-full h-10 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700 disabled:opacity-50"
+            >
+              {{ uploadingFile ? "Uploading..." : "Upload File" }}
+            </button>
+          </div>
+        </div>
+
+        <p class="text-center text-xs text-gray-500 mt-6">
+          OR fill the form manually below
+        </p>
       </div>
-    </form>
+    </div>
+
+    <!-- MANUAL FORM CARD -->
+    <div class="bg-white rounded-lg border border-blue-200">
+      <div class="px-4 pt-4 pb-2">
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">
+          {{
+            mode === "edit"
+              ? "Edit File Configuration"
+              : "New File Configuration"
+          }}
+        </h3>
+        <p class="text-xs text-gray-500">
+          Fill in the form below to {{ mode === "edit" ? "update" : "add" }} a
+          File Configuration
+        </p>
+      </div>
+
+      <div class="px-6 pt-2 pb-6">
+        <form [formGroup]="configForm" class="space-y-0.5">
+          <!-- ROW 1 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                File Name*
+              </label>
+              <input
+                formControlName="fileName"
+                type="text"
+                placeholder="Enter File Name"
+                class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+
+            <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                File Extension*
+              </label>
+
+              <div class="relative flex items-center">
+                <select
+                  formControlName="fileExtension"
+                  aria-label="file extension"
+                  class="w-full h-10 px-3 pr-10 text-sm !text-gray-500 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                >
+                  <option value="">select file extension</option>
+                  <option
+                    *ngFor="let extension of fileExtensions"
+                    [value]="extension"
+                  >
+                    {{ extension }}
+                  </option>
+                </select>
+
+                <!-- Dropdown arrow -->
+                <img
+                  src="assets/images/down-arrow.png"
+                  alt="dropdown icon"
+                  class="w-3 h-3 absolute right-3 pointer-events-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 2 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                File Type*
+              </label>
+
+              <div class="relative flex items-center">
+                <select
+                  formControlName="fileType"
+                  aria-label="file type"
+                  class="w-full h-10 px-3 pr-10 text-sm !text-gray-500 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                >
+                  <option value="">select file type</option>
+                  <option *ngFor="let type of fileTypes" [value]="type">
+                    {{ type }}
+                  </option>
+                </select>
+
+                <!-- Dropdown arrow -->
+                <img
+                  src="assets/images/down-arrow.png"
+                  alt="dropdown icon"
+                  class="w-3 h-3 absolute right-3 pointer-events-none"
+                />
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                GL Account*
+              </label>
+
+              <div class="relative flex items-center">
+                <input
+                  formControlName="glMaintenanceSearch"
+                  [matAutocomplete]="autoGLAccount"
+                  type="text"
+                  placeholder="select GL account"
+                  class="w-full h-10 px-3 pr-10 text-sm border cursor-pointer border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+
+                <!-- Dropdown arrow -->
+                <img
+                  src="assets/images/down-arrow.png"
+                  alt="dropdown icon"
+                  class="w-3 h-3 absolute right-3 pointer-events-none"
+                />
+              </div>
+
+              <mat-autocomplete
+                #autoGLAccount="matAutocomplete"
+                (optionSelected)="onGLAccountSelected($event)"
+              >
+                <mat-option
+                  *ngFor="let gl of filteredGLAccounts | async"
+                  [value]="gl"
+                >
+                  {{ gl.name }}
+                  <span *ngIf="gl.code" class="text-gray-400">
+                    ({{ gl.code }})
+                  </span>
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+          </div>
+
+          <!-- DATE FORMAT -->
+          <div class="mb-4">
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              File Date Format*
+            </label>
+
+            <div class="relative flex items-center">
+              <select
+                formControlName="fileDateFormat"
+                aria-label="date format"
+                class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+              >
+                <option value="">Select</option>
+                <option *ngFor="let format of dateFormats" [value]="format">
+                  {{ format }}
+                </option>
+              </select>
+
+              <!-- Dropdown arrow -->
+              <img
+                src="assets/images/down-arrow.png"
+                alt="dropdown icon"
+                class="w-3 h-3 absolute right-3 pointer-events-none"
+              />
+            </div>
+          </div>
+
+          <!-- STATUS -->
+          <div *ngIf="mode === 'edit'" class="bg-gray-50 rounded-md p-4">
+            <label class="flex items-center gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                formControlName="status"
+                class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500"
+              />
+              Active Status
+            </label>
+          </div>
+
+          <!-- ACTION BUTTONS -->
+          <div class="flex justify-end gap-4">
+            <button
+              type="button"
+              (click)="onCancel()"
+              class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              (click)="onSubmit()"
+              [disabled]="loading || !configForm.valid"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 transition"
+            >
+              {{ mode === "edit" ? "Update" : "Submit" }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
-</div>
+</section>
