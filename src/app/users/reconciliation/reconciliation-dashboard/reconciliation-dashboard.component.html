@@ -4,9 +4,11 @@
     <div class="flex items-center justify-between mb-6">
       <div>
         <h1 class="text-xl font-semibold text-gray-900">
-          Mobile Reconciliation
+          {{ selectedReconType }} Reconciliation
         </h1>
-        <p class="text-sm text-gray-500">Manage Mobile Reconciliation</p>
+        <p class="text-sm text-gray-500">
+          Manage {{ selectedReconType }} Reconciliation
+        </p>
       </div>
 
       <div class="flex items-center gap-3">
@@ -31,73 +33,11 @@
     </div>
 
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <!-- Transactions -->
-      <div
-        class="bg-white rounded-xl border p-4 flex items-center justify-between"
-      >
-        <div>
-          <p class="text-sm text-gray-600">Transactions</p>
-          <p class="text-2xl font-semibold text-[#2A5CAA]">10,458</p>
-        </div>
-        <div
-          class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center"
-        >
-          <img
-            src="assets/images/transactions.svg"
-            alt="Matched"
-            class="w-5 h-5"
-          />
-        </div>
-      </div>
-
-      <!-- Matched -->
-      <div
-        class="bg-white rounded-xl border p-4 flex items-center justify-between"
-      >
-        <div>
-          <p class="text-sm text-gray-600">Matched</p>
-          <p class="text-2xl font-semibold text-[#2A5CAA]">10,205</p>
-        </div>
-        <div
-          class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center"
-        >
-          <img src="assets/images/matched.svg" alt="Matched" class="w-5 h-5" />
-        </div>
-      </div>
-
-      <!-- Exceptions -->
-      <div
-        class="bg-white rounded-xl border p-4 flex items-center justify-between"
-      >
-        <div>
-          <p class="text-sm text-gray-600">Exceptions</p>
-          <p class="text-2xl font-semibold text-[#2A5CAA]">254</p>
-        </div>
-        <div
-          class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center"
-        >
-          <i-feather
-            name="alert-triangle"
-            class="w-5 h-5 text-blue-600"
-          ></i-feather>
-        </div>
-      </div>
-
-      <!-- Spillovers -->
-      <div
-        class="bg-white rounded-xl border p-4 flex items-center justify-between"
-      >
-        <div>
-          <p class="text-sm text-gray-600">Spillovers</p>
-          <p class="text-2xl font-semibold text-[#2A5CAA]">199</p>
-        </div>
-        <div
-          class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center"
-        >
-          <i-feather name="shuffle" class="w-5 h-5 text-blue-600"></i-feather>
-        </div>
-      </div>
+    <div class="kpi-grid">
+        <app-card
+          *ngFor="let card of cardList"
+          [cardData]="card">
+      </app-card>
     </div>
 
     <!-- Filters -->
@@ -123,20 +63,56 @@
           </div>
         </div>
 
-        <!-- Module Type -->
-        <div class="relative md:col-span-2">
+        <!-- Recon Type -->
+        <div class="relative md:col-span-1">
           <select
             class="w-full rounded-xl border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-500 appearance-none"
             aria-label="module type"
+            (change)="onReconTypeChange($event.target.value)"
           >
-            <option value="" disabled selected hidden>
-              Select module type
+            <option value="" disabled hidden>
+              Select recon type
             </option>
-            <option>Mobile</option>
-            <option>Cards</option>
-            <option>Nostro</option>
+            <option value="Mobile" selected>Mobile</option>
+            <option value="Cards">Cards</option>
+            <option value="Nostro">Nostro</option>
+            <option value="Control">Control</option>
+            <option value="IMTs">IMTs</option>
           </select>
+
           <!-- Dropdown Icon -->
+          <div
+            class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 flex items-center"
+          >
+            <svg
+              class="w-4 h-4 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M19 9l-7 7-7-7"
+              />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Module Type -->
+        <div class="relative md:col-span-1">
+          <select 
+            [(ngModel)]="selectedModuleType"
+            (change)="onModuleTypeChange($event.target.value)"
+            class="w-full rounded-xl border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-500 appearance-none">
+            <option value="" disabled hidden class="text-gray-500">Select Module Type</option>
+            <option *ngFor="let module of moduleTypes" [value]="module" class="text-gray-900">
+              {{ module }}
+            </option>
+          </select>
+
+          <!-- Dropdown icon -->
           <div
             class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 flex items-center"
           >
@@ -248,7 +224,7 @@
         <h2
           class="text-sm font-semibold !text-gray-700 leading-none align-middle relative top-[1px]"
         >
-          Mobile Recon
+          {{ selectedModuleType }} Recon
         </h2>
       </div>
 

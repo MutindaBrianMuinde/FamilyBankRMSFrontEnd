@@ -1,4 +1,13 @@
 import { Component } from '@angular/core';
+import { MatTableDataSource } from '@angular/material/table';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+
+interface Card {
+  title: string;
+  count: number;
+  icon: string;
+}
 
 @Component({
   selector: 'app-reconciliation-dashboard',
@@ -7,5 +16,91 @@ import { Component } from '@angular/core';
   styleUrl: './reconciliation-dashboard.component.scss'
 })
 export class ReconciliationDashboardComponent {
+  isLoading = true;
 
+  page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "asc";
+
+  selectedReconType: string = 'Mobile';
+  filteredModuleTypes: string[] = [];
+  moduleTypes: String[] = []; 
+  selectedModuleType = '';
+
+  searchText = '';
+
+  cardList: Card[] = [
+    { title: 'Total Transactions', count: 11191, icon: 'accounts_icon.svg' },
+    { title: 'Matched', count: 10342, icon: 'accounts_icon.svg' },
+    { title: 'Exceptions', count: 621, icon: 'accounts_icon.svg' },
+    { title: 'Manual Matches', count: 228, icon: 'accounts_icon.svg' }
+  ];
+
+  private readonly moduleCards: Record<string, string[]> = {
+    default: ['Total Transactions', 'Matched', 'Exceptions', 'Spillovers'],
+    Airtime: [
+      'Total Transactions', 'Matched', 'Exceptions', 'Manual Validation', 'Manual Verification',
+      'Reimbursed', 'Auto Reversal', 'Spillovers', 'Posting File'
+    ],
+    B2W: [
+      'Total Transactions', 'Matched', 'Exceptions', 'Manual Validation', 'Manual Verification',
+      'Charges', 'Auto Reversal', 'Other Transactions', 'Incomplete', 'Third-Party Spillovers'
+    ],
+    B2C_IMT: [
+      'Total Transactions', 'Matched', 'Exceptions', 'Web Charges', 'Finacle Charges',
+      'Debit', 'Auto Reversal', 'Paid In'
+    ]
+  };
+
+  constructor(
+    private configService: ConfigshandlerService,
+    private snackbar: SnackbarService
+  ) {}
+
+  ngOnInit(): void {
+    this.getModules();
+    this.setDefaultCards();
+  }
+
+  onReconTypeChange(value: string): void {
+    this.selectedReconType = value;
+  }
+
+  /** Fetch modules */
+  getModules(): void {
+    this.isLoading = true;
+
+    this.configService
+      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .subscribe({
+        next: (res: any) => {
+          this.moduleTypes = (res.result?.data || []).map(
+            (item: any) => item.moduleName
+          );
+          console.log('Fetched module types:', this.moduleTypes);
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load module types');
+          this.isLoading = false;
+        }
+      });
+  }
+
+  setDefaultCards(): void {
+    this.cardList = this.createCards(this.moduleCards.default);
+  }
+
+  onModuleTypeChange(moduleType: string): void {
+    this.selectedModuleType = moduleType;
+    const cards = this.moduleCards[moduleType] || this.moduleCards.default;
+    this.cardList = this.createCards(cards);
+  }
+
+  /** Helper: create card objects with default icon & count */
+  private createCards(titles: string[]): Card[] {
+    const defaultIcon = 'accounts_icon.svg';
+    return titles.map(title => ({ title, count: 0, icon: defaultIcon }));
+  }
 }

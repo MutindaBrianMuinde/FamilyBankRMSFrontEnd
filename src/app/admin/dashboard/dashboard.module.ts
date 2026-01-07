@@ -29,6 +29,8 @@ import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
 import { SystemMonitoringComponent } from './system-monitoring/system-monitoring.component';
 import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
 import { Activity, AlertCircle, BarChart2, CheckCircle, Clock, Cpu, Database, Globe, HardDrive, LucideAngularModule, Mail, RefreshCw, Server, TrendingUp, XCircle, Zap } from "lucide-angular";
+import { AirtimeReconComponent } from "./airtime/airtime-recon/airtime-recon.component";
+import { AirtimeTableComponent } from "./airtime/airtime-table/airtime-table.component";
 
 @NgModule({
   declarations: [
@@ -36,6 +38,8 @@ import { Activity, AlertCircle, BarChart2, CheckCircle, Clock, Cpu, Database, Gl
     AuditingComponent,
     OrderedKeyValuePipePipe,
     SystemMonitoringComponent,
+    AirtimeReconComponent,
+    AirtimeTableComponent
   ],
   imports: [
     CommonModule,
