@@ -53,6 +53,9 @@ export class DashboardFilterComponent {
     this.dialog.open(DateRangePickerComponent, {
       // width: '800px',
       maxHeight: '85vh',
+      // data: {
+      //   mode: 'single-date'
+      // }
     });
   }
 }

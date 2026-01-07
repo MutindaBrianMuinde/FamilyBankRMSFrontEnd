@@ -5,7 +5,7 @@
       <div class="duration-section">
         <div class="duration-options">
           <div
-            *ngFor="let duration of durations"
+            *ngFor="let duration of filteredDurations"
             [class.active]="duration.value === activeDuration"
             (click)="selectDuration(duration.value)"
           >
@@ -146,15 +146,7 @@
 
   <div class="footer">
     <div class="date-range-display">
-      {{
-        selectedStartDate
-          ? (selectedStartDate | date : "MM/dd/yyyy")
-          : "--/--/----"
-      }}
-      -
-      {{
-        selectedEndDate ? (selectedEndDate | date : "MM/dd/yyyy") : "--/--/----"
-      }}
+      {{ dateDisplay() }}
     </div>
 
     <div class="actions">
