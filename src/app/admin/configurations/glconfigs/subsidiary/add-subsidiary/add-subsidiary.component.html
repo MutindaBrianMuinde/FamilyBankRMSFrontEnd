@@ -1,86 +1,117 @@
-<div class="rounded-2xl shadow-lg">
-  <h4
-    class="flex justify-between items-center text-xl font-semibold px-4 py-2 border-b border-gray-200"
-  >
-    {{ getDialogTitle() }}
+<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
+  <!-- Dialog Header -->
+  <div class="flex items-center justify-between px-8 pt-6 pb-4 border-b">
+    <div>
+      <h3 class="text-base font-semibold !text-[#2A5CAA]">
+        {{ getDialogTitle() }}
+      </h3>
+      <p class="text-xs text-gray-500">
+        Fill in the form below to add subsidiary
+      </p>
+    </div>
+
     <button
       (click)="onClose()"
-      class="text-gray-500 hover:text-gray-700 transition-colors"
+      class="text-gray-400 hover:text-gray-600 transition"
     >
-      <mat-icon>close</mat-icon>
+      <mat-icon class="text-xl">close</mat-icon>
     </button>
-  </h4>
+  </div>
 
-  <mat-dialog-content class="p-6">
-    <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-2xl">
-      <form (ngSubmit)="onSubmit()" #subsidiaryForm="ngForm" class="space-y-4">
-        <!-- Input Fields: one per line -->
-        <div class="flex flex-col space-y-4">
+  <!-- Dialog Content -->
+  <mat-dialog-content class="overflow-visible">
+    <div class="px-8 py-6">
+       <form
+      (ngSubmit)="onSubmit()"
+      #subsidiaryForm="ngForm"
+      class="space-y-6"
+    >
+      <!-- Fields -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Subsidiary Name -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            Subsidiary Name*
+          </label>
           <input
             type="text"
-            id="subsidiaryName"
             required
             [(ngModel)]="subsidiaryName"
             name="subsidiaryName"
-            placeholder="Subsidiary Name"
+            placeholder="Enter Subsidiary Name"
             [disabled]="isReadonly"
-            [ngModelOptions]="{ standalone: true }"
-            class="border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 !text-gray-800 disabled:text-gray-700 bg-white disabled:bg-gray-100 w-full"
+            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                   text-gray-900 placeholder-gray-400
+                   focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+                   disabled:bg-gray-100 disabled:text-gray-600"
           />
         </div>
-        <div class="flex flex-col space-y-4">
+
+        <!-- Subsidiary Code -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            Subsidiary Code*
+          </label>
           <input
             type="text"
-            id="subsidiaryCode"
             required
             [(ngModel)]="subsidiaryCode"
             name="subsidiaryCode"
-            placeholder="Subsidiary Code"
+            placeholder="Enter Subsidiary Code"
             [disabled]="isReadonly"
-            [ngModelOptions]="{ standalone: true }"
-            class="border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 !text-gray-800 disabled:text-gray-700 bg-white disabled:bg-gray-100 w-full"
+            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                   text-gray-900 placeholder-gray-400
+                   focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+                   disabled:bg-gray-100 disabled:text-gray-600"
           />
         </div>
-        <div class="flex flex-col space-y-4">
-          <input
-            type="text"
-            id="shortName"
-            required
-            [(ngModel)]="shortName"
-            name="shortName"
-            placeholder="Short Name"
-            [disabled]="isReadonly"
-            [ngModelOptions]="{ standalone: true }"
-            class="border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 !text-gray-800 disabled:text-gray-700 bg-white disabled:bg-gray-100 w-full"
-          />
-        </div>
+      </div>
 
-        <!-- Action Buttons -->
-        <div class="flex justify-end gap-4 mt-4">
-          <button
-            type="button"
-            (click)="onClose()"
-            class="px-4 py-2 !rounded-xl border border-red-500 text-red-500 hover:bg-red-50 transition"
-          >
-            Cancel
-          </button>
+      <!-- Short Name (full width) -->
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">
+          Short Name*
+        </label>
+        <input
+          type="text"
+          required
+          [(ngModel)]="shortName"
+          name="shortName"
+          placeholder="Enter Short Name"
+          [disabled]="isReadonly"
+          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                 text-gray-900 placeholder-gray-400
+                 focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+                 disabled:bg-gray-100 disabled:text-gray-600"
+        />
+      </div>
 
-          <button
-            *ngIf="!isReadonly"
-            type="submit"
-            [disabled]="!subsidiaryForm.valid || loading"
-            class="px-4 py-2 !rounded-xl bg-[#0693e3] text-white hover:bg-cyan-500 disabled:opacity-50 transition"
-          >
-            {{
-              loading
-                ? mode === "delete"
-                  ? "Deleting..."
-                  : "Saving..."
-                : "Submit"
-            }}
-          </button>
-        </div>
-      </form>
+      <!-- Action Buttons -->
+      <div class="flex justify-end gap-4 pt-2">
+        <button
+          type="button"
+          (click)="onClose()"
+          class="w-32 h-10 text-sm font-medium text-red-400
+                 border border-red-600 rounded-md
+                 hover:bg-red-50 transition"
+        >
+          Cancel
+        </button>
+
+        <button
+          *ngIf="!isReadonly"
+          type="submit"
+          [disabled]="!subsidiaryForm.valid || loading"
+          class="w-32 h-10 text-sm font-medium text-white
+                 bg-[#00A5E4] rounded-md
+                 hover:bg-[#2A5CAA]
+                 disabled:opacity-50 disabled:cursor-not-allowed transition"
+        >
+          {{ loading ? 'Saving...' : 'Submit' }}
+        </button>
+      </div>
+    </form>
     </div>
+   
   </mat-dialog-content>
 </div>

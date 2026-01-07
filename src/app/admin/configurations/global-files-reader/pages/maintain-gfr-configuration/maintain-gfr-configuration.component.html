@@ -1,46 +1,30 @@
+
+
 <section class="content pt-4">
   <div class="content-block mt-4">
-    <div class="card mt-4">
-      <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-        <div class="boxs mail_listing">
-          <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-              <div class="body">
-                <div class="table-responsive">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Global File Reader'"
+      [pageSubtitle]="'Manage system global file reader configurations'"
+      [TableSubtitle]="'List of all configured GFRs in the system.'"
+      [addButtonLabel]="'Add GFR Configuration'"
+      [showAddButton]="true"
+      searchPlaceholder="Search GFRs..."
+      [columns]="columns"
+      [data]="reconConfigs"
+      [actions]="actions"
+      (add)="addFileConfig()"
+    >
+    </app-dynamic-tables>
 
-                  <!-- REUSABLE TABLE HEADER -->
-                  <app-dynamic-table-headers
-                    [showSearch]="true"
-                    searchPlaceholder="Filter Recon Files..."
-                    [buttons]="tableHeaderButtons"
-                    (search)="applyFilter($event)"
-                    (buttonClick)="onHeaderButton($event)"
-                  ></app-dynamic-table-headers>
-
-                  <!-- TABLE -->
-                  <div class="mt-2">
-                    <app-dynamic-tables
-                      [columns]="columns"
-                      [data]="reconConfigs"
-                      [actions]="actions"
-                    ></app-dynamic-tables>
-                  </div>
-
-                  <!-- LOADER -->
-                  <div *ngIf="isLoading" class="tbl-spinner">
-                    <mat-progress-spinner
-                      color="primary"
-                      [diameter]="40"
-                      mode="indeterminate"
-                    ></mat-progress-spinner>
-                  </div>
-
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
   </div>
 </section>
+
