@@ -16,14 +16,6 @@
               <div class="body">
                 <div class="table-responsive">
 
-                  <!-- TABLE HEADERS -->
-                  <app-dynamic-table-headers
-                    [showSearch]="true"
-                    searchPlaceholder="Search Status Conditions..."
-                    [buttons]="tableHeaderButtons"
-                    (search)="applyFilter($event)"
-                    (buttonClick)="onHeaderButton($event)"
-                  ></app-dynamic-table-headers>
 
                   <!-- TABLE -->
                   <div class="mt-2" *ngIf="!isLoading && statusConditions.length > 0">
