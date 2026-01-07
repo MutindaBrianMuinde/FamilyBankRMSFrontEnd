@@ -11,17 +11,6 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 
 
 
-export enum ReconType {
-  MOBILE = 'MOBILE',
-  NOSTROS = 'NOSTROS',
-  CARDS = 'CARDS',
-  IMTS = 'IMTS',
-  ATM = 'ATM',
-  CONTROLLED = 'CONTROLLED'
-}
-
-
-
 
 interface LookupItem {
   id: number;
@@ -42,7 +31,6 @@ interface GLAccountData {
   postingFile: boolean;
   tolerance: number;
   accessFee: number;
-  reconType: ReconType;
   status?: boolean;
 }
 
@@ -57,10 +45,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   step1Form: FormGroup;
   step2Form: FormGroup;
 
- // Recon Types
-  reconTypes: ReconType[] = Object.values(ReconType);
-  ReconType = ReconType; // Make enum available in template
-  showReconTypeDropdown = false;
 
 
 
@@ -136,19 +120,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     
   }
 
-   // Toggle dropdown visibility
-  toggleReconTypeDropdown(): void {
-    this.showReconTypeDropdown = !this.showReconTypeDropdown;
-  }
 
-  // Select recon type
-  selectReconType(reconType: ReconType): void {
-    this.step1Form.patchValue({
-      reconType: reconType
-    });
-    this.showReconTypeDropdown = false;
-    this.step1Form.get('reconType')?.markAsTouched();
-  }
 
   // Handle click outside to close dropdown
   // private handleClickOutside(event: Event): void {
@@ -165,16 +137,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
 
 
-    // HostListener for click outside dropdown
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event): void {
-    const target = event.target as HTMLElement;
-    const dropdownContainer = target.closest('.recon-type-dropdown-container');
-    
-    if (!dropdownContainer) {
-      this.showReconTypeDropdown = false;
-    }
-  }
+
 
 
   // TrackBy functions for better performance
@@ -186,10 +149,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     return alert.id;
   }
 
-
-    trackByReconType(index: number, reconType: ReconType): string {
-    return reconType;
-  }
 
   // Step navigation
   changeStep(direction: number): void {
@@ -250,7 +209,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       statementAccountNumber: glAccount.statementAccountNumber,
       currencyId: glAccount.currencyId,
       // currencyCode: glAccount.currencyCode,
-      reconType: glAccount.reconType // Populate reconType
     });
 
     // Step 2 - Configuration
