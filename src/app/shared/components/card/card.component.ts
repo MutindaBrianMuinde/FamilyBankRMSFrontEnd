@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+import { AnyAaaaRecord } from 'dns';
 
 @Component({
   selector: 'app-card',

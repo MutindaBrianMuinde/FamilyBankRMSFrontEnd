@@ -24,6 +24,8 @@ import { MaterialModule } from "../material.module";
 import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.component";
 import { DateRangePickerComponent } from "./date-range-picker/date-range-picker.component";
 import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
+import { SharedReconFilterComponent } from "./shared-recon-filter/shared-recon-filter.component";
+import { MultiCardComponent } from "./multi-card/multi-card.component";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -42,6 +44,8 @@ import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
     ProgressBarComponent,
     DynamicTablesComponent,
     DynamicTableHeadersComponent,
+    SharedReconFilterComponent,
+    MultiCardComponent
   ],
   imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, MaterialModule, FormsModule],
   exports: [
@@ -50,6 +54,6 @@ import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
     SpinnerComponent,
     DynamicTablesComponent,
     DynamicTableHeadersComponent,
-   CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent, ProgressBarComponent],
+   CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent, ProgressBarComponent, MultiCardComponent],
 })
 export class ComponentsModule {}

@@ -47,6 +47,7 @@
 }
 
 .kpi-grid {
+  width: 100%;
   display: flex;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* reduced width */
   gap: 16px; /* space between cards */

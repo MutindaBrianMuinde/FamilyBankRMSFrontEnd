@@ -1,0 +1,15 @@
+<div class="main-container">
+  <div class="sub_conatiner">
+    <div class="item" *ngFor="let item of cardData; let i = index">
+      <div class="left">
+        <div class="dot" [ngClass]="getBgColorClass(i)"></div>
+        <div class="title">{{ item.status }}</div>
+      </div>
+      <div class="right">
+        <div class="number" [ngClass]="getTextColorClass(i)">
+          {{ item.count | number }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

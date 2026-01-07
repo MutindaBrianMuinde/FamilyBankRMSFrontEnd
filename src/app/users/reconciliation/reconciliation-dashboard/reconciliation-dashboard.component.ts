@@ -1,6 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { MatTableDataSource } from '@angular/material/table';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { CardConfig } from 'src/app/core/models/analytics.model';
+import { AnalyticsCardBuilderService } from 'src/app/core/service/analytics-card-builder-service/analytics-card-builder.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 interface Card {
@@ -52,6 +54,7 @@ export class ReconciliationDashboardComponent {
       'Debit', 'Auto Reversal', 'Paid In'
     ]
   };
+  allmoduletypes: any;
 
   constructor(
     private configService: ConfigshandlerService,
@@ -75,6 +78,7 @@ export class ReconciliationDashboardComponent {
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
+          this.allmoduletypes = (res.result?.data || []);
           this.moduleTypes = (res.result?.data || []).map(
             (item: any) => item.moduleName
           );
@@ -94,8 +98,16 @@ export class ReconciliationDashboardComponent {
 
   onModuleTypeChange(moduleType: string): void {
     this.selectedModuleType = moduleType;
-    const cards = this.moduleCards[moduleType] || this.moduleCards.default;
-    this.cardList = this.createCards(cards);
+    const module = this.allmoduletypes.find(m => m.moduleName === moduleType);
+    if (!module) return
+    // const cards = this.moduleCards[moduleType] || this.moduleCards.default;
+    // this.cardList = this.createCards(cards);
+
+   const analyticsResponse = module.reconStatuses.map((status: any) => {
+      return { status: status.statusName, count: status.id };
+   })
+   console.log('Analytics Response:', analyticsResponse);
+   this.cardBuilder.buildCards(module.reconStatuses, analyticsResponse);
   }
 
   /** Helper: create card objects with default icon & count */
@@ -103,4 +115,7 @@ export class ReconciliationDashboardComponent {
     const defaultIcon = 'accounts_icon.svg';
     return titles.map(title => ({ title, count: 0, icon: defaultIcon }));
   }
+
+  private cardBuilder  = inject(AnalyticsCardBuilderService)
+  readonly cards = computed<CardConfig[]>(() => this.cardBuilder.cards());
 }
