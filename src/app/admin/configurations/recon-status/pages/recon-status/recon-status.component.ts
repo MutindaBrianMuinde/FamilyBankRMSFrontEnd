@@ -66,15 +66,26 @@ interface StatusCondition {
 })
 export class ReconStatusComponent implements OnInit, AfterViewInit {
   
-  displayedColumns: string[] = [
-    "statusName",
-    "reason",
-    "priority",
-    "moduleTypeName",
-    "isCarriedForward",
-    "conditionsCount",
-    "actions"
+  // displayedColumns: string[] = [
+  //   "statusName",
+  //   "reason",
+  //   "priority",
+  //   "moduleTypeName",
+  //   "isCarriedForward",
+  //   "conditionsCount",
+  //   "actions"
+  // ];
+
+   columns = [
+    { label: "ID", field: "id" },
+    { label: "Status", field: "statusName" },
+    { label: "Reason", field: "reason" },
+    { label: "Priority", field: "priority" },
+    { label: "Module Name", field: "moduleTypeName" },
+    { label: "Carried-forward", field: "isCarriedForward" },
+    { label: "Conditions Count", field: "conditionsCount" },
   ];
+
 
   dataSource: MatTableDataSource<StatusCondition>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -208,6 +219,38 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
       }
     });
   }
+
+
+
+    actions = [
+    {
+      label: "View",
+      icon: "visibility",
+      // onClick: (row: StatusCondition) => this.openGLDialog("VIEW", row),
+    },
+    {
+      label: "Edit",
+      icon: "edit",
+      // onClick: (row: StatusCondition) => this.openGLDialog("UPDATE", row),
+    },
+    {
+      label: "Deactivate",
+      icon: "lock",
+      show: (row: any) => row.status === true,
+    //  onClick: (row: StatusCondition) => this.openGLDialog("UPDATE", row),
+    },
+    {
+      label: "Activate",
+      icon: "check_circle",
+      show: (row: any) => row.status === false,
+      // onClick: (row: StatusCondition) => this.openGLDialog("UPDATE", row),
+    },
+    // {
+    //   label: "Delete",
+    //   icon: "delete",
+    //   onClick: (row: StatusCondition) => this.openGLDialog("DEACTIVATE", row),
+    // },
+  ];
 
   /**
    * View Status Condition Details
