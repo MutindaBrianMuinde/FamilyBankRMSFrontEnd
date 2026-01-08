@@ -111,6 +111,13 @@ export class ConfigshandlerService {
     const params = { page: page.toString(), size: size.toString(), sortBy: sortBy, direction: direction };
     return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
   }
+
+  updateModuleType(id: number, data: any): Observable<any> {
+  return this.http.put(`${this.filesconfigs_url}/update/${id}`, data);
+}
+
+  
+// /api/v1/module-type/update/{id}
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
  downloadGLAccountTemplate(): Observable<Blob> {

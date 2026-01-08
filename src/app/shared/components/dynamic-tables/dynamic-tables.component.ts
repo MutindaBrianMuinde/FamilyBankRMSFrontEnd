@@ -15,6 +15,7 @@ export class DynamicTablesComponent {
   @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
   @Output() add = new EventEmitter<void>();
+  
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();

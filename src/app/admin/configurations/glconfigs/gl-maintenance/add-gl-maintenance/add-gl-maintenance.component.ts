@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, Inject, HostListener } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -8,17 +8,6 @@ import { Observable } from 'rxjs';
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
-
-
-
-export enum ReconType {
-  MOBILE = 'MOBILE',
-  NOSTROS = 'NOSTROS',
-  CARDS = 'CARDS',
-  IMTS = 'IMTS',
-  ATM = 'ATM',
-  CONTROLLED = 'CONTROLLED'
-}
 
 
 
@@ -33,7 +22,6 @@ interface GLAccountData {
   glName: string;
   glNumber: string;
   statementAccountNumber: string;
-  subsidiaryId: number;
   currencyId: number;
   // currencyCode: string;
   moduleTypeId: number;
@@ -43,7 +31,6 @@ interface GLAccountData {
   postingFile: boolean;
   tolerance: number;
   accessFee: number;
-  reconType: ReconType;
   status?: boolean;
 }
 
@@ -58,10 +45,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   step1Form: FormGroup;
   step2Form: FormGroup;
 
- // Recon Types
-  reconTypes: ReconType[] = Object.values(ReconType);
-  ReconType = ReconType; // Make enum available in template
-  showReconTypeDropdown = false;
 
 
 
@@ -73,17 +56,14 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   templateDownloaded = false;
 
   // Lookup Data
-  subsidiaries: LookupItem[] = [];
   currencies: LookupItem[] = [];
   moduleTypes: LookupItem[] = [];
   
   // Loading states for lookups
-  loadingSubsidiaries = false;
   loadingCurrencies = false;
   loadingModuleTypes = false;
 
   // Filtered Lookup Data (for autocomplete)
-  filteredSubsidiaries!: Observable<LookupItem[]>;
   filteredCurrencies!: Observable<LookupItem[]>;
   filteredModuleTypes!: Observable<LookupItem[]>;
 
@@ -97,19 +77,21 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Draft Key
   private readonly DRAFT_KEY = 'gl_account_draft';
   private destroy$ = new Subject<void>();
+  mode: 'create' | 'edit' = 'create';
+  private glAccountId: number | null = null;
 
   constructor(
     private fb: FormBuilder,
-    public dialogRef: MatDialogRef<AddGlMaintenanceComponent>,
     private router: Router,
+    private route: ActivatedRoute,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private snackBar: MatSnackBar,
-    @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     this.step1Form = this.createStep1Form();
     this.step2Form = this.createStep2Form();
   }
+
 
   ngOnInit(): void {
     this.setupAutocomplete();
@@ -121,8 +103,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     // document.addEventListener('click', this.handleClickOutside.bind(this));
 
     // If edit mode, populate form with data
-    if (this.data?.mode === 'edit' && this.data?.glAccount) {
-      this.populateForm(this.data.glAccount);
+     const idParam = this.route.snapshot.paramMap.get('id');
+    if (idParam) {
+      this.mode = 'edit';
+      this.glAccountId = +idParam;
+      this.loadGlAccount(this.glAccountId);
     }
   }
 
@@ -135,19 +120,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     
   }
 
-   // Toggle dropdown visibility
-  toggleReconTypeDropdown(): void {
-    this.showReconTypeDropdown = !this.showReconTypeDropdown;
-  }
 
-  // Select recon type
-  selectReconType(reconType: ReconType): void {
-    this.step1Form.patchValue({
-      reconType: reconType
-    });
-    this.showReconTypeDropdown = false;
-    this.step1Form.get('reconType')?.markAsTouched();
-  }
 
   // Handle click outside to close dropdown
   // private handleClickOutside(event: Event): void {
@@ -164,16 +137,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
 
 
-    // HostListener for click outside dropdown
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event): void {
-    const target = event.target as HTMLElement;
-    const dropdownContainer = target.closest('.recon-type-dropdown-container');
-    
-    if (!dropdownContainer) {
-      this.showReconTypeDropdown = false;
-    }
-  }
+
 
 
   // TrackBy functions for better performance
@@ -185,10 +149,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     return alert.id;
   }
 
-
-    trackByReconType(index: number, reconType: ReconType): string {
-    return reconType;
-  }
 
   // Step navigation
   changeStep(direction: number): void {
@@ -203,14 +163,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       glName: ['', [Validators.required, Validators.maxLength(100)]],
       glNumber: ['', [Validators.required, Validators.maxLength(50)]],
       statementAccountNumber: ['', [Validators.required, Validators.maxLength(50)]],
-      subsidiaryId: [null, Validators.required],
-      subsidiarySearch: ['', Validators.required],
       currencyId: [null, Validators.required],
-      currencySearch: ['', Validators.required],
-      reconType: ['', Validators.required]    });
+      currencySearch: ['', Validators.required]});
 
     // Add status field only in edit mode using setControl
-    if (this.data?.mode === 'edit') {
+     if (this.mode === 'edit') {
       (form as any).setControl('status', this.fb.control(true));
     }
 
@@ -230,16 +187,28 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
+   private loadGlAccount(id: number): void {
+    this.loading = true;
+    this.configservice.getGLAccountById(id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (glAccount) => {
+        this.populateForm(glAccount);
+        this.loading = false;
+      },
+      error: (err) => {
+        this.loading = false;
+        this.snackBar.open('Failed to load GL Account', 'Close', { duration: 3000 });
+      }
+    });
+  }
+
   private populateForm(glAccount: any): void {
     // Step 1 - Basic Information
     this.step1Form.patchValue({
       glName: glAccount.glName,
       glNumber: glAccount.glNumber,
       statementAccountNumber: glAccount.statementAccountNumber,
-      subsidiaryId: glAccount.subsidiaryId,
       currencyId: glAccount.currencyId,
       // currencyCode: glAccount.currencyCode,
-      reconType: glAccount.reconType // Populate reconType
     });
 
     // Step 2 - Configuration
@@ -255,15 +224,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
     // Set search fields after data loads
     setTimeout(() => {
-      const subsidiary = this.subsidiaries.find(s => s.id === glAccount.subsidiaryId);
       const currency = this.currencies.find(c => c.id === glAccount.currencyId);
       const moduleType = this.moduleTypes.find(m => m.id === glAccount.moduleTypeId);
 
-      if (subsidiary) {
-        this.step1Form.patchValue({
-          subsidiarySearch: this.displaySubsidiary(subsidiary)
-        });
-      }
 
       if (currency) {
         this.step1Form.patchValue({
@@ -276,16 +239,10 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
           moduleTypeSearch: this.displayModuleType(moduleType)
         });
       }
-    }, 1000);
+    }, 500);
   }
 
   private setupAutocomplete(): void {
-    this.filteredSubsidiaries = this.step1Form.get('subsidiarySearch')!.valueChanges.pipe(
-      startWith(''),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filterSubsidiaries(value || ''))
-    );
 
     this.filteredCurrencies = this.step1Form.get('currencySearch')!.valueChanges.pipe(
       startWith(''),
@@ -315,30 +272,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   private loadLookupData(): void {
-    this.loadSubsidiaries();
     this.loadCurrencies();
     this.loadModuleTypes();
-  }
-
-  private loadSubsidiaries(): void {
-    this.loadingSubsidiaries = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
-      finalize(() => this.loadingSubsidiaries = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (response) => {
-        const data = response.result?.data || response;
-        this.subsidiaries = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.subsidiaryId || item.id,
-          name: item.subsidiaryName || item.name,
-          code: item.subsidiaryCode || item.code
-        })) : [];
-      },
-      error: (error) => {
-        console.error('Error loading subsidiaries:', error);
-        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
-      }
-    });
   }
 
   private loadCurrencies(): void {
@@ -387,14 +322,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  private _filterSubsidiaries(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.subsidiaries;
-    const filterValue = value.toLowerCase();
-    return this.subsidiaries.filter(s =>
-      s.name.toLowerCase().includes(filterValue) ||
-      (s.code && s.code.toLowerCase().includes(filterValue))
-    );
-  }
+
 
   private _filterCurrencies(value: string): LookupItem[] {
     if (typeof value !== 'string') return this.currencies;
@@ -412,9 +340,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   // Display functions for autocomplete
-  displaySubsidiary = (item: LookupItem): string => {
-    return item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
-  }
+
 
   displayCurrency = (item: LookupItem): string => {
     return item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
@@ -425,14 +351,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   // Selection handlers
-  onSubsidiarySelected(event: any): void {
-    const subsidiary = event.option.value as LookupItem;
-    this.step1Form.patchValue({
-      subsidiaryId: subsidiary.id,
-      subsidiarySearch: this.displaySubsidiary(subsidiary)
-    });
-  }
-
   onCurrencySelected(event: any): void {
     const currency = event.option.value as LookupItem;
     this.step1Form.patchValue({
@@ -461,7 +379,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   private loadDraftFromSession(): void {
-    if (this.data?.mode === 'edit') return; // Don't load draft in edit mode
+    if (this.mode === 'edit') return; // Don't load draft in edit mode
     
     const draftJson = sessionStorage.getItem(this.DRAFT_KEY);
     if (draftJson) {
@@ -577,7 +495,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         this.snackBar.open(res.message, 'Close', { duration: 5000 });
         
         this.clearDraft();
-        this.dialogRef.close(true);
         this.router.navigate(['/admin/configurations/gl-maintenance']);
       },
       error: (error: any) => {
@@ -606,7 +523,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       glName: this.step1Form.value.glName!,
       glNumber: this.step1Form.value.glNumber!,
       statementAccountNumber: this.step1Form.value.statementAccountNumber!,
-      subsidiaryId: this.step1Form.value.subsidiaryId!,
       currencyId: this.step1Form.value.currencyId!,
       // currencyCode: this.step1Form.value.currencyCode!,
       moduleTypeId: this.step2Form.value.moduleTypeId!,
@@ -615,27 +531,27 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       autoPosting: this.step2Form.value.autoPosting!,
       postingFile: this.step2Form.value.postingFile!,
       tolerance: this.step2Form.value.tolerance!,
-      accessFee: this.step2Form.value.accessFee!,
-      reconType: this.step1Form.value.reconType!
+      accessFee: this.step2Form.value.accessFee!
     };
     
-    if (this.data?.mode === 'edit' && this.step1Form.get('status')) {
+    if (this.mode === 'edit' && this.step1Form.get('status')) {
       glAccountData.status = this.step1Form.value.status;
     }
 
-    const apiCall = this.data?.mode === 'edit' 
-      ? this.configservice.updateGLAccount(this.data.glAccount.id, glAccountData)
+    const apiCall = this.mode === 'edit' 
+      ? this.configservice.updateGLAccount(this.glAccountId, glAccountData)
       : this.configservice.createGLAccount(glAccountData);
 
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
         this.clearDraft();
-        const successMessage = this.data?.mode === 'edit' 
+        const successMessage = this.mode === 'edit' 
           ? 'GL Account updated successfully!' 
           : 'GL Account added successfully!';
         this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-        this.dialogRef.close(true);
+        this.router.navigate(['/admin/configurations/gl-maintenance']);
+        // this.dialogRef.close(true);
       },
       error: (error: any) => {
         this.loading = false;
@@ -652,17 +568,19 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   onClose(): void {
-    this.dialogRef.close();
+    this.router.navigate(['/admin/configurations/gl-maintenance']);
+    // this.dialogRef.close();
   }
 
   onCancel(): void {
     if (this.step1Form.dirty || this.step2Form.dirty) {
       if (confirm('You have unsaved changes. Your draft will be saved. Continue?')) {
         this.saveDraftToSession();
-        this.dialogRef.close();
+        // this.dialogRef.close();
       }
     } else {
-      this.dialogRef.close();
+      this.router.navigate(['/admin/configurations/gl-maintenance']);
+      // this.dialogRef.close();
     }
   }
 

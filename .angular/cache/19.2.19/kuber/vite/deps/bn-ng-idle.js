@@ -6,11 +6,11 @@ import {
   ɵɵdefineInjector,
   ɵɵdefineNgModule
 } from "./chunk-5LNG2MHX.js";
-import "./chunk-PEBH6BBU.js";
 import {
   fromEvent,
   merge
 } from "./chunk-WPM5VTLQ.js";
+import "./chunk-PEBH6BBU.js";
 import {
   Subject,
   timer
