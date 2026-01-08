@@ -40,20 +40,14 @@ interface Condition {
 }
 
 interface StatusCondition {
-  id: number;
+  id?: number;
   statusName: string;
   reason: string;
   priority: number;
   isCarriedForward: boolean;
-  hasManualMatching?: boolean;
-  moduleTypeId?: number;
+  moduleTypeId: number;
   moduleTypeName?: string;
   conditions: Condition[];
-  createdAt?: any[];
-  createdBy?: string;
-  updatedAt?: any[];
-  updatedBy?: string;
-  isActive?: boolean;
 }
 
 /* ===================== COMPONENT ===================== */
@@ -139,7 +133,7 @@ export class ReconStatusComponent implements OnInit {
   /* ===================== LIFECYCLE ===================== */
 
   ngOnInit(): void {
-    this.loadModuleTypes();
+    this.loadStatusConditions();
   }
 
   /* ===================== API ===================== */
@@ -163,8 +157,7 @@ export class ReconStatusComponent implements OnInit {
   }
 
   refresh(): void {
-    this.currentPage = 0;
-    this.loadModuleTypes(); // Reload module types and then status conditions
+    this.loadStatusConditions();
   }
 
   /* ===================== FILTER ===================== */
@@ -237,7 +230,7 @@ export class ReconStatusComponent implements OnInit {
   deleteStatusCondition(data: StatusCondition): void {
     if (!confirm(`Delete "${data.statusName}"?`)) return;
 
-    this.reconService.deleteStatusCondition(data.id).subscribe({
+    this.reconService.softDeleteStatusCondition(data.id).subscribe({
       next: () => {
         this.notificationService.alertSuccess(
           "Status Condition deleted successfully"
@@ -252,7 +245,6 @@ export class ReconStatusComponent implements OnInit {
     });
   }
 
-  /* ===================== BADGES ===================== */
 
   getPriorityClass(priority: number): string {
     if (priority <= 3) return "badge-danger";
@@ -266,16 +258,5 @@ export class ReconStatusComponent implements OnInit {
 
   getCarriedForwardText(value: boolean): string {
     return value ? "Yes" : "No";
-  }
-
-  /**
-   * Initialize paginator after data is loaded
-   */
-  initializePaginator(): void {
-    if (this.paginator) {
-      this.paginator.page.subscribe((event: any) => {
-        this.onPageChange(event);
-      });
-    }
   }
 }
