@@ -25,10 +25,6 @@ interface GLAccountData {
   currencyId: number;
   // currencyCode: string;
   moduleTypeId: number;
-  processType: string;
-  varianceCheck: boolean;
-  autoPosting: boolean;
-  postingFile: boolean;
   tolerance: number;
   accessFee: number;
   status?: boolean;
@@ -67,8 +63,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   filteredCurrencies!: Observable<LookupItem[]>;
   filteredModuleTypes!: Observable<LookupItem[]>;
 
-  // Process Types
-  processTypes = ['SETTLEMENT', 'RECONCILIATION'];
 
   // File Upload
   selectedFile: File | null = null;
@@ -178,10 +172,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     return this.fb.group({
       moduleTypeId: [null, Validators.required],
       moduleTypeSearch: ['', Validators.required],
-      processType: ['', Validators.required],
-      varianceCheck: [true],
-      autoPosting: [true],
-      postingFile: [true],
       tolerance: [0, [Validators.required, Validators.min(0)]],
       accessFee: [0, [Validators.required, Validators.min(0)]]
     });
@@ -214,10 +204,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     // Step 2 - Configuration
     this.step2Form.patchValue({
       moduleTypeId: glAccount.moduleTypeId,
-      processType: glAccount.processType,
-      varianceCheck: glAccount.varianceCheck,
-      autoPosting: glAccount.autoPosting,
-      postingFile: glAccount.postingFile,
       tolerance: glAccount.tolerance,
       accessFee: glAccount.accessFee
     });
@@ -526,10 +512,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       currencyId: this.step1Form.value.currencyId!,
       // currencyCode: this.step1Form.value.currencyCode!,
       moduleTypeId: this.step2Form.value.moduleTypeId!,
-      processType: this.step2Form.value.processType!,
-      varianceCheck: this.step2Form.value.varianceCheck!,
-      autoPosting: this.step2Form.value.autoPosting!,
-      postingFile: this.step2Form.value.postingFile!,
       tolerance: this.step2Form.value.tolerance!,
       accessFee: this.step2Form.value.accessFee!
     };
@@ -588,12 +570,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     if (confirm('Are you sure you want to clear all fields and the saved draft?')) {
       this.step1Form.reset();
       this.step2Form.reset({
-        varianceCheck: true,
-        autoPosting: true,
-        postingFile: true,
         tolerance: 0,
         accessFee: 0,
-        processType: 'SETTLEMENT'
       });
       this.clearDraft();
       this.snackBar.open('Form cleared', 'Close', { duration: 2000 });

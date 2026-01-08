@@ -272,27 +272,55 @@
              
             </div>
 
-              
-
-             
-
-            <div class="flex justify-end mt-6">
-              <button
-                (click)="submitStep(0)"
-                [disabled]="loading || !isStepValid(0)"
-                class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-              >
-                Next
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Step 2: Configuration -->
-        <div *ngIf="currentStep === 2">
-          <form [formGroup]="step2Form" class="space-y-4 mt-4">
-            <!-- Module Type & Process Type -->
+                  <!-- Tolerance & Access Fee -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Tolerance *</label
+                >
+                <input
+                  type="number"
+                  formControlName="tolerance"
+                  placeholder="0"
+                  min="0"
+                  step="0.01"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+                <div
+                  *ngIf="
+                    step2Form.get('tolerance')?.invalid &&
+                    step2Form.get('tolerance')?.touched
+                  "
+                  class="text-red-600 text-xs mt-1"
+                >
+                  Tolerance is required
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Access Fee *</label
+                >
+                <input
+                  type="number"
+                  formControlName="accessFee"
+                  placeholder="0"
+                  min="0"
+                  step="0.01"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+                <div
+                  *ngIf="
+                    step2Form.get('accessFee')?.invalid &&
+                    step2Form.get('accessFee')?.touched
+                  "
+                  class="text-red-600 text-xs mt-1"
+                >
+                  Access Fee is required
+                </div>
+              </div>
+            </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Module Type -->
               <div class="mb-4">
                 <label class="block text-xs font-medium text-gray-600 mb-1">
@@ -340,90 +368,27 @@
               </div>
 
               <!-- Process Type -->
-              <div class="mb-4">
-                <label class="block text-xs font-medium text-gray-600 mb-1">
-                  Process Type *
-                </label>
-
-                <div class="relative flex items-center">
-                  <select
-                    formControlName="processType"
-                    aria-label="processType"
-                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none"
-                  >
-                    <option value="">Select process type</option>
-                    <option *ngFor="let type of processTypes" [value]="type">
-                      {{ type }}
-                    </option>
-                  </select>
-
-                  <!-- Dropdown arrow -->
-                  <img
-                    src="assets/images/down-arrow.png"
-                    alt="dropdown icon"
-                    class="w-3 h-3 absolute right-3 pointer-events-none"
-                  />
-                </div>
-
-                <div
-                  *ngIf="
-                    step2Form.get('processType')?.invalid &&
-                    step2Form.get('processType')?.touched
-                  "
-                  class="text-red-600 text-xs mt-1"
-                >
-                  Process Type is required
-                </div>
-              </div>
+           
             </div>
 
-            <!-- Tolerance & Access Fee -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1"
-                  >Tolerance *</label
-                >
-                <input
-                  type="number"
-                  formControlName="tolerance"
-                  placeholder="0"
-                  min="0"
-                  step="0.01"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                />
-                <div
-                  *ngIf="
-                    step2Form.get('tolerance')?.invalid &&
-                    step2Form.get('tolerance')?.touched
-                  "
-                  class="text-red-600 text-xs mt-1"
-                >
-                  Tolerance is required
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1"
-                  >Access Fee *</label
-                >
-                <input
-                  type="number"
-                  formControlName="accessFee"
-                  placeholder="0"
-                  min="0"
-                  step="0.01"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                />
-                <div
-                  *ngIf="
-                    step2Form.get('accessFee')?.invalid &&
-                    step2Form.get('accessFee')?.touched
-                  "
-                  class="text-red-600 text-xs mt-1"
-                >
-                  Access Fee is required
-                </div>
-              </div>
+            <div class="flex justify-end mt-6">
+              <button
+                (click)="submitStep(0)"
+                [disabled]="loading || !isStepValid(0)"
+                class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
             </div>
+          </form>
+        </div>
+
+        <!-- Step 2: Configuration -->
+        <div *ngIf="currentStep === 2">
+          <form [formGroup]="step2Form" class="space-y-4 mt-4">
+           
+
+        
 
       
 
