@@ -14,6 +14,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { MatTabChangeEvent } from '@angular/material/tabs';
 import { B2cService } from '../services/b2c.service';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 @Component({
   selector: 'app-airtime-recon',
@@ -47,8 +48,10 @@ export class AirtimeReconComponent extends BaseComponent implements OnInit{
   pageSize = 10;
   currentPage = 0;
   pageSizeOptions: number[] = [10, 25, 50, 75];
-  page = 10;
+  page = 0;
   size = 10;
+  sortBy = "id";
+  direction = "asc";
   selection = new SelectionModel<any>(true, []);
   selectedDateString: string = null;
 
@@ -100,11 +103,17 @@ export class AirtimeReconComponent extends BaseComponent implements OnInit{
   reversalRecords: number = 0;
   failedRecords: number = 0;
 
+  selectedReconType: string = 'Mobile';
+  filteredModuleTypes: string[] = [];
+  moduleTypes: String[] = []; 
+  selectedModuleType = '';
+
   constructor(
     private _datePipe: DatePipe,
     private dialog: MatDialog,
     private snackbar: SnackbarService,
     private b2cImtService: B2cService,
+    private configService: ConfigshandlerService,
   ) { 
     super();
   }
@@ -130,6 +139,38 @@ export class AirtimeReconComponent extends BaseComponent implements OnInit{
     const activeTab = event.tab.textLabel;
     this.activeTabChange.emit(activeTab);
     console.log("active tab: ", activeTab)
+  }
+
+  onReconTypeChange(value: string): void {
+    this.selectedReconType = value;
+  }
+
+  /** Fetch modules */
+  getModules(): void {
+    this.isLoading = true;
+
+    this.configService
+      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .subscribe({
+        next: (res: any) => {
+          this.moduleTypes = (res.result?.data || []).map(
+            (item: any) => item.moduleName
+          );
+          console.log('Fetched module types:', this.moduleTypes);
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load module types');
+          this.isLoading = false;
+        }
+      });
+  }
+
+  onModuleTypeChange(moduleType: string): void {
+    this.selectedModuleType = moduleType;
+    console.log('Selected module type:', this.selectedModuleType);
+    // const cards = this.moduleCards[moduleType] || this.moduleCards.default;
+    // this.cardList = this.createCards(cards);
   }
 
   initReconDate() {

@@ -1,3 +1,6 @@
+<<<<<<< HEAD
+node_modules
+=======
 /node_modules
 # compiled output
 /dist
@@ -46,3 +49,4 @@ testem.log
 Thumbs.db
 
 dist.zip
+>>>>>>> 15d63ab2202f65a03231504e3d926575860e4191

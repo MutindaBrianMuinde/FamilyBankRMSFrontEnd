@@ -1,65 +1,27 @@
+
 <section class="content pt-4">
   <div class="content-block mt-4">
-    <div class="block-header">
-      <app-breadcrumb
-        [title]="'Status Conditions'"
-        [items]="['Home', 'Status Conditions']"
-        [active_item]="'All Status Conditions'"
-      ></app-breadcrumb>
-    </div>
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Reconciliation Status'"
+      [pageSubtitle]="'Manage reconciliation statuses'"
+      [TableSubtitle]="'List of all reconciliation statuses in the system.'"
+      [addButtonLabel]="'Add Status'"
+      [showAddButton]="true"
+      searchPlaceholder="Search statuses..."
+      [columns]="columns"
+      [data]="statusConditions"
+      [actions]="actions"
+      (add)="addStatusCondition()"
+    >
+    </app-dynamic-tables>
 
-    <div class="card mt-4">
-      <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-        <div class="boxs mail_listing">
-          <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-              <div class="body">
-                <div class="table-responsive">
-
-                  <!-- TABLE HEADERS -->
-                  <app-dynamic-table-headers
-                    [showSearch]="true"
-                    searchPlaceholder="Search Status Conditions..."
-                    [buttons]="tableHeaderButtons"
-                    (search)="applyFilter($event)"
-                    (buttonClick)="onHeaderButton($event)"
-                  ></app-dynamic-table-headers>
-
-                  <!-- TABLE -->
-                  <div class="mt-2" *ngIf="!isLoading && statusConditions.length > 0">
-                    <app-dynamic-tables
-                      [columns]="columns"
-                      [data]="statusConditions"
-                      [actions]="actions"
-                      (rowClick)="viewStatusCondition($event)"
-                    ></app-dynamic-tables>
-                  </div>
-
-                  <!-- LOADER -->
-                  <div *ngIf="isLoading" class="tbl-spinner">
-                    <mat-progress-spinner
-                      color="primary"
-                      [diameter]="40"
-                      mode="indeterminate"
-                    ></mat-progress-spinner>
-                  </div>
-
-                  <!-- NO DATA -->
-                  <div
-                    *ngIf="!isLoading && statusConditions.length === 0"
-                    class="no-data-message"
-                  >
-                    <mat-icon class="no-data-icon">rule</mat-icon>
-                    <h3>No Status Conditions Found</h3>
-                    <p>Click "Add Status" to create a new one.</p>
-                  </div>
-
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
     </div>
   </div>
-</section>
