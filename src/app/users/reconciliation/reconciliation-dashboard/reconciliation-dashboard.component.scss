@@ -60,3 +60,66 @@
 }
 
 
+
+.mat-mdc-select {
+  align-items: center;
+  justify-content: space-between;
+   border-color: 1px solid #d1d5db; /* gray-300 */
+
+  border-radius: 6px;
+  padding-bottom: 0.55rem;
+  padding-top: 0.55rem;
+  padding-right: 10px;
+  background-color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  color: #6b7280;
+  width: 95%;
+}
+
+::ng-deep .mat-mdc-select-placeholder{
+  color: black;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+::ng-deep .mat-mdc-select-trigger{
+  padding-left: 10px;
+}
+.input-wrapper {
+  position: relative;
+  width: 100%;
+  cursor: pointer;
+}
+
+.clickable-input {
+  width: 100%;
+  padding: 0.6rem 2.5rem 0.6rem 1rem; /* space for icon */
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background-color: whitey;
+  cursor: pointer;
+}
+
+input::placeholder{
+  color: black;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.clickable-input:focus {
+  outline: none;
+  border-color: #d1d5db;
+}
+
+/* Icon inside input */
+.input-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  pointer-events: none; /* click goes to input */
+}
