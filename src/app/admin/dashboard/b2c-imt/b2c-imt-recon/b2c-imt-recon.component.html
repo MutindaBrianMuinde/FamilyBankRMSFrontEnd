@@ -1,0 +1,11 @@
+<app-b2c-imt-table
+      [pageTitle]="getPageTitle()"
+      [TableSubtitle]="getTableSubtitle()"
+      (update)="updateAllTable($event)"
+      (search)="updateSearch(all,$event,'All')"
+      [columns]="displayedColumns"
+      [actions]="actions"
+      [cards]="cardList"
+      [tabs]="tabList"
+    >
+</app-b2c-imt-table>

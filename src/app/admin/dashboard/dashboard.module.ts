@@ -31,6 +31,8 @@ import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
 import { Activity, AlertCircle, BarChart2, CheckCircle, Clock, Cpu, Database, Globe, HardDrive, LucideAngularModule, Mail, RefreshCw, Server, TrendingUp, XCircle, Zap } from "lucide-angular";
 import { AirtimeReconComponent } from "./airtime/airtime-recon/airtime-recon.component";
 import { AirtimeTableComponent } from "./airtime/airtime-table/airtime-table.component";
+import { B2cImtReconComponent } from "./b2c-imt/b2c-imt-recon/b2c-imt-recon.component";
+import { B2cImtTableComponent } from "./b2c-imt/b2c-imt-table/b2c-imt-table.component";
 
 @NgModule({
   declarations: [
@@ -39,7 +41,9 @@ import { AirtimeTableComponent } from "./airtime/airtime-table/airtime-table.com
     OrderedKeyValuePipePipe,
     SystemMonitoringComponent,
     AirtimeReconComponent,
-    AirtimeTableComponent
+    AirtimeTableComponent,
+    B2cImtReconComponent,
+    B2cImtTableComponent
   ],
   imports: [
     CommonModule,
