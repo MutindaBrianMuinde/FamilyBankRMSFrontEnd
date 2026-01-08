@@ -18,6 +18,8 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { filter } from "rxjs/operators";
 import { SidebarComponent } from "../sidebar/sidebar.component";
+import { SubsidiaryOption } from "src/app/core/models/country.model";
+import { CountryService } from "src/app/shared/services/country-service/country.service";
 
 const document: any = window.document;
 
@@ -29,8 +31,7 @@ const document: any = window.document;
 })
 export class HeaderComponent
   extends UnsubscribeOnDestroyAdapter
-  implements OnInit, AfterViewInit, OnDestroy
-{
+  implements OnInit, AfterViewInit, OnDestroy {
   public config: any = {};
   userImg: string;
   homePage: string;
@@ -55,6 +56,10 @@ export class HeaderComponent
     { lang: "fr", text: "French", short: "FR" },
   ];
 
+  userSubsidiaries: string[] = ["KENYA", "UGANDA", "RWANDA", "TANZANIA"]
+  subsidiaries: SubsidiaryOption[] = [];
+  selectedSubsidiary!: SubsidiaryOption;
+
   @ViewChild('sidebar') sidebar!: SidebarComponent;
 
   constructor(
@@ -65,7 +70,8 @@ export class HeaderComponent
     private authService: AuthService,
     private router: Router,
     public languageService: LanguageService,
-    private tokenStorage: TokenStorageService
+    private tokenStorage: TokenStorageService,
+    private countryService: CountryService
   ) {
     super();
   }
@@ -108,6 +114,10 @@ export class HeaderComponent
       this.countryName = "English";
       this.shortCode = "EN";
     }
+
+     this.countryService.loadCountries().subscribe(() => {
+      this.buildSubsidiaries();
+    });
   }
 
   ngAfterViewInit() {
@@ -257,5 +267,22 @@ export class HeaderComponent
 
   ngOnDestroy() {
     super.ngOnDestroy();
+  }
+
+
+  // Subsidiary Helper Methods
+  private buildSubsidiaries() {
+    this.subsidiaries = this.userSubsidiaries.map(name => ({
+      name,
+      flag:
+        this.countryService.getFlagByCountryName(name) ??
+        'assets/flags/default.svg'
+    }));
+
+    this.selectedSubsidiary = this.subsidiaries[0];
+  }
+
+  onSubsidiaryChange(value: SubsidiaryOption) {
+    console.log("Selected Subsidiary:", value);
   }
 }

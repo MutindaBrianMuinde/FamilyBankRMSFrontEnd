@@ -61,3 +61,29 @@
         transform: translateY(0) scale(1);
     }
 }
+
+
+// Subsidiary Selector Styles
+.subsidiary-select {
+  width: 250px;
+}
+
+.select-trigger,
+.option-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flag {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #ddd;
+}
+
+.mat-mdc-select{
+    border: none;
+    width: 150px
+}
