@@ -42,7 +42,7 @@ interface Condition {
 }
 
 interface StatusCondition {
-  id: number;
+  id?: number;
   statusName: string;
   reason: string;
   priority: number;
@@ -51,11 +51,6 @@ interface StatusCondition {
   moduleTypeId?: number;
   moduleTypeName?: string;
   conditions: Condition[];
-  createdAt?: any[];
-  createdBy?: string;
-  updatedAt?: any[];
-  updatedBy?: string;
-  isActive?: boolean;
 }
 
 @Component({
@@ -364,16 +359,5 @@ export class ReconStatusComponent implements OnInit, AfterViewInit {
     if (priority <= 3) return 'badge-danger';
     if (priority <= 6) return 'badge-warning';
     return 'badge-info';
-  }
-
-  /**
-   * Initialize paginator after data is loaded
-   */
-  initializePaginator(): void {
-    if (this.paginator) {
-      this.paginator.page.subscribe((event: any) => {
-        this.onPageChange(event);
-      });
-    }
   }
 }
