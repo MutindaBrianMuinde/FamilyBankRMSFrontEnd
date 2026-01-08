@@ -8,6 +8,15 @@ interface Card {
   icon: string;
 }
 
+export enum ReconType {
+  MOBILE = 'MOBILE',
+  NOSTROS = 'NOSTROS',
+  CARDS = 'CARDS',
+  IMTS = 'IMTS',
+  ATM = 'ATM',
+  CONTROLLED = 'CONTROLLED'
+}
+
 @Component({
   selector: 'app-reconciliation-dashboard',
   standalone: false,
@@ -17,6 +26,9 @@ interface Card {
 export class ReconciliationDashboardComponent {
   isLoading: boolean = true;
   isReconInitiating: boolean = false
+
+  reconTypes: ReconType[] = Object.values(ReconType);
+  ReconType = ReconType;
 
   actions = [
     {

@@ -68,11 +68,9 @@
             (change)="onReconTypeChange($event.target.value)"
           >
             <option value="" disabled hidden>Select recon type</option>
-            <option value="Mobile">Mobile</option>
-            <option value="Cards">Cards</option>
-            <option value="Nostro">Nostro</option>
-            <option value="Control">Control</option>
-            <option value="IMTs">IMTs</option>
+            <option *ngFor="let reconType of reconTypes" [value]="reconType">
+              {{ reconType }}
+            </option>
           </select>
           <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
             <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
