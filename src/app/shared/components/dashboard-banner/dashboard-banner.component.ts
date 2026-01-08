@@ -3,6 +3,8 @@ import { Component, computed, Input, OnInit, signal, Signal, WritableSignal } fr
 import { filter, Subscription } from 'rxjs'; 
 import { NavigationEnd, Router } from '@angular/router';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { MatDialog } from '@angular/material/dialog';
+import { SharedReconFilterComponent } from '../shared-recon-filter/shared-recon-filter.component';
 
 @Component({
   selector: 'app-dashboard-banner',
@@ -23,7 +25,8 @@ export class DashboardBannerComponent {
 
   constructor(
     private tokenStorage: TokenStorageService,
-    private router: Router
+    private router: Router,
+    private dialog: MatDialog
   ) {}
 
 
@@ -49,6 +52,15 @@ export class DashboardBannerComponent {
     if (this.routerSubscription) {
       this.routerSubscription.unsubscribe();
     }
+  }
+
+  open(){
+    this.dialog.open(SharedReconFilterComponent, {
+      width: '600px',
+      data: {
+        enabledFilters: ['currency', 'telco', 'session'],
+      }
+    });
   }
   
 }

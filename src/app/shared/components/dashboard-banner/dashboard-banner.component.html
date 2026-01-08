@@ -10,7 +10,7 @@
             </div>
         </div>
         <div class="banner-buttons">
-            <button class="button secondary refresh-button" *ngIf="bannerConfig.displayRefreshButton">
+            <button class="button secondary refresh-button" *ngIf="bannerConfig.displayRefreshButton" (click)="open()">
                 <img src="assets/images/icons/refresh_icon.svg" alt=".">
                 <span>Refresh</span>
             </button>
