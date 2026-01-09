@@ -1,13 +1,3 @@
-import {
-  SharedResizeObserver
-} from "./chunk-AMHJPXJD.js";
-import {
-  MAT_RIPPLE_GLOBAL_OPTIONS,
-  MatRipple
-} from "./chunk-2WQ5VNHW.js";
-import "./chunk-CO22ALTV.js";
-import "./chunk-42FJBLFI.js";
-import "./chunk-ET7NOJGW.js";
 import "./chunk-OIBNGD5S.js";
 import {
   CdkPortal,
@@ -15,8 +5,18 @@ import {
   TemplatePortal
 } from "./chunk-KG36FQWA.js";
 import {
+  SharedResizeObserver
+} from "./chunk-AMHJPXJD.js";
+import {
+  MAT_RIPPLE_GLOBAL_OPTIONS,
+  MatRipple
+} from "./chunk-JVKIPII7.js";
+import {
   _StructuralStylesLoader
 } from "./chunk-OZBEHPZ3.js";
+import "./chunk-CO22ALTV.js";
+import "./chunk-42FJBLFI.js";
+import "./chunk-ET7NOJGW.js";
 import {
   CdkMonitorFocus,
   CdkObserveContent,
@@ -24,7 +24,7 @@ import {
   FocusMonitor,
   MatCommonModule,
   hasModifierKey
-} from "./chunk-GVMZVKL2.js";
+} from "./chunk-55Z2WCVN.js";
 import {
   ENTER,
   SPACE
@@ -33,6 +33,10 @@ import "./chunk-7C4YZVMG.js";
 import {
   _IdGenerator
 } from "./chunk-UTKD5KY5.js";
+import {
+  _CdkPrivateStyleLoader,
+  _bindEventWithOptions
+} from "./chunk-JXMBEYKJ.js";
 import "./chunk-WYYVDUNN.js";
 import {
   CdkScrollable,
@@ -45,10 +49,6 @@ import {
 } from "./chunk-IU2JLVPO.js";
 import "./chunk-W4GOSYWY.js";
 import "./chunk-YW4RGGYS.js";
-import {
-  _CdkPrivateStyleLoader,
-  _bindEventWithOptions
-} from "./chunk-JXMBEYKJ.js";
 import {
   Platform
 } from "./chunk-LA3IAX5W.js";
