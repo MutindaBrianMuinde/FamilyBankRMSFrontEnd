@@ -67,11 +67,11 @@ import {
   ɵɵdefineInjector,
   ɵɵdefineNgModule
 } from "./chunk-5LNG2MHX.js";
+import "./chunk-PEBH6BBU.js";
 import {
   animationFrameScheduler,
   merge
 } from "./chunk-WPM5VTLQ.js";
-import "./chunk-PEBH6BBU.js";
 import {
   BehaviorSubject,
   Observable,
