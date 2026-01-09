@@ -1,9 +1,8 @@
-import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators, AbstractControl } from "@angular/forms";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from "src/app/data/services/notification.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
@@ -66,13 +65,14 @@ interface StatusConditionData {
   priority: number;
   isCarriedForward: boolean;
   hasManualMatching: boolean;
-  moduleTypeId: number; // Changed to number
+  moduleTypeId: number;
   conditions: Condition[];
 }
 
 interface DraftData {
   formData: any;
   preview: ConditionDisplay[];
+  currentStep: number;
   timestamp: string;
 }
 
@@ -102,23 +102,26 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
   fieldASearch: string = '';
   fieldBSearch: string = '';
 
+  // Step navigation
+  currentStep: number = 1;
+  mode: 'create' | 'edit' = 'create';
+  data: any = null;
+
   private destroy$ = new Subject<void>();
   private DRAFT_KEY = 'status_condition_draft';
 
   constructor(
     private fb: FormBuilder,
-    public dialogRef: MatDialogRef<AddStatusConditionsComponent>,
     private router: Router,
+    private route: ActivatedRoute,
     private notificationService: NotificationService,
     private configService: ConfigshandlerService,
     private columnsService: MatchingRuleConfigsService,
     private reconService: ReconService,
-    private snackBar: MatSnackBar,
-    @Inject(MAT_DIALOG_DATA) public data: any
+    private snackBar: MatSnackBar
   ) {
     this.statusConditionForm = this.createForm();
     this.conditionForm = this.createConditionForm();
-    this.dialogRef.disableClose = true;
   }
 
   ngOnInit(): void {
@@ -126,8 +129,12 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.loadColumns();
     this.loadDraft();
 
-    if (this.data?.mode === 'edit' && this.data?.statusCondition) {
-      this.populateForm(this.data.statusCondition);
+    // Check for edit mode
+    const idParam = this.route.snapshot.paramMap.get('id');
+    if (idParam) {
+      this.mode = 'edit';
+      this.data = { mode: 'edit' };
+      this.loadStatusCondition(+idParam);
     }
 
     // Auto-save draft
@@ -138,7 +145,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       this.saveDraft();
     });
 
-    // Also save when conditions preview changes
     this.conditionForm.valueChanges.pipe(
       debounceTime(1000),
       takeUntil(this.destroy$)
@@ -177,7 +183,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       literalValue: [condition?.literalValue || '']
     });
 
-    // Listen to operation type and category changes
     form.get('operationType')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(type => {
       this.updateConditionValidators(form, type, form.get('conditionCategory')?.value);
     });
@@ -194,12 +199,10 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     const literalValueControl = form.get('literalValue');
     const operatorControl = form.get('operator');
 
-    // Reset all controls first
     fieldBControl?.clearValidators();
     literalValueControl?.clearValidators();
     operatorControl?.clearValidators();
     
-    // Enable all controls
     fieldBControl?.enable();
     literalValueControl?.enable();
     operatorControl?.enable();
@@ -234,7 +237,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         
       case 'NUMERIC_COMPARISON':
         operatorControl?.setValidators([Validators.required]);
-        // Set custom validator for at least one of fieldB or literalValue
         if (categoryContainsVS) {
           fieldBControl?.setValidators([Validators.required]);
         } else {
@@ -252,7 +254,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         break;
     }
 
-    // If category contains VS, fieldB is required
     if (categoryContainsVS && operationType !== 'NUMERIC_COMPARISON') {
       fieldBControl?.setValidators([Validators.required]);
       operatorControl?.setValidators([Validators.required]);
@@ -276,14 +277,22 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     };
   }
 
+  goToStep(step: number): void {
+    if (step === 2 && !this.statusConditionForm.valid) {
+      this.statusConditionForm.markAllAsTouched();
+      this.snackBar.open('Please complete all required fields in Step 1', 'Close', { duration: 2000 });
+      return;
+    }
+    this.currentStep = step;
+    this.saveDraft();
+    window.scrollTo(0, 0);
+  }
+
   addConditionToPreview(): void {
     if (this.conditionForm.valid) {
       const conditionValue = this.conditionForm.value;
-      
-      // Set sequence order based on preview length
       conditionValue.sequenceOrder = this.conditionsPreview.length;
       
-      // Find column display names
       const fieldAColumn = this.columns.find(c => c.columnName === conditionValue.fieldA);
       const fieldBColumn = this.columns.find(c => c.columnName === conditionValue.fieldB);
       
@@ -296,14 +305,11 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       this.conditionsPreview.push(conditionDisplay);
       this.snackBar.open('Condition added to preview', 'Close', { duration: 2000 });
       
-      // Reset the form for next condition
       this.resetConditionForm();
-      
-      // Clear search filters
       this.fieldASearch = '';
       this.fieldBSearch = '';
-      
       this.saveDraft();
+      this.showPreview = true;
     } else {
       this.conditionForm.markAllAsTouched();
       this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
@@ -325,11 +331,9 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
   removeFromPreview(index: number): void {
     this.conditionsPreview.splice(index, 1);
-    // Update sequence orders
     this.conditionsPreview.forEach((cond, idx) => {
       cond.sequenceOrder = idx;
     });
-    // Update form sequence order
     this.conditionForm.patchValue({ sequenceOrder: this.conditionsPreview.length });
     this.snackBar.open('Condition removed from preview', 'Close', { duration: 2000 });
     this.saveDraft();
@@ -378,6 +382,23 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     });
   }
 
+  private loadStatusCondition(id: number): void {
+    this.loading = true;
+    this.reconService.getStatusConditionById(id).pipe(
+      finalize(() => this.loading = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (statusCondition) => {
+        this.populateForm(statusCondition);
+      },
+      error: (error) => {
+        console.error('Error loading status condition:', error);
+        this.snackBar.open('Failed to load status condition', 'Close', { duration: 2000 });
+        this.router.navigate(['/admin/configurations/status-conditions']);
+      }
+    });
+  }
+
   getFilteredColumns(searchTerm: string): Column[] {
     if (!searchTerm) return this.columns;
     const term = searchTerm.toLowerCase();
@@ -391,6 +412,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     const draft: DraftData = {
       formData: this.statusConditionForm.value,
       preview: this.conditionsPreview,
+      currentStep: this.currentStep,
       timestamp: new Date().toISOString()
     };
     sessionStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
@@ -399,20 +421,19 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
   private loadDraft(): void {
     const draft = sessionStorage.getItem(this.DRAFT_KEY);
-    if (draft && !this.data?.mode) {
+    if (draft && this.mode !== 'edit') {
       try {
         const parsed: DraftData = JSON.parse(draft);
         
-        // Check if draft is not too old (optional, e.g., 24 hours)
         const draftDate = new Date(parsed.timestamp);
         const now = new Date();
         const hoursDiff = (now.getTime() - draftDate.getTime()) / (1000 * 60 * 60);
         
-        if (hoursDiff <= 24) { // Keep draft for 24 hours
+        if (hoursDiff <= 24) {
           this.statusConditionForm.patchValue(parsed.formData);
           this.conditionsPreview = parsed.preview || [];
+          this.currentStep = parsed.currentStep || 1;
           
-          // Update sequence order in condition form
           this.conditionForm.patchValue({ 
             sequenceOrder: this.conditionsPreview.length 
           });
@@ -420,7 +441,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
           this.draftSaved = true;
           this.snackBar.open('Draft restored from session storage', 'Close', { duration: 2000 });
         } else {
-          // Clear expired draft
           this.clearDraft();
         }
       } catch (error) {
@@ -436,7 +456,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
   }
 
   private populateForm(statusCondition: any): void {
-    // Clear any existing draft when editing
     this.clearDraft();
     
     this.statusConditionForm.patchValue({
@@ -445,7 +464,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       priority: statusCondition.priority,
       isCarriedForward: statusCondition.isCarriedForward,
       hasManualMatching: statusCondition.hasManualMatching,
-      moduleTypeId: Number(statusCondition.moduleTypeId) // Ensure it's a number
+      moduleTypeId: Number(statusCondition.moduleTypeId)
     });
 
     if (statusCondition.conditions && statusCondition.conditions.length > 0) {
@@ -460,7 +479,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         });
       });
       
-      // Update sequence order
       this.conditionForm.patchValue({ 
         sequenceOrder: this.conditionsPreview.length 
       });
@@ -471,6 +489,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     if (!this.statusConditionForm.valid) {
       this.statusConditionForm.markAllAsTouched();
       this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      this.goToStep(1);
       return;
     }
 
@@ -481,9 +500,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
     this.loading = true;
     
-    // Clean conditions - remove display fields and ensure proper structure
     const cleanedConditions: Condition[] = this.conditionsPreview.map(cond => {
-      // For operation types that don't use operator, ensure it's empty string
       let operator = cond.operator || '';
       if (['TEXT_PREFIX', 'TEXT_SUFFIX', 'TEXT_CONTAINS'].includes(cond.operationType)) {
         operator = '';
@@ -503,18 +520,17 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
     const statusConditionData: StatusConditionData = {
       ...this.statusConditionForm.value,
-      moduleTypeId: Number(this.statusConditionForm.value.moduleTypeId), // Ensure it's a number
+      moduleTypeId: Number(this.statusConditionForm.value.moduleTypeId),
       conditions: cleanedConditions
     };
 
-    // Add id for edit mode
-    if (this.data?.mode === 'edit' && this.data?.statusCondition?.id) {
+    if (this.mode === 'edit' && this.data?.statusCondition?.id) {
       statusConditionData.id = this.data.statusCondition.id;
     }
 
     console.log('Submitting payload:', JSON.stringify(statusConditionData, null, 2));
 
-    const apiCall = this.data?.mode === 'edit'
+    const apiCall = this.mode === 'edit'
       ? this.reconService.updateStatusCondition(this.data.statusCondition.id, statusConditionData)
       : this.reconService.createStatusCondition(statusConditionData);
 
@@ -523,17 +539,16 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: () => {
-        const successMessage = this.data?.mode === 'edit'
+        const successMessage = this.mode === 'edit'
           ? 'Status Condition updated successfully!'
           : 'Status Condition created successfully!';
         this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-        this.clearDraft(); // Clear draft after successful submission
-        this.dialogRef.close(true);
+        this.clearDraft();
+        this.router.navigate(['/admin/configurations/status-conditions']);
       },
       error: (error: any) => {
         console.error('Failed to save Status Condition:', error);
         
-        // Log detailed error information
         if (error.error) {
           console.error('Error details:', error.error);
         }
@@ -552,28 +567,14 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     });
   }
 
-  onClose(): void {
+  onCancel(): void {
     if (this.statusConditionForm.dirty || this.conditionsPreview.length > 0 || this.conditionForm.dirty) {
-      const confirmClose = confirm('You have unsaved changes. Your draft has been saved in session storage. Are you sure you want to close?');
+      const confirmClose = confirm('You have unsaved changes. Your draft has been saved in session storage. Are you sure you want to cancel?');
       if (confirmClose) {
-        this.dialogRef.close();
+        this.router.navigate(['/admin/configurations/status-conditions']);
       }
     } else {
-      this.dialogRef.close();
-    }
-  }
-
-  onCancel(): void {
-    this.onClose();
-  }
-
-  clearAllDrafts(): void {
-    if (confirm('Are you sure you want to clear all saved drafts? This action cannot be undone.')) {
-      this.clearDraft();
-      this.statusConditionForm.reset();
-      this.conditionsPreview = [];
-      this.resetConditionForm();
-      this.snackBar.open('All drafts cleared', 'Close', { duration: 2000 });
+      this.router.navigate(['/admin/configurations/status-conditions']);
     }
   }
 
