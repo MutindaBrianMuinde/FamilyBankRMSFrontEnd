@@ -48,6 +48,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       badgeFn: (v: any) => this.getFileTypeClass(v),
     },
     { label: "Date Format", field: "fileDateFormat" },
+    { label: "GL Maintenance", field: "glName" },
     {
       label: "Status",
       field: "status",
