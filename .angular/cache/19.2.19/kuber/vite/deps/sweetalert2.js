@@ -471,7 +471,6 @@ var setupAccessibility = (params) => {
 var setupRTL = (targetElement) => {
   if (window.getComputedStyle(targetElement).direction === "rtl") {
     addClass(getContainer(), swalClasses.rtl);
-    globalState.isRTL = true;
   }
 };
 var init = (params) => {
@@ -1023,8 +1022,7 @@ var move = (event) => {
       clientX,
       clientY
     } = getClientXY(event);
-    const deltaX = clientX - mousedownX;
-    popup.style.insetInlineStart = `${initialX + (globalState.isRTL ? -deltaX : deltaX)}px`;
+    popup.style.insetInlineStart = `${initialX + (clientX - mousedownX)}px`;
     popup.style.insetBlockStart = `${initialY + (clientY - mousedownY)}px`;
   }
 };
@@ -3055,7 +3053,7 @@ Object.keys(instanceMethods).forEach((key) => {
   };
 });
 SweetAlert.DismissReason = DismissReason;
-SweetAlert.version = "11.26.10";
+SweetAlert.version = "11.26.3";
 var Swal = SweetAlert;
 Swal.default = Swal;
 "undefined" != typeof document && function(e, t) {
@@ -3074,7 +3072,7 @@ export {
 
 sweetalert2/dist/sweetalert2.esm.all.js:
   (*!
-  * sweetalert2 v11.26.10
+  * sweetalert2 v11.26.3
   * Released under the MIT License.
   *)
 */
