@@ -1,10 +1,8 @@
-<section class="min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
+<!-- <section class="min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
-    <!-- Page Header -->
     <div class="flex items-center justify-between mb-6">
 
       <div class="flex items-center gap-3">
-        <!-- Refresh -->
         <button
           class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition"
           style="background-color: #00a5e4"
@@ -13,7 +11,6 @@
           Refresh
         </button>
 
-        <!-- Export -->
         <button
           class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition"
           style="background-color: #2a5caa"
@@ -24,7 +21,6 @@
       </div>
     </div>
 
-    <!-- Summary Cards -->
     <div class="kpi-grid">
         <app-card
           *ngFor="let card of cardList"
@@ -32,7 +28,6 @@
       </app-card>
     </div>
 
-    <!-- Tabs -->
     <div class="flex flex-wrap gap-2 mb-4">
       <button
         class="flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white"
@@ -101,7 +96,6 @@
       </button>
     </div>
 
-    <!-- Table -->
     <div class="bg-white rounded-xl border overflow-hidden">
       <div class="flex items-center gap-1 px-4 py-3 border-b font-Inter">
         <img
@@ -118,7 +112,6 @@
 
       <div class="overflow-x-auto font-Inter">
         <mat-tab-group (selectedTabChange)="onTabChange($event)" (activeTabChange)="onTabChange($event)">
-            <!-- DYNAMIC TABLE -->
             <mat-tab label="All Transactions">
                 <app-airtime-table
                     title="All Transactions"
@@ -163,4 +156,134 @@
       </div>
     </div>
   </div>
-</section>
+</section> -->
+
+
+
+<!-- Only Airtime-specific content -->
+<div>
+  <!-- Airtime Cards -->
+  <div class="kpi-grid mb-6">
+    <app-card *ngFor="let card of cardList" [cardData]="card"></app-card>
+  </div>
+
+<div class="bg-white rounded-xl border p-4 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <!-- Date Picker -->
+        <div class="md:col-span-1 relative">
+          <input
+            type="text"
+            placeholder="Select reconciliation date"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter"
+            onfocus="(this.type='date')"
+            onblur="if(!this.value)this.type='text'"
+          />
+          <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
+            <img src="assets/images/calendar.svg" alt="Matched" class="w-5 h-5" />
+          </div>
+        </div>
+
+        <!-- Recon Type -->
+        <div class="relative md:col-span-1">
+          <select
+            class="w-full rounded-xl border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-500 appearance-none"
+            aria-label="module type"
+            (change)="onReconTypeChange($event.target.value)"
+          >
+            <option value="" disabled hidden>Select recon type</option>
+            <option value="Mobile" selected>Mobile</option>
+            <option value="Cards">Cards</option>
+            <option value="Nostro">Nostro</option>
+            <option value="Control">Control</option>
+            <option value="IMTs">IMTs</option>
+          </select>
+          <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Module Type -->
+        <div class="relative md:col-span-1">
+          <select 
+            [(ngModel)]="selectedModuleType"
+            (change)="onModuleTypeChange($event.target.value)"
+            class="w-full rounded-xl border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-500 appearance-none">
+            <option value="" selected class="text-gray-500">Select Module Type</option>
+            <option *ngFor="let module of moduleTypes" [value]="module" class="text-gray-900">
+              {{ module }}
+            </option>
+          </select>
+          <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Initiate Button -->
+        <div class="md:col-span-1 flex justify-start md:justify-end">
+          <button
+            class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium"
+            style="background-color: #2a5caa"
+          >
+            Initiate Recon →
+          </button>
+        </div>
+      </div>
+    </div>
+
+  <!-- Airtime Tabs -->
+  <div class="flex flex-wrap gap-2 mb-4">
+    <button class="flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white">
+      <img src="assets/images/records.svg" alt="Records Icon" class="w-4 h-4" />
+      Records
+    </button>
+    <button class="flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa]">
+      <img src="assets/images/exceptions.svg" alt="Exceptions Icon" class="w-4 h-4" />
+      Exceptions
+    </button>
+    <button class="flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa]">
+      <img src="assets/images/matched.svg" alt="Matches Icon" class="w-4 h-4" />
+      Matches
+    </button>
+    <button class="flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa]">
+      <img src="assets/images/reversals.svg" alt="Reversal Icon" class="w-4 h-4" />
+      Reversal
+    </button>
+    <button class="flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa]">
+      <img src="assets/images/transaction.svg" alt="Pending Transactions Icon" class="w-4 h-4" />
+      Pending Transactions
+    </button>
+    <button class="flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa]">
+      <img src="assets/images/transaction.svg" alt="Verified Transactions Icon" class="w-4 h-4" />
+      Verified Transactions
+    </button>
+  </div>
+
+  <!-- Airtime Table -->
+  <div class="bg-white rounded-xl border overflow-hidden">
+    <div class="flex items-center gap-1 px-4 py-3 border-b font-Inter">
+      <img src="assets/images/mobile-recon.svg" alt="Airtime Recon Icon" class="w-4 h-4 relative -top-[2px]" />
+      <h2 class="text-sm font-semibold !text-gray-700 leading-none align-middle relative top-[1px]">
+        Airtime Recon
+      </h2>
+    </div>
+    <div class="overflow-x-auto font-Inter">
+      <mat-tab-group>
+        <!-- Your existing Airtime tabs -->
+        <mat-tab label="All Transactions">
+          <app-airtime-table
+            title="All Transactions"
+            [data]="all" 
+            (update)="updateAllTable($event)"
+            (search)="updateSearch(all,$event,'ALL')"
+            (triggerAnalytics)="getTransactionAnalytics()">
+          </app-airtime-table>
+        </mat-tab>
+        <!-- ... other tabs -->
+      </mat-tab-group>
+    </div>
+  </div>
+</div>

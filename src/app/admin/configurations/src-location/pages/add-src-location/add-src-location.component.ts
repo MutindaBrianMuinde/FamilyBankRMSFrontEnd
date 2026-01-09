@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
+import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef } from "@angular/core";
 import {
   UntypedFormBuilder,
   UntypedFormGroup,
@@ -48,7 +48,7 @@ export enum ApiAttributeType {
 interface FieldConfig {
   name: string;
   label: string;
-  type: "text" | "number" | "password" | "select";
+  type: "text" | "number" | "password" | "select" | "textarea";
   required: boolean;
   options?: string[] | any[];
 }
@@ -95,6 +95,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   isEditMode = false;
   isViewMode = false;
   fileSourceId: number | null = null;
+
+  configSaved = false;
+  savedApiConfig: any = null;
 
   sourceTypes = Object.values(SourceType);
   emailAccountTypes = Object.values(EmailAccountType);
@@ -151,7 +154,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "port", label: "Port", type: "number", required: true },
       { name: "username", label: "Username", type: "text", required: true },
       { name: "password", label: "Password", type: "password", required: true },
-      { name: "query", label: "Query", type: "text", required: false },
       {
         name: "reconFileConfigId",
         label: "Recon File Config",
@@ -177,6 +179,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         type: "text",
         required: false,
       },
+      { name: "query", label: "Query", type: "textarea", required: false },
     ],
     [SourceType.EMAIL]: [
       { name: "hostname", label: "Hostname", type: "text", required: true },
@@ -209,7 +212,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configService: ConfigshandlerService,
     private snackBar: MatSnackBar,
-    private http: HttpClient
+    private http: HttpClient,
+    private cd: ChangeDetectorRef 
   ) {
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
@@ -219,8 +223,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.mainForm.get('sourceType')?.setValue(SourceType.SFTP);
-  this.onSourceTypeChange();
+    this.mainForm.get("sourceType")?.setValue(SourceType.SFTP);
+    this.onSourceTypeChange();
     // Read mode & fileSourceId from query params
     this.route.queryParams
       .pipe(takeUntil(this.destroy$))
@@ -269,7 +273,11 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       // Request data
       params: this.fb.array([]),
       headers: this.fb.array([this.createKeyValuePair()]),
-      body: [""],
+      bodyType: ["JSON"],
+      bodyJson: [""],
+      bodyXml: [""],
+      bodyFormData: [this.fb.group({})], // can be empty FormGroup
+      bodyRaw: [""],
     });
   }
 
@@ -278,6 +286,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       localPath: ["", Validators.required],
       remotePath: ["", Validators.required],
       hostname: ["", Validators.required],
+      port: ["", Validators.required], // Added port field with default
+      protocol: ["https", Validators.required], // Added protocol field
+      method: ["POST", Validators.required],
       username: [""],
       password: [""],
       authType: [AuthType.NO_AUTH, Validators.required],
@@ -292,12 +303,16 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       oauth2ClientId: [""],
       oauth2ClientSecret: [""],
       // Body
+      bodyType: ["JSON", Validators.required],
       bodyJson: [""],
+      bodyXml: [""],
+      bodyFormData: [""],
+      bodyRaw: [""],
       // Headers
       configHeaders: this.fb.array([this.createKeyValuePair()]),
       // API Attributes
       apiAttributes: this.fb.array([]),
-      reconFileConfigId: [null, Validators.required],
+      reconFileConfigId: ["", Validators.required],
     });
   }
 
@@ -390,6 +405,121 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     this.configStep = step;
   }
 
+  // sendApiRequest(): void {
+  //   const method = this.apiTesterForm.value.method;
+  //   let url = this.apiTesterForm.value.url;
+
+  //   if (!url) {
+  //     this.snackBar.open("Please enter a URL", "Close", { duration: 2000 });
+  //     return;
+  //   }
+
+  //   // Build query params
+  //   const params = this.testerParams.value.filter((p: any) => p.key);
+  //   if (params.length > 0) {
+  //     const queryString = params
+  //       .map(
+  //         (p: any) =>
+  //           `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`
+  //       )
+  //       .join("&");
+  //     url += (url.includes("?") ? "&" : "?") + queryString;
+  //   }
+
+  //   // Build headers
+  //   let httpHeaders = new HttpHeaders();
+  //   const headers = this.testerHeaders.value.filter((h: any) => h.key);
+  //   headers.forEach((h: any) => {
+  //     httpHeaders = httpHeaders.set(h.key, h.value);
+  //   });
+
+  //   // Add auth headers
+  //   const authType = this.getTesterAuthType();
+  //   httpHeaders = this.addAuthHeaders(
+  //     httpHeaders,
+  //     authType,
+  //     this.apiTesterForm.value
+  //   );
+
+  //   this.apiLoading = true;
+  //   this.apiResponse = null;
+  //   this.statusCode = null;
+  //   const startTime = Date.now();
+
+  //   let request;
+  //   const body = this.apiTesterForm.value.body;
+
+  //   try {
+  //     switch (method) {
+  //       case "GET":
+  //         request = this.http.get(url, {
+  //           headers: httpHeaders,
+  //           observe: "response",
+  //         });
+  //         break;
+  //       case "POST":
+  //         request = this.http.post(url, body ? JSON.parse(body) : {}, {
+  //           headers: httpHeaders,
+  //           observe: "response",
+  //         });
+  //         break;
+  //       case "PUT":
+  //         request = this.http.put(url, body ? JSON.parse(body) : {}, {
+  //           headers: httpHeaders,
+  //           observe: "response",
+  //         });
+  //         break;
+  //       case "DELETE":
+  //         request = this.http.delete(url, {
+  //           headers: httpHeaders,
+  //           observe: "response",
+  //         });
+  //         break;
+  //       case "PATCH":
+  //         request = this.http.patch(url, body ? JSON.parse(body) : {}, {
+  //           headers: httpHeaders,
+  //           observe: "response",
+  //         });
+  //         break;
+  //       default:
+  //         request = this.http.get(url, {
+  //           headers: httpHeaders,
+  //           observe: "response",
+  //         });
+  //     }
+
+  //     request.pipe(takeUntil(this.destroy$)).subscribe({
+  //       next: (response: any) => {
+  //         this.responseTime = Date.now() - startTime;
+  //         this.statusCode = response.status;
+  //         this.apiResponse = response.body;
+  //         this.apiLoading = false;
+  //         this.snackBar.open(
+  //           `Request successful - ${response.status}`,
+  //           "Close",
+  //           { duration: 2000 }
+  //         );
+  //       },
+  //       error: (error: any) => {
+  //         this.responseTime = Date.now() - startTime;
+  //         this.statusCode = error.status || 0;
+  //         this.apiResponse = error.error || { message: error.message };
+  //         this.apiLoading = false;
+  //         this.snackBar.open(
+  //           `Request failed - ${error.status || "Network Error"}`,
+  //           "Close",
+  //           { duration: 3000 }
+  //         );
+  //       },
+  //     });
+  //   } catch (e) {
+  //     this.apiLoading = false;
+  //     this.snackBar.open("Invalid JSON in request body", "Close", {
+  //       duration: 3000,
+  //     });
+  //   }
+  // }
+
   sendApiRequest(): void {
     const method = this.apiTesterForm.value.method;
     let url = this.apiTesterForm.value.url;
@@ -426,83 +556,103 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       this.apiTesterForm.value
     );
 
+    // Determine body based on bodyType
+    const bodyType = this.apiTesterForm.value.bodyType || "JSON";
+    let body: any = "";
+    switch (bodyType) {
+      case "JSON":
+        body = this.apiTesterForm.value.bodyJson;
+        try {
+          body = body ? JSON.parse(body) : {};
+        } catch {
+          this.snackBar.open("Invalid JSON in request body", "Close", {
+            duration: 3000,
+          });
+          return;
+        }
+        break;
+      case "XML":
+        body = this.apiTesterForm.value.bodyXml || "";
+        httpHeaders = httpHeaders.set("Content-Type", "application/xml");
+        break;
+      case "FORM_DATA":
+        body = new FormData();
+        const formDataObj = this.apiTesterForm.value.bodyFormData || {};
+        Object.keys(formDataObj).forEach((key) => {
+          body.append(key, formDataObj[key]);
+        });
+        break;
+      case "RAW":
+        body = this.apiTesterForm.value.bodyRaw || "";
+        break;
+    }
+
     this.apiLoading = true;
     this.apiResponse = null;
     this.statusCode = null;
     const startTime = Date.now();
 
     let request;
-    const body = this.apiTesterForm.value.body;
-
-    try {
-      switch (method) {
-        case "GET":
-          request = this.http.get(url, {
-            headers: httpHeaders,
-            observe: "response",
-          });
-          break;
-        case "POST":
-          request = this.http.post(url, body ? JSON.parse(body) : {}, {
-            headers: httpHeaders,
-            observe: "response",
-          });
-          break;
-        case "PUT":
-          request = this.http.put(url, body ? JSON.parse(body) : {}, {
-            headers: httpHeaders,
-            observe: "response",
-          });
-          break;
-        case "DELETE":
-          request = this.http.delete(url, {
-            headers: httpHeaders,
-            observe: "response",
-          });
-          break;
-        case "PATCH":
-          request = this.http.patch(url, body ? JSON.parse(body) : {}, {
-            headers: httpHeaders,
-            observe: "response",
-          });
-          break;
-        default:
-          request = this.http.get(url, {
-            headers: httpHeaders,
-            observe: "response",
-          });
-      }
-
-      request.pipe(takeUntil(this.destroy$)).subscribe({
-        next: (response: any) => {
-          this.responseTime = Date.now() - startTime;
-          this.statusCode = response.status;
-          this.apiResponse = response.body;
-          this.apiLoading = false;
-          this.snackBar.open(
-            `Request successful - ${response.status}`,
-            "Close",
-            { duration: 2000 }
-          );
-        },
-        error: (error: any) => {
-          this.responseTime = Date.now() - startTime;
-          this.statusCode = error.status || 0;
-          this.apiResponse = error.error || { message: error.message };
-          this.apiLoading = false;
-          this.snackBar.open(
-            `Request failed - ${error.status || "Network Error"}`,
-            "Close",
-            { duration: 3000 }
-          );
-        },
-      });
-    } catch (e) {
-      this.apiLoading = false;
-      this.snackBar.open("Invalid JSON in request body", "Close", {
-        duration: 3000,
-      });
+    switch (method) {
+      case "GET":
+        request = this.http.get(url, {
+          headers: httpHeaders,
+          observe: "response",
+        });
+        break;
+      case "POST":
+        request = this.http.post(url, body, {
+          headers: httpHeaders,
+          observe: "response",
+        });
+        break;
+      case "PUT":
+        request = this.http.put(url, body, {
+          headers: httpHeaders,
+          observe: "response",
+        });
+        break;
+      case "DELETE":
+        request = this.http.delete(url, {
+          headers: httpHeaders,
+          observe: "response",
+        });
+        break;
+      case "PATCH":
+        request = this.http.patch(url, body, {
+          headers: httpHeaders,
+          observe: "response",
+        });
+        break;
+      default:
+        request = this.http.get(url, {
+          headers: httpHeaders,
+          observe: "response",
+        });
     }
+
+    request.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (response: any) => {
+        this.responseTime = Date.now() - startTime;
+        this.statusCode = response.status;
+        this.apiResponse = response.body;
+        this.apiLoading = false;
+        this.snackBar.open(`Request successful - ${response.status}`, "Close", {
+          duration: 2000,
+        });
+      },
+      error: (error: any) => {
+        this.responseTime = Date.now() - startTime;
+        this.statusCode = error.status || 0;
+        this.apiResponse = error.error || { message: error.message };
+        this.apiLoading = false;
+        this.snackBar.open(
+          `Request failed - ${error.status || "Network Error"}`,
+          "Close",
+          { duration: 3000 }
+        );
+      },
+    });
   }
 
   private addAuthHeaders(
@@ -705,6 +855,23 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       }
 
       this.loading = true;
+      const bodyType = this.apiConfigForm.get("bodyType")?.value || "JSON";
+      let bodyContent: any = "";
+      switch (bodyType) {
+        case "JSON":
+          bodyContent = this.apiConfigForm.get("bodyJson")?.value;
+          break;
+        case "XML":
+          bodyContent = this.apiConfigForm.get("bodyXml")?.value;
+          break;
+        case "FORM_DATA":
+          bodyContent = this.apiConfigForm.get("bodyFormData")?.value;
+          break;
+        case "RAW":
+          bodyContent = this.apiConfigForm.get("bodyRaw")?.value;
+          break;
+      }
+
       const apiConfigData = this.apiConfigForm.value;
 
       const fileSourceData: any = {
@@ -722,13 +889,26 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         : this.configService.createFileSource(fileSourceData);
 
       apiCall.pipe(takeUntil(this.destroy$)).subscribe({
-        next: () => {
+        next: (response) => {
           this.loading = false;
-          this.snackBar.open("API Source created successfully!", "Close", {
-            duration: 2000,
-          });
-          this.router.navigate(["/admin/configurations/src-location/view"]);
+          this.configSaved = true;
+          this.savedApiConfig = fileSourceData;
+
+          this.snackBar.open(
+            "Configuration saved successfully. You can now test the API.",
+            "Close",
+            { duration: 3000 }
+          );
+
+          // Prefill tester but DO NOT navigate yet
+          this.goToTester();
+
+          setTimeout(() => {
+            this.activeTab = 'body';
+            this.prefillApiTester(fileSourceData);
+          },0);
         },
+
         error: (error: any) => {
           this.loading = false;
           console.error("Failed to save API Source:", error);
@@ -781,6 +961,77 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         },
       });
     }
+  }
+
+  prefillApiTester(config: any): void {
+    let bodyContent = "";
+    switch (config.bodyType) {
+      case "JSON":
+        bodyContent = config.bodyJson || "";
+        break;
+      case "XML":
+        bodyContent = config.bodyXml || "";
+        break;
+      case "FORM_DATA":
+        bodyContent = config.bodyFormData
+          ? Object.entries(config.bodyFormData)
+              .map(([k, v]) => `${k}=${v}`)
+              .join("&")
+          : "";
+        break;
+      case "RAW":
+        bodyContent = config.bodyRaw || "";
+        break;
+    }
+    this.apiTesterForm.patchValue({
+      method: config.method || "POST",
+      url: config.remotePath || "",
+      authType: config.authType,
+      bearerToken: config.bearerToken,
+      apiKeyHeader: config.apiKeyHeader,
+      apiKey: config.apiKey,
+      basicUsername: config.basicUsername,
+      basicPassword: config.basicPassword,
+      jwtToken: config.jwtToken,
+      oauth2ClientId: config.oauth2ClientId,
+      oauth2ClientSecret: config.oauth2ClientSecret,
+      oauth2Token: config.oauth2Token,
+      bodyType: config.bodyType || "JSON",
+      body: bodyContent,
+      bodyJson: config.bodyJson || "",
+      bodyXml: config.bodyXml || "",
+      bodyFormData: config.bodyFormData || {},
+      bodyRaw: config.bodyRaw || "",
+    });
+
+    // Headers
+    this.testerHeaders.clear();
+    (config.configHeaders || []).forEach((h: any) => {
+      this.testerHeaders.push(
+        this.fb.group({
+          key: h.key,
+          value: h.value,
+        })
+      );
+    });
+
+    // Params from API attributes
+    this.testerParams.clear();
+    (config.apiAttributes || []).forEach((attr: any) => {
+      this.testerParams.push(
+        this.fb.group({
+          key: attr.attributeName,
+          value: attr.attributeValue,
+        })
+      );
+    });
+  }
+
+  goToTester(): void {
+    this.apiStep = 2;
+  }
+  goBackToConfiguration(): void {
+    this.apiStep = 1; // Switch back to configuration view
   }
 
   onCancel(): void {
