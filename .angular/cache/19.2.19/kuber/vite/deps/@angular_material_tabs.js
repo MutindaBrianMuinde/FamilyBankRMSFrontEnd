@@ -1,9 +1,3 @@
-import "./chunk-OIBNGD5S.js";
-import {
-  CdkPortal,
-  CdkPortalOutlet,
-  TemplatePortal
-} from "./chunk-KG36FQWA.js";
 import {
   SharedResizeObserver
 } from "./chunk-AMHJPXJD.js";
@@ -15,6 +9,12 @@ import {
   _StructuralStylesLoader
 } from "./chunk-OZBEHPZ3.js";
 import "./chunk-CO22ALTV.js";
+import "./chunk-OIBNGD5S.js";
+import {
+  CdkPortal,
+  CdkPortalOutlet,
+  TemplatePortal
+} from "./chunk-KG36FQWA.js";
 import "./chunk-42FJBLFI.js";
 import "./chunk-ET7NOJGW.js";
 import {

@@ -44,11 +44,8 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     { label: "GL Name", field: "glName" },
     { label: "GL Number", field: "glNumber" },
     { label: "Statement Account Number", field: "statementAccountNumber" },
-    { label: "Subsidiary", field: "subsidiaryName" },
     { label: "Currency", field: "currencyName", extraField: "currencyCode" },
     { label: "Module Type", field: "moduleTypeName" },
-    { label: "Process Type", field: "processType" },
-    { label: "Recon types", field: "reconType" },
     { label: "Status", field: "status" },
   ];
 

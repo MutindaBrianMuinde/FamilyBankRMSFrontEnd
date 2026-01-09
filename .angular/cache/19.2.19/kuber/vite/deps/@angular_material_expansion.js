@@ -1,12 +1,12 @@
+import {
+  _StructuralStylesLoader
+} from "./chunk-OZBEHPZ3.js";
 import "./chunk-OIBNGD5S.js";
 import {
   CdkPortalOutlet,
   PortalModule,
   TemplatePortal
 } from "./chunk-KG36FQWA.js";
-import {
-  _StructuralStylesLoader
-} from "./chunk-OZBEHPZ3.js";
 import {
   FocusKeyManager,
   FocusMonitor,
