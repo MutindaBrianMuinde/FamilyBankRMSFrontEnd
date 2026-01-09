@@ -13,19 +13,22 @@ import { BehaviorSubject } from 'rxjs';
   styleUrl: './airtime-table.component.sass'
 })
 export class AirtimeTableComponent {
- /* PAGE HEADER */
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
+  @Input() addButtonLabel = 'Add';
+  @Input() showAddButton = true;
+  @Output() add = new EventEmitter<void>();
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
 
   /* TABLE CONFIG */
+  @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
 
-  @Input() showSearch = true;
+   @Input() showSearch = true;
 
   /* SEARCH */
   @Input() searchPlaceholder = 'Search';
@@ -41,35 +44,14 @@ export class AirtimeTableComponent {
   filteredData: any[] = [];
   pagedData: any[] = [];
 
-  // @Input("data") data: BehaviorSubject<any>;
-  @Input() date: string;
-  @Input("IMT") titled: String;
-  @Input() title: string;
-  @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
-  @ViewChild(MatSort, { static: true }) sort: MatSort;
-  @ViewChild("paginator", { static: true }) paginator: MatPaginator;
-  @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
-  @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
-  dataSource: MatTableDataSource<any>;
-
-  @Input("columns") columns = [
-    "select",
-    "rrn",
-    "tranDate",
-    "reconStatus",
-    "tranAmount",
-    "tranParticular",
-    // "cbsReference",
-    "tranRmks",
-    "tranId",
-    // "aging",
-    "action"
-  ];
-
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['data']) {
       this.applyFilter();
     }
+  }
+
+  onAdd(): void {
+    this.add.emit();
   }
 
   onSearch(): void {
@@ -139,7 +121,32 @@ export class AirtimeTableComponent {
     }
   }
 
-  clearSearch() {
+  /* EXISTING HELPERS (UNCHANGED) */
+  getStatusBadge(status: string) {
+    switch (status?.toLowerCase()) {
+      case 'active':
+        return { text: 'Active', color: 'emerald' };
+      case 'locked':
+        return { text: 'Locked', color: 'rose' };
+      default:
+        return { text: status, color: 'gray' };
+    }
+  }
+
+  getActionLabel(icon: string): string {
+    const map: any = {
+      visibility: 'View',
+      edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate'
+    };
+    return map[icon] || '';
+  }
+
+   clearSearch() {
     this.searchText = '';
     this.search.emit('');
   }

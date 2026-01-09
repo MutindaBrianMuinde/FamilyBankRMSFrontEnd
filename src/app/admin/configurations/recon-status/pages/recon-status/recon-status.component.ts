@@ -40,7 +40,7 @@ interface Condition {
 }
 
 interface StatusCondition {
-  id: number;
+  id?: number;
   statusName: string;
   reason: string;
   priority: number;
