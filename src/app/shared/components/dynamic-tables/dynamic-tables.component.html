@@ -205,21 +205,7 @@
         </tr>
 
         <!-- NEW SIMPLE ROW TEMPLATE (Tailwind buttons, can be used for Matching Config table) -->
-        <!-- Uncomment this block if you want the simpler row with Tailwind buttons -->
-        
-        <tr *ngFor="let row of pagedData; let i = index" class="hover:bg-gray-50 transition">
-          <td *ngFor="let col of columns" class="px-3 py-1 text-sm text-gray-900">
-            {{ col.formatter ? col.formatter(row) : row[col.field] }}
-          </td>
-          <td *ngIf="actions?.length > 0" class="flex gap-2 justify-center">
-            <button *ngFor="let action of actions"
-                    (click)="action.onClick(row); $event.stopPropagation()"
-                    [ngClass]="action.color === 'warn' ? 'text-red-600' : 'text-blue-600'"
-                    class="text-sm px-2 py-1 border rounded hover:bg-gray-100 transition">
-              {{ action.label }}
-            </button>
-          </td>
-        </tr>
+   
         
       </tbody>
     </table>
