@@ -194,6 +194,18 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     return form;
   }
 
+  // Helper method to check if operator should be an input field
+  isOperatorInputField(): boolean {
+    const operationType = this.conditionForm.get('operationType')?.value;
+    return operationType === 'REGEX_PATTERN_MATCH';
+  }
+
+  // Helper method to check if literal value should be a date picker
+  isLiteralValueDatePicker(): boolean {
+    const operationType = this.conditionForm.get('operationType')?.value;
+    return operationType === 'DATE_COMPARISON';
+  }
+
   private updateConditionValidators(form: FormGroup, operationType: string, conditionCategory: string): void {
     const fieldBControl = form.get('fieldB');
     const literalValueControl = form.get('literalValue');
@@ -244,8 +256,12 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         }
         break;
         
-      case 'DATE_COMPARISON':
       case 'REGEX_PATTERN_MATCH':
+        // For regex, operator is required and will be an input field
+        operatorControl?.setValidators([Validators.required]);
+        break;
+        
+      case 'DATE_COMPARISON':
         operatorControl?.setValidators([Validators.required]);
         break;
         
@@ -381,23 +397,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       }
     });
   }
-
-  // private loadStatusCondition(id: number): void {
-  //   this.loading = true;
-  //   this.reconService.getStatusConditionById(id).pipe(
-  //     finalize(() => this.loading = false),
-  //     takeUntil(this.destroy$)
-  //   ).subscribe({
-  //     next: (statusCondition) => {
-  //       this.populateForm(statusCondition);
-  //     },
-  //     error: (error) => {
-  //       console.error('Error loading status condition:', error);
-  //       this.snackBar.open('Failed to load status condition', 'Close', { duration: 2000 });
-  //       this.router.navigate(['/admin/configurations/status-conditions']);
-  //     }
-  //   });
-  // }
 
   getFilteredColumns(searchTerm: string): Column[] {
     if (!searchTerm) return this.columns;

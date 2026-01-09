@@ -19,8 +19,6 @@
       </button>
     </div>
 
-
-
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
       <!-- STEP 1: Status Condition Details -->
@@ -292,10 +290,23 @@
 
             <!-- Row 3: Operator & Field B -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Operator -->
+              <!-- Operator - UPDATED: Input field for REGEX_PATTERN_MATCH -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Operator</label>
-                <div class="relative flex items-center">
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ isOperatorInputField() ? 'Regex Pattern' : 'Operator' }}
+                </label>
+                
+                <!-- Input field for REGEX_PATTERN_MATCH -->
+                <input
+                  *ngIf="isOperatorInputField()"
+                  type="text"
+                  formControlName="operator"
+                  placeholder="Enter regex pattern (e.g., ^[A-Z]{3}$)"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+
+                <!-- Dropdown for other operation types -->
+                <div *ngIf="!isOperatorInputField()" class="relative flex items-center">
                   <select
                     formControlName="operator"
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none disabled:bg-gray-100"
@@ -311,11 +322,12 @@
                     class="w-3 h-3 absolute right-3 pointer-events-none"
                   />
                 </div>
+
                 <div
                   *ngIf="conditionForm.get('operator')?.invalid && conditionForm.get('operator')?.touched"
                   class="text-red-600 text-xs mt-1"
                 >
-                  Operator is required
+                  {{ isOperatorInputField() ? 'Regex pattern is required' : 'Operator is required' }}
                 </div>
               </div>
 
@@ -347,22 +359,36 @@
               </div>
             </div>
 
-            <!-- Row 4: Literal Value (Full Width) -->
+            <!-- Row 4: Literal Value - UPDATED: Date picker for DATE_COMPARISON -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Literal Value -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Literal Value</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ isLiteralValueDatePicker() ? 'Date Value' : 'Literal Value' }}
+                </label>
+                
+                <!-- Date picker for DATE_COMPARISON -->
                 <input
+                  *ngIf="isLiteralValueDatePicker()"
+                  type="date"
+                  formControlName="literalValue"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+
+                <!-- Regular text input for other types -->
+                <input
+                  *ngIf="!isLiteralValueDatePicker()"
                   type="text"
                   formControlName="literalValue"
                   placeholder="Literal Value"
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
+
                 <div
                   *ngIf="conditionForm.get('literalValue')?.invalid && conditionForm.get('literalValue')?.touched"
                   class="text-red-600 text-xs mt-1"
                 >
-                  Literal Value is required
+                  {{ isLiteralValueDatePicker() ? 'Date value is required' : 'Literal Value is required' }}
                 </div>
               </div>
 
@@ -370,12 +396,12 @@
               <div class="mb-1"></div>
             </div>
 
-            <!-- Add to Preview Button -->
+            <!-- Add to Preview Button - UPDATED: Royal blue color -->
             <div class="flex justify-end">
               <button
                 type="button"
                 (click)="addConditionToPreview()"
-                class="px-6 py-2 bg-green-600 text-white rounded-md font-medium hover:bg-green-700 flex items-center space-x-2"
+                class="px-6 py-2 bg-[#2A5CAA] text-white rounded-md font-medium hover:bg-[#1e4580] flex items-center space-x-2 transition"
               >
                 <span>+ Add to Preview</span>
               </button>
