@@ -4,11 +4,18 @@ import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { GfrService } from '../../gfr.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ActivatedRoute } from '@angular/router';
-import { debounceTime, distinctUntilChanged, map, Observable, startWith, Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map, Observable, startWith, Subject, finalize } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { HttpParams } from '@angular/common/http';
 import { PreviewconfigDialogComponent } from '../../dialogs/previewconfig-dialog/previewconfig-dialog.component';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ConfigshandlerService } from '../../../glconfigs/services/configshandler.service';
+
+interface LookupItem {
+  id: number;
+  name: string;
+  code?: string;
+}
 
 @Component({
   selector: 'app-add-gfr-configuration',
@@ -25,8 +32,11 @@ export class AddGfrConfigurationComponent implements OnInit {
   fileTypeConfigForm: FormGroup;
   columnTypeConfigForm: FormGroup;
 
-  recons: string[] = [];
-  fileTypes: string[] = [];
+  // GL Maintenance
+  glMaintenances: LookupItem[] = [];
+  loadingGLMaintenances = false;
+  filteredGLMaintenances!: Observable<LookupItem[]>;
+  glMaintenanceSearchControl: string = '';
   mgtTypes: string[] = ['Reconciliation', 'Settlement', 'Posting'];
 
   //previewId
@@ -77,26 +87,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     private snackBar: SnackbarService,
     private route: ActivatedRoute,
     private dialog: MatDialog,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    private configService: ConfigshandlerService,
     private sanitizer: DomSanitizer
   ) { }
 
@@ -107,8 +98,9 @@ export class AddGfrConfigurationComponent implements OnInit {
     this.buildForms();
 
     // fetch lookups
-    this.fetchFileTypes();
-    this.fetchReconTypes();
+    this.loadGLMaintenances();
+    this.setupGLMaintenanceAutocomplete();
+    this.setupGLMaintenanceAutocomplete();
 
     this.initiationForm = this.fb.group({
       tolerance: ["", [Validators.required]],
@@ -124,6 +116,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       //   this.setupAutoConfigName();
       // }
 
+      console.log("Routing action" ,this.action)
+
       if (this.action === 'edit' && this.currentConfigId) {
         this.isEditMode = true
         this.loadConfigForEdit(this.currentConfigId);
@@ -133,7 +127,6 @@ export class AddGfrConfigurationComponent implements OnInit {
     console.log("Is this edit mode? ", this.isEditMode)
 
     this.initializeColumnMappings();
-    this.generateConfigName();
 
     this.columnsFormArray.valueChanges.subscribe(values => {
       this.columnMappings = values.map(v => ({
@@ -204,14 +197,12 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   private buildForms(): void {
     this.fileTypeConfigForm = this.fb.group({
-      reconType: ['', Validators.required],
-      fileType: ['', Validators.required],
+      glMaintenanceId: [null, Validators.required],
       mgtType: ['', Validators.required],
       skipLines: ['', [Validators.required, Validators.pattern('^[0-9]*$')]],
       delimiter: ['', Validators.required],
       amountFormat: ['', Validators.required],
-      totalColumns: ['', [Validators.required, Validators.pattern('^[0-9]*$')]],
-      configName: [{ value: '', disabled: false }]
+      totalColumns: ['', [Validators.required, Validators.pattern('^[0-9]*$')]]
     });
 
     this.columnTypeConfigForm = this.fb.group({
@@ -273,15 +264,6 @@ export class AddGfrConfigurationComponent implements OnInit {
   // currentStep = 1;
   totalSteps = 6;
 
-  reconType = '';
-  fileType = '';
-  mgtType = '';
-  amountFormat = '';
-  skipLines: any = '';
-  delimiter = ',';
-  totalColumns: any = '';
-  configName = '';
-
   createdDate = '';
 
   // alerts: { id: number; message: string; type: string }[] = [];
@@ -330,9 +312,8 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
     let params = new HttpParams()
-      .set('reconType', this.fileTypeConfigForm.value.reconType)
-      .set('fileType', this.fileTypeConfigForm.value.fileType)
-      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
+      .set('glMaintenanceId', this.basicConfig.glMaintenanceId?.toString() || '')
+      .set('mgtType', this.basicConfig.mgtType)
       .set('reconDate', this.previewDate!)
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
@@ -461,58 +442,41 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   validateBasicConfig(): boolean {
-    if (!this.fileTypeConfigForm) return false;
+    // Simple validation based on basicConfig values
+    const errors: string[] = [];
 
-    // mark that user attempted submit
-    this.formSubmitted = true;
-
-    // mark all controls touched so mat-error can display
-    this.fileTypeConfigForm.markAllAsTouched();
-
-    if (this.fileTypeConfigForm.valid) {
-      return true;
+    if (!this.basicConfig.glMaintenanceId) {
+      errors.push('GL Maintenance');
+    }
+    if (!this.basicConfig.mgtType) {
+      errors.push('Management Type');
+    }
+    if (!this.basicConfig.parsingMethod) {
+      errors.push('Parsing Method');
+    }
+    
+    if (this.basicConfig.parsingMethod === 'delimited' && !this.basicConfig.delimiter) {
+      errors.push('Delimiter');
+    }
+    
+    if (this.basicConfig.delimiter === 'custom' && !this.basicConfig.customDelimiter) {
+      errors.push('Custom Delimiter');
+    }
+    
+    if (!this.basicConfig.amountFormat) {
+      errors.push('Amount Format');
+    }
+    
+    if (!this.basicConfig.totalColumns || this.basicConfig.totalColumns <= 0) {
+      errors.push('Total Columns');
     }
 
-    // same error building logic as before
-    const labels: Record<string, string> = {
-      reconType: 'Recon Type',
-      fileType: 'File Type',
-      mgtType: 'Management Type',
-      skipLines: 'Skip Lines',
-      delimiter: 'Delimiter',
-      amountFormat: 'Amount Structure',
-      totalColumns: 'Total Columns',
-      configName: 'Configuration Name'
-    };
+    if (errors.length > 0) {
+      this.showAlert(`Please fill required fields: ${errors.join(', ')}`, 'danger');
+      return false;
+    }
 
-    const controls = this.fileTypeConfigForm.controls;
-    const missing: string[] = [];
-    const patternInvalid: string[] = [];
-    const otherErrors: string[] = [];
-
-    Object.keys(controls).forEach(key => {
-      const ctrl = controls[key];
-      if (!ctrl || !ctrl.errors) return;
-
-      if (ctrl.errors['required']) missing.push(labels[key] || key);
-      if (ctrl.errors['pattern']) patternInvalid.push(labels[key] || key);
-
-      Object.keys(ctrl.errors).forEach(err => {
-        if (err !== 'required' && err !== 'pattern') {
-          otherErrors.push(`${labels[key] || key} (${err})`);
-        }
-      });
-    });
-
-    let msgParts: string[] = [];
-    if (missing.length) msgParts.push(`Please fill required fields`);
-    if (patternInvalid.length) msgParts.push(`Enter valid numeric values for: ${patternInvalid.join(', ')}`);
-    if (otherErrors.length) msgParts.push(`Fix: ${otherErrors.join(', ')}`);
-
-    const message = msgParts.length ? msgParts.join('. ') + '.' : 'Please fix the highlighted fields.';
-    this.showAlert(message, 'danger');
-
-    return false;
+    return true;
   }
 
 
@@ -703,13 +667,6 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   finalizeConfiguration() {
     this.createdDate = new Date().toLocaleString();
-  }
-
-  generateConfigName() {
-    if (this.reconType && this.fileType) {
-      const ts = new Date().toISOString().slice(0, 10);
-      this.configName = `${this.reconType}_${this.fileType}_${ts}`.replace(/\s+/g, '_').toLowerCase();
-    }
   }
 
   // alerts
@@ -1837,43 +1794,74 @@ export class AddGfrConfigurationComponent implements OnInit {
   /** ------------------------------------------------------------------------------------------------------------ */
   /**                                  Load basic File Configs for Edit                                            */
   /** ------------------------------------------------------------------------------------------------------------ */
-  filteredRecontypeOptions: Observable<string[]>;
-  fetchReconTypes() {
-    this.service.getReconTypes().subscribe({
-      next: (res) => {
-        this.RECON_TYPES = res
-
-        this.filteredRecontypeOptions = this.fileTypeConfigForm.get('reconType').valueChanges.pipe(
-          startWith(''),
-          map(value => this._filterRecontypes(value || '')),
-        );
-      }
-    })
+  loadGLMaintenances(): void {
+    this.loadingGLMaintenances = true;
+    this.configService
+      .getAllGLAccounts()
+      .pipe(
+        finalize(() => (this.loadingGLMaintenances = false))
+      )
+      .subscribe({
+        next: (response) => {
+          const data = response.result?.data || response;
+          this.glMaintenances = Array.isArray(data)
+            ? data.map((item: any) => ({
+                id: item.id,
+                name: item.glName,
+                code: item.glNumber,
+              }))
+            : [];
+        },
+        error: (error) => {
+          console.error('Error loading GL Maintenances:', error);
+          this.snackBar.showErrorNotification('Failed to load GL Maintenances');
+        },
+      });
   }
 
-  private _filterRecontypes(value: string): string[] {
+  setupGLMaintenanceAutocomplete(): void {
+    // We'll handle filtering manually in template with *ngFor filter
+  }
+
+  private _filterGLMaintenances(value: string): LookupItem[] {
+    if (typeof value !== 'string') return this.glMaintenances;
     const filterValue = value.toLowerCase();
-    return this.RECON_TYPES.filter(option => option.toLowerCase().includes(filterValue));
+    return this.glMaintenances.filter(
+      (gl) =>
+        gl.name.toLowerCase().includes(filterValue) ||
+        (gl.code && gl.code.toLowerCase().includes(filterValue))
+    );
   }
 
+  displayGLMaintenance = (item: LookupItem): string => {
+    return item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
+  };
 
-  filteredFiletypeOptions: Observable<string[]>;
-  fetchFileTypes() {
-    this.service.getFileTypes().subscribe({
-      next: (res) => {
-        this.FILE_TYPES = res
-
-        this.filteredFiletypeOptions = this.fileTypeConfigForm.get('fileType').valueChanges.pipe(
-          startWith(''),
-          map(value => this._filterFiletypes(value || '')),
-        );
-      }
-    })
+  onGLMaintenanceSelected(gl: LookupItem): void {
+    this.basicConfig.glMaintenanceId = gl.id;
+    this.basicConfig.glMaintenanceName = gl.name;
+    this.glMaintenanceSearchControl = this.displayGLMaintenance(gl);
+    this.onBasicConfigChange();
   }
 
-  private _filterFiletypes(value: string): string[] {
-    const filterValue = value.toLowerCase();
-    return this.FILE_TYPES.filter(option => option.toLowerCase().includes(filterValue));
+  onGLMaintenanceSearchChange(value: string): void {
+    // Check if the entered value matches any GL Maintenance
+    const matchedGL = this.glMaintenances.find(
+      gl => this.displayGLMaintenance(gl) === value
+    );
+    
+    if (matchedGL) {
+      this.onGLMaintenanceSelected(matchedGL);
+    } else {
+      // Clear the selection if no match
+      this.basicConfig.glMaintenanceId = null;
+      this.basicConfig.glMaintenanceName = '';
+    }
+  }
+
+  getFilteredGLMaintenances(): LookupItem[] {
+    if (!this.glMaintenanceSearchControl) return this.glMaintenances;
+    return this._filterGLMaintenances(this.glMaintenanceSearchControl);
   }
 
 
@@ -1889,6 +1877,9 @@ export class AddGfrConfigurationComponent implements OnInit {
 
         this.editingConfigId = res.id
         const topConfigName = res.configName ?? null;
+        const glMaintenanceId = res.glMaintenanceId ?? null;
+        const glMaintenanceName = res.glMaintenanceName ?? '';
+        const mgtType = res.mgtType ?? '';
         const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
         const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
         const lineFilterObj = fileTypeObj?.lineFilter ? fileTypeObj.lineFilter : null;
@@ -1896,16 +1887,23 @@ export class AddGfrConfigurationComponent implements OnInit {
         const referencePipeline = fileTypeObj?.referencePipeline;
 
         this.basicConfig = {
-          reconType: reconObj?.reconType ?? '',
-          fileType: fileTypeObj?.fileType ?? '',
-          mgtType: reconObj?.mgtType ?? '',
+          glMaintenanceId: glMaintenanceId,
+          glMaintenanceName: glMaintenanceName,
+          mgtType: mgtType,
           parsingMethod: fileTypeObj?.parsingMethod ?? 'delimited',
           delimiter: fileTypeObj?.delimiter ?? '',
           customDelimiter: fileTypeObj?.customDelimiter ?? '',
           amountFormat: fileTypeObj?.amountFormat ?? 'single_column',
-          totalColumns: fileTypeObj?.totalColumns ?? 0,
-          configName: topConfigName ?? ''
+          totalColumns: fileTypeObj?.totalColumns ?? 0
         };
+        
+        // Set GL maintenance search control for display
+        if (glMaintenanceId && this.glMaintenances.length > 0) {
+          const glMaintenance = this.glMaintenances.find(gl => gl.id === glMaintenanceId);
+          if (glMaintenance) {
+            this.glMaintenanceSearchControl = this.displayGLMaintenance(glMaintenance);
+          }
+        }
 
         this.lineConfig = {
           lineFilterId: lineFilterObj?.id ?? '',
@@ -2123,8 +2121,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     const configData = this.buildConfigData();
 
     const params = new HttpParams()
-      .set('reconType', this.basicConfig.reconType)
-      .set('fileType', this.basicConfig.fileType)
+      .set('glMaintenanceId', this.basicConfig.glMaintenanceId?.toString() || '')
       .set('mgtType', this.basicConfig.mgtType)
       .set('reconDate', this.previewConfig.previewDate!)
       .set('page', String(Math.max(0, this.currentPage - 1)))
@@ -2436,15 +2433,14 @@ export class AddGfrConfigurationComponent implements OnInit {
   alerts: Alert[] = [];
 
   basicConfig: BasicConfig = {
-    reconType: '',
-    fileType: '',
+    glMaintenanceId: null,
+    glMaintenanceName: '',
     mgtType: '',
     parsingMethod: 'delimited',
     delimiter: '|',
     customDelimiter: '',
     amountFormat: 'split_columns',
     totalColumns: 0,
-    configName: '',
     // XML-specific
     recordPath: '',
     namespace: '',
@@ -2484,8 +2480,6 @@ export class AddGfrConfigurationComponent implements OnInit {
   copiedItem: string | null = null;  // Track currently copied item for visual feedback
 
   // Expose constants to template
-  RECON_TYPES = RECON_TYPES;
-  FILE_TYPES = FILE_TYPES;
   MGT_TYPES = MGT_TYPES;
   readonly DELIMITER_OPTIONS = DELIMITER_OPTIONS;
   readonly PARSING_METHODS = PARSING_METHODS;
@@ -2494,10 +2488,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   COLUMN_FIELDS = COLUMN_FIELDS;
 
   onBasicConfigChange(): void {
-    if (this.basicConfig.reconType && this.basicConfig.fileType && this.basicConfig.mgtType) {
-      this.basicConfig.configName =
-        `${this.basicConfig.reconType}_${this.basicConfig.fileType}_${this.basicConfig.mgtType}_CONFIG`.toUpperCase();
-    }
+    // Config name is no longer needed - using config ID as reference
   }
 
   onParsingMethodChange(): void {
@@ -2572,7 +2563,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   validateStep(step: number): boolean {
     switch (step) {
       case 1:
-        if (!this.basicConfig.reconType || !this.basicConfig.fileType || !this.basicConfig.mgtType) {
+        if (!this.basicConfig.glMaintenanceId || !this.basicConfig.mgtType) {
           this.showAlert('Please fill all required fields', 'danger');
           return false;
         }
@@ -3631,15 +3622,14 @@ interface Alert {
 }
 
 interface BasicConfig {
-  reconType: string;
-  fileType: string;
+  glMaintenanceId: number | null;
+  glMaintenanceName?: string;
   mgtType: string;
   parsingMethod: string;
   delimiter: string;
   customDelimiter: string;
   amountFormat: string;
   totalColumns: number;
-  configName: string;
   // XML-specific fields
   recordPath?: string;
   namespace?: string;
