@@ -17,13 +17,17 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'; 
 import {MatAutocompleteModule} from '@angular/material/autocomplete';
+import { ApiSrcLocationComponent } from './pages/api-src-location/api-src-location.component';
+import { ReusableSrcLocationComponent } from './pages/reusable-src-location/reusable-src-location.component';
 
 
 
 @NgModule({
   declarations: [
     MaintainSrcLocationComponent,
-    AddSrcLocationComponent
+    AddSrcLocationComponent,
+    ApiSrcLocationComponent,
+    ReusableSrcLocationComponent
   ],
   imports: [
     CommonModule,

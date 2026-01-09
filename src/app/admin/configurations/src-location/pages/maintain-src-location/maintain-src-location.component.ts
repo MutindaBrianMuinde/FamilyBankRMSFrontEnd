@@ -199,21 +199,29 @@ export class MaintainSrcLocationComponent implements OnInit {
     );
   }
 
-  addFileSource(): void {
-    const dialogRef = this.dialog.open(AddSrcLocationComponent, {
-      width: "95vw",
-      maxWidth: "1000px",
-      maxHeight: "90vh",
-      panelClass: "file-source-dialog",
-      autoFocus: true,
-    });
+  // addFileSource(): void {
+  //   const dialogRef = this.dialog.open(AddSrcLocationComponent, {
+  //     width: "95vw",
+  //     maxWidth: "1000px",
+  //     maxHeight: "90vh",
+  //     panelClass: "file-source-dialog",
+  //     autoFocus: true,
+  //   });
 
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        this.refresh();
-      }
-    });
-  }
+  //   dialogRef.afterClosed().subscribe((result) => {
+  //     if (result) {
+  //       this.refresh();
+  //     }
+  //   });
+  // }
+
+  addFileSource(): void {
+  // Navigate to the 'add' route instead of opening a dialog
+  this.router.navigate(['/admin/configurations/src-location/add']).then(() => {
+    // Optional: perform an action after navigation
+    // e.g., you might want to refresh data after returning from this page
+  });
+}
 
   // viewFileSource(data: FileSource): void {
   //   this.router.navigate(

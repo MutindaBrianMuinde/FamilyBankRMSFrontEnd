@@ -45,3 +45,17 @@
 .tailwind-date-field .mat-mdc-text-field-wrapper {
   background-color: white;
 }
+
+.kpi-grid {
+  display: flex;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* reduced width */
+  gap: 16px; /* space between cards */
+  margin-bottom: 24px;
+  overflow-x: auto;       /* Enable horizontal scrolling */
+  padding: 0.5rem 0;      /* Optional vertical padding */
+  gap: 1rem;              /* Space between cards */
+  scroll-behavior: smooth; /* Smooth scroll */
+  -webkit-overflow-scrolling: touch; /* Mobile smooth scroll */
+}
+
+

@@ -1,7 +1,7 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 
 @Injectable({
@@ -9,113 +9,248 @@ import { environment } from 'src/environments/environment';
 })
 export class ReconService {
 
-   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
-   reconStatusurl = environment.apiUrl + "/api/v1/source-locations";
+  srclocation_url = environment.apiUrl + "/api/v1/source-locations";
+  reconStatusurl = environment.apiUrl + "/api/v1/recon-status-config";
 
   constructor(private http: HttpClient) { }
 
   getAllSubsidiaries(page: number, size: number, sortBy: string, direction: string): Observable<any> {
-    const params = {
-      page: page.toString(),
-      size: size.toString(),
-      sortBy: sortBy,
-      direction: direction
-    };
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
 
-    return this.http.get<any>(`${this.srclocation_url}getAll`, { params });
+    return this.http.get<any>(`${this.srclocation_url}/getAll`, { params });
   }
 
   getanyDetails(anyId: string): Observable<any> {
-    const getanyDetailsUrl = `${this.srclocation_url}${anyId}`;
+    const getanyDetailsUrl = `${this.srclocation_url}/${anyId}`;
     return this.http.get<any>(getanyDetailsUrl).pipe(
       catchError(error => {
         console.error('Error fetching any details', error);
-        return of(null); // or handle error accordingly
+        return of(null);
       })
     );
   }
 
   fetchAllAccessRights(): Observable<any> {
-    const fetchAllAccessRightsUrl = `${this.srclocation_url}access-rights`;
-
-    return this.http.get<any>(fetchAllAccessRightsUrl)
+    const fetchAllAccessRightsUrl = `${this.srclocation_url}/access-rights`;
+    return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
   activateany(anyId): Observable<any> {
-    const activateSubsidiaryUrl = `${this.srclocation_url}activate-any/${anyId}`;
-
-    return this.http.put<any>(activateSubsidiaryUrl, {})
+    const activateSubsidiaryUrl = `${this.srclocation_url}/activate-any/${anyId}`;
+    return this.http.put<any>(activateSubsidiaryUrl, {});
   }
 
   getAllActiveanys(): Observable<any> {
-    const getAllActiveanysUrl = `${this.srclocation_url}active-anys`;
-
-    return this.http.get<any>(getAllActiveanysUrl, {})
+    const getAllActiveanysUrl = `${this.srclocation_url}/active-anys`;
+    return this.http.get<any>(getAllActiveanysUrl, {});
   }
 
   getAllanys(): Observable<any> {
-    const getAllanysUrl = `${this.srclocation_url}all-anys`;
-
-    return this.http.get<any>(getAllanysUrl)
+    const getAllanysUrl = `${this.srclocation_url}/all-anys`;
+    return this.http.get<any>(getAllanysUrl);
   }
 
   createSubsidiary(subsidiaryData: any): Observable<any> {
-    const createSubsidiaryUrl = `${this.srclocation_url}create`;
+    const createSubsidiaryUrl = `${this.srclocation_url}/create`;
     return this.http.post<any>(createSubsidiaryUrl, subsidiaryData);
   }
 
-
   deleteSub(anyId): Observable<any> {
-    const deactivateSubsidiaryUrl = `${this.srclocation_url}deactivate-any`;
-
-    return this.http.put<any>(deactivateSubsidiaryUrl, { id: anyId })
+    const deactivateSubsidiaryUrl = `${this.srclocation_url}/deactivate-any`;
+    return this.http.put<any>(deactivateSubsidiaryUrl, { id: anyId });
   }
 
   getAllinactiveanys(anyId): Observable<any> {
-    const getAllinactiveanysUrl = `${this.srclocation_url}inactive-anys`;
-
-    return this.http.put<any>(getAllinactiveanysUrl, {})
+    const getAllinactiveanysUrl = `${this.srclocation_url}/inactive-anys`;
+    return this.http.put<any>(getAllinactiveanysUrl, {});
   }
 
   updateSubsidiary(id, payload): Observable<any> {
-    const getAllinactiveanysUrl = `${this.srclocation_url}update-any`;
+    const getAllinactiveanysUrl = `${this.srclocation_url}/update-any`;
+    return this.http.put<any>(getAllinactiveanysUrl, id);
+  }
 
-    return this.http.put<any>(getAllinactiveanysUrl, id)
+  /********************************************=========CONFIGURE RECON SERVICE =============********************* */
+
+  // // Status Conditions Methods
+
+  // /**
+  //  * Get all status conditions with pagination
+  //  * @param page Page number (0-based)
+  //  * @param size Page size
+  //  */
+  // getAllStatusConditions(page: number = 0, size: number = 10): Observable<any> {
+  //   const params = new HttpParams()
+  //     .set('page', page.toString())
+  //     .set('size', size.toString());
+
+  //   return this.http.get(`${this.reconStatusurl}/all`, { params });
+  // }
+
+
+  
+ // Status Conditions Methods
+
+  /**
+   * Get all status conditions with pagination
+   * @param page Page number (0-based)
+   * @param size Page size
+   */
+  getAllStatusConditions(page: number = 0, size: number = 10): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    return this.http.get(`${this.reconStatusurl}/all`, { params }).pipe(
+      map((response: any) => {
+        // Extract data from the response structure
+        if (response && response.entity) {
+          return {
+            ...response.entity,
+            data: response.entity.data || []
+          };
+        }
+        return response;
+      })
+    );
   }
 
 
 
-  /********************************************=========CONFIGURE RECON SERVICE =============********************* */
+  searchStatusCondition(id: number): Observable<any> {
+    const params = new HttpParams()
+      .set('page', '0')
+      .set('size', '10')
+      .set('searchValue', id.toString());
 
-// Status Conditions Methods
-getAllStatusConditions(): Observable<any> {
-  return this.http.get(`${this.reconStatusurl}/status-conditions`);
-}
+    return this.http.get(`${this.reconStatusurl}/search`, { params }).pipe(
+      map((response: any) => {
+        // Extract data from the response structure
+        if (response && response.entity && response.entity.data && response.entity.data.length > 0) {
+          return response.entity.data[0];
+        }
+        return null;
+      })
+    );
+  }
 
-getStatusConditionById(id: number): Observable<any> {
-  return this.http.get(`${this.reconStatusurl}/status-conditions/${id}`);
-}
 
-createStatusCondition(data: any): Observable<any> {
-  return this.http.post(`${this.reconStatusurl}/status-conditions`, data);
-}
 
-updateStatusCondition(id: number, data: any): Observable<any> {
-  return this.http.put(`${this.reconStatusurl}/status-conditions/${id}`, data);
-}
 
-deleteStatusCondition(id: number): Observable<any> {
-  return this.http.delete(`${this.reconStatusurl}/status-conditions/${id}`);
-}
+  createStatusCondition(data: any): Observable<any> {
+    console.log('Service - Creating status condition:', JSON.stringify(data, null, 2));
+    console.log('Service - URL:', this.reconStatusurl);
+    
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json'
+    });
+    
+    return this.http.post(this.reconStatusurl, data, { headers }).pipe(
+      catchError(error => {
+        console.error('Error creating status condition:', error);
+        console.error('Error details:', error.error);
+        throw error;
+      })
+    );
+  }
 
-// Module Types Methods
-getAllModuleTypes(): Observable<any> {
-  return this.http.get(`${this.reconStatusurl}/module-types`);
-}
+  updateStatusCondition(id: number, data: any): Observable<any> {
+    console.log('Service - Updating status condition ID:', id);
+    console.log('Service - Data:', JSON.stringify(data, null, 2));
+    
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json'
+    });
+    
+    // Include id in the data payload if not already present
+    const updateData = { ...data, id: id };
+    
+    return this.http.put(`${this.reconStatusurl}/update`, updateData, { headers }).pipe(
+      catchError(error => {
+        console.error('Error updating status condition:', error);
+        console.error('Error details:', error.error);
+        throw error;
+      })
+    );
+  }
 
-getModuleTypeById(id: number): Observable<any> {
-  return this.http.get(`${this.reconStatusurl}/module-types/${id}`);
-}
+ softDeleteStatusCondition(id: number): Observable<any> {
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json'
+    });
+    
+    return this.http.put(`${this.reconStatusurl}/soft-delete`, { id: id }, { headers }).pipe(
+      map((response: any) => {
+        if (response && response.entity) {
+          return response.entity;
+        }
+        return response;
+      })
+    );
+  }
+
+  restoreStatusCondition(id: number): Observable<any> {
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json'
+    });
+    
+    return this.http.put(`${this.reconStatusurl}/restore`, { id: id }, { headers });
+  }
+
+permanentDeleteStatusCondition(id: number): Observable<any> {
+    const params = new HttpParams()
+      .set('id', id.toString());
+    
+    return this.http.delete(`${this.reconStatusurl}/permanent-delete`, { params }).pipe(
+      map((response: any) => {
+        if (response && response.entity) {
+          return response.entity;
+        }
+        return response;
+      })
+    );
+
+  }
+
+  searchStatusConditions(page: number = 0, size: number = 10, searchValue: string = ''): Observable<any> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    
+    if (searchValue && searchValue.trim() !== '') {
+      params = params.set('searchValue', searchValue.trim());
+    }
+    
+    return this.http.get(`${this.reconStatusurl}/search`, { params }).pipe(
+      map((response: any) => {
+        if (response && response.entity) {
+          return response.entity;
+        }
+        return response;
+      })
+    );
+  }
+
+  getStatusConditionsByModuleType(moduleTypeId: number, page: number = 0, size: number = 10): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('moduleTypeId', moduleTypeId.toString());
+    
+    return this.http.get(`${this.reconStatusurl}/fetch-by-module-type`, { params });
+  }
+
+  // Module Types Methods - These should be in a separate service but keeping here for compatibility
+  getAllModuleTypes(): Observable<any> {
+    // Assuming module types have their own endpoint
+    // If not, you might need to adjust this
+    return this.http.get(`${environment.apiUrl}/api/v1/module-types/all`);
+  }
+
+
   /*******************************************============END OF RECON CONFIGURATIONS SERVICE=======================**************************** */
-
 }
