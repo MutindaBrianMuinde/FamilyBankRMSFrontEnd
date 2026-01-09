@@ -1,4 +1,10 @@
-import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  Inject,
+  ChangeDetectorRef,
+} from "@angular/core";
 import {
   UntypedFormBuilder,
   UntypedFormGroup,
@@ -9,11 +15,16 @@ import {
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
-import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
+import {
+  MatDialogRef,
+  MAT_DIALOG_DATA,
+  MatDialog,
+} from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -103,9 +114,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   emailAccountTypes = Object.values(EmailAccountType);
   reconFileConfigs: ReconFileConfig[] = [];
 
-  // API Specific Properties
   showApiConfiguration = false;
-  apiStep = 1; // 1 for tester, 2 for configuration
+  apiStep = 1;
   apiTesterForm: FormGroup;
   apiConfigForm: FormGroup;
   httpMethods = ["GET", "POST", "PUT", "DELETE", "PATCH"];
@@ -117,10 +127,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   responseTime = 0;
   statusCode: number | null = null;
 
-  // Configuration sub-steps
-  configStep = 1; // 1: Basic Info, 2: Auth & Headers, 3: Body & Attributes
+  configStep = 1;
 
-  // Field configurations for each source type
   private fieldConfigs: { [key: string]: FieldConfig[] } = {
     [SourceType.SFTP]: [
       { name: "localPath", label: "Local Path", type: "text", required: true },
@@ -209,11 +217,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private fb: UntypedFormBuilder,
     private router: Router,
     private route: ActivatedRoute,
+    private dialog: MatDialog,
     private notificationService: NotificationService,
     private configService: ConfigshandlerService,
     private snackBar: MatSnackBar,
     private http: HttpClient,
-    private cd: ChangeDetectorRef 
+    private cd: ChangeDetectorRef
   ) {
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
@@ -225,7 +234,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.mainForm.get("sourceType")?.setValue(SourceType.SFTP);
     this.onSourceTypeChange();
-    // Read mode & fileSourceId from query params
+
     this.route.queryParams
       .pipe(takeUntil(this.destroy$))
       .subscribe((params) => {
@@ -262,7 +271,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       method: ["GET"],
       url: [""],
       authType: [AuthType.NO_AUTH],
-      // Auth fields
+
       apiKey: [""],
       apiKeyHeader: ["X-API-Key"],
       bearerToken: [""],
@@ -270,13 +279,13 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       basicPassword: [""],
       jwtToken: [""],
       oauth2Token: [""],
-      // Request data
+
       params: this.fb.array([]),
       headers: this.fb.array([this.createKeyValuePair()]),
       bodyType: ["JSON"],
       bodyJson: [""],
       bodyXml: [""],
-      bodyFormData: [this.fb.group({})], // can be empty FormGroup
+      bodyFormData: [this.fb.group({})],
       bodyRaw: [""],
     });
   }
@@ -286,13 +295,13 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       localPath: ["", Validators.required],
       remotePath: ["", Validators.required],
       hostname: ["", Validators.required],
-      port: ["", Validators.required], // Added port field with default
-      protocol: ["https", Validators.required], // Added protocol field
+      port: ["", Validators.required],
+      protocol: ["https", Validators.required],
       method: ["POST", Validators.required],
       username: [""],
       password: [""],
       authType: [AuthType.NO_AUTH, Validators.required],
-      // Auth fields
+
       apiKey: [""],
       apiKeyHeader: [""],
       bearerToken: [""],
@@ -302,15 +311,15 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       oauth2Token: [""],
       oauth2ClientId: [""],
       oauth2ClientSecret: [""],
-      // Body
+
       bodyType: ["JSON", Validators.required],
       bodyJson: [""],
       bodyXml: [""],
       bodyFormData: [""],
       bodyRaw: [""],
-      // Headers
+
       configHeaders: this.fb.array([this.createKeyValuePair()]),
-      // API Attributes
+
       apiAttributes: this.fb.array([]),
       reconFileConfigId: ["", Validators.required],
     });
@@ -331,7 +340,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Getters for FormArrays
   get testerParams(): FormArray {
     return this.apiTesterForm.get("params") as FormArray;
   }
@@ -348,7 +356,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     return this.apiConfigForm.get("apiAttributes") as FormArray;
   }
 
-  // Array manipulation methods
   addTesterParam(): void {
     this.testerParams.push(this.createKeyValuePair());
   }
@@ -393,132 +400,16 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     return this.apiConfigForm.get("authType")?.value || AuthType.NO_AUTH;
   }
 
-  // Navigation methods
   changeApiStep(step: number): void {
     this.apiStep = step;
     if (step === 2) {
-      this.configStep = 1; // Reset to first config step when switching to config
+      this.configStep = 1;
     }
   }
 
   changeConfigStep(step: number): void {
     this.configStep = step;
   }
-
-  // sendApiRequest(): void {
-  //   const method = this.apiTesterForm.value.method;
-  //   let url = this.apiTesterForm.value.url;
-
-  //   if (!url) {
-  //     this.snackBar.open("Please enter a URL", "Close", { duration: 2000 });
-  //     return;
-  //   }
-
-  //   // Build query params
-  //   const params = this.testerParams.value.filter((p: any) => p.key);
-  //   if (params.length > 0) {
-  //     const queryString = params
-  //       .map(
-  //         (p: any) =>
-  //           `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`
-  //       )
-  //       .join("&");
-  //     url += (url.includes("?") ? "&" : "?") + queryString;
-  //   }
-
-  //   // Build headers
-  //   let httpHeaders = new HttpHeaders();
-  //   const headers = this.testerHeaders.value.filter((h: any) => h.key);
-  //   headers.forEach((h: any) => {
-  //     httpHeaders = httpHeaders.set(h.key, h.value);
-  //   });
-
-  //   // Add auth headers
-  //   const authType = this.getTesterAuthType();
-  //   httpHeaders = this.addAuthHeaders(
-  //     httpHeaders,
-  //     authType,
-  //     this.apiTesterForm.value
-  //   );
-
-  //   this.apiLoading = true;
-  //   this.apiResponse = null;
-  //   this.statusCode = null;
-  //   const startTime = Date.now();
-
-  //   let request;
-  //   const body = this.apiTesterForm.value.body;
-
-  //   try {
-  //     switch (method) {
-  //       case "GET":
-  //         request = this.http.get(url, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       case "POST":
-  //         request = this.http.post(url, body ? JSON.parse(body) : {}, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       case "PUT":
-  //         request = this.http.put(url, body ? JSON.parse(body) : {}, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       case "DELETE":
-  //         request = this.http.delete(url, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       case "PATCH":
-  //         request = this.http.patch(url, body ? JSON.parse(body) : {}, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       default:
-  //         request = this.http.get(url, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //     }
-
-  //     request.pipe(takeUntil(this.destroy$)).subscribe({
-  //       next: (response: any) => {
-  //         this.responseTime = Date.now() - startTime;
-  //         this.statusCode = response.status;
-  //         this.apiResponse = response.body;
-  //         this.apiLoading = false;
-  //         this.snackBar.open(
-  //           `Request successful - ${response.status}`,
-  //           "Close",
-  //           { duration: 2000 }
-  //         );
-  //       },
-  //       error: (error: any) => {
-  //         this.responseTime = Date.now() - startTime;
-  //         this.statusCode = error.status || 0;
-  //         this.apiResponse = error.error || { message: error.message };
-  //         this.apiLoading = false;
-  //         this.snackBar.open(
-  //           `Request failed - ${error.status || "Network Error"}`,
-  //           "Close",
-  //           { duration: 3000 }
-  //         );
-  //       },
-  //     });
-  //   } catch (e) {
-  //     this.apiLoading = false;
-  //     this.snackBar.open("Invalid JSON in request body", "Close", {
-  //       duration: 3000,
-  //     });
-  //   }
-  // }
 
   sendApiRequest(): void {
     const method = this.apiTesterForm.value.method;
@@ -529,7 +420,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Build query params
     const params = this.testerParams.value.filter((p: any) => p.key);
     if (params.length > 0) {
       const queryString = params
@@ -541,14 +431,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       url += (url.includes("?") ? "&" : "?") + queryString;
     }
 
-    // Build headers
     let httpHeaders = new HttpHeaders();
     const headers = this.testerHeaders.value.filter((h: any) => h.key);
     headers.forEach((h: any) => {
       httpHeaders = httpHeaders.set(h.key, h.value);
     });
 
-    // Add auth headers
     const authType = this.getTesterAuthType();
     httpHeaders = this.addAuthHeaders(
       httpHeaders,
@@ -556,7 +444,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       this.apiTesterForm.value
     );
 
-    // Determine body based on bodyType
     const bodyType = this.apiTesterForm.value.bodyType || "JSON";
     let body: any = "";
     switch (bodyType) {
@@ -900,13 +787,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             { duration: 3000 }
           );
 
-          // Prefill tester but DO NOT navigate yet
           this.goToTester();
 
           setTimeout(() => {
-            this.activeTab = 'body';
+            this.activeTab = "body";
             this.prefillApiTester(fileSourceData);
-          },0);
+          }, 0);
         },
 
         error: (error: any) => {
@@ -1004,7 +890,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       bodyRaw: config.bodyRaw || "",
     });
 
-    // Headers
     this.testerHeaders.clear();
     (config.configHeaders || []).forEach((h: any) => {
       this.testerHeaders.push(
@@ -1015,7 +900,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       );
     });
 
-    // Params from API attributes
     this.testerParams.clear();
     (config.apiAttributes || []).forEach((attr: any) => {
       this.testerParams.push(
@@ -1031,16 +915,31 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     this.apiStep = 2;
   }
   goBackToConfiguration(): void {
-    this.apiStep = 1; // Switch back to configuration view
+    this.apiStep = 1;
   }
 
   onCancel(): void {
     if (this.mainForm.dirty || this.apiConfigForm.dirty) {
-      if (
-        confirm("You have unsaved changes. Are you sure you want to cancel?")
-      ) {
-        this.router.navigate(["/admin/configurations/src-location/view"]);
-      }
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+        // height: "400px",
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message:
+            "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/configurations/src-location/view"]);
+        }
+      });
     } else {
       this.router.navigate(["/admin/configurations/src-location/view"]);
     }

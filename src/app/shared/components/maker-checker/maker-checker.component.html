@@ -1,0 +1,37 @@
+<div class="bg-white rounded-lg border border-blue-200 max-w-3xl mx-auto shadow-sm overflow-hidden">
+  <!-- Header -->
+  <div class="px-6 py-4 border-b border-gray-200">
+    <h3 class="text-base font-semibold text-[#2A5CAA]">{{ title }}</h3>
+    <p *ngIf="subtitle" class="text-xs text-gray-500">{{ subtitle }}</p>
+  </div>
+
+  <!-- Body -->
+  <div class="px-6 py-4">
+    <ng-container *ngIf="contentTemplate; else defaultContent">
+      <ng-container *ngTemplateOutlet="contentTemplate"></ng-container>
+    </ng-container>
+
+    <ng-template #defaultContent>
+      <p class="text-sm text-gray-600">
+        Dynamic content goes here. Inject your forms, tables, or details.
+      </p>
+    </ng-template>
+  </div>
+
+  <!-- Footer / Actions -->
+  <div class="px-6 py-4 border-t border-gray-200 flex justify-end gap-4">
+    <button
+      *ngFor="let action of actions"
+      (click)="onAction(action)"
+      [disabled]="action.disabled || loading"
+      [ngClass]="{
+        'bg-[#00A5E4] text-white hover:bg-[#2A5CAA]': action.type === 'primary',
+        'bg-gray-100 text-gray-700 hover:bg-gray-200': action.type === 'secondary',
+        'bg-red-500 text-white hover:bg-red-600': action.type === 'danger'
+      }"
+      class="w-28 h-10 text-sm font-medium rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      {{ action.label }}
+    </button>
+  </div>
+</div>
