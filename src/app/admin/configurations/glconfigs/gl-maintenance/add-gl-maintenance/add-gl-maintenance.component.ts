@@ -298,7 +298,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         const data = response.result?.data || response;
         this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
-          name: item.moduleTypeName || item.name
+          name: item.moduleName || item.name
         })) : [];
       },
       error: (error) => {
@@ -333,8 +333,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   displayModuleType = (item: LookupItem): string => {
-    return item ? item.name : '';
+    return  item?.name || '';
   }
+
 
   // Selection handlers
   onCurrencySelected(event: any): void {
@@ -353,6 +354,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       moduleTypeSearch: this.displayModuleType(moduleType)
     });
   }
+
+ 
 
   // Session storage
   private saveDraftToSession(): void {

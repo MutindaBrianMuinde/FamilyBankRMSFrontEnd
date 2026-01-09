@@ -171,28 +171,28 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     });
   }
 
-  private createConditionForm(condition?: Condition): FormGroup {
-    const form = this.fb.group({
-      id: [condition?.id || 0],
-      sequenceOrder: [condition?.sequenceOrder || 0, [Validators.required, Validators.min(0)]],
-      operationType: [condition?.operationType || '', Validators.required],
-      conditionCategory: [condition?.conditionCategory || '', Validators.required],
-      fieldA: [condition?.fieldA || '', Validators.required],
-      operator: [condition?.operator || ''],
-      fieldB: [condition?.fieldB || ''],
-      literalValue: [condition?.literalValue || '']
-    });
+  // private createConditionForm(condition?: Condition): FormGroup {
+  //   const form = this.fb.group({
+  //     id: [condition?.id || 0],
+  //     sequenceOrder: [condition?.sequenceOrder || 0, [Validators.required, Validators.min(0)]],
+  //     operationType: [condition?.operationType || '', Validators.required],
+  //     conditionCategory: [condition?.conditionCategory || '', Validators.required],
+  //     fieldA: [condition?.fieldA || '', Validators.required],
+  //     operator: [condition?.operator || ''],
+  //     fieldB: [condition?.fieldB || ''],
+  //     literalValue: [condition?.literalValue || '']
+  //   });
 
-    form.get('operationType')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(type => {
-      this.updateConditionValidators(form, type, form.get('conditionCategory')?.value);
-    });
+  //   form.get('operationType')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(type => {
+  //     this.updateConditionValidators(form, type, form.get('conditionCategory')?.value);
+  //   });
 
-    form.get('conditionCategory')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(category => {
-      this.updateConditionValidators(form, form.get('operationType')?.value, category);
-    });
+  //   form.get('conditionCategory')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(category => {
+  //     this.updateConditionValidators(form, form.get('operationType')?.value, category);
+  //   });
 
-    return form;
-  }
+  //   return form;
+  // }
 
   // Helper method to check if operator should be an input field
   isOperatorInputField(): boolean {
@@ -200,11 +200,85 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     return operationType === 'REGEX_PATTERN_MATCH';
   }
 
-  // Helper method to check if literal value should be a date picker
-  isLiteralValueDatePicker(): boolean {
-    const operationType = this.conditionForm.get('operationType')?.value;
-    return operationType === 'DATE_COMPARISON';
+  // Helper method to check if literal value should be a date picker// Add this helper method to check if literal value should be hidden
+isLiteralValueHidden(): boolean {
+  const operationType = this.conditionForm.get('operationType')?.value;
+  return operationType === 'REGEX_PATTERN_MATCH';
+}
+
+// Add this helper method to check if literal value should accept only numbers
+isLiteralValueNumeric(): boolean {
+  const operationType = this.conditionForm.get('operationType')?.value;
+  return operationType === 'AMOUNT_DIFF' || operationType === 'NUMERIC_COMPARISON';
+}
+
+// Update the createConditionForm method to set proper validators
+private createConditionForm(condition?: Condition): FormGroup {
+  const form = this.fb.group({
+    id: [condition?.id || 0],
+    sequenceOrder: [condition?.sequenceOrder || 0, [Validators.required, Validators.min(0)]],
+    operationType: [condition?.operationType || '', Validators.required],
+    conditionCategory: [condition?.conditionCategory || '', Validators.required],
+    fieldA: [condition?.fieldA || '', Validators.required],
+    operator: [condition?.operator || ''],
+    fieldB: [condition?.fieldB || ''],
+    literalValue: [condition?.literalValue || '']
+  });
+
+  form.get('operationType')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(type => {
+    this.updateConditionValidators(form, type, form.get('conditionCategory')?.value);
+  });
+
+  form.get('conditionCategory')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(category => {
+    this.updateConditionValidators(form, form.get('operationType')?.value, category);
+  });
+
+  return form;
+}
+
+// Add method to format date to yyyy-MM-dd
+private formatDateToISO(date: Date | string): string {
+  if (!date) return '';
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+// Update the addConditionToPreview method to format date values
+addConditionToPreview(): void {
+  if (this.conditionForm.valid) {
+    const conditionValue = this.conditionForm.value;
+    conditionValue.sequenceOrder = this.conditionsPreview.length;
+    
+    // Format date if operation type is DATE_COMPARISON
+    if (conditionValue.operationType === 'DATE_COMPARISON' && conditionValue.literalValue) {
+      conditionValue.literalValue = this.formatDateToISO(conditionValue.literalValue);
+    }
+    
+    const fieldAColumn = this.columns.find(c => c.columnName === conditionValue.fieldA);
+    const fieldBColumn = this.columns.find(c => c.columnName === conditionValue.fieldB);
+    
+    const conditionDisplay: ConditionDisplay = {
+      ...conditionValue,
+      fieldADisplay: fieldAColumn?.headerName || conditionValue.fieldA,
+      fieldBDisplay: fieldBColumn?.headerName || conditionValue.fieldB
+    };
+    
+    this.conditionsPreview.push(conditionDisplay);
+    this.snackBar.open('Condition added to preview', 'Close', { duration: 2000 });
+    
+    this.resetConditionForm();
+    this.fieldASearch = '';
+    this.fieldBSearch = '';
+    this.saveDraft();
+    this.showPreview = true;
+  } else {
+    this.conditionForm.markAllAsTouched();
+    this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
   }
+}
 
   private updateConditionValidators(form: FormGroup, operationType: string, conditionCategory: string): void {
     const fieldBControl = form.get('fieldB');
@@ -304,33 +378,33 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     window.scrollTo(0, 0);
   }
 
-  addConditionToPreview(): void {
-    if (this.conditionForm.valid) {
-      const conditionValue = this.conditionForm.value;
-      conditionValue.sequenceOrder = this.conditionsPreview.length;
+  // addConditionToPreview(): void {
+  //   if (this.conditionForm.valid) {
+  //     const conditionValue = this.conditionForm.value;
+  //     conditionValue.sequenceOrder = this.conditionsPreview.length;
       
-      const fieldAColumn = this.columns.find(c => c.columnName === conditionValue.fieldA);
-      const fieldBColumn = this.columns.find(c => c.columnName === conditionValue.fieldB);
+  //     const fieldAColumn = this.columns.find(c => c.columnName === conditionValue.fieldA);
+  //     const fieldBColumn = this.columns.find(c => c.columnName === conditionValue.fieldB);
       
-      const conditionDisplay: ConditionDisplay = {
-        ...conditionValue,
-        fieldADisplay: fieldAColumn?.headerName || conditionValue.fieldA,
-        fieldBDisplay: fieldBColumn?.headerName || conditionValue.fieldB
-      };
+  //     const conditionDisplay: ConditionDisplay = {
+  //       ...conditionValue,
+  //       fieldADisplay: fieldAColumn?.headerName || conditionValue.fieldA,
+  //       fieldBDisplay: fieldBColumn?.headerName || conditionValue.fieldB
+  //     };
       
-      this.conditionsPreview.push(conditionDisplay);
-      this.snackBar.open('Condition added to preview', 'Close', { duration: 2000 });
+  //     this.conditionsPreview.push(conditionDisplay);
+  //     this.snackBar.open('Condition added to preview', 'Close', { duration: 2000 });
       
-      this.resetConditionForm();
-      this.fieldASearch = '';
-      this.fieldBSearch = '';
-      this.saveDraft();
-      this.showPreview = true;
-    } else {
-      this.conditionForm.markAllAsTouched();
-      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
-    }
-  }
+  //     this.resetConditionForm();
+  //     this.fieldASearch = '';
+  //     this.fieldBSearch = '';
+  //     this.saveDraft();
+  //     this.showPreview = true;
+  //   } else {
+  //     this.conditionForm.markAllAsTouched();
+  //     this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+  //   }
+  // }
 
   private resetConditionForm(): void {
     this.conditionForm.reset({

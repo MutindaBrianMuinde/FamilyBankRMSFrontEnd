@@ -1,10 +1,4 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  SimpleChanges,
-} from "@angular/core";
+import { Component, EventEmitter, Input, Output, SimpleChanges } from "@angular/core";
 import { PageEvent } from "@angular/material/paginator";
 
 @Component({
@@ -14,15 +8,16 @@ import { PageEvent } from "@angular/material/paginator";
   styleUrl: "./dynamic-tables.component.scss",
 })
 export class DynamicTablesComponent {
-  /* PAGE HEADER */
-  @Input() pageTitle = "";
-  @Input() pageSubtitle = "";
-  @Input() TableSubtitle = "";
-  @Input() addButtonLabel = "Add";
+ /* PAGE HEADER */
+  @Input() pageTitle = '';
+  @Input() pageSubtitle = '';
+  @Input() TableSubtitle = '';
+  @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
   @Output() add = new EventEmitter<void>();
+  
 
-  searchText: string = "";
+  searchText: string = '';
   @Output() search = new EventEmitter<string>();
 
   /* TABLE CONFIG */
@@ -30,11 +25,11 @@ export class DynamicTablesComponent {
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
 
-  @Input() showSearch = true;
+   @Input() showSearch = true;
 
   /* SEARCH */
-  @Input() searchPlaceholder = "Search";
-  searchTerm = "";
+  @Input() searchPlaceholder = 'Search';
+  searchTerm = '';
 
   /* PAGINATION */
   pageIndex = 0;
@@ -47,7 +42,7 @@ export class DynamicTablesComponent {
   pagedData: any[] = [];
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes["data"]) {
+    if (changes['data']) {
       this.applyFilter();
     }
   }
@@ -66,8 +61,8 @@ export class DynamicTablesComponent {
       this.filteredData = [...this.data];
     } else {
       const term = this.searchTerm.toLowerCase();
-      this.filteredData = this.data.filter((row) =>
-        Object.values(row).some((value) =>
+      this.filteredData = this.data.filter(row =>
+        Object.values(row).some(value =>
           String(value).toLowerCase().includes(term)
         )
       );
@@ -78,7 +73,10 @@ export class DynamicTablesComponent {
 
   updatePagedData(): void {
     const start = this.pageIndex * this.pageSize;
-    this.pagedData = this.filteredData.slice(start, start + this.pageSize);
+    this.pagedData = this.filteredData.slice(
+      start,
+      start + this.pageSize
+    );
   }
 
   get totalPages(): number[] {
@@ -89,7 +87,9 @@ export class DynamicTablesComponent {
   }
 
   get pageStart(): number {
-    return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
+    return this.filteredData.length
+      ? this.pageIndex * this.pageSize + 1
+      : 0;
   }
 
   get pageEnd(): number {
@@ -121,30 +121,30 @@ export class DynamicTablesComponent {
   /* EXISTING HELPERS (UNCHANGED) */
   getStatusBadge(status: string) {
     switch (status?.toLowerCase()) {
-      case "active":
-        return { text: "Active", color: "emerald" };
-      case "locked":
-        return { text: "Locked", color: "rose" };
+      case 'active':
+        return { text: 'Active', color: 'emerald' };
+      case 'locked':
+        return { text: 'Locked', color: 'rose' };
       default:
-        return { text: status, color: "gray" };
+        return { text: status, color: 'gray' };
     }
   }
 
   getActionLabel(icon: string): string {
     const map: any = {
-      visibility: "View",
-      edit: "Edit",
-      delete: "Delete",
-      lock: "Lock",
-      lock_open: "Unlock",
-      block: "Block",
-      check_circle: "Activate",
+      visibility: 'View',
+      edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate'
     };
-    return map[icon] || "";
+    return map[icon] || '';
   }
 
-  clearSearch() {
-    this.searchText = "";
-    this.search.emit("");
+   clearSearch() {
+    this.searchText = '';
+    this.search.emit('');
   }
 }

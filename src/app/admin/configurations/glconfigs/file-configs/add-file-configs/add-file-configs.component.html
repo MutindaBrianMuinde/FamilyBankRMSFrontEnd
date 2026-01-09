@@ -231,8 +231,10 @@
                   [matAutocomplete]="autoGLAccount"
                   type="text"
                   placeholder="select GL account"
-                  class="w-full h-10 px-3 pr-10 text-sm text-gray-600 border cursor-pointer border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full h-10 px-3 pr-10 text-sm border cursor-pointer border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
+
+                <!-- Dropdown arrow -->
                 <img
                   src="assets/images/down-arrow.png"
                   alt="dropdown icon"
@@ -269,7 +271,7 @@
                 aria-label="date format"
                 class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
               >
-                <option value="">select date format</option>
+                <option value="">Select</option>
                 <option *ngFor="let format of dateFormats" [value]="format">
                   {{ format }}
                 </option>
