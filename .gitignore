@@ -33,7 +33,7 @@ chrome-profiler-events*.json
 
 # misc
 /package-lock.json
-/.angular/cache/
+.angular/cache/
 /.sass-cache
 /connect.lock
 /coverage
