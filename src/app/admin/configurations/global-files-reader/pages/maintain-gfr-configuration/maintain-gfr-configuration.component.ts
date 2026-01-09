@@ -26,8 +26,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
 
   // 🔹 TABLE COLUMNS
   columns = [
-    { label: 'Recon Type', field: 'reconType' },
-    { label: 'File Type', field: 'fileType' },
+    { label: 'GL Maintenance', field: 'glConfig' }, 
     { label: 'Mgt Type', field: 'mgtType' },
     { label: 'Delimiter', field: 'delimiter' },
     { label: 'Total Columns', field: 'totalColumns' },
