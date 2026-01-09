@@ -214,6 +214,22 @@ const admin = [
   },
 
   {
+    path: "/admin/configurations/matching-configurations",
+    title: "Matching Configurations",
+    moduleName: "matching-configurations-management",
+    iconType: "feather",
+    icon: "git-pull-request",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    privileges: ["MANAGE_MATCHING_CONFIGS"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
+
+  {
     path: "",
     title: "Matching Rules",
     moduleName: "matching-configs",

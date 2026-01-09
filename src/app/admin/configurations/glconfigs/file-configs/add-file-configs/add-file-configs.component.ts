@@ -17,7 +17,7 @@ import { MatSnackBar } from "@angular/material/snack-bar";
 
 export enum FileType {
   CORE = "CORE",
-  THIRD_PARTY = "THIRD_PARTY",
+  THIRDPARTY = "THIRDPARTY",
 }
 
 interface LookupItem {
