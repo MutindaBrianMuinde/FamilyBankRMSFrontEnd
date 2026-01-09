@@ -298,7 +298,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         const data = response.result?.data || response;
         this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
-          name: item.moduleName || item.name
+          name: item.moduleTypeName || item.name
         })) : [];
       },
       error: (error) => {

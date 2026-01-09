@@ -171,11 +171,6 @@
         <!-- Field A with Search -->
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">Field A *</label>
-          <input type="text" 
-                 [(ngModel)]="fieldASearch"
-                 [ngModelOptions]="{standalone: true}"
-                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mb-1"
-                 placeholder="Search fields...">
           <select formControlName="fieldA"
             class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none max-h-32 overflow-y-auto">
             <option value="" class="text-gray-500">Select Field A</option>
@@ -208,11 +203,7 @@
         <!-- Field B with Search -->
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">Field B</label>
-          <input type="text" 
-                 [(ngModel)]="fieldBSearch"
-                 [ngModelOptions]="{standalone: true}"
-                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mb-1"
-                 placeholder="Search fields...">
+      
           <select formControlName="fieldB"
             class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none max-h-32 overflow-y-auto">
             <option value="" class="text-gray-500">Select Field B</option>
