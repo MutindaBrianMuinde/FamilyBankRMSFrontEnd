@@ -134,7 +134,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     if (idParam) {
       this.mode = 'edit';
       this.data = { mode: 'edit' };
-      this.loadStatusCondition(+idParam);
+      // this.loadStatusCondition(+idParam);
     }
 
     // Auto-save draft
@@ -382,22 +382,22 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadStatusCondition(id: number): void {
-    this.loading = true;
-    this.reconService.getStatusConditionById(id).pipe(
-      finalize(() => this.loading = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (statusCondition) => {
-        this.populateForm(statusCondition);
-      },
-      error: (error) => {
-        console.error('Error loading status condition:', error);
-        this.snackBar.open('Failed to load status condition', 'Close', { duration: 2000 });
-        this.router.navigate(['/admin/configurations/status-conditions']);
-      }
-    });
-  }
+  // private loadStatusCondition(id: number): void {
+  //   this.loading = true;
+  //   this.reconService.getStatusConditionById(id).pipe(
+  //     finalize(() => this.loading = false),
+  //     takeUntil(this.destroy$)
+  //   ).subscribe({
+  //     next: (statusCondition) => {
+  //       this.populateForm(statusCondition);
+  //     },
+  //     error: (error) => {
+  //       console.error('Error loading status condition:', error);
+  //       this.snackBar.open('Failed to load status condition', 'Close', { duration: 2000 });
+  //       this.router.navigate(['/admin/configurations/status-conditions']);
+  //     }
+  //   });
+  // }
 
   getFilteredColumns(searchTerm: string): Column[] {
     if (!searchTerm) return this.columns;
