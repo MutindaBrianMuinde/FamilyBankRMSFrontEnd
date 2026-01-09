@@ -1,4 +1,7 @@
+import { SelectionModel } from "@angular/cdk/collections";
 import { Component, EventEmitter, Input, Output, SimpleChanges } from "@angular/core";
+import { MatTableDataSource } from "@angular/material/table";
+import { BehaviorSubject } from "rxjs";
 
 @Component({
   selector: 'app-recon-dashboard-table',
@@ -18,11 +21,16 @@ export class ReconDashboardTableComponent {
 
   /* TABLE CONFIG */
   @Input() columns: any[] = [];
-  @Input() data: any[] = [];
+  @Input("data") data: BehaviorSubject<any>;
   @Input() actions: any[] = [];
+  dataSource: MatTableDataSource<any>;
 
   searchTerm = '';
   searchText: string = '';
+
+  totalItems: any;
+  dialogData: any
+  selection = new SelectionModel<any>(true, []);
 
   /* PAGINATION */
   pageIndex = 0;
@@ -32,30 +40,39 @@ export class ReconDashboardTableComponent {
   pagedData: any[] = [];
   selectedRows = new Set<any>();
 
+  ngOnInit(): void {
+    this.data.subscribe({
+      next: (data) => {
+        const tableData = data?.data || data?.payload || [];
+        this.dataSource = new MatTableDataSource<any>(tableData);
+        this.dialogData = tableData;
+        this.totalItems = tableData.length;
+
+        this.selection.clear();
+        this.selection = new SelectionModel<any>(true, []);
+      },
+      error: (err) => console.log(err),
+    });
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['data']) {
-      this.applyFilter();
+      this.applyFilter(event);
     }
   }
 
   onSearch(): void {
     this.pageIndex = 0;
-    this.applyFilter();
+    this.applyFilter(event);
   }
 
-  applyFilter(): void {
-    if (!this.searchTerm) {
-      this.filteredData = [...this.data];
-    } else {
-      const term = this.searchTerm.toLowerCase();
-      this.filteredData = this.data.filter(row =>
-        Object.values(row).some(value =>
-          String(value).toLowerCase().includes(term)
-        )
-      );
+  applyFilter(event: Event) {
+    const filterValue = (event.target as HTMLInputElement).value;
+    this.dataSource.filter = filterValue.trim().toLowerCase();
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
     }
-
-    this.updatePagedData();
+    this. updatePagedData();
   }
 
   updatePagedData(): void {

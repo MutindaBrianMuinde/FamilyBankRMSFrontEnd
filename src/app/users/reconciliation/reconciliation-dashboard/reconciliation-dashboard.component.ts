@@ -52,6 +52,7 @@ export class ReconciliationDashboardComponent {
   // Tabs
   activeTab: string = "Records";
   tabs: string[] = [];
+  tableData: any[] = [];
 
   // Table data
   displayedColumns: { label: string; field: string }[] = [];
@@ -239,8 +240,12 @@ export class ReconciliationDashboardComponent {
 
   constructor(
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
-  ) {}
+    private snackbar: SnackbarService,
+    private reconService: ReconService,
+    private _datePipe: DatePipe,
+  ) {
+    super();
+  }
 
   ngOnInit(): void {
     this.getModules();
@@ -252,6 +257,7 @@ export class ReconciliationDashboardComponent {
   onTabChange(tab: string): void {
     this.activeTab = tab;
     this.updateColumns();
+    this.updateTableData();
   }
 
   updateColumns(): void {
@@ -264,8 +270,92 @@ export class ReconciliationDashboardComponent {
     }));
   }
 
+  private updateTableData(): void {
+    switch (this.activeTab) {
+      case 'Records':
+        this.tableData = this.all.value || [];
+        break;
+
+      case 'Matches':
+        this.tableData = this.matched.value || [];
+        break;
+
+      case 'Exceptions':
+        this.tableData = this.mismatch.value || [];
+        break;
+
+      case 'Verified Transactions':
+        this.tableData = this.manual.value || [];
+        break;
+
+      case 'Charges':
+        this.tableData = this.charges.value || [];
+        break;
+
+      case 'Reversal':
+        this.tableData = this.reversal.value || [];
+        break;
+
+      case 'Paid In':
+        this.tableData = this.paidin.value || [];
+        break;
+
+      case 'Spillovers':
+        this.tableData = this.spillovers.value || [];
+        break;
+
+      case 'Debit':
+        this.tableData = this.debit.value || [];
+        break;
+
+      default:
+        this.tableData = [];
+    }
+  }
+
   onReconTypeChange(value: string): void {
     this.selectedReconType = value;
+  }
+
+  initReconDate() {
+    this.isLoading = true;
+
+    const rawDate = this.dateForm.get('processingDate')?.value;
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+
+    if (!rawDate || !moduleTypeId) {
+      this.isLoading = false;
+      this.snackbar.alertError('Please select module type and processing date');
+      return;
+    }
+
+    const formattedDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+
+    const body = {
+      processingDate: formattedDate!,
+      moduleTypeId: moduleTypeId
+    };
+
+    console.log('Initiating reconciliation with body:', body);
+
+    this.reconService.initReconDate(body).subscribe({
+      next: (response) => {
+        this.isLoading = false;
+
+        if (response.statusCode !== 200) {
+          throw new UserError(response.message);
+        }
+
+        this.snackbar.showNotification(
+          response.message,
+          'snackbar-success'
+        );
+      },
+      error: (error) => {
+        this.isLoading = false;
+        this.snackbar.alertError(error);
+      }
+    });
   }
 
   /** Fetch modules */
@@ -299,12 +389,24 @@ export class ReconciliationDashboardComponent {
     this.updateColumns();
   }
 
-  onModuleTypeChange(moduleType: string): void {
-    this.selectedModuleType = moduleType;
-    const cards = this.moduleCards[moduleType] || this.moduleCards.default;
-    // Update tabs
-    this.setTabs(moduleType);
-    this.cardList = cards;
+  onModuleTypeChange(moduleTypeId: number): void {
+    this.dateForm.get('moduleTypeId')?.setValue(+moduleTypeId);
+
+    const moduleName = this.getSelectedModuleName();
+
+    // Cards
+    this.cardList = this.moduleCards[moduleName] || this.moduleCards['default'];
+
+    // Tabs
+    this.setTabs(moduleName);
+  }
+
+  getSelectedModuleName(): string {
+    const selectedId = this.dateForm.get('moduleTypeId')?.value;
+
+    const module = this.moduleTypes.find(m => m.id === selectedId);
+
+    return module ? module.name : '';
   }
 
   getPageTitle(): string {
