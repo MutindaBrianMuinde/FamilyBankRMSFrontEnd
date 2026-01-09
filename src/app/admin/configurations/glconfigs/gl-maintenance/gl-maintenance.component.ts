@@ -89,7 +89,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   isLoading: boolean = true;
   glAccounts: GLAccount[] = [];
 
-  // Pagination
   currentPage: number = 0;
   pageSize: number = 10;
   sortField: string = "glName";
@@ -103,7 +102,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
   ) {
-    // Initialize dataSource in constructor to prevent undefined errors
     this.dataSource = new MatTableDataSource<GLAccount>([]);
   }
 
@@ -112,7 +110,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Set paginator and sort after view initialization
     if (this.dataSource) {
       setTimeout(() => {
         this.dataSource.paginator = this.paginator;
@@ -126,14 +123,11 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
     this.configService.getAllGLAccounts().subscribe({
       next: (res) => {
-        // Handle paginated response
         this.glAccounts = res.result?.data || res;
         this.totalElements = res.totalElements || this.glAccounts.length;
 
-        // Update dataSource with new data instead of recreating it
         this.dataSource.data = this.glAccounts;
 
-        // Re-set paginator and sort after data update
         setTimeout(() => {
           if (this.paginator) {
             this.dataSource.paginator = this.paginator;
@@ -184,7 +178,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
 
-    // Safe check for dataSource
     if (!this.dataSource) {
       return;
     }
@@ -276,12 +269,12 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
             handler: () => dialogRef.close(),
           },
         ],
-        contentTemplate: undefined, // optional: can inject detailed template if needed
+        contentTemplate: undefined,
       },
     });
 
     dialogRef.afterClosed().subscribe(() => {
-      this.refresh(); // reload data after action
+      this.refresh();
     });
   }
 
