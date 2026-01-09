@@ -76,23 +76,22 @@
 
                                 <div class="grid grid-cols-2 gap-4 mb-4">
                                     <div>
-                                        <label class="block text-sm font-medium text-gray-700 mb-2">Recon Type *</label>
-                                        <select [(ngModel)]="basicConfig.reconType"
-                                            (ngModelChange)="onBasicConfigChange()"
-                                            class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
-                                            <option value="">Select...</option>
-                                            <option *ngFor="let type of RECON_TYPES" [value]="type">{{ type }}</option>
-                                        </select>
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-sm font-medium text-gray-700 mb-2">File Type *</label>
-                                        <select [(ngModel)]="basicConfig.fileType"
-                                            (ngModelChange)="onBasicConfigChange()"
-                                            class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
-                                            <option value="">Select...</option>
-                                            <option *ngFor="let type of FILE_TYPES" [value]="type">{{ type }}</option>
-                                        </select>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">GL Maintenance *</label>
+                                        <input type="text" 
+                                            [(ngModel)]="glMaintenanceSearchControl"
+                                            (ngModelChange)="onGLMaintenanceSearchChange($event)"
+                                            placeholder="Search GL Maintenance"
+                                            class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                                            list="glMaintenanceList">
+                                        <datalist id="glMaintenanceList">
+                                            <option *ngFor="let gl of getFilteredGLMaintenances()" 
+                                                [value]="displayGLMaintenance(gl)">
+                                            </option>
+                                        </datalist>
+                                        <div *ngIf="loadingGLMaintenances" class="text-xs text-gray-500 mt-1">Loading...</div>
+                                        <div *ngIf="!basicConfig.glMaintenanceId && glMaintenanceSearchControl" class="text-xs text-red-500 mt-1">
+                                            Please select a valid GL Maintenance from the list
+                                        </div>
                                     </div>
 
                                     <div>
@@ -102,7 +101,7 @@
                                             (ngModelChange)="onBasicConfigChange()"
                                             class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
                                             <option value="">Select...</option>
-                                            <option *ngFor="let type of MGT_TYPES" [value]="type">{{ type }}</option>
+                                            <option *ngFor="let type of mgtTypes" [value]="type">{{ type }}</option>
                                         </select>
                                     </div>
 
@@ -181,30 +180,45 @@
                                             class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
                                             placeholder="Enter total columns count">
                                     </div>
-
-                                    <div class="col-span-2">
-                                        <label class="block text-sm font-medium text-gray-700 mb-2">Configuration
-                                            Name</label>
-                                        <input type="text" [(ngModel)]="basicConfig.configName" readonly
-                                            class="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-50 text-slate-900">
-                                    </div>
                                 </div>
 
-                                <div class="bg-gray-50 rounded-md px-4 py-1">
-                                    <div class="text-xs font-medium text-gray-700 mb-2 text-slate-400">Quick Preview
+                                <div class="mt-6 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
+                                    <div class="flex items-center gap-2 mb-3">
+                                        <svg class="text-blue-600" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                        <span class="text-sm font-semibold text-blue-900">Configuration Summary</span>
                                     </div>
-                                    <div class="text-sm space-y-1 text-slate-900">
-                                        <p><span class="font-semibold text-slate-900">Type:</span> {{
-                                            basicConfig.mgtType || 'n/a' }} —
-                                            {{ basicConfig.reconType || 'n/a' }}</p>
-                                        <p><span class="font-semibold text-slate-900">Parsing:</span> {{
-                                            getParsingMethodLabel() }}</p>
-                                        <p *ngIf="basicConfig.parsingMethod === 'delimited'">
-                                            <span class="font-semibold text-slate-900">Delimiter:</span> {{
-                                            getDelimiterLabel() }}
-                                        </p>
-                                        <p><span class="font-semibold text-slate-900">Amount Structure:</span> {{
-                                            basicConfig.amountFormat }}</p>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                                            <div class="text-xs text-gray-600 mb-1">GL Maintenance</div>
+                                            <div class="text-sm font-medium text-gray-900">{{ basicConfig.glMaintenanceName || 'Not selected' }}</div>
+                                        </div>
+                                        <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                                            <div class="text-xs text-gray-600 mb-1">Management Type</div>
+                                            <div class="text-sm font-medium text-gray-900">{{ basicConfig.mgtType || 'Not selected' }}</div>
+                                        </div>
+                                        <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                                            <div class="text-xs text-gray-600 mb-1">Parsing Method</div>
+                                            <div class="text-sm font-medium text-gray-900">{{ getParsingMethodLabel() }}</div>
+                                        </div>
+                                        <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.parsingMethod === 'delimited'">
+                                            <div class="text-xs text-gray-600 mb-1">Delimiter</div>
+                                            <div class="text-sm font-medium text-gray-900">{{ getDelimiterLabel() }}</div>
+                                        </div>
+                                        <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.parsingMethod === 'fixed_width'">
+                                            <div class="text-xs text-gray-600 mb-1">Column Positions</div>
+                                            <div class="text-sm font-medium text-gray-900">Fixed Width</div>
+                                        </div>
+                                        <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                                            <div class="text-xs text-gray-600 mb-1">Amount Format</div>
+                                            <div class="text-sm font-medium text-gray-900">{{ basicConfig.amountFormat || 'Not selected' }}</div>
+                                        </div>
+                                        <div class="bg-white bg-opacity-60 rounded px-3 py-2" *ngIf="basicConfig.totalColumns">
+                                            <div class="text-xs text-gray-600 mb-1">Total Columns</div>
+                                            <div class="text-sm font-medium text-gray-900">{{ basicConfig.totalColumns }}</div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -899,14 +913,14 @@
                                     <div class="font-semibold text-gray-900 text-base mb-2">Configuration Summary</div>
                                     <div class="grid grid-cols-2 gap-3 text-sm">
                                         <div>
-                                            <span class="text-gray-600 text-[14px]">Recon Type:</span>
+                                            <span class="text-gray-600 text-[14px]">GL Maintenance:</span>
                                             <span class="ml-2 font-medium text-[14px] text-gray-900">{{
-                                                basicConfig.reconType }}</span>
+                                                basicConfig.glMaintenanceName }}</span>
                                         </div>
                                         <div>
-                                            <span class="text-gray-600 text-[14px]">File Type:</span>
+                                            <span class="text-gray-600 text-[14px]">Management Type:</span>
                                             <span class="ml-2 font-medium text-[14px] text-gray-900">{{
-                                                basicConfig.fileType }}</span>
+                                                basicConfig.mgtType }}</span>
                                         </div>
                                         <div>
                                             <span class="text-gray-600 text-[14px]">Parsing Method:</span>
