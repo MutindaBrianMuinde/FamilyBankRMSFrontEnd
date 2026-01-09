@@ -1,6 +1,14 @@
-import { Component } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpParams } from '@angular/common/http';
+import { Component, OnInit } from '@angular/core';
+import { FormGroup, FormControl, Validators } from '@angular/forms';
+import { BehaviorSubject, Subject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { B2cService } from 'src/app/admin/dashboard/b2c-imt/services/b2c-imt.service';
+import { BaseComponent } from 'src/app/shared/components/base/base.component';
+import { UserError } from 'src/app/shared/data/error';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ReconService } from '../services/recon.service';
 
 interface Card {
   title: string;
@@ -23,9 +31,36 @@ export enum ReconType {
   templateUrl: './reconciliation-dashboard.component.html',
   styleUrl: './reconciliation-dashboard.component.scss'
 })
-export class ReconciliationDashboardComponent {
-  isLoading: boolean = true;
-  isReconInitiating: boolean = false
+export class ReconciliationDashboardComponent extends BaseComponent implements OnInit{
+  dateForm: FormGroup = new FormGroup({
+    processingDate: new FormControl("", Validators.required),
+    moduleTypeId: new FormControl("", Validators.required)
+  });
+  all: BehaviorSubject<any> = new BehaviorSubject([]);
+  matched: BehaviorSubject<any> = new BehaviorSubject([]);
+  mismatch: BehaviorSubject<any> = new BehaviorSubject([]);
+  manual: BehaviorSubject<any> = new BehaviorSubject([]);
+  debit: BehaviorSubject<any> = new BehaviorSubject([]);
+  charges: BehaviorSubject<any> = new BehaviorSubject([]);
+  reversal: BehaviorSubject<any> = new BehaviorSubject([]);
+  spillovers: BehaviorSubject<any> = new BehaviorSubject([]);
+  paidin: BehaviorSubject<any> = new BehaviorSubject([]);
+
+  isDataFetched: boolean = false;
+  isLoading: boolean = false;
+  isReconInitiating: boolean = false;
+  dateString: string;
+
+  allRecords = 0;
+  matchedRecords = 0;
+  mismatchRecords = 0;
+  manualRecords: number = 0;
+  spillOverRecords: number = 0;
+  paidInRecords: number = 0;
+  debitRecords: number = 0;
+  reversalRecords: number = 0;
+  chargeRecords: number = 0;
+  finChargesRecords: number = 0;
 
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
@@ -45,24 +80,29 @@ export class ReconciliationDashboardComponent {
 
   selectedReconType: string = 'Mobile';
   filteredModuleTypes: string[] = [];
-  moduleTypes: String[] = []; 
+  moduleTypes: { id: number; name: string }[] = [];
+  selectedModuleId!: number; 
   selectedDate: string = '';
   selectedModuleType = '';
 
   // Tabs
   activeTab: string = 'Records';
   tabs: string[] = [];
+  tableData: any[] = [];
 
   // Table data
   displayedColumns: { label: string; field: string }[] = [];
 
   tabColumns: { [key: string]: string[] } = {
-    'Records': ['rrn', 'reconDate', 'reconType', 'amount', 'source', 'destination', 'status', 'action'],
-    'Exceptions': ['select', 'rrn', 'amount', 'valueDate', 'transParticular', 'status', 'exceptionReason', 'aging', 'action'],
-    'Matches': ['rrn', 'amount', 'valueDate', 'sourceSystem', 'destinationSystem', 'matchDate', 'status', 'action'],
-    'Reversal': ['rrn', 'amount', 'reversalDate', 'reversalType', 'originalTransaction', 'status', 'action'],
-    'Pending Transactions': ['rrn', 'amount', 'initiationTime', 'pendingReason', 'aging', 'source', 'action'],
-    'Verified Transactions': ['rrn', 'amount', 'verificationDate', 'verifiedBy', 'verificationStatus', 'source', 'action']
+    'Records': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Exceptions': ['select', 'rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'aging', 'action'],
+    'Matches': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Charges': ['details', 'receiptNo', 'amount', 'initiationTime', 'completionTime', 'exceptionReason', 'action'],
+    'Reversal': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Debit': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Paid In': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],    
+    'Spillovers': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Verified Transactions': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action']
   };
 
   cardList: Card[] = [
@@ -74,29 +114,19 @@ export class ReconciliationDashboardComponent {
 
   columnLabelMap: { [key: string]: string } = {
     rrn: 'RRN',
-    reconDate: 'Recon Date',
-    reconType: 'Recon Type',
     amount: 'Amount',
-    source: 'Source',
-    destination: 'Destination',
+    details: 'Details',
+    receiptNo: 'Receipt No',
     status: 'Status',
     action: 'Action',
     select: 'Select',
+    tranId: 'Tran ID',
     valueDate: 'Value Date',
     transParticular: 'Transaction Particular',
     exceptionReason: 'Exception Reason',
     aging: 'Aging',
-    sourceSystem: 'Source System',
-    destinationSystem: 'Destination System',
-    matchDate: 'Match Date',
-    reversalDate: 'Reversal Date',
-    reversalType: 'Reversal Type',
-    originalTransaction: 'Original Transaction',
     initiationTime: 'Initiation Time',
-    pendingReason: 'Pending Reason',
-    verificationDate: 'Verification Date',
-    verifiedBy: 'Verified By',
-    verificationStatus: 'Verification Status'
+    completionTime: 'Completion Time',
   };
 
   private readonly moduleCards: Record<string, Card[]> = {
@@ -106,38 +136,15 @@ export class ReconciliationDashboardComponent {
       { title: 'Exceptions', count: 621, icon: 'accounts_icon.svg' },
       { title: 'Manual Matches', count: 228, icon: 'accounts_icon.svg' }
     ],
-    'Airtime': [
-      { title: 'Total Transactions', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Matched', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Manual Validation', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Manual Verification', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Reimbursed', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Spillovers', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Posting File', count: 0, icon: 'accounts_icon.svg'}
-    ],
-    'B2W': [
-      { title: 'Total Transactions', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Matched', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Manual Validation', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Manual Verification', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Charges', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Other Transactions', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Incomplete', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Third-Party Spillovers', count: 0, icon: 'accounts_icon.svg' }
-    ],
     'B2C_IMT': [
-      { title: 'Total Transactions', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Matched', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Web Charges', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Finacle Charges', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Debit', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Paid In', count: 0, icon: 'accounts_icon.svg' }
+      { title: 'Total Transactions', count: this.allRecords, icon: 'accounts_icon.svg' },
+      { title: 'Matched', count: this.matchedRecords, icon: 'accounts_icon.svg' },
+      { title: 'Exceptions', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
+      { title: 'Web Charges', count: this.chargeRecords, icon: 'accounts_icon.svg' },
+      { title: 'Finacle Charges', count: this.finChargesRecords, icon: 'accounts_icon.svg' },
+      { title: 'Debit', count: this.debitRecords, icon: 'accounts_icon.svg' },
+      { title: 'Auto Reversal', count: this.reversalRecords, icon: 'accounts_icon.svg' },
+      { title: 'Paid In', count: this.paidInRecords, icon: 'accounts_icon.svg' }
     ]
   };
 
@@ -151,27 +158,6 @@ export class ReconciliationDashboardComponent {
       'Verified Transactions',
     ],
 
-    Airtime: [
-      'Records',
-      'Matches',
-      'Exceptions',
-      'Verified Transactions',
-      'Reversal',
-      'Spillovers'
-    ],
-
-    B2W: [
-      'Records',
-      'Matches',
-      'Exceptions',
-      'Verified Transactions',
-      'Charges',
-      'Reversal',
-      'Debit',
-      'Paid In',
-      'Spillovers'
-    ],
-
     B2C_IMT: [
       'Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Reversal', 'Debit', 'Paid In', 'Spillovers'
     ]
@@ -179,8 +165,12 @@ export class ReconciliationDashboardComponent {
 
   constructor(
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
-  ) {}
+    private snackbar: SnackbarService,
+    private reconService: ReconService,
+    private _datePipe: DatePipe,
+  ) {
+    super();
+  }
 
   ngOnInit(): void {
     this.getModules();
@@ -192,6 +182,7 @@ export class ReconciliationDashboardComponent {
   onTabChange(tab: string): void {
     this.activeTab = tab;
     this.updateColumns();
+    this.updateTableData();
   }
 
   updateColumns(): void {
@@ -204,8 +195,92 @@ export class ReconciliationDashboardComponent {
     }));
   }
 
+  private updateTableData(): void {
+    switch (this.activeTab) {
+      case 'Records':
+        this.tableData = this.all.value || [];
+        break;
+
+      case 'Matches':
+        this.tableData = this.matched.value || [];
+        break;
+
+      case 'Exceptions':
+        this.tableData = this.mismatch.value || [];
+        break;
+
+      case 'Verified Transactions':
+        this.tableData = this.manual.value || [];
+        break;
+
+      case 'Charges':
+        this.tableData = this.charges.value || [];
+        break;
+
+      case 'Reversal':
+        this.tableData = this.reversal.value || [];
+        break;
+
+      case 'Paid In':
+        this.tableData = this.paidin.value || [];
+        break;
+
+      case 'Spillovers':
+        this.tableData = this.spillovers.value || [];
+        break;
+
+      case 'Debit':
+        this.tableData = this.debit.value || [];
+        break;
+
+      default:
+        this.tableData = [];
+    }
+  }
+
   onReconTypeChange(value: string): void {
     this.selectedReconType = value;
+  }
+
+  initReconDate() {
+    this.isLoading = true;
+
+    const rawDate = this.dateForm.get('processingDate')?.value;
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+
+    if (!rawDate || !moduleTypeId) {
+      this.isLoading = false;
+      this.snackbar.alertError('Please select module type and processing date');
+      return;
+    }
+
+    const formattedDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+
+    const body = {
+      processingDate: formattedDate!,
+      moduleTypeId: moduleTypeId
+    };
+
+    console.log('Initiating reconciliation with body:', body);
+
+    this.reconService.initReconDate(body).subscribe({
+      next: (response) => {
+        this.isLoading = false;
+
+        if (response.statusCode !== 200) {
+          throw new UserError(response.message);
+        }
+
+        this.snackbar.showNotification(
+          response.message,
+          'snackbar-success'
+        );
+      },
+      error: (error) => {
+        this.isLoading = false;
+        this.snackbar.alertError(error);
+      }
+    });
   }
 
   /** Fetch modules */
@@ -216,13 +291,15 @@ export class ReconciliationDashboardComponent {
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map(
-            (item: any) => item.moduleName
-          );
+          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
+            id: item.id,
+            name: item.moduleName
+          }));
+
           console.log('Fetched module types:', this.moduleTypes);
           this.isLoading = false;
         },
-        error: (err) => {
+        error: () => {
           this.snackbar.alertError('Failed to load module types');
           this.isLoading = false;
         }
@@ -239,16 +316,29 @@ export class ReconciliationDashboardComponent {
     this.updateColumns();
   }
 
-  onModuleTypeChange(moduleType: string): void {
-    this.selectedModuleType = moduleType;
-    const cards = this.moduleCards[moduleType] || this.moduleCards.default;
-    // Update tabs
-    this.setTabs(moduleType);
-    this.cardList = cards;
+  onModuleTypeChange(moduleTypeId: number): void {
+    this.dateForm.get('moduleTypeId')?.setValue(+moduleTypeId);
+
+    const moduleName = this.getSelectedModuleName();
+
+    // Cards
+    this.cardList = this.moduleCards[moduleName] || this.moduleCards['default'];
+
+    // Tabs
+    this.setTabs(moduleName);
+  }
+
+  getSelectedModuleName(): string {
+    const selectedId = this.dateForm.get('moduleTypeId')?.value;
+
+    const module = this.moduleTypes.find(m => m.id === selectedId);
+
+    return module ? module.name : '';
   }
 
   getPageTitle(): string {
-    return this.selectedModuleType ? `${this.selectedModuleType} Recon` : 'Reconciliation';
+    const moduleName = this.getSelectedModuleName();
+    return moduleName ? `${moduleName} Recon` : 'Reconciliation';
   }
 
   getTableSubtitle(): string {
