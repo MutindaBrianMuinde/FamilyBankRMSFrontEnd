@@ -19,36 +19,7 @@
       </button>
     </div>
 
-    <!-- Step Indicator -->
-    <div class="mb-6 bg-white rounded-lg border border-blue-200 p-4">
-      <div class="flex items-center justify-center">
-        <div class="flex items-center space-x-4">
-          <!-- Step 1 -->
-          <div class="flex items-center">
-            <div [class]="currentStep === 1 ? 'w-8 h-8 rounded-full bg-[#2A5CAA] text-white flex items-center justify-center text-sm font-semibold' : 'w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center text-sm font-semibold'">
-              <span *ngIf="currentStep > 1">✓</span>
-              <span *ngIf="currentStep === 1">1</span>
-            </div>
-            <span class="ml-2 text-sm font-medium" [class.text-[#2A5CAA]]="currentStep === 1" [class.text-gray-600]="currentStep !== 1">
-              Status Details
-            </span>
-          </div>
 
-          <!-- Connector -->
-          <div class="w-16 h-0.5 bg-gray-300"></div>
-
-          <!-- Step 2 -->
-          <div class="flex items-center">
-            <div [class]="currentStep === 2 ? 'w-8 h-8 rounded-full bg-[#2A5CAA] text-white flex items-center justify-center text-sm font-semibold' : 'w-8 h-8 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center text-sm font-semibold'">
-              2
-            </div>
-            <span class="ml-2 text-sm font-medium" [class.text-[#2A5CAA]]="currentStep === 2" [class.text-gray-600]="currentStep !== 2">
-              Add Conditions
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200">
@@ -72,7 +43,7 @@
             <!-- Status Name & Priority -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Status Name -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Status Name *</label>
                 <input
                   type="text"
@@ -90,7 +61,7 @@
               </div>
 
               <!-- Priority -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Priority (0-10) *</label>
                 <input
                   type="number"
@@ -112,38 +83,65 @@
               </div>
             </div>
 
-            <!-- Module Type -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <div class="relative flex items-center">
-                <select
-                  formControlName="moduleTypeId"
-                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none"
-                >
-                  <option value="" class="text-gray-400">Select Module Type</option>
-                  <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id" class="text-gray-900">
-                    {{ moduleType.name }}
-                  </option>
-                </select>
+            <!-- Module Type & Checkboxes Row -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Module Type -->
+              <div class="mb-1">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                <div class="relative flex items-center">
+                  <select
+                    formControlName="moduleTypeId"
+                    class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none"
+                  >
+                    <option value="" class="text-gray-400">Select Module Type</option>
+                    <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id" class="text-gray-900">
+                      {{ moduleType.name }}
+                    </option>
+                  </select>
 
-                <!-- Dropdown arrow -->
-                <img
-                  src="assets/images/down-arrow.png"
-                  alt="dropdown icon"
-                  class="w-3 h-3 absolute right-3 pointer-events-none"
-                />
+                  <!-- Dropdown arrow -->
+                  <img
+                    src="assets/images/down-arrow.png"
+                    alt="dropdown icon"
+                    class="w-3 h-3 absolute right-3 pointer-events-none"
+                  />
+                </div>
+                <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
+                <div
+                  *ngIf="statusConditionForm.get('moduleTypeId')?.invalid && statusConditionForm.get('moduleTypeId')?.touched"
+                  class="text-red-600 text-xs mt-1"
+                >
+                  Module Type is required
+                </div>
               </div>
-              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
-              <div
-                *ngIf="statusConditionForm.get('moduleTypeId')?.invalid && statusConditionForm.get('moduleTypeId')?.touched"
-                class="text-red-600 text-xs mt-1"
-              >
-                Module Type is required
+
+              <!-- Boolean Checkboxes -->
+              <div class="mb-1">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Options</label>
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-300 h-10 flex items-center gap-6">
+                  <label class="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      formControlName="isCarriedForward"
+                      class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]"
+                    />
+                    <span class="text-sm text-gray-700">Is Carried Forward</span>
+                  </label>
+
+                  <label class="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      formControlName="hasManualMatching"
+                      class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]"
+                    />
+                    <span class="text-sm text-gray-700">Has Manual Matching</span>
+                  </label>
+                </div>
               </div>
             </div>
 
             <!-- Reason -->
-            <div class="mb-4">
+            <div class="mb-1">
               <label class="block text-xs font-medium text-gray-600 mb-1">Reason *</label>
               <textarea
                 formControlName="reason"
@@ -157,29 +155,6 @@
               >
                 <span *ngIf="statusConditionForm.get('reason')?.hasError('required')">Reason is required</span>
                 <span *ngIf="statusConditionForm.get('reason')?.hasError('maxlength')">Maximum 500 characters allowed</span>
-              </div>
-            </div>
-
-            <!-- Boolean Checkboxes -->
-            <div class="bg-gray-50 p-4 rounded-lg space-y-3">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label class="flex items-center space-x-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    formControlName="isCarriedForward"
-                    class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]"
-                  />
-                  <span class="text-sm text-gray-700">Is Carried Forward</span>
-                </label>
-
-                <label class="flex items-center space-x-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    formControlName="hasManualMatching"
-                    class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]"
-                  />
-                  <span class="text-sm text-gray-700">Has Manual Matching</span>
-                </label>
               </div>
             </div>
 
@@ -215,9 +190,10 @@
         <!-- Form Container -->
         <div class="px-6 pt-0.5 pb-6">
           <form [formGroup]="conditionForm" class="space-y-4">
-            <div class="grid grid-cols-3 gap-4">
+            <!-- Row 1: Sequence Order & Operation Type -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Sequence Order -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Sequence Order *</label>
                 <input
                   type="number"
@@ -230,7 +206,7 @@
               </div>
 
               <!-- Operation Type -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Operation Type *</label>
                 <div class="relative flex items-center">
                   <select
@@ -255,9 +231,12 @@
                   Operation Type is required
                 </div>
               </div>
+            </div>
 
+            <!-- Row 2: Condition Category & Field A -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Condition Category -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Condition Category *</label>
                 <div class="relative flex items-center">
                   <select
@@ -282,11 +261,9 @@
                   Condition Category is required
                 </div>
               </div>
-            </div>
 
-            <div class="grid grid-cols-4 gap-4">
               <!-- Field A -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Field A *</label>
                 <div class="relative flex items-center">
                   <select
@@ -311,9 +288,12 @@
                   Field A is required
                 </div>
               </div>
+            </div>
 
+            <!-- Row 3: Operator & Field B -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Operator -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Operator</label>
                 <div class="relative flex items-center">
                   <select
@@ -340,7 +320,7 @@
               </div>
 
               <!-- Field B -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Field B</label>
                 <div class="relative flex items-center">
                   <select
@@ -365,9 +345,12 @@
                   Field B is required
                 </div>
               </div>
+            </div>
 
+            <!-- Row 4: Literal Value (Full Width) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Literal Value -->
-              <div class="mb-4">
+              <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Literal Value</label>
                 <input
                   type="text"
@@ -382,6 +365,9 @@
                   Literal Value is required
                 </div>
               </div>
+
+              <!-- Empty space for alignment -->
+              <div class="mb-1"></div>
             </div>
 
             <!-- Add to Preview Button -->
@@ -398,7 +384,7 @@
 
           <!-- Conditions Preview Section -->
           <div *ngIf="conditionsPreview.length > 0" class="mt-6 bg-gray-50 p-4 rounded-lg">
-            <div class="flex justify-between items-center mb-4">
+            <div class="flex justify-between items-center mb-1">
               <h4 class="text-sm font-semibold text-gray-700">Conditions Preview ({{ conditionsPreview.length }})</h4>
               <button
                 type="button"

@@ -272,7 +272,7 @@ export class ReconStatusComponent implements OnInit {
    * Navigate to Add Status Condition page
    */
   addStatusCondition(): void {
-    this.router.navigate(['/admin/configurations/status-conditions']);
+    this.router.navigate(['/admin/configurations/recon-status']);
   }
 
   /**
