@@ -19,6 +19,7 @@ export class DashboardBannerComponent {
     displayExportButton: true,
   };
 
+  
    private routerSubscription: Subscription;
 
   constructor(

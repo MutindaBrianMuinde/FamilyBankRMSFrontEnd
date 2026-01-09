@@ -1,7 +1,10 @@
 node_modules
-
-
 .angular/cache/
+
+ .angular/cache/19.2.19/kuber/.tsbuildinfo
+node_modules
+
+origin/development
 /node_modules
 # compiled output
 /dist
@@ -35,7 +38,7 @@ chrome-profiler-events*.json
 
 # misc
 /package-lock.json
-/.angular/cache/
+.angular/cache/
 /.sass-cache
 /connect.lock
 /coverage
