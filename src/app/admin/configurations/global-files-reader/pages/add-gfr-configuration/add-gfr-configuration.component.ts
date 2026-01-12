@@ -1041,10 +1041,10 @@ export class AddGfrConfigurationComponent implements OnInit {
       })
       .map(({ col, arrayIndex }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
-          // For delimited, find the actual index in headers
-          const actualIndex = this.headers.findIndex(h => h === (col.header || col.colName));
+          // For delimited, use the colIndex value that was mapped in Step 3
+          // This is the actual file column index the user specified
           return {
-            index: actualIndex >= 0 ? actualIndex : arrayIndex,
+            index: col.colIndex !== null && col.colIndex !== undefined ? col.colIndex : arrayIndex,
             name: col.colName,
             header: col.header || col.colName
           };
