@@ -25,7 +25,12 @@
 </div>
 <ng-content select="[page-widgets]"></ng-content>
 
+<<<<<<< HEAD
 <div class="mb-3 tailwind-only" *ngIf="showSearch">
+=======
+<!-- SEARCH (NO FILTER) -->
+<div class="mb-3 tailwind-only">
+>>>>>>> 38051c13990ff9f40036736c2196b1e5df08352e
   <div class="relative w-full max-w-md">
     <input
       type="text"
@@ -93,7 +98,6 @@
         </button>
       </div>
     </div>
-
     <table class="w-full border-collapse">
       <thead>
         <tr class="!border-b border-gray-400">
@@ -125,6 +129,7 @@
             style="font-family: Inter, Helvetica, Arial, sans-serif"
           >
             <ng-container [ngSwitch]="col.type">
+              <!-- BADGE -->
               <span
                 *ngSwitchCase="'badge'"
                 class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
@@ -145,16 +150,19 @@
                 }}
               </span>
 
+              <!-- DATE -->
               <span *ngSwitchCase="'date'">
                 {{ row?.[col.field] | date : 'medium' }}
               </span>
 
+              <!-- DEFAULT -->
               <span *ngSwitchDefault>
                 {{ row?.[col.field] }}
               </span>
             </ng-container>
           </td>
 
+          <!-- ACTIONS (UNCHANGED) -->
           <td
             *ngIf="actions.length > 0"
             class="px-2 py-2 text-center align-middle"
