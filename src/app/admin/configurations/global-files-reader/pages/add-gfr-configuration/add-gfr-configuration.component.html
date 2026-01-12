@@ -1570,11 +1570,11 @@
                                                 </th>
                                             </tr>
                                         </thead>
-                                        <tbody class="bg-white divide-y divide-gray-200">
+                                        <tbody class="bg-white">
                                             <tr *ngFor="let row of rows; let rIdx = index"
-                                                class="hover:bg-gray-50 transition-colors">
+                                                class="hover:bg-gray-50 transition-colors border-b border-gray-200">
                                                 <td *ngFor="let cell of row; let cIdx = index"
-                                                    class="px-4 py-3 text-xs whitespace-nowrap"
+                                                    class="px-4 py-3 text-xs whitespace-nowrap border-r border-gray-200 last:border-r-0"
                                                     [class.font-mono]="headers[cIdx]?.toLowerCase() === 'rrn'"
                                                     [class.font-semibold]="headers[cIdx]?.toLowerCase() === 'rrn'"
                                                     [class.bg-green-50]="headers[cIdx]?.toLowerCase() === 'rrn' && cell"
