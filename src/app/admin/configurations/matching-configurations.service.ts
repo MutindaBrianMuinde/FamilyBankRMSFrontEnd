@@ -102,8 +102,14 @@ export class MatchingConfigurationsService {
   }
 
   // Columns
-  getAllColumns(): Observable<Column[]> {
-    return this.http.get<any>(this.columnsUrl).pipe(
+  getAllColumns(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<Column[]> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<any>(this.columnsUrl, { params }).pipe(
       map(response => {
         const data = response.result?.data || response.content || response;
         return Array.isArray(data)
