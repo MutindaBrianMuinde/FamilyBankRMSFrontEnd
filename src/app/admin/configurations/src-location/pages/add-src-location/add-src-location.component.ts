@@ -9,11 +9,12 @@ import {
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
-import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
+import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -216,7 +217,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private configService: ConfigshandlerService,
     private snackBar: MatSnackBar,
     private http: HttpClient,
-    private cd: ChangeDetectorRef 
+    private cd: ChangeDetectorRef,
+    private dialog: MatDialog
   ) {
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
