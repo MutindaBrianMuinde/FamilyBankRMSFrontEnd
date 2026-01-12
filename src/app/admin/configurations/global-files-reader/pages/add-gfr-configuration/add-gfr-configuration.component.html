@@ -1016,27 +1016,10 @@
                                         <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
                                             <div
                                                 class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
-                                                <h3 class="text-sm font-semibold text-gray-900">Data Preview</h3>
-                                                <p class="text-xs text-gray-600 mt-0.5">Upload a CSV file to test your
-                                                    rules (optional)</p>
+                                                <h3 class="text-sm font-semibold text-gray-900">Data Preview</h3> 
                                             </div>
                                             <div class="p-4">
-                                                <label
-                                                    class="flex items-center justify-center w-full px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50/50 transition-all">
-                                                    <svg class="w-5 h-5 text-gray-400 mr-2" fill="none"
-                                                        stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                                                    </svg>
-                                                    <span class="text-sm text-gray-600">Click to upload CSV</span>
-                                                    <input #csvInput type="file" accept=".csv"
-                                                        (change)="onCsvUpload($event)" class="hidden" />
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        <!-- Data Table -->
+                                                <!-- Data Table -->
                                         <div
                                             class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
                                             <div
@@ -1082,6 +1065,10 @@
                                                 <strong>Mapped:</strong> {{mappedColumnsDisplay || 'None'}}
                                             </div>
                                         </div>
+                                            </div>
+                                        </div>
+
+                                        
                                     </div>
 
                                     <!-- RIGHT: Rule Builder (1 column) -->
