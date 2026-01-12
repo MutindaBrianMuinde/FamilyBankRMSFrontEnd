@@ -1,4 +1,3 @@
-<!-- PAGE HEADER -->
 <div class="flex items-center justify-between mb-4">
   <div>
     <h2
@@ -26,10 +25,8 @@
 </div>
 <ng-content select="[page-widgets]"></ng-content>
 
-<!-- SEARCH (NO FILTER) -->
 <div class="mb-3 tailwind-only" *ngIf="showSearch">
   <div class="relative w-full max-w-md">
-    <!-- Search input -->
     <input
       type="text"
       placeholder="{{ searchPlaceholder }}"
@@ -38,14 +35,12 @@
       class="w-full pl-10 pr-10 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
     />
 
-    <!-- Left search icon -->
     <div
       class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
     >
       <mat-icon class="text-gray-400 text-base leading-none">search</mat-icon>
     </div>
 
-    <!-- Right clear button -->
     <button
       *ngIf="searchText"
       (click)="clearSearch()"
@@ -57,10 +52,8 @@
   </div>
 </div>
 
-<!-- TABLE -->
 <div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
   <div class="overflow-x-auto hide-scrollbar">
-    <!-- TABLE HEADER ACTIONS -->
     <div class="flex items-center justify-between px-4 pt-3 pb-2">
       <div>
         <h4
@@ -121,7 +114,6 @@
       </thead>
 
       <tbody>
-        <!-- EXISTING TABLE ROWS (kept for backward compatibility) -->
         <tr
           *ngFor="let row of pagedData"
           class="!border-b border-gray-300 hover:bg-gray-50 transition"
@@ -203,29 +195,10 @@
             </div>
           </td>
         </tr>
-
-        <!-- NEW SIMPLE ROW TEMPLATE (Tailwind buttons, can be used for Matching Config table) -->
-        <!-- Uncomment this block if you want the simpler row with Tailwind buttons -->
-        
-        <tr *ngFor="let row of pagedData; let i = index" class="hover:bg-gray-50 transition">
-          <td *ngFor="let col of columns" class="px-3 py-1 text-sm text-gray-900">
-            {{ col.formatter ? col.formatter(row) : row[col.field] }}
-          </td>
-          <td *ngIf="actions?.length > 0" class="flex gap-2 justify-center">
-            <button *ngFor="let action of actions"
-                    (click)="action.onClick(row); $event.stopPropagation()"
-                    [ngClass]="action.color === 'warn' ? 'text-red-600' : 'text-blue-600'"
-                    class="text-sm px-2 py-1 border rounded hover:bg-gray-100 transition">
-              {{ action.label }}
-            </button>
-          </td>
-        </tr>
-        
       </tbody>
     </table>
   </div>
 
-  <!-- PAGINATION -->
   <div
     class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300"
   >
