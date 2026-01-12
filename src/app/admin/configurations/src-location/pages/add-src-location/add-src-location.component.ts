@@ -95,9 +95,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   isEditMode = false;
   isViewMode = false;
   fileSourceId: number | null = null;
+  mode: "add" | "edit" | "view" = "add";
 
   configSaved = false;
   savedApiConfig: any = null;
+
+  private apiConfigCache: any = null;
 
   sourceTypes = Object.values(SourceType);
   emailAccountTypes = Object.values(EmailAccountType);
@@ -156,7 +159,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "password", label: "Password", type: "password", required: true },
       {
         name: "reconFileConfigId",
-        label: "Recon File Config",
+        label: "Recon File",
         type: "select",
         required: true,
         options: [],
@@ -223,33 +226,27 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.mainForm.get("sourceType")?.setValue(SourceType.SFTP);
-    this.onSourceTypeChange();
-    // Read mode & fileSourceId from query params
-    this.route.queryParams
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((params) => {
-        this.isEditMode = params["mode"] === "edit";
-        this.isViewMode = params["mode"] === "view";
-        this.fileSourceId = params["fileSourceId"]
-          ? +params["fileSourceId"]
-          : null;
+    this.loadReconFileConfigs();
 
-        this.loadReconFileConfigs();
+    const navState = history.state;
+    console.log("Navigation state:", navState);
 
-        if ((this.isEditMode || this.isViewMode) && this.fileSourceId) {
-          this.configService
-            .getAllFileSources()
-            .pipe(takeUntil(this.destroy$))
-            .subscribe({
-              next: (res: any) => this.populateForm(res),
-              error: () =>
-                this.snackBar.open("Failed to load File Source", "Close", {
-                  duration: 3000,
-                }),
-            });
-        }
-      });
+    if (navState && navState.data) {
+      const funcType = navState.function_type;
+      const data = navState.data;
+
+      this.mode =
+        funcType === "VIEW" ? "view" : funcType === "EDIT" ? "edit" : "add";
+      this.isEditMode = funcType === "EDIT";
+      this.isViewMode = funcType === "VIEW";
+      this.fileSourceId = data?.id ?? null;
+
+      this.populateForm(data);
+    } else {
+      this.mode = "add";
+      this.mainForm.get("sourceType")?.setValue(SourceType.SFTP);
+      this.onSourceTypeChange();
+    }
   }
 
   ngOnDestroy(): void {
@@ -318,8 +315,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   private createKeyValuePair(): FormGroup {
     return this.fb.group({
-      key: [""],
-      value: [""],
+      headerName: [""],
+      headerValue: [""],
     });
   }
 
@@ -802,6 +799,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   isCurrentStepValid(): boolean {
+    if (this.isViewMode) return true;
     const currentFields = this.getCurrentStepFields();
     const sourceTypeValid = this.mainForm.get("sourceType")?.valid || false;
 
@@ -829,21 +827,70 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   private populateForm(fileSource: any): void {
-    this.mainForm.patchValue({
-      sourceType: fileSource.sourceType,
-    });
+    this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
 
-    this.onSourceTypeChange();
+    const patchForm = () => {
+      console.log("Patching form with data:", fileSource);
 
-    setTimeout(() => {
-      this.mainForm.patchValue(fileSource);
+      this.onSourceTypeChange();
+
+      const formData = {
+        ...fileSource,
+        reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
+      };
+      console.log("Prepared form data for patching:", formData);
+      this.mainForm.patchValue(formData);
+
+      if (fileSource.sourceType === SourceType.API) {
+        this.apiConfigForm.patchValue(fileSource);
+
+        this.testerHeaders.clear();
+        (fileSource.configHeaders || []).forEach((h: any) => {
+          this.testerHeaders.push(
+            this.fb.group({ key: h.key, value: h.value })
+          );
+        });
+
+        this.testerParams.clear();
+        (fileSource.apiAttributes || []).forEach((attr: any) => {
+          this.testerParams.push(
+            this.fb.group({
+              key: attr.attributeName,
+              value: attr.attributeValue,
+            })
+          );
+        });
+
+        this.prefillApiTester(fileSource);
+      }
+
       if (this.isViewMode) {
         this.mainForm.disable();
         this.apiConfigForm.disable();
       }
-    }, 100);
-  }
+    };
 
+    if (this.reconFileConfigs.length === 0) {
+      this.configService
+        .getAllFileConfigurations()
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (res: any) => {
+            const configs = res.result?.data || [];
+            this.reconFileConfigs = configs.map((c: any) => ({
+              id: c.id,
+              fileName: c.fileName,
+            }));
+            this.updateReconFileConfigOptions();
+            patchForm();
+          },
+          error: () => patchForm(),
+        });
+    } else {
+      patchForm();
+    }
+  }
+  
   onSubmit(): void {
     if (this.showApiConfiguration) {
       if (!this.apiConfigForm.valid) {
@@ -854,88 +901,29 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         return;
       }
 
-      this.loading = true;
-      const bodyType = this.apiConfigForm.get("bodyType")?.value || "JSON";
-      let bodyContent: any = "";
-      switch (bodyType) {
-        case "JSON":
-          bodyContent = this.apiConfigForm.get("bodyJson")?.value;
-          break;
-        case "XML":
-          bodyContent = this.apiConfigForm.get("bodyXml")?.value;
-          break;
-        case "FORM_DATA":
-          bodyContent = this.apiConfigForm.get("bodyFormData")?.value;
-          break;
-        case "RAW":
-          bodyContent = this.apiConfigForm.get("bodyRaw")?.value;
-          break;
-      }
-
-      const apiConfigData = this.apiConfigForm.value;
-
-      const fileSourceData: any = {
-        sourceType: SourceType.API,
-        ...apiConfigData,
+      this.apiConfigCache = {
+        ...this.apiConfigForm.value,
         apiAttributes: this.apiAttributes.value,
+        configHeaders: this.configHeaders.value,
       };
 
-      if (!this.isEditMode) {
-        delete fileSourceData.status;
-      }
+      this.goToTester();
 
-      const apiCall = this.isEditMode
-        ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
-        : this.configService.createFileSource(fileSourceData);
-
-      apiCall.pipe(takeUntil(this.destroy$)).subscribe({
-        next: (response) => {
-          this.loading = false;
-          this.configSaved = true;
-          this.savedApiConfig = fileSourceData;
-
-          this.snackBar.open(
-            "Configuration saved successfully. You can now test the API.",
-            "Close",
-            { duration: 3000 }
-          );
-
-          // Prefill tester but DO NOT navigate yet
-          this.goToTester();
-
-          setTimeout(() => {
-            this.activeTab = 'body';
-            this.prefillApiTester(fileSourceData);
-          },0);
-        },
-
-        error: (error: any) => {
-          this.loading = false;
-          console.error("Failed to save API Source:", error);
-          const errorMessage =
-            error.error?.message ||
-            error.message ||
-            "Failed to save API Source";
-          this.snackBar.open(errorMessage, "Close", { duration: 5000 });
-        },
-      });
+      Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
     } else {
       if (!this.mainForm.valid) {
         this.snackBar.open("Please complete all required fields", "Close", {
           duration: 2000,
         });
-        Object.keys(this.mainForm.controls).forEach((key) => {
-          this.mainForm.get(key)?.markAsTouched();
-        });
+        Object.keys(this.mainForm.controls).forEach((key) =>
+          this.mainForm.get(key)?.markAsTouched()
+        );
         return;
       }
 
       this.loading = true;
       const fileSourceData: FileSourceData = { ...this.mainForm.value };
-
-      if (!this.isEditMode) {
-        delete fileSourceData.status;
-      }
+      if (!this.isEditMode) delete fileSourceData.status;
 
       const apiCall = this.isEditMode
         ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
@@ -944,23 +932,69 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       apiCall.pipe(takeUntil(this.destroy$)).subscribe({
         next: () => {
           this.loading = false;
-          const successMessage = this.isEditMode
-            ? "File Source updated successfully!"
-            : "File Source created successfully!";
-          this.snackBar.open(successMessage, "Close", { duration: 2000 });
+          this.snackBar.open(
+            this.isEditMode
+              ? "File Source updated successfully!"
+              : "File Source created successfully!",
+            "Close",
+            { duration: 2000 }
+          );
           this.router.navigate(["/admin/configurations/src-location/view"]);
         },
         error: (error: any) => {
           this.loading = false;
           console.error("Failed to save File Source:", error);
-          const errorMessage =
-            error.error?.message ||
-            error.message ||
-            "Failed to save File Source";
-          this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+          this.snackBar.open(
+            error.error?.message || "Failed to save File Source",
+            "Close",
+            { duration: 5000 }
+          );
         },
       });
     }
+  }
+
+  saveApiConfiguration(): void {
+    if (!this.apiConfigForm.valid) {
+      this.snackBar.open("Configuration is invalid. Please review.", "Close", {
+        duration: 2000,
+      });
+      return;
+    }
+
+    this.loading = true;
+
+    const fileSourceData: any = {
+      sourceType: SourceType.API,
+      ...this.apiConfigForm.value,
+      apiAttributes: this.apiAttributes.value,
+      configHeaders: this.configHeaders.value,
+    };
+
+    if (!this.isEditMode) delete fileSourceData.status;
+
+    const apiCall = this.isEditMode
+      ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
+      : this.configService.createFileSource(fileSourceData);
+
+    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.loading = false;
+        this.snackBar.open("API Configuration saved successfully!", "Close", {
+          duration: 3000,
+        });
+        this.router.navigate(["/admin/configurations/src-location/view"]);
+      },
+      error: (error: any) => {
+        this.loading = false;
+        console.error("Failed to save API Source:", error);
+        this.snackBar.open(
+          error.error?.message || "Failed to save API Source",
+          "Close",
+          { duration: 5000 }
+        );
+      },
+    });
   }
 
   prefillApiTester(config: any): void {
@@ -983,21 +1017,21 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         bodyContent = config.bodyRaw || "";
         break;
     }
+
     this.apiTesterForm.patchValue({
       method: config.method || "POST",
       url: config.remotePath || "",
-      authType: config.authType,
-      bearerToken: config.bearerToken,
-      apiKeyHeader: config.apiKeyHeader,
-      apiKey: config.apiKey,
-      basicUsername: config.basicUsername,
-      basicPassword: config.basicPassword,
-      jwtToken: config.jwtToken,
-      oauth2ClientId: config.oauth2ClientId,
-      oauth2ClientSecret: config.oauth2ClientSecret,
-      oauth2Token: config.oauth2Token,
+      authType: config.authType || AuthType.NO_AUTH,
+      apiKeyHeader: config.apiKeyHeader || "",
+      apiKey: config.apiKey || "",
+      bearerToken: config.bearerToken || "",
+      basicUsername: config.basicUsername || "",
+      basicPassword: config.basicPassword || "",
+      jwtToken: config.jwtToken || "",
+      oauth2ClientId: config.oauth2ClientId || "",
+      oauth2ClientSecret: config.oauth2ClientSecret || "",
+      oauth2Token: config.oauth2Token || "",
       bodyType: config.bodyType || "JSON",
-      body: bodyContent,
       bodyJson: config.bodyJson || "",
       bodyXml: config.bodyXml || "",
       bodyFormData: config.bodyFormData || {},
@@ -1007,22 +1041,14 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     // Headers
     this.testerHeaders.clear();
     (config.configHeaders || []).forEach((h: any) => {
-      this.testerHeaders.push(
-        this.fb.group({
-          key: h.key,
-          value: h.value,
-        })
-      );
+      this.testerHeaders.push(this.fb.group({ key: h.headerName, value: h.headerValue }));
     });
 
     // Params from API attributes
     this.testerParams.clear();
     (config.apiAttributes || []).forEach((attr: any) => {
       this.testerParams.push(
-        this.fb.group({
-          key: attr.attributeName,
-          value: attr.attributeValue,
-        })
+        this.fb.group({ key: attr.attributeName, value: attr.attributeValue })
       );
     });
   }
@@ -1031,16 +1057,53 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     this.apiStep = 2;
   }
   goBackToConfiguration(): void {
-    this.apiStep = 1; // Switch back to configuration view
+    this.apiStep = 1;
+
+    if (!this.apiConfigCache) return;
+
+    this.apiConfigForm.patchValue(this.apiConfigCache);
+
+    this.configHeaders.clear();
+    (this.apiConfigCache.configHeaders || []).forEach((h: any) =>
+      this.configHeaders.push(this.fb.group({ key: h.headerName, value: h.headerValue }))
+    );
+
+    this.apiAttributes.clear();
+    (this.apiConfigCache.apiAttributes || []).forEach((attr: any) => {
+      const group = this.createApiAttribute();
+      group.patchValue(attr);
+      this.apiAttributes.push(group);
+    });
+  }
+
+  onApiTestSuccess(): void {
+    if (this.apiConfigCache) {
+      this.saveApiConfiguration();
+    }
   }
 
   onCancel(): void {
     if (this.mainForm.dirty || this.apiConfigForm.dirty) {
-      if (
-        confirm("You have unsaved changes. Are you sure you want to cancel?")
-      ) {
-        this.router.navigate(["/admin/configurations/src-location/view"]);
-      }
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message:
+            "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/configurations/src-location/view"]);
+        }
+      });
     } else {
       this.router.navigate(["/admin/configurations/src-location/view"]);
     }

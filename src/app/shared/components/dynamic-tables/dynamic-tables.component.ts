@@ -8,11 +8,10 @@ import { PageEvent } from "@angular/material/paginator";
   styleUrl: "./dynamic-tables.component.scss",
 })
 export class DynamicTablesComponent {
- /* PAGE HEADER */
-  @Input() pageTitle = '';
-  @Input() pageSubtitle = '';
-  @Input() TableSubtitle = '';
-  @Input() addButtonLabel = 'Add';
+  @Input() pageTitle = "";
+  @Input() pageSubtitle = "";
+  @Input() TableSubtitle = "";
+  @Input() addButtonLabel = "Add";
   @Input() showAddButton = true;
   @Output() add = new EventEmitter<void>();
   
@@ -20,22 +19,18 @@ export class DynamicTablesComponent {
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
 
-  /* TABLE CONFIG */
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
 
    @Input() showSearch = true;
 
-  /* SEARCH */
-  @Input() searchPlaceholder = 'Search';
-  searchTerm = '';
+  @Input() searchPlaceholder = "Search";
+  searchTerm = "";
 
-  /* PAGINATION */
   pageIndex = 0;
   pageSize = 10;
 
-  /* OUTPUT */
   @Output() rowClick = new EventEmitter<any>();
 
   filteredData: any[] = [];
@@ -118,7 +113,6 @@ export class DynamicTablesComponent {
     }
   }
 
-  /* EXISTING HELPERS (UNCHANGED) */
   getStatusBadge(status: string) {
     switch (status?.toLowerCase()) {
       case 'active':

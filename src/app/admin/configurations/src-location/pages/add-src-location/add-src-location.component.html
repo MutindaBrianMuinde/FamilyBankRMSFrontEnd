@@ -1,6 +1,5 @@
 <section class="min-h-screen bg-gray-100 pt-25 pl-0 lg:pl-64 transition-all">
   <div class="max-w-6xl mx-auto px-6">
-    <!-- PAGE HEADER -->
     <div class="mb-4 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
@@ -26,23 +25,32 @@
       </button>
     </div>
 
-    <!-- REGULAR FORM CARD -->
+    <!-- File Source Configuration Form -->
     <div
       *ngIf="!showApiConfiguration"
       class="bg-white rounded-lg border border-blue-200 mb-2 p-4"
     >
       <div class="px-0.1 pt-1 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === "edit" ? "Edit GL" : "Add File Source" }}
+          {{
+            mode === "view"
+              ? "View File Source"
+              : mode === "edit"
+              ? "Edit File Source"
+              : "Add File Source"
+          }}
         </h3>
         <p class="text-xs text-gray-500">
-          Fill in the form below to {{ mode === "edit" ? "update" : "add" }} a
-          new file source
+          {{
+            mode === "view"
+              ? "Viewing the file source details"
+              : mode === "edit"
+              ? "Update the file source configuration"
+              : "Fill in the form below to add a new file source"
+          }}
         </p>
       </div>
-      <!-- FORM -->
       <form [formGroup]="mainForm" class="space-y-6">
-        <!-- STEP 1: Source Type -->
         <div *ngIf="currentStep === 1">
           <div class="mb-4">
             <label class="block text-xs font-medium text-gray-600 mb-1"
@@ -82,8 +90,6 @@
                 <label class="block text-xs font-medium !text-gray-600 mb-1">
                   {{ field.label }} <span *ngIf="field.required">*</span>
                 </label>
-
-                <!-- Render textarea if type is 'textarea' -->
                 <ng-container
                   *ngIf="field.type === 'textarea'; else normalInput"
                 >
@@ -94,8 +100,6 @@
                     [placeholder]="'Enter ' + field.label"
                   ></textarea>
                 </ng-container>
-
-                <!-- Normal input for other types -->
                 <ng-template #normalInput>
                   <input
                     [type]="field.type"
@@ -153,7 +157,6 @@
           </div>
         </div>
 
-        <!-- STEPS >1: Additional Config -->
         <div
           *ngIf="currentStep > 1"
           class="grid grid-cols-1 md:grid-cols-2 gap-6"
@@ -167,7 +170,6 @@
                 {{ field.label }} <span *ngIf="field.required">*</span>
               </label>
 
-              <!-- Render textarea if type is 'textarea' -->
               <ng-container *ngIf="field.type === 'textarea'; else normalInput">
                 <textarea
                   [formControlName]="field.name"
@@ -178,7 +180,6 @@
                 ></textarea>
               </ng-container>
 
-              <!-- Normal input for other types -->
               <ng-template #normalInput>
                 <input
                   [type]="field.type"
@@ -262,7 +263,6 @@
           </ng-container>
         </div>
 
-        <!-- STATUS & ACTIONS -->
         <div
           *ngIf="isEditMode && currentStep === totalSteps"
           class="bg-gray-50 rounded-md p-4"
@@ -278,7 +278,6 @@
         </div>
 
         <div class="flex justify-between mt-6">
-          <!-- Left side: Back button -->
           <div>
             <button
               *ngIf="currentStep > 1"
@@ -289,8 +288,6 @@
               ← Back
             </button>
           </div>
-
-          <!-- Right side: Cancel / Next / Submit buttons -->
           <div class="flex gap-4">
             <button
               (click)="onCancel()"
@@ -329,7 +326,6 @@
       *ngIf="showApiConfiguration"
       class="bg-white rounded-lg border border-blue-200 mb-2 p-4"
     >
-      <!-- Header -->
       <div class="px-0.5 pt-1 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           API {{ apiStep === 1 ? "Configuration" : "Tester" }}
@@ -343,14 +339,12 @@
         </p>
       </div>
 
-      <!-- Step 2: Configuration Form -->
+      <!-- API Configuration Form -->
       <form *ngIf="apiStep === 1" [formGroup]="apiConfigForm" class="space-y-6">
-        <!-- Step 1: Basic Fields -->
         <div
           *ngIf="configStep === 1"
           class="grid grid-cols-1 md:grid-cols-2 gap-6"
         >
-          <!-- Local Path -->
           <div class="form-field">
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Local Path *</label
@@ -372,7 +366,6 @@
             </div>
           </div>
 
-          <!-- Remote Path -->
           <div class="form-field">
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Remote Path *</label
@@ -394,7 +387,6 @@
             </div>
           </div>
 
-          <!-- Hostname -->
           <div class="form-field">
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Hostname *</label
@@ -461,7 +453,9 @@
           </div>
 
           <div class="form-field">
-            <label class="block text-xs font-medium text-gray-600 mb-1">HTTP Method *</label>
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >HTTP Method *</label
+            >
             <select
               formControlName="method"
               aria-label="method"
@@ -482,7 +476,6 @@
             </div>
           </div>
 
-          <!-- Recon File Config -->
           <div class="form-field">
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Recon File *</label
@@ -512,9 +505,7 @@
           </div>
         </div>
 
-        <!-- Step 2: Auth & Headers -->
         <div *ngIf="configStep === 2" class="space-y-4">
-          <!-- Authentication -->
           <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
             <h4 class="text-sm font-semibold !text-gray-700 mb-2">
               Authentication
@@ -530,7 +521,6 @@
             </select>
 
             <div [ngSwitch]="getConfigAuthType()">
-              <!-- API Key -->
               <div
                 *ngSwitchCase="'API Key'"
                 class="grid grid-cols-1 md:grid-cols-2 gap-4"
@@ -549,7 +539,6 @@
                 />
               </div>
 
-              <!-- Bearer Token -->
               <div *ngSwitchCase="'Bearer Token'">
                 <input
                   type="text"
@@ -559,7 +548,6 @@
                 />
               </div>
 
-              <!-- Basic Auth -->
               <div
                 *ngSwitchCase="'Basic Auth'"
                 class="grid grid-cols-1 md:grid-cols-2 gap-4"
@@ -578,7 +566,6 @@
                 />
               </div>
 
-              <!-- JWT Bearer -->
               <div *ngSwitchCase="'JWT Bearer'">
                 <input
                   type="text"
@@ -588,7 +575,6 @@
                 />
               </div>
 
-              <!-- OAuth 2.0 -->
               <div
                 *ngSwitchCase="'OAuth 2.0'"
                 class="grid grid-cols-1 md:grid-cols-2 gap-4"
@@ -615,7 +601,6 @@
             </div>
           </div>
 
-          <!-- Headers Section -->
           <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
             <div class="flex justify-between items-center mb-2">
               <h4 class="text-sm font-semibold !text-gray-700">Headers</h4>
@@ -657,9 +642,7 @@
           </div>
         </div>
 
-        <!-- Step 3: Body & API Attributes -->
         <div *ngIf="configStep === 3" class="space-y-4">
-          <!-- Body JSON -->
           <div class="flex items-center gap-4 mb-2">
             <label
               *ngFor="let type of ['JSON', 'XML', 'FORM_DATA', 'RAW']"
@@ -675,9 +658,7 @@
             </label>
           </div>
 
-          <!-- Body Input Fields -->
           <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
-            <!-- JSON Body -->
             <div *ngIf="apiConfigForm.get('bodyType')?.value === 'JSON'">
               <h4 class="text-sm font-semibold !text-gray-700 mb-2">
                 Request Body (JSON)
@@ -689,7 +670,6 @@
               ></textarea>
             </div>
 
-            <!-- XML Body -->
             <div *ngIf="apiConfigForm.get('bodyType')?.value === 'XML'">
               <h4 class="text-sm font-semibold !text-gray-700 mb-2">
                 Request Body (XML)
@@ -701,7 +681,6 @@
               ></textarea>
             </div>
 
-            <!-- FORM_DATA Body -->
             <div *ngIf="apiConfigForm.get('bodyType')?.value === 'FORM_DATA'">
               <h4 class="text-sm font-semibold !text-gray-700 mb-2">
                 Request Body (Form Data)
@@ -713,7 +692,6 @@
               ></textarea>
             </div>
 
-            <!-- RAW Body -->
             <div *ngIf="apiConfigForm.get('bodyType')?.value === 'RAW'">
               <h4 class="text-sm font-semibold !text-gray-700 mb-2">
                 Request Body (RAW)
@@ -726,7 +704,6 @@
             </div>
           </div>
 
-          <!-- API Attributes -->
           <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
             <div class="flex justify-between items-center mb-2">
               <h4 class="text-sm font-semibold !text-gray-700">
@@ -779,7 +756,6 @@
           </div>
         </div>
 
-        <!-- Navigation -->
         <div class="flex justify-between mt-4">
           <div>
             <button
@@ -810,15 +786,6 @@
             <!-- <button
               *ngIf="configStep === 3"
               type="button"
-              (click)="onSubmit()"
-              [disabled]="loading || !apiConfigForm.valid"
-              class="w-52 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
-            >
-              Save Configuration
-            </button> -->
-            <button
-              *ngIf="configStep === 3"
-              type="button"
               (click)="configSaved ? goToTester() : onSubmit()"
               [disabled]="loading || (!configSaved && !apiConfigForm.valid)"
               class="w-52 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 bg-[#00A5E4] hover:bg-[#2A5CAA]"
@@ -830,6 +797,15 @@
                   ? "Proceed to Test API"
                   : "Save Configuration"
               }}
+            </button> -->
+            <button
+              *ngIf="configStep === 3"
+              type="button"
+              (click)="onSubmit()"
+              [disabled]="loading || !apiConfigForm.valid"
+              class="w-52 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 bg-[#00A5E4] hover:bg-[#2A5CAA]"
+            >
+              {{ loading ? "Processing..." : "Proceed to Test API" }}
             </button>
           </div>
         </div>
@@ -863,7 +839,6 @@
           </button>
         </div>
 
-        <!-- Tabs -->
         <div class="flex gap-2 border-b border-gray-200">
           <button
             type="button"
@@ -900,7 +875,6 @@
         </div>
 
         <div class="space-y-2">
-          <!-- Params Tab -->
           <div
             *ngIf="activeTab === 'params'"
             formArrayName="params"
@@ -940,7 +914,6 @@
             </button>
           </div>
 
-          <!-- Headers Tab -->
           <div
             *ngIf="activeTab === 'headers'"
             formArrayName="headers"
@@ -980,7 +953,6 @@
             </button>
           </div>
 
-          <!-- Auth Tab -->
           <div *ngIf="activeTab === 'auth'" class="space-y-2">
             <label class="text-xs font-medium text-gray-600"
               >Authorization Type</label
@@ -1041,18 +1013,6 @@
                 />
               </div>
               <div *ngSwitchCase="'OAuth 2.0'" class="space-y-3">
-                <!-- <input
-                  type="text"
-                  formControlName="oauth2ClientId"
-                  placeholder="Client ID"
-                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
-                />
-                <input
-                  type="password"
-                  formControlName="oauth2ClientSecret"
-                  placeholder="Client Secret"
-                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
-                /> -->
                 <input
                   type="text"
                   formControlName="oauth2Token"
@@ -1063,7 +1023,6 @@
             </div>
           </div>
 
-          <!-- Body Tab -->
           <div *ngIf="activeTab === 'body'">
             <textarea
               formControlName="body"
@@ -1074,30 +1033,37 @@
           </div>
         </div>
 
-        <!-- Navigation -->
-        <div class="flex justify-between mt-4">
-          <div>
-            <!-- Back inside configuration steps -->
-            <button
-              *ngIf="apiStep === 1 && configStep > 1"
-              type="button"
-              (click)="changeConfigStep(configStep - 1)"
-              class="w-32 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
-            >
-              ← Back
-            </button>
+       <div class="flex justify-between mt-4">
+  <!-- Left side: Back button -->
+  <div>
+    <button
+      type="button"
+      (click)="goBackToConfiguration()"
+      class="w-52 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
+    >
+      ← Back to Configuration
+    </button>
+  </div>
 
-            <!-- Back from Tester to Configuration -->
-            <button
-              *ngIf="apiStep === 2"
-              type="button"
-              (click)="goBackToConfiguration()"
-              class="w-52 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
-            >
-              ← Back to Configuration
-            </button>
-          </div>
-        </div>
+  <!-- Right side: Cancel and Save buttons -->
+  <div class="flex gap-2">
+    <button
+      type="button"
+      (click)="onCancel()"
+      class="w-32 h-10 text-sm font-medium text-red-500 border border-red-500 rounded-md hover:bg-red-50"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      (click)="saveApiConfiguration()"
+      [disabled]="loading || !apiConfigForm.valid"
+      class="w-52 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 bg-[#00A5E4] hover:bg-[#2A5CAA]"
+    >
+      {{ loading ? "Saving..." : "Save Configuration" }}
+    </button>
+  </div>
+</div>
       </form>
     </div>
   </div>
