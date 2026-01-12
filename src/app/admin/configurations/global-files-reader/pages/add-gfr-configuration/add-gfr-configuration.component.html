@@ -1529,7 +1529,7 @@
                             </div>
 
                             <!-- Preview Results Section -->
-                            <div class="mt-6 bg-white rounded-lg border border-gray-200 shadow-sm">
+                            <div *ngIf="currentStep === 5" class="mt-6 bg-white rounded-lg border border-gray-200 shadow-sm">
                                 <!-- Header -->
                                 <div
                                     class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-green-50 to-emerald-50">
@@ -1613,7 +1613,7 @@
                                         </div>
                                         <div class="flex items-center gap-1">
                                             <button (click)="prevPage()" [disabled]="currentPage === 1"
-                                                class="px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-md hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                                class="px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                                                 Previous
                                             </button>
                                             <ng-container *ngFor="let p of visiblePages">
@@ -1624,13 +1624,13 @@
                                                     [class.bg-white]="p !== currentPage"
                                                     [class.text-gray-700]="p !== currentPage"
                                                     [class.border-gray-300]="p !== currentPage"
-                                                    class="px-3 py-1.5 text-xs font-medium border rounded-md hover:bg-gray-50 transition-colors">
+                                                    class="px-3 py-1.5 text-xs font-medium text-gray-900 border rounded-md hover:bg-gray-50 transition-colors">
                                                     {{ p }}
                                                 </button>
                                                 <span *ngIf="p === -1" class="px-2 text-gray-500">...</span>
                                             </ng-container>
                                             <button (click)="nextPage()" [disabled]="currentPage === totalPages"
-                                                class="px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-md hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                                class="px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                                                 Next
                                             </button>
                                         </div>
@@ -2395,7 +2395,7 @@
                     <!-- Navigation Buttons -->
                     <div class="mt-8 flex justify-between">
                         <button (click)="changeStep(-1)" [disabled]="currentStep === 1"
-                            class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2">
+                            class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2">
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                 stroke-linejoin="round">
