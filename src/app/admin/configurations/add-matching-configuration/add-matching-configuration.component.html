@@ -10,10 +10,12 @@
         Draft auto-saved
       </span>
     </div>
+
     <!-- Alert Banner -->
     <div *ngIf="alertMessage" class="fixed top-4 right-4 px-4 py-2 rounded-md text-white" [ngClass]="{'bg-cyan-600': alertType === 'success', 'bg-red-600': alertType === 'error'}">
       {{ alertMessage }}
     </div>
+
     <!-- Stepper -->
     <div class="mx-auto my-6 flex items-center justify-center gap-4 max-w-3xl">
       <ng-container *ngFor="let step of [1,2,3]; let i = index">
@@ -27,8 +29,10 @@
         </div>
       </ng-container>
     </div>
+
     <!-- Main Card -->
     <div class="bg-white rounded-lg border border-blue-200 p-6">
+
       <!-- Step 1: Basic Info -->
       <div *ngIf="currentStep === 1">
         <form [formGroup]="step1Form" class="space-y-4">
@@ -72,8 +76,111 @@
         </form>
       </div>
 
-      <!-- Step 2: Rules (Visible in view mode) -->
+      <!-- Step 2: Pair Identifiers -->
       <div *ngIf="currentStep === 2">
+        <div class="mb-4">
+          <span class="text-base font-semibold text-blue-800 flex items-center">
+            <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            Pair Identifiers
+          </span>
+          <p class="text-xs text-gray-500 mt-1">Configured pair identifiers for this matching configuration</p>
+        </div>
+
+        <div *ngIf="mode !== 'view'">
+          <form [formGroup]="pairIdentifierForm" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Source Column *</label>
+                <select formControlName="sourceColumn"
+                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
+                  <option value="">Select Source Column</option>
+                  <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
+                    {{ col.headerName }} ({{ col.columnName }})
+                  </option>
+                </select>
+                <div *ngIf="pairIdentifierForm.get('sourceColumn')?.invalid && pairIdentifierForm.get('sourceColumn')?.touched" class="text-red-600 text-xs mt-1">
+                  Source Column is required
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Destination Column *</label>
+                <select formControlName="destinationColumn"
+                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
+                  <option value="">Select Destination Column</option>
+                  <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
+                    {{ col.headerName }} ({{ col.columnName }})
+                  </option>
+                </select>
+                <div *ngIf="pairIdentifierForm.get('destinationColumn')?.invalid && pairIdentifierForm.get('destinationColumn')?.touched" class="text-red-600 text-xs mt-1">
+                  Destination Column is required
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
+                <select formControlName="operator"
+                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                  <option value="">Select Operator</option>
+                  <option *ngFor="let op of operators" [value]="op">
+                    {{ op }}
+                  </option>
+                </select>
+                <div *ngIf="pairIdentifierForm.get('operator')?.invalid && pairIdentifierForm.get('operator')?.touched" class="text-red-600 text-xs mt-1">
+                  Operator is required
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Value</label>
+                <input type="text" formControlName="value"
+                       class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                       placeholder="Enter Value">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Group *</label>
+                <input type="number" formControlName="group" min="0"
+                       class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                       placeholder="Enter Group">
+                <div *ngIf="pairIdentifierForm.get('group')?.invalid && pairIdentifierForm.get('group')?.touched" class="text-red-600 text-xs mt-1">
+                  Group is required and must be >= 0
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-end mt-4">
+              <button type="button" (click)="addPairIdentifierToPreview()" class="px-6 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-blue-800 flex items-center space-x-2">
+                <span>{{ isEditingPair ? 'Update Pair Identifier' : 'Add Pair Identifier to Preview' }}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div *ngIf="pairIdentifiersPreview.length > 0" class="mt-6">
+          <app-dynamic-tables
+            [columns]="pairColumns"
+            [data]="pairIdentifiersPreview"
+            [actions]="pairActions"
+            [showSearch]="false"
+            [buttons]="[]"
+            [showAddButton]="false"
+          ></app-dynamic-tables>
+        </div>
+        <div *ngIf="pairIdentifiersPreview.length === 0" class="text-center text-gray-500 py-8">
+          No pair identifiers configured.
+        </div>
+
+        <div class="flex justify-between mt-6">
+          <button (click)="changeStep(-1)" class="px-6 py-2 border border-cyan-600 text-blue-800 rounded-md hover:bg-gray-50">
+            Prev
+          </button>
+          <button (click)="changeStep(1)" class="px-6 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-blue-800">
+            Next
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Matching Rules -->
+      <div *ngIf="currentStep === 3">
         <div class="mb-4">
           <span class="text-base font-semibold text-blue-800 flex items-center">
             <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -85,10 +192,8 @@
           <p class="text-xs text-gray-500 mt-1">Configured rules for this matching configuration</p>
         </div>
 
-        <!-- Show form only in create/edit mode -->
         <div *ngIf="mode !== 'view'">
           <form [formGroup]="ruleForm" class="space-y-4">
-            <!-- ... (rule form fields unchanged) ... -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Rule Name *</label>
@@ -176,14 +281,12 @@
             </div>
             <div class="flex justify-end mt-4">
               <button type="button" (click)="addRuleToPreview()" class="px-6 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-blue-800 flex items-center space-x-2">
-                <span class="text-sm">add</span>
                 <span>{{ isEditingRule ? 'Update Rule' : 'Add Rule to Preview' }}</span>
               </button>
             </div>
           </form>
         </div>
 
-        <!-- Rules Preview Table -->
         <div *ngIf="rulesPreview.length > 0" class="mt-6">
           <app-dynamic-tables
             [columns]="ruleColumns"
@@ -202,113 +305,6 @@
           <button (click)="changeStep(-1)" class="px-6 py-2 border border-cyan-600 text-blue-800 rounded-md hover:bg-gray-50">
             Prev
           </button>
-          <button (click)="changeStep(1)" class="px-6 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-blue-800">
-            Next
-          </button>
-        </div>
-      </div>
-
-      <!-- Step 3: Pair Identifiers (Visible in view mode) -->
-      <div *ngIf="currentStep === 3">
-        <div class="mb-4">
-          <span class="text-base font-semibold text-blue-800 flex items-center">
-            <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 11 12 14 22 4"></polyline>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-            </svg>
-            Pair Identifiers
-          </span>
-          <p class="text-xs text-gray-500 mt-1">Configured pair identifiers for this matching configuration</p>
-        </div>
-
-        <!-- Show form only in create/edit mode -->
-        <div *ngIf="mode !== 'view'">
-          <form [formGroup]="pairIdentifierForm" class="space-y-4">
-            <!-- ... (pair identifier form fields unchanged) ... -->
-            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Source Column *</label>
-                <select formControlName="sourceColumn"
-                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                  <option value="">Select Source Column</option>
-                  <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
-                    {{ col.headerName }} ({{ col.columnName }})
-                  </option>
-                </select>
-                <div *ngIf="pairIdentifierForm.get('sourceColumn')?.invalid && pairIdentifierForm.get('sourceColumn')?.touched" class="text-red-600 text-xs mt-1">
-                  Source Column is required
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Destination Column *</label>
-                <select formControlName="destinationColumn"
-                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                  <option value="">Select Destination Column</option>
-                  <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
-                    {{ col.headerName }} ({{ col.columnName }})
-                  </option>
-                </select>
-                <div *ngIf="pairIdentifierForm.get('destinationColumn')?.invalid && pairIdentifierForm.get('destinationColumn')?.touched" class="text-red-600 text-xs mt-1">
-                  Destination Column is required
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                <select formControlName="operator"
-                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                  <option value="">Select Operator</option>
-                  <option *ngFor="let op of operators" [value]="op">
-                    {{ op }}
-                  </option>
-                </select>
-                <div *ngIf="pairIdentifierForm.get('operator')?.invalid && pairIdentifierForm.get('operator')?.touched" class="text-red-600 text-xs mt-1">
-                  Operator is required
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Value</label>
-                <input type="text" formControlName="value"
-                       class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                       placeholder="Enter Value">
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Group *</label>
-                <input type="number" formControlName="group" min="0"
-                       class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                       placeholder="Enter Group">
-                <div *ngIf="pairIdentifierForm.get('group')?.invalid && pairIdentifierForm.get('group')?.touched" class="text-red-600 text-xs mt-1">
-                  Group is required and must be >= 0
-                </div>
-              </div>
-            </div>
-            <div class="flex justify-end mt-4">
-              <button type="button" (click)="addPairIdentifierToPreview()" class="px-6 py-2 bg-cyan-600 text-white rounded-md font-medium hover:bg-blue-800 flex items-center space-x-2">
-                <span class="text-sm">add</span>
-                <span>{{ isEditingPair ? 'Update Pair Identifier' : 'Add Pair Identifier to Preview' }}</span>
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Pair Identifiers Preview Table -->
-        <div *ngIf="pairIdentifiersPreview.length > 0" class="mt-6">
-          <app-dynamic-tables
-            [columns]="pairColumns"
-            [data]="pairIdentifiersPreview"
-            [actions]="pairActions"
-            [showSearch]="false"
-            [buttons]="[]"
-            [showAddButton]="false"
-          ></app-dynamic-tables>
-        </div>
-        <div *ngIf="pairIdentifiersPreview.length === 0" class="text-center text-gray-500 py-8">
-          No pair identifiers configured.
-        </div>
-
-        <div class="flex justify-between mt-6">
-          <button (click)="changeStep(-1)" class="px-6 py-2 border border-cyan-600 text-blue-800 rounded-md hover:bg-gray-50">
-            Prev
-          </button>
           <div class="flex gap-3">
             <button (click)="onCancel()" class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
               Close
@@ -320,6 +316,7 @@
           </div>
         </div>
       </div>
+
     </div>
   </div>
 </section>

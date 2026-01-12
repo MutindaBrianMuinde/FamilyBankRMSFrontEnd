@@ -152,7 +152,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   private createStep1Form(): FormGroup {
     return this.fb.group({
       matchingConfigName: ['', [Validators.required, Validators.maxLength(100)]],
-      moduleTypeId: [null, Validators.required]
+      moduleTypeId: ['', Validators.required]
     });
   }
 
