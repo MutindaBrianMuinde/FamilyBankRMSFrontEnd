@@ -17,7 +17,12 @@ import { MatSnackBar } from "@angular/material/snack-bar";
 
 export enum FileType {
   CORE = "CORE",
-  THIRD_PARTY = "THIRD_PARTY",
+  THIRD_PARTY = "THIRDPARTY",
+}
+
+export enum SourceType {
+  source = "SOURCE",
+  destination = "DESTINATION",
 }
 
 interface LookupItem {
@@ -29,6 +34,7 @@ interface LookupItem {
 interface FileConfigurationData {
   glMaintenanceId: number;
   fileType: FileType;
+  sourceType: SourceType;
   fileName: string;
   fileExtension: string;
   fileDateFormat: string;
@@ -44,6 +50,9 @@ interface FileConfigurationData {
 export class AddFileConfigsComponent implements OnInit, OnDestroy {
   // Main Form
   configForm: FormGroup;
+
+  SourceTypes: SourceType[]= Object.values(SourceType);
+  SourceType = SourceType;
 
   // File Types
   fileTypes: FileType[] = Object.values(FileType);
@@ -148,6 +157,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       fileName: ["", [Validators.required, Validators.maxLength(100)]],
       fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
       fileType: ["", Validators.required],
+      sourceType: ["", Validators.required],
       glMaintenanceId: [null, Validators.required],
       glMaintenanceSearch: ["", Validators.required],
       fileDateFormat: ["", Validators.required],
@@ -165,6 +175,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       fileName: fileConfig.fileName,
       fileExtension: fileConfig.fileExtension,
       fileType: fileConfig.fileType,
+      sourceType: fileConfig.sourceType,
       glMaintenanceId: fileConfig.glMaintenanceId,
       fileDateFormat: fileConfig.fileDateFormat,
     });
@@ -355,6 +366,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     const fileConfigData: FileConfigurationData = {
       glMaintenanceId: this.configForm.value.glMaintenanceId!,
       fileType: this.configForm.value.fileType!,
+      sourceType: this.configForm.value.sourceType!,
       fileName: this.configForm.value.fileName!,
       fileExtension: this.configForm.value.fileExtension!,
       fileDateFormat: this.configForm.value.fileDateFormat!,
