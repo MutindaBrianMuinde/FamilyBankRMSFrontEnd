@@ -56,6 +56,7 @@ export class HeaderComponent
     { lang: "fr", text: "French", short: "FR" },
   ];
 
+  //Replace with = tokenStorage.getUser().subsidiaries in future, in the ngOnInit
   userSubsidiaries: string[] = ["KENYA", "UGANDA", "RWANDA", "TANZANIA"]
   subsidiaries: SubsidiaryOption[] = [];
   selectedSubsidiary!: SubsidiaryOption;
@@ -95,6 +96,7 @@ export class HeaderComponent
     this.showLanguageSwitcher = this.subsidiary === "DRC";
 
     this.config = this.configService.configData;
+    //userSubsidiaries = this.tokenStorage.getUser().subsidiaries
     const userRole = this.tokenStorage.getUser().roles[0];
     this.firstName = this.tokenStorage.getUser().firstName;
     this.lastName = this.tokenStorage.getUser().lastName;
@@ -271,6 +273,7 @@ export class HeaderComponent
 
 
   // Subsidiary Helper Methods
+  //Remap subsidiaries to include flag paths
   private buildSubsidiaries() {
     this.subsidiaries = this.userSubsidiaries.map(name => ({
       name,
@@ -278,11 +281,12 @@ export class HeaderComponent
         this.countryService.getFlagByCountryName(name) ??
         'assets/flags/default.svg'
     }));
-
     this.selectedSubsidiary = this.subsidiaries[0];
   }
 
+  //When user switches subsidiaries, update all components that have subscribed to the country service 
   onSubsidiaryChange(value: SubsidiaryOption) {
     console.log("Selected Subsidiary:", value);
+    this.countryService.saveSelectedSubsidiary(value.name);
   }
 }

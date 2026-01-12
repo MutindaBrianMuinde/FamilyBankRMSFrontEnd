@@ -6,6 +6,8 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { CardConfig } from 'src/app/core/models/analytics.model';
 import { AnalyticsCardBuilderService } from 'src/app/core/service/analytics-card-builder-service/analytics-card-builder.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { Subscription } from 'rxjs';
+import { CountryService } from 'src/app/shared/services/country-service/country.service';
 
 interface Card {
   title: string;
@@ -21,7 +23,7 @@ interface Card {
 })
 export class ReconciliationDashboardComponent {
   isLoading = true;
-
+  private subscriptions = new Subscription();
   page = 0;
   size = 10;
   sortBy = "id";
@@ -31,7 +33,7 @@ export class ReconciliationDashboardComponent {
   filteredModuleTypes: string[] = [];
   moduleTypes: String[] = []; 
   selectedModuleType = '';
-
+  selectedSubsidiary: string = '';
   searchText = '';
 
   cardList: Card[] = [
@@ -61,10 +63,19 @@ export class ReconciliationDashboardComponent {
   constructor(
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: SnackbarService,
+    private countryService: CountryService
   ) {}
 
   ngOnInit(): void {
+
+  //Uncomment to subscribe to selected subsidiary changes **When implemented** **DON'T DELETE**
+    // this.subscriptions.add(
+    //   this.countryService.selectedSubsidiary$.subscribe(subsidiary => {
+    //     this.selectedSubsidiary = subsidiary;
+    //   })
+    // );
+
     this.getModules();
     this.setDefaultCards();
   }
