@@ -1041,10 +1041,10 @@ export class AddGfrConfigurationComponent implements OnInit {
       })
       .map(({ col, arrayIndex }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
-          // For delimited, find the actual index in headers
-          const actualIndex = this.headers.findIndex(h => h === (col.header || col.colName));
+          // For delimited, use the colIndex value that was mapped in Step 3
+          // This is the actual file column index the user specified
           return {
-            index: actualIndex >= 0 ? actualIndex : arrayIndex,
+            index: col.colIndex !== null && col.colIndex !== undefined ? col.colIndex : arrayIndex,
             name: col.colName,
             header: col.header || col.colName
           };
@@ -1811,6 +1811,15 @@ export class AddGfrConfigurationComponent implements OnInit {
                 code: item.glNumber,
               }))
             : [];
+          
+          // If we're in edit mode and basicConfig.glMaintenanceId is set, update the search control and name
+          if (this.basicConfig.glMaintenanceId && this.glMaintenances.length > 0) {
+            const glMaintenance = this.glMaintenances.find(gl => gl.id === this.basicConfig.glMaintenanceId);
+            if (glMaintenance) {
+              this.glMaintenanceSearchControl = this.displayGLMaintenance(glMaintenance);
+              this.basicConfig.glMaintenanceName = glMaintenance.name;  // Update the name for configuration summary
+            }
+          }
         },
         error: (error) => {
           console.error('Error loading GL Maintenances:', error);
@@ -1878,13 +1887,21 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.editingConfigId = res.id
         const topConfigName = res.configName ?? null;
         const glMaintenanceId = res.glMaintenanceId ?? null;
-        const glMaintenanceName = res.glMaintenanceName ?? '';
-        const mgtType = res.mgtType ?? '';
         const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
+        const mgtType = reconObj?.mgtType ?? ''; 
         const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
         const lineFilterObj = fileTypeObj?.lineFilter ? fileTypeObj.lineFilter : null;
         const tranTypeFilterObj = fileTypeObj?.trantypeFilter ? fileTypeObj.trantypeFilter : null;
         const referencePipeline = fileTypeObj?.referencePipeline;
+
+        // Look up GL Maintenance name from the loaded list
+        let glMaintenanceName = '';
+        if (glMaintenanceId && this.glMaintenances.length > 0) {
+          const glMaintenance = this.glMaintenances.find(gl => gl.id === glMaintenanceId);
+          if (glMaintenance) {
+            glMaintenanceName = glMaintenance.name;
+          }
+        }
 
         this.basicConfig = {
           glMaintenanceId: glMaintenanceId,

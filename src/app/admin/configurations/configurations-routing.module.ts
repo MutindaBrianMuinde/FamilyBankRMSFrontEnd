@@ -18,74 +18,96 @@ import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-confi
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
 import { MatchingConfigsListComponent } from "./matching-configs/matching-configs-list/matching-configs-list.component";
 import { MatchingRulesConfigListComponent } from "./matching-rules-configs/matching-rules-configs-list/matching-rules-configs-list.component";
+import { MatchingConfigurationsComponent } from "./matching-configurations/matching-configurations.component";
+import { AddMatchingConfigurationComponent } from "./add-matching-configuration/add-matching-configuration.component";
+
 const routes: Routes = [
   {
     path: "recon_management",
     component: ReconManagementComponent,
   },
-    {
+  {
     path: "subsidiary",
     component: SubsidiaryComponent,
   },
-    {
+  {
     path: "subsidiary/add",
     component: AddSubsidiaryComponent,
   },
-    {
+  {
     path: "view-subsidiary",
     component: ViewSubsidiaryComponent,
   },
-
-   {
+  {
     path: "glconfigs/currency",
     component: CurrencyComponent,
   },
-    {
+  {
     path: "glconfigs/currency/add",
     component: AddCurrencyComponent,
   },
-    {
+  {
     path: "view-currency",
     component: ViewCurrencyComponent,
   },
-   {
+  {
     path: "module-types",
     component: ModuleTypesComponent,
   },
-    {
+  {
     path: "module-types/add",
     component: AddModuleTypesComponent,
   },
-    {
+  {
     path: "view-module-types",
     component: ViewModuleTypesComponent,
   },
-
-   {
+  {
     path: "gl-maintenance",
     component: GlMaintenanceComponent,
   },
-    {
+  {
     path: "gl-maintenance/add",
     component: AddGlMaintenanceComponent,
   },
-    {
+  {
     path: "gl-maintenance/view-gl-maintenance",
     component: ViewGlMaintenanceComponent,
   },
-   {
+  {
     path: "file-configs",
     component: FileConfigsComponent,
   },
-    {
+  {
     path: "file-configs/create-config",
     component: AddFileConfigsComponent,
   },
-    {
+  {
     path: 'matching-configs',
     component: MatchingConfigsListComponent,
     data: {
       title: 'Matching Configurations'
+    }
+  },
+  {
+    path: 'matching-configurations',
+    component: MatchingConfigurationsComponent,
+    data: {
+      title: 'Matching Configurations Component'
+    }
+  },
+  {
+    path: 'matching-configurations/add',
+    component: AddMatchingConfigurationComponent,
+    data: {
+      title: 'Add Matching Configuration'
+    }
+  },
+  {
+    path: 'matching-configurations/:mode/:id',
+    component: AddMatchingConfigurationComponent,
+    data: {
+      title: 'Edit/View Matching Configuration'
     }
   },
   {
@@ -95,20 +117,19 @@ const routes: Routes = [
       title: 'Matching Rule Configurations'
     }
   },
-    {
+  {
     path: "file-configs/view-config",
     component: ViewFileConfigsComponent,
   },
   { path: 'global-files-reader', loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) },
-    {
+  {
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
   },
-    {
+  {
     path: 'recon-status',
     loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
   },
-
 ];
 
 @NgModule({

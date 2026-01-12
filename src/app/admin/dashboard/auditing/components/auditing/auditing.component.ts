@@ -16,6 +16,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { ViewAuditDetailsComponent } from "../view-audit-details/view-audit-details.component";
 import { MatSort } from "@angular/material/sort";
 import { merge, tap } from "rxjs";
+import { DateRangePickerComponent } from "src/app/shared/components/date-range-picker/date-range-picker.component";
 
 @Component({
   selector: "app-auditing",
@@ -62,6 +63,7 @@ export class AuditingComponent implements OnInit {
     date: new UntypedFormControl("", Validators.required),
   });
   loading: boolean = false;
+  selectedDate: string = "";
 
   constructor(
     private _auditService: AuditService,
@@ -152,4 +154,16 @@ export class AuditingComponent implements OnInit {
       width: "700px",
     });
   }
+
+  openDatePicker(){
+      this.dialog.open(DateRangePickerComponent, {
+        // width: '800px',
+        maxHeight: '85vh',
+      });
+    }
+
+    onDateChange(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  this.selectedDate = input.value;
+}
 }

@@ -27,7 +27,7 @@
 <ng-content select="[page-widgets]"></ng-content>
 
 <!-- SEARCH (NO FILTER) -->
-<div class="mb-3 tailwind-only">
+<div class="mb-3 tailwind-only" *ngIf="showSearch">
   <div class="relative w-full max-w-md">
     <!-- Search input -->
     <input
@@ -100,6 +100,7 @@
         </button>
       </div>
     </div>
+
     <table class="w-full border-collapse">
       <thead>
         <tr class="!border-b border-gray-400">
@@ -120,6 +121,7 @@
       </thead>
 
       <tbody>
+        <!-- EXISTING TABLE ROWS (kept for backward compatibility) -->
         <tr
           *ngFor="let row of pagedData"
           class="!border-b border-gray-300 hover:bg-gray-50 transition"
@@ -131,7 +133,6 @@
             style="font-family: Inter, Helvetica, Arial, sans-serif"
           >
             <ng-container [ngSwitch]="col.type">
-              <!-- BADGE -->
               <span
                 *ngSwitchCase="'badge'"
                 class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
@@ -152,19 +153,16 @@
                 }}
               </span>
 
-              <!-- DATE -->
               <span *ngSwitchCase="'date'">
                 {{ row?.[col.field] | date : 'medium' }}
               </span>
 
-              <!-- DEFAULT -->
               <span *ngSwitchDefault>
                 {{ row?.[col.field] }}
               </span>
             </ng-container>
           </td>
 
-          <!-- ACTIONS (UNCHANGED) -->
           <td
             *ngIf="actions.length > 0"
             class="px-2 py-2 text-center align-middle"
@@ -205,6 +203,10 @@
             </div>
           </td>
         </tr>
+
+        <!-- NEW SIMPLE ROW TEMPLATE (Tailwind buttons, can be used for Matching Config table) -->
+   
+        
       </tbody>
     </table>
   </div>

@@ -40,8 +40,8 @@
                             <div class="mx-auto mb-8 flex items-center justify-center gap-4 max-w-4xl">
                                 <ng-container *ngFor="let step of [1, 2, 3, 4, 5, 6]; trackBy: trackByIndex">
                                     <div class="flex items-center">
-                                        <div [ngClass]="currentStep >= step ? 'bg-red-800 text-white' : 'bg-gray-200 text-gray-600'"
-                                            class="w-10 h-10 rounded-full flex items-center justify-center font-semibold">
+                                        <div [ngClass]="currentStep >= step ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'"
+                                            class="w-10 h-10 rounded-full flex items-center justify-center font-semibold shadow-sm">
                                             <svg *ngIf="currentStep > step" xmlns="http://www.w3.org/2000/svg"
                                                 width="20" height="20" viewBox="0 0 24 24" fill="none"
                                                 stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -51,7 +51,7 @@
                                             <span *ngIf="currentStep <= step">{{ step }}</span>
                                         </div>
                                         <div *ngIf="step < 6"
-                                            [ngClass]="currentStep > step ? 'bg-red-800' : 'bg-gray-200'"
+                                            [ngClass]="currentStep > step ? 'bg-blue-600' : 'bg-gray-200'"
                                             class="w-20 h-1 mx-2"></div>
                                     </div>
                                 </ng-container>
@@ -61,7 +61,7 @@
                             <div *ngIf="currentStep === 1" class="bg-white rounded-lg shadow-md p-6">
                                 <div class="mb-6">
                                     <span class="text-xl font-semibold text-gray-900 flex items-center text-slate-900">
-                                        <svg class="mr-2 text-red-800" xmlns="http://www.w3.org/2000/svg" width="24"
+                                        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24"
                                             height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <circle cx="12" cy="12" r="10"></circle>
@@ -227,7 +227,7 @@
                             <div *ngIf="currentStep === 2" class="bg-white rounded-lg shadow-md p-6">
                                 <div class="mb-6">
                                     <span class="text-xl font-semibold text-gray-900 flex items-center">
-                                        <svg class="mr-2 text-red-800" xmlns="http://www.w3.org/2000/svg" width="24"
+                                        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24"
                                             height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <circle cx="12" cy="12" r="10"></circle>
@@ -391,7 +391,7 @@
                             <div *ngIf="currentStep === 3" class="bg-white rounded-lg shadow-md p-6">
                                 <div class="mb-6">
                                     <span class="text-lg font-semibold text-gray-900 flex items-center">
-                                        <svg class="mr-2 text-red-800" xmlns="http://www.w3.org/2000/svg" width="20"
+                                        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="20"
                                             height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <circle cx="12" cy="12" r="10"></circle>
@@ -412,45 +412,29 @@
                                 <div *ngIf="basicConfig.parsingMethod === 'xml'" class="grid grid-cols-2 gap-6 mb-6">
                                     <!-- LEFT: Mappings -->
                                     <div>
-                                        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4">
-                                            <div class="flex justify-between items-center">
-                                                <span class="font-medium text-slate-900">Bulk Operations</span>
-                                                <div class="flex gap-2">
-                                                    <button (click)="autoDetectXMLMappings()"
-                                                        class="px-3 py-1.5 bg-red-800 text-white rounded-md text-sm hover:bg-red-900 transition">
-                                                        Auto Detect
-                                                    </button>
-                                                    <button (click)="clearAllMappings()"
-                                                        class="px-3 py-1.5 bg-gray-200 text-slate-900 rounded-md text-sm hover:bg-gray-300 transition">
-                                                        Clear All
-                                                    </button>
-                                                    <button (click)="testXMLExtraction()"
-                                                        class="px-3 py-1.5 bg-green-600 text-white rounded-md text-sm hover:bg-green-700 transition flex items-center gap-2">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
-                                                            viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                            stroke-width="2">
-                                                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                                                        </svg>
-                                                        Test
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="mb-4">
+                                        <div class="mb-4 flex gap-2">
                                             <input type="text" [(ngModel)]="searchTerm"
-                                                class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                                                class="flex-1 border border-gray-300 rounded-md px-3 py-2 text-slate-900"
                                                 placeholder="Search columns...">
+                                            <button (click)="testXMLExtraction()"
+                                                class="px-4 py-2 bg-green-600 text-white rounded-md text-sm hover:bg-green-700 transition flex items-center gap-2 shadow-sm">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                    stroke-width="2">
+                                                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                                </svg>
+                                                Test
+                                            </button>
                                         </div>
 
-                                        <div class="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                                        <div class="space-y-2 max-h-[600px] overflow-y-auto pr-2">
                                             <div *ngFor="let column of filteredColumns; let i = index; trackBy: trackByIndex"
-                                                class="border border-gray-200 rounded-lg p-3 bg-gray-50 hover:bg-gray-100 transition-colors">
+                                                class="border border-blue-100 rounded-lg p-3 bg-white hover:border-blue-300 hover:shadow-sm transition-all">
                                                 <div class="flex items-center justify-between mb-2">
                                                     <div class="flex items-center gap-2">
-                                                        <span class="font-semibold text-sm text-slate-900">{{ column.colName }}</span>
+                                                        <span class="font-semibold text-sm text-gray-900">{{ column.colName }}</span>
                                                         <span *ngIf="column.mandatory"
-                                                            class="px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded-full">
+                                                            class="px-2 py-0.5 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">
                                                             Required
                                                         </span>
                                                         <span
@@ -458,6 +442,28 @@
                                                             class="px-2 py-0.5 text-xs rounded-full">
                                                             {{ column.type }}
                                                         </span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="grid grid-cols-12 gap-2 mb-2">
+                                                    <div class="col-span-9">
+                                                        <label class="block text-xs font-medium text-slate-900 mb-1">
+                                                            Display Header (for reports)
+                                                        </label>
+                                                        <input type="text" [ngModel]="column.header"
+                                                            (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'header', $event)"
+                                                            placeholder="e.g., Transaction Date"
+                                                            class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-xs text-slate-900">
+                                                    </div>
+                                                    <div class="col-span-3">
+                                                        <label>
+                                                            <div class="flex items-center justify-center gap-2 text-xs text-slate-900 h-full pt-5">
+                                                                <input type="checkbox" [ngModel]="column.mandatory"
+                                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'mandatory', $event)"
+                                                                    class="rounded">
+                                                                <span>Mandatory</span>
+                                                            </div>
+                                                        </label>
                                                     </div>
                                                 </div>
 
@@ -475,7 +481,7 @@
                                                         </select>
                                                     </div>
 
-                                                    <div class="col-span-6">
+                                                    <div class="col-span-9">
                                                         <label class="block text-xs font-medium text-slate-900 mb-1">
                                                             XML Path
                                                         </label>
@@ -483,17 +489,6 @@
                                                             (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'xmlPath', $event)"
                                                             [placeholder]="column.extractionType === 'attribute' ? 'Tag@attr' : 'TagName'"
                                                             class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-xs font-mono text-slate-900">
-                                                    </div>
-
-                                                    <div class="col-span-3">
-                                                        <label>
-                                                            <div class="flex items-center justify-center gap-2 text-xs text-slate-900 h-full pt-5">
-                                                                <input type="checkbox" [ngModel]="column.mandatory"
-                                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'mandatory', $event)"
-                                                                    class="rounded">
-                                                                <span>Mandatory</span>
-                                                            </div>
-                                                        </label>
                                                     </div>
                                                 </div>
                                             </div>
@@ -677,23 +672,6 @@
 
                                 <!-- Standard Layout: Single column for delimited/fixed-width -->
                                 <ng-container *ngIf="basicConfig.parsingMethod !== 'xml'">
-                                    <!-- Bulk Actions -->
-                                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4">
-                                        <div class="flex justify-between items-center">
-                                            <span class="font-medium text-gray-700">Bulk Operations</span>
-                                            <div class="space-x-2">
-                                                <button (click)="autoDetectMappings()"
-                                                    class="px-3 py-1.5 bg-red-800 text-white rounded-md text-sm hover:bg-red-900 transition">
-                                                    Auto Detect
-                                                </button>
-                                                <button (click)="clearAllMappings()"
-                                                    class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded-md text-sm hover:bg-gray-300 transition">
-                                                    Clear All
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
                                     <!-- Search -->
                                     <div class="mb-4">
                                         <input type="text" [(ngModel)]="searchTerm"
@@ -703,31 +681,47 @@
 
                                     <!-- Column Mapping List -->
                                     <div
-                                        class="space-y-3 max-h-96 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                                        class="space-y-2 max-h-96 overflow-y-auto border border-blue-100 rounded-lg p-4 bg-gradient-to-br from-gray-50 to-blue-50">
                                         <div *ngFor="let column of filteredColumns; let i = index; trackBy: trackByIndex"
-                                            class="bg-white border border-gray-200 rounded-lg px-4 py-3">
-                                            <div class="flex items-start justify-between">
-                                                <div class="flex-1">
-                                                    <div class="flex items-center space-x-2 mb-1">
-                                                        <span class="font-semibold text-gray-900">{{ column.colName
-                                                            }}</span>
-                                                        <span
-                                                            [ngClass]="'bg-' + getTypeColor(column.type) + '-100 text-' + getTypeColor(column.type) + '-700'"
-                                                            class="px-2 py-0.5 text-xs rounded-full">
-                                                            {{ column.type }}
-                                                        </span>
-                                                        <span *ngIf="column.mandatory"
-                                                            class="px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-700">
-                                                            Required
-                                                        </span>
-                                                    </div>
-                                                    <span class="text-sm text-gray-600"> {{ column.header }}</span>
+                                            class="bg-white border border-blue-100 rounded-lg px-4 py-3 hover:border-blue-300 hover:shadow-sm transition-all">
+                                            <div class="flex items-center space-x-2 mb-3">
+                                                <span class="font-semibold text-gray-900">{{ column.colName }}</span>
+                                                <span
+                                                    [ngClass]="'bg-' + getTypeColor(column.type) + '-100 text-' + getTypeColor(column.type) + '-700'"
+                                                    class="px-2 py-0.5 text-xs rounded-full">
+                                                    {{ column.type }}
+                                                </span>
+                                                <span *ngIf="column.mandatory"
+                                                    class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 font-medium">
+                                                    Required
+                                                </span>
+                                            </div>
+
+                                            <div class="grid grid-cols-12 gap-2 mb-2">
+                                                <div class="col-span-9">
+                                                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                                                        Display Header (for reports)
+                                                    </label>
+                                                    <input type="text" [ngModel]="column.header"
+                                                        (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'header', $event)"
+                                                        placeholder="e.g., Transaction Date"
+                                                        class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900">
+                                                </div>
+                                                <div class="col-span-3">
+                                                    <label>
+                                                        <div class="flex items-center justify-center gap-2 text-xs text-slate-900 h-full pt-5">
+                                                            <input type="checkbox" [(ngModel)]="column.mandatory"
+                                                                (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'mandatory', $event)"
+                                                                class="rounded">
+                                                            <span>Mandatory</span>
+                                                        </div>
+                                                    </label>
                                                 </div>
                                             </div>
 
                                             <div class="grid grid-cols-12 gap-2 items-end">
                                                 <ng-container *ngIf="basicConfig.parsingMethod === 'delimited'">
-                                                    <div class="col-span-3">
+                                                    <div class="col-span-4">
                                                         <label class="block text-xs font-medium text-gray-700 mb-1">Column
                                                             Index</label>
                                                         <input type="number" min="0" [ngModel]="column.colIndex"
@@ -735,7 +729,7 @@
                                                             class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
                                                             placeholder="e.g., 0">
                                                     </div>
-                                                    <div class="col-span-6">
+                                                    <div class="col-span-8">
                                                         <label
                                                             class="block text-xs font-medium text-gray-700 mb-1">Format</label>
                                                         <input type="text" [(ngModel)]="column.format"
@@ -762,7 +756,7 @@
                                                             class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
                                                             placeholder="e.g., 10">
                                                     </div>
-                                                    <div class="col-span-3">
+                                                    <div class="col-span-6">
                                                         <label
                                                             class="block text-xs font-medium text-gray-700 mb-1">Format</label>
                                                         <input type="text" [(ngModel)]="column.format"
@@ -771,27 +765,15 @@
                                                             placeholder="e.g., yyyy-MM-dd">
                                                     </div>
                                                 </ng-container>
-
-                                                <div class="col-span-3">
-                                                    <label>
-                                                        <div
-                                                            class="flex items-center justify-center gap-2 text-xs text-slate-900">
-                                                            <input type="checkbox" [(ngModel)]="column.mandatory"
-                                                                (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'mandatory', $event)"
-                                                                class="rounded">
-                                                            <span>Mandatory</span>
-                                                        </div>
-                                                    </label>
-                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </ng-container>
 
                                 <!-- Summary -->
-                                <div class="mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
+                                <div class="mt-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
                                     <div class="flex justify-between items-center text-sm">
-                                        <span class="text-red-900">
+                                        <span class="text-blue-900 font-medium">
                                             <svg class="inline mr-2" xmlns="http://www.w3.org/2000/svg" width="16"
                                                 height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -801,7 +783,7 @@
                                             </svg>
                                             {{ mappedCount }} of {{ columnMappings.length }} columns mapped
                                         </span>
-                                        <span class="text-red-700">
+                                        <span class="text-blue-700 font-medium">
                                             Mandatory: {{ mandatoryCount }} | Optional: {{ columnMappings.length -
                                             mandatoryCount }}
                                         </span>
@@ -813,7 +795,7 @@
                             <div *ngIf="currentStep === 4" class="bg-white rounded-lg shadow-md p-6">
                                 <div class="mb-6">
                                     <span class="text-lg font-semibold text-gray-900 flex items-center">
-                                        <svg class="mr-2 text-red-800" xmlns="http://www.w3.org/2000/svg" width="24"
+                                        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24"
                                             height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <circle cx="12" cy="12" r="10"></circle>
@@ -832,7 +814,7 @@
                                         <label class="block text-sm font-medium text-gray-700 mb-2">Upload Test
                                             File</label>
                                         <input type="file" accept=".txt,.csv,.dat" (change)="handleFileUpload($event)"
-                                            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100">
+                                            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
                                     </div>
 
                                     <div *ngIf="rawFileContent">
@@ -855,7 +837,7 @@
 
                                     <button (click)="testPreview()"
                                         [disabled]="!previewConfig.previewDate || previewLoading"
-                                        class="w-full px-4 py-3 bg-red-800 text-white rounded-md font-semibold hover:bg-red-900 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2">
+                                        class="w-full px-4 py-3 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2">
                                         <ng-container *ngIf="previewLoading">
                                             <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white">
                                             </div>
@@ -951,7 +933,7 @@
                             <div *ngIf="currentStep === 5" class="bg-white rounded-lg shadow-md p-6">
                                 <div class="mb-6">
                                     <span class="text-lg font-semibold text-gray-900 flex items-center">
-                                        <svg class="mr-2 text-red-800" xmlns="http://www.w3.org/2000/svg" width="24"
+                                        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24"
                                             height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <circle cx="12" cy="12" r="10"></circle>
@@ -2202,7 +2184,7 @@
                                 </button>
 
                                 <button *ngIf="currentStep < 6" (click)="changeStep(1)"
-                                    class="px-6 py-2 bg-red-800 text-white rounded-md hover:bg-red-900 flex items-center space-x-2">
+                                    class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2 shadow-sm">
                                     <span>Next</span>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"

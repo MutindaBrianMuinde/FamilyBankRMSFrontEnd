@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Inject, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 @Component({
     selector: 'app-confirm-dialog',
@@ -6,11 +7,24 @@ import { Component, OnInit } from '@angular/core';
     styleUrls: ['./confirm-dialog.component.sass'],
     standalone: false
 })
-export class ConfirmDialogComponent implements OnInit {
+export class ConfirmDialogComponent {
+constructor(
+    public dialogRef: MatDialogRef<ConfirmDialogComponent>,
+    @Inject(MAT_DIALOG_DATA)
+    public data: {
+      title: string;
+      message: string;
+      confirmText?: string;
+      cancelText?: string;
+    }
+  ) {}
 
-  constructor() { }
+  cancel(): void {
+    this.dialogRef.close(false);
+  }
 
-  ngOnInit(): void {
+  confirm(): void {
+    this.dialogRef.close(true);
   }
 
 }

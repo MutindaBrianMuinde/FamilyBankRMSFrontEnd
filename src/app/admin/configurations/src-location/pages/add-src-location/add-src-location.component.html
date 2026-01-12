@@ -50,6 +50,7 @@
             >
             <select
               formControlName="sourceType"
+              aria-label="sourceType"
               (change)="onSourceTypeChange()"
               class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             >
@@ -81,12 +82,29 @@
                 <label class="block text-xs font-medium !text-gray-600 mb-1">
                   {{ field.label }} <span *ngIf="field.required">*</span>
                 </label>
-                <input
-                  [type]="field.type"
-                  [formControlName]="field.name"
-                  class="w-full h-10 px-3 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                  [placeholder]="'Enter ' + field.label"
-                />
+
+                <!-- Render textarea if type is 'textarea' -->
+                <ng-container
+                  *ngIf="field.type === 'textarea'; else normalInput"
+                >
+                  <textarea
+                    [formControlName]="field.name"
+                    rows="6"
+                    class="w-full px-3 py-2 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    [placeholder]="'Enter ' + field.label"
+                  ></textarea>
+                </ng-container>
+
+                <!-- Normal input for other types -->
+                <ng-template #normalInput>
+                  <input
+                    [type]="field.type"
+                    [formControlName]="field.name"
+                    class="w-full h-10 px-3 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    [placeholder]="'Enter ' + field.label"
+                  />
+                </ng-template>
+
                 <div
                   *ngIf="
                     mainForm.get(field.name)?.invalid &&
@@ -104,6 +122,7 @@
                 </label>
                 <select
                   [formControlName]="field.name"
+                  aria-label="reconFileConfigId"
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 >
                   <option value="">Select {{ field.label }}</option>
@@ -140,22 +159,41 @@
           class="grid grid-cols-1 md:grid-cols-2 gap-6"
         >
           <ng-container *ngFor="let field of getCurrentStepFields()">
-            <div *ngIf="field.type !== 'select'">
-              <label class="block text-sm font-medium !text-gray-700 mb-2">
+            <div
+              *ngIf="field.type !== 'select'"
+              [ngClass]="{ 'col-span-2': field.type === 'textarea' }"
+            >
+              <label class="block text-xs font-medium !text-gray-600 mb-1">
                 {{ field.label }} <span *ngIf="field.required">*</span>
               </label>
-              <input
-                [type]="field.type"
-                [formControlName]="field.name"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 !text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                [placeholder]="'Enter ' + field.label"
-              />
+
+              <!-- Render textarea if type is 'textarea' -->
+              <ng-container *ngIf="field.type === 'textarea'; else normalInput">
+                <textarea
+                  [formControlName]="field.name"
+                  aria-label="{{ field.name }}"
+                  rows="4"
+                  class="w-full px-3 py-2 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  [placeholder]="'Enter ' + field.label"
+                ></textarea>
+              </ng-container>
+
+              <!-- Normal input for other types -->
+              <ng-template #normalInput>
+                <input
+                  [type]="field.type"
+                  [formControlName]="field.name"
+                  class="w-full h-10 px-3 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  [placeholder]="'Enter ' + field.label"
+                />
+              </ng-template>
+
               <div
                 *ngIf="
                   mainForm.get(field.name)?.invalid &&
                   mainForm.get(field.name)?.touched
                 "
-                class="text-red-600 text-xs mt-1"
+                class="text-xs text-red-600 mt-1"
               >
                 {{ field.label }} is required
               </div>
@@ -171,6 +209,7 @@
               </label>
               <select
                 [formControlName]="field.name"
+                aria-label="{{ field.name }}"
                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Select {{ field.label }}</option>
@@ -199,6 +238,7 @@
               </label>
               <select
                 [formControlName]="field.name"
+                aria-label="{{ field.name }}"
                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Select {{ field.label }}</option>
@@ -292,13 +332,13 @@
       <!-- Header -->
       <div class="px-0.5 pt-1 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          API {{ apiStep === 1 ?  "Configuration" : "Tester" }}
+          API {{ apiStep === 1 ? "Configuration" : "Tester" }}
         </h3>
         <p class="text-xs text-gray-500">
           {{
             apiStep === 1
-              ?  "Fill in the API configuration details"
-              :  "Test your API endpoint"
+              ? "Fill in the API configuration details"
+              : "Test your API endpoint"
           }}
         </p>
       </div>
@@ -376,16 +416,83 @@
             </div>
           </div>
 
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Protocol *</label
+            >
+            <select
+              formControlName="protocol"
+              aria-label="protocol"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-500 focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="http">HTTP</option>
+              <option value="https">HTTPS</option>
+            </select>
+            <div
+              *ngIf="
+                apiConfigForm.get('protocol')?.invalid &&
+                apiConfigForm.get('protocol')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Protocol is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Port *</label
+            >
+            <input
+              type="text"
+              formControlName="port"
+              placeholder="Enter port"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
+            />
+            <div
+              *ngIf="
+                apiConfigForm.get('port')?.invalid &&
+                apiConfigForm.get('port')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Port is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1">HTTP Method *</label>
+            <select
+              formControlName="method"
+              aria-label="method"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-500 focus:ring-1 focus:ring-blue-500"
+            >
+              <option *ngFor="let method of httpMethods" [value]="method">
+                {{ method }}
+              </option>
+            </select>
+            <div
+              class="error"
+              *ngIf="
+                apiConfigForm.get('method')?.invalid &&
+                apiConfigForm.get('method')?.touched
+              "
+            >
+              HTTP Method is required
+            </div>
+          </div>
+
           <!-- Recon File Config -->
           <div class="form-field">
             <label class="block text-xs font-medium text-gray-600 mb-1"
-              >Recon File Config *</label
+              >Recon File *</label
             >
             <select
               formControlName="reconFileConfigId"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
+              aria-label="reconFileConfigId"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-500 focus:ring-1 focus:ring-blue-500"
             >
-              <option value="">Select Recon File Config</option>
+              <option value="">Select Recon File</option>
               <option
                 *ngFor="let config of reconFileConfigs"
                 [value]="config.id"
@@ -403,41 +510,18 @@
               Recon File Config is required
             </div>
           </div>
-
-          <!-- Username & Password -->
-          <div class="form-field">
-            <label class="block text-xs font-medium text-gray-600 mb-1"
-              >Username</label
-            >
-            <input
-              type="text"
-              formControlName="username"
-              placeholder="Enter username"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
-          <div class="form-field">
-            <label class="block text-xs font-medium text-gray-600 mb-1"
-              >Password</label
-            >
-            <input
-              type="password"
-              formControlName="password"
-              placeholder="Enter password"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
         </div>
 
         <!-- Step 2: Auth & Headers -->
         <div *ngIf="configStep === 2" class="space-y-4">
           <!-- Authentication -->
           <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
-            <h4 class="text-sm font-semibold text-gray-700 mb-2">
+            <h4 class="text-sm font-semibold !text-gray-700 mb-2">
               Authentication
             </h4>
             <select
               formControlName="authType"
+              aria-label="authType"
               class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 mb-4"
             >
               <option *ngFor="let auth of authTypes" [value]="auth">
@@ -534,7 +618,7 @@
           <!-- Headers Section -->
           <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
             <div class="flex justify-between items-center mb-2">
-              <h4 class="text-sm font-semibold text-gray-700">Headers</h4>
+              <h4 class="text-sm font-semibold !text-gray-700">Headers</h4>
               <button
                 type="button"
                 (click)="addConfigHeader()"
@@ -576,22 +660,76 @@
         <!-- Step 3: Body & API Attributes -->
         <div *ngIf="configStep === 3" class="space-y-4">
           <!-- Body JSON -->
+          <div class="flex items-center gap-4 mb-2">
+            <label
+              *ngFor="let type of ['JSON', 'XML', 'FORM_DATA', 'RAW']"
+              class="inline-flex items-center"
+            >
+              <input
+                type="radio"
+                [value]="type"
+                formControlName="bodyType"
+                class="mr-1"
+              />
+              {{ type }}
+            </label>
+          </div>
+
+          <!-- Body Input Fields -->
           <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
-            <h4 class="text-sm font-semibold text-gray-700 mb-2">
-              Request Body (JSON)
-            </h4>
-            <textarea
-              formControlName="bodyJson"
-              rows="8"
-              placeholder='{ "key": "value" }'
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
-            ></textarea>
+            <!-- JSON Body -->
+            <div *ngIf="apiConfigForm.get('bodyType')?.value === 'JSON'">
+              <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+                Request Body (JSON)
+              </h4>
+              <textarea
+                formControlName="bodyJson"
+                placeholder='{ "key": "value" }'
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 h-24 resize-none overflow-y-auto"
+              ></textarea>
+            </div>
+
+            <!-- XML Body -->
+            <div *ngIf="apiConfigForm.get('bodyType')?.value === 'XML'">
+              <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+                Request Body (XML)
+              </h4>
+              <textarea
+                formControlName="bodyXml"
+                placeholder="<root><key>value</key></root>"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 h-24 resize-none overflow-y-auto"
+              ></textarea>
+            </div>
+
+            <!-- FORM_DATA Body -->
+            <div *ngIf="apiConfigForm.get('bodyType')?.value === 'FORM_DATA'">
+              <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+                Request Body (Form Data)
+              </h4>
+              <textarea
+                formControlName="bodyFormData"
+                placeholder="key1=value1&key2=value2"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 h-24 resize-none overflow-y-auto"
+              ></textarea>
+            </div>
+
+            <!-- RAW Body -->
+            <div *ngIf="apiConfigForm.get('bodyType')?.value === 'RAW'">
+              <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+                Request Body (RAW)
+              </h4>
+              <textarea
+                formControlName="bodyRaw"
+                placeholder="Raw body content"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 h-24 resize-none overflow-y-auto"
+              ></textarea>
+            </div>
           </div>
 
           <!-- API Attributes -->
           <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
             <div class="flex justify-between items-center mb-2">
-              <h4 class="text-sm font-semibold text-gray-700">
+              <h4 class="text-sm font-semibold !text-gray-700">
                 API Attributes
               </h4>
               <button
@@ -606,7 +744,7 @@
               <div
                 *ngFor="let attr of apiAttributes.controls; let i = index"
                 [formGroupName]="i"
-                class="grid grid-cols-1 md:grid-cols-4 gap-2"
+                class="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center"
               >
                 <input
                   type="text"
@@ -622,6 +760,7 @@
                 />
                 <select
                   formControlName="type"
+                  aria-label="type"
                   class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
                 >
                   <option *ngFor="let type of attributeTypes" [value]="type">
@@ -668,7 +807,7 @@
             >
               Next
             </button>
-            <button
+            <!-- <button
               *ngIf="configStep === 3"
               type="button"
               (click)="onSubmit()"
@@ -676,6 +815,21 @@
               class="w-52 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
             >
               Save Configuration
+            </button> -->
+            <button
+              *ngIf="configStep === 3"
+              type="button"
+              (click)="configSaved ? goToTester() : onSubmit()"
+              [disabled]="loading || (!configSaved && !apiConfigForm.valid)"
+              class="w-52 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 bg-[#00A5E4] hover:bg-[#2A5CAA]"
+            >
+              {{
+                loading
+                  ? "Saving..."
+                  : configSaved
+                  ? "Proceed to Test API"
+                  : "Save Configuration"
+              }}
             </button>
           </div>
         </div>
@@ -686,6 +840,7 @@
         <div class="flex gap-2 items-center">
           <select
             formControlName="method"
+            aria-label="method"
             class="border border-gray-300 rounded-md px-2 py-1 text-sm"
           >
             <option *ngFor="let method of httpMethods" [value]="method">
@@ -832,6 +987,7 @@
             >
             <select
               formControlName="authType"
+              aria-label="authType"
               class="border border-gray-300 rounded-md px-2 py-1 text-sm w-full"
             >
               <option *ngFor="let auth of authTypes" [value]="auth">
@@ -845,13 +1001,13 @@
                   type="text"
                   formControlName="apiKeyHeader"
                   placeholder="Header Name"
-                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
                 />
                 <input
                   type="text"
                   formControlName="apiKey"
                   placeholder="API Key"
-                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
                 />
               </div>
               <div *ngSwitchCase="'Bearer Token'">
@@ -859,7 +1015,7 @@
                   type="text"
                   formControlName="bearerToken"
                   placeholder="Bearer Token"
-                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
+                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
                 />
               </div>
               <div *ngSwitchCase="'Basic Auth'" class="flex gap-2">
@@ -867,13 +1023,13 @@
                   type="text"
                   formControlName="basicUsername"
                   placeholder="Username"
-                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
                 />
                 <input
                   type="password"
                   formControlName="basicPassword"
                   placeholder="Password"
-                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
                 />
               </div>
               <div *ngSwitchCase="'JWT Bearer'">
@@ -881,11 +1037,11 @@
                   type="text"
                   formControlName="jwtToken"
                   placeholder="JWT Token"
-                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
+                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
                 />
               </div>
-              <div *ngSwitchCase="'OAuth 2.0'" class="space-y-2">
-                <input
+              <div *ngSwitchCase="'OAuth 2.0'" class="space-y-3">
+                <!-- <input
                   type="text"
                   formControlName="oauth2ClientId"
                   placeholder="Client ID"
@@ -896,12 +1052,12 @@
                   formControlName="oauth2ClientSecret"
                   placeholder="Client Secret"
                   class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
-                />
+                /> -->
                 <input
                   type="text"
                   formControlName="oauth2Token"
                   placeholder="Access Token"
-                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
+                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
                 />
               </div>
             </div>
@@ -913,7 +1069,7 @@
               formControlName="body"
               rows="6"
               placeholder='{ "key": "value" }'
-              class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
+              class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
             ></textarea>
           </div>
         </div>
@@ -921,37 +1077,26 @@
         <!-- Navigation -->
         <div class="flex justify-between mt-4">
           <div>
+            <!-- Back inside configuration steps -->
             <button
-              *ngIf="configStep > 1"
+              *ngIf="apiStep === 1 && configStep > 1"
               type="button"
               (click)="changeConfigStep(configStep - 1)"
               class="w-32 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
             >
               ← Back
             </button>
+
+            <!-- Back from Tester to Configuration -->
             <button
-              *ngIf="configStep === 1"
+              *ngIf="apiStep === 2"
               type="button"
-              (click)="changeApiStep(1)"
-              class="w-32 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
+              (click)="goBackToConfiguration()"
+              class="w-52 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
             >
-              ← Back to Configurations
+              ← Back to Configuration
             </button>
           </div>
-          <button
-            type="button"
-            (click)="onCancel()"
-            class="px-4 py-2 border text-red-500 rounded-md text-sm"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            (click)="changeApiStep(2)"
-            class="px-4 py-2 bg-[#00A5E4] text-white rounded-md text-sm hover:bg-[#2A5CAA]"
-          >
-            Next
-          </button>
         </div>
       </form>
     </div>
