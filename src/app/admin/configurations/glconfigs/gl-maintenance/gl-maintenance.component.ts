@@ -92,7 +92,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   isLoading: boolean = true;
   glAccounts: GLAccount[] = [];
 
-  // Pagination
   currentPage: number = 0;
   pageSize: number = 10;
   sortField: string = "glName";
@@ -106,7 +105,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
   ) {
-    // Initialize dataSource in constructor to prevent undefined errors
     this.dataSource = new MatTableDataSource<GLAccount>([]);
   }
 
@@ -115,7 +113,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Set paginator and sort after view initialization
     if (this.dataSource) {
       setTimeout(() => {
         this.dataSource.paginator = this.paginator;
@@ -129,14 +126,11 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
     this.configService.getAllGLAccounts().subscribe({
       next: (res) => {
-        // Handle paginated response
         this.glAccounts = res.result?.data || res;
         this.totalElements = res.totalElements || this.glAccounts.length;
 
-        // Update dataSource with new data instead of recreating it
         this.dataSource.data = this.glAccounts;
 
-        // Re-set paginator and sort after data update
         setTimeout(() => {
           if (this.paginator) {
             this.dataSource.paginator = this.paginator;
@@ -187,7 +181,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
 
-    // Safe check for dataSource
     if (!this.dataSource) {
       return;
     }
@@ -242,5 +235,67 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   getProcessTypeClass(processType: string): string {
     return processType === "SETTLEMENT" ? "badge-primary" : "badge-info";
+  }
+
+  openMakerCheckerDialog(
+    row: GLAccount,
+    actionType: "ACTIVATE" | "DEACTIVATE"
+  ) {
+    const actionLabel =
+      actionType === "ACTIVATE"
+        ? "Activate GL Account"
+        : "Deactivate GL Account";
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: "900px",
+      maxWidth: "90vw",
+      panelClass: "app-maker-checker-dialog",
+      data: {
+        title: actionLabel,
+        subtitle: "Review details before confirming action",
+        glName: row.glName,
+        glNumber: row.glNumber,
+        statementAccountNumber: row.statementAccountNumber,
+        moduleTypeName: row.moduleTypeName,
+        currencyName: row.currencyName,
+        status: row.status,
+        actions: [
+          {
+            label: "Approve",
+            type: "primary",
+            handler: () => this.processGLStatus(row, actionType),
+          },
+          { label: "Reject", type: "danger", handler: () => dialogRef.close() },
+          {
+            label: "Cancel",
+            type: "secondary",
+            handler: () => dialogRef.close(),
+          },
+        ],
+        contentTemplate: undefined,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      this.refresh();
+    });
+  }
+
+  processGLStatus(row: GLAccount, actionType: "ACTIVATE" | "DEACTIVATE") {
+    const newStatus = actionType === "ACTIVATE";
+    this.configService.updateGLStatus(row.id!, newStatus).subscribe({
+      next: () => {
+        this.notificationService.alertSuccess(
+          `GL Account "${row.glName}" ${
+            newStatus ? "activated" : "deactivated"
+          } successfully`
+        );
+        this.refresh();
+      },
+      error: (err) => {
+        const errorMsg = err.error?.message || "Failed to update GL status";
+        this.notificationService.alertError(errorMsg);
+      },
+    });
   }
 }
