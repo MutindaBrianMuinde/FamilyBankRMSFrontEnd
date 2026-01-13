@@ -135,14 +135,19 @@
       <div class="px-4 pt-4 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           {{
-            mode === "edit"
+            mode === "view"
+              ? "View File Configuration"
+              : mode === "edit"
               ? "Edit File Configuration"
               : "New File Configuration"
           }}
         </h3>
         <p class="text-xs text-gray-500">
-          Fill in the form below to {{ mode === "edit" ? "update" : "add" }} a
-          File Configuration
+          {{
+            mode === "view"
+              ? "View the file configuration details"
+              : "Fill in the form below to " + (mode === "edit" ? "update" : "add") + " a File Configuration"
+          }}
         </p>
       </div>
 
@@ -313,20 +318,28 @@
           </div>
 
           <!-- STATUS -->
-          <div *ngIf="mode === 'edit'" class="bg-gray-50 rounded-md p-4">
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input
-                type="checkbox"
-                formControlName="status"
-                class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500"
-              />
-              Active Status
-            </label>
+          <div *ngIf="mode !== 'add'" class="bg-gray-50 rounded-md p-4">
+            <ng-container *ngIf="mode === 'edit'; else viewStatus">
+              <label class="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  formControlName="status"
+                  class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500"
+                />
+                Active Status
+              </label>
+            </ng-container>
+            <ng-template #viewStatus>
+              <p class="text-sm text-gray-700">
+                Status: {{ getStatusText(configForm.value.status) }}
+              </p>
+            </ng-template>
           </div>
 
           <!-- ACTION BUTTONS -->
           <div class="flex justify-end gap-4">
             <button
+              *ngIf="mode !== 'view'"
               type="button"
               (click)="onCancel()"
               class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition"
@@ -335,6 +348,7 @@
             </button>
 
             <button
+              *ngIf="mode !== 'view'"
               type="button"
               (click)="onSubmit()"
               [disabled]="loading || !configForm.valid"

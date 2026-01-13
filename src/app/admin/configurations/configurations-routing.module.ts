@@ -74,13 +74,22 @@ const routes: Routes = [
     path: "gl-maintenance/view-gl-maintenance",
     component: ViewGlMaintenanceComponent,
   },
+  // {
+  //   path: "file-configs",
+  //   component: FileConfigsComponent,
+  // },
+  // {
+  //   path: "file-configs/create-config",
+  //   component: AddFileConfigsComponent,
+  // },
   {
-    path: "file-configs",
-    component: FileConfigsComponent,
-  },
-  {
-    path: "file-configs/create-config",
-    component: AddFileConfigsComponent,
+    path: 'file-configs',
+    children: [
+      { path: '', component: FileConfigsComponent },
+      { path: 'create-config', component: AddFileConfigsComponent },
+      { path: 'edit-config/:id', component: AddFileConfigsComponent },
+      { path: 'view-config/:id', component: AddFileConfigsComponent },
+    ]
   },
   {
     path: 'matching-configs',
