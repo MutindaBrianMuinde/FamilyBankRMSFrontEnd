@@ -21,10 +21,14 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Module Type' : 'Create Module Type' }}
+          {{ mode === 'edit' ? 'Edit Module Type' : mode === 'view' ? 'View Module Type' : 'Create Module Type' }}
         </h3>
         <p class="text-xs text-gray-500">
-          Fill in the form below to {{ mode === 'edit' ? 'update' : 'create' }} a module type
+          {{ 
+      mode === 'edit' ? 'Fill in the form below to update a module type' : 
+      mode === 'view' ? 'View details of the module type' :
+      'Fill in the form below to create a module type' 
+    }}
         </p>
       </div>
 

@@ -123,7 +123,7 @@
       <tbody>
         <!-- EXISTING TABLE ROWS (kept for backward compatibility) -->
         <tr
-          *ngFor="let row of pagedData"
+          *ngFor="let row of pagedData; let i = index"
           class="!border-b border-gray-300 hover:bg-gray-50 transition"
           (click)="rowClick.emit(row)"
         >
@@ -157,8 +157,18 @@
                 {{ row?.[col.field] | date : 'medium' }}
               </span>
 
-              <span *ngSwitchDefault>
+              <!-- DEFAULT -->
+              <!-- <span *ngSwitchDefault>
                 {{ row?.[col.field] }}
+              </span> -->
+              <span *ngSwitchDefault>
+                <!-- Show row number for "Pagination" column -->
+                <ng-container *ngIf="col.field === 'index'; else normalField">
+                  {{ getRowNumber(i) }}
+                </ng-container>
+                <ng-template #normalField>
+                  {{ row?.[col.field] }}
+                </ng-template>
               </span>
             </ng-container>
           </td>
