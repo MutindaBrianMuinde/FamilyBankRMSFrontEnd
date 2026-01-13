@@ -11,6 +11,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ReconService } from '../services/recon.service';
 import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
+import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
 
 interface Card {
   title: string;
@@ -39,6 +40,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     processingDate: new FormControl("", Validators.required),
     moduleTypeId: new FormControl("", Validators.required)
   });
+  
   all: BehaviorSubject<any> = new BehaviorSubject([]);
   matched: BehaviorSubject<any> = new BehaviorSubject([]);
   mismatch: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -57,6 +59,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   allRecords = 0;
   matchedRecords = 0;
   mismatchRecords = 0;
+  pendingRecords: number = 0;
   manualRecords: number = 0;
   spillOverRecords: number = 0;
   paidInRecords: number = 0;
@@ -72,7 +75,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     {
       label: "View",
       icon: "visibility",
-      // onClick: (row: any) => this.viewsubsidiary(row),
+      onClick: (row: any) => this.viewRecords(row),
     },
   ];
 
@@ -89,23 +92,23 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedModuleType = '';
 
   // Tabs
-  activeTab: string = 'Records';
+  activeTab: string = 'All Records';
   tabs: string[] = [];
   tableData: any[] = [];
 
   // Table data
-  displayedColumns: { label: string; field: string }[] = [];
+  displayedColumns: { label: string; field: string; type?: string }[] = [];
 
   tabColumns: { [key: string]: string[] } = {
-    'Records': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Exceptions': ['select', 'rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'aging', 'action'],
-    'Matches': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Charges': ['details', 'receiptNo', 'amount', 'initiationTime', 'completionTime', 'exceptionReason', 'action'],
-    'Reversal': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Debit': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Paid In': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],    
-    'Spillovers': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Verified Transactions': ['rrn', 'amount', 'valueDate', 'transParticular', 'status', 'tranId', 'exceptionReason', 'action']
+    'All Records': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Exceptions': ['select', 'rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'ageInDays', 'action'],
+    'Matches': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Charges': ['details', 'receiptNo', 'tranAmount', 'initiationTime', 'completionTime', 'exceptionReason', 'action'],
+    'Reversal': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Debit': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Paid In': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],    
+    'Spillovers': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Verified Transactions': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action']
   };
 
   cardList: Card[] = [
@@ -117,7 +120,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   columnLabelMap: { [key: string]: string } = {
     rrn: 'RRN',
-    amount: 'Amount',
+    tranAmount: 'Amount',
     details: 'Details',
     receiptNo: 'Receipt No',
     status: 'Status',
@@ -125,35 +128,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     select: 'Select',
     tranId: 'Tran ID',
     valueDate: 'Value Date',
-    transParticular: 'Transaction Particular',
+    tranParticular: 'Transaction Particular',
     exceptionReason: 'Exception Reason',
-    aging: 'Aging',
+    ageInDays: 'Aging',
     initiationTime: 'Initiation Time',
     completionTime: 'Completion Time',
   };
 
-  private readonly moduleCards: Record<string, Card[]> = {
-    'default': [
-      { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: 11191, icon: 'accounts_icon.svg'},
-      { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: 10342, icon: 'accounts_icon.svg'},
-      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: 621, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', subTitle: 'Generate Manual Match Records Excel', count: 228, icon: 'accounts_icon.svg' }
+  // Column type configurations
+  columnTypes: { [key: string]: string } = {
+    valueDate: 'date',
+    tranAmount: 'amount',
+    status: 'badge',
+    select: 'checkbox'
+  };
+
+  private readonly moduleCards: Record<string, () => Card[]> = {
+    default: () => [
+      { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: 0, icon: 'accounts_icon.svg' },
+      { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: 0, icon: 'accounts_icon.svg' },
+      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: 0, icon: 'accounts_icon.svg' },
+      { title: 'Manual Matches', subTitle: 'Generate Manual Match Records Excel', count: 0, icon: 'accounts_icon.svg' }
     ],
-    'B2C_IMT': [
+
+    B2C_IMT: () => [
       { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
       { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Web Charges', subTitle: 'Generate Charges Records Excel', count: this.chargeRecords, icon: 'accounts_icon.svg' },
-      { title: 'Finacle Charges', subTitle: 'Generate Finacle Charges Records Excel', count: this.finChargesRecords, icon: 'accounts_icon.svg' },
+      { title: 'Pending', subTitle: 'Generate Pending Records Excel', count: this.pendingRecords, icon: 'accounts_icon.svg' },
       { title: 'Debit', subTitle: 'Generate Debit Records Excel', count: this.debitRecords, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', subTitle: 'Generate Reversals Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' },
-      { title: 'Paid In', subTitle: 'Generate PaidIn Records Excel', count: this.paidInRecords, icon: 'accounts_icon.svg' }
+      { title: 'Reversal', subTitle: 'Generate Reversal Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' }
     ]
   };
 
   private readonly moduleTabs: Record<string, string[]> = {
     default: [
-      'Records',
+      'All Records',
       'Exceptions',
       'Matches',
       'Reversal',
@@ -162,11 +172,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     ],
 
     B2C_IMT: [
-      'Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Reversal', 'Debit', 'Paid In', 'Spillovers'
+      'All Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Reversal', 'Debit', 'Paid In', 'Spillovers'
     ]
   };
-status: any;
-data: any;
+
+  // Pagination properties
+  currentPage = 0;
+  pageSize = 10;
+  totalElements = 0;
+  currentTabData: any[] = [];
 
   constructor(
     private configService: ConfigshandlerService,
@@ -181,67 +195,76 @@ data: any;
   ngOnInit(): void {
     this.getModules();
     this.setDefaultCards();
-    this.updateColumns();
     this.setTabs('default');
+    this.updateColumns();
+    
+    // Subscribe to data changes
+    this.all.subscribe(data => {
+      if (this.activeTab === 'All Records') {
+        this.currentTabData = data;
+        this.updateTableData();
+      }
+    });
+    
+    this.matched.subscribe(data => {
+      if (this.activeTab === 'Matches') {
+        this.currentTabData = data;
+        this.updateTableData();
+      }
+    });
+    
+    this.mismatch.subscribe(data => {
+      if (this.activeTab === 'Exceptions') {
+        this.currentTabData = data;
+        this.updateTableData();
+      }
+    });
   }
 
   onTabChange(tab: string): void {
     this.activeTab = tab;
+    this.currentPage = 0;
     this.updateColumns();
-    this.updateTableData();
+    this.loadTabData();
+  }
+
+  private loadTabData(): void {
+    switch (this.activeTab) {
+      case 'All Records':
+        this.getAllTrans(this.currentPage, this.pageSize);
+        break;
+      case 'Matches':
+        this.getAllMatched(this.currentPage, this.pageSize);
+        break;
+      case 'Exceptions':
+        this.getAllMisMatched(this.currentPage, this.pageSize);
+        break;
+      case 'Verified Transactions':
+        // Load manual records
+        break;
+      default:
+        this.tableData = [];
+    }
+  }
+
+  private updateCards(): void {
+    const moduleName = this.getSelectedModuleName();
+    const cardFactory = this.moduleCards[moduleName] || this.moduleCards.default;
+    this.cardList = cardFactory();
   }
 
   updateColumns(): void {
     const fields = this.tabColumns[this.activeTab] || [];
-
+    
     this.displayedColumns = fields.map(field => ({
       field,
       label: this.columnLabelMap[field] || field,
-      type: field === 'select' ? 'checkbox' : 'text'
+      type: this.columnTypes[field] || 'text'
     }));
   }
 
   private updateTableData(): void {
-    switch (this.activeTab) {
-      case 'Records':
-        this.tableData = this.all.value || [];
-        break;
-
-      case 'Matches':
-        this.tableData = this.matched.value || [];
-        break;
-
-      case 'Exceptions':
-        this.tableData = this.mismatch.value || [];
-        break;
-
-      case 'Verified Transactions':
-        this.tableData = this.manual.value || [];
-        break;
-
-      case 'Charges':
-        this.tableData = this.charges.value || [];
-        break;
-
-      case 'Reversal':
-        this.tableData = this.reversal.value || [];
-        break;
-
-      case 'Paid In':
-        this.tableData = this.paidin.value || [];
-        break;
-
-      case 'Spillovers':
-        this.tableData = this.spillovers.value || [];
-        break;
-
-      case 'Debit':
-        this.tableData = this.debit.value || [];
-        break;
-
-      default:
-        this.tableData = [];
-    }
+    this.tableData = this.currentTabData || [];
   }
 
   onReconTypeChange(value: string): void {
@@ -277,6 +300,10 @@ data: any;
           throw new UserError(response.message);
         } else {
           this.snackbar.showNotification(response.message, 'snackbar-success');
+          this.getTransactionAnalytics();
+          this.getAllTrans(0, 10);
+          this.getAllMatched(0, 10);
+          this.getAllMisMatched(0, 10);
         }
       },
       error: (error) => {
@@ -284,6 +311,292 @@ data: any;
         this.snackbar.alertError(error);
       }
     });
+  }
+
+  getTransactionAnalytics() {
+    this.isLoading = true;
+    this.isDataFetched = false;
+
+    const rawDate = this.dateForm.get('processingDate')?.value;
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+
+    if (!rawDate || !moduleTypeId) {
+      this.isLoading = false;
+      this.snackbar.alertError('Please select module type and processing date');
+      return;
+    }
+
+    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+
+    const params = new HttpParams()
+      .set('date', this.dateString ?? '')
+      .set('moduleId', moduleTypeId ?? '');
+
+    this.reconService
+      .getTransactionAnalytics(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          this.isLoading = false;
+          console.log('analytics response', res);
+
+          if (
+            res?.message === 'Analytics summary retrieved successfully' &&
+            res?.entity?.length
+          ) {
+            const analytics = res.entity[0];
+            const statusBreakdown = analytics.statusBreakdown ?? {};
+
+            this.isDataFetched = true;
+
+            this.allRecords = Number(analytics.totalCount ?? 0);
+            this.matchedRecords = Number(statusBreakdown.Match?.count ?? 0);
+            this.mismatchRecords = Number(statusBreakdown.Exception?.count ?? 0);
+            this.pendingRecords = Number(statusBreakdown.Pending?.count ?? 0);
+
+            // Update cards with actual counts
+            this.updateCards();
+            
+            // Load initial data for active tab
+            this.loadTabData();
+          } else {
+            this.resetAnalytics();
+          }
+        },
+        error: (err) => {
+          this.isLoading = false;
+          console.error('No data', err);
+          this.resetAnalytics();
+        }
+      });
+  }
+
+  /** Utility reset method */
+  private resetAnalytics() {
+    this.isDataFetched = false;
+    this.allRecords = 0;
+    this.mismatchRecords = 0;
+    this.pendingRecords = 0;
+    this.debitRecords = 0;
+    this.matchedRecords = 0;
+    this.chargeRecords = 0;
+    this.reversalRecords = 0;
+    this.spillOverRecords = 0;
+    this.updateCards();
+  }
+
+  getAllTrans(page: number, size: number) {
+    const rawDate = this.dateForm.get('processingDate')?.value;
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+
+    if (!rawDate || !moduleTypeId) {
+      return;
+    }
+
+    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    const params = new HttpParams()
+      .set("date", this.dateString)
+      .set("moduleId", moduleTypeId)
+      .set("status", "*")
+      .set("page", page.toString())
+      .set("size", size.toString())
+      
+    this.reconService
+      .getByStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const rows = res?.entity?.content ?? [];
+          this.all.next(rows);
+          this.totalElements = res?.entity?.totalElements ?? 0;
+          
+          if (this.activeTab === 'All Records') {
+            this.currentTabData = rows;
+            this.updateTableData();
+          }
+        },
+        error: (err) => {
+          console.log("fetch all failed", err);
+          this.snackbar.alertError('Failed to load transactions');
+        },
+      });
+  }
+
+  getAllMatched(page: number, size: number) {
+    const rawDate = this.dateForm.get('processingDate')?.value;
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+
+    if (!rawDate || !moduleTypeId) {
+      return;
+    }
+
+    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    const params = new HttpParams()
+      .set("date", this.dateString)
+      .set("moduleId", moduleTypeId)
+      .set("status", "Match")
+      .set("page", page.toString())
+      .set("size", size.toString())
+      
+    this.reconService
+      .getByStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const rows = res?.entity?.content ?? [];
+          this.matched.next(rows);
+          
+          if (this.activeTab === 'Matches') {
+            this.currentTabData = rows;
+            this.updateTableData();
+          }
+        },
+        error: (err) => {
+          console.log("error loading matched", err);
+          this.snackbar.alertError('Failed to load matched transactions');
+        },
+      });
+  }
+
+  getAllMisMatched(page: number, size: number) {
+    const rawDate = this.dateForm.get('processingDate')?.value;
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+
+    if (!rawDate || !moduleTypeId) {
+      return;
+    }
+
+    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    const params = new HttpParams()
+      .set("date", this.dateString)
+      .set("moduleId", moduleTypeId)
+      .set("status", "Exception")
+      .set("page", page.toString())
+      .set("size", size.toString())
+      
+    this.reconService
+      .getByStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const rows = res?.entity?.content ?? [];
+          this.mismatch.next(rows);
+          
+          if (this.activeTab === 'Exceptions') {
+            this.currentTabData = rows;
+            this.updateTableData();
+          }
+        },
+        error: (err) => {
+          console.log("error loading mismatched", err);
+          this.snackbar.alertError('Failed to load exception transactions');
+        },
+      });
+  }
+
+  // Handle pagination from table component
+  onPageChange(event: { pageIndex: number, pageSize: number }): void {
+    this.currentPage = event.pageIndex;
+    this.pageSize = event.pageSize;
+    
+    switch (this.activeTab) {
+      case 'All Records':
+        this.getAllTrans(this.currentPage, this.pageSize);
+        break;
+      case 'Matches':
+        this.getAllMatched(this.currentPage, this.pageSize);
+        break;
+      case 'Exceptions':
+        this.getAllMisMatched(this.currentPage, this.pageSize);
+        break;
+      // Add other cases as needed
+    }
+  }
+
+  generateExcelReport(card: Card): void {
+    console.log("Generating report for card:", this.dateString);
+    const requiredParams = JSON.stringify(this.dateString);
+    this.dialog.open(B2cExcelComponent, {
+      width: '650px',
+      disableClose: true,
+      data: {
+        title: card.subTitle,
+        date: requiredParams,
+        moduleTypeId: this.dateForm.get('moduleTypeId')?.value
+      }
+    });
+  }
+
+  viewRecords(row: any) {
+    // Create the columns array from the displayedColumns
+    const columns = this.displayedColumns
+      .map(col => col.field)
+      .filter(field => field !== 'action' && field !== 'select');
+    
+    const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
+      width: '60%',
+      autoFocus: false,
+      disableClose: false,
+      data: {
+        rowData: row,
+        columns: columns
+      }
+    });
+  }
+
+  setDefaultCards(): void {
+    this.cardList = this.moduleCards['default']();
+  }
+
+  setTabs(moduleType: string): void {
+    this.tabs = this.moduleTabs[moduleType] || this.moduleTabs.default;
+    this.activeTab = this.tabs[0];
+    this.updateColumns();
+  }
+
+  onModuleTypeChange(moduleTypeId: number): void {
+    this.dateForm.get('moduleTypeId')?.setValue(+moduleTypeId);
+
+    // Update tabs based on selected module
+    this.setTabs(this.getSelectedModuleName());
+
+    // Update cards
+    this.updateCards();
+    
+    // Reset pagination
+    this.currentPage = 0;
+  }
+
+  getSelectedModuleName(): string {
+    const selectedId = this.dateForm.get('moduleTypeId')?.value;
+    const module = this.moduleTypes.find(m => m.id === selectedId);
+    return module ? module.name : '';
+  }
+
+  getPageTitle(): string {
+    const moduleName = this.getSelectedModuleName();
+    return moduleName ? `${moduleName} Reconciliation` : 'Reconciliation Dashboard';
+  }
+
+  getTableSubtitle(): string {
+    return `${this.activeTab} - ${this.dateString || 'Select Date'}`;
+  }
+
+  getTabIcon(tab: string): string {
+    const iconMap: { [key: string]: string } = {
+      'All Records': 'records.svg',
+      'Exceptions': 'exceptions.svg',
+      'Matches': 'matched.svg',
+      'Reversal': 'reversals.svg',
+      'Charges': 'transactions.svg',
+      'Debit': 'transactions.svg',
+      'Paid In': 'transactions.svg',
+      'Manual': 'transaction.svg',
+      'Spillovers': 'transactions.svg',
+      'Pending Transactions': 'transaction.svg',
+      'Verified Transactions': 'transaction.svg'
+    };
+    return iconMap[tab] || 'records.svg';
   }
 
   /** Fetch modules */
@@ -307,73 +620,5 @@ data: any;
           this.isLoading = false;
         }
       });
-  }
-
-  generateExcelReport(card: Card): void {
-    this.dialog.open(B2cExcelComponent, {
-      width: '650px',
-      disableClose: true,
-      data: {
-        title: card.subTitle,
-        date: this.dateString,
-        moduleTypeId: this.dateForm.get('moduleTypeId')?.value
-      }
-    });
-  }
-
-  setDefaultCards(): void {
-    this.cardList = this.moduleCards['default'];
-  }
-
-  setTabs(moduleType: string): void {
-    this.tabs = this.moduleTabs[moduleType] || this.moduleTabs.default;
-    this.activeTab = this.tabs[0]; // always reset to first tab
-    this.updateColumns();
-  }
-
-  onModuleTypeChange(moduleTypeId: number): void {
-    this.dateForm.get('moduleTypeId')?.setValue(+moduleTypeId);
-
-    const moduleName = this.getSelectedModuleName();
-
-    // Cards
-    this.cardList = this.moduleCards[moduleName] || this.moduleCards['default'];
-
-    // Tabs
-    this.setTabs(moduleName);
-  }
-
-  getSelectedModuleName(): string {
-    const selectedId = this.dateForm.get('moduleTypeId')?.value;
-
-    const module = this.moduleTypes.find(m => m.id === selectedId);
-
-    return module ? module.name : '';
-  }
-
-  getPageTitle(): string {
-    const moduleName = this.getSelectedModuleName();
-    return moduleName ? `${moduleName} Recon` : 'Reconciliation';
-  }
-
-  getTableSubtitle(): string {
-    return this.activeTab || '';
-  }
-
-  getTabIcon(tab: string): string {
-    const iconMap: { [key: string]: string } = {
-      'Records': 'records.svg',
-      'Exceptions': 'exceptions.svg',
-      'Matches': 'matched.svg',
-      'Reversal': 'reversals.svg',
-      'Charges': 'transactions.svg',
-      'Debit': 'transactions.svg',
-      'Paid In': 'transactions.svg',
-      'Manual': 'transaction.svg',
-      'Spillovers': 'transactions.svg',
-      'Pending Transactions': 'transaction.svg',
-      'Verified Transactions': 'transaction.svg'
-    };
-    return iconMap[tab] || 'records.svg';
   }
 }

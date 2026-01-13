@@ -34,7 +34,7 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
   ngOnInit(): void {
     const data = this.data
     this.title = data.title;
-    this.requiredParams = JSON.parse(this.data.requiredParams);
+    this.requiredParams = JSON.parse(this.data.date);
     console.log("DDDDD:::", this.requiredParams);
   }
 
