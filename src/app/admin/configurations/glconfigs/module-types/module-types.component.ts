@@ -124,9 +124,9 @@ export class ModuleTypesComponent implements OnInit {
     });
   }
 
-  addModuleType() {
-    this.openModuleDialog("ADD");
-  }
+  addModuleType(): void {
+  this.router.navigate(['/admin/configurations/module-types/add']);
+}
 
   editModuleType() {
     this.openModuleDialog("UPDATE");

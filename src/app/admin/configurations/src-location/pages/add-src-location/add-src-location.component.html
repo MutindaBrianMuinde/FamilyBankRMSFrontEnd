@@ -1,622 +1,1070 @@
-<div class="component-animation relative" [class.api-fullwidth]="showApiConfiguration">
-
-  <!-- Regular Forms for Non-API Source Types -->
-  <div *ngIf="!showApiConfiguration" class="p-3">
-    <button (click)="onCancel()"
-          class="absolute top-3 right-3 text-gray-500 hover:text-gray-800 text-2xl font-bold z-50">
-    <mat-icon>close</mat-icon>
-  </button>
-    <!-- Custom Stepper -->
-    <div class="mx-auto mb-4" *ngIf="totalSteps > 1">
-      <div class="mx-auto flex items-center justify-center gap-4 max-w-3xl">
-        <ng-container *ngFor="let step of getStepArray(); trackBy: trackByIndex">
-          <div class="flex items-center">
-            <div [ngClass]="currentStep >= step ? 'family-blue2 text-white' : 'bg-gray-200 text-gray-600'"
-              class="w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-colors duration-300">
-              <svg *ngIf="currentStep > step" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              <span *ngIf="currentStep <= step">{{ step }}</span>
-            </div>
-            <div *ngIf="step < totalSteps" [ngClass]="currentStep > step ? 'family-blue2' : 'bg-gray-200'"
-              class="w-24 h-1 mx-2 transition-colors duration-300"></div>
-          </div>
-        </ng-container>
+<section class="min-h-screen bg-gray-100 pt-25 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-6xl mx-auto px-6">
+    <div class="mb-4 flex items-start justify-between">
+      <div>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+          {{
+            showApiConfiguration ? "API Configuration" : "Source Configuration"
+          }}
+        </h4>
+        <p class="text-xs text-gray-500">
+          {{
+            showApiConfiguration
+              ? "Configure API endpoint and attributes"
+              : "manage systems file source configuration"
+          }}
+        </p>
       </div>
+
+      <button
+        type="button"
+        (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]"
+      >
+        ← Back
+      </button>
     </div>
 
-    <!-- Source Type Selection -->
-    <div *ngIf="currentStep === 1" class="bg-white rounded-lg shadow-md p-2 mb-6">
-      <div class="mb-6">
-        <span class="text-xl font-semibold text-gray-900 flex items-center">
-          <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-          Source Configuration
-        </span>
-        <p class="text-gray-600 text-sm mt-1">Select source type and enter configuration details</p>
+    <!-- File Source Configuration Form -->
+    <div
+      *ngIf="!showApiConfiguration"
+      class="bg-white rounded-lg border border-blue-200 mb-2 p-4"
+    >
+      <div class="px-0.1 pt-1 pb-2">
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">
+          {{
+            mode === "view"
+              ? "View File Source"
+              : mode === "edit"
+              ? "Edit File Source"
+              : "Add File Source"
+          }}
+        </h3>
+        <p class="text-xs text-gray-500">
+          {{
+            mode === "view"
+              ? "Viewing the file source details"
+              : mode === "edit"
+              ? "Update the file source configuration"
+              : "Fill in the form below to add a new file source"
+          }}
+        </p>
       </div>
-
-      <form [formGroup]="mainForm" class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Source Type *</label>
-          <select formControlName="sourceType" (change)="onSourceTypeChange()"
-            class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="">Select Source Type</option>
-            <option *ngFor="let type of sourceTypes" [value]="type">{{ type }}</option>
-          </select>
-          <div *ngIf="mainForm.get('sourceType')?.invalid && mainForm.get('sourceType')?.touched" class="text-red-600 text-xs mt-1">
-            Source Type is required
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-4" *ngIf="mainForm.get('sourceType')?.value && getCurrentStepFields().length > 0">
-          <ng-container *ngFor="let field of getCurrentStepFields()">
-            <div *ngIf="field.type !== 'select'">
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                {{ field.label }} <span *ngIf="field.required">*</span>
-              </label>
-              <input [type]="field.type" [formControlName]="field.name"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                [placeholder]="'Enter ' + field.label">
-              <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched" class="text-red-600 text-xs mt-1">
-                {{ field.label }} is required
-              </div>
-            </div>
-
-            <div *ngIf="field.type === 'select' && field.name !== 'reconFileConfigId'">
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                {{ field.label }} <span *ngIf="field.required">*</span>
-              </label>
-              <select [formControlName]="field.name"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">Select {{ field.label }}</option>
-                <option *ngFor="let option of field.options" [value]="option">{{ option }}</option>
-              </select>
-              <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched" class="text-red-600 text-xs mt-1">
-                {{ field.label }} is required
-              </div>
-            </div>
-
-            <div *ngIf="field.type === 'select' && field.name === 'reconFileConfigId'">
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                {{ field.label }} <span *ngIf="field.required">*</span>
-              </label>
-              <select [formControlName]="field.name"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">Select {{ field.label }}</option>
-                <option *ngFor="let config of reconFileConfigs" [value]="config.id">{{ config.fileName }}</option>
-              </select>
-              <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched" class="text-red-600 text-xs mt-1">
-                {{ field.label }} is required
-              </div>
-            </div>
-          </ng-container>
-        </div>
-
-        <div *ngIf="isEditMode && currentStep === totalSteps" class="bg-gray-50 rounded-lg p-4">
-          <label class="flex items-center space-x-2 cursor-pointer">
-            <input type="checkbox" formControlName="status" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
-            <span class="text-sm text-gray-700">Active Status</span>
-          </label>
-        </div>
-
-        <div class="mt-6 flex justify-between items-center">
-          <button *ngIf="currentStep > 1" (click)="changeStep(-1)" type="button"
-            class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 flex items-center space-x-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
-            <span>Back</span>
-          </button>
-
-          <div class="flex gap-3 ml-auto">
-            <button (click)="onCancel()" type="button" class="px-6 py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700">
-              Cancel
-            </button>
-            <button *ngIf="currentStep < totalSteps" (click)="changeStep(1)" type="button" [disabled]="!isCurrentStepValid()"
-              class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400">
-              Next
-            </button>
-            <button *ngIf="currentStep === totalSteps && !isViewMode" (click)="onSubmit()" type="button" [disabled]="loading || !mainForm.valid"
-              class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400">
-              <span *ngIf="!loading">{{ isEditMode ? 'Update' : 'Submit' }}</span>
-              <span *ngIf="loading">Loading...</span>
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-
-    <!-- Additional Steps for Regular Forms -->
-    <div *ngIf="currentStep > 1" class="bg-white rounded-lg shadow-md p-6 mb-6">
-      <div class="mb-6">
-        <span class="text-xl font-semibold text-gray-900 flex items-center">
-          <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-          Additional Configuration
-        </span>
-        <p class="text-gray-600 text-sm mt-1">Complete the remaining configuration details</p>
-      </div>
-
-      <form [formGroup]="mainForm" class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
-          <ng-container *ngFor="let field of getCurrentStepFields()">
-            <div *ngIf="field.type !== 'select'">
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                {{ field.label }} <span *ngIf="field.required">*</span>
-              </label>
-              <input [type]="field.type" [formControlName]="field.name"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                [placeholder]="'Enter ' + field.label">
-              <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched" class="text-red-600 text-xs mt-1">
-                {{ field.label }} is required
-              </div>
-            </div>
-
-            <div *ngIf="field.type === 'select' && field.name !== 'reconFileConfigId'">
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                {{ field.label }} <span *ngIf="field.required">*</span>
-              </label>
-              <select [formControlName]="field.name"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">Select {{ field.label }}</option>
-                <option *ngFor="let option of field.options" [value]="option">{{ option }}</option>
-              </select>
-              <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched" class="text-red-600 text-xs mt-1">
-                {{ field.label }} is required
-              </div>
-            </div>
-
-            <div *ngIf="field.type === 'select' && field.name === 'reconFileConfigId'">
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                {{ field.label }} <span *ngIf="field.required">*</span>
-              </label>
-              <select [formControlName]="field.name"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">Select {{ field.label }}</option>
-                <option *ngFor="let config of reconFileConfigs" [value]="config.id">{{ config.fileName }}</option>
-              </select>
-              <div *ngIf="mainForm.get(field.name)?.invalid && mainForm.get(field.name)?.touched" class="text-red-600 text-xs mt-1">
-                {{ field.label }} is required
-              </div>
-            </div>
-          </ng-container>
-        </div>
-
-        <div *ngIf="isEditMode && currentStep === totalSteps" class="bg-gray-50 rounded-lg p-4">
-          <label class="flex items-center space-x-2 cursor-pointer">
-            <input type="checkbox" formControlName="status" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
-            <span class="text-sm text-gray-700">Active Status</span>
-          </label>
-        </div>
-
-        <div class="mt-6 flex justify-between items-center">
-          <button (click)="changeStep(-1)" type="button"
-            class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 flex items-center space-x-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
-            <span>Back</span>
-          </button>
-
-          <div class="flex gap-3 ml-auto">
-            <button (click)="onCancel()" type="button" class="px-6 py-2 bg-red-600 text-white rounded-md font-medium hover:bg-red-700">
-              Cancel
-            </button>
-            <button *ngIf="currentStep < totalSteps" (click)="changeStep(1)" type="button" [disabled]="!isCurrentStepValid()"
-              class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400">
-              Next
-            </button>
-            <button *ngIf="currentStep === totalSteps" (click)="onSubmit()" type="button" [disabled]="loading || !mainForm.valid"
-              class="px-6 py-2 family-blue2 text-white rounded-md font-medium hover:bg-blue-700 disabled:bg-gray-400">
-              <span *ngIf="!loading">{{ isEditMode ? 'Update' : 'Submit' }}</span>
-              <span *ngIf="loading">Loading...</span>
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- API Configuration -->
-  <div *ngIf="showApiConfiguration" class="api-wrapper">
-    <div class="api-container">
-      <!-- API Stepper -->
-      <div class="api-stepper">
-        <div class="stepper-nav">
-          <button (click)="changeApiStep(1)" [class.active]="apiStep === 1" class="stepper-button">
-            <span class="step-number">1</span>
-            <span class="step-label">Test API Endpoint</span>
-          </button>
-          <div class="stepper-line"></div>
-          <button (click)="changeApiStep(2)" [class.active]="apiStep === 2" class="stepper-button">
-            <span class="step-number">2</span>
-            <span class="step-label">Save Configuration</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Step 1: API Tester (with Auth in tabs) -->
-      <div *ngIf="apiStep === 1" class="api-tester">
-        <div class="api-header">
-          <h2 class="api-title">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-            </svg>
-            API Endpoint Tester
-          </h2>
-        </div>
-
-        <form [formGroup]="apiTesterForm" class="api-form">
-          <!-- Method and URL -->
-          <div class="request-line">
-            <select formControlName="method" class="method-select">
-              <option *ngFor="let method of httpMethods" [value]="method">{{ method }}</option>
+      <form [formGroup]="mainForm" class="space-y-6">
+        <div *ngIf="currentStep === 1">
+          <div class="mb-4">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Source Type*</label
+            >
+            <select
+              formControlName="sourceType"
+              aria-label="sourceType"
+              (change)="onSourceTypeChange()"
+              class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="">Select Source Type</option>
+              <option *ngFor="let type of sourceTypes" [value]="type">
+                {{ type }}
+              </option>
             </select>
-            <input type="text" formControlName="url" placeholder="Enter request URL" class="url-input">
-            <button type="button" (click)="sendApiRequest()" [disabled]="apiLoading" class="send-button">
-              <span *ngIf="!apiLoading">Send</span>
-              <span *ngIf="apiLoading" class="loading-spinner">⟳ Sending...</span>
+            <div
+              *ngIf="
+                mainForm.get('sourceType')?.invalid &&
+                mainForm.get('sourceType')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Source Type is required
+            </div>
+          </div>
+
+          <div
+            class="grid grid-cols-1 md:grid-cols-2 gap-6"
+            *ngIf="
+              mainForm.get('sourceType')?.value &&
+              getCurrentStepFields().length > 0
+            "
+          >
+            <ng-container *ngFor="let field of getCurrentStepFields()">
+              <div *ngIf="field.type !== 'select'">
+                <label class="block text-xs font-medium !text-gray-600 mb-1">
+                  {{ field.label }} <span *ngIf="field.required">*</span>
+                </label>
+                <ng-container
+                  *ngIf="field.type === 'textarea'; else normalInput"
+                >
+                  <textarea
+                    [formControlName]="field.name"
+                    rows="6"
+                    class="w-full px-3 py-2 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    [placeholder]="'Enter ' + field.label"
+                  ></textarea>
+                </ng-container>
+                <ng-template #normalInput>
+                  <input
+                    [type]="field.type"
+                    [formControlName]="field.name"
+                    class="w-full h-10 px-3 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    [placeholder]="'Enter ' + field.label"
+                  />
+                </ng-template>
+
+                <div
+                  *ngIf="
+                    mainForm.get(field.name)?.invalid &&
+                    mainForm.get(field.name)?.touched
+                  "
+                  class="text-xs text-red-600 mt-1"
+                >
+                  {{ field.label }} is required
+                </div>
+              </div>
+
+              <div *ngIf="field.type === 'select'">
+                <label class="block text-xs font-medium !text-gray-600 mb-1">
+                  {{ field.label }} <span *ngIf="field.required">*</span>
+                </label>
+                <select
+                  [formControlName]="field.name"
+                  aria-label="reconFileConfigId"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="">Select {{ field.label }}</option>
+                  <option
+                    *ngFor="let option of field.options || reconFileConfigs"
+                    [value]="
+                      field.name === 'reconFileConfigId' ? option.id : option
+                    "
+                  >
+                    {{
+                      field.name === "reconFileConfigId"
+                        ? option.fileName
+                        : option
+                    }}
+                  </option>
+                </select>
+                <div
+                  *ngIf="
+                    mainForm.get(field.name)?.invalid &&
+                    mainForm.get(field.name)?.touched
+                  "
+                  class="text-xs text-red-600 mt-1"
+                >
+                  {{ field.label }} is required
+                </div>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <div
+          *ngIf="currentStep > 1"
+          class="grid grid-cols-1 md:grid-cols-2 gap-6"
+        >
+          <ng-container *ngFor="let field of getCurrentStepFields()">
+            <div
+              *ngIf="field.type !== 'select'"
+              [ngClass]="{ 'col-span-2': field.type === 'textarea' }"
+            >
+              <label class="block text-xs font-medium !text-gray-600 mb-1">
+                {{ field.label }} <span *ngIf="field.required">*</span>
+              </label>
+
+              <ng-container *ngIf="field.type === 'textarea'; else normalInput">
+                <textarea
+                  [formControlName]="field.name"
+                  aria-label="{{ field.name }}"
+                  rows="4"
+                  class="w-full px-3 py-2 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  [placeholder]="'Enter ' + field.label"
+                ></textarea>
+              </ng-container>
+
+              <ng-template #normalInput>
+                <input
+                  [type]="field.type"
+                  [formControlName]="field.name"
+                  class="w-full h-10 px-3 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  [placeholder]="'Enter ' + field.label"
+                />
+              </ng-template>
+
+              <div
+                *ngIf="
+                  mainForm.get(field.name)?.invalid &&
+                  mainForm.get(field.name)?.touched
+                "
+                class="text-xs text-red-600 mt-1"
+              >
+                {{ field.label }} is required
+              </div>
+            </div>
+
+            <div
+              *ngIf="
+                field.type === 'select' && field.name !== 'reconFileConfigId'
+              "
+            >
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ field.label }} <span *ngIf="field.required">*</span>
+              </label>
+              <select
+                [formControlName]="field.name"
+                aria-label="{{ field.name }}"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Select {{ field.label }}</option>
+                <option *ngFor="let option of field.options" [value]="option">
+                  {{ option }}
+                </option>
+              </select>
+              <div
+                *ngIf="
+                  mainForm.get(field.name)?.invalid &&
+                  mainForm.get(field.name)?.touched
+                "
+                class="text-red-600 text-xs mt-1"
+              >
+                {{ field.label }} is required
+              </div>
+            </div>
+
+            <div
+              *ngIf="
+                field.type === 'select' && field.name === 'reconFileConfigId'
+              "
+            >
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ field.label }} <span *ngIf="field.required">*</span>
+              </label>
+              <select
+                [formControlName]="field.name"
+                aria-label="{{ field.name }}"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Select {{ field.label }}</option>
+                <option
+                  *ngFor="let config of reconFileConfigs"
+                  [value]="config.id"
+                >
+                  {{ config.fileName }}
+                </option>
+              </select>
+              <div
+                *ngIf="
+                  mainForm.get(field.name)?.invalid &&
+                  mainForm.get(field.name)?.touched
+                "
+                class="text-red-600 text-xs mt-1"
+              >
+                {{ field.label }} is required
+              </div>
+            </div>
+          </ng-container>
+        </div>
+
+        <div
+          *ngIf="isEditMode && currentStep === totalSteps"
+          class="bg-gray-50 rounded-md p-4"
+        >
+          <label class="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              formControlName="status"
+              class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500"
+            />
+            Active Status
+          </label>
+        </div>
+
+        <div class="flex justify-between mt-6">
+          <div>
+            <button
+              *ngIf="currentStep > 1"
+              (click)="changeStep(-1)"
+              type="button"
+              class="w-32 h-10 text-sm font-medium text-gray-700 border !border-[#2A5CAA] rounded-md hover:bg-gray-50"
+            >
+              ← Back
             </button>
           </div>
+          <div class="flex gap-4">
+            <button
+              (click)="onCancel()"
+              type="button"
+              class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50"
+            >
+              Cancel
+            </button>
 
-          <!-- Tabs including Authorization -->
-          <div class="tabs-container">
-            <div class="tabs">
-              <button type="button" (click)="activeTab = 'params'" [class.active]="activeTab === 'params'" class="tab-button">
-                Params
-              </button>
-              <button type="button" (click)="activeTab = 'headers'" [class.active]="activeTab === 'headers'" class="tab-button">
-                Headers <span class="tab-badge">{{ testerHeaders.length }}</span>
-              </button>
-              <button type="button" (click)="activeTab = 'auth'" [class.active]="activeTab === 'auth'" class="tab-button">
-                Authorization
-              </button>
-              <button type="button" (click)="activeTab = 'body'" [class.active]="activeTab === 'body'" class="tab-button">
-                Body
-              </button>
-            </div>
+            <button
+              *ngIf="currentStep < totalSteps"
+              (click)="changeStep(1)"
+              type="button"
+              [disabled]="!isCurrentStepValid()"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
+            >
+              Next
+            </button>
 
-            <!-- Params Tab -->
-            <div *ngIf="activeTab === 'params'" class="tab-content">
-              <div class="key-value-header">
-                <div class="col-key">Key</div>
-                <div class="col-value">Value</div>
-                <div class="col-actions"></div>
-              </div>
-              <div formArrayName="params">
-                <div *ngFor="let param of testerParams.controls; let i = index" [formGroupName]="i" class="key-value-row">
-                  <input type="text" formControlName="key" placeholder="Key" class="key-input">
-                  <input type="text" formControlName="value" placeholder="Value" class="value-input">
-                  <button type="button" (click)="removeTesterParam(i)" class="delete-button">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <button type="button" (click)="addTesterParam()" class="add-button">+ Add Parameter</button>
-            </div>
-
-            <!-- Headers Tab -->
-            <div *ngIf="activeTab === 'headers'" class="tab-content">
-              <div class="key-value-header">
-                <div class="col-key">Key</div>
-                <div class="col-value">Value</div>
-                <div class="col-actions"></div>
-              </div>
-              <div formArrayName="headers">
-                <div *ngFor="let header of testerHeaders.controls; let i = index" [formGroupName]="i" class="key-value-row">
-                  <input type="text" formControlName="key" placeholder="Key" class="key-input">
-                  <input type="text" formControlName="value" placeholder="Value" class="value-input">
-                  <button type="button" (click)="removeTesterHeader(i)" class="delete-button">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <button type="button" (click)="addTesterHeader()" class="add-button">+ Add Header</button>
-            </div>
-
-            <!-- Authorization Tab -->
-            <div *ngIf="activeTab === 'auth'" class="tab-content">
-              <div class="auth-tab-content">
-                <div class="auth-type-select">
-                  <label class="section-label">Authorization Type</label>
-                  <select formControlName="authType" class="auth-select">
-                    <option *ngFor="let auth of authTypes" [value]="auth">{{ auth }}</option>
-                  </select>
-                </div>
-
-                <!-- Auth Fields Based on Type -->
-                <div class="auth-fields" [ngSwitch]="getTesterAuthType()">
-                  <div *ngSwitchCase="'API Key'" class="auth-inputs">
-                    <input type="text" formControlName="apiKeyHeader" placeholder="Header Name (e.g., X-API-Key)" class="auth-input">
-                    <input type="text" formControlName="apiKey" placeholder="API Key Value" class="auth-input">
-                  </div>
-                  <div *ngSwitchCase="'Bearer Token'" class="auth-inputs">
-                    <input type="text" formControlName="bearerToken" placeholder="Bearer Token" class="auth-input full-width">
-                  </div>
-                  <div *ngSwitchCase="'Basic Auth'" class="auth-inputs">
-                    <input type="text" formControlName="basicUsername" placeholder="Username" class="auth-input">
-                    <input type="password" formControlName="basicPassword" placeholder="Password" class="auth-input">
-                  </div>
-                  <div *ngSwitchCase="'JWT Bearer'" class="auth-inputs">
-                    <input type="text" formControlName="jwtToken" placeholder="JWT Token" class="auth-input full-width">
-                  </div>
-                  <div *ngSwitchCase="'OAuth 2.0'" class="auth-inputs">
-                    <input type="text" formControlName="oauth2Token" placeholder="Access Token" class="auth-input full-width">
-                  </div>
-                  <div *ngSwitchDefault class="auth-message">
-                    This request does not use any authorization.
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Body Tab -->
-            <div *ngIf="activeTab === 'body'" class="tab-content">
-              <textarea formControlName="body" rows="10" placeholder='{ "key": "value" }' class="body-textarea"></textarea>
-            </div>
+            <button
+              *ngIf="currentStep === totalSteps"
+              (click)="onSubmit()"
+              type="button"
+              [disabled]="loading || !mainForm.valid"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
+            >
+              {{ isEditMode ? "Update" : "Submit" }}
+            </button>
           </div>
+        </div>
+      </form>
+    </div>
 
-          <!-- Response -->
-          <div *ngIf="apiResponse !== null || statusCode !== null" class="response-container">
-            <div class="response-header">
-              <h4 class="response-title">Response</h4>
-              <div class="response-meta">
-                <span *ngIf="statusCode" [class.status-success]="statusCode >= 200 && statusCode < 300"
-                  [class.status-error]="statusCode >= 400" class="status-badge">
-                  Status: {{ statusCode }}
-                </span>
-                <span class="time-badge">{{ responseTime }}ms</span>
-              </div>
-            </div>
-            <div class="response-body">
-              <pre>{{ apiResponse | json }}</pre>
-            </div>
-          </div>
-
-          <!-- Navigation -->
-          <div class="form-actions">
-            <button type="button" (click)="onCancel()" class="cancel-button">Cancel</button>
-            <button type="button" (click)="changeApiStep(2)" class="next-button">Next: Configuration →</button>
-          </div>
-        </form>
+    <!-- API CONFIGURATION CARD -->
+    <div
+      *ngIf="showApiConfiguration"
+      class="bg-white rounded-lg border border-blue-200 mb-2 p-4"
+    >
+      <div class="px-0.5 pt-1 pb-2">
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">
+          API {{ apiStep === 1 ? "Configuration" : "Tester" }}
+        </h3>
+        <p class="text-xs text-gray-500">
+          {{
+            apiStep === 1
+              ? "Fill in the API configuration details"
+              : "Test your API endpoint"
+          }}
+        </p>
       </div>
 
-      <!-- Step 2: Configuration Form with 3 sub-steps -->
-      <div *ngIf="apiStep === 2" class="api-config">
-        <div class="api-header">
-          <h2 class="api-title">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-            </svg>
-            Save API Configuration
-          </h2>
-        </div>
+      <!-- API Configuration Form -->
+      <form *ngIf="apiStep === 1" [formGroup]="apiConfigForm" class="space-y-6">
+        <div
+          *ngIf="configStep === 1"
+          class="grid grid-cols-1 md:grid-cols-2 gap-6"
+        >
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Local Path *</label
+            >
+            <input
+              type="text"
+              formControlName="localPath"
+              placeholder="Enter local path"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
+            />
+            <div
+              *ngIf="
+                apiConfigForm.get('localPath')?.invalid &&
+                apiConfigForm.get('localPath')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Local Path is required
+            </div>
+          </div>
 
-        <!-- Configuration Sub-Stepper -->
-        <div class="config-stepper">
-          <div class="stepper-nav">
-            <button (click)="changeConfigStep(1)" [class.active]="configStep === 1" class="stepper-button">
-              <span class="step-number">1</span>
-              <span class="step-label">Basic Info</span>
-            </button>
-            <div class="stepper-line"></div>
-            <button (click)="changeConfigStep(2)" [class.active]="configStep === 2" class="stepper-button">
-              <span class="step-number">2</span>
-              <span class="step-label">Auth & Headers</span>
-            </button>
-            <div class="stepper-line"></div>
-            <button (click)="changeConfigStep(3)" [class.active]="configStep === 3" class="stepper-button">
-              <span class="step-number">3</span>
-              <span class="step-label">Body & Attributes</span>
-            </button>
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Remote Path *</label
+            >
+            <input
+              type="text"
+              formControlName="remotePath"
+              placeholder="Enter remote path"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
+            />
+            <div
+              *ngIf="
+                apiConfigForm.get('remotePath')?.invalid &&
+                apiConfigForm.get('remotePath')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Remote Path is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Hostname *</label
+            >
+            <input
+              type="text"
+              formControlName="hostname"
+              placeholder="Enter hostname"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
+            />
+            <div
+              *ngIf="
+                apiConfigForm.get('hostname')?.invalid &&
+                apiConfigForm.get('hostname')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Hostname is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Protocol *</label
+            >
+            <select
+              formControlName="protocol"
+              aria-label="protocol"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-500 focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="http">HTTP</option>
+              <option value="https">HTTPS</option>
+            </select>
+            <div
+              *ngIf="
+                apiConfigForm.get('protocol')?.invalid &&
+                apiConfigForm.get('protocol')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Protocol is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Port *</label
+            >
+            <input
+              type="text"
+              formControlName="port"
+              placeholder="Enter port"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
+            />
+            <div
+              *ngIf="
+                apiConfigForm.get('port')?.invalid &&
+                apiConfigForm.get('port')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Port is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >HTTP Method *</label
+            >
+            <select
+              formControlName="method"
+              aria-label="method"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-500 focus:ring-1 focus:ring-blue-500"
+            >
+              <option *ngFor="let method of httpMethods" [value]="method">
+                {{ method }}
+              </option>
+            </select>
+            <div
+              class="error"
+              *ngIf="
+                apiConfigForm.get('method')?.invalid &&
+                apiConfigForm.get('method')?.touched
+              "
+            >
+              HTTP Method is required
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Recon File *</label
+            >
+            <select
+              formControlName="reconFileConfigId"
+              aria-label="reconFileConfigId"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-500 focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="">Select Recon File</option>
+              <option
+                *ngFor="let config of reconFileConfigs"
+                [value]="config.id"
+              >
+                {{ config.fileName }}
+              </option>
+            </select>
+            <div
+              *ngIf="
+                apiConfigForm.get('reconFileConfigId')?.invalid &&
+                apiConfigForm.get('reconFileConfigId')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Recon File Config is required
+            </div>
           </div>
         </div>
 
-        <form [formGroup]="apiConfigForm" class="config-form">
-          <!-- Step 1: Basic Fields -->
-          <div *ngIf="configStep === 1" class="config-step">
-            <div class="form-grid-two-col">
-              <div class="form-field">
-                <label class="field-label">Local Path *</label>
-                <input type="text" formControlName="localPath" placeholder="Enter local path" class="field-input">
-                <div *ngIf="apiConfigForm.get('localPath')?.invalid && apiConfigForm.get('localPath')?.touched" class="field-error">
-                  Local Path is required
-                </div>
+        <div *ngIf="configStep === 2" class="space-y-4">
+          <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
+            <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+              Authentication
+            </h4>
+            <select
+              formControlName="authType"
+              aria-label="authType"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 mb-4"
+            >
+              <option *ngFor="let auth of authTypes" [value]="auth">
+                {{ auth }}
+              </option>
+            </select>
+
+            <div [ngSwitch]="getConfigAuthType()">
+              <div
+                *ngSwitchCase="'API Key'"
+                class="grid grid-cols-1 md:grid-cols-2 gap-4"
+              >
+                <input
+                  type="text"
+                  formControlName="apiKeyHeader"
+                  placeholder="Header Name"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
+                <input
+                  type="text"
+                  formControlName="apiKey"
+                  placeholder="API Key"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
               </div>
 
-              <div class="form-field">
-                <label class="field-label">Remote Path *</label>
-                <input type="text" formControlName="remotePath" placeholder="Enter remote path" class="field-input">
-                <div *ngIf="apiConfigForm.get('remotePath')?.invalid && apiConfigForm.get('remotePath')?.touched" class="field-error">
-                  Remote Path is required
-                </div>
+              <div *ngSwitchCase="'Bearer Token'">
+                <input
+                  type="text"
+                  formControlName="bearerToken"
+                  placeholder="Bearer Token"
+                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
               </div>
 
-              <div class="form-field">
-                <label class="field-label">Hostname *</label>
-                <input type="text" formControlName="hostname" placeholder="Enter hostname" class="field-input">
-                <div *ngIf="apiConfigForm.get('hostname')?.invalid && apiConfigForm.get('hostname')?.touched" class="field-error">
-                  Hostname is required
-                </div>
+              <div
+                *ngSwitchCase="'Basic Auth'"
+                class="grid grid-cols-1 md:grid-cols-2 gap-4"
+              >
+                <input
+                  type="text"
+                  formControlName="basicUsername"
+                  placeholder="Username"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
+                <input
+                  type="password"
+                  formControlName="basicPassword"
+                  placeholder="Password"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
               </div>
 
-              <div class="form-field">
-                <label class="field-label">Recon File Config *</label>
-                <select formControlName="reconFileConfigId" class="field-select">
-                  <option value="">Select Recon File Config</option>
-                  <option *ngFor="let config of reconFileConfigs" [value]="config.id">{{ config.fileName }}</option>
-                </select>
-                <div *ngIf="apiConfigForm.get('reconFileConfigId')?.invalid && apiConfigForm.get('reconFileConfigId')?.touched" class="field-error">
-                  Recon File Config is required
-                </div>
+              <div *ngSwitchCase="'JWT Bearer'">
+                <input
+                  type="text"
+                  formControlName="jwtToken"
+                  placeholder="JWT Token"
+                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
               </div>
 
-              <div class="form-field">
-                <label class="field-label">Username</label>
-                <input type="text" formControlName="username" placeholder="Enter username" class="field-input">
-              </div>
-
-              <div class="form-field">
-                <label class="field-label">Password</label>
-                <input type="password" formControlName="password" placeholder="Enter password" class="field-input">
+              <div
+                *ngSwitchCase="'OAuth 2.0'"
+                class="grid grid-cols-1 md:grid-cols-2 gap-4"
+              >
+                <input
+                  type="text"
+                  formControlName="oauth2ClientId"
+                  placeholder="Client ID"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
+                <input
+                  type="password"
+                  formControlName="oauth2ClientSecret"
+                  placeholder="Client Secret"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
+                <input
+                  type="text"
+                  formControlName="oauth2Token"
+                  placeholder="Access Token"
+                  class="md:col-span-2 border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
               </div>
             </div>
           </div>
 
-          <!-- Step 2: Auth & Headers -->
-          <div *ngIf="configStep === 2" class="config-step">
-            <!-- Auth Configuration -->
-            <div class="config-section">
-              <h3 class="section-title">Authentication</h3>
-              <select formControlName="authType" class="auth-select-config">
-                <option *ngFor="let auth of authTypes" [value]="auth">{{ auth }}</option>
-              </select>
-
-              <div class="auth-fields-config" [ngSwitch]="getConfigAuthType()">
-                <div *ngSwitchCase="'API Key'" class="auth-inputs-grid-two-col">
-                  <div class="form-field">
-                    <label class="field-label">Header Name</label>
-                    <input type="text" formControlName="apiKeyHeader" placeholder="e.g., X-API-Key" class="field-input">
-                  </div>
-                  <div class="form-field">
-                    <label class="field-label">API Key</label>
-                    <input type="text" formControlName="apiKey" placeholder="Enter API Key" class="field-input">
-                  </div>
-                </div>
-                <div *ngSwitchCase="'Bearer Token'" class="auth-inputs-grid-two-col">
-                  <div class="form-field full-width">
-                    <label class="field-label">Bearer Token</label>
-                    <input type="text" formControlName="bearerToken" placeholder="Enter Bearer Token" class="field-input">
-                  </div>
-                </div>
-                <div *ngSwitchCase="'Basic Auth'" class="auth-inputs-grid-two-col">
-                  <div class="form-field">
-                    <label class="field-label">Username</label>
-                    <input type="text" formControlName="basicUsername" placeholder="Username" class="field-input">
-                  </div>
-                  <div class="form-field">
-                    <label class="field-label">Password</label>
-                    <input type="password" formControlName="basicPassword" placeholder="Password" class="field-input">
-                  </div>
-                </div>
-                <div *ngSwitchCase="'JWT Bearer'" class="auth-inputs-grid-two-col">
-                  <div class="form-field full-width">
-                    <label class="field-label">JWT Token</label>
-                    <input type="text" formControlName="jwtToken" placeholder="Enter JWT Token" class="field-input">
-                  </div>
-                </div>
-                <div *ngSwitchCase="'OAuth 2.0'" class="auth-inputs-grid-two-col">
-                  <div class="form-field">
-                    <label class="field-label">Client ID</label>
-                    <input type="text" formControlName="oauth2ClientId" placeholder="Client ID" class="field-input">
-                  </div>
-                  <div class="form-field">
-                    <label class="field-label">Client Secret</label>
-                    <input type="password" formControlName="oauth2ClientSecret" placeholder="Client Secret" class="field-input">
-                  </div>
-                  <div class="form-field full-width">
-                    <label class="field-label">Access Token</label>
-                    <input type="text" formControlName="oauth2Token" placeholder="Access Token" class="field-input">
-                  </div>
-                </div>
-              </div>
+          <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
+            <div class="flex justify-between items-center mb-2">
+              <h4 class="text-sm font-semibold !text-gray-700">Headers</h4>
+              <button
+                type="button"
+                (click)="addConfigHeader()"
+                class="text-sm text-blue-600 hover:underline"
+              >
+                + Add Header
+              </button>
             </div>
-
-            <!-- Headers Section with Add button at top right -->
-            <div class="config-section">
-              <div class="section-header">
-                <h3 class="section-title">Headers</h3>
-                <button type="button" (click)="addConfigHeader()" class="add-header-button">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                  </svg>
-                  Add Header
+            <div formArrayName="configHeaders" class="space-y-2">
+              <div
+                *ngFor="let header of configHeaders.controls; let i = index"
+                [formGroupName]="i"
+                class="flex gap-2"
+              >
+                <input
+                  type="text"
+                  formControlName="key"
+                  placeholder="Key"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
+                <input
+                  type="text"
+                  formControlName="value"
+                  placeholder="Value"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
+                <button
+                  type="button"
+                  (click)="removeConfigHeader(i)"
+                  class="text-red-500"
+                >
+                  ×
                 </button>
               </div>
-              <div formArrayName="configHeaders">
-                <div *ngFor="let header of configHeaders.controls; let i = index" [formGroupName]="i" class="key-value-row-config">
-                  <input type="text" formControlName="key" placeholder="Key" class="key-input-config">
-                  <input type="text" formControlName="value" placeholder="Value" class="value-input-config">
-                  <button type="button" (click)="removeConfigHeader(i)" class="delete-button-config">×</button>
-                </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="configStep === 3" class="space-y-4">
+          <div class="flex items-center gap-4 mb-2">
+            <label
+              *ngFor="let type of ['JSON', 'XML', 'FORM_DATA', 'RAW']"
+              class="inline-flex items-center"
+            >
+              <input
+                type="radio"
+                [value]="type"
+                formControlName="bodyType"
+                class="mr-1"
+              />
+              {{ type }}
+            </label>
+          </div>
+
+          <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
+            <div *ngIf="apiConfigForm.get('bodyType')?.value === 'JSON'">
+              <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+                Request Body (JSON)
+              </h4>
+              <textarea
+                formControlName="bodyJson"
+                placeholder='{ "key": "value" }'
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 h-24 resize-none overflow-y-auto"
+              ></textarea>
+            </div>
+
+            <div *ngIf="apiConfigForm.get('bodyType')?.value === 'XML'">
+              <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+                Request Body (XML)
+              </h4>
+              <textarea
+                formControlName="bodyXml"
+                placeholder="<root><key>value</key></root>"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 h-24 resize-none overflow-y-auto"
+              ></textarea>
+            </div>
+
+            <div *ngIf="apiConfigForm.get('bodyType')?.value === 'FORM_DATA'">
+              <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+                Request Body (Form Data)
+              </h4>
+              <textarea
+                formControlName="bodyFormData"
+                placeholder="key1=value1&key2=value2"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 h-24 resize-none overflow-y-auto"
+              ></textarea>
+            </div>
+
+            <div *ngIf="apiConfigForm.get('bodyType')?.value === 'RAW'">
+              <h4 class="text-sm font-semibold !text-gray-700 mb-2">
+                Request Body (RAW)
+              </h4>
+              <textarea
+                formControlName="bodyRaw"
+                placeholder="Raw body content"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500 h-24 resize-none overflow-y-auto"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="bg-gray-50 p-4 rounded-md border border-gray-200">
+            <div class="flex justify-between items-center mb-2">
+              <h4 class="text-sm font-semibold !text-gray-700">
+                API Attributes
+              </h4>
+              <button
+                type="button"
+                (click)="addApiAttribute()"
+                class="text-sm text-blue-600 hover:underline"
+              >
+                + Add Attribute
+              </button>
+            </div>
+            <div formArrayName="apiAttributes" class="space-y-2">
+              <div
+                *ngFor="let attr of apiAttributes.controls; let i = index"
+                [formGroupName]="i"
+                class="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center"
+              >
+                <input
+                  type="text"
+                  formControlName="attributeName"
+                  placeholder="Attribute Name"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
+                <input
+                  type="text"
+                  formControlName="attributeValue"
+                  placeholder="Attribute Value"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                />
+                <select
+                  formControlName="type"
+                  aria-label="type"
+                  class="border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
+                >
+                  <option *ngFor="let type of attributeTypes" [value]="type">
+                    {{ type }}
+                  </option>
+                </select>
+                <button
+                  type="button"
+                  (click)="removeApiAttribute(i)"
+                  class="text-red-500"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-between mt-4">
+          <div>
+            <button
+              *ngIf="configStep > 1"
+              type="button"
+              (click)="changeConfigStep(configStep - 1)"
+              class="w-32 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
+            >
+              ← Back
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              (click)="onCancel()"
+              class="w-32 h-10 text-sm font-medium text-red-500 border border-red-500 rounded-md hover:bg-red-50"
+            >
+              Cancel
+            </button>
+            <button
+              *ngIf="configStep < 3"
+              type="button"
+              (click)="changeConfigStep(configStep + 1)"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]"
+            >
+              Next
+            </button>
+            <!-- <button
+              *ngIf="configStep === 3"
+              type="button"
+              (click)="configSaved ? goToTester() : onSubmit()"
+              [disabled]="loading || (!configSaved && !apiConfigForm.valid)"
+              class="w-52 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 bg-[#00A5E4] hover:bg-[#2A5CAA]"
+            >
+              {{
+                loading
+                  ? "Saving..."
+                  : configSaved
+                  ? "Proceed to Test API"
+                  : "Save Configuration"
+              }}
+            </button> -->
+            <button
+              *ngIf="configStep === 3"
+              type="button"
+              (click)="onSubmit()"
+              [disabled]="loading || !apiConfigForm.valid"
+              class="w-52 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 bg-[#00A5E4] hover:bg-[#2A5CAA]"
+            >
+              {{ loading ? "Processing..." : "Proceed to Test API" }}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- API Tester Form -->
+      <form *ngIf="apiStep === 2" [formGroup]="apiTesterForm" class="space-y-4">
+        <div class="flex gap-2 items-center">
+          <select
+            formControlName="method"
+            aria-label="method"
+            class="border border-gray-300 rounded-md px-2 py-1 text-sm"
+          >
+            <option *ngFor="let method of httpMethods" [value]="method">
+              {{ method }}
+            </option>
+          </select>
+          <input
+            type="text"
+            formControlName="url"
+            placeholder="Enter request URL"
+            class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+          />
+          <button
+            type="button"
+            (click)="sendApiRequest()"
+            [disabled]="apiLoading"
+            class="px-3 py-1 text-sm text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
+          >
+            {{ apiLoading ? "Sending..." : "Send" }}
+          </button>
+        </div>
+
+        <div class="flex gap-2 border-b border-gray-200">
+          <button
+            type="button"
+            (click)="activeTab = 'params'"
+            [class.font-semibold]="activeTab === 'params'"
+            class="py-1 px-2 text-sm !text-[#2A5CAA]"
+          >
+            Params
+          </button>
+          <button
+            type="button"
+            (click)="activeTab = 'headers'"
+            [class.font-semibold]="activeTab === 'headers'"
+            class="py-1 px-2 text-sm !text-[#2A5CAA]"
+          >
+            Headers ({{ testerHeaders.length }})
+          </button>
+          <button
+            type="button"
+            (click)="activeTab = 'auth'"
+            [class.font-semibold]="activeTab === 'auth'"
+            class="py-1 px-2 text-sm !text-[#2A5CAA]"
+          >
+            Authorization
+          </button>
+          <button
+            type="button"
+            (click)="activeTab = 'body'"
+            [class.font-semibold]="activeTab === 'body'"
+            class="py-1 px-2 text-sm !text-[#2A5CAA]"
+          >
+            Body
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <div
+            *ngIf="activeTab === 'params'"
+            formArrayName="params"
+            class="space-y-2"
+          >
+            <div
+              *ngFor="let param of testerParams.controls; let i = index"
+              [formGroupName]="i"
+              class="flex gap-2"
+            >
+              <input
+                type="text"
+                formControlName="key"
+                placeholder="Key"
+                class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+              />
+              <input
+                type="text"
+                formControlName="value"
+                placeholder="Value"
+                class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+              />
+              <button
+                type="button"
+                (click)="removeTesterParam(i)"
+                class="px-2 text-red-500 text-sm"
+              >
+                ×
+              </button>
+            </div>
+            <button
+              type="button"
+              (click)="addTesterParam()"
+              class="text-sm text-blue-500"
+            >
+              + Add Parameter
+            </button>
+          </div>
+
+          <div
+            *ngIf="activeTab === 'headers'"
+            formArrayName="headers"
+            class="space-y-2"
+          >
+            <div
+              *ngFor="let header of testerHeaders.controls; let i = index"
+              [formGroupName]="i"
+              class="flex gap-2"
+            >
+              <input
+                type="text"
+                formControlName="key"
+                placeholder="Key"
+                class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm"
+              />
+              <input
+                type="text"
+                formControlName="value"
+                placeholder="Value"
+                class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm"
+              />
+              <button
+                type="button"
+                (click)="removeTesterHeader(i)"
+                class="px-2 text-red-500 text-sm"
+              >
+                ×
+              </button>
+            </div>
+            <button
+              type="button"
+              (click)="addTesterHeader()"
+              class="text-sm text-blue-500"
+            >
+              + Add Header
+            </button>
+          </div>
+
+          <div *ngIf="activeTab === 'auth'" class="space-y-2">
+            <label class="text-xs font-medium text-gray-600"
+              >Authorization Type</label
+            >
+            <select
+              formControlName="authType"
+              aria-label="authType"
+              class="border border-gray-300 rounded-md px-2 py-1 text-sm w-full"
+            >
+              <option *ngFor="let auth of authTypes" [value]="auth">
+                {{ auth }}
+              </option>
+            </select>
+
+            <div [ngSwitch]="getTesterAuthType()" class="space-y-2 mt-2">
+              <div *ngSwitchCase="'API Key'" class="flex gap-2">
+                <input
+                  type="text"
+                  formControlName="apiKeyHeader"
+                  placeholder="Header Name"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+                />
+                <input
+                  type="text"
+                  formControlName="apiKey"
+                  placeholder="API Key"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+                />
+              </div>
+              <div *ngSwitchCase="'Bearer Token'">
+                <input
+                  type="text"
+                  formControlName="bearerToken"
+                  placeholder="Bearer Token"
+                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+                />
+              </div>
+              <div *ngSwitchCase="'Basic Auth'" class="flex gap-2">
+                <input
+                  type="text"
+                  formControlName="basicUsername"
+                  placeholder="Username"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+                />
+                <input
+                  type="password"
+                  formControlName="basicPassword"
+                  placeholder="Password"
+                  class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+                />
+              </div>
+              <div *ngSwitchCase="'JWT Bearer'">
+                <input
+                  type="text"
+                  formControlName="jwtToken"
+                  placeholder="JWT Token"
+                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+                />
+              </div>
+              <div *ngSwitchCase="'OAuth 2.0'" class="space-y-3">
+                <input
+                  type="text"
+                  formControlName="oauth2Token"
+                  placeholder="Access Token"
+                  class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+                />
               </div>
             </div>
           </div>
 
-          <!-- Step 3: Body & API Attributes -->
-          <div *ngIf="configStep === 3" class="config-step">
-            <!-- Body Section -->
-            <div class="config-section">
-              <h3 class="section-title">Request Body (JSON)</h3>
-              <textarea formControlName="bodyJson" rows="8" placeholder='{ "key": "value" }' class="body-textarea-config"></textarea>
-            </div>
-
-            <!-- API Attributes Section -->
-            <div class="config-section">
-              <h3 class="section-title">API Attributes</h3>
-              <div formArrayName="apiAttributes">
-                <div *ngFor="let attr of apiAttributes.controls; let i = index" [formGroupName]="i" class="attribute-row-two-col">
-                  <div class="attribute-field">
-                    <input type="text" formControlName="attributeName" placeholder="Attribute Name" class="attr-name-input">
-                  </div>
-                  <div class="attribute-field">
-                    <input type="text" formControlName="attributeValue" placeholder="Attribute Value" class="attr-value-input">
-                  </div>
-                  <div class="attribute-field">
-                    <select formControlName="type" class="attr-type-select">
-                      <option *ngFor="let type of attributeTypes" [value]="type">{{ type }}</option>
-                    </select>
-                  </div>
-                  <div class="attribute-field">
-                    <button type="button" (click)="removeApiAttribute(i)" class="delete-button-config">×</button>
-                  </div>
-                </div>
-              </div>
-              <button type="button" (click)="addApiAttribute()" class="add-button-config">+ Add Attribute</button>
-            </div>
+          <div *ngIf="activeTab === 'body'">
+            <textarea
+              formControlName="body"
+              rows="6"
+              placeholder='{ "key": "value" }'
+              class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
+            ></textarea>
           </div>
+        </div>
 
-          <!-- Navigation for Configuration Steps -->
-          <div class="form-actions">
-            <div class="left-actions">
-              <button *ngIf="configStep > 1" type="button" (click)="changeConfigStep(configStep - 1)" class="back-button">
-                ← Back
-              </button>
-              <button *ngIf="configStep === 1" type="button" (click)="changeApiStep(1)" class="back-button">
-                ← Back to Tester
-              </button>
-            </div>
-            
-            <div class="right-actions">
-              <button type="button" (click)="onCancel()" class="cancel-button">Cancel</button>
-              
-              <button *ngIf="configStep < 3" type="button" (click)="changeConfigStep(configStep + 1)" class="next-button">
-                Next →
-              </button>
-              
-              <button *ngIf="configStep === 3" type="button" (click)="onSubmit()" [disabled]="loading || !apiConfigForm.valid" class="submit-button">
-                <span *ngIf="!loading">Save Configuration</span>
-                <span *ngIf="loading">Saving...</span>
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+       <div class="flex justify-between mt-4">
+  <!-- Left side: Back button -->
+  <div>
+    <button
+      type="button"
+      (click)="goBackToConfiguration()"
+      class="w-52 h-10 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
+    >
+      ← Back to Configuration
+    </button>
+  </div>
+
+  <!-- Right side: Cancel and Save buttons -->
+  <div class="flex gap-2">
+    <button
+      type="button"
+      (click)="onCancel()"
+      class="w-32 h-10 text-sm font-medium text-red-500 border border-red-500 rounded-md hover:bg-red-50"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      (click)="saveApiConfiguration()"
+      [disabled]="loading || !apiConfigForm.valid"
+      class="w-52 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 bg-[#00A5E4] hover:bg-[#2A5CAA]"
+    >
+      {{ loading ? "Saving..." : "Save Configuration" }}
+    </button>
   </div>
 </div>
+      </form>
+    </div>
+  </div>
+</section>

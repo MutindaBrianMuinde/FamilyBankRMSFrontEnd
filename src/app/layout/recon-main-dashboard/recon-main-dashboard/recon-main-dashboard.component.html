@@ -1,36 +1,30 @@
 <section class="content">
   <div class="dashboard-container content-block">
     <div *ngIf="isLoading" class="loading-overlay">
-      <mat-progress-spinner mode="indeterminate" diameter="60"></mat-progress-spinner>
+      <mat-progress-spinner
+        mode="indeterminate"
+        diameter="60"
+      ></mat-progress-spinner>
       <p>Loading analytics...</p>
     </div>
     <app-dashboard-banner></app-dashboard-banner>
     <app-dashboard-filter></app-dashboard-filter>
-    <!-- Main Dashboard Content -->
     <div class="dashboard-content" [class.loading]="isLoading">
-
-      <!-- KPI Cards Row -->
       <div class="kpi-grid">
-
-        <!-- Re-use this new shared card, parse data via the input cardData -->
         <app-card></app-card>
         <app-card></app-card>
         <app-card></app-card>
         <app-card></app-card>
-
       </div>
 
       <div class="graph-row">
         <div class="graph-div"></div>
-
-
         <div class="system-div">
           <div class="system-content">
             <div class="system-header">
-              <img src="assets/images/icons/syshealth_icon.svg" alt="System">
+              <img src="assets/images/icons/syshealth_icon.svg" alt="System" />
               <span>System Health</span>
             </div>
-
             <div class="progress-wrapper">
               <div class="progress-div">
                 <app-progress-bar></app-progress-bar>
@@ -39,7 +33,6 @@
                 <app-progress-bar></app-progress-bar>
               </div>
             </div>
-
             <div class="analytics">
               <span class="analytics-header">System Health</span>
               <div class="analytics-row">
@@ -66,7 +59,6 @@
           </div>
         </div>
       </div>
-
       <div class="kpi-grid">
         <app-breakdown-card></app-breakdown-card>
         <app-breakdown-card></app-breakdown-card>
@@ -75,8 +67,6 @@
       </div>
 
       <!-- Charts Grid -->
-
     </div>
-
   </div>
 </section>

@@ -1,32 +1,32 @@
-import { Component, OnInit } from "@angular/core";
-import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
+import { Component, OnInit, ViewChild } from "@angular/core";
+import { MatDialog } from "@angular/material/dialog";
+import { MatPaginator } from "@angular/material/paginator";
+import { MatSort } from "@angular/material/sort";
+import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
-import { NotificationService } from "src/app/data/services/notification.service";
-import { AddStatusConditionsComponent } from "../add-status-conditions/add-status-conditions.component";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ReconService } from "../../recon.service";
-
-/* ===================== ENUMS ===================== */
+import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 
 export enum OperationType {
-  DATE_COMPARISON = "DATE_COMPARISON",
-  NUMERIC_COMPARISON = "NUMERIC_COMPARISON",
-  REGEX_PATTERN_MATCH = "REGEX_PATTERN_MATCH",
-  TEXT_CONTAINS = "TEXT_CONTAINS",
-  TEXT_EQUALS = "TEXT_EQUALS",
-  TEXT_NOT_EQUALS = "TEXT_NOT_EQUALS",
-  TEXT_PREFIX = "TEXT_PREFIX",
-  TEXT_SUFFIX = "TEXT_SUFFIX",
+  AMOUNT_DIFF = 'AMOUNT_DIFF',
+  DATE_COMPARISON = 'DATE_COMPARISON',
+  NUMERIC_COMPARISON = 'NUMERIC_COMPARISON',
+  REGEX_PATTERN_MATCH = 'REGEX_PATTERN_MATCH',
+  TEXT_CONTAINS = 'TEXT_CONTAINS',
+  TEXT_EQUALS = 'TEXT_EQUALS',
+  TEXT_NOT_EQUALS = 'TEXT_NOT_EQUALS',
+  TEXT_PREFIX = 'TEXT_PREFIX',
+  TEXT_SUFFIX = 'TEXT_SUFFIX'
 }
 
 export enum ConditionCategory {
-  DESTINATION = "DESTINATION",
-  DESTINATION_VS_DESTINATION = "DESTINATION_VS_DESTINATION",
-  SOURCE = "SOURCE",
-  SOURCE_VS_DESTINATION = "SOURCE_VS_DESTINATION",
-  SOURCE_VS_SOURCE = "SOURCE_VS_SOURCE",
+  DESTINATION = 'DESTINATION',
+  DESTINATION_VS_DESTINATION = 'DESTINATION_VS_DESTINATION',
+  SOURCE = 'SOURCE',
+  SOURCE_VS_DESTINATION = 'SOURCE_VS_DESTINATION',
+  SOURCE_VS_SOURCE = 'SOURCE_VS_SOURCE'
 }
-
-/* ===================== INTERFACES ===================== */
 
 interface Condition {
   id: number;
@@ -45,219 +45,304 @@ interface StatusCondition {
   reason: string;
   priority: number;
   isCarriedForward: boolean;
-  moduleTypeId: number;
+  hasManualMatching?: boolean;
+  moduleTypeId?: number;
   moduleTypeName?: string;
   conditions: Condition[];
+  conditionsCount?: number;
+  createdAt?: any[];
+  createdBy?: string;
+  updatedAt?: any[];
+  updatedBy?: string;
+  isActive?: boolean;
+  status?: boolean;
 }
 
-/* ===================== COMPONENT ===================== */
-
 @Component({
-  selector: "app-recon-status",
-  templateUrl: "./recon-status.component.html",
-  styleUrls: ["./recon-status.component.scss"],
+  selector: 'app-recon-status',
   standalone: false,
+  templateUrl: './recon-status.component.html',
+  styleUrls: ['./recon-status.component.scss']
 })
 export class ReconStatusComponent implements OnInit {
-  /* ===================== DATA ===================== */
+  
+  displayedColumns: string[] = [
+    "id",
+    "statusName",
+    "reason",
+    "priority",
+    "moduleTypeName",
+    "isCarriedForward",
+    "conditionsCount",
+    "actions"
+  ];
 
-  statusConditions: StatusCondition[] = [];
-  originalData: StatusCondition[] = [];
+  dataSource!: MatTableDataSource<StatusCondition>;
+
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+
   isLoading = true;
-
-  /* ===================== TABLE CONFIG ===================== */
+  statusConditions: StatusCondition[] = [];
 
   columns = [
-    { label: "Status Name", field: "statusName" },
+    { label: "ID", field: "id" },
+    { label: "Status", field: "statusName" },
     { label: "Reason", field: "reason" },
-    {
-      label: "Priority",
-      field: "priority",
-      formatter: (row: StatusCondition) => ({
-        text: row.priority,
-        badgeClass: this.getPriorityClass(row.priority),
-      }),
-    },
-    {
-      label: "Module Type",
-      field: "moduleTypeName",
-      formatter: (row: StatusCondition) => row.moduleTypeName || "N/A",
-    },
-    {
-      label: "Carried Forward",
-      field: "isCarriedForward",
-      formatter: (row: StatusCondition) => ({
-        text: this.getCarriedForwardText(row.isCarriedForward),
-        badgeClass: this.getCarriedForwardClass(row.isCarriedForward),
-      }),
-    },
-    {
-      label: "Conditions",
-      field: "conditions",
-      formatter: (row: StatusCondition) => row.conditions?.length || 0,
-    },
+    { label: "Priority", field: "priority" },
+    { label: "Module Name", field: "moduleTypeName" },
+    { label: "Carried Forward", field: "isCarriedForward" },
+    { label: "Conditions Count", field: "conditionsCount" },
   ];
 
   actions = [
-    {
-      label: "Edit",
-      icon: "edit",
-      onClick: (row: StatusCondition) => this.editStatusCondition(row),
-    },
     {
       label: "View",
       icon: "visibility",
       onClick: (row: StatusCondition) => this.viewStatusCondition(row),
     },
     {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: StatusCondition) => this.editStatusCondition(row),
+    },
+    {
       label: "Delete",
       icon: "delete",
-      color: "warn",
       onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
     },
   ];
 
   tableHeaderButtons = [
-    { id: "create", label: "Add Status", icon: "add", variant: "gradient" },
+    { id: "create", label: "Add", icon: "add", variant: "gradient" },
+    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
   ];
 
-  /* ===================== CONSTRUCTOR ===================== */
+  page = 0;
+  size = 10;
+  sortBy = "statusName";
+  direction = "asc";
 
   constructor(
     private dialog: MatDialog,
     private router: Router,
+    private configService: ConfigshandlerService,
     private reconService: ReconService,
-    private notificationService: NotificationService
+    private snackbar: SnackbarService
   ) {}
 
-  /* ===================== LIFECYCLE ===================== */
-
   ngOnInit(): void {
-    this.loadStatusConditions();
+    this.getStatusConditions();
   }
 
-  /* ===================== API ===================== */
-
+  /**
+   * Load Status Conditions from API
+   * 
+   * 
   loadStatusConditions(): void {
     this.isLoading = true;
-
-    this.reconService.getAllStatusConditions().subscribe({
-      next: (res: any) => {
-        this.statusConditions = res.result?.data || res || [];
-        this.originalData = [...this.statusConditions];
+    
+    this.reconService.getAllStatusConditions(this.currentPage, this.pageSize).subscribe({
+      next: (res) => {
+        console.log('API Response:', res);
+        
+        // Extract data from response structure
+        const statusData = res.data || [];
+        this.totalItems = res.totalItems || 0;
+        this.totalPages = res.totalPages || 0;
+        this.currentPage = res.currentPage || 0;
+        
+        // Process data to ensure proper structure
+        this.statusConditions = statusData.map((item: any) => ({
+          id: item.id,
+          statusName: item.statusName,
+          reason: item.reason,
+          priority: item.priority,
+          isCarriedForward: item.isCarriedForward,
+          hasManualMatching: item.hasManualMatching || false,
+          moduleTypeId: item.moduleTypeId,
+          moduleTypeName: item.moduleTypeName || 'N/A', // You might need to fetch this separately
+          conditions: item.conditions || [],
+          createdAt: item.createdAt,
+          createdBy: item.createdBy,
+          updatedAt: item.updatedAt,
+          updatedBy: item.updatedBy,
+          isActive: item.isActive
+        }));
+        
+        this.dataSource.data = this.statusConditions;
+        
+        // Set up paginator
+        if (this.paginator) {
+          this.paginator.length = this.totalItems;
+          this.paginator.pageIndex = this.currentPage;
+          this.paginator.pageSize = this.pageSize;
+          this.dataSource.paginator = this.paginator;
+        }
+        
+        // Set up sort
+        if (this.sort) {
+          this.dataSource.sort = this.sort;
+        }
+        
         this.isLoading = false;
       },
       error: (err) => {
+        console.error('Error fetching status conditions:', err);
         this.isLoading = false;
-        this.notificationService.alertError(
-          err.error?.message || "Failed to load status conditions"
-        );
-      },
+        const errorMsg = err.error?.message || err.message || 'Failed to load status conditions';
+        this.notificationService.alertError(errorMsg);
+      }
     });
   }
 
+   */
+  getStatusConditions(): void {
+    this.isLoading = true;
+    this.reconService
+      .getAllStatusConditions(this.page, this.size)
+      .subscribe({
+        next: (res: any) => {
+          // Extract data from response structure
+          const rawData = res.result?.data || res.data || [];
+          
+          // Process data to ensure proper structure and add conditions count
+          this.statusConditions = rawData.map((item: any) => ({
+            id: item.id,
+            statusName: item.statusName,
+            reason: item.reason,
+            priority: item.priority,
+            isCarriedForward: item.isCarriedForward,
+            hasManualMatching: item.hasManualMatching || false,
+            moduleTypeId: item.moduleTypeId,
+            moduleTypeName: item.moduleTypeName || 'N/A',
+            conditions: item.conditions || [],
+            conditionsCount: (item.conditions || []).length,
+            createdAt: item.createdAt,
+            createdBy: item.createdBy,
+            updatedAt: item.updatedAt,
+            updatedBy: item.updatedBy,
+            isActive: item.isActive,
+            status: item.status ?? item.isActive
+          }));
+
+          this.dataSource = new MatTableDataSource(this.statusConditions);
+          this.dataSource.paginator = this.paginator;
+          this.dataSource.sort = this.sort;
+          this.isLoading = false;
+        },
+        error: (err) => {
+          console.error("Error loading status conditions:", err);
+          this.snackbar.alertError(
+            "Failed to load status conditions: " + (err.error?.message || err.message)
+          );
+          this.isLoading = false;
+        },
+      });
+  }
+
+  /**
+   * Refresh the table data
+   */
   refresh(): void {
-    this.loadStatusConditions();
+    this.getStatusConditions();
   }
 
-  /* ===================== FILTER ===================== */
-
-  applyFilter(event: Event): void {
-    const value = (event.target as HTMLInputElement).value.toLowerCase();
-
-    if (!value) {
-      this.statusConditions = [...this.originalData];
-      return;
+  /**
+   * Apply filter to table
+   */
+  applyFilter(event: Event | string): void {
+    let filterValue = "";
+    if (typeof event === "string") {
+      filterValue = event;
+    } else {
+      filterValue = (event.target as HTMLInputElement).value;
     }
+    
+    if (this.dataSource) {
+      this.dataSource.filter = filterValue.trim().toLowerCase();
 
-    this.statusConditions = this.originalData.filter((item) =>
-      item.statusName?.toLowerCase().includes(value) ||
-      item.reason?.toLowerCase().includes(value)
-    );
-  }
-
-  /* ===================== HEADER ACTIONS ===================== */
-
-  onHeaderButton(id: string): void {
-    if (id === "create") {
-      this.addStatusCondition();
+      if (this.dataSource.paginator) {
+        this.dataSource.paginator.firstPage();
+      }
     }
   }
 
-  /* ===================== CRUD ===================== */
-
+  /**
+   * Navigate to Add Status Condition page
+   */
   addStatusCondition(): void {
-    const dialogRef = this.dialog.open(AddStatusConditionsComponent, {
-      width: "95vw",
-      maxWidth: "1200px",
-      maxHeight: "90vh",
-      panelClass: "status-condition-dialog",
-    });
-
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) this.refresh();
-    });
+    this.router.navigate(['/admin/configurations/recon-status']);
   }
 
+  /**
+   * View Status Condition Details
+   */
   viewStatusCondition(data: StatusCondition): void {
-    this.router.navigate(
-      ["/admin/configurations/status-conditions/view-status-condition"],
-      {
-        state: { function_type: "VIEW", data },
-      }
-    );
+    this.router.navigate(['/admin/configurations/status-conditions/view', data.id]);
   }
 
+  /**
+   * Navigate to Edit Status Condition page
+   */
   editStatusCondition(data: StatusCondition): void {
-    const dialogRef = this.dialog.open(AddStatusConditionsComponent, {
-      width: "95vw",
-      maxWidth: "1200px",
-      maxHeight: "90vh",
-      panelClass: "status-condition-dialog",
-      data: { mode: "edit", statusCondition: data },
-    });
-
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        this.notificationService.alertSuccess(
-          "Status Condition updated successfully"
-        );
-        this.refresh();
-      }
-    });
+    this.router.navigate(['/admin/configurations/status-conditions/edit', data.id]);
   }
 
+  /**
+   * Delete Status Condition
+   */
   deleteStatusCondition(data: StatusCondition): void {
-    if (!confirm(`Delete "${data.statusName}"?`)) return;
+    if (confirm(`Are you sure you want to delete Status Condition "${data.statusName}"?`)) {
+      this.reconService.softDeleteStatusCondition(data.id).subscribe({
+        next: (response) => {
+          this.snackbar.alertSuccess('Status Condition deleted successfully');
+          this.refresh();
+        },
+        error: (err) => {
+          const errorMsg = err.error?.message || 'Failed to delete Status Condition';
+          this.snackbar.alertError(errorMsg);
+        }
+      });
+    }
+  }
 
-    this.reconService.deleteStatusCondition(data.id).subscribe({
-      next: () => {
-        this.notificationService.alertSuccess(
-          "Status Condition deleted successfully"
-        );
+  /**
+   * Handle header button clicks
+   */
+  onHeaderButton(id: string): void {
+    switch (id) {
+      case "refresh":
         this.refresh();
-      },
-      error: (err) => {
-        this.notificationService.alertError(
-          err.error?.message || "Failed to delete Status Condition"
-        );
-      },
-    });
+        break;
+      case "create":
+        this.addStatusCondition();
+        break;
+      default:
+        console.warn("Unhandled header action", id);
+    }
   }
 
-  /* ===================== BADGES ===================== */
+  /**
+   * Get carried forward badge class
+   */
+  getCarriedForwardClass(isCarriedForward: boolean): string {
+    return isCarriedForward ? 'badge-success' : 'badge-warning';
+  }
 
+  /**
+   * Get carried forward text
+   */
+  getCarriedForwardText(isCarriedForward: boolean): string {
+    return isCarriedForward ? 'Yes' : 'No';
+  }
+
+  /**
+   * Get priority badge class
+   */
   getPriorityClass(priority: number): string {
-    if (priority <= 3) return "badge-danger";
-    if (priority <= 6) return "badge-warning";
-    return "badge-info";
-  }
-
-  getCarriedForwardClass(value: boolean): string {
-    return value ? "badge-success" : "badge-warning";
-  }
-
-  getCarriedForwardText(value: boolean): string {
-    return value ? "Yes" : "No";
+    if (priority <= 3) return 'badge-danger';
+    if (priority <= 6) return 'badge-warning';
+    return 'badge-info';
   }
 }
