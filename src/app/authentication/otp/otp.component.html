@@ -22,69 +22,103 @@
         </p>
       </div>
 
-      <!-- OTP FORM -->
-      <form [formGroup]="otpForm" (ngSubmit)="validateOtp()" class="space-y-4">
+      <!-- === OTP FORM (shown only after terms accepted) === -->
+      <div *ngIf="hasAcceptedTerms">
+        <form [formGroup]="otpForm" (ngSubmit)="validateOtp()" class="space-y-4">
 
-        <!-- OTP INPUT -->
-        <input
-          type="text"
-          maxlength="6"
-          formControlName="otp"
-          placeholder="Enter OTP"
-          inputmode="numeric"
-          class="w-full h-[52px] mb-2 rounded-[5px] border border-gray-300  px-4  text-center text-[20px] font-inter font-normal
-                 tracking-[0.6em]
-                 placeholder-gray-400
-                 focus:outline-none
-                 focus:ring-2 focus:ring-blue-500
-                 text-black"
-        />
+          <!-- OTP INPUT -->
+          <input
+            type="text"
+            maxlength="6"
+            formControlName="otp"
+            placeholder="Enter OTP"
+            inputmode="numeric"
+            class="w-full h-[52px] mb-2 rounded-[5px] border border-gray-300  px-4  text-center text-[20px] font-inter font-normal
+                   tracking-[0.6em]
+                   placeholder-gray-400
+                   focus:outline-none
+                   focus:ring-2 focus:ring-blue-500
+                   text-black"
+          />
 
-        <!-- Error -->
-        <div *ngIf="error" class="text-red-600 text-sm text-center">
-          {{ error }}
+          <!-- Error -->
+          <div *ngIf="error" class="text-red-600 text-sm text-center">
+            {{ error }}
+          </div>
+
+          <!-- Verify Button -->
+          <button
+            type="submit"
+            [disabled]="loading || otpForm.invalid"
+            class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm mr-2"></span>
+            {{ loading ? 'Verifying...' : 'Verify' }}
+          </button>
+
+          <!-- Resend -->
+          <button
+            type="button"
+            (click)="resendOtp()"
+            [disabled]="loading"
+            class="w-full text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline">
+            Resend OTP
+          </button>
+        </form>
+      </div>
+
+      <!-- === TERMS & CONDITIONS (shown before OTP) === -->
+      <div *ngIf="!hasAcceptedTerms" class="text-center">
+        <!-- Warning Icon -->
+        <div class="flex justify-center mb-6">
+          <svg 
+            class="w-16 h-16 text-yellow-500" 
+            fill="currentColor" 
+            viewBox="0 0 20 20" 
+            xmlns="http://www.w3.org/2000/svg">
+            <path 
+              fill-rule="evenodd" 
+              d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" 
+              clip-rule="evenodd" />
+          </svg>
         </div>
 
-        <!-- Verify Button -->
-        <button
-          type="submit"
-          [disabled]="loading || otpForm.invalid"
-          class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center">
-          <span *ngIf="loading" class="spinner-border spinner-border-sm mr-2"></span>
-          {{ loading ? 'Verifying...' : 'Verify' }}
-        </button>
+        <!-- Terms Text -->
+        <p class="font-inter font-semibold text-[16px] leading-[1.6] text-gray-800 mb-6 px-4">
+          By accessing this system, you agree to the terms and conditions of the system.
+        </p>
 
-        <!-- Resend -->
+        <!-- Accept Button -->
         <button
           type="button"
-          (click)="resendOtp()"
+          (click)="acceptTerms()"
           [disabled]="loading"
-          class="w-full text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline">
-          Resend OTP
+          class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center font-inter font-medium">
+          <span *ngIf="loading" class="spinner-border spinner-border-sm mr-2"></span>
+          {{ loading ? 'Accepting...' : 'OK, I Accept' }}
         </button>
-      </form>
+      </div>
+
     </div>
   </div>
 
-<!-- RIGHT PANEL (HIDDEN ON MOBILE) -->
-<div class="hidden lg:flex items-center justify-center h-full px-6 relative">
-  <div class="relative w-full max-w-[920px] aspect-[920/878]">
-    <img
-      src="assets/images/OTP.png"
-      alt="OTP Illustration"
-      class="absolute inset-0 w-full h-full object-cover rounded-[20px] shadow-lg"
-    />
-    <div class="
-      absolute bottom-[4%] left-[5%]
-      text-white font-inter font-medium
-      text-[clamp(28px,4.5vw,48px)] leading-[1.05]
-      max-w-[85%]
-    ">
-      An Enterprise<br />
-      Reconciliation and<br />
-      Settlement Solution
+  <!-- RIGHT PANEL (HIDDEN ON MOBILE) -->
+  <div class="hidden lg:flex items-center justify-center h-full px-6">
+    <div class="relative w-full flex items-center justify-center h-full">
+
+      <img
+        src="assets/images/OTP.png"
+        alt="OTP Illustration"
+        class="w-full max-w-[920px] max-h-[878px] object-cover rounded-[20px] shadow-lg"
+      />
+
+      <div
+        class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[437px] h-[153px]  text-white font-inter font-medium
+               text-[38px] leading-[1] text-left">
+        An Enterprise<br />
+        Reconciliation and<br />
+        Settlement Solution
+      </div>
     </div>
   </div>
-</div>
 
 </section>
