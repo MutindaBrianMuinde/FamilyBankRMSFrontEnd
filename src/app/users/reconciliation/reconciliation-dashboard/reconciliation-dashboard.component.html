@@ -35,9 +35,10 @@
 
     <!-- Summary Cards -->
     <div class="kpi-grid">
-        <app-card
-          *ngFor="let card of cardList"
-          [cardData]="card">
+      <app-card
+        *ngFor="let card of cardList"
+        [cardData]="card"
+        (click)="generateExcelReport(card)">
       </app-card>
     </div>
 
@@ -55,9 +56,9 @@
               onfocus="(this.type='date')"
               onblur="if(!this.value)this.type='date'"
             />
-            <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
+            <!-- <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
               <img src="assets/images/calendar.svg" alt="Calendar" class="w-5 h-5" />
-            </div>
+            </div> -->
           </div>
 
           <!-- Recon Type -->
@@ -101,6 +102,7 @@
           <div class="md:col-span-1 flex justify-start md:justify-end">
             <button 
               type="submit" 
+              [disabled]="isLoading || dateForm.invalid"
               class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition"
               style="background-color: #2a5caa"
             >

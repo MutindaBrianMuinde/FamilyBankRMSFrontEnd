@@ -20,4 +20,24 @@ export class ReconService {
     const allUrl = `${environment.baseUrl}/api/v1/recon/all/analytics`;
     return this._http.get<any>(allUrl, { params });
   }
+
+  public generateExcelReport(params: any): Observable<any> {
+    let headers = new HttpHeaders();
+    headers.append("Accept", "application/octet-stream");
+    let requestOptions: any = {
+      params: params,
+      headers: headers,
+      responseType: "blob",
+      withCredentials: false,
+    };
+  
+    let API_URL = `${environment.baseUrl}/api/v1/imt-b2c/download/excel`;
+    return this._http.get(API_URL, requestOptions).pipe(
+      map((response) => {
+        return {
+          data: new Blob([response], { type: "octet/stream" }),
+        };
+      })
+    );
+  }
 }

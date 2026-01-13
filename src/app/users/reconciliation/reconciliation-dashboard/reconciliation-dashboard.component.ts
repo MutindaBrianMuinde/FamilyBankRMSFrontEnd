@@ -9,9 +9,12 @@ import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { UserError } from 'src/app/shared/data/error';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ReconService } from '../services/recon.service';
+import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
+import { MatDialog } from '@angular/material/dialog';
 
 interface Card {
   title: string;
+  subTitle: string;
   count: number;
   icon: string;
 }
@@ -106,10 +109,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   };
 
   cardList: Card[] = [
-    { title: 'Total Transactions', count: 11191, icon: 'accounts_icon.svg' },
-    { title: 'Matched', count: 10342, icon: 'accounts_icon.svg' },
-    { title: 'Exceptions', count: 621, icon: 'accounts_icon.svg' },
-    { title: 'Manual Matches', count: 228, icon: 'accounts_icon.svg' }
+    { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: 11191, icon: 'accounts_icon.svg' },
+    { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: 10342, icon: 'accounts_icon.svg' },
+    { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: 621, icon: 'accounts_icon.svg' },
+    { title: 'Manual Matches', subTitle: 'Generate Manual Match Records Excel', count: 228, icon: 'accounts_icon.svg' }
   ];
 
   columnLabelMap: { [key: string]: string } = {
@@ -131,20 +134,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   private readonly moduleCards: Record<string, Card[]> = {
     'default': [
-      { title: 'Total Transactions', count: 11191, icon: 'accounts_icon.svg'},
-      { title: 'Matched', count: 10342, icon: 'accounts_icon.svg'},
-      { title: 'Exceptions', count: 621, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', count: 228, icon: 'accounts_icon.svg' }
+      { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: 11191, icon: 'accounts_icon.svg'},
+      { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: 10342, icon: 'accounts_icon.svg'},
+      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: 621, icon: 'accounts_icon.svg' },
+      { title: 'Manual Matches', subTitle: 'Generate Manual Match Records Excel', count: 228, icon: 'accounts_icon.svg' }
     ],
     'B2C_IMT': [
-      { title: 'Total Transactions', count: this.allRecords, icon: 'accounts_icon.svg' },
-      { title: 'Matched', count: this.matchedRecords, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Web Charges', count: this.chargeRecords, icon: 'accounts_icon.svg' },
-      { title: 'Finacle Charges', count: this.finChargesRecords, icon: 'accounts_icon.svg' },
-      { title: 'Debit', count: this.debitRecords, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', count: this.reversalRecords, icon: 'accounts_icon.svg' },
-      { title: 'Paid In', count: this.paidInRecords, icon: 'accounts_icon.svg' }
+      { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
+      { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
+      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
+      { title: 'Web Charges', subTitle: 'Generate Charges Records Excel', count: this.chargeRecords, icon: 'accounts_icon.svg' },
+      { title: 'Finacle Charges', subTitle: 'Generate Finacle Charges Records Excel', count: this.finChargesRecords, icon: 'accounts_icon.svg' },
+      { title: 'Debit', subTitle: 'Generate Debit Records Excel', count: this.debitRecords, icon: 'accounts_icon.svg' },
+      { title: 'Auto Reversal', subTitle: 'Generate Reversals Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' },
+      { title: 'Paid In', subTitle: 'Generate PaidIn Records Excel', count: this.paidInRecords, icon: 'accounts_icon.svg' }
     ]
   };
 
@@ -162,10 +165,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Reversal', 'Debit', 'Paid In', 'Spillovers'
     ]
   };
+status: any;
+data: any;
 
   constructor(
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService,
+    private dialog: MatDialog,
     private reconService: ReconService,
     private _datePipe: DatePipe,
   ) {
@@ -254,10 +260,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    const formattedDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
 
     const body = {
-      processingDate: formattedDate!,
+      processingDate: this.dateString,
       moduleTypeId: moduleTypeId
     };
 
@@ -269,12 +275,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         if (response.statusCode !== 200) {
           throw new UserError(response.message);
+        } else {
+          this.snackbar.showNotification(response.message, 'snackbar-success');
         }
-
-        this.snackbar.showNotification(
-          response.message,
-          'snackbar-success'
-        );
       },
       error: (error) => {
         this.isLoading = false;
@@ -304,6 +307,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.isLoading = false;
         }
       });
+  }
+
+  generateExcelReport(card: Card): void {
+    this.dialog.open(B2cExcelComponent, {
+      width: '650px',
+      disableClose: true,
+      data: {
+        title: card.subTitle,
+        date: this.dateString,
+        moduleTypeId: this.dateForm.get('moduleTypeId')?.value
+      }
+    });
   }
 
   setDefaultCards(): void {
