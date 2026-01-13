@@ -1,7 +1,13 @@
-import { SelectionModel } from "@angular/cdk/collections";
-import { Component, EventEmitter, Input, Output, SimpleChanges } from "@angular/core";
-import { MatTableDataSource } from "@angular/material/table";
-import { BehaviorSubject } from "rxjs";
+import { SelectionModel } from '@angular/cdk/collections';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  OnInit,
+  SimpleChanges,
+  OnChanges
+} from '@angular/core';
 
 @Component({
   selector: 'app-recon-dashboard-table',
@@ -9,94 +15,126 @@ import { BehaviorSubject } from "rxjs";
   templateUrl: './recon-dashboard-table.component.html',
   styleUrl: './recon-dashboard-table.component.sass'
 })
-export class ReconDashboardTableComponent {
+export class ReconDashboardTableComponent implements OnInit, OnChanges {
+
   /* PAGE HEADER */
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
 
-  /* OUTPUT */
-  @Output() search = new EventEmitter<string>();
-  @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
-
   /* TABLE CONFIG */
   @Input() columns: any[] = [];
-  @Input("data") data: BehaviorSubject<any>;
+  @Input() data: any[] = [];
+
   @Input() actions: any[] = [];
-  dataSource: MatTableDataSource<any>;
 
-  searchTerm = '';
-  searchText: string = '';
+  /* OUTPUT */
+  @Output() search = new EventEmitter<string>();
+  @Output() pageChange = new EventEmitter<{pageIndex: number, pageSize: number}>();
 
-  totalItems: any;
-  dialogData: any
-  selection = new SelectionModel<any>(true, []);
+  /* SEARCH */
+  searchText = '';
+
+  /* DATA */
+  originalData: any[] = [];
+  filteredData: any[] = [];
+  pagedData: any[] = [];
+
+  /* SELECTION */
+  selectedRows = new Set<any>();
 
   /* PAGINATION */
   pageIndex = 0;
-  pageSize = 10;
-
-  filteredData: any[] = [];
-  pagedData: any[] = [];
-  selectedRows = new Set<any>();
+  @Input() pageSize = 10;
+  @Input() totalElements = 0;
 
   ngOnInit(): void {
-    this.data.subscribe({
-      next: (data) => {
-        const tableData = data?.data || data?.payload || [];
-        this.dataSource = new MatTableDataSource<any>(tableData);
-        this.dialogData = tableData;
-        this.totalItems = tableData.length;
-
-        this.selection.clear();
-        this.selection = new SelectionModel<any>(true, []);
-      },
-      error: (err) => console.log(err),
-    });
+    // Initialize data
+    this.originalData = Array.isArray(this.data) ? this.data : [];
+    this.filteredData = [...this.originalData];
+    this.updatePagedData();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['data']) {
-      this.applyFilter(event);
+      this.originalData = Array.isArray(this.data) ? this.data : [];
+      this.filteredData = [...this.originalData];
+      this.pageIndex = 0;
+      this.updatePagedData();
+      this.selectedRows.clear();
+    }
+    
+    if (changes['totalElements']) {
+      // Reset to first page when total elements change
+      this.pageIndex = 0;
     }
   }
 
+  /* SEARCH */
   onSearch(): void {
+    const value = this.searchText.trim().toLowerCase();
+
+    this.filteredData = !value
+      ? [...this.originalData]
+      : this.originalData.filter(row =>
+          Object.values(row || {})
+            .join(' ')
+            .toLowerCase()
+            .includes(value)
+        );
+
     this.pageIndex = 0;
-    this.applyFilter(event);
+    this.updatePagedData();
   }
 
-  applyFilter(event: Event) {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
-    this. updatePagedData();
+  clearSearch(): void {
+    this.searchText = '';
+    this.filteredData = [...this.originalData];
+    this.pageIndex = 0;
+    this.updatePagedData();
+    this.search.emit('');
   }
 
+  /* PAGINATION */
   updatePagedData(): void {
     const start = this.pageIndex * this.pageSize;
-    this.pagedData = this.filteredData.slice(
-      start,
-      start + this.pageSize
-    );
+    this.pagedData = this.filteredData.slice(start, start + this.pageSize);
   }
 
-  get totalPages(): number[] {
-    return Array.from(
-      { length: Math.ceil(this.filteredData.length / this.pageSize) },
-      (_, i) => i
-    );
+  getTotalPages(): number {
+    return Math.ceil(this.filteredData.length / this.pageSize);
+  }
+
+  getPageNumbers(): number[] {
+    const total = this.getTotalPages();
+    const current = this.pageIndex + 1;
+    const pages: number[] = [];
+    
+    if (total <= 0) return pages;
+    
+    // Show up to 5 page numbers
+    let start = Math.max(1, current - 2);
+    let end = Math.min(total, start + 4);
+    
+    // Adjust start if we're near the end
+    if (end - start < 4) {
+      start = Math.max(1, end - 4);
+    }
+    
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    
+    return pages;
   }
 
   get pageStart(): number {
-    return this.filteredData.length
-      ? this.pageIndex * this.pageSize + 1
-      : 0;
+    if (this.filteredData.length === 0) return 0;
+    return this.pageIndex * this.pageSize + 1;
   }
 
   get pageEnd(): number {
+    if (this.filteredData.length === 0) return 0;
     return Math.min(
       (this.pageIndex + 1) * this.pageSize,
       this.filteredData.length
@@ -106,31 +144,113 @@ export class ReconDashboardTableComponent {
   goToPage(index: number): void {
     this.pageIndex = index;
     this.updatePagedData();
+    this.emitPageChange();
   }
 
   prevPage(): void {
     if (this.pageIndex > 0) {
       this.pageIndex--;
       this.updatePagedData();
+      this.emitPageChange();
     }
   }
 
   nextPage(): void {
-    if (this.pageIndex < this.totalPages.length - 1) {
+    if (this.pageIndex < this.getTotalPages() - 1) {
       this.pageIndex++;
       this.updatePagedData();
+      this.emitPageChange();
     }
   }
 
-  /* EXISTING HELPERS (UNCHANGED) */
+  private emitPageChange(): void {
+    this.pageChange.emit({ 
+      pageIndex: this.pageIndex, 
+      pageSize: this.pageSize 
+    });
+  }
+
+  /* CHECKBOX SELECTION */
+  toggleRow(row: any, event?: Event): void {
+    event?.stopPropagation();
+    this.selectedRows.has(row)
+      ? this.selectedRows.delete(row)
+      : this.selectedRows.add(row);
+  }
+
+  toggleAll(event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    if (checked) {
+      this.pagedData.forEach(r => this.selectedRows.add(r));
+    } else {
+      this.selectedRows.clear();
+    }
+  }
+
+  isSelected(row: any): boolean {
+    return this.selectedRows.has(row);
+  }
+
+  isAllSelected(): boolean {
+    return (
+      this.pagedData.length > 0 &&
+      this.selectedRows.size === this.pagedData.length
+    );
+  }
+
+  /* FORMATTING METHODS */
+  formatTimestamp(timestamp: number): string {
+    if (!timestamp) return '';
+    
+    // Check if timestamp is in milliseconds (13 digits) or seconds (10 digits)
+    const adjustedTimestamp = timestamp.toString().length === 10 
+      ? timestamp * 1000 
+      : timestamp;
+    
+    try {
+      const date = new Date(adjustedTimestamp);
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (error) {
+      console.error('Error formatting timestamp:', timestamp, error);
+      return 'Invalid Date';
+    }
+  }
+
+  formatAmount(amount: number): string {
+    if (amount === null || amount === undefined) return '';
+    
+    // Format as currency
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
+  }
+
+  /* UI HELPERS */
   getStatusBadge(status: string) {
-    switch (status?.toLowerCase()) {
+    const statusLower = (status || '').toLowerCase();
+    
+    switch (statusLower) {
+      case 'exception':
+        return { text: 'Exception', color: 'red' };
+      case 'match':
+        return { text: 'Match', color: 'emerald' };
+      case 'pending':
+        return { text: 'Pending', color: 'amber' };
+      case 'verified':
+        return { text: 'Verified', color: 'blue' };
       case 'active':
         return { text: 'Active', color: 'emerald' };
       case 'locked':
         return { text: 'Locked', color: 'rose' };
       default:
-        return { text: status, color: 'gray' };
+        return { text: status || 'Unknown', color: 'gray' };
     }
   }
 
@@ -141,47 +261,9 @@ export class ReconDashboardTableComponent {
       delete: 'Delete',
       lock: 'Lock',
       lock_open: 'Unlock',
-      block: 'Block',
-      check_circle: 'Activate'
+      check_circle: 'Verify',
+      block: 'Block'
     };
     return map[icon] || '';
   }
-
-  clearSearch() {
-    this.searchText = '';
-    this.search.emit('');
-  }
-
-  toggleRow(row: any, event?: Event): void {
-    event?.stopPropagation();
-
-    if (this.selectedRows.has(row)) {
-      this.selectedRows.delete(row);
-    } else {
-      this.selectedRows.add(row);
-    }
-  }
-
-  isSelected(row: any): boolean {
-    return this.selectedRows.has(row);
-  }
-
-  toggleAll(event: Event): void {
-    event.stopPropagation();
-    const checked = (event.target as HTMLInputElement).checked;
-
-    if (checked) {
-      this.filteredData.forEach(row => this.selectedRows.add(row));
-    } else {
-      this.selectedRows.clear();
-    }
-  }
-
-  isAllSelected(): boolean {
-    return (
-      this.filteredData.length > 0 &&
-      this.selectedRows.size === this.filteredData.length
-    );
-  }
 }
-
