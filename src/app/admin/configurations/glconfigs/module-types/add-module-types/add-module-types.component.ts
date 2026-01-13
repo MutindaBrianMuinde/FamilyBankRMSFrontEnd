@@ -6,6 +6,8 @@ import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { MatDialog } from "@angular/material/dialog";
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -64,7 +66,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   filteredSubsidiaries!: Observable<LookupItem[]>;
   
   // Mode
-  mode: 'create' | 'edit' = 'create';
+  mode: 'create' | 'edit' | 'view' = 'create';
   private moduleTypeId: number | null = null;
   
   private destroy$ = new Subject<void>();
@@ -76,22 +78,41 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private snackBar: MatSnackBar,
+    private dialog: MatDialog
   ) {
     this.moduleForm = this.createModuleForm();
   }
 
-  ngOnInit(): void {
-    this.setupAutocomplete();
-    this.loadSubsidiaries();
+  // ngOnInit(): void {
+  //   this.setupAutocomplete();
+  //   this.loadSubsidiaries();
     
-    // Check for edit mode
-    const idParam = this.route.snapshot.paramMap.get('id');
+  //   // Check for edit mode
+  //   const idParam = this.route.snapshot.paramMap.get('id');
+  //   if (idParam) {
+  //     this.mode = 'edit';
+  //     this.moduleTypeId = +idParam;
+  //     // this.loadModuleType(this.moduleTypeId);
+  //   }
+  // }
+
+  ngOnInit(): void {
+  this.setupAutocomplete();
+  this.loadSubsidiaries();
+
+  // get query params
+  this.route.queryParams.subscribe(params => {
+    const idParam = params['id'] || this.route.snapshot.paramMap.get('id');
+    const modeParam = params['mode'];
+
+    if (modeParam) this.mode = modeParam; // 'create' | 'edit' | 'view'
+
     if (idParam) {
-      this.mode = 'edit';
       this.moduleTypeId = +idParam;
-      // this.loadModuleType(this.moduleTypeId);
+      this.loadModuleType(this.moduleTypeId); // uncomment
     }
-  }
+  });
+}
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -162,6 +183,23 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   //     }
   //   });
   // }
+
+  private loadModuleType(id: number): void {
+  this.loading = true;
+  this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
+    next: (moduleType) => {
+      this.populateForm(moduleType);
+      if (this.mode === 'view') {
+        this.moduleForm.disable(); // make entire form read-only
+      }
+      this.loading = false;
+    },
+    error: (err) => {
+      this.loading = false;
+      this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
+    }
+  });
+}
 
   private populateForm(moduleType: any): void {
     this.moduleForm.patchValue({
@@ -266,13 +304,31 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  onCancel(): void {
-    if (this.moduleForm.dirty) {
-      if (confirm('You have unsaved changes. Are you sure you want to cancel?')) {
-        this.router.navigate(['/admin/configurations/module-types']);
+    onCancel(): void {
+      if (this.moduleForm.dirty || this.moduleForm.dirty) {
+      console.log("Form is dirty, showing confirmation dialog.");
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+          disableClose: true,
+          width: "520px",
+  
+          maxWidth: "90vw",
+          panelClass: "app-confirm-dialog",
+          data: {
+            title: "Unsaved Changes",
+            message:
+              "You have unsaved changes. If you leave now, your changes will be lost.",
+            confirmText: "Leave",
+            cancelText: "Stay",
+          },
+        });
+  
+        dialogRef.afterClosed().subscribe((confirmed) => {
+          if (confirmed) {
+            this.router.navigate(["/admin/configurations/module-types"]);
+          }
+        });
+      } else {
+        this.router.navigate(["/admin/configurations/module-types"]);
       }
-    } else {
-      this.router.navigate(['/admin/configurations/module-types']);
     }
-  }
 }

@@ -20,7 +20,7 @@ export class CurrencyComponent implements OnInit {
 
   /* TABLE COLUMNS */
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "Currency Name", field: "currencyName" },
     {
       label: "Status",
