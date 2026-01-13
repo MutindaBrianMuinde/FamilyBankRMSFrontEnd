@@ -106,11 +106,10 @@
                 <tr
                 *ngFor="let row of pagedData"
                 class="!border-b border-gray-300 hover:bg-gray-50 transition"
-                (click)="rowClick.emit(row)"
                 >
                 <td
                     *ngFor="let col of columns"
-                    class="px-3 py-0.5 text-sm text-gray-900 truncate"
+                    class="px-3 py-2 text-sm text-gray-900 truncate"
                     >
                     <ng-container [ngSwitch]="col.type">
 
@@ -127,7 +126,7 @@
                         <!-- BADGE -->
                         <span
                         *ngSwitchCase="'badge'"
-                        class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
+                        class="px-2 py-1 rounded-md text-xs font-medium border shadow-sm"
                         [ngClass]="
                             col.badgeClass
                             ? col.badgeClass(row)
@@ -147,7 +146,12 @@
 
                         <!-- DATE -->
                         <span *ngSwitchCase="'date'">
-                        {{ row?.[col.field] | date : 'medium' }}
+                        {{ formatTimestamp(row?.[col.field]) }}
+                        </span>
+
+                        <!-- AMOUNT -->
+                        <span *ngSwitchCase="'amount'">
+                        {{ formatAmount(row?.[col.field]) }}
                         </span>
 
                         <!-- DEFAULT -->
@@ -158,7 +162,7 @@
                     </ng-container>
                 </td>
 
-                <!-- ACTIONS (UNCHANGED) -->
+                <!-- ACTIONS -->
                 <td
                     *ngIf="actions.length > 0"
                     class="px-2 py-2 text-center align-middle"
@@ -182,7 +186,7 @@
                             'text-purple-600 border-purple-600': action.icon === 'lock',
                             'text-rose-600 border-rose-600': action.icon === 'lock_open'
                         }"
-                        class="border flex items-center px-1 py-[2px] rounded hover:bg-gray-100 transition text-xs leading-none"
+                        class="border flex items-center px-2 py-1 rounded hover:bg-gray-100 transition text-xs leading-none"
                         style="font-family: Inter, Helvetica, Arial, sans-serif"
                         >
                         <mat-icon class="!text-[14px] leading-none">
@@ -190,7 +194,7 @@
                         </mat-icon>
                         <span
                             *ngIf="action.label"
-                            class="text-[11px] leading-none tracking-tight"
+                            class="text-[11px] leading-none tracking-tight ml-1"
                         >
                             {{ action.label }}
                         </span>
@@ -199,6 +203,14 @@
                     </div>
                 </td>
                 </tr>
+                
+                <!-- EMPTY STATE -->
+                <tr *ngIf="pagedData.length === 0">
+                  <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" 
+                      class="px-3 py-8 text-center text-gray-500">
+                    No records found
+                  </td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -206,37 +218,41 @@
   <!-- PAGINATION -->
   <div
     class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300"
+    *ngIf="filteredData.length > 0"
   >
     <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
+      Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }} records
     </span>
 
     <div class="flex items-center gap-1">
       <button
         (click)="prevPage()"
         [disabled]="pageIndex === 0"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40"
+        class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
       >
-        ‹
+        ‹ Prev
       </button>
 
-      <button
-        *ngFor="let p of totalPages"
-        (click)="goToPage(p)"
-        class="px-3 py-1 border rounded-md"
-        [ngClass]="{
-          'text-[#2a5caa] !border-[#2a5caa]': p === pageIndex
-        }"
-      >
-        {{ p + 1 }}
-      </button>
+      <div class="flex items-center gap-1">
+        <button
+          *ngFor="let pageNum of getPageNumbers()"
+          (click)="goToPage(pageNum - 1)"
+          class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 min-w-[32px]"
+          [ngClass]="{
+            'text-white bg-[#2a5caa] border-[#2a5caa]': pageNum - 1 === pageIndex,
+            'text-gray-700': pageNum - 1 !== pageIndex
+          }"
+        >
+          {{ pageNum }}
+        </button>
+      </div>
 
       <button
         (click)="nextPage()"
-        [disabled]="pageIndex === totalPages.length - 1"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40"
+        [disabled]="pageIndex >= getTotalPages() - 1"
+        class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
       >
-        ›
+        Next ›
       </button>
     </div>
   </div>

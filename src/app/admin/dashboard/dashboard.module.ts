@@ -35,6 +35,7 @@ import { B2cImtReconComponent } from "./b2c-imt/b2c-imt-recon/b2c-imt-recon.comp
 import { B2cImtTableComponent } from "./b2c-imt/b2c-imt-table/b2c-imt-table.component";
 import { B2cExcelComponent } from "./b2c-imt/dialogs/b2c-excel/b2c-excel.component";
 import { FormsModule } from "@angular/forms";
+import { B2cImtViewRecordsComponent } from "./b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component";
 
 @NgModule({
   declarations: [
@@ -46,7 +47,8 @@ import { FormsModule } from "@angular/forms";
     AirtimeTableComponent,
     B2cImtReconComponent,
     B2cImtTableComponent,
-    B2cExcelComponent
+    B2cExcelComponent,
+    B2cImtViewRecordsComponent
   ],
   imports: [
     CommonModule,

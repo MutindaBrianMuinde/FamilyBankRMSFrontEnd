@@ -17,8 +17,13 @@ export class ReconService {
   }
   
   public getTransactionAnalytics(params: any): Observable<any> {
-    const allUrl = `${environment.baseUrl}/api/v1/recon/all/analytics`;
+    const allUrl = `${environment.baseUrl}/api/v1/analytics/summary`;
     return this._http.get<any>(allUrl, { params });
+  }
+
+  public getByStatus(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions`;
+    return this._http.get<any>(API_URL, { params });
   }
 
   public generateExcelReport(params: any): Observable<any> {
