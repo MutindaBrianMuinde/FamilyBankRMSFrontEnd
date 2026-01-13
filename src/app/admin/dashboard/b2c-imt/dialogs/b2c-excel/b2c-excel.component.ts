@@ -1,4 +1,11 @@
-import { Component } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpParams } from '@angular/common/http';
+import { Component, Inject, OnInit } from '@angular/core';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { BaseComponent } from 'src/app/shared/components/base/base.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ReconciliationDashboardComponent } from 'src/app/users/reconciliation/reconciliation-dashboard/reconciliation-dashboard.component';
+import { ReconService } from 'src/app/users/reconciliation/services/recon.service';
 
 @Component({
   selector: 'app-b2c-excel',
@@ -6,6 +13,121 @@ import { Component } from '@angular/core';
   templateUrl: './b2c-excel.component.html',
   styleUrl: './b2c-excel.component.sass'
 })
-export class B2cExcelComponent {
+export class B2cExcelComponent extends BaseComponent implements OnInit{
+  reconName: string = 'B2C IMT';
+  title: any;
+  error: any;
+  loading: boolean;
+  requiredParams: any;
+  status: any;
 
+  constructor(
+    public dialogRef: MatDialogRef<ReconciliationDashboardComponent>,
+    @Inject(MAT_DIALOG_DATA) public data,
+    private snackbar: SnackbarService,
+    private _datePipe: DatePipe,
+    private reconService: ReconService,
+  ) {
+    super();
+  }
+
+  ngOnInit(): void {
+    const data = this.data
+    this.title = data.title;
+    this.requiredParams = JSON.parse(this.data.requiredParams);
+    console.log("DDDDD:::", this.requiredParams);
+  }
+
+  generateExcel() {
+
+    if (this.title == "Generate Match Transactions Excel") {
+      this.status = 'Match';
+      this.generateReport();
+    } else if (this.title == "Generate Exception Transaction Records Excel") {
+      this.status = 'Exception';
+      this.generateReport();
+    } else if (this.title == "Generate All Records Excel") {
+      this.status = 'All';
+      this.generateReport();
+    } else if (this.title == "Generate Manual Records Excel") {
+      this.status = 'Manual';
+      this.generateReport();
+    } else if (this.title == 'Generate Reversals Records Excel'){
+      this.status = 'Auto Reversal'
+      this.generateReport()
+    } else if (this.title == 'Generate Charges Records Excel'){
+      this.status = 'Charge'
+      this.generateReport()
+    } else if (this.title == 'Generate Failed Records Excel'){
+      this.status = 'Failed'
+      this.generateReport()
+    } else if (this.title == 'Generate Spillover Records Excel'){
+      this.status = 'Spillover'
+      this.generateReport()
+    } else if (this.title == 'Generate PaidIn Records Excel'){
+      this.status = 'PaidIn'
+      this.generateReport()
+    } else if (this.title == 'Generate Debit Records Excel'){
+      this.status = 'Debit'
+      this.generateReport()
+    } else if (this.title == 'Generate Finacle Charges Records Excel'){
+      this.status = 'FinCharges'
+      this.generateReport()
+    }
+  }
+
+
+
+  generateReport() {
+    this.loading = true;
+
+    const dateString = this._datePipe.transform(
+      this.requiredParams,
+      "yyyy-MM-dd"
+    );   
+    console.log("DateString::::", dateString)
+    const params = new HttpParams()
+      .set("date", dateString)  
+      .set("status", this.status)
+    console.log("dateString@excelreport: ", params);
+    this.reconService.generateExcelReport(params).subscribe(
+      (response) => {
+        const a = document.createElement("a");
+        document.body.appendChild(a);
+        const blob: any = new Blob([response.data], {
+          type: "octet/stream",
+        });
+        const url = window.URL.createObjectURL(blob);
+        a.href = url;
+        const filename = response.filename || "Report";
+        // a.download = `Archived ${this.reconName} All Report.xlsx`;
+        // a.download = response.data.filename;
+        a.download = `${this.status}_Report_${dateString}.xlsx`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+
+        this.loading = false;
+
+        this.snackbar.showNotification(
+          "Report generated successfully",
+          "snackbar-success"
+        );
+
+        this.dialogRef.close()
+      },
+      (err) => {
+        this.error = err;
+        this.loading = false;
+
+        this.snackbar.showNotification(
+          "Excel File could not be generated",
+          "snackbar-danger"
+        );
+      }
+    );
+  }
+
+  onCancel() {
+    this.dialogRef.close();
+  }
 }

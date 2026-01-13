@@ -7,6 +7,10 @@ import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { AddModuleTypesComponent } from "./add-module-types/add-module-types.component";
 import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+
+export type ModuleMode = "ADD" | "UPDATE" | "VIEW";
+
 @Component({
   selector: "app-module-types",
   standalone: false,
@@ -24,7 +28,7 @@ export class ModuleTypesComponent implements OnInit {
   moduleTypes: any[] = [];
 
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "Module Name", field: "moduleName" },
     { label: "Status", field: "status" },
   ];
@@ -33,23 +37,18 @@ export class ModuleTypesComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: any) => this.openModuleDialog("VIEW", row),
+      onClick: (row: any) => this.viewModuleType(row),
     },
     {
       label: "Edit",
       icon: "edit",
-      onClick: (row: any) => this.openModuleDialog("UPDATE", row),
+      onClick: (row: any) => this.editModuleType(row),
     },
     {
       label: "Delete",
       icon: "delete",
-      onClick: (row: any) => this.openModuleDialog("DEACTIVATE", row),
+      onClick: (row: any) => this.deleteModuleType(row),
     },
-  ];
-
-  tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "gradient" },
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
   ];
 
   page = 0;
@@ -109,47 +108,54 @@ export class ModuleTypesComponent implements OnInit {
     );
   }
 
-  openModuleDialog(
-    actionType: "ADD" | "UPDATE" | "VIEW" | "ACTIVATE" | "DEACTIVATE",
-    data?: any
-  ) {
-    const dialogRef = this.dialog.open(AddModuleTypesComponent, {
+  addModuleType(): void {
+    this.router.navigate(["/admin/configurations/module-types/add"], {
+      queryParams: { mode: "create" },
+    });
+  }
+
+  editModuleType(row: any) {
+    this.router.navigate(["/admin/configurations/module-types/add"], {
+      queryParams: { mode: "edit", id: row.id },
+    });
+  }
+
+  viewModuleType(row: any) {
+    this.router.navigate(["/admin/configurations/module-types/add"], {
+      queryParams: { mode: "view", id: row.id },
+    });
+  }
+
+  deleteModuleType(row: any) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: "600px",
-      autoFocus: true,
-      data: { actionType, data },
+      data: {
+        title: "Delete Module Type",
+        message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+        // isWarning: true   // makes the confirm button red
+      },
     });
 
     dialogRef.afterClosed().subscribe((result) => {
-      if (result === "success") this.refresh();
+      if (result) {
+        // User clicked "Delete"
+        this.configService.deleteModuleType(row.id).subscribe({
+          next: () => {
+            this.snackbar.alertSuccess(
+              `Module type "${row.moduleName}" deleted successfully!`
+            );
+            this.refresh(); // reload table
+          },
+          error: (err) => {
+            console.error("Delete failed:", err);
+            this.snackbar.alertError(
+              `Failed to delete module type: ${err.message}`
+            );
+          },
+        });
+      }
     });
-  }
-
-  addModuleType(): void {
-  this.router.navigate(['/admin/configurations/module-types/add']);
-}
-
-  editModuleType() {
-    this.openModuleDialog("UPDATE");
-  }
-
-  activateModuleType() {
-    this.openModuleDialog("ACTIVATE");
-  }
-
-  deactivateModuleType() {
-    this.openModuleDialog("DEACTIVATE");
-  }
-
-  onHeaderButton(id: string) {
-    switch (id) {
-      case "refresh":
-        this.refresh();
-        break;
-      case "create":
-        this.addModuleType();
-        break;
-      default:
-        console.warn("Unhandled header action", id);
-    }
   }
 }

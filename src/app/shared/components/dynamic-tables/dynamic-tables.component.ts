@@ -147,4 +147,8 @@ export class DynamicTablesComponent {
     this.searchText = "";
     this.search.emit("");
   }
+
+  getRowNumber(index: number): number {
+    return index + 1 + this.pageIndex * this.pageSize;
+  }
 }

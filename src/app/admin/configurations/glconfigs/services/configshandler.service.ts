@@ -139,7 +139,15 @@ export class ConfigshandlerService {
   }
 
   updateModuleType(id: number, data: any): Observable<any> {
-    return this.http.put(`${this.filesconfigs_url}/update/${id}`, data);
+    return this.http.put(`${this.moduleType_url}/update/${id}`, data);
+  }
+
+  deleteModuleType(id: number): Observable<any> {
+    return this.http.put(`${this.moduleType_url}/soft-delete/${id}`, {});
+  }
+
+  getModuleTypeById(id: number): Observable<any> {
+    return this.http.get(`${this.moduleType_url}/${id}`);
   }
 
   // /api/v1/module-type/update/{id}
@@ -265,9 +273,5 @@ export class ConfigshandlerService {
       `${this.srclocation_url}/file-sources/${id}/activate`,
       {}
     );
-  }
-
-  updateGLStatus(glId: number, status: boolean) {
-    return this.http.patch(`/api/gl-accounts/${glId}/status`, { status });
   }
 }
