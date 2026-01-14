@@ -27,6 +27,7 @@ export class DynamicTablesComponent {
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
+  @Input() buttons: string[] = [];
 
   @Input() showSearch = true;
 
