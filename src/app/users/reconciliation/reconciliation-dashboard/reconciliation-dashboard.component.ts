@@ -1,16 +1,16 @@
+import { DatePipe } from '@angular/common';
+import { HttpParams } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
+import { FormGroup, FormControl, Validators } from '@angular/forms';
+import { BehaviorSubject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { BaseComponent } from 'src/app/shared/components/base/base.component';
+import { UserError } from 'src/app/shared/data/error';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ReconService } from '../services/recon.service';
 import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
 import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
-import { BehaviorSubject, takeUntil } from 'rxjs';
-import { BaseComponent } from 'src/app/shared/components/base/base.component';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { DatePipe } from '@angular/common';
-import { HttpParams } from '@angular/common/module.d-CnjH8Dlt';
-import { UserError } from 'src/app/shared/data/error';
 
 interface Card {
   title: string;
@@ -85,16 +85,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   selectedReconType: string = 'Mobile';
   filteredModuleTypes: string[] = [];
-  moduleTypes: any[] = []; 
+  moduleTypes: { id: number; name: string }[] = [];
+  selectedModuleId!: number; 
   selectedDate: string = '';
   selectedModuleType = '';
 
   // Tabs
   activeTab: string = 'All Records';
   tabs: string[] = [];
+  tableData: any[] = [];
 
   // Table data
-  tableData: any[] = [];
   displayedColumns: { label: string; field: string; type?: string }[] = [];
 
   tabColumns: { [key: string]: string[] } = {
@@ -124,6 +125,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     status: 'Status',
     action: 'Action',
     select: 'Select',
+    tranId: 'Tran ID',
     valueDate: 'Value Date',
     tranParticular: 'Transaction Particular',
     exceptionReason: 'Exception Reason',
@@ -166,27 +168,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Reversal',
       'Pending Transactions',
       'Verified Transactions',
-    ],
-
-    Airtime: [
-      'Records',
-      'Matches',
-      'Exceptions',
-      'Verified Transactions',
-      'Reversal',
-      'Spillovers'
-    ],
-
-    B2W: [
-      'Records',
-      'Matches',
-      'Exceptions',
-      'Verified Transactions',
-      'Charges',
-      'Reversal',
-      'Debit',
-      'Paid In',
-      'Spillovers'
     ],
 
     B2C_IMT: [
@@ -625,11 +606,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []);
+          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
+            id: item.id,
+            name: item.moduleName
+          }));
+
           console.log('Fetched module types:', this.moduleTypes);
           this.isLoading = false;
         },
-        error: (err) => {
+        error: () => {
           this.snackbar.alertError('Failed to load module types');
           this.isLoading = false;
         }
