@@ -80,7 +80,7 @@ import { AddMatchingConfigurationComponent } from './add-matching-configuration/
         MatchingRulesConfigListComponent,
         AddMatchingRulesConfigComponent,
         MatchingConfigurationsComponent,
-        AddMatchingConfigurationComponent
+        AddMatchingConfigurationComponent,
 
 
     ],

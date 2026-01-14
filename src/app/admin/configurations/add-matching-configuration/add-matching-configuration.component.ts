@@ -1,9 +1,11 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
+import { MatDialog } from "@angular/material/dialog";
 import { Subject } from "rxjs";
 import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { MatchingConfigurationsService, MatchingConfig, Rule, PairIdentifier } from "../matching-configurations.service";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 interface ModuleType {
   id: number;
@@ -116,7 +118,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private matchingService: MatchingConfigurationsService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private dialog: MatDialog
   ) {
     this.step1Form = this.createStep1Form();
     this.ruleForm = this.createRuleForm();
@@ -527,15 +530,56 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     if (next >= 1 && next <= 3) this.currentStep = next;
   }
 
-  onCancel(): void {
-    const dirty = this.step1Form.dirty || this.ruleForm.dirty || this.pairIdentifierForm.dirty ||
-                  this.rulesPreview.length > 0 || this.pairIdentifiersPreview.length > 0;
-    if (dirty && !confirm('Unsaved changes will be lost. Continue?')) return;
-    // Use full absolute path with reload trick for cancel
-    this.router.navigateByUrl('/admin/configurations', { skipLocationChange: true }).then(() => {
-      this.router.navigate(['/admin/configurations/matching-configurations']);
+ onCancel(): void {
+  // Check if any of the forms are dirty or previews have unsaved changes
+  const dirty =
+    this.step1Form.dirty ||
+    this.ruleForm.dirty ||
+    this.pairIdentifierForm.dirty ||
+    this.rulesPreview.length > 0 ||
+    this.pairIdentifiersPreview.length > 0;
+
+  if (dirty) {
+    console.log("Form is dirty, showing confirmation dialog.");
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      disableClose: true,
+      width: "520px",
+      maxWidth: "90vw",
+      panelClass: "app-confirm-dialog",
+      data: {
+        title: "Unsaved Changes",
+        message:
+          "You have unsaved changes. If you leave now, your changes will be lost.",
+        confirmText: "Leave",
+        cancelText: "Stay",
+      },
     });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        // Use your original navigation trick to reload the page
+        this.router
+          .navigateByUrl("/admin/configurations", { skipLocationChange: true })
+          .then(() => {
+            this.router.navigate([
+              "/admin/configurations/matching-configurations",
+            ]);
+          });
+      }
+    });
+  } else {
+    // If not dirty, just navigate
+    this.router
+      .navigateByUrl("/admin/configurations", { skipLocationChange: true })
+      .then(() => {
+        this.router.navigate([
+          "/admin/configurations/matching-configurations",
+        ]);
+      });
   }
+}
+
 
   showAlert(message: string, type: 'success' | 'error'): void {
     this.alertMessage = message;

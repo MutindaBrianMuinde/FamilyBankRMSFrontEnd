@@ -133,43 +133,11 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.conditionForm = this.createConditionForm();
   }
 
-  // ngOnInit(): void {
-  //   this.loadModuleTypes();
-  //   this.loadColumns();
-  //   this.loadDraft();
-
-  //   // Check for edit mode
-  //   const idParam = this.route.snapshot.paramMap.get('id');
-  //   if (idParam) {
-  //     this.mode = 'edit';
-  //     this.data = { mode: 'edit' };
-  //     // this.loadStatusCondition(+idParam);
-  //   }
-
-  //   // Auto-save draft
-  //   this.statusConditionForm.valueChanges.pipe(
-  //     debounceTime(1000),
-  //     takeUntil(this.destroy$)
-  //   ).subscribe(() => {
-  //     this.saveDraft();
-  //   });
-
-  //   this.conditionForm.valueChanges.pipe(
-  //     debounceTime(1000),
-  //     takeUntil(this.destroy$)
-  //   ).subscribe(() => {
-  //     if (this.conditionForm.dirty) {
-  //       this.saveDraft();
-  //     }
-  //   });
-  // }
-
- async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     this.loadModuleTypes();
-    await this.loadColumns();
+    this.loadColumns();
     this.loadDraft();
 
-    // Handle navigation state (view/edit/add)
     const navState = history.state;
     console.log("Navigation state:", navState);
 
@@ -181,10 +149,8 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         funcType === "VIEW" ? "view" : funcType === "EDIT" ? "edit" : "create";
       this.statusData = data;
 
-      // populate form with passed data
       this.populateForm(this.statusData);
 
-      // disable form if view mode
       if (this.mode === "view") {
         this.statusConditionForm.disable();
         this.conditionForm.disable();
@@ -193,39 +159,21 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       this.mode = "create";
     }
 
-    // Auto-save draft (optional)
-    this.statusConditionForm.valueChanges
-      .pipe(debounceTime(1000), takeUntil(this.destroy$))
-      .subscribe(() => this.saveDraft());
+    this.statusConditionForm.valueChanges.pipe(
+      debounceTime(1000),
+      takeUntil(this.destroy$)
+    ).subscribe(() => {
+      this.saveDraft();
+    });
 
-    this.conditionForm.valueChanges
-      .pipe(debounceTime(1000), takeUntil(this.destroy$))
-      .subscribe(() => {
-        if (this.conditionForm.dirty) this.saveDraft();
-      });
-  }
-
-  private loadStatusConditionById(id: number): void {
-    this.loading = true;
-    this.reconService
-      .getStatusConditionsByModuleType(id)
-      .pipe(finalize(() => (this.loading = false)))
-      .subscribe({
-        next: (res: any) => {
-          this.statusData = res.result || res;
-          this.populateForm(this.statusData);
-          if (this.mode === "view") {
-            this.statusConditionForm.disable();
-            this.conditionForm.disable();
-          }
-        },
-        error: (err) => {
-          console.error("Failed to load status condition", err);
-          this.snackBar.open("Failed to load status condition", "Close", {
-            duration: 3000,
-          });
-        },
-      });
+    this.conditionForm.valueChanges.pipe(
+      debounceTime(1000),
+      takeUntil(this.destroy$)
+    ).subscribe(() => {
+      if (this.conditionForm.dirty) {
+        this.saveDraft();
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -247,42 +195,25 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // private createConditionForm(condition?: Condition): FormGroup {
-  //   const form = this.fb.group({
-  //     id: [condition?.id || 0],
-  //     sequenceOrder: [condition?.sequenceOrder || 0, [Validators.required, Validators.min(0)]],
-  //     operationType: [condition?.operationType || '', Validators.required],
-  //     conditionCategory: [condition?.conditionCategory || '', Validators.required],
-  //     fieldA: [condition?.fieldA || '', Validators.required],
-  //     operator: [condition?.operator || ''],
-  //     fieldB: [condition?.fieldB || ''],
-  //     literalValue: [condition?.literalValue || '']
-  //   });
-
-  //   form.get('operationType')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(type => {
-  //     this.updateConditionValidators(form, type, form.get('conditionCategory')?.value);
-  //   });
-
-  //   form.get('conditionCategory')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(category => {
-  //     this.updateConditionValidators(form, form.get('operationType')?.value, category);
-  //   });
-
-  //   return form;
-  // }
-
   // Helper method to check if operator should be an input field
   isOperatorInputField(): boolean {
     const operationType = this.conditionForm.get("operationType")?.value;
     return operationType === "REGEX_PATTERN_MATCH";
   }
 
-  // Helper method to check if literal value should be a date picker// Add this helper method to check if literal value should be hidden
+  // Helper method to check if literal value should be hidden
   isLiteralValueHidden(): boolean {
     const operationType = this.conditionForm.get("operationType")?.value;
     return operationType === "REGEX_PATTERN_MATCH";
   }
 
-  // Add this helper method to check if literal value should accept only numbers
+  // Helper method to check if literal value should be a date picker
+  isLiteralValueDatePicker(): boolean {
+    const operationType = this.conditionForm.get("operationType")?.value;
+    return operationType === "DATE_COMPARISON";
+  }
+
+  // Helper method to check if literal value should accept only numbers
   isLiteralValueNumeric(): boolean {
     const operationType = this.conditionForm.get("operationType")?.value;
     return (
@@ -290,7 +221,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     );
   }
 
-  // Update the createConditionForm method to set proper validators
   private createConditionForm(condition?: Condition): FormGroup {
     const form = this.fb.group({
       id: [condition?.id || 0],
@@ -334,7 +264,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     return form;
   }
 
-  // Add method to format date to yyyy-MM-dd
+  // Method to format date to yyyy-MM-dd
   private formatDateToISO(date: Date | string): string {
     if (!date) return "";
     const d = new Date(date);
@@ -344,7 +274,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     return `${year}-${month}-${day}`;
   }
 
-  // Update the addConditionToPreview method to format date values
   addConditionToPreview(): void {
     if (this.conditionForm.valid) {
       const conditionValue = this.conditionForm.value;
@@ -448,12 +377,14 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         break;
 
       case "REGEX_PATTERN_MATCH":
-        // For regex, operator is required and will be an input field
         operatorControl?.setValidators([Validators.required]);
+        literalValueControl?.clearValidators();
+        literalValueControl?.setValue("", { emitEvent: false });
         break;
 
       case "DATE_COMPARISON":
         operatorControl?.setValidators([Validators.required]);
+        literalValueControl?.setValidators([Validators.required]);
         break;
 
       default:
@@ -500,34 +431,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.saveDraft();
     window.scrollTo(0, 0);
   }
-
-  // addConditionToPreview(): void {
-  //   if (this.conditionForm.valid) {
-  //     const conditionValue = this.conditionForm.value;
-  //     conditionValue.sequenceOrder = this.conditionsPreview.length;
-
-  //     const fieldAColumn = this.columns.find(c => c.columnName === conditionValue.fieldA);
-  //     const fieldBColumn = this.columns.find(c => c.columnName === conditionValue.fieldB);
-
-  //     const conditionDisplay: ConditionDisplay = {
-  //       ...conditionValue,
-  //       fieldADisplay: fieldAColumn?.headerName || conditionValue.fieldA,
-  //       fieldBDisplay: fieldBColumn?.headerName || conditionValue.fieldB
-  //     };
-
-  //     this.conditionsPreview.push(conditionDisplay);
-  //     this.snackBar.open('Condition added to preview', 'Close', { duration: 2000 });
-
-  //     this.resetConditionForm();
-  //     this.fieldASearch = '';
-  //     this.fieldBSearch = '';
-  //     this.saveDraft();
-  //     this.showPreview = true;
-  //   } else {
-  //     this.conditionForm.markAllAsTouched();
-  //     this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
-  //   }
-  // }
 
   private resetConditionForm(): void {
     this.conditionForm.reset({
@@ -583,63 +486,36 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       });
   }
 
-  // private loadColumns(): void {
-  //   this.loadingColumns = true;
-  //   this.columnsService
-  //     .getAllColumns()
-  //     .pipe(
-  //       finalize(() => (this.loadingColumns = false)),
-  //       takeUntil(this.destroy$)
-  //     )
-  //     .subscribe({
-  //       next: (response) => {
-  //         const data = response.result?.data || response.content || [];
-  //         this.columns = Array.isArray(data)
-  //           ? data.map((item: any) => ({
-  //               id: item.id,
-  //               columnName: item.columnName,
-  //               headerName: item.headerName,
-  //               dataType: item.dataType,
-  //               status: item.status,
-  //             }))
-  //           : [];
-  //       },
-  //       error: (error) => {
-  //         console.error("Error loading columns:", error);
-  //         this.snackBar.open("Failed to load columns", "Close", {
-  //           duration: 2000,
-  //         });
-  //       },
-  //     });
-  // }
-
   private loadColumns(): Promise<void> {
-  this.loadingColumns = true;
-  return new Promise((resolve) => {
-    this.columnsService.getAllColumns()
-      .pipe(finalize(() => (this.loadingColumns = false)))
-      .subscribe({
-        next: (response) => {
-          const data = response.result?.data || response.content || [];
-          this.columns = Array.isArray(data)
-            ? data.map((item: any) => ({
-                id: item.id,
-                columnName: item.columnName,
-                headerName: item.headerName,
-                dataType: item.dataType,
-                status: item.status,
-              }))
-            : [];
-          resolve();
-        },
-        error: (error) => {
-          console.error("Error loading columns:", error);
-          this.snackBar.open("Failed to load columns", "Close", { duration: 2000 });
-          resolve();
-        },
-      });
-  });
-}
+    this.loadingColumns = true;
+    return new Promise((resolve) => {
+      this.columnsService
+        .getAllColumns()
+        .pipe(finalize(() => (this.loadingColumns = false)))
+        .subscribe({
+          next: (response) => {
+            const data = response.result?.data || response.content || [];
+            this.columns = Array.isArray(data)
+              ? data.map((item: any) => ({
+                  id: item.id,
+                  columnName: item.columnName,
+                  headerName: item.headerName,
+                  dataType: item.dataType,
+                  status: item.status,
+                }))
+              : [];
+            resolve();
+          },
+          error: (error) => {
+            console.error("Error loading columns:", error);
+            this.snackBar.open("Failed to load columns", "Close", {
+              duration: 2000,
+            });
+            resolve();
+          },
+        });
+    });
+  }
 
   getFilteredColumns(searchTerm: string): Column[] {
     if (!searchTerm) return this.columns;
@@ -798,21 +674,16 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     const statusConditionId = this.statusData?.id;
 
     const apiCall =
-  this.mode === "edit" && statusConditionId
-    ? this.reconService.updateStatusCondition(statusConditionId, statusConditionData)
-    : this.reconService.createStatusCondition(statusConditionData);
+      this.mode === "edit" && statusConditionId
+        ? this.reconService.updateStatusCondition(
+            statusConditionId,
+            statusConditionData
+          )
+        : this.reconService.createStatusCondition(statusConditionData);
 
-if (this.mode === "edit" && statusConditionId) {
-  statusConditionData.id = statusConditionId;
-}
-
-    // const apiCall =
-    //   this.mode === "edit"
-    //     ? this.reconService.updateStatusCondition(
-    //         this.data.statusCondition.id,
-    //         statusConditionData
-    //       )
-    //     : this.reconService.createStatusCondition(statusConditionData);
+    if (this.mode === "edit" && statusConditionId) {
+      statusConditionData.id = statusConditionId;
+    }
 
     apiCall
       .pipe(
@@ -856,7 +727,6 @@ if (this.mode === "edit" && statusConditionId) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         disableClose: true,
         width: "520px",
-
         maxWidth: "90vw",
         panelClass: "app-confirm-dialog",
         data: {
