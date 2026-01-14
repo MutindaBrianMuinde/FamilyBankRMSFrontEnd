@@ -25,7 +25,8 @@ interface RuleDisplay extends Rule {
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
 }
-
+    
+//yegie2jk
 interface PairIdentifierDisplay extends PairIdentifier {
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
