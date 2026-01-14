@@ -1942,7 +1942,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         const topConfigName = res.configName ?? null;
         const glMaintenanceId = res.glMaintenanceId ?? null;
         const fileConfigId = res.fileConfigId ?? null;
-        const sourceType = res.sourceType ?? '';
+        const sourceType = res.sourceType || null; // Keep as null if not provided
         const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
         const mgtType = reconObj?.mgtType ?? ''; 
         const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
@@ -1978,12 +1978,14 @@ export class AddGfrConfigurationComponent implements OnInit {
           totalColumns: fileTypeObj?.totalColumns ?? 0
         };
         
-        // Set file config name after file configs are loaded
+        // Set file config name and sourceType after file configs are loaded
         if (fileConfigId) {
           setTimeout(() => {
             const fileConfig = this.fileConfigs.find(fc => fc.id === fileConfigId);
             if (fileConfig) {
               this.basicConfig.fileConfigName = `${fileConfig.fileName}${fileConfig.fileExtension}`;
+              // Always set sourceType from file config (source of truth)
+              this.basicConfig.sourceType = fileConfig.sourceType;
             }
           }, 500);
         }
