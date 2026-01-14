@@ -7,7 +7,11 @@
           Status Conditions
         </h4>
         <p class="text-xs text-gray-500">
-          {{ currentStep === 1 ? 'Add or update status condition details' : 'Define condition rules' }}
+          {{
+            currentStep === 1
+              ? "Add or update status condition details"
+              : "Define condition rules"
+          }}
         </p>
       </div>
 
@@ -25,12 +29,25 @@
       <div *ngIf="currentStep === 1">
         <div class="px-4 pt-3 pb-1">
           <h3 class="text-base font-semibold !text-[#2A5CAA]">
-            {{ data?.mode === 'edit' ? 'Edit Status Condition' : 'Create Status Condition' }}
+            {{
+              mode === "edit"
+                ? "Edit Status Condition"
+                : mode === "view"
+                ? "View Status Condition"
+                : "Create Status Condition"
+            }}
           </h3>
           <p class="text-xs text-gray-500">
-            Fill in the form below to {{ data?.mode === 'edit' ? 'update' : 'create' }} a status condition
+            Fill in the form below to
+            {{
+              mode === "edit" ? "update" : mode === "view" ? "view" : "create"
+            }}
+            a status condition
           </p>
-          <span *ngIf="draftSaved" class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+          <span
+            *ngIf="draftSaved"
+            class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded"
+          >
             Draft auto-saved
           </span>
         </div>
@@ -42,7 +59,9 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Status Name -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Status Name *</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Status Name *</label
+                >
                 <input
                   type="text"
                   formControlName="statusName"
@@ -50,17 +69,36 @@
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <div
-                  *ngIf="statusConditionForm.get('statusName')?.invalid && statusConditionForm.get('statusName')?.touched"
+                  *ngIf="
+                    statusConditionForm.get('statusName')?.invalid &&
+                    statusConditionForm.get('statusName')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
-                  <span *ngIf="statusConditionForm.get('statusName')?.hasError('required')">Status Name is required</span>
-                  <span *ngIf="statusConditionForm.get('statusName')?.hasError('maxlength')">Maximum 100 characters allowed</span>
+                  <span
+                    *ngIf="
+                      statusConditionForm
+                        .get('statusName')
+                        ?.hasError('required')
+                    "
+                    >Status Name is required</span
+                  >
+                  <span
+                    *ngIf="
+                      statusConditionForm
+                        .get('statusName')
+                        ?.hasError('maxlength')
+                    "
+                    >Maximum 100 characters allowed</span
+                  >
                 </div>
               </div>
 
               <!-- Priority -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Priority (0-10) *</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Priority (0-10) *</label
+                >
                 <input
                   type="number"
                   formControlName="priority"
@@ -70,11 +108,24 @@
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <div
-                  *ngIf="statusConditionForm.get('priority')?.invalid && statusConditionForm.get('priority')?.touched"
+                  *ngIf="
+                    statusConditionForm.get('priority')?.invalid &&
+                    statusConditionForm.get('priority')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
-                  <span *ngIf="statusConditionForm.get('priority')?.hasError('required')">Priority is required</span>
-                  <span *ngIf="statusConditionForm.get('priority')?.hasError('min') || statusConditionForm.get('priority')?.hasError('max')">
+                  <span
+                    *ngIf="
+                      statusConditionForm.get('priority')?.hasError('required')
+                    "
+                    >Priority is required</span
+                  >
+                  <span
+                    *ngIf="
+                      statusConditionForm.get('priority')?.hasError('min') ||
+                      statusConditionForm.get('priority')?.hasError('max')
+                    "
+                  >
                     Priority must be between 0 and 10
                   </span>
                 </div>
@@ -85,14 +136,22 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Module Type -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Module Type *</label
+                >
                 <div class="relative flex items-center">
                   <select
                     formControlName="moduleTypeId"
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none"
                   >
-                    <option value="" class="text-gray-400">Select Module Type</option>
-                    <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id" class="text-gray-900">
+                    <option value="" class="text-gray-400">
+                      Select Module Type
+                    </option>
+                    <option
+                      *ngFor="let moduleType of moduleTypes"
+                      [value]="moduleType.id"
+                      class="text-gray-900"
+                    >
                       {{ moduleType.name }}
                     </option>
                   </select>
@@ -104,9 +163,17 @@
                     class="w-3 h-3 absolute right-3 pointer-events-none"
                   />
                 </div>
-                <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
                 <div
-                  *ngIf="statusConditionForm.get('moduleTypeId')?.invalid && statusConditionForm.get('moduleTypeId')?.touched"
+                  *ngIf="loadingModuleTypes"
+                  class="text-blue-600 text-xs mt-1"
+                >
+                  Loading module types...
+                </div>
+                <div
+                  *ngIf="
+                    statusConditionForm.get('moduleTypeId')?.invalid &&
+                    statusConditionForm.get('moduleTypeId')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
                   Module Type is required
@@ -115,15 +182,21 @@
 
               <!-- Boolean Checkboxes -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Options</label>
-                <div class="bg-gray-50 p-3 rounded-lg border border-gray-300 h-10 flex items-center gap-6">
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Options</label
+                >
+                <div
+                  class="bg-gray-50 p-3 rounded-lg border border-gray-300 h-10 flex items-center gap-6"
+                >
                   <label class="flex items-center space-x-2 cursor-pointer">
                     <input
                       type="checkbox"
                       formControlName="isCarriedForward"
                       class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]"
                     />
-                    <span class="text-sm text-gray-700">Is Carried Forward</span>
+                    <span class="text-sm text-gray-700"
+                      >Is Carried Forward</span
+                    >
                   </label>
 
                   <label class="flex items-center space-x-2 cursor-pointer">
@@ -132,7 +205,9 @@
                       formControlName="hasManualMatching"
                       class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]"
                     />
-                    <span class="text-sm text-gray-700">Has Manual Matching</span>
+                    <span class="text-sm text-gray-700"
+                      >Has Manual Matching</span
+                    >
                   </label>
                 </div>
               </div>
@@ -140,7 +215,9 @@
 
             <!-- Reason -->
             <div class="mb-1">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Reason *</label>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Reason *</label
+              >
               <textarea
                 formControlName="reason"
                 rows="3"
@@ -148,11 +225,24 @@
                 class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
               ></textarea>
               <div
-                *ngIf="statusConditionForm.get('reason')?.invalid && statusConditionForm.get('reason')?.touched"
+                *ngIf="
+                  statusConditionForm.get('reason')?.invalid &&
+                  statusConditionForm.get('reason')?.touched
+                "
                 class="text-red-600 text-xs mt-1"
               >
-                <span *ngIf="statusConditionForm.get('reason')?.hasError('required')">Reason is required</span>
-                <span *ngIf="statusConditionForm.get('reason')?.hasError('maxlength')">Maximum 500 characters allowed</span>
+                <span
+                  *ngIf="
+                    statusConditionForm.get('reason')?.hasError('required')
+                  "
+                  >Reason is required</span
+                >
+                <span
+                  *ngIf="
+                    statusConditionForm.get('reason')?.hasError('maxlength')
+                  "
+                  >Maximum 500 characters allowed</span
+                >
               </div>
             </div>
 
@@ -181,8 +271,12 @@
       <!-- STEP 2: Add Conditions -->
       <div *ngIf="currentStep === 2">
         <div class="px-4 pt-3 pb-1">
-          <h3 class="text-base font-semibold !text-[#2A5CAA]">Add Conditions</h3>
-          <p class="text-xs text-gray-500">Define condition rules for the status</p>
+          <h3 class="text-base font-semibold !text-[#2A5CAA]">
+            Add Conditions
+          </h3>
+          <p class="text-xs text-gray-500">
+            Define condition rules for the status
+          </p>
         </div>
 
         <!-- Form Container -->
@@ -192,7 +286,9 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Sequence Order -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Sequence Order *</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Sequence Order *</label
+                >
                 <input
                   type="number"
                   formControlName="sequenceOrder"
@@ -205,14 +301,22 @@
 
               <!-- Operation Type -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Operation Type *</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Operation Type *</label
+                >
                 <div class="relative flex items-center">
                   <select
                     formControlName="operationType"
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none"
                   >
-                    <option value="" class="text-gray-400">Select Operation Type</option>
-                    <option *ngFor="let type of operationTypes" [value]="type" class="text-gray-900">
+                    <option value="" class="text-gray-400">
+                      Select Operation Type
+                    </option>
+                    <option
+                      *ngFor="let type of operationTypes"
+                      [value]="type"
+                      class="text-gray-900"
+                    >
                       {{ formatEnumValue(type) }}
                     </option>
                   </select>
@@ -223,7 +327,10 @@
                   />
                 </div>
                 <div
-                  *ngIf="conditionForm.get('operationType')?.invalid && conditionForm.get('operationType')?.touched"
+                  *ngIf="
+                    conditionForm.get('operationType')?.invalid &&
+                    conditionForm.get('operationType')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
                   Operation Type is required
@@ -235,14 +342,22 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Condition Category -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Condition Category *</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Condition Category *</label
+                >
                 <div class="relative flex items-center">
                   <select
                     formControlName="conditionCategory"
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none"
                   >
-                    <option value="" class="text-gray-400">Select Category</option>
-                    <option *ngFor="let category of conditionCategories" [value]="category" class="text-gray-900">
+                    <option value="" class="text-gray-400">
+                      Select Category
+                    </option>
+                    <option
+                      *ngFor="let category of conditionCategories"
+                      [value]="category"
+                      class="text-gray-900"
+                    >
                       {{ formatEnumValue(category) }}
                     </option>
                   </select>
@@ -253,7 +368,10 @@
                   />
                 </div>
                 <div
-                  *ngIf="conditionForm.get('conditionCategory')?.invalid && conditionForm.get('conditionCategory')?.touched"
+                  *ngIf="
+                    conditionForm.get('conditionCategory')?.invalid &&
+                    conditionForm.get('conditionCategory')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
                   Condition Category is required
@@ -262,14 +380,22 @@
 
               <!-- Field A -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Field A *</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Field A *</label
+                >
                 <div class="relative flex items-center">
                   <select
                     formControlName="fieldA"
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none max-h-32 overflow-y-auto"
                   >
-                    <option value="" class="text-gray-400">Select Field A</option>
-                    <option *ngFor="let col of getFilteredColumns(fieldASearch)" [value]="col.columnName" class="text-gray-900">
+                    <option value="" class="text-gray-400">
+                      Select Field A
+                    </option>
+                    <option
+                      *ngFor="let col of getFilteredColumns(fieldASearch)"
+                      [value]="col.columnName"
+                      class="text-gray-900"
+                    >
                       {{ col.headerName }}
                     </option>
                   </select>
@@ -280,7 +406,10 @@
                   />
                 </div>
                 <div
-                  *ngIf="conditionForm.get('fieldA')?.invalid && conditionForm.get('fieldA')?.touched"
+                  *ngIf="
+                    conditionForm.get('fieldA')?.invalid &&
+                    conditionForm.get('fieldA')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
                   Field A is required
@@ -293,9 +422,9 @@
               <!-- Operator - UPDATED: Input field for REGEX_PATTERN_MATCH -->
               <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">
-                  {{ isOperatorInputField() ? 'Regex Pattern' : 'Operator' }}
+                  {{ isOperatorInputField() ? "Regex Pattern" : "Operator" }}
                 </label>
-                
+
                 <!-- Input field for REGEX_PATTERN_MATCH -->
                 <input
                   *ngIf="isOperatorInputField()"
@@ -306,13 +435,22 @@
                 />
 
                 <!-- Dropdown for other operation types -->
-                <div *ngIf="!isOperatorInputField()" class="relative flex items-center">
+                <div
+                  *ngIf="!isOperatorInputField()"
+                  class="relative flex items-center"
+                >
                   <select
                     formControlName="operator"
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none disabled:bg-gray-100"
                   >
-                    <option value="" class="text-gray-400">Select Operator</option>
-                    <option *ngFor="let op of operators" [value]="op" class="text-gray-900">
+                    <option value="" class="text-gray-400">
+                      Select Operator
+                    </option>
+                    <option
+                      *ngFor="let op of operators"
+                      [value]="op"
+                      class="text-gray-900"
+                    >
                       {{ op }}
                     </option>
                   </select>
@@ -324,23 +462,38 @@
                 </div>
 
                 <div
-                  *ngIf="conditionForm.get('operator')?.invalid && conditionForm.get('operator')?.touched"
+                  *ngIf="
+                    conditionForm.get('operator')?.invalid &&
+                    conditionForm.get('operator')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
-                  {{ isOperatorInputField() ? 'Regex pattern is required' : 'Operator is required' }}
+                  {{
+                    isOperatorInputField()
+                      ? "Regex pattern is required"
+                      : "Operator is required"
+                  }}
                 </div>
               </div>
 
               <!-- Field B -->
               <div class="mb-1">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Field B</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Field B</label
+                >
                 <div class="relative flex items-center">
                   <select
                     formControlName="fieldB"
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none max-h-32 overflow-y-auto"
                   >
-                    <option value="" class="text-gray-400">Select Field B</option>
-                    <option *ngFor="let col of getFilteredColumns(fieldBSearch)" [value]="col.columnName" class="text-gray-900">
+                    <option value="" class="text-gray-400">
+                      Select Field B
+                    </option>
+                    <option
+                      *ngFor="let col of getFilteredColumns(fieldBSearch)"
+                      [value]="col.columnName"
+                      class="text-gray-900"
+                    >
                       {{ col.headerName }}
                     </option>
                   </select>
@@ -351,7 +504,10 @@
                   />
                 </div>
                 <div
-                  *ngIf="conditionForm.get('fieldB')?.invalid && conditionForm.get('fieldB')?.touched"
+                  *ngIf="
+                    conditionForm.get('fieldB')?.invalid &&
+                    conditionForm.get('fieldB')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
                   Field B is required
@@ -360,13 +516,16 @@
             </div>
 
             <!-- Row 4: Literal Value - UPDATED: Date picker for DATE_COMPARISON -->
+            <!-- Row 4: Literal Value - UPDATED: Date picker, number input, and hidden for REGEX -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Literal Value -->
-              <div class="mb-1">
+              <!-- Literal Value - Only show if NOT REGEX_PATTERN_MATCH -->
+              <div class="mb-1" *ngIf="!isLiteralValueHidden()">
                 <label class="block text-xs font-medium text-gray-600 mb-1">
-                  {{ isLiteralValueDatePicker() ? 'Date Value' : 'Literal Value' }}
+                  {{
+                    isLiteralValueDatePicker() ? "Date Value" : "Literal Value"
+                  }}
                 </label>
-                
+
                 <!-- Date picker for DATE_COMPARISON -->
                 <input
                   *ngIf="isLiteralValueDatePicker()"
@@ -375,9 +534,21 @@
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
 
+                <!-- Number input for AMOUNT_DIFF and NUMERIC_COMPARISON -->
+                <input
+                  *ngIf="!isLiteralValueDatePicker() && isLiteralValueNumeric()"
+                  type="number"
+                  formControlName="literalValue"
+                  placeholder="Enter numeric value"
+                  step="any"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+
                 <!-- Regular text input for other types -->
                 <input
-                  *ngIf="!isLiteralValueDatePicker()"
+                  *ngIf="
+                    !isLiteralValueDatePicker() && !isLiteralValueNumeric()
+                  "
                   type="text"
                   formControlName="literalValue"
                   placeholder="Literal Value"
@@ -385,15 +556,32 @@
                 />
 
                 <div
-                  *ngIf="conditionForm.get('literalValue')?.invalid && conditionForm.get('literalValue')?.touched"
+                  *ngIf="
+                    conditionForm.get('literalValue')?.invalid &&
+                    conditionForm.get('literalValue')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
-                  {{ isLiteralValueDatePicker() ? 'Date value is required' : 'Literal Value is required' }}
+                  <span *ngIf="isLiteralValueDatePicker()"
+                    >Date value is required</span
+                  >
+                  <span *ngIf="isLiteralValueNumeric()"
+                    >Numeric value is required</span
+                  >
+                  <span
+                    *ngIf="
+                      !isLiteralValueDatePicker() && !isLiteralValueNumeric()
+                    "
+                    >Literal value is required</span
+                  >
                 </div>
               </div>
 
-              <!-- Empty space for alignment -->
-              <div class="mb-1"></div>
+              <!-- Empty space for alignment when literal value is hidden -->
+              <div class="mb-1" *ngIf="isLiteralValueHidden()"></div>
+
+              <!-- Empty space for second column -->
+              <div class="mb-1" *ngIf="!isLiteralValueHidden()"></div>
             </div>
 
             <!-- Add to Preview Button - UPDATED: Royal blue color -->
@@ -409,15 +597,20 @@
           </form>
 
           <!-- Conditions Preview Section -->
-          <div *ngIf="conditionsPreview.length > 0" class="mt-6 bg-gray-50 p-4 rounded-lg">
+          <div
+            *ngIf="conditionsPreview.length > 0"
+            class="mt-6 bg-gray-50 p-4 rounded-lg"
+          >
             <div class="flex justify-between items-center mb-1">
-              <h4 class="text-sm font-semibold text-gray-700">Conditions Preview ({{ conditionsPreview.length }})</h4>
+              <h4 class="text-sm font-semibold text-gray-700">
+                Conditions Preview ({{ conditionsPreview.length }})
+              </h4>
               <button
                 type="button"
                 (click)="showPreview = !showPreview"
                 class="text-sm text-[#2A5CAA] hover:underline"
               >
-                {{ showPreview ? 'Hide' : 'Show' }}
+                {{ showPreview ? "Hide" : "Show" }}
               </button>
             </div>
 
@@ -425,25 +618,78 @@
               <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-100">
                   <tr>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Order</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Operation</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Category</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Field A</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Operator</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Field B</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Literal</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Action</th>
+                    <th
+                      class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                    >
+                      Order
+                    </th>
+                    <th
+                      class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                    >
+                      Operation
+                    </th>
+                    <th
+                      class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                    >
+                      Category
+                    </th>
+                    <th
+                      class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                    >
+                      Field A
+                    </th>
+                    <th
+                      class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                    >
+                      Operator
+                    </th>
+                    <th
+                      class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                    >
+                      Field B
+                    </th>
+                    <th
+                      class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                    >
+                      Literal
+                    </th>
+                    <th
+                      class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                    >
+                      Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
-                  <tr *ngFor="let cond of conditionsPreview; let i = index; trackBy: trackByIndex" class="hover:bg-gray-50">
-                    <td class="px-4 py-3 text-sm text-gray-900">{{ cond.sequenceOrder }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-900">{{ formatEnumValue(cond.operationType) }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-900">{{ formatEnumValue(cond.conditionCategory) }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-900">{{ cond.fieldADisplay || cond.fieldA }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-900">{{ cond.operator || '-' }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-900">{{ cond.fieldBDisplay || cond.fieldB || '-' }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-900">{{ cond.literalValue || '-' }}</td>
+                  <tr
+                    *ngFor="
+                      let cond of conditionsPreview;
+                      let i = index;
+                      trackBy: trackByIndex
+                    "
+                    class="hover:bg-gray-50"
+                  >
+                    <td class="px-4 py-3 text-sm text-gray-900">
+                      {{ cond.sequenceOrder }}
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-900">
+                      {{ formatEnumValue(cond.operationType) }}
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-900">
+                      {{ formatEnumValue(cond.conditionCategory) }}
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-900">
+                      {{ cond.fieldADisplay || cond.fieldA }}
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-900">
+                      {{ cond.operator || "-" }}
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-900">
+                      {{ cond.fieldBDisplay || cond.fieldB || "-" }}
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-900">
+                      {{ cond.literalValue || "-" }}
+                    </td>
                     <td class="px-4 py-3 text-sm">
                       <button
                         (click)="removeFromPreview(i)"
@@ -478,10 +724,20 @@
               <button
                 type="button"
                 (click)="onSubmit()"
-                [disabled]="loading || !statusConditionForm.valid || conditionsPreview.length === 0"
+                [disabled]="
+                  loading ||
+                  !statusConditionForm.valid ||
+                  conditionsPreview.length === 0
+                "
                 class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition"
               >
-                {{ loading ? 'Saving...' : (data?.mode === 'edit' ? 'Update' : 'Submit') }}
+                {{
+                  loading
+                    ? "Saving..."
+                    : data?.mode === "edit"
+                    ? "Update"
+                    : "Submit"
+                }}
               </button>
             </div>
           </div>

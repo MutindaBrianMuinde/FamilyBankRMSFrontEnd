@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
+import { UntypedFormBuilder, UntypedFormGroup,  } from '@angular/forms';
 import {
   takeUntil,
   debounceTime,
@@ -117,6 +118,19 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // Detect mode from route path
+    const path = this.route.snapshot.routeConfig?.path || '';
+    if (path.includes('edit-config')) {
+      this.mode = 'edit';
+    } else if (path.includes('view-config')) {
+      this.mode = 'view';
+    } else {
+      this.mode = 'add';
+    }
+
+    // Re-create form if needed for status control
+    this.configForm = this.createForm();
+
     this.setupAutocomplete();
     this.loadGLAccounts();
 
@@ -140,6 +154,9 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: any) => {
           this.populateForm(res.result || res);
+          if (this.mode === 'view') {
+            this.configForm.disable();
+          }
         },
         error: () => {
           this.snackBar.open("Failed to load File Configuration", "Close", {
@@ -155,23 +172,23 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private createForm(): FormGroup {
-    const form = this.fb.group({
-      fileName: ["", [Validators.required, Validators.maxLength(100)]],
-      fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
-      fileType: ["", Validators.required],
-      sourceType: ["", Validators.required],
-      glMaintenanceId: [null, Validators.required],
-      glMaintenanceSearch: ["", Validators.required],
-      fileDateFormat: ["", Validators.required],
-    });
+private createForm(): UntypedFormGroup {
+  const form = this.fb.group({
+    fileName: ["", [Validators.required, Validators.maxLength(100)]],
+    fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
+    fileType: ["", Validators.required],
+    sourceType: ["", Validators.required],
+    glMaintenanceId: [null, Validators.required],
+    glMaintenanceSearch: ["", Validators.required],
+    fileDateFormat: ["", Validators.required],
+  }) as UntypedFormGroup;
 
-    if (this.mode === "edit") {
-      (form as any).setControl("status", this.fb.control(true));
-    }
-
-    return form;
+  if (this.mode !== "add") {
+    form.addControl("status", this.fb.control(true));
   }
+
+  return form;
+}
 
   private populateForm(fileConfig: any): void {
     this.configForm.patchValue({
@@ -362,6 +379,8 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
 
   // Form submission
   onSubmit(): void {
+    if (this.mode === 'view') return; // No submit in view mode
+
     if (!this.configForm.valid) {
       this.configForm.markAllAsTouched();
       this.snackBar.open("Please complete all required fields", "Close", {
@@ -424,5 +443,9 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
 
   trackByIndex(index: number): number {
     return index;
+  }
+
+  getStatusText(status: boolean): string {
+    return status ? "Active" : "Inactive";
   }
 }

@@ -6,6 +6,8 @@ import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { MatDialog } from "@angular/material/dialog";
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -73,6 +75,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private dialog: MatDialog,
     private route: ActivatedRoute,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
@@ -303,13 +306,31 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  onCancel(): void {
-    if (this.moduleForm.dirty) {
-      if (confirm('You have unsaved changes. Are you sure you want to cancel?')) {
-        this.router.navigate(['/admin/configurations/module-types']);
+    onCancel(): void {
+      if (this.moduleForm.dirty || this.moduleForm.dirty) {
+      console.log("Form is dirty, showing confirmation dialog.");
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+          disableClose: true,
+          width: "520px",
+  
+          maxWidth: "90vw",
+          panelClass: "app-confirm-dialog",
+          data: {
+            title: "Unsaved Changes",
+            message:
+              "You have unsaved changes. If you leave now, your changes will be lost.",
+            confirmText: "Leave",
+            cancelText: "Stay",
+          },
+        });
+  
+        dialogRef.afterClosed().subscribe((confirmed) => {
+          if (confirmed) {
+            this.router.navigate(["/admin/configurations/module-types"]);
+          }
+        });
+      } else {
+        this.router.navigate(["/admin/configurations/module-types"]);
       }
-    } else {
-      this.router.navigate(['/admin/configurations/module-types']);
     }
-  }
 }

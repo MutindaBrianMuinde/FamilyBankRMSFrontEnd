@@ -25,8 +25,11 @@
         </h3>
 
         <p class="text-xs text-gray-500">
-          {{ mode === 'view' ? 'View module type details' : mode === 'edit'
-            ? 'Update the module type details below' : 'Fill in the form below to create a module type' }}
+          {{ 
+      mode === 'edit' ? 'Fill in the form below to update a module type' : 
+      mode === 'view' ? 'View details of the module type' :
+      'Fill in the form below to create a module type' 
+    }}
         </p>
       </div>
 

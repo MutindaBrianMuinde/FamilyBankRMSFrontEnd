@@ -39,6 +39,10 @@ export class AddGfrConfigurationComponent implements OnInit {
   glMaintenanceSearchControl: string = '';
   mgtTypes: string[] = ['Reconciliation', 'Settlement', 'Posting'];
 
+  // File Configurations
+  fileConfigs: any[] = [];
+  loadingFileConfigs = false;
+
   //previewId
   previewId: string = ''
 
@@ -313,6 +317,8 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     let params = new HttpParams()
       .set('glMaintenanceId', this.basicConfig.glMaintenanceId?.toString() || '')
+      .set('fileConfigId', this.basicConfig.fileConfigId?.toString() || '')
+      .set('sourceType', this.basicConfig.sourceType || '')
       .set('mgtType', this.basicConfig.mgtType)
       .set('reconDate', this.previewDate!)
       .set('page', this.currentPage.toString())
@@ -447,6 +453,9 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     if (!this.basicConfig.glMaintenanceId) {
       errors.push('GL Maintenance');
+    }
+    if (!this.basicConfig.fileConfigId) {
+      errors.push('File Configuration');
     }
     if (!this.basicConfig.mgtType) {
       errors.push('Management Type');
@@ -1861,11 +1870,56 @@ export class AddGfrConfigurationComponent implements OnInit {
     
     if (matchedGL) {
       this.onGLMaintenanceSelected(matchedGL);
+      // Reset file config when GL Maintenance changes
+      this.basicConfig.fileConfigId = null;
+      this.basicConfig.fileConfigName = '';
+      this.basicConfig.sourceType = '';
+      // Fetch file configs for the selected GL Maintenance
+      this.fetchFileConfigs(matchedGL.id);
     } else {
       // Clear the selection if no match
       this.basicConfig.glMaintenanceId = null;
       this.basicConfig.glMaintenanceName = '';
+      this.basicConfig.fileConfigId = null;
+      this.basicConfig.fileConfigName = '';
+      this.basicConfig.sourceType = '';
+      this.fileConfigs = [];
     }
+  }
+
+  fetchFileConfigs(glMaintenanceId: number) {
+    this.loadingFileConfigs = true;
+    this.configService.getAllFileConfigurations().pipe(
+      finalize(() => this.loadingFileConfigs = false)
+    ).subscribe({
+      next: (response) => {
+        if (response.success && response.result?.data) {
+          // Filter file configs by glMaintenanceId
+          this.fileConfigs = response.result.data.filter(
+            (fc: any) => fc.glMaintenanceId === glMaintenanceId
+          );
+        } else {
+          this.fileConfigs = [];
+        }
+      },
+      error: (error) => {
+        console.error('Error loading file configurations:', error);
+        this.snackBar.showErrorNotification('Failed to load file configurations');
+        this.fileConfigs = [];
+      }
+    });
+  }
+
+  onFileConfigChange() {
+    const selectedConfig = this.fileConfigs.find(fc => fc.id === Number(this.basicConfig.fileConfigId));
+    if (selectedConfig) {
+      this.basicConfig.fileConfigName = `${selectedConfig.fileName}${selectedConfig.fileExtension}`;
+      this.basicConfig.sourceType = selectedConfig.sourceType;
+    } else {
+      this.basicConfig.fileConfigName = '';
+      this.basicConfig.sourceType = '';
+    }
+    this.onBasicConfigChange();
   }
 
   getFilteredGLMaintenances(): LookupItem[] {
@@ -1887,6 +1941,8 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.editingConfigId = res.id
         const topConfigName = res.configName ?? null;
         const glMaintenanceId = res.glMaintenanceId ?? null;
+        const fileConfigId = res.fileConfigId ?? null;
+        const sourceType = res.sourceType || null; // Keep as null if not provided
         const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
         const mgtType = reconObj?.mgtType ?? ''; 
         const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
@@ -1900,12 +1956,20 @@ export class AddGfrConfigurationComponent implements OnInit {
           const glMaintenance = this.glMaintenances.find(gl => gl.id === glMaintenanceId);
           if (glMaintenance) {
             glMaintenanceName = glMaintenance.name;
+            // Fetch file configs for this GL Maintenance
+            this.fetchFileConfigs(glMaintenanceId);
           }
         }
+
+        // Look up file config name (will be set after file configs load)
+        let fileConfigName = '';
 
         this.basicConfig = {
           glMaintenanceId: glMaintenanceId,
           glMaintenanceName: glMaintenanceName,
+          fileConfigId: fileConfigId,
+          fileConfigName: fileConfigName,
+          sourceType: sourceType,
           mgtType: mgtType,
           parsingMethod: fileTypeObj?.parsingMethod ?? 'delimited',
           delimiter: fileTypeObj?.delimiter ?? '',
@@ -1913,6 +1977,18 @@ export class AddGfrConfigurationComponent implements OnInit {
           amountFormat: fileTypeObj?.amountFormat ?? 'single_column',
           totalColumns: fileTypeObj?.totalColumns ?? 0
         };
+        
+        // Set file config name and sourceType after file configs are loaded
+        if (fileConfigId) {
+          setTimeout(() => {
+            const fileConfig = this.fileConfigs.find(fc => fc.id === fileConfigId);
+            if (fileConfig) {
+              this.basicConfig.fileConfigName = `${fileConfig.fileName}${fileConfig.fileExtension}`;
+              // Always set sourceType from file config (source of truth)
+              this.basicConfig.sourceType = fileConfig.sourceType;
+            }
+          }, 500);
+        }
         
         // Set GL maintenance search control for display
         if (glMaintenanceId && this.glMaintenances.length > 0) {
@@ -2139,6 +2215,10 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     const params = new HttpParams()
       .set('glMaintenanceId', this.basicConfig.glMaintenanceId?.toString() || '')
+      .set('fileConfigId', this.basicConfig.fileConfigId?.toString() || '')
+      .set('sourceType', this.basicConfig.sourceType)
+      .set('fileConfigId', this.basicConfig.fileConfigId?.toString() || '')
+      .set('sourceType', this.basicConfig.sourceType)
       .set('mgtType', this.basicConfig.mgtType)
       .set('reconDate', this.previewConfig.previewDate!)
       .set('page', String(Math.max(0, this.currentPage - 1)))
@@ -2452,6 +2532,9 @@ export class AddGfrConfigurationComponent implements OnInit {
   basicConfig: BasicConfig = {
     glMaintenanceId: null,
     glMaintenanceName: '',
+    fileConfigId: null,
+    fileConfigName: '',
+    sourceType: '',
     mgtType: '',
     parsingMethod: 'delimited',
     delimiter: '|',
@@ -3641,6 +3724,9 @@ interface Alert {
 interface BasicConfig {
   glMaintenanceId: number | null;
   glMaintenanceName?: string;
+  fileConfigId: number | null;
+  fileConfigName?: string;
+  sourceType?: string;
   mgtType: string;
   parsingMethod: string;
   delimiter: string;

@@ -1,6 +1,8 @@
 node_modules
-.angular/cache/
 
+.angular/
+.angular/cache/
+*.tsbuildinfo
  .angular/cache/19.2.19/kuber/.tsbuildinfo
 node_modules
 
