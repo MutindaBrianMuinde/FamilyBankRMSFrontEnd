@@ -237,6 +237,11 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     return processType === "SETTLEMENT" ? "badge-primary" : "badge-info";
   }
 
+<<<<<<< HEAD
+=======
+ 
+  
+>>>>>>> 24911cd6b99a214a68830f1a02ba06792366c246
   // openMakerCheckerDialog(
   //   row: GLAccount,
   //   actionType: "ACTIVATE" | "DEACTIVATE"

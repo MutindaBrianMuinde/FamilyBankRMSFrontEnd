@@ -203,36 +203,7 @@ export class MaintainSrcLocationComponent implements OnInit {
       },
     });
   }
-    
-  // deactivateFileSource(row: any) {
-  //   const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-  //     width: '600px',
-  //     data: {
-  //       title: 'Delete File Source',
-  //       message: `Are you sure you want to delete the file source "${row.sourceType}"? This action cannot be undone.`,
-  //       confirmText: 'Delete',
-  //       cancelText: 'Cancel',
-  //       // isWarning: true   // makes the confirm button red
-  //     }
-  //   });
-  
-  //   dialogRef.afterClosed().subscribe(result => {
-  //     if (result) {
-  //       // User clicked "Delete"
-  //       this.configService.deleteModuleType(row.id).subscribe({
-  //         next: () => {
-  //           this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
-  //           this.refresh(); // reload table
-  //         },
-  //         error: (err) => {
-  //           console.error('Delete failed:', err);
-  //           this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
-  //         }
-  //       });
-  //     }
-  //   });
-  // }
-    
+
   deactivateFileSource(row: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
