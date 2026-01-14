@@ -168,18 +168,6 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-<<<<<<< HEAD
-  private createForm(): FormGroup {
-    const form = this.fb.group({
-      fileName: ["", [Validators.required, Validators.maxLength(100)]],
-      fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
-      fileType: ["", Validators.required],
-      sourceType: ["", Validators.required],
-      glMaintenanceId: [null, Validators.required],
-      glMaintenanceSearch: ["", Validators.required],
-      fileDateFormat: ["", Validators.required],
-    });
-=======
 private createForm(): UntypedFormGroup {
   const form = this.fb.group({
     fileName: ["", [Validators.required, Validators.maxLength(100)]],
@@ -190,7 +178,6 @@ private createForm(): UntypedFormGroup {
     glMaintenanceSearch: ["", Validators.required],
     fileDateFormat: ["", Validators.required],
   }) as UntypedFormGroup;
->>>>>>> 594269b0d60a1e6a2f302a914aa3ef556b04bbff
 
   if (this.mode !== "add") {
     form.addControl("status", this.fb.control(true));
