@@ -24,9 +24,7 @@
   </button>
 </div>
 <ng-content select="[page-widgets]"></ng-content>
-
-<!-- SEARCH (NO FILTER) -->
-<div class="mb-3 tailwind-only">
+<div *ngIf="showSearch" class="mb-3 tailwind-only">
   <div class="relative w-full max-w-md">
     <input
       type="text"
@@ -70,6 +68,7 @@
 
       <div class="flex items-center gap-3">
         <button
+          *ngIf="buttons.includes('xls')"
           type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
           matTooltip="Export to Excel"
@@ -82,6 +81,7 @@
         </button>
 
         <button
+          *ngIf="buttons.includes('pdf')"
           type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
           matTooltip="Export to PDF"
@@ -125,7 +125,6 @@
             style="font-family: Inter, Helvetica, Arial, sans-serif"
           >
             <ng-container [ngSwitch]="col.type">
-              <!-- BADGE -->
               <span
                 *ngSwitchCase="'badge'"
                 class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
@@ -150,35 +149,16 @@
               <span *ngSwitchCase="'date'">
                 {{ row?.[col.field] | date : 'medium' }}
               </span>
-
-              <!-- DEFAULT -->
-              <!-- <span *ngSwitchDefault>
-                {{ row?.[col.field] }}
-              </span> -->
-              <!-- DEFAULT -->
-              <!-- <span *ngSwitchDefault>
-                {{ row?.[col.field] }}
-              </span> -->
               <span *ngSwitchDefault>
-                <!-- Show row number for "Pagination" column -->
                 <ng-container *ngIf="col.field === 'index'; else normalField">
                   {{ getRowNumber(i) }}
                 </ng-container>
                 <ng-template #normalField>
                   {{ row?.[col.field] }}
                 </ng-template>
-                <!-- Show row number for "Pagination" column -->
-                <!-- <ng-container *ngIf="col.field === 'index'; else normalField">
-                  {{ getRowNumber(i) }}
-                </ng-container>
-                <ng-template #normalField>
-                  {{ row?.[col.field] }}
-                </ng-template> -->
               </span>
             </ng-container>
           </td>
-
-          <!-- ACTIONS (UNCHANGED) -->
           <td
             *ngIf="actions.length > 0"
             class="px-2 py-2 text-center align-middle"

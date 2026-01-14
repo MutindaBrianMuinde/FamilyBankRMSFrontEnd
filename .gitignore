@@ -1,21 +1,9 @@
-<<<<<<< HEAD
- .angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-=======
-node_modules
 
+node_modules
 .angular/
 .angular/cache/
 *.tsbuildinfo
  .angular/cache/19.2.19/kuber/.tsbuildinfo
->>>>>>> 594269b0d60a1e6a2f302a914aa3ef556b04bbff
-node_modules
 /node_modules
 # compiled output
 /dist

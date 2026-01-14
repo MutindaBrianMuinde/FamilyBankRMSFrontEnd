@@ -24,6 +24,7 @@ import { MaterialModule } from "../material.module";
 import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.component";
 import { DateRangePickerComponent } from "./date-range-picker/date-range-picker.component";
 import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
+import { MakerCheckerComponent } from './maker-checker/maker-checker.component';
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -42,6 +43,7 @@ import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
     ProgressBarComponent,
     DynamicTablesComponent,
     DynamicTableHeadersComponent,
+    MakerCheckerComponent,
   ],
   imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, MaterialModule, FormsModule],
   exports: [
