@@ -168,12 +168,12 @@
                   {{ row?.[col.field] }}
                 </ng-template>
                 <!-- Show row number for "Pagination" column -->
-                <ng-container *ngIf="col.field === 'index'; else normalField">
+                <!-- <ng-container *ngIf="col.field === 'index'; else normalField">
                   {{ getRowNumber(i) }}
                 </ng-container>
                 <ng-template #normalField>
                   {{ row?.[col.field] }}
-                </ng-template>
+                </ng-template> -->
               </span>
             </ng-container>
           </td>
