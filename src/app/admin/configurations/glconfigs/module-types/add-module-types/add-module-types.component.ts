@@ -2,130 +2,76 @@ import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject, Observable } from "rxjs";
-import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
-import { NotificationService } from "src/app/data/services/notification.service";
+import { debounceTime, distinctUntilChanged, map, startWith, takeUntil } from "rxjs/operators";
 import { ConfigshandlerService } from "../../services/configshandler.service";
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { MatDialog } from "@angular/material/dialog";
-
-export enum ReconType {
-  MOBILE = 'MOBILE',
-  NOSTROS = 'NOSTROS',
-  CARDS = 'CARDS',
-  IMTS = 'IMTS',
-  ATM = 'ATM',
-  CONTROLLED = 'CONTROLLED'
-}
-
-interface LookupItem {
-  id: number;
-  name: string;
-  code?: string;
-}
-
-interface ModuleTypeData {
-  moduleName: string;
-  status: boolean;
-  isThirdPartyCombinedFiles: boolean;
-  isCoreCombinedFiles: boolean;
-  hasManyToManyMatching: boolean;
-  glNumberMatchWithStatementAccount: boolean;
-  varianceCheck: boolean;
-  hasSourceBalance: boolean;
-  hasDestBalance: boolean;
-  autoPosting: boolean;
-  postingFile: boolean;
-  processType: string;
-  reconType: ReconType;
-  subsidiaryId: number;
-}
+import { MatSnackBar } from "@angular/material/snack-bar";
 
 @Component({
-  selector: 'app-add-module-types',
+  selector: "app-add-module-types",
   standalone: false,
-  templateUrl: './add-module-types.component.html',
-  styleUrls: ['./add-module-types.component.scss']
+  templateUrl: "./add-module-types.component.html",
+  styleUrls: ["./add-module-types.component.scss"],
 })
 export class AddModuleTypesComponent implements OnInit, OnDestroy {
-  moduleForm: FormGroup;
-  
-  // Recon Types
-  reconTypes: ReconType[] = Object.values(ReconType);
-  ReconType = ReconType;
-  
-  // Process Types
-  processTypes = ['SETTLEMENT', 'RECONCILIATION'];
-  
-  // Loading States
+  moduleForm!: FormGroup;
+
+  mode: "create" | "edit" | "view" = "create";
+  isViewMode = false;
+  moduleTypeId!: number;
+
+  subsidiaries: any[] = [];
+  filteredSubsidiaries!: Observable<any[]>;
+
   loading = false;
-  loadingSubsidiaries = false;
-  
-  // Lookup Data
-  subsidiaries: LookupItem[] = [];
-  filteredSubsidiaries!: Observable<LookupItem[]>;
-  
-  // Mode
-  mode: 'create' | 'edit' | 'view' = 'create';
-  private moduleTypeId: number | null = null;
-  
-  private destroy$ = new Subject<void>();
+  destroy$ = new Subject<void>();
+
+  processTypes = ["SETTLEMENT", "RECONCILIATION"];
+  reconTypes = ["MOBILE", "NOSTROS", "CARDS", "IMTS", "ATM", "CONTROLLED"];
 
   constructor(
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
-    private notificationService: NotificationService,
-    private configservice: ConfigshandlerService,
-    private snackBar: MatSnackBar,
-    private dialog: MatDialog
-  ) {
-    this.moduleForm = this.createModuleForm();
-  }
-
-  // ngOnInit(): void {
-  //   this.setupAutocomplete();
-  //   this.loadSubsidiaries();
-    
-  //   // Check for edit mode
-  //   const idParam = this.route.snapshot.paramMap.get('id');
-  //   if (idParam) {
-  //     this.mode = 'edit';
-  //     this.moduleTypeId = +idParam;
-  //     // this.loadModuleType(this.moduleTypeId);
-  //   }
-  // }
+    private configService: ConfigshandlerService,
+    private snackBar: MatSnackBar
+  ) {}
 
   ngOnInit(): void {
-  this.setupAutocomplete();
-  this.loadSubsidiaries();
-
-  // get query params
-  this.route.queryParams.subscribe(params => {
-    const idParam = params['id'] || this.route.snapshot.paramMap.get('id');
-    const modeParam = params['mode'];
-
-    if (modeParam) this.mode = modeParam; // 'create' | 'edit' | 'view'
-
-    if (idParam) {
-      this.moduleTypeId = +idParam;
-      this.loadModuleType(this.moduleTypeId); // uncomment
-    }
-  });
-}
+    this.createForm();
+    this.setupMode();
+    this.loadSubsidiaries();
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  private createModuleForm(): FormGroup {
-    const form = this.fb.group({
-      moduleName: ['', [Validators.required, Validators.maxLength(100)]],
-      processType: ['', Validators.required],
-      reconType: ['', Validators.required],
+  private setupMode(): void {
+    const url = this.router.url;
+    const id = this.route.snapshot.paramMap.get("id");
+
+    if (url.includes("/edit/")) {
+      this.mode = "edit";
+      this.moduleTypeId = +id!;
+      this.fetchModuleType();
+    }
+
+    if (url.includes("/view/")) {
+      this.mode = "view";
+      this.isViewMode = true;
+      this.moduleTypeId = +id!;
+      this.fetchModuleType();
+    }
+  }
+
+  private createForm(): void {
+    this.moduleForm = this.fb.group({
+      moduleName: ["", Validators.required],
+      processType: ["", Validators.required],
+      reconType: ["", Validators.required],
       subsidiaryId: [null, Validators.required],
-      subsidiarySearch: ['', Validators.required],
+      subsidiarySearch: ["", Validators.required],
       isThirdPartyCombinedFiles: [false],
       isCoreCombinedFiles: [false],
       hasManyToManyMatching: [false],
@@ -134,173 +80,110 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSourceBalance: [false],
       hasDestBalance: [false],
       autoPosting: [false],
-      postingFile: [false]
-    });
-
-    return form;
-  }
-
-  private setupAutocomplete(): void {
-    this.filteredSubsidiaries = this.moduleForm.get('subsidiarySearch')!.valueChanges.pipe(
-      startWith(''),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filterSubsidiaries(value || ''))
-    );
-  }
-
-  private loadSubsidiaries(): void {
-    this.loadingSubsidiaries = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
-      finalize(() => this.loadingSubsidiaries = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (response) => {
-        const data = response.result?.data || response;
-        this.subsidiaries = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.subsidiaryId || item.id,
-          name: item.subsidiaryName || item.name,
-          code: item.subsidiaryCode || item.code
-        })) : [];
-      },
-      error: (error) => {
-        console.error('Error loading subsidiaries:', error);
-        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
-      }
+      postingFile: [false],
+      status: [true],
     });
   }
 
-  // private loadModuleType(id: number): void {
-  //   this.loading = true;
-  //   this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
-  //     next: (moduleType) => {
-  //       this.populateForm(moduleType);
-  //       this.loading = false;
-  //     },
-  //     error: (err) => {
-  //       this.loading = false;
-  //       this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
-  //     }
-  //   });
-  // }
+  private fetchModuleType(): void {
+    this.configService
+      .getAllModuleTypes(0, 1000, 'id', 'asc')
+      .subscribe({
+        next: (res: any) => {
+          const modules = res.result?.data || [];
 
-  private loadModuleType(id: number): void {
-  this.loading = true;
-  this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
-    next: (moduleType) => {
-      this.populateForm(moduleType);
-      if (this.mode === 'view') {
-        this.moduleForm.disable(); // make entire form read-only
-      }
-      this.loading = false;
-    },
-    error: (err) => {
-      this.loading = false;
-      this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
-    }
-  });
-}
+          const moduleType = modules.find(
+            (m: any) => m.id === this.moduleTypeId
+          );
 
-  private populateForm(moduleType: any): void {
-    this.moduleForm.patchValue({
-      moduleName: moduleType.moduleName,
-      processType: moduleType.processType,
-      reconType: moduleType.reconType,
-      subsidiaryId: moduleType.subsidiaryId,
-      isThirdPartyCombinedFiles: moduleType.isThirdPartyCombinedFiles || false,
-      isCoreCombinedFiles: moduleType.isCoreCombinedFiles || false,
-      hasManyToManyMatching: moduleType.hasManyToManyMatching || false,
-      glNumberMatchWithStatementAccount: moduleType.glNumberMatchWithStatementAccount || false,
-      varianceCheck: moduleType.varianceCheck || false,
-      hasSourceBalance: moduleType.hasSourceBalance || false,
-      hasDestBalance: moduleType.hasDestBalance || false,
-      autoPosting: moduleType.autoPosting || false,
-      postingFile: moduleType.postingFile || false
-    });
+          if (!moduleType) return;
 
-    // Add status field in edit mode
-    if (this.mode === 'edit') {
-      this.moduleForm.addControl('status', this.fb.control(moduleType.status || true));
-    }
+          // 1️⃣ Patch core fields
+          this.moduleForm.patchValue({
+            moduleName: moduleType.moduleName,
+            processType: moduleType.processType,
+            reconType: moduleType.reconType,
+            subsidiaryId: moduleType.subsidiaryId,
+            isThirdPartyCombinedFiles: moduleType.isThirdPartyCombinedFiles,
+            isCoreCombinedFiles: moduleType.isCoreCombinedFiles,
+            hasManyToManyMatching: moduleType.hasManyToManyMatching,
+            glNumberMatchWithStatementAccount: moduleType.glNumberMatchWithStatementAccount,
+            varianceCheck: moduleType.varianceCheck,
+            hasSourceBalance: moduleType.hasSourceBalance,
+            hasDestBalance: moduleType.hasDestBalance,
+            autoPosting: moduleType.autoPosting,
+            postingFile: moduleType.postingFile,
+            status: moduleType.status
+          });
 
-    // Set search field after data loads
-    setTimeout(() => {
-      const subsidiary = this.subsidiaries.find(s => s.id === moduleType.subsidiaryId);
-      if (subsidiary) {
-        this.moduleForm.patchValue({
-          subsidiarySearch: this.displaySubsidiary(subsidiary)
-        });
-      }
-    }, 500);
+          // 2️⃣ IMPORTANT: show subsidiary name in input
+          this.moduleForm.patchValue({
+            subsidiarySearch: moduleType.subsidiaryName
+          });
+
+          // 3️⃣ Disable form if view mode
+          if (this.isViewMode) {
+            this.moduleForm.disable();
+          }
+        },
+        error: () => {
+          this.snackBar.open('Failed to load module type', 'Close', {
+            duration: 3000,
+          });
+        },
+      });
   }
 
-  private _filterSubsidiaries(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.subsidiaries;
-    const filterValue = value.toLowerCase();
-    return this.subsidiaries.filter(s =>
-      s.name.toLowerCase().includes(filterValue) ||
-      (s.code && s.code.toLowerCase().includes(filterValue))
-    );
+  loadSubsidiaries(): void {
+    this.configService.getAllSubsidiaries(0, 1000, "subsidiaryName", "asc")
+      .subscribe((res: any) => {
+        this.subsidiaries = res.result?.data || [];
+        this.setupAutocomplete();
+      });
   }
 
-  displaySubsidiary = (item: LookupItem): string => {
-    return item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
+  setupAutocomplete(): void {
+    this.filteredSubsidiaries = this.moduleForm
+      .get("subsidiarySearch")!
+      .valueChanges.pipe(
+        startWith(""),
+        debounceTime(300),
+        distinctUntilChanged(),
+        map(value =>
+          this.subsidiaries.filter(s =>
+            s.name.toLowerCase().includes(value.toLowerCase())
+          )
+        )
+      );
   }
 
   onSubsidiarySelected(event: any): void {
-    const subsidiary = event.option.value as LookupItem;
     this.moduleForm.patchValue({
-      subsidiaryId: subsidiary.id,
-      subsidiarySearch: this.displaySubsidiary(subsidiary)
+      subsidiaryId: event.option.value.id,
+      subsidiarySearch: event.option.value.name
     });
   }
 
   onSubmit(): void {
-    if (!this.moduleForm.valid) {
-      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
-      return;
-    }
+    if (this.moduleForm.invalid) return;
 
+    const payload = this.moduleForm.getRawValue();
     this.loading = true;
-    
-    // Construct payload exactly as backend expects
-    const moduleTypeData = {
-      moduleName: this.moduleForm.value.moduleName,
-      status: this.mode === 'edit' ? (this.moduleForm.value.status ?? true) : true,
-      isThirdPartyCombinedFiles: this.moduleForm.value.isThirdPartyCombinedFiles ?? false,
-      isCoreCombinedFiles: this.moduleForm.value.isCoreCombinedFiles ?? false,
-      hasManyToManyMatching: this.moduleForm.value.hasManyToManyMatching ?? false,
-      glNumberMatchWithStatementAccount: this.moduleForm.value.glNumberMatchWithStatementAccount ?? false,
-      varianceCheck: this.moduleForm.value.varianceCheck ?? false,
-      hasSourceBalance: this.moduleForm.value.hasSourceBalance ?? false,
-      hasDestBalance: this.moduleForm.value.hasDestBalance ?? false,
-      autoPosting: this.moduleForm.value.autoPosting ?? false,
-      postingFile: this.moduleForm.value.postingFile ?? false,
-      processType: this.moduleForm.value.processType,
-      reconType: this.moduleForm.value.reconType,
-      subsidiaryId: this.moduleForm.value.subsidiaryId || 0
-    };
 
-    const apiCall = this.mode === 'edit' 
-      ? this.configservice.updateModuleType(this.moduleTypeId!, moduleTypeData)
-      : this.configservice.createModule(moduleTypeData);
+    const request =
+      this.mode === "edit"
+        ? this.configService.updateModuleType(this.moduleTypeId, payload)
+        : this.configService.createModule(payload);
 
-    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+    request.subscribe({
       next: () => {
-        this.loading = false;
-        const successMessage = this.mode === 'edit' 
-          ? 'Module Type updated successfully!' 
-          : 'Module Type added successfully!';
-        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-        this.router.navigate(['/admin/configurations/module-types']);
+        this.snackBar.open("Saved successfully", "Close", { duration: 2000 });
+        this.router.navigate(["/admin/configurations/module-types"]);
       },
-      error: (error: any) => {
+      error: () => {
+        this.snackBar.open("Save failed", "Close", { duration: 3000 });
         this.loading = false;
-        console.error('Failed to save Module Type:', error);
-        console.error('Request payload was:', moduleTypeData);
-        const errorMessage = error.error?.message || error.message || 'Failed to save Module Type';
-        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
-      }
+      },
     });
   }
 
