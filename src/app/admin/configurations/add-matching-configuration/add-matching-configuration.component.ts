@@ -406,6 +406,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   }
 
   private populateForm(config: MatchingConfig): void {
+    this.rulesPreview = [];
+    this.pairIdentifiersPreview = [];
+    
     this.step1Form.patchValue({
       matchingConfigName: config.matchingConfigName,
       moduleTypeId: config.moduleTypeId
