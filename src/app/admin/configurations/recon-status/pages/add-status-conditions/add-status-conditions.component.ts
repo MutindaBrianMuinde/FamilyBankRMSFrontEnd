@@ -133,43 +133,12 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.conditionForm = this.createConditionForm();
   }
 
-  // ngOnInit(): void {
-  //   this.loadModuleTypes();
-  //   this.loadColumns();
-  //   this.loadDraft();
-
-  //   // Check for edit mode
-  //   const idParam = this.route.snapshot.paramMap.get('id');
-  //   if (idParam) {
-  //     this.mode = 'edit';
-  //     this.data = { mode: 'edit' };
-  //     // this.loadStatusCondition(+idParam);
-  //   }
-
-  //   // Auto-save draft
-  //   this.statusConditionForm.valueChanges.pipe(
-  //     debounceTime(1000),
-  //     takeUntil(this.destroy$)
-  //   ).subscribe(() => {
-  //     this.saveDraft();
-  //   });
-
-  //   this.conditionForm.valueChanges.pipe(
-  //     debounceTime(1000),
-  //     takeUntil(this.destroy$)
-  //   ).subscribe(() => {
-  //     if (this.conditionForm.dirty) {
-  //       this.saveDraft();
-  //     }
-  //   });
-  // }
-
- async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     this.loadModuleTypes();
-    await this.loadColumns();
+    this.loadColumns();
     this.loadDraft();
 
-    // Handle navigation state (view/edit/add)
+   // Handle navigation state (view/edit/add)
     const navState = history.state;
     console.log("Navigation state:", navState);
 
@@ -193,17 +162,24 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       this.mode = "create";
     }
 
-    // Auto-save draft (optional)
-    this.statusConditionForm.valueChanges
-      .pipe(debounceTime(1000), takeUntil(this.destroy$))
-      .subscribe(() => this.saveDraft());
+    // Auto-save draft
+    this.statusConditionForm.valueChanges.pipe(
+      debounceTime(1000),
+      takeUntil(this.destroy$)
+    ).subscribe(() => {
+      this.saveDraft();
+    });
 
-    this.conditionForm.valueChanges
-      .pipe(debounceTime(1000), takeUntil(this.destroy$))
-      .subscribe(() => {
-        if (this.conditionForm.dirty) this.saveDraft();
-      });
+    this.conditionForm.valueChanges.pipe(
+      debounceTime(1000),
+      takeUntil(this.destroy$)
+    ).subscribe(() => {
+      if (this.conditionForm.dirty) {
+        this.saveDraft();
+      }
+    });
   }
+
 
   private loadStatusConditionById(id: number): void {
     this.loading = true;
