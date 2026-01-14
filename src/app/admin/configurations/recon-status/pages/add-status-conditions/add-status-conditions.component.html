@@ -516,13 +516,16 @@
             </div>
 
             <!-- Row 4: Literal Value - UPDATED: Date picker for DATE_COMPARISON -->
+            <!-- Row 4: Literal Value - UPDATED: Date picker, number input, and hidden for REGEX -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Literal Value -->
-              <div class="mb-1">
+              <!-- Literal Value - Only show if NOT REGEX_PATTERN_MATCH -->
+              <div class="mb-1" *ngIf="!isLiteralValueHidden()">
                 <label class="block text-xs font-medium text-gray-600 mb-1">
-                  {{ isLiteralValueDatePicker() ? 'Date Value' : 'Literal Value' }}
+                  {{
+                    isLiteralValueDatePicker() ? "Date Value" : "Literal Value"
+                  }}
                 </label>
-                
+
                 <!-- Date picker for DATE_COMPARISON -->
                 <input
                   *ngIf="isLiteralValueDatePicker()"
@@ -531,9 +534,21 @@
                   class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
 
+                <!-- Number input for AMOUNT_DIFF and NUMERIC_COMPARISON -->
+                <input
+                  *ngIf="!isLiteralValueDatePicker() && isLiteralValueNumeric()"
+                  type="number"
+                  formControlName="literalValue"
+                  placeholder="Enter numeric value"
+                  step="any"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+
                 <!-- Regular text input for other types -->
                 <input
-                  *ngIf="!isLiteralValueDatePicker()"
+                  *ngIf="
+                    !isLiteralValueDatePicker() && !isLiteralValueNumeric()
+                  "
                   type="text"
                   formControlName="literalValue"
                   placeholder="Literal Value"
@@ -541,15 +556,32 @@
                 />
 
                 <div
-                  *ngIf="conditionForm.get('literalValue')?.invalid && conditionForm.get('literalValue')?.touched"
+                  *ngIf="
+                    conditionForm.get('literalValue')?.invalid &&
+                    conditionForm.get('literalValue')?.touched
+                  "
                   class="text-red-600 text-xs mt-1"
                 >
-                  {{ isLiteralValueDatePicker() ? 'Date value is required' : 'Literal Value is required' }}
+                  <span *ngIf="isLiteralValueDatePicker()"
+                    >Date value is required</span
+                  >
+                  <span *ngIf="isLiteralValueNumeric()"
+                    >Numeric value is required</span
+                  >
+                  <span
+                    *ngIf="
+                      !isLiteralValueDatePicker() && !isLiteralValueNumeric()
+                    "
+                    >Literal value is required</span
+                  >
                 </div>
               </div>
 
-              <!-- Empty space for alignment -->
-              <div class="mb-1"></div>
+              <!-- Empty space for alignment when literal value is hidden -->
+              <div class="mb-1" *ngIf="isLiteralValueHidden()"></div>
+
+              <!-- Empty space for second column -->
+              <div class="mb-1" *ngIf="!isLiteralValueHidden()"></div>
             </div>
 
             <!-- Add to Preview Button - UPDATED: Royal blue color -->
