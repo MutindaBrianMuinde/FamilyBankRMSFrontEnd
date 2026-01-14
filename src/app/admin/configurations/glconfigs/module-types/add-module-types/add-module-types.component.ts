@@ -5,6 +5,8 @@ import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, map, startWith, takeUntil } from "rxjs/operators";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { MatDialog } from "@angular/material/dialog";
 
 @Component({
   selector: "app-add-module-types",
@@ -31,6 +33,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private dialog: MatDialog,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private snackBar: MatSnackBar
