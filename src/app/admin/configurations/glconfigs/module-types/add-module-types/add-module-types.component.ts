@@ -187,7 +187,31 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  onCancel(): void {
-    this.router.navigate(["/admin/configurations/module-types"]);
-  }
+    onCancel(): void {
+      if (this.moduleForm.dirty || this.moduleForm.dirty) {
+      console.log("Form is dirty, showing confirmation dialog.");
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+          disableClose: true,
+          width: "520px",
+  
+          maxWidth: "90vw",
+          panelClass: "app-confirm-dialog",
+          data: {
+            title: "Unsaved Changes",
+            message:
+              "You have unsaved changes. If you leave now, your changes will be lost.",
+            confirmText: "Leave",
+            cancelText: "Stay",
+          },
+        });
+  
+        dialogRef.afterClosed().subscribe((confirmed) => {
+          if (confirmed) {
+            this.router.navigate(["/admin/configurations/module-types"]);
+          }
+        });
+      } else {
+        this.router.navigate(["/admin/configurations/module-types"]);
+      }
+    }
 }

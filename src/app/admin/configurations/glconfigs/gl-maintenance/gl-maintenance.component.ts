@@ -257,7 +257,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
           {
             label: "Approve",
             type: "primary",
-            handler: () => this.processGLStatus(row, actionType),
+            // handler: () => this.processGLStatus(row, actionType),
           },
           { label: "Reject", type: "danger", handler: () => dialogRef.close() },
           {
@@ -275,21 +275,21 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     });
   }
 
-  processGLStatus(row: GLAccount, actionType: "ACTIVATE" | "DEACTIVATE") {
-    const newStatus = actionType === "ACTIVATE";
-    this.configService.updateGLStatus(row.id!, newStatus).subscribe({
-      next: () => {
-        this.notificationService.alertSuccess(
-          `GL Account "${row.glName}" ${
-            newStatus ? "activated" : "deactivated"
-          } successfully`
-        );
-        this.refresh();
-      },
-      error: (err) => {
-        const errorMsg = err.error?.message || "Failed to update GL status";
-        this.notificationService.alertError(errorMsg);
-      },
-    });
-  }
+  // processGLStatus(row: GLAccount, actionType: "ACTIVATE" | "DEACTIVATE") {
+  //   const newStatus = actionType === "ACTIVATE";
+  //   this.configService.updateGLStatus(row.id!, newStatus).subscribe({
+  //     next: () => {
+  //       this.notificationService.alertSuccess(
+  //         `GL Account "${row.glName}" ${
+  //           newStatus ? "activated" : "deactivated"
+  //         } successfully`
+  //       );
+  //       this.refresh();
+  //     },
+  //     error: (err) => {
+  //       const errorMsg = err.error?.message || "Failed to update GL status";
+  //       this.notificationService.alertError(errorMsg);
+  //     },
+  //   });
+  // }
 }

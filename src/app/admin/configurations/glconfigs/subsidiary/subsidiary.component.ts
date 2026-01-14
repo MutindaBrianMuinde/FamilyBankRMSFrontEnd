@@ -13,7 +13,7 @@ import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.componen
 })
 export class SubsidiaryComponent implements OnInit {
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "Subsidiary Name", field: "subsidiaryName" },
     { label: "Subsidiary Code", field: "subsidiaryCode" },
     { label: "Short Name", field: "shortName" },
