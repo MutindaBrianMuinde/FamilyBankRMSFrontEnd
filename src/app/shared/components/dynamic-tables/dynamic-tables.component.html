@@ -24,7 +24,7 @@
   </button>
 </div>
 <ng-content select="[page-widgets]"></ng-content>
-<div *ngIf="showSearch" class="mb-3 tailwind-only">
+<div class="mb-3 tailwind-only">
   <div class="relative w-full max-w-md">
     <input
       type="text"
@@ -68,7 +68,6 @@
 
       <div class="flex items-center gap-3">
         <button
-          *ngIf="buttons.includes('xls')"
           type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
           matTooltip="Export to Excel"
@@ -81,7 +80,6 @@
         </button>
 
         <button
-          *ngIf="buttons.includes('pdf')"
           type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
           matTooltip="Export to PDF"
@@ -125,6 +123,7 @@
             style="font-family: Inter, Helvetica, Arial, sans-serif"
           >
             <ng-container [ngSwitch]="col.type">
+              <!-- BADGE -->
               <span
                 *ngSwitchCase="'badge'"
                 class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
@@ -144,8 +143,6 @@
                     : getStatusBadge(row?.[col.field]).text
                 }}
               </span>
-
-              <!-- DATE -->
               <span *ngSwitchCase="'date'">
                 {{ row?.[col.field] | date : 'medium' }}
               </span>
@@ -165,7 +162,7 @@
           >
             <div class="flex items-center justify-center gap-1.5">
               <ng-container *ngFor="let action of actions">
-                <button
+                <!-- <button
                   *ngIf="!action.show || action.show(row)"
                   (click)="action.onClick(row); $event.stopPropagation()"
                   matTooltip="{{
@@ -191,6 +188,27 @@
                   <span
                     *ngIf="action.label"
                     class="text-[11px] leading-none tracking-tight"
+                  >
+                    {{ action.label }}
+                  </span>
+                </button> -->
+                <button
+                  *ngIf="!action.show || action.show(row)"
+                  (click)="action.onClick(row); $event.stopPropagation()"
+                  matTooltip="{{
+                    !action.label ? getActionLabel(action.icon) : ''
+                  }}"
+                  matTooltipPosition="below"
+                  class="border !border-[#00A5E4] flex items-center gap-0.5 px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                  style="font-family: Inter, Helvetica, Arial, sans-serif"
+                >
+                  <mat-icon class="!text-[14px] leading-none text-black">
+                    {{ action.icon }}
+                  </mat-icon>
+
+                  <span
+                    *ngIf="action.label"
+                    class="text-[11px] leading-none tracking-tight text-black"
                   >
                     {{ action.label }}
                   </span>
