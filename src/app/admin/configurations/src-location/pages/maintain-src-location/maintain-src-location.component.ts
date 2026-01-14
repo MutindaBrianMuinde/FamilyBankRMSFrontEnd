@@ -194,7 +194,8 @@ export class MaintainSrcLocationComponent implements OnInit {
     });
   }
 
-  editFileSource(data: FileSource) {
+   editFileSource(data: FileSource): void {
+    console.log("Editing file source:", data);
     this.router.navigate(["/admin/configurations/src-location/add"], {
       state: {
         function_type: "EDIT",
