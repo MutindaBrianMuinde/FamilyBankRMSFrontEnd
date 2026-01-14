@@ -237,6 +237,70 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     return processType === "SETTLEMENT" ? "badge-primary" : "badge-info";
   }
 
+<<<<<<< HEAD
  
   
+=======
+  openMakerCheckerDialog(
+    row: GLAccount,
+    actionType: "ACTIVATE" | "DEACTIVATE"
+  ) {
+    const actionLabel =
+      actionType === "ACTIVATE"
+        ? "Activate GL Account"
+        : "Deactivate GL Account";
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: "900px",
+      maxWidth: "90vw",
+      panelClass: "app-maker-checker-dialog",
+      data: {
+        title: actionLabel,
+        subtitle: "Review details before confirming action",
+        glName: row.glName,
+        glNumber: row.glNumber,
+        statementAccountNumber: row.statementAccountNumber,
+        moduleTypeName: row.moduleTypeName,
+        currencyName: row.currencyName,
+        status: row.status,
+        actions: [
+          {
+            label: "Approve",
+            type: "primary",
+            // handler: () => this.processGLStatus(row, actionType),
+          },
+          { label: "Reject", type: "danger", handler: () => dialogRef.close() },
+          {
+            label: "Cancel",
+            type: "secondary",
+            handler: () => dialogRef.close(),
+          },
+        ],
+        contentTemplate: undefined, // optional: can inject detailed template if needed
+      },
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      this.refresh(); // reload data after action
+    });
+  }
+
+  // processGLStatus(row: GLAccount, actionType: "ACTIVATE" | "DEACTIVATE") {
+  //   const newStatus = actionType === "ACTIVATE";
+  //   this.configService.updateGLStatus(row.id!, newStatus).subscribe({
+  //     next: () => {
+  //       this.notificationService.alertSuccess(
+  //         `GL Account "${row.glName}" ${
+  //           newStatus ? "activated" : "deactivated"
+  //         } successfully`
+  //       );
+  //       this.refresh();
+  //     },
+  //     error: (err) => {
+  //       const errorMsg = err.error?.message || "Failed to update GL status";
+  //       this.notificationService.alertError(errorMsg);
+  //     },
+  //   });
+  // }
+>>>>>>> 594269b0d60a1e6a2f302a914aa3ef556b04bbff
 }

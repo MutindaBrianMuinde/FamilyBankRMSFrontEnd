@@ -274,4 +274,8 @@ export class ConfigshandlerService {
       {}
     );
   }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 594269b0d60a1e6a2f302a914aa3ef556b04bbff
