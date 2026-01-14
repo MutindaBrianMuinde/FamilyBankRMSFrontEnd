@@ -32,7 +32,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     "fileExtension",
     "fileType",
     "fileDateFormat",
-    "glName",
+    "glMaintenanceName",
     "status",
     "actions",
   ];
@@ -48,7 +48,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       badgeFn: (v: any) => this.getFileTypeClass(v),
     },
     { label: "Date Format", field: "fileDateFormat" },
-    { label: "GL Maintenance", field: "glName" },
+    { label: "GL Maintenance", field: "glMaintenanceName" },
     {
       label: "Status",
       field: "status",
@@ -178,40 +178,57 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   //     }
   //   });
   // }
+  // viewFileConfiguration(data: FileConfiguration): void {
+  //   this.router.navigate(
+  //     [`/admin/configurations/file-configuration/view-file-configuration`],
+  //     {
+  //       state: {
+  //         function_type: "VIEW",
+  //         data,
+  //       },
+  //     }
+  //   );
+  // }
+  // editFileConfiguration(data: FileConfiguration): void {
+  //   const dialogConfig = new MatDialogConfig();
+  //   dialogConfig.disableClose = false;
+  //   dialogConfig.autoFocus = true;
+  //   dialogConfig.width = "95vw";
+  //   dialogConfig.maxWidth = "1000px";
+  //   dialogConfig.maxHeight = "90vh";
+  //   dialogConfig.panelClass = "file-configuration-dialog";
+  //   dialogConfig.data = {
+  //     mode: "edit",
+  //     fileConfiguration: data,
+  //   };
+
+  //   const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
+
+  //   dialogRef.afterClosed().subscribe((result) => {
+  //     if (result) {
+  //       this.notificationService.alertSuccess(
+  //         "File Configuration updated successfully"
+  //       );
+  //       this.refresh();
+  //     }
+  //   });
+  // }
   viewFileConfiguration(data: FileConfiguration): void {
     this.router.navigate(
-      [`/admin/configurations/file-configuration/view-file-configuration`],
+      ['/admin/configurations/file-configs/create-config'],
       {
-        state: {
-          function_type: "VIEW",
-          data,
-        },
+        queryParams: { id: data.id, mode: 'view' }
       }
     );
   }
+
   editFileConfiguration(data: FileConfiguration): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = false;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = "95vw";
-    dialogConfig.maxWidth = "1000px";
-    dialogConfig.maxHeight = "90vh";
-    dialogConfig.panelClass = "file-configuration-dialog";
-    dialogConfig.data = {
-      mode: "edit",
-      fileConfiguration: data,
-    };
-
-    const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
-
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        this.notificationService.alertSuccess(
-          "File Configuration updated successfully"
-        );
-        this.refresh();
+    this.router.navigate(
+      ['/admin/configurations/file-configs/create-config'],
+      {
+        queryParams: { id: data.id, mode: 'edit' }
       }
-    });
+    );
   }
   deactivateFileConfiguration(data: FileConfiguration): void {
     if (

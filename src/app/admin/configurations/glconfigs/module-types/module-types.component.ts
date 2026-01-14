@@ -1,12 +1,11 @@
 import { Component, OnInit, ViewChild } from "@angular/core";
-import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { AddModuleTypesComponent } from "./add-module-types/add-module-types.component";
 import { ConfigshandlerService } from "../services/configshandler.service";
+
 @Component({
   selector: "app-module-types",
   standalone: false,
@@ -15,6 +14,11 @@ import { ConfigshandlerService } from "../services/configshandler.service";
 })
 export class ModuleTypesComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
+  columns = [
+    { label: "ID", field: "id" },
+    { label: "Module Name", field: "moduleName" },
+    { label: "Status", field: "status" },
+  ];
   dataSource!: MatTableDataSource<any>;
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -23,42 +27,42 @@ export class ModuleTypesComponent implements OnInit {
   isLoading = true;
   moduleTypes: any[] = [];
 
-  columns = [
-    { label: "ID", field: "id" },
-    { label: "Module Name", field: "moduleName" },
-    { label: "Status", field: "status" },
-  ];
-
-  actions = [
-    {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: any) => this.openModuleDialog("VIEW", row),
-    },
-    {
-      label: "Edit",
-      icon: "edit",
-      onClick: (row: any) => this.openModuleDialog("UPDATE", row),
-    },
-    {
-      label: "Delete",
-      icon: "delete",
-      onClick: (row: any) => this.openModuleDialog("DEACTIVATE", row),
-    },
-  ];
-
-  tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "gradient" },
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
-  ];
-
   page = 0;
   size = 10;
   sortBy = "id";
   direction = "asc";
 
+  actions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/module-types/view",
+          row.id,
+        ]),
+    },
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/module-types/edit",
+          row.id,
+        ]),
+    },
+    {
+      label: "Delete",
+      icon: "delete",
+      onClick: (row: any) => this.confirmDelete(row),
+    },
+  ];
+
+  tableHeaderButtons = [
+    { id: "create", label: "Add", icon: "add", variant: "gradient" },
+  ];
+
   constructor(
-    private dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService
@@ -75,17 +79,13 @@ export class ModuleTypesComponent implements OnInit {
       .subscribe({
         next: (res: any) => {
           this.moduleTypes = res.result?.data || [];
-
           this.dataSource = new MatTableDataSource(this.moduleTypes);
           this.dataSource.paginator = this.paginator;
           this.dataSource.sort = this.sort;
           this.isLoading = false;
         },
         error: (err) => {
-          console.error("Error loading moduleTypes:", err);
-          this.snackbar.alertError(
-            "Failed to load moduleTypes: " + err.message
-          );
+          this.snackbar.alertError("Failed to load Module Types" + err.message);
           this.isLoading = false;
         },
       });
@@ -109,47 +109,31 @@ export class ModuleTypesComponent implements OnInit {
     );
   }
 
-  openModuleDialog(
-    actionType: "ADD" | "UPDATE" | "VIEW" | "ACTIVATE" | "DEACTIVATE",
-    data?: any
-  ) {
-    const dialogRef = this.dialog.open(AddModuleTypesComponent, {
-      width: "600px",
-      autoFocus: true,
-      data: { actionType, data },
-    });
-
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result === "success") this.refresh();
-    });
-  }
-
   addModuleType(): void {
-  this.router.navigate(['/admin/configurations/module-types/add']);
-}
-
-  editModuleType() {
-    this.openModuleDialog("UPDATE");
-  }
-
-  activateModuleType() {
-    this.openModuleDialog("ACTIVATE");
-  }
-
-  deactivateModuleType() {
-    this.openModuleDialog("DEACTIVATE");
+    this.router.navigate([
+      "/admin/configurations/module-types/add",
+    ]);
   }
 
   onHeaderButton(id: string) {
-    switch (id) {
-      case "refresh":
-        this.refresh();
-        break;
-      case "create":
-        this.addModuleType();
-        break;
-      default:
-        console.warn("Unhandled header action", id);
-    }
+    if (id === "create") this.addModuleType();
+  }
+
+  confirmDelete(row: any): void {
+    const confirmed = confirm(
+      `Are you sure you want to delete "${row.moduleName}"?`
+    );
+
+    if (!confirmed) return;
+
+    // this.configService.deleteModuleType(row.id).subscribe({
+    //   next: () => {
+    //     this.snackbar.alertSuccess("Module Type deleted successfully");
+    //     this.refresh();
+    //   },
+    //   error: () => {
+    //     this.snackbar.alertError("Failed to delete Module Type");
+    //   },
+    // });
   }
 }

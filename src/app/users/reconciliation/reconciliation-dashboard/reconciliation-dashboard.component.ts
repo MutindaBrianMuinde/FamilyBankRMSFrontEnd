@@ -313,7 +313,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   getTransactionAnalytics() {
-    this.isLoading = true;
     this.isDataFetched = false;
 
     const rawDate = this.dateForm.get('processingDate')?.value;
@@ -336,7 +335,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          this.isLoading = false;
           console.log('analytics response', res);
 
           if (
@@ -345,8 +343,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           ) {
             const analytics = res.entity[0];
             const statusBreakdown = analytics.statusBreakdown ?? {};
-
-            this.isDataFetched = true;
 
             this.allRecords = Number(analytics.totalCount ?? 0);
             this.matchedRecords = Number(statusBreakdown.Match?.count ?? 0);
@@ -372,7 +368,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   /** Utility reset method */
   private resetAnalytics() {
-    this.isDataFetched = false;
     this.allRecords = 0;
     this.mismatchRecords = 0;
     this.pendingRecords = 0;

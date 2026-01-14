@@ -71,7 +71,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Draft Key
   private readonly DRAFT_KEY = 'gl_account_draft';
   private destroy$ = new Subject<void>();
-  mode: 'create' | 'edit' = 'create';
+  mode: 'create' | 'edit' | 'view' = 'create';
   private glAccountId: number | null = null;
 
   constructor(
@@ -96,12 +96,24 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     // Close dropdown when clicking outside
     // document.addEventListener('click', this.handleClickOutside.bind(this));
 
-    // If edit mode, populate form with data
-     const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
+    const url = this.router.url;
+
+    if (url.includes('/view/')) {
+      this.mode = 'view';
+    } else if (url.includes('/edit/')) {
       this.mode = 'edit';
-      this.glAccountId = +idParam;
+    } else {
+      this.mode = 'create';
+    }
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.glAccountId = +id;
       this.loadGlAccount(this.glAccountId);
+    }
+
+    if (this.mode === 'view') {
+      this.disableAllForms();
     }
   }
 
@@ -132,7 +144,10 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
 
 
-
+  private disableAllForms(): void {
+    this.step1Form.disable();
+    this.step2Form.disable();
+  }
 
   // TrackBy functions for better performance
   trackByIndex(index: number, item: any): number {
@@ -191,28 +206,23 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  private populateForm(glAccount: any): void {
-    // Step 1 - Basic Information
+  private populateForm(gl: any): void {
     this.step1Form.patchValue({
-      glName: glAccount.glName,
-      glNumber: glAccount.glNumber,
-      statementAccountNumber: glAccount.statementAccountNumber,
-      currencyId: glAccount.currencyId,
-      // currencyCode: glAccount.currencyCode,
+      glName: gl.glName,
+      glNumber: gl.glNumber,
+      statementAccountNumber: gl.statementAccountNumber,
+      currencyId: gl.currencyId,
     });
 
-    // Step 2 - Configuration
     this.step2Form.patchValue({
-      moduleTypeId: glAccount.moduleTypeId,
-      tolerance: glAccount.tolerance,
-      accessFee: glAccount.accessFee
+      moduleTypeId: gl.moduleTypeId,
+      tolerance: gl.tolerance,
+      accessFee: gl.accessFee,
     });
 
-    // Set search fields after data loads
     setTimeout(() => {
-      const currency = this.currencies.find(c => c.id === glAccount.currencyId);
-      const moduleType = this.moduleTypes.find(m => m.id === glAccount.moduleTypeId);
-
+      const currency = this.currencies.find(c => c.id === gl.currencyId);
+      const moduleType = this.moduleTypes.find(m => m.id === gl.moduleTypeId);
 
       if (currency) {
         this.step1Form.patchValue({
@@ -225,7 +235,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
           moduleTypeSearch: this.displayModuleType(moduleType)
         });
       }
-    }, 500);
+    }, 300);
   }
 
   private setupAutocomplete(): void {
