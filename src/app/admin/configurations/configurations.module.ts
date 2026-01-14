@@ -50,8 +50,6 @@ import { MatchingConfigsListComponent } from './matching-configs/matching-config
 import { AddMatchingConfigsComponent } from './matching-configs/add-matching-configs/add-matching-configs.component';
 import { MatchingRulesConfigListComponent } from './matching-rules-configs/matching-rules-configs-list/matching-rules-configs-list.component';
 import { AddMatchingRulesConfigComponent } from './matching-rules-configs/add-matching-rules-config/add-matching-rules-config.component';
-import { MatchingConfigurationsComponent } from './matching-configurations/matching-configurations.component';
-import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
@@ -78,9 +76,7 @@ import { AddMatchingConfigurationComponent } from './add-matching-configuration/
         MatchingConfigsListComponent,
         AddMatchingConfigsComponent,
         MatchingRulesConfigListComponent,
-        AddMatchingRulesConfigComponent,
-        MatchingConfigurationsComponent,
-        AddMatchingConfigurationComponent
+        AddMatchingRulesConfigComponent
 
 
     ],

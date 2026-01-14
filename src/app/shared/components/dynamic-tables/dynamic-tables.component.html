@@ -1,4 +1,3 @@
-<!-- PAGE HEADER -->
 <div class="flex items-center justify-between mb-4">
   <div>
     <h2
@@ -27,9 +26,8 @@
 <ng-content select="[page-widgets]"></ng-content>
 
 <!-- SEARCH (NO FILTER) -->
-<div class="mb-3 tailwind-only" *ngIf="showSearch">
+<div class="mb-3 tailwind-only">
   <div class="relative w-full max-w-md">
-    <!-- Search input -->
     <input
       type="text"
       placeholder="{{ searchPlaceholder }}"
@@ -38,14 +36,12 @@
       class="w-full pl-10 pr-10 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
     />
 
-    <!-- Left search icon -->
     <div
       class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
     >
       <mat-icon class="text-gray-400 text-base leading-none">search</mat-icon>
     </div>
 
-    <!-- Right clear button -->
     <button
       *ngIf="searchText"
       (click)="clearSearch()"
@@ -57,10 +53,8 @@
   </div>
 </div>
 
-<!-- TABLE -->
 <div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
   <div class="overflow-x-auto hide-scrollbar">
-    <!-- TABLE HEADER ACTIONS -->
     <div class="flex items-center justify-between px-4 pt-3 pb-2">
       <div>
         <h4
@@ -100,7 +94,6 @@
         </button>
       </div>
     </div>
-
     <table class="w-full border-collapse">
       <thead>
         <tr class="!border-b border-gray-400">
@@ -121,8 +114,8 @@
       </thead>
 
       <tbody>
-        <!-- EXISTING TABLE ROWS (kept for backward compatibility) -->
         <tr
+          *ngFor="let row of pagedData; let i = index"
           *ngFor="let row of pagedData; let i = index"
           class="!border-b border-gray-300 hover:bg-gray-50 transition"
           (click)="rowClick.emit(row)"
@@ -133,6 +126,7 @@
             style="font-family: Inter, Helvetica, Arial, sans-serif"
           >
             <ng-container [ngSwitch]="col.type">
+              <!-- BADGE -->
               <span
                 *ngSwitchCase="'badge'"
                 class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
@@ -153,10 +147,15 @@
                 }}
               </span>
 
+              <!-- DATE -->
               <span *ngSwitchCase="'date'">
                 {{ row?.[col.field] | date : 'medium' }}
               </span>
 
+              <!-- DEFAULT -->
+              <!-- <span *ngSwitchDefault>
+                {{ row?.[col.field] }}
+              </span> -->
               <!-- DEFAULT -->
               <!-- <span *ngSwitchDefault>
                 {{ row?.[col.field] }}
@@ -169,10 +168,18 @@
                 <ng-template #normalField>
                   {{ row?.[col.field] }}
                 </ng-template>
+                <!-- Show row number for "Pagination" column -->
+                <ng-container *ngIf="col.field === 'index'; else normalField">
+                  {{ getRowNumber(i) }}
+                </ng-container>
+                <ng-template #normalField>
+                  {{ row?.[col.field] }}
+                </ng-template>
               </span>
             </ng-container>
           </td>
 
+          <!-- ACTIONS (UNCHANGED) -->
           <td
             *ngIf="actions.length > 0"
             class="px-2 py-2 text-center align-middle"
@@ -213,15 +220,10 @@
             </div>
           </td>
         </tr>
-
-        <!-- NEW SIMPLE ROW TEMPLATE (Tailwind buttons, can be used for Matching Config table) -->
-   
-        
       </tbody>
     </table>
   </div>
 
-  <!-- PAGINATION -->
   <div
     class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300"
   >

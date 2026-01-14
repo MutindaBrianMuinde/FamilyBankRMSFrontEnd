@@ -15,26 +15,26 @@
     >
       <div page-widgets class="kpi-grid mb-4">
         <app-card
-    [cardData]="{
-      title: 'Total Users',
-      count: totalAccounts,
-      icon: 'accounts_icon.svg'
-    }"
-  ></app-card>
+          [cardData]="{
+            title: 'Total Users',
+            count: totalAccounts,
+            icon: 'accounts_icon.svg'
+          }"
+        ></app-card>
         <app-card
-    [cardData]="{
-      title: 'Active Users',
-      count: activeAccounts,
-      icon: 'active_icon.svg'
-    }"
-  ></app-card>
-         <app-card
-    [cardData]="{
-      title: 'Locked Users',
-      count: lockedAccounts,
-      icon: 'locked_icon.svg'
-    }"
-  ></app-card>
+          [cardData]="{
+            title: 'Active Users',
+            count: activeAccounts,
+            icon: 'active_icon.svg'
+          }"
+        ></app-card>
+        <app-card
+          [cardData]="{
+            title: 'Locked Users',
+            count: lockedAccounts,
+            icon: 'locked_icon.svg'
+          }"
+        ></app-card>
       </div>
     </app-dynamic-tables>
 
