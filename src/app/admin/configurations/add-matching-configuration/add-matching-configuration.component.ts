@@ -25,7 +25,8 @@ interface RuleDisplay extends Rule {
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
 }
-
+    
+//yegie2jk
 interface PairIdentifierDisplay extends PairIdentifier {
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
@@ -91,13 +92,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Priority", field: "priority" }
   ];
 
-  get ruleActions() {
-    return this.mode !== 'view' ? [
-      { label: "Edit", icon: "edit", onClick: (row: RuleDisplay) => this.editRule(row) },
-      { label: "Delete", icon: "delete", color: "warn", onClick: (row: RuleDisplay) => this.removeRuleFromPreview(row) }
-    ] : [];
-  }
-
   pairColumns = [
     { label: "Source Column", field: "sourceColumnDisplay", formatter: (row: PairIdentifierDisplay) => row.sourceColumnDisplay || row.sourceColumn },
     { label: "Destination Column", field: "destinationColumnDisplay", formatter: (row: PairIdentifierDisplay) => row.destinationColumnDisplay || row.destinationColumn },
@@ -106,12 +100,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Group", field: "group" }
   ];
 
-  get pairActions() {
-    return this.mode !== 'view' ? [
-      { label: "Edit", icon: "edit", onClick: (row: PairIdentifierDisplay) => this.editPairIdentifier(row) },
-      { label: "Delete", icon: "delete", color: "warn", onClick: (row: PairIdentifierDisplay) => this.removePairIdentifierFromPreview(row) }
-    ] : [];
-  }
+  ruleActions: any[] = [];
+  pairActions: any[] = [];
 
   constructor(
     private fb: FormBuilder,
@@ -142,6 +132,19 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.loadMatchingConfig(this.matchingConfigId);
       this.disableForms();
     }
+
+    // Set actions as stable properties based on mode
+    if (this.mode !== 'view') {
+      this.ruleActions = [
+        { label: "Edit", icon: "edit", onClick: (row: RuleDisplay) => this.editRule(row) },
+        { label: "Delete", icon: "delete", color: "warn", onClick: (row: RuleDisplay) => this.removeRuleFromPreview(row) }
+      ];
+      this.pairActions = [
+        { label: "Edit", icon: "edit", onClick: (row: PairIdentifierDisplay) => this.editPairIdentifier(row) },
+        { label: "Delete", icon: "delete", color: "warn", onClick: (row: PairIdentifierDisplay) => this.removePairIdentifierFromPreview(row) }
+      ];
+    }
+
     this.step1Form.valueChanges.pipe(debounceTime(1000), takeUntil(this.destroy$)).subscribe(() => this.saveDraftIfNotView());
     this.ruleForm.valueChanges.pipe(debounceTime(1000), takeUntil(this.destroy$)).subscribe(() => this.saveDraftIfNotView());
     this.pairIdentifierForm.valueChanges.pipe(debounceTime(1000), takeUntil(this.destroy$)).subscribe(() => this.saveDraftIfNotView());
@@ -407,6 +410,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   }
 
   private populateForm(config: MatchingConfig): void {
+    this.rulesPreview = [];
+    this.pairIdentifiersPreview = [];
+    
     this.step1Form.patchValue({
       matchingConfigName: config.matchingConfigName,
       moduleTypeId: config.moduleTypeId
