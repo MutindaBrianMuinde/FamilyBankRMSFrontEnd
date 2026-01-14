@@ -1,10 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ReconService } from '../services/recon.service';
 import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
 import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
+import { BehaviorSubject, takeUntil } from 'rxjs';
+import { BaseComponent } from 'src/app/shared/components/base/base.component';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { HttpParams } from '@angular/common/module.d-CnjH8Dlt';
+import { UserError } from 'src/app/shared/data/error';
 
 interface Card {
   title: string;
@@ -79,7 +85,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   selectedReconType: string = 'Mobile';
   filteredModuleTypes: string[] = [];
-  moduleTypes: String[] = []; 
+  moduleTypes: any[] = []; 
   selectedDate: string = '';
   selectedModuleType = '';
 
@@ -88,6 +94,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   tabs: string[] = [];
 
   // Table data
+  tableData: any[] = [];
   displayedColumns: { label: string; field: string; type?: string }[] = [];
 
   tabColumns: { [key: string]: string[] } = {
@@ -618,9 +625,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map(
-            (item: any) => item.moduleName
-          );
+          this.moduleTypes = (res.result?.data || []);
           console.log('Fetched module types:', this.moduleTypes);
           this.isLoading = false;
         },
