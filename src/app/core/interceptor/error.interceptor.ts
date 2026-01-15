@@ -26,15 +26,15 @@ export class ErrorInterceptor implements HttpInterceptor {
 
     return next.handle(authReq).pipe(
       catchError((error: HttpErrorResponse) => {
-        if (
-          error.status === 401 &&
-          error.error?.message === "Expired Access token!!"
-        ) {
+        // Handle 401 → token refresh
+        if (error.status === 401 && error.error?.message === "Expired Access token!!") {
           return this.handle401Error(authReq, next);
         }
-        // Handle other errors
-        let errorMessage = error.error?.message || "Internal server error. If the problem persists, contact your system administrator.";
-        return throwError(() => new UserError(errorMessage));
+
+        // For ALL OTHER errors (including 409) → pass the ORIGINAL error through
+        // Do NOT wrap in UserError unless you really need it
+        // This is the key change: preserve err.error structure for component
+        return throwError(() => error);
       })
     );
   }
@@ -45,51 +45,44 @@ export class ErrorInterceptor implements HttpInterceptor {
   ): Observable<HttpEvent<any>> {
     if (!this.isRefreshing) {
       this.isRefreshing = true;
-      this.refreshTokenSubject.next(null); // Reset the subject 
+      this.refreshTokenSubject.next(null);
 
-      let refreshToken = this._tokenStorage.getRefreshToken()
-
-      const refreshObservable = this.authService.refresh({refreshToken: refreshToken});
-      if (!refreshObservable) { 
+      const refreshToken = this._tokenStorage.getRefreshToken();
+      if (!refreshToken) {
         this.isRefreshing = false;
         this.authService.logout();
-        return throwError(() => new Error("Refresh observable is undefined"));
+        return throwError(() => new Error("No refresh token available"));
       }
 
-      return refreshObservable.pipe(
-        switchMap((response) => {  
+      return this.authService.refresh({ refreshToken }).pipe(
+        switchMap((response) => {
           this.isRefreshing = false;
-          if (!response || !response.accessToken) { 
+          if (!response?.accessToken) {
             this.authService.logout();
             return throwError(() => new Error("Invalid refresh response"));
           }
+
           const newToken = response.accessToken;
-          const refToken = response.refreshToken;
+          const refToken = response.refreshToken || refreshToken;
+
           this._tokenStorage.saveToken(newToken);
           this._tokenStorage.saveRefreshToken(refToken);
-          this.refreshTokenSubject.next(newToken); // Notify queued requests 
+          this.refreshTokenSubject.next(newToken);
+
           return next.handle(this.addTokenHeader(request, newToken));
         }),
-        catchError((err) => { 
+        catchError((err) => {
           this.isRefreshing = false;
-          this.refreshTokenSubject.next(null); // Clear subject on error i.e queded requests
-          if (err.status === 401 &&
-            err.error?.message === "Expired Access token!!") {
-            this.authService.logout();
-          }
-          return throwError(() => new Error("Internal server error. If the problem persists, contact your system administrator."));
+          this.refreshTokenSubject.next(null);
+          this.authService.logout();
+          return throwError(() => err);
         })
       );
-    } else { 
+    } else {
       return this.refreshTokenSubject.pipe(
-        filter((token) => token !== null && token !== undefined), 
-        take(1), 
-        switchMap((token) => {
-          if (!token) { 
-            return throwError(() => new Error("Invalid token in queue"));
-          } 
-          return next.handle(this.addTokenHeader(request, token));
-        })
+        filter((token) => token !== null),
+        take(1),
+        switchMap((token) => next.handle(this.addTokenHeader(request, token!)))
       );
     }
   }
