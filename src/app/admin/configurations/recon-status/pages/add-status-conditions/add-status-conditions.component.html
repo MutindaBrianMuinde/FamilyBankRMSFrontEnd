@@ -4,7 +4,7 @@
     <div class="mb-6 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          Status Conditions
+          {{ mode === 'view' ? 'View Status Classification' : (mode === 'edit' ? 'Edit Status Classification' : 'Add Status classification') }}
         </h4>
         <p class="text-xs text-gray-500">
           {{

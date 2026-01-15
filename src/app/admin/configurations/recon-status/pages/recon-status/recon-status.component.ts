@@ -51,10 +51,6 @@ interface StatusCondition {
   moduleTypeName?: string;
   conditions: Condition[];
   conditionsCount?: number;
-  createdAt?: any[];
-  createdBy?: string;
-  updatedAt?: any[];
-  updatedBy?: string;
   isActive?: boolean;
   status?: boolean;
 }
@@ -67,16 +63,6 @@ interface StatusCondition {
 })
 export class ReconStatusComponent implements OnInit {
   
-  displayedColumns: string[] = [
-    "id",
-    "statusName",
-    "reason",
-    "priority",
-    "moduleTypeName",
-    "isCarriedForward",
-    "conditionsCount",
-    "actions"
-  ];
 
   dataSource!: MatTableDataSource<StatusCondition>;
 
