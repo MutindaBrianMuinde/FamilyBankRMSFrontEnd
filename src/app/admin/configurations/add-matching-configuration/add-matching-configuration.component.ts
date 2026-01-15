@@ -3,9 +3,11 @@ import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
 import { Subject } from "rxjs";
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { MatchingConfigurationsService, MatchingConfig, Rule, PairIdentifier } from "../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
 
 interface ModuleType {
   id: number;
@@ -134,16 +136,17 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     }
 
     // Set actions as stable properties based on mode
-    if (this.mode !== 'view') {
-      this.ruleActions = [
-        { label: "Edit", icon: "edit", onClick: (row: RuleDisplay) => this.editRule(row) },
-        { label: "Delete", icon: "delete", color: "warn", onClick: (row: RuleDisplay) => this.removeRuleFromPreview(row) }
-      ];
-      this.pairActions = [
-        { label: "Edit", icon: "edit", onClick: (row: PairIdentifierDisplay) => this.editPairIdentifier(row) },
-        { label: "Delete", icon: "delete", color: "warn", onClick: (row: PairIdentifierDisplay) => this.removePairIdentifierFromPreview(row) }
-      ];
-    }
+  if (this.mode !== 'view') {
+    this.ruleActions = [
+      { label: "Edit", icon: "edit", onClick: (row: RuleDisplay) => this.editRule(row) },
+      { label: "Delete", icon: "delete", color: "warn", onClick: (row: RuleDisplay) => this.confirmDeleteRule(row) }
+    ];
+
+    this.pairActions = [
+      { label: "Edit", icon: "edit", onClick: (row: PairIdentifierDisplay) => this.editPairIdentifier(row) },
+      { label: "Delete", icon: "delete", color: "warn", onClick: (row: PairIdentifierDisplay) => this.confirmDeletePair(row) }
+    ];
+  }
 
     this.step1Form.valueChanges.pipe(debounceTime(1000), takeUntil(this.destroy$)).subscribe(() => this.saveDraftIfNotView());
     this.ruleForm.valueChanges.pipe(debounceTime(1000), takeUntil(this.destroy$)).subscribe(() => this.saveDraftIfNotView());
@@ -324,6 +327,55 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.isEditingPair = true;
     this.cdr.detectChanges();
   }
+  // Add these two new methods
+
+  private confirmDeleteRule(row: RuleDisplay): void {
+    const dialogRef = this.dialog.open(DeleteConfirmationDialogComponent, {
+      disableClose: true,
+      width: '420px',
+      maxWidth: '90vw',
+      panelClass: 'delete-confirmation-dialog',
+      data: {
+        title: 'Delete Rule',
+        message: 'Are you sure you want to delete this matching rule?',
+        itemName: row.matchingRuleName || 'Unnamed Rule',
+        confirmButtonText: 'Delete Rule',
+        cancelButtonText: 'Cancel'
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.removeRuleFromPreview(row);
+        this.showAlert('Rule deleted successfully', 'success');
+        this.saveDraft();
+      }
+    });
+  }
+
+  private confirmDeletePair(row: PairIdentifierDisplay): void {
+    const dialogRef = this.dialog.open(DeleteConfirmationDialogComponent, {
+      disableClose: true,
+      width: '420px',
+      maxWidth: '90vw',
+      panelClass: 'delete-confirmation-dialog',
+      data: {
+        title: 'Delete Pair Identifier',
+        message: 'Are you sure you want to delete this pair identifier?',
+        itemName: `${row.sourceColumn} → ${row.destinationColumn}` || 'Unnamed Pair',
+        confirmButtonText: 'Delete Pair',
+        cancelButtonText: 'Cancel'
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.removePairIdentifierFromPreview(row);
+        this.showAlert('Pair identifier deleted successfully', 'success');
+        this.saveDraft();
+      }
+    });
+  }
 
   private resetPairForm(): void {
     this.pairIdentifierForm.reset({
@@ -460,13 +512,26 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.loading = true;
       this.matchingService.getAll().subscribe({
         next: (allConfigs) => {
-          const exists = allConfigs.some(c =>
-            c.matchingConfigName === formValue.matchingConfigName &&
-            c.moduleTypeId === formValue.moduleTypeId
-          );
+          // Updated check: Only check for existing config with same moduleTypeId (name can differ)
+          const exists = allConfigs.some(c => c.moduleTypeId === formValue.moduleTypeId);
           if (exists) {
             this.loading = false;
-            this.showAlert('A Matching Configuration with this name and module already exists!', 'error');
+            // Show dialog for duplicate module type
+            const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+              disableClose: true,
+              width: "520px",
+              maxWidth: "90vw",
+              panelClass: "app-confirm-dialog",
+              data: {
+                title: "Duplicate Configuration",
+                message: "A matching configuration for this module type already exists.",
+                confirmText: "OK",
+                cancelText: ""
+              }
+            });
+            dialogRef.afterClosed().subscribe(() => {
+              // No action needed after close
+            });
             return;
           }
           this.proceedWithSubmit();
@@ -525,8 +590,56 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         });
       },
       error: (err: any) => {
-        const msg = err.error?.message || 'Failed to save configuration';
-        this.showAlert(msg, 'error');
+        console.error('Full error in component:', err);
+
+        let errorCode: string | undefined;
+        let msg = 'Failed to save configuration';
+
+        // Handle original HttpErrorResponse
+        if (err instanceof HttpErrorResponse) {
+          errorCode = err.error?.errorCode;
+          msg = err.error?.message || err.message || msg;
+        } 
+        // Handle if interceptor or something wrapped it
+        else if (err.error) {
+          errorCode = err.error.errorCode;
+          msg = err.error.message || msg;
+        } 
+        else if (typeof err === 'string') {
+          msg = err;
+        }
+
+        console.log('Parsed → status:', err.status, 'code:', errorCode, 'msg:', msg);
+
+        // Broader condition – catches 409 even if errorCode is missing
+        if (
+          err.status === 409 ||
+          errorCode === 'DUPLICATE_RECORD_EXISTS' ||
+          (msg && (
+            msg.toLowerCase().includes('duplicate') ||
+            msg.toLowerCase().includes('already exists')
+          ))
+        ) {
+          console.log('Detected duplicate – opening dialog');
+          const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+            disableClose: true,
+            width: "520px",
+            maxWidth: "90vw",
+            panelClass: "app-confirm-dialog",
+            data: {
+              title: "Duplicate Configuration",
+              message: "A matching configuration for this module type already exists.",
+              confirmText: "OK",
+              cancelText: ""
+            }
+          });
+          dialogRef.afterClosed().subscribe(() => {
+            console.log('Duplicate dialog closed');
+          });
+        } else {
+          console.log('Non-duplicate error – showing alert');
+          this.showAlert(msg, 'error');
+        }
       }
     });
   }
