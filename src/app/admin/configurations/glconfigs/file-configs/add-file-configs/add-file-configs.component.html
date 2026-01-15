@@ -139,8 +139,6 @@
               ? "View File Configuration"
               : mode === "edit"
               ? "Edit File Configuration"
-              : mode === "view"
-              ? "View File Configuration"
               : "New File Configuration"
           }}
         </h3>
@@ -342,7 +340,6 @@
           <!-- ACTION BUTTONS -->
           <div class="flex justify-end gap-4">
             <button
-              *ngIf="mode !== 'view'"
               type="button"
               *ngIf="mode === 'view'"
               (click)="onCancel()"

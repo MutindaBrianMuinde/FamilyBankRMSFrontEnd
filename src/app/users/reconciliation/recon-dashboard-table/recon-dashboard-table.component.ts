@@ -31,6 +31,7 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
   /* OUTPUT */
   @Output() search = new EventEmitter<string>();
   @Output() pageChange = new EventEmitter<{pageIndex: number, pageSize: number}>();
+  @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
 
   /* SEARCH */
   searchText = '';
@@ -250,7 +251,7 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
       case 'locked':
         return { text: 'Locked', color: 'rose' };
       default:
-        return { text: status || 'Unknown', color: 'gray' };
+        return { text: status || 'Unknown', color: 'blue' };
     }
   }
 

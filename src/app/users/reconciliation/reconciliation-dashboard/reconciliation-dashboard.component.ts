@@ -67,6 +67,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   chargeRecords: number = 0;
   finChargesRecords: number = 0;
 
+  tabTotals: Record<string, number> = {
+    'All Records': 0,
+    'Matches': 0,
+    'Exceptions': 0
+  };
+
+  selectedProcessingDate!: string;
+  selectedModuleTypeId!: number;
+
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
 
@@ -193,57 +202,37 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   ngOnInit(): void {
     this.getModules();
-    this.setDefaultCards();
+    // this.setDefaultCards();
     this.setTabs('default');
     this.updateColumns();
-    
-    // Subscribe to data changes
-    this.all.subscribe(data => {
-      if (this.activeTab === 'All Records') {
-        this.currentTabData = data;
-        this.updateTableData();
-      }
-    });
-    
-    this.matched.subscribe(data => {
-      if (this.activeTab === 'Matches') {
-        this.currentTabData = data;
-        this.updateTableData();
-      }
-    });
-    
-    this.mismatch.subscribe(data => {
-      if (this.activeTab === 'Exceptions') {
-        this.currentTabData = data;
-        this.updateTableData();
-      }
-    });
   }
 
   onTabChange(tab: string): void {
     this.activeTab = tab;
     this.currentPage = 0;
     this.updateColumns();
-    this.loadTabData();
-  }
 
-  private loadTabData(): void {
-    switch (this.activeTab) {
+    // ✅ Just switch data, don't refetch
+    switch (tab) {
       case 'All Records':
-        this.getAllTrans(this.currentPage, this.pageSize);
+        this.tableData = this.all.value;
         break;
       case 'Matches':
-        this.getAllMatched(this.currentPage, this.pageSize);
+        this.tableData = this.matched.value;
         break;
       case 'Exceptions':
-        this.getAllMisMatched(this.currentPage, this.pageSize);
-        break;
-      case 'Verified Transactions':
-        // Load manual records
+        this.tableData = this.mismatch.value;
         break;
       default:
         this.tableData = [];
     }
+  }
+
+  private runPostReconLoad(): void {
+    this.getTransactionAnalytics();
+
+    // Load ALL tabs data once
+    this.fetchAllTabData();
   }
 
   private updateCards(): void {
@@ -282,27 +271,26 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    // ✅ Persist values ONCE
+    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
+    this.selectedModuleTypeId = moduleTypeId;
 
     const body = {
-      processingDate: this.dateString,
-      moduleTypeId: moduleTypeId
+      processingDate: this.selectedProcessingDate,
+      moduleTypeId: this.selectedModuleTypeId
     };
-
-    console.log('Initiating reconciliation with body:', body);
 
     this.reconService.initReconDate(body).subscribe({
       next: (response) => {
         this.isLoading = false;
 
-        if (response.statusCode !== 200) {
+        if (response.status !== 200 || response.statusCode !== 200) {
           throw new UserError(response.message);
         } else {
           this.snackbar.showNotification(response.message, 'snackbar-success');
-          this.getTransactionAnalytics();
-          this.getAllTrans(0, 10);
-          this.getAllMatched(0, 10);
-          this.getAllMisMatched(0, 10);
+
+          // ✅ Always run analytics AFTER recon
+          this.runPostReconLoad();
         }
       },
       error: (error) => {
@@ -313,34 +301,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   getTransactionAnalytics() {
-    this.isDataFetched = false;
-
-    const rawDate = this.dateForm.get('processingDate')?.value;
-    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-
-    if (!rawDate || !moduleTypeId) {
-      this.isLoading = false;
-      this.snackbar.alertError('Please select module type and processing date');
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
 
-    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
-
     const params = new HttpParams()
-      .set('date', this.dateString ?? '')
-      .set('moduleId', moduleTypeId ?? '');
-
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId);
+    console.log('Fetching transaction analytics with params:', params)
     this.reconService
       .getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          console.log('analytics response', res);
-
-          if (
-            res?.message === 'Analytics summary retrieved successfully' &&
-            res?.entity?.length
-          ) {
+          if (res?.entity?.length) {
             const analytics = res.entity[0];
             const statusBreakdown = analytics.statusBreakdown ?? {};
 
@@ -349,20 +323,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             this.mismatchRecords = Number(statusBreakdown.Exception?.count ?? 0);
             this.pendingRecords = Number(statusBreakdown.Pending?.count ?? 0);
 
-            // Update cards with actual counts
             this.updateCards();
-            
-            // Load initial data for active tab
-            this.loadTabData();
           } else {
             this.resetAnalytics();
           }
         },
-        error: (err) => {
-          this.isLoading = false;
-          console.error('No data', err);
-          this.resetAnalytics();
-        }
+        error: () => this.resetAnalytics()
       });
   }
 
@@ -379,22 +345,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateCards();
   }
 
-  getAllTrans(page: number, size: number) {
-    const rawDate = this.dateForm.get('processingDate')?.value;
-    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+  private fetchAllTabData(): void {
+    this.getAllTrans(0, this.pageSize);
+    this.getAllMatched(0, this.pageSize);
+    this.getAllMisMatched(0, this.pageSize);
+  }
 
-    if (!rawDate || !moduleTypeId) {
+  getAllTrans(page: number, size: number) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
 
-    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     const params = new HttpParams()
-      .set("date", this.dateString)
-      .set("moduleId", moduleTypeId)
-      .set("status", "*")
-      .set("page", page.toString())
-      .set("size", size.toString())
-      
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', '*')
+      .set('page', page.toString())
+      .set('size', size.toString());
+    console.log('Fetching all transactions with params:', params)
     this.reconService
       .getByStatus(params)
       .pipe(takeUntil(this.subject))
@@ -402,36 +370,28 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         next: (res) => {
           const rows = res?.entity?.content ?? [];
           this.all.next(rows);
+          this.tabTotals['All Records'] = res?.entity?.totalElements ?? 0;
           this.totalElements = res?.entity?.totalElements ?? 0;
-          
+
           if (this.activeTab === 'All Records') {
-            this.currentTabData = rows;
-            this.updateTableData();
+            this.tableData = rows;
           }
-        },
-        error: (err) => {
-          console.log("fetch all failed", err);
-          this.snackbar.alertError('Failed to load transactions');
-        },
+        }
       });
   }
 
   getAllMatched(page: number, size: number) {
-    const rawDate = this.dateForm.get('processingDate')?.value;
-    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-
-    if (!rawDate || !moduleTypeId) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
 
-    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     const params = new HttpParams()
-      .set("date", this.dateString)
-      .set("moduleId", moduleTypeId)
-      .set("status", "Match")
-      .set("page", page.toString())
-      .set("size", size.toString())
-      
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', 'Match')
+      .set('page', page.toString())
+      .set('size', size.toString());
+    console.log('Fetching all transactions with params:', params)
     this.reconService
       .getByStatus(params)
       .pipe(takeUntil(this.subject))
@@ -439,10 +399,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         next: (res) => {
           const rows = res?.entity?.content ?? [];
           this.matched.next(rows);
-          
+          this.totalElements = res?.entity?.totalElements ?? 0;
+          this.tabTotals['Matches'] = res?.entity?.totalElements ?? 0;
+
           if (this.activeTab === 'Matches') {
-            this.currentTabData = rows;
-            this.updateTableData();
+            this.tableData = rows;
           }
         },
         error: (err) => {
@@ -453,21 +414,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   getAllMisMatched(page: number, size: number) {
-    const rawDate = this.dateForm.get('processingDate')?.value;
-    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-
-    if (!rawDate || !moduleTypeId) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
 
-    this.dateString = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     const params = new HttpParams()
-      .set("date", this.dateString)
-      .set("moduleId", moduleTypeId)
-      .set("status", "Exception")
-      .set("page", page.toString())
-      .set("size", size.toString())
-      
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', 'Exception')
+      .set('page', page.toString())
+      .set('size', size.toString());
+    console.log('Fetching all transactions with params:', params)
     this.reconService
       .getByStatus(params)
       .pipe(takeUntil(this.subject))
@@ -475,10 +432,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         next: (res) => {
           const rows = res?.entity?.content ?? [];
           this.mismatch.next(rows);
+          this.totalElements = res?.entity?.totalElements ?? 0;
+          this.tabTotals['Exceptions'] = res?.entity?.totalElements ?? 0;
           
           if (this.activeTab === 'Exceptions') {
-            this.currentTabData = rows;
-            this.updateTableData();
+            this.tableData = rows;
           }
         },
         error: (err) => {
@@ -492,19 +450,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    
-    switch (this.activeTab) {
-      case 'All Records':
-        this.getAllTrans(this.currentPage, this.pageSize);
-        break;
-      case 'Matches':
-        this.getAllMatched(this.currentPage, this.pageSize);
-        break;
-      case 'Exceptions':
-        this.getAllMisMatched(this.currentPage, this.pageSize);
-        break;
-      // Add other cases as needed
-    }
+    this.fetchAllTabData();
   }
 
   generateExcelReport(card: Card): void {
@@ -515,8 +461,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       disableClose: true,
       data: {
         title: card.subTitle,
-        date: requiredParams,
-        moduleTypeId: this.dateForm.get('moduleTypeId')?.value
+        date: this.selectedProcessingDate,
+        moduleTypeId: this.selectedModuleTypeId
       }
     });
   }
@@ -573,7 +519,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   getTableSubtitle(): string {
-    return `${this.activeTab} - ${this.dateString || 'Select Date'}`;
+    return `${this.activeTab} (${this.tabTotals[this.activeTab] || 0})`;
   }
 
   getTabIcon(tab: string): string {
