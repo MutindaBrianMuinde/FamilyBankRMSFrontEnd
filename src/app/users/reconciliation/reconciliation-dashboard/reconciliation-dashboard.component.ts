@@ -70,7 +70,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   tabTotals: Record<string, number> = {
     'All Records': 0,
     'Matches': 0,
-    'Exceptions': 0
+    'Exceptions': 0,
+    'Auto Reversal': 0
   };
 
   selectedProcessingDate!: string;
@@ -112,7 +113,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     'Exceptions': ['select', 'rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'ageInDays', 'action'],
     'Matches': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
     'Charges': ['details', 'receiptNo', 'tranAmount', 'initiationTime', 'completionTime', 'exceptionReason', 'action'],
-    'Reversal': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'Auto Reversal': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
     'Debit': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
     'Paid In': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],    
     'Spillovers': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
@@ -164,8 +165,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
       { title: 'Pending', subTitle: 'Generate Pending Records Excel', count: this.pendingRecords, icon: 'accounts_icon.svg' },
-      { title: 'Debit', subTitle: 'Generate Debit Records Excel', count: this.debitRecords, icon: 'accounts_icon.svg' },
-      { title: 'Reversal', subTitle: 'Generate Reversal Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' }
+      { title: 'Auto Reversal', subTitle: 'Generate Auto Reversal Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' }
     ]
   };
 
@@ -174,13 +174,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'All Records',
       'Exceptions',
       'Matches',
-      'Reversal',
+      'Auto Reversal',
       'Pending Transactions',
       'Verified Transactions',
     ],
 
     B2C_IMT: [
-      'All Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Reversal', 'Debit', 'Paid In', 'Spillovers'
+      'All Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Auto Reversal', 'Debit', 'Paid In', 'Spillovers'
     ]
   };
 
@@ -222,6 +222,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         break;
       case 'Exceptions':
         this.tableData = this.mismatch.value;
+        break;
+      case 'Auto Reversal':
+        this.tableData = this.reversal.value;
         break;
       default:
         this.tableData = [];
@@ -322,6 +325,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             this.matchedRecords = Number(statusBreakdown.Match?.count ?? 0);
             this.mismatchRecords = Number(statusBreakdown.Exception?.count ?? 0);
             this.pendingRecords = Number(statusBreakdown.Pending?.count ?? 0);
+            this.reversalRecords = Number(statusBreakdown.Reversal?.count ?? 0) || Number(analytics.reversalCount ?? 0);
 
             this.updateCards();
           } else {
@@ -349,6 +353,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.getAllTrans(0, this.pageSize);
     this.getAllMatched(0, this.pageSize);
     this.getAllMisMatched(0, this.pageSize);
+    this.getAllAutoreversal(0, this.pageSize);
   }
 
   getAllTrans(page: number, size: number) {
@@ -446,6 +451,39 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       });
   }
 
+  getAllAutoreversal(page: number, size: number) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', 'AUTOREVERSAL')
+      .set('page', page.toString())
+      .set('size', size.toString());
+    console.log('Fetching all transactions with params:', params)
+    this.reconService
+      .getByStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const rows = res?.entity?.content ?? [];
+          this.reversal.next(rows);
+          this.totalElements = res?.entity?.totalElements ?? 0;
+          this.tabTotals['Auto Reversal'] = res?.entity?.totalElements ?? 0;
+
+          if (this.activeTab === 'Auto Reversal') {
+            this.tableData = rows;
+          }
+        },
+        error: (err) => {
+          console.log("error loading auto reversal", err);
+          this.snackbar.alertError('Failed to load auto reversal transactions');
+        },
+      });
+  }
+
   // Handle pagination from table component
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     this.currentPage = event.pageIndex;
@@ -527,7 +565,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'All Records': 'records.svg',
       'Exceptions': 'exceptions.svg',
       'Matches': 'matched.svg',
-      'Reversal': 'reversals.svg',
+      'Auto Reversal': 'reversals.svg',
       'Charges': 'transactions.svg',
       'Debit': 'transactions.svg',
       'Paid In': 'transactions.svg',
