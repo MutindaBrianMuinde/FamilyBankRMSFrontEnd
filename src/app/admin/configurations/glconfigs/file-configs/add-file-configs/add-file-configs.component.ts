@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
+import { UntypedFormBuilder, UntypedFormGroup,  } from '@angular/forms';
 import {
   takeUntil,
   debounceTime,
@@ -17,7 +18,12 @@ import { MatSnackBar } from "@angular/material/snack-bar";
 
 export enum FileType {
   CORE = "CORE",
-  THIRD_PARTY = "THIRD_PARTY",
+  THIRD_PARTY = "THIRDPARTY",
+}
+
+export enum SourceType {
+  source = "SOURCE",
+  destination = "DESTINATION",
 }
 
 interface LookupItem {
@@ -29,6 +35,7 @@ interface LookupItem {
 interface FileConfigurationData {
   glMaintenanceId: number;
   fileType: FileType;
+  sourceType: SourceType;
   fileName: string;
   fileExtension: string;
   fileDateFormat: string;
@@ -44,6 +51,9 @@ interface FileConfigurationData {
 export class AddFileConfigsComponent implements OnInit, OnDestroy {
   // Main Form
   configForm: FormGroup;
+
+  SourceTypes: SourceType[]= Object.values(SourceType);
+  SourceType = SourceType;
 
   // File Types
   fileTypes: FileType[] = Object.values(FileType);
@@ -88,7 +98,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   glAccounts: LookupItem[] = [];
   loadingGLAccounts = false;
   filteredGLAccounts!: Observable<LookupItem[]>;
-  mode: "add" | "edit" = "add";
+  mode: "add" | "edit" | "view" = "add";
   fileConfigurationId?: number;
 
   // File Upload
@@ -108,13 +118,29 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // Detect mode from route path
+    const path = this.route.snapshot.routeConfig?.path || '';
+    if (path.includes('edit-config')) {
+      this.mode = 'edit';
+    } else if (path.includes('view-config')) {
+      this.mode = 'view';
+    } else {
+      this.mode = 'add';
+    }
+
+    // Re-create form if needed for status control
+    this.configForm = this.createForm();
+
     this.setupAutocomplete();
     this.loadGLAccounts();
 
-    this.route.paramMap.subscribe((params) => {
-      const id = params.get("id");
+    this.route.queryParamMap.subscribe(params => {
+      const id = params.get('id');
+      const mode = params.get('mode');
+      if (mode === 'edit' || mode === 'view') {
+        this.mode = mode as 'edit' | 'view';
+      }
       if (id) {
-        this.mode = "edit";
         this.fileConfigurationId = +id;
         this.loadFileConfiguration(+id);
       }
@@ -128,6 +154,9 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: any) => {
           this.populateForm(res.result || res);
+          if (this.mode === 'view') {
+            this.configForm.disable();
+          }
         },
         error: () => {
           this.snackBar.open("Failed to load File Configuration", "Close", {
@@ -143,42 +172,49 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private createForm(): FormGroup {
-    const form = this.fb.group({
-      fileName: ["", [Validators.required, Validators.maxLength(100)]],
-      fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
-      fileType: ["", Validators.required],
-      glMaintenanceId: [null, Validators.required],
-      glMaintenanceSearch: ["", Validators.required],
-      fileDateFormat: ["", Validators.required],
-    });
+private createForm(): UntypedFormGroup {
+  const form = this.fb.group({
+    fileName: ["", [Validators.required, Validators.maxLength(100)]],
+    fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
+    fileType: ["", Validators.required],
+    sourceType: ["", Validators.required],
+    glMaintenanceId: [null, Validators.required],
+    glMaintenanceSearch: ["", Validators.required],
+    fileDateFormat: ["", Validators.required],
+  }) as UntypedFormGroup;
 
-    if (this.mode === "edit") {
-      (form as any).setControl("status", this.fb.control(true));
-    }
-
-    return form;
+  if (this.mode !== "add") {
+    form.addControl("status", this.fb.control(true));
   }
+
+  return form;
+}
 
   private populateForm(fileConfig: any): void {
     this.configForm.patchValue({
       fileName: fileConfig.fileName,
       fileExtension: fileConfig.fileExtension,
       fileType: fileConfig.fileType,
+      sourceType: fileConfig.sourceType,
       glMaintenanceId: fileConfig.glMaintenanceId,
       fileDateFormat: fileConfig.fileDateFormat,
+      status: fileConfig.status ?? true
     });
 
     setTimeout(() => {
       const glAccount = this.glAccounts.find(
-        (gl) => gl.id === fileConfig.glMaintenanceId
+        gl => gl.id === fileConfig.glMaintenanceId
       );
       if (glAccount) {
         this.configForm.patchValue({
-          glMaintenanceSearch: this.displayGLAccount(glAccount),
+          glMaintenanceSearch: this.displayGLAccount(glAccount)
         });
       }
-    }, 1000);
+
+      if (this.mode === 'view') {
+        this.configForm.disable(); // Make all inputs readonly
+      }
+    }, 500);
   }
 
   private setupAutocomplete(): void {
@@ -343,6 +379,8 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
 
   // Form submission
   onSubmit(): void {
+    if (this.mode === 'view') return; // No submit in view mode
+
     if (!this.configForm.valid) {
       this.configForm.markAllAsTouched();
       this.snackBar.open("Please complete all required fields", "Close", {
@@ -355,6 +393,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     const fileConfigData: FileConfigurationData = {
       glMaintenanceId: this.configForm.value.glMaintenanceId!,
       fileType: this.configForm.value.fileType!,
+      sourceType: this.configForm.value.sourceType!,
       fileName: this.configForm.value.fileName!,
       fileExtension: this.configForm.value.fileExtension!,
       fileDateFormat: this.configForm.value.fileDateFormat!,
@@ -404,5 +443,9 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
 
   trackByIndex(index: number): number {
     return index;
+  }
+
+  getStatusText(status: boolean): string {
+    return status ? "Active" : "Inactive";
   }
 }

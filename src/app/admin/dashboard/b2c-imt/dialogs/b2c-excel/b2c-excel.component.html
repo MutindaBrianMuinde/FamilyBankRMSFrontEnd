@@ -1,1 +1,49 @@
-<p>b2c-excel works!</p>
+<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
+
+    <!-- Dialog Header -->
+    <div class="px-8 pt-6 pb-4 border-b">
+        <div class="flex flex-col items-center justify-center gap-3 text-center">
+
+            <div class="contact-details-name mb-1"><strong>{{ title }}</strong></div>
+
+            <img
+                src="assets/images/cloud-arrow-down.svg"
+                alt="Cloud Download"
+                class="w-7 h-7"
+            />
+
+        </div>
+    </div>
+
+    <!-- Dialog Content -->
+    <mat-dialog-content class="overflow-visible">
+        <div class="px-6 py-6">
+
+            <!-- Action Buttons -->
+            <div class="flex justify-center gap-4 pt-4">
+                <button
+                    type="button"
+                    (click)="onCancel()"
+                    class="w-32 h-10 text-sm font-medium text-red-400
+                        border border-red-600 rounded-md
+                        hover:bg-red-50 transition"
+                >
+                Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    [disabled]="loading"
+                    (click)="generateExcel()"
+                    class="w-32 h-10 text-sm font-medium text-white
+                        bg-[#00A5E4] rounded-md
+                        hover:bg-[#2A5CAA]
+                        disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                {{ loading ? 'Saving...' : 'Generate' }}
+                </button>
+            </div>
+
+        </div>
+    </mat-dialog-content>
+</div>

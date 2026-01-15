@@ -30,7 +30,7 @@
           </p>
         </div>
 
-        <button
+        <button [disabled]="mode === 'view'"
           type="button"
           (click)="toggleBulkUpload()"
           class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA]"
@@ -135,14 +135,19 @@
       <div class="px-4 pt-4 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           {{
-            mode === "edit"
+            mode === "view"
+              ? "View File Configuration"
+              : mode === "edit"
               ? "Edit File Configuration"
               : "New File Configuration"
           }}
         </h3>
         <p class="text-xs text-gray-500">
-          Fill in the form below to {{ mode === "edit" ? "update" : "add" }} a
-          File Configuration
+          <!-- Fill in the form below to {{ mode === "edit" ? "update" : "add" }} a
+          File Configuration -->
+          {{ mode === 'view' ? 'View File Configuration details' : mode === 'edit'
+            ? 'Fill in the form below to update File Configuration' 
+            : 'Fill in the form below to create a new File Configuration' }}
         </p>
       </div>
 
@@ -156,6 +161,7 @@
               </label>
               <input
                 formControlName="fileName"
+                [readonly]="mode === 'view'"
                 type="text"
                 placeholder="Enter File Name"
                 class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
@@ -226,15 +232,13 @@
               </label>
 
               <div class="relative flex items-center">
-                <input
+                <input [readonly]="mode === 'view'"
                   formControlName="glMaintenanceSearch"
                   [matAutocomplete]="autoGLAccount"
                   type="text"
                   placeholder="select GL account"
-                  class="w-full h-10 px-3 pr-10 text-sm border cursor-pointer border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full h-10 px-3 pr-10 text-sm text-gray-600 border cursor-pointer border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
-
-                <!-- Dropdown arrow -->
                 <img
                   src="assets/images/down-arrow.png"
                   alt="dropdown icon"
@@ -259,6 +263,33 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                source Type*
+              </label>
+
+              <div class="relative flex items-center">
+                <select
+                  formControlName="sourceType"
+                  aria-label="source type"
+                  class="w-full h-10 px-3 pr-10 text-sm !text-gray-500 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                >
+                  <option value="">select source type</option>
+                  <option *ngFor="let type of SourceTypes" [value]="type">
+                    {{ type }}
+                  </option>
+                </select>
+
+                <!-- Dropdown arrow -->
+                <img
+                  src="assets/images/down-arrow.png"
+                  alt="dropdown icon"
+                  class="w-3 h-3 absolute right-3 pointer-events-none"
+                />
+              </div>
+            </div>
+
           <!-- DATE FORMAT -->
           <div class="mb-4">
             <label class="block text-xs font-medium text-gray-600 mb-1">
@@ -271,7 +302,7 @@
                 aria-label="date format"
                 class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
               >
-                <option value="">Select</option>
+                <option value="">select date format</option>
                 <option *ngFor="let format of dateFormats" [value]="format">
                   {{ format }}
                 </option>
@@ -285,30 +316,39 @@
               />
             </div>
           </div>
+          </div>
 
           <!-- STATUS -->
-          <div *ngIf="mode === 'edit'" class="bg-gray-50 rounded-md p-4">
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input
-                type="checkbox"
-                formControlName="status"
-                class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500"
-              />
-              Active Status
-            </label>
+          <div *ngIf="mode !== 'add'" class="bg-gray-50 rounded-md p-4">
+            <ng-container *ngIf="mode === 'edit'; else viewStatus">
+              <label class="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  formControlName="status"
+                  class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500"
+                />
+                Active Status
+              </label>
+            </ng-container>
+            <ng-template #viewStatus>
+              <p class="text-sm text-gray-700">
+                Status: {{ getStatusText(configForm.value.status) }}
+              </p>
+            </ng-template>
           </div>
 
           <!-- ACTION BUTTONS -->
           <div class="flex justify-end gap-4">
             <button
               type="button"
+              *ngIf="mode === 'view'"
               (click)="onCancel()"
               class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition"
             >
               Cancel
             </button>
 
-            <button
+            <button *ngIf="mode !== 'view'"
               type="button"
               (click)="onSubmit()"
               [disabled]="loading || !configForm.valid"

@@ -24,13 +24,7 @@
   </button>
 </div>
 <ng-content select="[page-widgets]"></ng-content>
-
-<<<<<<< HEAD
-<div class="mb-3 tailwind-only" *ngIf="showSearch">
-=======
-<!-- SEARCH (NO FILTER) -->
-<div class="mb-3 tailwind-only">
->>>>>>> 38051c13990ff9f40036736c2196b1e5df08352e
+<div *ngIf="showSearch" class="mb-3 tailwind-only">
   <div class="relative w-full max-w-md">
     <input
       type="text"
@@ -74,6 +68,7 @@
 
       <div class="flex items-center gap-3">
         <button
+          *ngIf="buttons.includes('xls')"
           type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
           matTooltip="Export to Excel"
@@ -86,6 +81,7 @@
         </button>
 
         <button
+          *ngIf="buttons.includes('pdf')"
           type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
           matTooltip="Export to PDF"
@@ -119,7 +115,7 @@
 
       <tbody>
         <tr
-          *ngFor="let row of pagedData"
+          *ngFor="let row of pagedData; let i = index"
           class="!border-b border-gray-300 hover:bg-gray-50 transition"
           (click)="rowClick.emit(row)"
         >
@@ -129,7 +125,6 @@
             style="font-family: Inter, Helvetica, Arial, sans-serif"
           >
             <ng-container [ngSwitch]="col.type">
-              <!-- BADGE -->
               <span
                 *ngSwitchCase="'badge'"
                 class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
@@ -154,15 +149,16 @@
               <span *ngSwitchCase="'date'">
                 {{ row?.[col.field] | date : 'medium' }}
               </span>
-
-              <!-- DEFAULT -->
               <span *ngSwitchDefault>
-                {{ row?.[col.field] }}
+                <ng-container *ngIf="col.field === 'index'; else normalField">
+                  {{ getRowNumber(i) }}
+                </ng-container>
+                <ng-template #normalField>
+                  {{ row?.[col.field] }}
+                </ng-template>
               </span>
             </ng-container>
           </td>
-
-          <!-- ACTIONS (UNCHANGED) -->
           <td
             *ngIf="actions.length > 0"
             class="px-2 py-2 text-center align-middle"

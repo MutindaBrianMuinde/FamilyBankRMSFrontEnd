@@ -1,12 +1,9 @@
- .angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
-.angular/cache/
+
 node_modules
+.angular/
+.angular/cache/
+*.tsbuildinfo
+ .angular/cache/19.2.19/kuber/.tsbuildinfo
 /node_modules
 # compiled output
 /dist

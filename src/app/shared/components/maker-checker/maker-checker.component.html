@@ -1,0 +1,172 @@
+<div
+  class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col"
+>
+  <div class="flex items-center justify-between px-6 pt-6 !pb-0 border-b">
+    <div>
+      <h3 class="text-base font-semibold !text-[#2A5CAA]">
+        {{ title }}
+      </h3>
+      <p *ngIf="subtitle" class="text-xs text-gray-500">
+        {{ subtitle }}
+      </p>
+    </div>
+
+    <button
+      (click)="onClose()"
+      class="text-gray-400 hover:text-gray-600 transition"
+    >
+      <mat-icon class="!text-xl">close</mat-icon>
+    </button>
+  </div>
+  <mat-dialog-content class="overflow-visible px-8 pt-1 pb-6 border-0">
+    <form class="space-y-4">
+      <!-- GL DETAILS -->
+      <!-- GL DETAILS -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- GL Name -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            GL Name
+          </label>
+          <input
+            type="text"
+            [value]="glName"
+            disabled
+            class="w-full h-10 px-3 text-sm border rounded-md text-gray-700"
+          />
+        </div>
+
+        <!-- GL Number -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            GL Number
+          </label>
+          <input
+            type="text"
+            [value]="glNumber"
+            disabled
+            class="w-full h-10 px-3 text-sm border rounded-md text-gray-700"
+          />
+        </div>
+
+        <!-- Statement Account Number -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            Statement Account No.
+          </label>
+          <input
+            type="text"
+            [value]="statementAccountNumber"
+            disabled
+            class="w-full h-10 px-3 text-sm border rounded-md text-gray-700"
+          />
+        </div>
+
+        <!-- Module Type -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            Module Type
+          </label>
+          <input
+            type="text"
+            [value]="moduleTypeName"
+            disabled
+            class="w-full h-10 px-3 text-sm border rounded-md text-gray-700"
+          />
+        </div>
+
+        <!-- Currency -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            Currency
+          </label>
+          <input
+            type="text"
+            [value]="currencyName"
+            disabled
+            class="w-full h-10 px-3 text-sm border rounded-md text-gray-700"
+          />
+        </div>
+
+        <!-- Status -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">
+            Active
+          </label>
+          <input
+            type="text"
+            [value]="status"
+            disabled
+            class="w-full h-10 px-3 text-sm border rounded-md font-medium"
+          />
+        </div>
+      </div>
+
+      <!-- ACTION -->
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-2">
+          Action
+        </label>
+        <div class="flex gap-8">
+          <!-- Approve -->
+          <label class="flex items-center gap-2">
+            <input
+              type="checkbox"
+              [checked]="decision === 'APPROVE'"
+              (change)="setDecision('APPROVE')"
+              class="accent-blue-600"
+            />
+            <span class="text-sm">Approve</span>
+          </label>
+
+          <!-- Reject -->
+          <label class="flex items-center gap-2">
+            <input
+              type="checkbox"
+              [checked]="decision === 'REJECT'"
+              (change)="setDecision('REJECT')"
+              class="accent-red-600"
+            />
+            <span class="text-sm">Reject</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- REASON -->
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">
+          Reason
+        </label>
+        <textarea
+          rows="3"
+          [(ngModel)]="reason"
+          name="reason"
+          [placeholder]="
+            decision === 'REJECT'
+              ? 'Enter reason for rejection*'
+              : 'Enter reason'
+          "
+          class="w-full px-3 py-2 text-sm border rounded-md"
+        ></textarea>
+      </div>
+    </form>
+  </mat-dialog-content>
+
+  <div class="px-8 py-4 border-t flex justify-end gap-4">
+    <button
+      type="button"
+      (click)="onClose()"
+      class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition"
+    >
+      Cancel
+    </button>
+
+    <button
+      (click)="onApprove()"
+      [disabled]="loading || !decision || (decision === 'REJECT' && !reason)"
+      class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition"
+    >
+      {{ loading ? "Processing..." : "Confirm" }}
+    </button>
+  </div>
+</div>

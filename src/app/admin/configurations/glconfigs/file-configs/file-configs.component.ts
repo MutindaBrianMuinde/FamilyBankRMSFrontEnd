@@ -1,6 +1,5 @@
 import { SelectionModel } from "@angular/cdk/collections";
 import { Component, OnInit, ViewChild, AfterViewInit } from "@angular/core";
-import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
 import { MatMenuTrigger } from "@angular/material/menu";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
@@ -8,7 +7,6 @@ import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
-import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
 
 interface FileConfiguration {
   id?: number;
@@ -32,7 +30,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     "fileExtension",
     "fileType",
     "fileDateFormat",
-    "glName",
+    "glMaintenanceName",
     "status",
     "actions",
   ];
@@ -48,7 +46,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       badgeFn: (v: any) => this.getFileTypeClass(v),
     },
     { label: "Date Format", field: "fileDateFormat" },
-    { label: "GL Maintenance", field: "glName" },
+    { label: "GL Maintenance", field: "glMaintenanceName" },
     {
       label: "Status",
       field: "status",
@@ -69,21 +67,10 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       icon: "edit",
       onClick: (row: any) => this.editFileConfiguration(row),
     },
-
-    // SHOW ONLY WHEN status === true
     {
-      label: "Deactivate",
-      icon: "lock",
-      show: (row: any) => row.status === true,
-      onClick: (row: any) => this.deactivateFileConfiguration(row),
-    },
-
-    // SHOW ONLY WHEN status === false
-    {
-      label: "Activate",
-      icon: "check_circle",
-      show: (row: any) => row.status === false,
-      onClick: (row: any) => this.activateFileConfiguration(row),
+      label: "Delete",
+      icon: "delete",
+      onClick: (row: any) => this.deleteFileConfiguration(row),
     },
   ];
 
@@ -101,7 +88,6 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   fileConfigurations: FileConfiguration[] = [];
 
   constructor(
-    public dialog: MatDialog,
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
@@ -178,79 +164,74 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   //     }
   //   });
   // }
+  // viewFileConfiguration(data: FileConfiguration): void {
+  //   this.router.navigate(
+  //     [`/admin/configurations/file-configuration/view-file-configuration`],
+  //     {
+  //       state: {
+  //         function_type: "VIEW",
+  //         data,
+  //       },
+  //     }
+  //   );
+  // }
+  // editFileConfiguration(data: FileConfiguration): void {
+  //   const dialogConfig = new MatDialogConfig();
+  //   dialogConfig.disableClose = false;
+  //   dialogConfig.autoFocus = true;
+  //   dialogConfig.width = "95vw";
+  //   dialogConfig.maxWidth = "1000px";
+  //   dialogConfig.maxHeight = "90vh";
+  //   dialogConfig.panelClass = "file-configuration-dialog";
+  //   dialogConfig.data = {
+  //     mode: "edit",
+  //     fileConfiguration: data,
+  //   };
+
+  //   const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
+
+  //   dialogRef.afterClosed().subscribe((result) => {
+  //     if (result) {
+  //       this.notificationService.alertSuccess(
+  //         "File Configuration updated successfully"
+  //       );
+  //       this.refresh();
+  //     }
+  //   });
+  // }
   viewFileConfiguration(data: FileConfiguration): void {
     this.router.navigate(
-      [`/admin/configurations/file-configuration/view-file-configuration`],
+      ['/admin/configurations/file-configs/create-config'],
       {
-        state: {
-          function_type: "VIEW",
-          data,
-        },
+        queryParams: { id: data.id, mode: 'view' }
       }
     );
   }
+
   editFileConfiguration(data: FileConfiguration): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = false;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = "95vw";
-    dialogConfig.maxWidth = "1000px";
-    dialogConfig.maxHeight = "90vh";
-    dialogConfig.panelClass = "file-configuration-dialog";
-    dialogConfig.data = {
-      mode: "edit",
-      fileConfiguration: data,
-    };
-
-    const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
-
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        this.notificationService.alertSuccess(
-          "File Configuration updated successfully"
-        );
-        this.refresh();
+    this.router.navigate(
+      ['/admin/configurations/file-configs/create-config'],
+      {
+        queryParams: { id: data.id, mode: 'edit' }
       }
-    });
+    );
   }
-  deactivateFileConfiguration(data: FileConfiguration): void {
+  deleteFileConfiguration(data: FileConfiguration): void {
     if (
       confirm(
-        `Are you sure you want to deactivate File Configuration "${data.fileName}"?`
+        `Are you sure you want to delete File Configuration "${data.fileName}"?`
       )
     ) {
       this.configService.deleteFileConfiguration(data.id).subscribe({
         next: (response) => {
           this.notificationService.alertSuccess(
-            "File Configuration deactivated successfully"
+            "File Configuration deleted successfully"
           );
           this.refresh();
         },
         error: (err) => {
           const errorMsg =
-            err.error?.message || "Failed to deactivate File Configuration";
-          this.notificationService.alertError(errorMsg);
-        },
-      });
-    }
-  }
-
-  activateFileConfiguration(data: FileConfiguration): void {
-    if (
-      confirm(
-        `Are you sure you want to activate File Configuration "${data.fileName}"?`
-      )
-    ) {
-      this.configService.deleteFileConfiguration(data.id).subscribe({
-        next: (response) => {
-          this.notificationService.alertSuccess(
-            "File Configuration activated successfully"
-          );
-          this.refresh();
-        },
-        error: (err) => {
-          const errorMsg =
-            err.error?.message || "Failed to activate File Configuration";
+            err.error?.message || "Failed to delete File Configuration";
           this.notificationService.alertError(errorMsg);
         },
       });

@@ -7,6 +7,7 @@ import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ReconService } from "../../recon.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 export enum OperationType {
   AMOUNT_DIFF = 'AMOUNT_DIFF',
@@ -86,7 +87,7 @@ export class ReconStatusComponent implements OnInit {
   statusConditions: StatusCondition[] = [];
 
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "Status", field: "statusName" },
     { label: "Reason", field: "reason" },
     { label: "Priority", field: "priority" },
@@ -241,16 +242,10 @@ export class ReconStatusComponent implements OnInit {
       });
   }
 
-  /**
-   * Refresh the table data
-   */
   refresh(): void {
     this.getStatusConditions();
   }
 
-  /**
-   * Apply filter to table
-   */
   applyFilter(event: Event | string): void {
     let filterValue = "";
     if (typeof event === "string") {
@@ -268,78 +263,65 @@ export class ReconStatusComponent implements OnInit {
     }
   }
 
-  /**
-   * Navigate to Add Status Condition page
-   */
-  addStatusCondition(): void {
-    this.router.navigate(['/admin/configurations/recon-status']);
-  }
+addStatusCondition(): void {
+  this.router.navigate(['/admin/configurations/recon-status'], { 
+    state: { function_type: 'ADD' } 
+  });
+}
 
-  /**
-   * View Status Condition Details
-   */
-  viewStatusCondition(data: StatusCondition): void {
-    this.router.navigate(['/admin/configurations/status-conditions/view', data.id]);
-  }
+ viewStatusCondition(row: StatusCondition): void {
+  this.router.navigate(['/admin/configurations/recon-status'], { 
+    state: { function_type: 'VIEW', data: row } 
+  });
+}
 
-  /**
-   * Navigate to Edit Status Condition page
-   */
-  editStatusCondition(data: StatusCondition): void {
-    this.router.navigate(['/admin/configurations/status-conditions/edit', data.id]);
-  }
+ editStatusCondition(row: StatusCondition): void {
+  this.router.navigate(['/admin/configurations/recon-status'], { 
+    state: { function_type: 'EDIT', data: row } 
+  });
+}
 
-  /**
-   * Delete Status Condition
-   */
-  deleteStatusCondition(data: StatusCondition): void {
-    if (confirm(`Are you sure you want to delete Status Condition "${data.statusName}"?`)) {
-      this.reconService.softDeleteStatusCondition(data.id).subscribe({
-        next: (response) => {
-          this.snackbar.alertSuccess('Status Condition deleted successfully');
-          this.refresh();
+   deleteStatusCondition(row: any) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: "600px",
+        data: {
+          title: "Delete Status",
+          message: `Are you sure you want to delete the status "${row.statusName}"? This action cannot be undone.`,
+          confirmText: "Delete",
+          cancelText: "Cancel",
+          // isWarning: true   // makes the confirm button red
         },
-        error: (err) => {
-          const errorMsg = err.error?.message || 'Failed to delete Status Condition';
-          this.snackbar.alertError(errorMsg);
+      });
+  
+      dialogRef.afterClosed().subscribe((result) => {
+        if (result) {
+          // User clicked "Delete"
+          this.configService.deleteModuleType(row.id).subscribe({
+            next: () => {
+              this.snackbar.alertSuccess(
+                `Module type "${row.moduleName}" deleted successfully!`
+              );
+              this.refresh(); // reload table
+            },
+            error: (err) => {
+              console.error("Delete failed:", err);
+              this.snackbar.alertError(
+                `Failed to delete module type: ${err.message}`
+              );
+            },
+          });
         }
       });
     }
-  }
 
-  /**
-   * Handle header button clicks
-   */
-  onHeaderButton(id: string): void {
-    switch (id) {
-      case "refresh":
-        this.refresh();
-        break;
-      case "create":
-        this.addStatusCondition();
-        break;
-      default:
-        console.warn("Unhandled header action", id);
-    }
-  }
-
-  /**
-   * Get carried forward badge class
-   */
   getCarriedForwardClass(isCarriedForward: boolean): string {
     return isCarriedForward ? 'badge-success' : 'badge-warning';
   }
 
-  /**
-   * Get carried forward text
-   */
   getCarriedForwardText(isCarriedForward: boolean): string {
     return isCarriedForward ? 'Yes' : 'No';
   }
 
-  /**
-   * Get priority badge class
-   */
   getPriorityClass(priority: number): string {
     if (priority <= 3) return 'badge-danger';
     if (priority <= 6) return 'badge-warning';

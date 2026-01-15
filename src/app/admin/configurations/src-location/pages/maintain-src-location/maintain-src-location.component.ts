@@ -8,6 +8,8 @@ import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 import { AddSrcLocationComponent } from "../add-src-location/add-src-location.component";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 interface FileSource {
   id?: number;
@@ -41,7 +43,7 @@ export class MaintainSrcLocationComponent implements OnInit {
   columns = [
     {
       label: "ID",
-      field: "id",
+      field: "index",
     },
     {
       label: "Source Type",
@@ -104,7 +106,8 @@ export class MaintainSrcLocationComponent implements OnInit {
     private dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private snackbar: SnackbarService
   ) {}
 
   ngOnInit(): void {
@@ -191,7 +194,8 @@ export class MaintainSrcLocationComponent implements OnInit {
     });
   }
 
-  editFileSource(data: FileSource) {
+   editFileSource(data: FileSource): void {
+    console.log("Editing file source:", data);
     this.router.navigate(["/admin/configurations/src-location/add"], {
       state: {
         function_type: "EDIT",
@@ -200,26 +204,32 @@ export class MaintainSrcLocationComponent implements OnInit {
     });
   }
 
-  deactivateFileSource(data: FileSource): void {
-    if (
-      !confirm(
-        `Deactivate File Source "${data.sourceType}" for Config ID ${data.reconFileConfigId}?`
-      )
-    ) {
-      return;
-    }
-
-    this.configService.deleteFileSource(data.id).subscribe({
-      next: () => {
-        this.notificationService.alertSuccess(
-          "File Source deactivated successfully"
-        );
-        this.refresh();
-      },
-      error: (err) => {
-        const msg = err.error?.message || "Failed to deactivate File Source";
-        this.notificationService.alertError(msg);
-      },
+  deactivateFileSource(row: any) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Delete File Source',
+        message: `Are you sure you want to delete the file source "${row.sourceType}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        // isWarning: true   // makes the confirm button red
+      }
+    });
+  
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        // User clicked "Delete"
+        this.configService.deleteModuleType(row.id).subscribe({
+          next: () => {
+            this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
+            this.refresh(); // reload table
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
+          }
+        });
+      }
     });
   }
 

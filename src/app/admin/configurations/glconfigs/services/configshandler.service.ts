@@ -1,15 +1,13 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-import { environment } from 'src/environments/environment';
+import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { Injectable } from "@angular/core";
+import { Observable, of } from "rxjs";
+import { catchError } from "rxjs/operators";
+import { environment } from "src/environments/environment";
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root",
 })
 export class ConfigshandlerService {
- 
-
   subsidiary_url = environment.apiUrl + "/api/v1/subsidiary-config/";
   currency_url = environment.apiUrl + "/api/v1/currencies";
   moduleType_url = environment.apiUrl + "/api/v1/module-type";
@@ -17,14 +15,19 @@ export class ConfigshandlerService {
   filesconfigs_url = environment.apiUrl + "/api/v1/file-configs";
   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient) {}
 
-  getAllSubsidiaries(page: number, size: number, sortBy: string, direction: string): Observable<any> {
+  getAllSubsidiaries(
+    page: number,
+    size: number,
+    sortBy: string,
+    direction: string
+  ): Observable<any> {
     const params = {
       page: page.toString(),
       size: size.toString(),
       sortBy: sortBy,
-      direction: direction
+      direction: direction,
     };
 
     return this.http.get<any>(`${this.subsidiary_url}getAll`, { params });
@@ -33,8 +36,8 @@ export class ConfigshandlerService {
   getanyDetails(anyId: string): Observable<any> {
     const getanyDetailsUrl = `${this.subsidiary_url}${anyId}`;
     return this.http.get<any>(getanyDetailsUrl).pipe(
-      catchError(error => {
-        console.error('Error fetching any details', error);
+      catchError((error) => {
+        console.error("Error fetching any details", error);
         return of(null); // or handle error accordingly
       })
     );
@@ -43,25 +46,25 @@ export class ConfigshandlerService {
   fetchAllAccessRights(): Observable<any> {
     const fetchAllAccessRightsUrl = `${this.subsidiary_url}access-rights`;
 
-    return this.http.get<any>(fetchAllAccessRightsUrl)
+    return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
   activateany(anyId): Observable<any> {
     const activateSubsidiaryUrl = `${this.subsidiary_url}activate-any/${anyId}`;
 
-    return this.http.put<any>(activateSubsidiaryUrl, {})
+    return this.http.put<any>(activateSubsidiaryUrl, {});
   }
 
   getAllActiveanys(): Observable<any> {
     const getAllActiveanysUrl = `${this.subsidiary_url}active-anys`;
 
-    return this.http.get<any>(getAllActiveanysUrl, {})
+    return this.http.get<any>(getAllActiveanysUrl, {});
   }
 
   getAllanys(): Observable<any> {
     const getAllanysUrl = `${this.subsidiary_url}all-anys`;
 
-    return this.http.get<any>(getAllanysUrl)
+    return this.http.get<any>(getAllanysUrl);
   }
 
   createSubsidiary(subsidiaryData: any): Observable<any> {
@@ -69,66 +72,97 @@ export class ConfigshandlerService {
     return this.http.post<any>(createSubsidiaryUrl, subsidiaryData);
   }
 
-
   deleteSub(anyId): Observable<any> {
     const deactivateSubsidiaryUrl = `${this.subsidiary_url}deactivate-any`;
 
-    return this.http.put<any>(deactivateSubsidiaryUrl, { id: anyId })
+    return this.http.put<any>(deactivateSubsidiaryUrl, { id: anyId });
   }
 
   getAllinactiveanys(anyId): Observable<any> {
     const getAllinactiveanysUrl = `${this.subsidiary_url}inactive-anys`;
 
-    return this.http.put<any>(getAllinactiveanysUrl, {})
+    return this.http.put<any>(getAllinactiveanysUrl, {});
   }
 
   updateSubsidiary(id, payload): Observable<any> {
     const getAllinactiveanysUrl = `${this.subsidiary_url}update-any`;
 
-    return this.http.put<any>(getAllinactiveanysUrl, id)
+    return this.http.put<any>(getAllinactiveanysUrl, id);
   }
 
-
-
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
-  createCurrency(currencyData: { currencyName: string; status: boolean }): Observable<any> {
+  createCurrency(currencyData: {
+    currencyName: string;
+    status: boolean;
+  }): Observable<any> {
     return this.http.post<any>(`${this.currency_url}`, currencyData);
   }
 
-  getAllCurrencies(page: number, size: number, sortBy: string, sortDir: string) {
+  getAllCurrencies(
+    page: number,
+    size: number,
+    sortBy: string,
+    sortDir: string
+  ) {
     // const params = { page: page.toString(), size: size.toString(), sort: `${sortBy},${sortDir}` };
-    const params = { page: page.toString(), size: size.toString(), sortBy: sortBy, sortDir: sortDir };
+    const params = {
+      page: page.toString(),
+      size: size.toString(),
+      sortBy: sortBy,
+      sortDir: sortDir,
+    };
     return this.http.get<any>(`${this.currency_url}`, { params });
   }
 
   /********************************************=========CONFIGURE MODULE TYPES SERVICE =============********************* */
 
-  createModule(moduleData: { moduleName: string; status: boolean }): Observable<any> {
+  createModule(moduleData: {
+    moduleName: string;
+    status: boolean;
+  }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
   }
 
-  getAllModuleTypes(page: number, size: number, sortBy: string, direction: string) {
-    const params = { page: page.toString(), size: size.toString(), sortBy: sortBy, direction: direction };
+  getAllModuleTypes(
+    page: number,
+    size: number,
+    sortBy: string,
+    direction: string
+  ) {
+    const params = {
+      page: page.toString(),
+      size: size.toString(),
+      sortBy: sortBy,
+      direction: direction,
+    };
     return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
   }
 
   updateModuleType(id: number, data: any): Observable<any> {
-  return this.http.put(`${this.filesconfigs_url}/update/${id}`, data);
-}
+    return this.http.put(`${this.moduleType_url}/update/${id}`, data);
+  }
 
-  
-// /api/v1/module-type/update/{id}
+  deleteModuleType(id: number): Observable<any> {
+    return this.http.put(`${this.moduleType_url}/soft-delete/${id}`, {});
+  }
+
+  getModuleTypeById(id: number): Observable<any> {
+    return this.http.get(`${this.moduleType_url}/${id}`);
+  }
+
+  // /api/v1/module-type/update/{id}
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
- downloadGLAccountTemplate(): Observable<Blob> {
+  downloadGLAccountTemplate(): Observable<Blob> {
     // Replace with your actual endpoint URL
     const url = `${this.glmaintenance_url}/download-template`;
-    
+
     return this.http.get(url, {
-      responseType: 'blob',
+      responseType: "blob",
       headers: new HttpHeaders({
-        'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      })
+        Accept:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
     });
   }
 
@@ -136,8 +170,7 @@ export class ConfigshandlerService {
   //   throw new Error("Method not implemented.");
   // }
 
-
-   /**
+  /**
    * Upload GL Accounts in bulk via Excel file
    * @param formData - FormData containing the Excel file
    */
@@ -145,7 +178,7 @@ export class ConfigshandlerService {
     return this.http.post(`${this.glmaintenance_url}/bulk-import`, formData, {
       headers: new HttpHeaders({
         // Don't set Content-Type - browser will set it automatically with boundary
-      })
+      }),
     });
   }
 
@@ -185,64 +218,61 @@ export class ConfigshandlerService {
   }
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
-
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
-// File Configuration Methods
-getAllFileConfigurations(): Observable<any> {
-  return this.http.get(`${this.filesconfigs_url}`);
+  // File Configuration Methods
+  getAllFileConfigurations(): Observable<any> {
+    return this.http.get(`${this.filesconfigs_url}`);
+  }
+
+  getFileConfigurationById(id: number): Observable<any> {
+    return this.http.get(`${this.filesconfigs_url}/${id}`);
+  }
+
+  createFileConfiguration(data: any): Observable<any> {
+    return this.http.post(`${this.filesconfigs_url}`, data);
+  }
+
+  updateFileConfiguration(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.filesconfigs_url}/${id}`, data);
+  }
+
+  deleteFileConfiguration(id: number): Observable<any> {
+    return this.http.delete(`${this.filesconfigs_url}/${id}`);
+  }
+
+  // File Configuration Bulk Upload Methods
+  downloadFileConfigurationTemplate(): Observable<any> {
+    return this.http.get(`${this.filesconfigs_url}/template`, {
+      responseType: "blob",
+    });
+  }
+
+  uploadFileConfigurationsBulk(formData: FormData): Observable<any> {
+    return this.http.post(`${this.filesconfigs_url}/bulk-upload`, formData);
+  }
+  /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
+
+  getAllFileSources(): Observable<any> {
+    return this.http.get(`${this.srclocation_url}`);
+  }
+
+  createFileSource(data: any): Observable<any> {
+    return this.http.post(`${this.srclocation_url}`, data);
+  }
+
+  updateFileSource(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.srclocation_url}/${id}`, data);
+  }
+
+  deleteFileSource(id: number): Observable<any> {
+    return this.http.delete(`${this.srclocation_url}/${id}`);
+  }
+
+  activateFileSource(id: number): Observable<any> {
+    return this.http.patch(
+      `${this.srclocation_url}/file-sources/${id}/activate`,
+      {}
+    );
+  }
 }
-
-getFileConfigurationById(id: number): Observable<any> {
-  return this.http.get(`${this.filesconfigs_url}/${id}`);
-}
-
-createFileConfiguration(data: any): Observable<any> {
-  return this.http.post(`${this.filesconfigs_url}`, data);
-}
-
-updateFileConfiguration(id: number, data: any): Observable<any> {
-  return this.http.put(`${this.filesconfigs_url}/${id}`, data);
-}
-
-deleteFileConfiguration(id: number): Observable<any> {
-  return this.http.delete(`${this.filesconfigs_url}/${id}`);
-}
-
-
-
-// File Configuration Bulk Upload Methods
-downloadFileConfigurationTemplate(): Observable<any> {
-  return this.http.get(`${this.filesconfigs_url}/template`, { 
-    responseType: 'blob' 
-  });
-}
-
-uploadFileConfigurationsBulk(formData: FormData): Observable<any> {
-  return this.http.post(`${this.filesconfigs_url}/bulk-upload`, formData);
-}
-/*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
-
-getAllFileSources(): Observable<any> {
-  return this.http.get(`${this.srclocation_url}`);
-}
-
-createFileSource(data: any): Observable<any> {
-  return this.http.post(`${this.srclocation_url}`, data);
-}
-
-updateFileSource(id: number, data: any): Observable<any> {
-  return this.http.put(`${this.srclocation_url}/${id}`, data);
-}
-
-deleteFileSource(id: number): Observable<any> {
-  return this.http.delete(`${this.srclocation_url}/${id}`);
-}
-
-activateFileSource(id: number): Observable<any> {
-  return this.http.patch(`${this.srclocation_url}/file-sources/${id}/activate`, {});
-}
-
-}
-
-
 
