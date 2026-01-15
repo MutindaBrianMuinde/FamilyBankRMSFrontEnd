@@ -686,7 +686,7 @@ private loadColumns(): void {
               : "Status Condition created successfully!";
           this.snackBar.open(successMessage, "Close", { duration: 2000 });
           this.clearDraft();
-          this.router.navigate(["/admin/configurations/recon-status/view"]);
+          this.router.navigate(["//admin/configurations/recon-status/recon-configurations"]);
         },
         error: (error: any) => {
           console.error("Failed to save Status Condition:", error);
@@ -728,11 +728,11 @@ private loadColumns(): void {
 
       dialogRef.afterClosed().subscribe((confirmed) => {
         if (confirmed) {
-          this.router.navigate(["/admin/configurations/recon-status/view"]);
+          this.router.navigate(["/admin/configurations/recon-status/recon-configurations"]);
         }
       });
     } else {
-      this.router.navigate(["/admin/configurations/recon-status/view"]);
+      this.router.navigate(["//admin/configurations/recon-status/recon-configurations"]);
     }
   }
 
