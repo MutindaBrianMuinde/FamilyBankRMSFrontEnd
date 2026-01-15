@@ -94,6 +94,9 @@ export class ReconStatusComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    console.log('ReconStatusComponent initialized');
+    console.log('Route path:', this.route.routeConfig?.path);
+    console.log('Route snapshot:', this.route.snapshot);
     this.loadModuleTypes();
   }
 
@@ -158,15 +161,24 @@ export class ReconStatusComponent implements OnInit {
   }
 
   addStatusCondition(): void {
-    this.router.navigate(['add'], { relativeTo: this.route });
+    console.log('Navigating to add...');
+    this.router.navigate(['add'], { relativeTo: this.route })
+      .then(success => console.log('Add navigation successful:', success))
+      .catch(error => console.error('Add navigation failed:', error));
   }
 
   viewStatusCondition(data: StatusCondition): void {
-    this.router.navigate(['view', data.id], { relativeTo: this.route });
+    console.log('Navigating to view with ID:', data.id);
+    this.router.navigate(['view', data.id], { relativeTo: this.route })
+      .then(success => console.log('View navigation successful:', success))
+      .catch(error => console.error('View navigation failed:', error));
   }
 
   editStatusCondition(data: StatusCondition): void {
-    this.router.navigate(['edit', data.id], { relativeTo: this.route });
+    console.log('Navigating to edit with ID:', data.id);
+    this.router.navigate(['edit', data.id], { relativeTo: this.route })
+      .then(success => console.log('Edit navigation successful:', success))
+      .catch(error => console.error('Edit navigation failed:', error));
   }
 
   deleteStatusCondition(data: StatusCondition): void {
