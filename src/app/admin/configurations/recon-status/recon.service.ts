@@ -73,6 +73,7 @@ export class ReconService {
 
     return this.http.get<any>(`${this.reconStatusUrl}/all`, { params }).pipe(
       map(res => {
+        console.log('Get all status conditions response:', res);
         const data = res.entity?.data || res.data || res.result?.data || [];
         return Array.isArray(data) ? data : [];
       })
@@ -80,25 +81,32 @@ export class ReconService {
   }
 
   getStatusConditionById(id: number): Observable<StatusCondition> {
+    console.log('Fetching status condition by ID:', id);
     return this.http.get<StatusCondition>(`${this.reconStatusUrl}/${id}`).pipe(
-      map(res => res['entity'] || res)
+      map(res => {
+        console.log('Get by ID response:', res);
+        return res['entity'] || res;
+      })
     );
   }
 
   createStatusCondition(data: StatusCondition): Observable<StatusCondition> {
+    console.log('Creating status condition:', data);
     return this.http.post<StatusCondition>(this.reconStatusUrl, data);
   }
 
   updateStatusCondition(id: number, data: StatusCondition): Observable<StatusCondition> {
+    console.log('Updating status condition ID:', id, 'with data:', data);
     const payload = { ...data, id: id };
     return this.http.put<StatusCondition>(`${this.reconStatusUrl}/update`, payload);
   }
 
   deleteStatusCondition(id: number): Observable<void> {
+    console.log('Deleting status condition ID:', id);
     return this.http.put<void>(`${this.reconStatusUrl}/soft-delete`, { id: id });
   }
 
-  // Module Types (same as matching config service)
+  // Module Types
   getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
     const params = { page: page.toString(), size: size.toString(), sortBy, direction };
     return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
@@ -110,21 +118,6 @@ export class ReconService {
               name: item.name || item.moduleName
             }))
           : [];
-      })
-    );
-  }
-
-  // Search
-  searchStatusConditions(searchValue: string, page: number = 0, size: number = 1000): Observable<any> {
-    let params = new HttpParams()
-      .set('page', page.toString())
-      .set('size', size.toString())
-      .set('searchValue', searchValue);
-
-    return this.http.get(`${this.reconStatusUrl}/search`, { params }).pipe(
-      map(res => {
-        const data = res['entity']?.data || res['data'] || [];
-        return Array.isArray(data) ? data : [];
       })
     );
   }
