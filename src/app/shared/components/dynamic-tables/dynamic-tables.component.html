@@ -126,7 +126,7 @@
               <!-- BADGE -->
               <span
                 *ngSwitchCase="'badge'"
-                class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
+                class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"
                 [ngClass]="
                   col.badgeClass
                     ? col.badgeClass(row)
@@ -162,36 +162,6 @@
           >
             <div class="flex items-center justify-center gap-1.5">
               <ng-container *ngFor="let action of actions">
-                <!-- <button
-                  *ngIf="!action.show || action.show(row)"
-                  (click)="action.onClick(row); $event.stopPropagation()"
-                  matTooltip="{{
-                    !action.label ? getActionLabel(action.icon) : ''
-                  }}"
-                  matTooltipPosition="below"
-                  [ngClass]="{
-                    'text-sky-600 border-sky-600': action.icon === 'visibility',
-                    'text-amber-600 border-amber-600': action.icon === 'edit',
-                    'text-emerald-600 border-emerald-600':
-                      action.icon === 'check_circle',
-                    'text-rose-600 border-rose-600': action.icon === 'block',
-                    'text-red-600 border-red-600': action.icon === 'delete',
-                    'text-purple-600 border-purple-600': action.icon === 'lock',
-                    'text-rose-600 border-rose-600': action.icon === 'lock_open'
-                  }"
-                  class="border flex items-center px-1 py-[2px] rounded hover:bg-gray-100 transition text-xs leading-none"
-                  style="font-family: Inter, Helvetica, Arial, sans-serif"
-                >
-                  <mat-icon class="!text-[14px] leading-none">
-                    {{ action.icon }}
-                  </mat-icon>
-                  <span
-                    *ngIf="action.label"
-                    class="text-[11px] leading-none tracking-tight"
-                  >
-                    {{ action.label }}
-                  </span>
-                </button> -->
                 <button
                   *ngIf="!action.show || action.show(row)"
                   (click)="action.onClick(row); $event.stopPropagation()"
@@ -199,7 +169,7 @@
                     !action.label ? getActionLabel(action.icon) : ''
                   }}"
                   matTooltipPosition="below"
-                  class="border !border-[#00A5E4] flex items-center gap-0.5 px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                  class="border !border-[#2a5caa] flex items-center gap-0.5 px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
                   style="font-family: Inter, Helvetica, Arial, sans-serif"
                 >
                   <mat-icon class="!text-[14px] leading-none text-black">

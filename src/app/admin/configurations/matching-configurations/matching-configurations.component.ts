@@ -1,7 +1,10 @@
 import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { MatchingConfigurationsService, MatchingConfig } from "../matching-configurations.service";
+import {
+  MatchingConfigurationsService,
+  MatchingConfig,
+} from "../matching-configurations.service";
 
 interface ModuleType {
   id: number;
@@ -20,19 +23,17 @@ export class MatchingConfigurationsComponent implements OnInit {
   moduleTypes: ModuleType[] = [];
   isLoading = true;
   columns = [
-    { label: "Config Name", field: "matchingConfigName" },
+    { label: "ID", field: "index" },
+    { label: "Rule Name", field: "matchingConfigName" },
     {
-      label: "Module Type",
+      label: "Module Name",
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A",
     },
     {
       label: "Status",
       field: "status",
-      formatter: (row: MatchingConfig) => ({
-        text: row.status ? "Active" : "Inactive",
-        badgeClass: row.status ? "badge-success" : "badge-warning",
-      }),
+      type: "badge",
     },
     {
       label: "Rules Count",
@@ -62,7 +63,12 @@ export class MatchingConfigurationsComponent implements OnInit {
     },
   ];
   tableHeaderButtons = [
-    { id: "create", label: "Add Matching Config", icon: "add", variant: "gradient" },
+    {
+      id: "create",
+      label: "Add Matching Config",
+      icon: "add",
+      variant: "gradient",
+    },
   ];
 
   constructor(
@@ -77,16 +83,16 @@ export class MatchingConfigurationsComponent implements OnInit {
   }
 
   private loadModuleTypes(): void {
-    this.matchingService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
+    this.matchingService.getAllModuleTypes(0, 1000, "id", "asc").subscribe({
       next: (moduleTypes) => {
         this.moduleTypes = moduleTypes;
         this.loadMatchingConfigs();
       },
       error: (err) => {
-        console.error('Failed to load module types', err);
-        this.notificationService.alertError('Failed to load module types');
+        console.error("Failed to load module types", err);
+        this.notificationService.alertError("Failed to load module types");
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -95,11 +101,13 @@ export class MatchingConfigurationsComponent implements OnInit {
     this.matchingService.getAll().subscribe({
       next: (res: MatchingConfig[]) => {
         // Enrich with moduleTypeName
-        this.matchingConfigs = res.map(config => ({
+        this.matchingConfigs = res.map((config) => ({
           ...config,
-          moduleTypeName: this.moduleTypes.find(m => m.id === config.moduleTypeId)?.name || "Unknown",
+          moduleTypeName:
+            this.moduleTypes.find((m) => m.id === config.moduleTypeId)?.name ||
+            "Unknown",
           rulesCount: config.rules?.length || 0,
-          pairIdentifiersCount: config.pairIdentifiers?.length || 0
+          pairIdentifiersCount: config.pairIdentifiers?.length || 0,
         }));
         this.originalData = [...this.matchingConfigs];
         this.isLoading = false;
@@ -123,9 +131,10 @@ export class MatchingConfigurationsComponent implements OnInit {
       this.matchingConfigs = [...this.originalData];
       return;
     }
-    this.matchingConfigs = this.originalData.filter((item) =>
-      item.matchingConfigName?.toLowerCase().includes(value) ||
-      item.moduleTypeName?.toLowerCase().includes(value)
+    this.matchingConfigs = this.originalData.filter(
+      (item) =>
+        item.matchingConfigName?.toLowerCase().includes(value) ||
+        item.moduleTypeName?.toLowerCase().includes(value)
     );
   }
 
@@ -136,15 +145,15 @@ export class MatchingConfigurationsComponent implements OnInit {
   }
 
   addMatchingConfig(): void {
-    this.router.navigate(['add'], { relativeTo: this.route });
+    this.router.navigate(["add"], { relativeTo: this.route });
   }
 
   viewMatchingConfig(data: MatchingConfig): void {
-    this.router.navigate(['view', data.id], { relativeTo: this.route });
+    this.router.navigate(["view", data.id], { relativeTo: this.route });
   }
 
   editMatchingConfig(data: MatchingConfig): void {
-    this.router.navigate(['edit', data.id], { relativeTo: this.route });
+    this.router.navigate(["edit", data.id], { relativeTo: this.route });
   }
 
   deleteMatchingConfig(data: MatchingConfig): void {

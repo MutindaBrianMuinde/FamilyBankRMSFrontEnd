@@ -17,6 +17,11 @@ export class SubsidiaryComponent implements OnInit {
     { label: "Subsidiary Name", field: "subsidiaryName" },
     { label: "Subsidiary Code", field: "subsidiaryCode" },
     { label: "Short Name", field: "shortName" },
+    {
+      label: "Status",
+      field: "status",
+      type: "badge",
+    },
   ];
 
   actions = [
