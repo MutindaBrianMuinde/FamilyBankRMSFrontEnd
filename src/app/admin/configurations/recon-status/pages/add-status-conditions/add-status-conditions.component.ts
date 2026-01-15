@@ -481,18 +481,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  changeStep(dir: number): void {
-    const next = this.currentStep + dir;
-    if (next >= 1 && next <= 2) {
-      if (next === 2 && !this.statusConditionForm.valid) {
-        this.statusConditionForm.markAllAsTouched();
-        this.showAlert('Please complete all required fields in Step 1', 'error');
-        return;
-      }
-      this.currentStep = next;
-      window.scrollTo(0, 0);
-    }
-  }
 
   onSubmit(): void {
     if (!this.statusConditionForm.valid) {
@@ -524,7 +512,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       conditions: cleanedConditions
     };
 
-    const call = this.mode === 'edit' && this.statusConditionId
+    const call = this.mode === 'edit' 
       ? this.reconService.updateStatusCondition(this.statusConditionId, payload)
       : this.reconService.createStatusCondition(payload);
 

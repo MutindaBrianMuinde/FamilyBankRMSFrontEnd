@@ -42,34 +42,11 @@
         </span>
       </div>
 
-      <!-- Step Indicator -->
-      <div class="px-6 py-4 border-b border-gray-200">
-        <div class="flex items-center">
-          <div class="flex items-center">
-            <div class="w-8 h-8 rounded-full flex items-center justify-center"
-                 [ngClass]="currentStep === 1 ? 'bg-[#2A5CAA] text-white' : 'bg-gray-200 text-gray-600'">
-              1
-            </div>
-            <span class="ml-2 text-sm font-medium" [ngClass]="currentStep === 1 ? 'text-[#2A5CAA]' : 'text-gray-500'">
-              Basic Info
-            </span>
-          </div>
-          <div class="flex-1 h-0.5 mx-4 bg-gray-200"></div>
-          <div class="flex items-center">
-            <div class="w-8 h-8 rounded-full flex items-center justify-center"
-                 [ngClass]="currentStep === 2 ? 'bg-[#2A5CAA] text-white' : 'bg-gray-200 text-gray-600'">
-              2
-            </div>
-            <span class="ml-2 text-sm font-medium" [ngClass]="currentStep === 2 ? 'text-[#2A5CAA]' : 'text-gray-500'">
-              Conditions
-            </span>
-          </div>
-        </div>
-      </div>
+   
 
       <div class="px-6 pt-0.5 pb-6 space-y-6">
         <!-- Step 1: Basic Info -->
-        <form [formGroup]="statusConditionForm" *ngIf="currentStep === 1" class="space-y-4">
+        <form [formGroup]="statusConditionForm" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Status Name -->
             <div>
@@ -156,8 +133,7 @@
           </div>
         </form>
 
-        <!-- Step 2: Conditions -->
-        <div *ngIf="currentStep === 2">
+        <div>
           <div class="mb-4">
             <span class="text-base font-semibold text-blue-800 flex items-center">
               <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
