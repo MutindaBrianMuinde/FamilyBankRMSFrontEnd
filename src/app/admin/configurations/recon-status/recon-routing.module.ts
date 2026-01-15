@@ -7,7 +7,7 @@ import { ReconStatusComponent } from './pages/recon-status/recon-status.componen
 
 
 const routes: Routes =[
-  {path: '', component:  AddStatusConditionsComponent},
+  {path: 'recon-configurations/add', component:  AddStatusConditionsComponent},
 
     {
       path: 'recon-configurations/:mode/:id',

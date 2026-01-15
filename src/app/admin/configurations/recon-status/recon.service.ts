@@ -4,6 +4,40 @@ import { Observable } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 
+// Add these enums at the top of recon.service.ts
+export enum OperationType {
+  AMOUNT_DIFF = "AMOUNT_DIFF",
+  DATE_COMPARISON = "DATE_COMPARISON",
+  NUMERIC_COMPARISON = "NUMERIC_COMPARISON",
+  REGEX_PATTERN_MATCH = "REGEX_PATTERN_MATCH",
+  TEXT_CONTAINS = "TEXT_CONTAINS",
+  TEXT_EQUALS = "TEXT_EQUALS",
+  TEXT_NOT_EQUALS = "TEXT_NOT_EQUALS",
+  TEXT_PREFIX = "TEXT_PREFIX",
+  TEXT_SUFFIX = "TEXT_SUFFIX",
+}
+
+export enum ConditionCategory {
+  DESTINATION = "DESTINATION",
+  DESTINATION_VS_DESTINATION = "DESTINATION_VS_DESTINATION",
+  SOURCE = "SOURCE",
+  SOURCE_VS_DESTINATION = "SOURCE_VS_DESTINATION",
+  SOURCE_VS_SOURCE = "SOURCE_VS_SOURCE",
+}
+
+// Update the Condition interface
+export interface Condition {
+  id?: number;
+  sequenceOrder: number;
+  operationType: OperationType;  // Changed from string
+  conditionCategory: ConditionCategory;  // Changed from string
+  fieldA: string;
+  operator: string;
+  fieldB: string;
+  literalValue: string;
+}
+
+// Keep the rest of StatusCondition interface as is
 export interface StatusCondition {
   id?: number;
   statusName: string;
@@ -11,21 +45,9 @@ export interface StatusCondition {
   priority: number;
   isCarriedForward: boolean;
   hasManualMatching: boolean;
-  moduleTypeId: number;
   conditions: Condition[];
+  moduleTypeId: number;
 }
-
-export interface Condition {
-  id?: number;
-  sequenceOrder: number;
-  operationType: string;
-  conditionCategory: string;
-  fieldA: string;
-  operator: string;
-  fieldB: string;
-  literalValue: string;
-}
-
 export interface ModuleType {
   id: number;
   name: string;
@@ -43,15 +65,35 @@ export class ReconService {
   constructor(private http: HttpClient) {}
 
   // Status Conditions CRUD
-  getAllStatusConditions(page: number = 0, size: number = 1000): Observable<StatusCondition[]> {
-    let params = new HttpParams()
+  // getAllStatusConditions(page: number = 0, size: number = 1000): Observable<StatusCondition[]> {
+  //   let params = new HttpParams()
+  //     .set('page', page.toString())
+  //     .set('size', size.toString());
+
+  //   return this.http.get<any>(`${this.reconStatusurl}/all`, { params }).pipe(
+  //     map(res => {
+  //       const data = res.result?.data || res.entity?.data || res.data || [];
+  //       return Array.isArray(data) ? data : [];
+  //     })
+  //   );
+  // }
+
+
+    getAllStatusConditions(page: number = 0, size: number = 10): Observable<any> {
+    const params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString());
 
-    return this.http.get<any>(`${this.reconStatusurl}/all`, { params }).pipe(
-      map(res => {
-        const data = res.result?.data || res.entity?.data || res.data || [];
-        return Array.isArray(data) ? data : [];
+    return this.http.get(`${this.reconStatusurl}/all`, { params }).pipe(
+      map((response: any) => {
+        // Extract data from the response structure
+        if (response && response.entity) {
+          return {
+            ...response.entity,
+            data: response.entity.data || []
+          };
+        }
+        return response;
       })
     );
   }
