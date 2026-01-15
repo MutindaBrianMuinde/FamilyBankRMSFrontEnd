@@ -52,14 +52,14 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   actions = [
     {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: GLAccount) => this.openGLDialog("VIEW", row),
+      label: 'View',
+      icon: 'visibility',
+      onClick: (row: GLAccount) => this.openGL('view', row),
     },
     {
-      label: "Edit",
-      icon: "edit",
-      onClick: (row: GLAccount) => this.openGLDialog("UPDATE", row),
+      label: 'Edit',
+      icon: 'edit',
+      onClick: (row: GLAccount) => this.openGL('edit', row),
     },
     {
       label: "Deactivate",
@@ -157,22 +157,12 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.loadGLAccounts();
   }
 
-  openGLDialog(
-    actionType: "ADD" | "UPDATE" | "VIEW" | "ACTIVATE" | "DEACTIVATE",
-    data?: GLAccount
-  ) {
-    const dialogRef = this.dialog.open(AddGlMaintenanceComponent, {
-      width: "95vw",
-      maxWidth: "1000px",
-      maxHeight: "90vh",
-      autoFocus: true,
-      panelClass: "gl-maintenance-dialog",
-      data: { actionType, data },
-    });
-
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result === "success") this.refresh();
-    });
+  openGL(action: 'view' | 'edit', row: GLAccount) {
+    if (action === 'view') {
+      this.router.navigate(['/admin/configurations/gl-maintenance/view', row.id]);
+    } else {
+      this.router.navigate(['/admin/configurations/gl-maintenance/edit', row.id]);
+    }
   }
 
   addGLAccount(): void {

@@ -134,8 +134,12 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     this.setupAutocomplete();
     this.loadGLAccounts();
 
-    this.route.paramMap.subscribe((params) => {
-      const id = params.get("id");
+    this.route.queryParamMap.subscribe(params => {
+      const id = params.get('id');
+      const mode = params.get('mode');
+      if (mode === 'edit' || mode === 'view') {
+        this.mode = mode as 'edit' | 'view';
+      }
       if (id) {
         this.fileConfigurationId = +id;
         this.loadFileConfiguration(+id);
@@ -194,19 +198,23 @@ private createForm(): UntypedFormGroup {
       sourceType: fileConfig.sourceType,
       glMaintenanceId: fileConfig.glMaintenanceId,
       fileDateFormat: fileConfig.fileDateFormat,
-      status: fileConfig.status,
+      status: fileConfig.status ?? true
     });
 
     setTimeout(() => {
       const glAccount = this.glAccounts.find(
-        (gl) => gl.id === fileConfig.glMaintenanceId
+        gl => gl.id === fileConfig.glMaintenanceId
       );
       if (glAccount) {
         this.configForm.patchValue({
-          glMaintenanceSearch: this.displayGLAccount(glAccount),
+          glMaintenanceSearch: this.displayGLAccount(glAccount)
         });
       }
-    }, 1000);
+
+      if (this.mode === 'view') {
+        this.configForm.disable(); // Make all inputs readonly
+      }
+    }, 500);
   }
 
   private setupAutocomplete(): void {

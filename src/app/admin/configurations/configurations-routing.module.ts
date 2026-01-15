@@ -51,28 +51,22 @@ const routes: Routes = [
     component: ViewCurrencyComponent,
   },
   {
-    path: "module-types",
-    component: ModuleTypesComponent,
+    path: 'module-types',
+    children: [
+      { path: '', component: ModuleTypesComponent },
+      { path: 'add', component: AddModuleTypesComponent },
+      { path: 'edit/:id', component: AddModuleTypesComponent },
+      { path: 'view/:id', component: AddModuleTypesComponent },
+    ]
   },
   {
-    path: "module-types/add",
-    component: AddModuleTypesComponent,
-  },
-  {
-    path: "view-module-types",
-    component: ViewModuleTypesComponent,
-  },
-  {
-    path: "gl-maintenance",
-    component: GlMaintenanceComponent,
-  },
-  {
-    path: "gl-maintenance/add",
-    component: AddGlMaintenanceComponent,
-  },
-  {
-    path: "gl-maintenance/view-gl-maintenance",
-    component: ViewGlMaintenanceComponent,
+    path: 'gl-maintenance',
+    children: [
+      { path: '', component: GlMaintenanceComponent },
+      { path: 'add', component: AddGlMaintenanceComponent },
+      { path: 'edit/:id', component: AddGlMaintenanceComponent },
+      { path: 'view/:id', component: AddGlMaintenanceComponent },
+    ]
   },
   // {
   //   path: "file-configs",

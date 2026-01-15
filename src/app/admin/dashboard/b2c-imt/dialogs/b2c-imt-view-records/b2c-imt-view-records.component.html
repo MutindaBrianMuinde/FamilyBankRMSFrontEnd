@@ -2,8 +2,11 @@
     <div class="contact-details">
         <div class="modalHeader">
             <div class="contact-details-name mb-1"><strong>{{ 'Transaction Details' }}</strong></div>
-            <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
-                <mat-icon>close</mat-icon>
+            <button
+            (click)="dialogRef.close()"
+            class="text-gray-400 hover:text-gray-600 transition"
+            >
+            <mat-icon class="text-xl">close</mat-icon>
             </button>
         </div>
 
@@ -45,10 +48,6 @@
                     </div>
                 </div>
             </mat-card-content>
-        </div>
-        
-        <div mat-dialog-actions align="end">
-            <button mat-button (click)="dialogRef.close()">Close</button>
         </div>
     </div>
 </div>
