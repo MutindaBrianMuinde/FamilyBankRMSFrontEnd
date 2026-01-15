@@ -198,7 +198,7 @@ const admin = [
     submenu: [],
   },
   {
-    path: "/admin/configurations/recon-status/view",
+    path: "/admin/configurations/recon-status/recon-configurations",
     title: "Status Classifications",
     moduleName: "recon-status-management",
     iconType: "feather",
