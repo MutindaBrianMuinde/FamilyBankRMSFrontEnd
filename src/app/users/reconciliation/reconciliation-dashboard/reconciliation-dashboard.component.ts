@@ -231,7 +231,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  private runPostReconLoad(): void {
+  public runPostReconLoad(): void {
     this.getTransactionAnalytics();
 
     // Load ALL tabs data once
@@ -286,10 +286,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.reconService.initReconDate(body).subscribe({
       next: (response) => {
         this.isLoading = false;
-
-        if (response.status !== 200 || response.statusCode !== 200) {
+        console.log('Recon initiation response:', response);
+        if (response.status !== 200) {
           throw new UserError(response.message);
         } else {
+          console.log('Reconciliation initiated successfully:', response);
           this.snackbar.showNotification(response.message, 'snackbar-success');
 
           // ✅ Always run analytics AFTER recon
