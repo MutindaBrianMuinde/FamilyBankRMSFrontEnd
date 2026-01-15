@@ -339,172 +339,195 @@
                     </div>
                 </div>
 
-                <!-- Step 2: Line Identification (COMMENTED OUT) -->
-                <!-- <div *ngIf="currentStep === 2" class="bg-white rounded-lg shadow-md p-6">
-                                <div class="mb-6">
-                                    <span class="text-xl font-semibold text-gray-900 flex items-center">
-                                        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24"
-                                            height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <line x1="12" y1="16" x2="12" y2="12"></line>
-                                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                                        </svg>
-                                        Line Identification & Transaction Type
-                                    </span>
-                                    <p class="text-gray-600 text-sm mt-1">Define how to identify valid data lines and
-                                        transaction types</p>
+                <!-- Step 2: Line Identification -->
+                <div *ngIf="currentStep === 2" class="bg-white rounded-lg shadow-md p-6">
+                    <div class="mb-6">
+                        <span class="text-lg font-semibold text-gray-900 flex items-center">
+                            <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="20"
+                                height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                            Line Identification & Transaction Type
+                        </span>
+                        <p class="text-gray-600 text-sm mt-1">Define how to identify valid data lines and
+                            transaction types</p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Line Filtering -->
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <div class="font-semibold text-gray-900 mb-1">Line Filtering</div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Line
+                                        Identifier Type *</label>
+                                    <select [(ngModel)]="lineConfig.lineIdentifierType"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
+                                        <option *ngFor="let type of LINE_IDENTIFIER_TYPES"
+                                            [value]="type.value">{{ type.label }}</option>
+                                    </select>
                                 </div>
 
-                                <div class="space-y-6"> -->
-                                    <!-- Line Filtering -->
-                                    <!-- <div class="border border-gray-200 rounded-lg p-4">
-                                        <div class="font-semibold text-gray-900 mb-1">Line Filtering</div>
+                                <div *ngIf="lineConfig.lineIdentifierType !== 'all'" class="col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                                        {{ lineConfig.lineIdentifierType === 'regex' ? 'Regex Pattern' :
+                                        'Identifier Value' }} *
+                                    </label>
+                                    <input type="text" [(ngModel)]="lineConfig.lineIdentifierValue"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                                        [placeholder]="lineConfig.lineIdentifierType === 'regex' ? 'e.g., ^ACC\\d+' : 'e.g., ACC'">
+                                </div>
 
-                                        <div class="grid grid-cols-2 gap-3">
-                                            <div class="col-span-2">
-                                                <label class="block text-sm font-medium text-gray-700 mb-2">Line
-                                                    Identifier Type *</label>
-                                                <select [(ngModel)]="lineConfig.lineIdentifierType"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
-                                                    <option *ngFor="let type of LINE_IDENTIFIER_TYPES"
-                                                        [value]="type.value">{{ type.label }}</option>
-                                                </select>
-                                            </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Skip Header
+                                        Lines</label>
+                                    <input type="number" min="0" [(ngModel)]="lineConfig.skipHeaderLines"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900">
+                                </div>
 
-                                            <div *ngIf="lineConfig.lineIdentifierType !== 'all'" class="col-span-2">
-                                                <label class="block text-sm font-medium text-gray-700 mb-2">
-                                                    {{ lineConfig.lineIdentifierType === 'regex' ? 'Regex Pattern' :
-                                                    'Identifier Value' }} *
-                                                </label>
-                                                <input type="text" [(ngModel)]="lineConfig.lineIdentifierValue"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
-                                                    [placeholder]="lineConfig.lineIdentifierType === 'regex' ? 'e.g., ^ACC\\d+' : 'e.g., ACC'">
-                                            </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Skip Footer
+                                        Lines</label>
+                                    <input type="number" min="0" [(ngModel)]="lineConfig.skipFooterLines"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900">
+                                </div>
+                            </div>
+                        </div>
 
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 mb-2">Skip Header
-                                                    Lines</label>
-                                                <input type="number" min="0" [(ngModel)]="lineConfig.skipHeaderLines"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900">
-                                            </div>
+                        <!-- Transaction Type Identification -->
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <div class="font-semibold text-gray-900 mb-1">Transaction Type Identification
+                            </div>
 
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 mb-2">Skip Footer
-                                                    Lines</label>
-                                                <input type="number" min="0" [(ngModel)]="lineConfig.skipFooterLines"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900">
-                                            </div>
-                                        </div>
-                                    </div> -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="col-span-2">
+                                    <label
+                                        class="block text-sm font-medium text-gray-700 mb-2">Identification
+                                        Method *</label>
+                                    <select [(ngModel)]="lineConfig.tranTypeIdentifier"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
+                                        <option *ngFor="let type of TRANSACTION_IDENTIFIER_TYPES"
+                                            [value]="type.value">{{ type.label }}</option>
+                                    </select>
+                                </div>
 
-                                    <!-- Transaction Type Identification -->
-                                    <!-- <div class="border border-gray-200 rounded-lg p-4">
-                                        <div class="font-semibold text-gray-900 mb-1">Transaction Type Identification
-                                        </div>
+                            </div>
 
-                                        <div class="grid grid-cols-2 gap-3">
-                                            <div class="col-span-2">
-                                                <label
-                                                    class="block text-sm font-medium text-gray-700 mb-2">Identification
-                                                    Method *</label>
-                                                <select [(ngModel)]="lineConfig.tranTypeIdentifier"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
-                                                    <option *ngFor="let type of TRANSACTION_IDENTIFIER_TYPES"
-                                                        [value]="type.value">{{ type.label }}</option>
-                                                </select>
-                                            </div>
-
-                                        </div> -->
-
-                                        <!-- Info message for column option -->
-                                        <!-- <div *ngIf="lineConfig.tranTypeIdentifier === 'column'"
-                                            class="mt-3 bg-indigo-50 border border-indigo-200 rounded-lg p-3">
-                                            <div class="flex items-start">
-                                                <svg class="text-indigo-600 mr-2 flex-shrink-0 mt-0.5"
-                                                    xmlns="http://www.w3.org/2000/svg" width="16" height="16"
-                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="2">
-                                                    <circle cx="12" cy="12" r="10"></circle>
-                                                    <line x1="12" y1="16" x2="12" y2="12"></line>
-                                                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                                                </svg>
-                                                <div class="text-sm text-indigo-800">
-                                                    <p>You'll map the <strong>tranType</strong> column in the next step
-                                                        along with other columns. The system will use debit/credit
-                                                        identifiers to determine transaction type from that column's
-                                                        values.</p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div *ngIf="lineConfig.tranTypeIdentifier === 'column'"
-                                            class="grid grid-cols-2 gap-3 mt-3">
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 mb-2">Debit
-                                                    Identifier *</label>
-                                                <input type="text" [(ngModel)]="lineConfig.debitIdentifier"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
-                                                    placeholder="e.g., DEBIT, DR, D">
-                                            </div>
-
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 mb-2">Credit
-                                                    Identifier *</label>
-                                                <input type="text" [(ngModel)]="lineConfig.creditIdentifier"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
-                                                    placeholder="e.g., CREDIT, CR, C">
-                                            </div>
-                                        </div>
-
-                                        <div *ngIf="lineConfig.tranTypeIdentifier !== 'amount_columns' && lineConfig.tranTypeIdentifier !== 'column'"
-                                            class="grid grid-cols-2 gap-3 mt-3">
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 mb-2">Debit
-                                                    Identifier *</label>
-                                                <input type="text" [(ngModel)]="lineConfig.debitIdentifier"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
-                                                    placeholder="e.g., DEBIT, DR, D">
-                                            </div>
-
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700 mb-2">Credit
-                                                    Identifier *</label>
-                                                <input type="text" [(ngModel)]="lineConfig.creditIdentifier"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
-                                                    placeholder="e.g., CREDIT, CR, C">
-                                            </div>
-                                        </div>
-                                    </div> -->
-
-                                    <!-- Info Box -->
-                                    <!-- <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                                        <div class="flex items-start">
-                                            <svg class="text-blue-600 mr-2 flex-shrink-0 mt-0.5"
-                                                xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                                stroke-linecap="round" stroke-linejoin="round">
-                                                <circle cx="12" cy="12" r="10"></circle>
-                                                <line x1="12" y1="16" x2="12" y2="12"></line>
-                                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                                            </svg>
-                                            <div class="text-sm text-blue-800">
-                                                <p class="font-semibold mb-1">Configuration Tips:</p>
-                                                <ul class="list-disc list-inside space-y-1">
-                                                    <li>Use line identifiers to filter out headers, footers, and
-                                                        irrelevant lines</li>
-                                                    <li>Transaction type can be determined from a specific column or by
-                                                        searching the entire line</li>
-                                                    <li>Identifiers are case-insensitive for matching</li>
-                                                </ul>
-                                            </div>
-                                        </div>
+                            <!-- Info message for column option -->
+                            <div *ngIf="lineConfig.tranTypeIdentifier === 'column'"
+                                class="mt-3 bg-indigo-50 border border-indigo-200 rounded-lg p-3">
+                                <div class="flex items-start">
+                                    <svg class="text-indigo-600 mr-2 flex-shrink-0 mt-0.5"
+                                        xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                    <div class="text-sm text-indigo-800">
+                                        <p>You'll map the <strong>tranType</strong> column in the next step
+                                            along with other columns. The system will use debit/credit
+                                            identifiers to determine transaction type from that column's
+                                            values.</p>
                                     </div>
                                 </div>
-                            </div> -->
+                            </div>
 
-                            <!-- Step 3: Column Mapping -->
-                            <!-- <div *ngIf="currentStep === 3" class="bg-white rounded-lg shadow-md p-6">
+                            <div *ngIf="lineConfig.tranTypeIdentifier === 'column'"
+                                class="grid grid-cols-2 gap-3 mt-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Debit
+                                        Identifier *</label>
+                                    <input type="text" [(ngModel)]="lineConfig.debitIdentifier"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                                        placeholder="e.g., DEBIT, DR, D">
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Credit
+                                        Identifier *</label>
+                                    <input type="text" [(ngModel)]="lineConfig.creditIdentifier"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                                        placeholder="e.g., CREDIT, CR, C">
+                                </div>
+                            </div>
+
+                            <div *ngIf="lineConfig.tranTypeIdentifier !== 'amount_columns' && lineConfig.tranTypeIdentifier !== 'column'"
+                                class="grid grid-cols-2 gap-3 mt-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Debit
+                                        Identifier *</label>
+                                    <input type="text" [(ngModel)]="lineConfig.debitIdentifier"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                                        placeholder="e.g., DEBIT, DR, D">
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Credit
+                                        Identifier *</label>
+                                    <input type="text" [(ngModel)]="lineConfig.creditIdentifier"
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                                        placeholder="e.g., CREDIT, CR, C">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Info Box -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <div class="flex items-start">
+                                <svg class="text-blue-600 mr-2 flex-shrink-0 mt-0.5"
+                                    xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                </svg>
+                                <div class="text-sm text-blue-800">
+                                    <p class="font-semibold mb-1">Configuration Tips:</p>
+                                    <ul class="list-disc list-inside space-y-1">
+                                        <li>Use line identifiers to filter out headers, footers, and
+                                            irrelevant lines</li>
+                                        <li>Transaction type can be determined from a specific column or by
+                                            searching the entire line</li>
+                                        <li>Identifiers are case-insensitive for matching</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Buttons for Step 2 -->
+                    <div class="mt-6 flex justify-between">
+                        <button (click)="currentStep = 1"
+                            class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-gray-50 flex items-center space-x-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                            <span>Previous</span>
+                        </button>
+
+                        <button (click)="currentStep = 3"
+                            class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2 shadow-sm">
+                            <span>Next</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Column Mapping (COMMENTED OUT) -->
+                <!-- <div *ngIf="currentStep === 3" class="bg-white rounded-lg shadow-md p-6">
                                 <div class="mb-6">
                                     <span class="text-lg font-semibold text-gray-900 flex items-center">
                                         <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="20"
