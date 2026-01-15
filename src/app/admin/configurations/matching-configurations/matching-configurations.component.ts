@@ -31,17 +31,17 @@ export class MatchingConfigurationsComponent implements OnInit {
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A",
     },
     {
-      label: "Status",
-      field: "status",
-      type: "badge",
-    },
-    {
       label: "Rules Count",
       field: "rulesCount",
     },
     {
       label: "Pair Identifiers Count",
       field: "pairIdentifiersCount",
+    },
+    {
+      label: "Status",
+      field: "status",
+      type: "badge",
     },
   ];
   actions = [
