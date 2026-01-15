@@ -719,754 +719,609 @@
                                                 (click)="toggleNodeExpansion(node)">
                                                 <!-- Chevron for expandable nodes -->
                                                 <svg *ngIf="node.children.length > 0"
-                                                                class="w-3 h-3 transition-transform text-gray-600 cursor-pointer"
-                                                                [class.rotate-90]="isNodeExpanded(node)"
-                                                                xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                                                fill="none" stroke="currentColor" stroke-width="2">
-                                                                <polyline points="9 18 15 12 9 6"></polyline>
-                                                            </svg>
+                                                    class="w-3 h-3 transition-transform text-gray-600 cursor-pointer"
+                                                    [class.rotate-90]="isNodeExpanded(node)"
+                                                    xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="2">
+                                                    <polyline points="9 18 15 12 9 6"></polyline>
+                                                </svg>
                                                 <!-- Spacer for leaf nodes without children -->
                                                 <span *ngIf="node.children.length === 0" class="w-3"></span>
 
-                                                            <span
-                                                                class="text-blue-600 font-mono text-xs cursor-pointer hover:text-blue-700">
-                                                                &lt;{{ node.name }}&gt;
-                                                            </span>
+                                                <span
+                                                    class="text-blue-600 font-mono text-xs cursor-pointer hover:text-blue-700">
+                                                    &lt;{{ node.name }}&gt;
+                                                </span>
 
                                                 <!-- Copy button with icon -->
                                                 <button (click)="copyToClipboard(node.name, $event)"
-                                                                class="text-xs px-2 py-1 rounded transition-all duration-200 flex items-center gap-1 border shadow-sm"
-                                                                [ngClass]="isCopied(node.name) ? 'bg-green-100 text-green-700 border-green-300 opacity-100' : 'bg-slate-100 text-slate-900 border-slate-300 opacity-0 group-hover:opacity-100 group-hover:bg-slate-200 group-hover:border-slate-400'">
-                                                                <svg *ngIf="!isCopied(node.name)" class="w-3 h-3"
-                                                                    xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                                    viewBox="0 0 24 24" stroke="currentColor">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                                        stroke-width="2"
-                                                                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                                                </svg>
-                                                                <svg *ngIf="isCopied(node.name)" class="w-3 h-3"
-                                                                    xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                                    viewBox="0 0 24 24" stroke="currentColor">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                                        stroke-width="2" d="M5 13l4 4L19 7" />
-                                                                </svg>
-                                                                <span class="font-medium">{{ isCopied(node.name) ?
-                                                                    'Copied!' : 'Copy' }}</span>
-                                                            </button>
-
-                                                            <span *ngIf="node.value"
-                                                                class="text-xs text-gray-600 ml-2">= "{{ node.value
-                                                                }}"</span>
-                                                        </div>
-
-                                                <!-- Attributes (always visible when parent is expanded) -->
-                                                <div *ngIf="node.attributes.length > 0 && isNodeExpanded(node)"
-                                                            class="ml-6 text-xs">
-                                                            <div *ngFor="let attr of node.attributes"
-                                                                class="flex items-center gap-2 py-0.5 group hover:bg-gray-50 rounded">
-                                                                <span class="text-purple-600 font-mono">&#64;{{
-                                                                    attr.name }}="{{ attr.value }}"</span>
-                                                                <button
-                                                                    (click)="copyToClipboard(node.name + '@' + attr.name, $event)"
-                                                                    class="text-xs px-2 py-1 rounded transition-all duration-200 flex items-center gap-1 border shadow-sm"
-                                                                    [ngClass]="isCopied(node.name + '@' + attr.name) ? 'bg-green-100 text-green-700 border-green-300 opacity-100' : 'bg-slate-100 text-slate-900 border-slate-300 opacity-0 group-hover:opacity-100 group-hover:bg-slate-200 group-hover:border-slate-400'">
-                                                                    <svg *ngIf="!isCopied(node.name + '@' + attr.name)"
-                                                                        class="w-3 h-3"
-                                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                                        viewBox="0 0 24 24" stroke="currentColor">
-                                                                        <path stroke-linecap="round"
-                                                                            stroke-linejoin="round" stroke-width="2"
-                                                                            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                                                    </svg>
-                                                                    <svg *ngIf="isCopied(node.name + '@' + attr.name)"
-                                                                        class="w-3 h-3"
-                                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                                        viewBox="0 0 24 24" stroke="currentColor">
-                                                                        <path stroke-linecap="round"
-                                                                            stroke-linejoin="round" stroke-width="2"
-                                                                            d="M5 13l4 4L19 7" />
-                                                                    </svg>
-                                                                    <span class="font-medium">{{ isCopied(node.name +
-                                                                        '@' + attr.name) ? 'Copied!' : 'Copy' }}</span>
-                                                                </button>
-                                                            </div>
-                                                        </div>
-
-                                                <!-- Children (only visible when expanded) -->
-                                                <div *ngIf="isNodeExpanded(node)">
-                                                            <div *ngFor="let child of node.children">
-                                                                <ng-container
-                                                                    *ngTemplateOutlet="treeNode; context: {node: child, level: (level || 0) + 1}"></ng-container>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </ng-template>
-                                                <ng-container
-                                                    *ngTemplateOutlet="treeNode; context: {node: xmlTree, level: 0}"></ng-container>
-                                            </div>
-                                        </div>
-
-                                        <!-- Extraction Preview -->
-                                                <div *ngIf="previewData.length > 0"
-                                                    class="bg-white rounded-lg shadow-md p-4">
-                                                    <span class="text-sm font-semibold text-slate-900 mb-3 block">
-                                                        Extraction Preview ({{ previewData.length }} records)
-                                                    </span>
-                                                    <div
-                                                        class="overflow-x-auto max-h-64 overflow-y-auto border border-gray-300 rounded-md">
-                                                        <table class="min-w-full text-xs">
-                                                            <thead class="bg-gray-100 sticky top-0">
-                                                                <tr>
-                                                                    <th
-                                                                        class="px-2 py-1 text-left font-medium text-slate-900">
-                                                                        #
-                                                                    </th>
-                                                                    <th *ngFor="let col of mappedColumns"
-                                                                        class="px-2 py-1 text-left font-medium text-slate-900">
-                                                                        {{ col.colName }}
-                                                                    </th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody class="bg-white">
-                                                                <tr *ngFor="let row of previewData"
-                                                                    class="border-t hover:bg-gray-50">
-                                                                    <td class="px-2 py-1 text-slate-900">{{ row._rowNum
-                                                                        }}</td>
-                                                                    <td *ngFor="let col of mappedColumns"
-                                                                        class="px-2 py-1 text-slate-900">
-                                                                        {{ row[col.colName || ''] || '-' }}
-                                                                    </td>
-                                                                </tr>
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Standard Layout: Single column for delimited/fixed-width -->
-                                        <ng-container *ngIf="basicConfig.parsingMethod !== 'xml'">
-                                            <!-- Search -->
-                                            <div class="mb-4">
-                                                <input type="text" [(ngModel)]="searchTerm"
-                                                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
-                                                    placeholder="Search columns...">
-                                            </div>
-
-                                            <!-- Column Mapping List -->
-                                            <div
-                                                class="space-y-2 max-h-96 overflow-y-auto border border-blue-100 rounded-lg p-4 bg-gradient-to-br from-gray-50 to-blue-50">
-                                                <div *ngFor="let column of filteredColumns; let i = index; trackBy: trackByIndex"
-                                                    class="bg-white border border-blue-100 rounded-lg px-4 py-3 hover:border-blue-300 hover:shadow-sm transition-all">
-                                                    <div class="flex items-center space-x-2 mb-3">
-                                                        <span class="font-semibold text-gray-900">{{ column.colName
-                                                            }}</span>
-                                                        <span
-                                                            [ngClass]="'bg-' + getTypeColor(column.type) + '-100 text-' + getTypeColor(column.type) + '-700'"
-                                                            class="px-2 py-0.5 text-xs rounded-full">
-                                                            {{ column.type }}
-                                                        </span>
-                                                        <span *ngIf="column.mandatory"
-                                                            class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 font-medium">
-                                                            Required
-                                                        </span>
-                                                    </div>
-
-                                                    <div class="grid grid-cols-12 gap-2 mb-2">
-                                                        <div class="col-span-9">
-                                                            <label class="block text-xs font-medium text-gray-700 mb-1">
-                                                                Display Header (for reports)
-                                                            </label>
-                                                            <input type="text" [ngModel]="column.header"
-                                                                (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'header', $event)"
-                                                                placeholder="e.g., Transaction Date"
-                                                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900">
-                                                        </div>
-                                                        <div class="col-span-3">
-                                                            <label>
-                                                                <div
-                                                                    class="flex items-center justify-center gap-2 text-xs text-slate-900 h-full pt-5">
-                                                                    <input type="checkbox"
-                                                                        [(ngModel)]="column.mandatory"
-                                                                        (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'mandatory', $event)"
-                                                                        class="rounded">
-                                                                    <span>Mandatory</span>
-                                                                </div>
-                                                            </label>
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="grid grid-cols-12 gap-2 items-end">
-                                                        <ng-container *ngIf="basicConfig.parsingMethod === 'delimited'">
-                                                            <div class="col-span-4">
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1">Column
-                                                                    Index</label>
-                                                                <input type="number" min="0" [ngModel]="column.colIndex"
-                                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'colIndex', $event === '' ? null : +$event)"
-                                                                    class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
-                                                                    placeholder="e.g., 0">
-                                                            </div>
-                                                            <div class="col-span-8">
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1">Format</label>
-                                                                <input type="text" [(ngModel)]="column.format"
-                                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'format', $event)"
-                                                                    class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
-                                                                    placeholder="e.g., yyyy-MM-dd">
-                                                            </div>
-                                                        </ng-container>
-
-                                                        <ng-container
-                                                            *ngIf="basicConfig.parsingMethod === 'fixed_width'">
-                                                            <div class="col-span-3">
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1">Start
-                                                                    Position</label>
-                                                                <input type="number" min="0"
-                                                                    [ngModel]="column.startPosition"
-                                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'startPosition', $event === '' ? null : +$event)"
-                                                                    class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
-                                                                    placeholder="e.g., 0">
-                                                            </div>
-                                                            <div class="col-span-3">
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1">End
-                                                                    Position</label>
-                                                                <input type="number" min="0"
-                                                                    [ngModel]="column.endPosition"
-                                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'endPosition', $event === '' ? null : +$event)"
-                                                                    class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
-                                                                    placeholder="e.g., 10">
-                                                            </div>
-                                                            <div class="col-span-6">
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1">Format</label>
-                                                                <input type="text" [(ngModel)]="column.format"
-                                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'format', $event)"
-                                                                    class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
-                                                                    placeholder="e.g., yyyy-MM-dd">
-                                                            </div>
-                                                        </ng-container>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </ng-container>
-
-                                        <!-- Summary -->
-                                        <div
-                                            class="mt-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
-                                            <div class="flex justify-between items-center text-sm">
-                                                <span class="text-blue-900 font-medium">
-                                                    <svg class="inline mr-2" xmlns="http://www.w3.org/2000/svg"
-                                                        width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                                        stroke-linejoin="round">
-                                                        <circle cx="12" cy="12" r="10"></circle>
-                                                        <line x1="12" y1="16" x2="12" y2="12"></line>
-                                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                                    class="text-xs px-2 py-1 rounded transition-all duration-200 flex items-center gap-1 border shadow-sm"
+                                                    [ngClass]="isCopied(node.name) ? 'bg-green-100 text-green-700 border-green-300 opacity-100' : 'bg-slate-100 text-slate-900 border-slate-300 opacity-0 group-hover:opacity-100 group-hover:bg-slate-200 group-hover:border-slate-400'">
+                                                    <svg *ngIf="!isCopied(node.name)" class="w-3 h-3"
+                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                        viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                                                     </svg>
-                                                    {{ mappedCount }} of {{ columnMappings.length }} columns mapped
-                                                </span>
-                                                <span class="text-blue-700 font-medium">
-                                                    Mandatory: {{ mandatoryCount }} | Optional: {{ columnMappings.length
-                                                    -
-                                                    mandatoryCount }}
-                                                </span>
+                                                    <svg *ngIf="isCopied(node.name)" class="w-3 h-3"
+                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                        viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2" d="M5 13l4 4L19 7" />
+                                                    </svg>
+                                                    <span class="font-medium">{{ isCopied(node.name) ?
+                                                        'Copied!' : 'Copy' }}</span>
+                                                </button>
+
+                                                <span *ngIf="node.value" class="text-xs text-gray-600 ml-2">= "{{
+                                                    node.value
+                                                    }}"</span>
+                                            </div>
+
+                                            <!-- Attributes (always visible when parent is expanded) -->
+                                            <div *ngIf="node.attributes.length > 0 && isNodeExpanded(node)"
+                                                class="ml-6 text-xs">
+                                                <div *ngFor="let attr of node.attributes"
+                                                    class="flex items-center gap-2 py-0.5 group hover:bg-gray-50 rounded">
+                                                    <span class="text-purple-600 font-mono">&#64;{{
+                                                        attr.name }}="{{ attr.value }}"</span>
+                                                    <button
+                                                        (click)="copyToClipboard(node.name + '@' + attr.name, $event)"
+                                                        class="text-xs px-2 py-1 rounded transition-all duration-200 flex items-center gap-1 border shadow-sm"
+                                                        [ngClass]="isCopied(node.name + '@' + attr.name) ? 'bg-green-100 text-green-700 border-green-300 opacity-100' : 'bg-slate-100 text-slate-900 border-slate-300 opacity-0 group-hover:opacity-100 group-hover:bg-slate-200 group-hover:border-slate-400'">
+                                                        <svg *ngIf="!isCopied(node.name + '@' + attr.name)"
+                                                            class="w-3 h-3" xmlns="http://www.w3.org/2000/svg"
+                                                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                stroke-width="2"
+                                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                        </svg>
+                                                        <svg *ngIf="isCopied(node.name + '@' + attr.name)"
+                                                            class="w-3 h-3" xmlns="http://www.w3.org/2000/svg"
+                                                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                stroke-width="2" d="M5 13l4 4L19 7" />
+                                                        </svg>
+                                                        <span class="font-medium">{{ isCopied(node.name +
+                                                            '@' + attr.name) ? 'Copied!' : 'Copy' }}</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <!-- Children (only visible when expanded) -->
+                                            <div *ngIf="isNodeExpanded(node)">
+                                                <div *ngFor="let child of node.children">
+                                                    <ng-container
+                                                        *ngTemplateOutlet="treeNode; context: {node: child, level: (level || 0) + 1}"></ng-container>
+                                                </div>
                                             </div>
                                         </div>
-
-                                        <!-- Navigation Buttons for Step 3 -->
-                                        <div class="mt-6 flex justify-between">
-                                            <button (click)="currentStep = 2"
-                                                class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-gray-50 flex items-center space-x-2">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <polyline points="15 18 9 12 15 6"></polyline>
-                                                </svg>
-                                                <span>Previous</span>
-                                            </button>
-
-                                            <button (click)="currentStep = 4"
-                                                class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2 shadow-sm">
-                                                <span>Next</span>
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <polyline points="9 18 15 12 9 6"></polyline>
-                                                </svg>
-                                            </button>
-                                        </div>
-                                </div>
-
-                                <!-- Step 4: Preview & Test -->
-                                <div *ngIf="currentStep === 4" class="bg-white rounded-lg shadow-md p-6">
-                                <div class="mb-6">
-                                    <span class="text-lg font-semibold text-gray-900 flex items-center">
-                                        <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24"
-                                            height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <line x1="12" y1="16" x2="12" y2="12"></line>
-                                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                                        </svg>
-                                        Preview & Test Configuration
-                                    </span>
-                                    <p class="text-gray-600 text-sm mt-1">Upload a file or use sample data to test your
-                                        configuration</p>
-                                </div>
-
-                                <!-- File Upload & Sample Data -->
-                                <div class="mb-6 space-y-4">
-                                    <div>
-                                        <label class="block text-sm font-medium text-gray-700 mb-2">Upload Test
-                                            File</label>
-                                        <input type="file" accept=".txt,.csv,.dat" (change)="handleFileUpload($event)"
-                                            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                                    </div>
-
-                                    <div *ngIf="rawFileContent">
-                                        <label class="block text-sm font-medium text-gray-700 mb-2">Raw File Content
-                                            (first 500 chars)</label>
-                                        <pre
-                                            class="bg-gray-50 border border-gray-300 rounded-md p-3 text-xs overflow-x-auto text-slate-900">{{ rawFileContent.substring(0, 500) }}...</pre>
-                                    </div>
-
-
-                                    <div class="w-1/4 mt-4">
-                                        <div class="flex flex-col">
-                                            <label class="block text-sm font-medium text-gray-700 mb-2">Select Preview
-                                                Date</label>
-                                            <input type="date" [(ngModel)]="previewConfig.previewDate"
-                                                class="w-full p-2 border border-gray-300 rounded-lg text-sm bg-gray-100 shadow-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" />
-                                        </div>
-                                    </div>
-
-
-                                    <button (click)="testPreview()"
-                                        [disabled]="!previewConfig.previewDate || previewLoading"
-                                        class="w-full px-4 py-3 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2">
-                                        <ng-container *ngIf="previewLoading">
-                                            <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white">
-                                            </div>
-                                            <span>Processing...</span>
-                                        </ng-container>
-                                        <ng-container *ngIf="!previewLoading">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                                stroke-linecap="round" stroke-linejoin="round">
-                                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                                            </svg>
-                                            <span>Test Preview</span>
-                                        </ng-container>
-                                    </button>
-                                </div>
-
-                                <!-- Preview Results -->
-                                <div *ngIf="rows.length > 0">
-                                    <span class="font-semibold text-gray-900 mb-3">Preview Results ({{ totalElements
-                                        }} records)</span>
-                                    <div class="overflow-x-auto border border-gray-300 rounded-lg">
-                                        <table class="min-w-full custom-table">
-                                            <thead class="bg-gray-50">
-                                                <tr>
-                                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-700">
-                                                        #
-                                                    </th>
-                                                    <th *ngFor="let col of headers"
-                                                        class="px-3 py-2 text-left text-xs font-medium text-gray-700">
-                                                        {{ col }}
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody class="bg-white">
-                                                <tr *ngFor="let row of rows; let i = index; trackBy: trackByIndex"
-                                                    class="hover:bg-gray-100">
-                                                    <td class="px-3 py-2 text-xs text-gray-900 font-medium">{{ i + 1 }}
-                                                    </td>
-                                                    <td *ngFor="let cell of row"
-                                                        class="px-3 py-2 text-sm text-gray-900">
-                                                        <span class="text-xs text-dark">{{cell}}</span>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    <p *ngIf="previewData.length > 20" class="text-sm text-gray-600 mt-2 text-center">
-                                        Showing first 20 of {{ previewData.length }} records
-                                    </p>
-                                </div>
-
-                                <!-- Configuration Summary -->
-                                <div class="mt-6 bg-gray-50 rounded-lg p-4">
-                                    <div class="font-semibold text-gray-900 text-base mb-2">Configuration Summary</div>
-                                    <div class="grid grid-cols-2 gap-3 text-sm">
-                                        <div>
-                                            <span class="text-gray-600 text-[14px]">GL Maintenance:</span>
-                                            <span class="ml-2 font-medium text-[14px] text-gray-900">{{
-                                                basicConfig.glMaintenanceName }}</span>
-                                        </div>
-                                        <div>
-                                            <span class="text-gray-600 text-[14px]">Management Type:</span>
-                                            <span class="ml-2 font-medium text-[14px] text-gray-900">{{
-                                                basicConfig.mgtType }}</span>
-                                        </div>
-                                        <div>
-                                            <span class="text-gray-600 text-[14px]">Parsing Method:</span>
-                                            <span class="ml-2 font-medium text-[14px] text-gray-900">{{
-                                                getParsingMethodLabel() }}</span>
-                                        </div>
-                                        <div>
-                                            <span class="text-gray-600 text-[14px]">Line Identifier:</span>
-                                            <span class="ml-2 font-medium text-[14px] text-gray-900">{{
-                                                getLineIdentifierLabel() }}</span>
-                                        </div>
-                                        <div>
-                                            <span class="text-gray-600 text-[14px]">Transaction ID Method:</span>
-                                            <span class="ml-2 font-medium text-[14px] text-gray-900">{{
-                                                getTransactionIdentifierLabel() }}</span>
-                                        </div>
-                                        <div>
-                                            <span class="text-gray-600 text-[14px]">Mapped Columns:</span>
-                                            <span class="ml-2 font-medium text-[14px] text-gray-900">{{ mappedCount
-                                                }}/{{ columnMappings.length
-                                                }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Navigation Buttons -->
-                                <div class="flex justify-between mt-6 pt-4 border-t border-gray-200">
-                                    <button (click)="goToStep(3)"
-                                        class="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium flex items-center space-x-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M15 19l-7-7 7-7" />
-                                        </svg>
-                                        <span>Previous</span>
-                                    </button>
-                                    <button (click)="goToStep(5)"
-                                        class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2">
-                                        <span>Next</span>
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M9 5l7 7-7 7" />
-                                        </svg>
-                                    </button>
+                                    </ng-template>
+                                    <ng-container
+                                        *ngTemplateOutlet="treeNode; context: {node: xmlTree, level: 0}"></ng-container>
                                 </div>
                             </div>
 
-                                <!-- Step 5: RRN Builder -->
-                                <!-- <div *ngIf="currentStep === 5"
-                                class="bg-gradient-to-br from-gray-50 to-blue-50/30 rounded-lg p-6"> -->
-                                <!-- Header -->
-                                <!-- <div class="mb-6">
-                                    <h2 class="text-xl font-semibold text-gray-900 flex items-center">
-                                        <svg class="mr-3 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24"
-                                            height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                                        </svg>
-                                        RRN Extraction Rules
-                                    </h2>
-                                    <p class="text-gray-600 text-sm mt-1 ml-9">Build extraction rules to generate
-                                        Reference Numbers from your data</p>
-                                </div> -->
+                            <!-- Extraction Preview -->
+                            <div *ngIf="previewData.length > 0" class="bg-white rounded-lg shadow-md p-4">
+                                <span class="text-sm font-semibold text-slate-900 mb-3 block">
+                                    Extraction Preview ({{ previewData.length }} records)
+                                </span>
+                                <div class="overflow-x-auto max-h-64 overflow-y-auto border border-gray-300 rounded-md">
+                                    <table class="min-w-full text-xs">
+                                        <thead class="bg-gray-100 sticky top-0">
+                                            <tr>
+                                                <th class="px-2 py-1 text-left font-medium text-slate-900">
+                                                    #
+                                                </th>
+                                                <th *ngFor="let col of mappedColumns"
+                                                    class="px-2 py-1 text-left font-medium text-slate-900">
+                                                    {{ col.colName }}
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="bg-white">
+                                            <tr *ngFor="let row of previewData" class="border-t hover:bg-gray-50">
+                                                <td class="px-2 py-1 text-slate-900">{{ row._rowNum
+                                                    }}</td>
+                                                <td *ngFor="let col of mappedColumns" class="px-2 py-1 text-slate-900">
+                                                    {{ row[col.colName || ''] || '-' }}
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                                <!-- Main Layout -->
-                                <!-- <div class="grid grid-cols-3 gap-6"> -->
+                    <!-- Standard Layout: Single column for delimited/fixed-width -->
+                    <ng-container *ngIf="basicConfig.parsingMethod !== 'xml'">
+                        <!-- Search -->
+                        <div class="mb-4">
+                            <input type="text" [(ngModel)]="searchTerm"
+                                class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900"
+                                placeholder="Search columns...">
+                        </div>
 
-                                <!-- LEFT: Data Preview (takes 2 columns) -->
-                                <!-- <div class="col-span-2 space-y-4"> -->
-                                <!-- File Upload Card -->
-                                <!-- <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+                        <!-- Column Mapping List -->
+                        <div
+                            class="space-y-2 max-h-96 overflow-y-auto border border-blue-100 rounded-lg p-4 bg-gradient-to-br from-gray-50 to-blue-50">
+                            <div *ngFor="let column of filteredColumns; let i = index; trackBy: trackByIndex"
+                                class="bg-white border border-blue-100 rounded-lg px-4 py-3 hover:border-blue-300 hover:shadow-sm transition-all">
+                                <div class="flex items-center space-x-2 mb-3">
+                                    <span class="font-semibold text-gray-900">{{ column.colName
+                                        }}</span>
+                                    <span
+                                        [ngClass]="'bg-' + getTypeColor(column.type) + '-100 text-' + getTypeColor(column.type) + '-700'"
+                                        class="px-2 py-0.5 text-xs rounded-full">
+                                        {{ column.type }}
+                                    </span>
+                                    <span *ngIf="column.mandatory"
+                                        class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 font-medium">
+                                        Required
+                                    </span>
+                                </div>
+
+                                <div class="grid grid-cols-12 gap-2 mb-2">
+                                    <div class="col-span-9">
+                                        <label class="block text-xs font-medium text-gray-700 mb-1">
+                                            Display Header (for reports)
+                                        </label>
+                                        <input type="text" [ngModel]="column.header"
+                                            (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'header', $event)"
+                                            placeholder="e.g., Transaction Date"
+                                            class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900">
+                                    </div>
+                                    <div class="col-span-3">
+                                        <label>
                                             <div
-                                                class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
-                                                <h3 class="text-sm font-semibold text-gray-900">Data Preview</h3> 
+                                                class="flex items-center justify-center gap-2 text-xs text-slate-900 h-full pt-5">
+                                                <input type="checkbox" [(ngModel)]="column.mandatory"
+                                                    (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'mandatory', $event)"
+                                                    class="rounded">
+                                                <span>Mandatory</span>
                                             </div>
-                                            <div class="p-4"> -->
-                                <!-- Data Table -->
-                                <!-- <div
-                                            class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-                                            <div
-                                                class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-                                                <h3 class="text-sm font-semibold text-gray-900">Sample Data</h3>
-                                                <span class="text-xs text-gray-500">First 10 rows</span>
-                                            </div>
-                                            <div class="overflow-auto" style="max-height: 400px;">
-                                                <table class="min-w-full divide-y divide-gray-200">
-                                                    <thead class="bg-gray-50 sticky top-0">
-                                                        <tr>
-                                                            <th *ngFor="let name of headers; let i = index"
-                                                                class="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
-                                                                [class.bg-blue-100]="isColumnMapped(i)">
-                                                                <div class="flex items-center gap-2">
-                                                                    <button (click)="copyColumn(i)" #copyBtn
-                                                                        class="px-1.5 py-0.5 text-xs bg-gray-200 hover:bg-gray-300 rounded copyCol transition-colors">
-                                                                        #{{i}}
-                                                                    </button>
-                                                                    <span>{{name}}</span>
-                                                                    <span *ngIf="isColumnMapped(i)"
-                                                                        class="px-1.5 py-0.5 text-xs rounded bg-blue-500 text-white font-medium">
-                                                                        {{getMappedColumnName(i)}}
-                                                                    </span>
-                                                                </div>
-                                                            </th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody class="bg-white divide-y divide-gray-200">
-                                                        <tr *ngFor="let row of rows.slice(0,10)"
-                                                            class="hover:bg-gray-50">
-                                                            <td *ngFor="let cell of row; let i = index"
-                                                                class="px-3 py-2 text-xs text-gray-900 whitespace-nowrap"
-                                                                [class.bg-blue-50]="isColumnMapped(i)">
-                                                                {{cell}}
-                                                            </td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            <div
-                                                class="px-4 py-2 bg-gray-50 border-t border-gray-200 text-xs text-gray-600">
-                                                <strong>Mapped:</strong> {{mappedColumnsDisplay || 'None'}}
-                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-12 gap-2 items-end">
+                                    <ng-container *ngIf="basicConfig.parsingMethod === 'delimited'">
+                                        <div class="col-span-4">
+                                            <label class="block text-xs font-medium text-gray-700 mb-1">Column
+                                                Index</label>
+                                            <input type="number" min="0" [ngModel]="column.colIndex"
+                                                (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'colIndex', $event === '' ? null : +$event)"
+                                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                                                placeholder="e.g., 0">
                                         </div>
-                                            </div>
+                                        <div class="col-span-8">
+                                            <label class="block text-xs font-medium text-gray-700 mb-1">Format</label>
+                                            <input type="text" [(ngModel)]="column.format"
+                                                (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'format', $event)"
+                                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                                                placeholder="e.g., yyyy-MM-dd">
                                         </div>
+                                    </ng-container>
 
-                                        
-                                    </div> -->
+                                    <ng-container *ngIf="basicConfig.parsingMethod === 'fixed_width'">
+                                        <div class="col-span-3">
+                                            <label class="block text-xs font-medium text-gray-700 mb-1">Start
+                                                Position</label>
+                                            <input type="number" min="0" [ngModel]="column.startPosition"
+                                                (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'startPosition', $event === '' ? null : +$event)"
+                                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                                                placeholder="e.g., 0">
+                                        </div>
+                                        <div class="col-span-3">
+                                            <label class="block text-xs font-medium text-gray-700 mb-1">End
+                                                Position</label>
+                                            <input type="number" min="0" [ngModel]="column.endPosition"
+                                                (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'endPosition', $event === '' ? null : +$event)"
+                                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                                                placeholder="e.g., 10">
+                                        </div>
+                                        <div class="col-span-6">
+                                            <label class="block text-xs font-medium text-gray-700 mb-1">Format</label>
+                                            <input type="text" [(ngModel)]="column.format"
+                                                (ngModelChange)="updateMapping(columnMappings.indexOf(column), 'format', $event)"
+                                                class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
+                                                placeholder="e.g., yyyy-MM-dd">
+                                        </div>
+                                    </ng-container>
+                                </div>
+                            </div>
+                        </div>
+                    </ng-container>
 
-                                <!-- RIGHT: Rule Builder (1 column) -->
-                                <!-- <div class="space-y-4"> -->
-                                <!-- Rule Builder Card -->
-                                <!-- <div class="bg-white rounded-lg border border-gray-200 shadow-sm"> -->
+                    <!-- Summary -->
+                    <div class="mt-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-blue-900 font-medium">
+                                <svg class="inline mr-2" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                </svg>
+                                {{ mappedCount }} of {{ columnMappings.length }} columns mapped
+                            </span>
+                            <span class="text-blue-700 font-medium">
+                                Mandatory: {{ mandatoryCount }} | Optional: {{ columnMappings.length
+                                -
+                                mandatoryCount }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Buttons for Step 3 -->
+                    <div class="mt-6 flex justify-between">
+                        <button (click)="currentStep = 2"
+                            class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-gray-50 flex items-center space-x-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                            <span>Previous</span>
+                        </button>
+
+                        <button (click)="currentStep = 4"
+                            class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2 shadow-sm">
+                            <span>Next</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Preview & Test -->
+                <div *ngIf="currentStep === 4" class="bg-white rounded-lg shadow-md p-6">
+                    <div class="mb-6">
+                        <span class="text-lg font-semibold text-gray-900 flex items-center">
+                            <svg class="mr-2 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                            Preview & Test Configuration
+                        </span>
+                        <p class="text-gray-600 text-sm mt-1">Upload a file or use sample data to test your
+                            configuration</p>
+                    </div>
+
+                    <!-- File Upload & Sample Data -->
+                    <div class="mb-6 space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Upload Test
+                                File</label>
+                            <input type="file" accept=".txt,.csv,.dat" (change)="handleFileUpload($event)"
+                                class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        </div>
+
+                        <div *ngIf="rawFileContent">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Raw File Content
+                                (first 500 chars)</label>
+                            <pre
+                                class="bg-gray-50 border border-gray-300 rounded-md p-3 text-xs overflow-x-auto text-slate-900">{{ rawFileContent.substring(0, 500) }}...</pre>
+                        </div>
+
+
+                        <div class="w-1/4 mt-4">
+                            <div class="flex flex-col">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Select Preview
+                                    Date</label>
+                                <input type="date" [(ngModel)]="previewConfig.previewDate"
+                                    class="w-full p-2 border border-gray-300 rounded-lg text-sm bg-gray-100 shadow-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" />
+                            </div>
+                        </div>
+
+
+                        <button (click)="testPreview()" [disabled]="!previewConfig.previewDate || previewLoading"
+                            class="w-full px-4 py-3 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2">
+                            <ng-container *ngIf="previewLoading">
+                                <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white">
+                                </div>
+                                <span>Processing...</span>
+                            </ng-container>
+                            <ng-container *ngIf="!previewLoading">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                </svg>
+                                <span>Test Preview</span>
+                            </ng-container>
+                        </button>
+                    </div>
+
+                    <!-- Preview Results -->
+                    <div *ngIf="rows.length > 0">
+                        <span class="font-semibold text-gray-900 mb-3">Preview Results ({{ totalElements
+                            }} records)</span>
+                        <div class="overflow-x-auto border border-gray-300 rounded-lg">
+                            <table class="min-w-full custom-table">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-700">
+                                            #
+                                        </th>
+                                        <th *ngFor="let col of headers"
+                                            class="px-3 py-2 text-left text-xs font-medium text-gray-700">
+                                            {{ col }}
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white">
+                                    <tr *ngFor="let row of rows; let i = index; trackBy: trackByIndex"
+                                        class="hover:bg-gray-100">
+                                        <td class="px-3 py-2 text-xs text-gray-900 font-medium">{{ i + 1 }}
+                                        </td>
+                                        <td *ngFor="let cell of row" class="px-3 py-2 text-sm text-gray-900">
+                                            <span class="text-xs text-dark">{{cell}}</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <p *ngIf="previewData.length > 20" class="text-sm text-gray-600 mt-2 text-center">
+                            Showing first 20 of {{ previewData.length }} records
+                        </p>
+                    </div>
+
+                    <!-- Configuration Summary -->
+                    <div class="mt-6 bg-gray-50 rounded-lg p-4">
+                        <div class="font-semibold text-gray-900 text-base mb-2">Configuration Summary</div>
+                        <div class="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <span class="text-gray-600 text-[14px]">GL Maintenance:</span>
+                                <span class="ml-2 font-medium text-[14px] text-gray-900">{{
+                                    basicConfig.glMaintenanceName }}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600 text-[14px]">Management Type:</span>
+                                <span class="ml-2 font-medium text-[14px] text-gray-900">{{
+                                    basicConfig.mgtType }}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600 text-[14px]">Parsing Method:</span>
+                                <span class="ml-2 font-medium text-[14px] text-gray-900">{{
+                                    getParsingMethodLabel() }}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600 text-[14px]">Line Identifier:</span>
+                                <span class="ml-2 font-medium text-[14px] text-gray-900">{{
+                                    getLineIdentifierLabel() }}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600 text-[14px]">Transaction ID Method:</span>
+                                <span class="ml-2 font-medium text-[14px] text-gray-900">{{
+                                    getTransactionIdentifierLabel() }}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600 text-[14px]">Mapped Columns:</span>
+                                <span class="ml-2 font-medium text-[14px] text-gray-900">{{ mappedCount
+                                    }}/{{ columnMappings.length
+                                    }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Buttons -->
+                    <div class="flex justify-between mt-6 pt-4 border-t border-gray-200">
+                        <button (click)="goToStep(3)"
+                            class="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 19l-7-7 7-7" />
+                            </svg>
+                            <span>Previous</span>
+                        </button>
+                        <button (click)="goToStep(5)"
+                            class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2">
+                            <span>Next</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 5: RRN Builder -->
+                <div *ngIf="currentStep === 5" class="bg-gradient-to-br from-gray-50 to-blue-50/30 rounded-lg p-6">
+                    <!-- Header -->
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+                            <svg class="mr-3 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                            </svg>
+                            RRN Extraction Rules
+                        </h2>
+                        <p class="text-gray-600 text-sm mt-1 ml-9">Build extraction rules to generate
+                            Reference Numbers from your data</p>
+                    </div>
+
+                    <!-- Main Layout -->
+                    <div class="grid grid-cols-3 gap-6">
+
+                        <!-- LEFT: Data Preview (takes 2 columns) -->
+                        <div class="col-span-2 space-y-4">
+                            <!-- File Upload Card -->
+                            <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+                                <div
+                                    class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+                                    <h3 class="text-sm font-semibold text-gray-900">Data Preview</h3>
+                                </div>
+                                <div class="p-4">
+                                    <!-- Data Table -->
+                                    <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+                                        <div
+                                            class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                                            <h3 class="text-sm font-semibold text-gray-900">Sample Data</h3>
+                                            <span class="text-xs text-gray-500">First 10 rows</span>
+                                        </div>
+                                        <div class="overflow-auto" style="max-height: 400px;">
+                                            <table class="min-w-full divide-y divide-gray-200">
+                                                <thead class="bg-gray-50 sticky top-0">
+                                                    <tr>
+                                                        <th *ngFor="let name of headers; let i = index"
+                                                            class="px-3 py-2 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                                                            [class.bg-blue-100]="isColumnMapped(i)">
+                                                            <div class="flex items-center gap-2">
+                                                                <button (click)="copyColumn(i)" #copyBtn
+                                                                    class="px-1.5 py-0.5 text-xs bg-gray-200 hover:bg-gray-300 rounded copyCol transition-colors">
+                                                                    #{{i}}
+                                                                </button>
+                                                                <span>{{name}}</span>
+                                                                <span *ngIf="isColumnMapped(i)"
+                                                                    class="px-1.5 py-0.5 text-xs rounded bg-blue-500 text-white font-medium">
+                                                                    {{getMappedColumnName(i)}}
+                                                                </span>
+                                                            </div>
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="bg-white divide-y divide-gray-200">
+                                                    <tr *ngFor="let row of rows.slice(0,10)" class="hover:bg-gray-50">
+                                                        <td *ngFor="let cell of row; let i = index"
+                                                            class="px-3 py-2 text-xs text-gray-900 whitespace-nowrap"
+                                                            [class.bg-blue-50]="isColumnMapped(i)">
+                                                            {{cell}}
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div
+                                            class="px-4 py-2 bg-gray-50 border-t border-gray-200 text-xs text-gray-600">
+                                            <strong>Mapped:</strong> {{mappedColumnsDisplay || 'None'}}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                        </div>
+
+                        <!-- RIGHT: Rule Builder (1 column) -->
+                        <div class="space-y-4">
+                            <!-- Rule Builder Card -->
+                            <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
                                 <!-- Header with Test Button -->
-                                <!-- <div
-                                                class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 flex items-center justify-between">
-                                                <h3 class="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                                                    <svg class="w-4 h-4 text-blue-600" fill="currentColor"
-                                                        viewBox="0 0 20 20">
-                                                        <path
-                                                            d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z" />
-                                                    </svg>
-                                                    Rule Builder
-                                                </h3>
-                                                <button (click)="runPreview()" [disabled]="runningPreview"
-                                                    class="px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs hover:bg-blue-700 disabled:bg-gray-400 flex items-center gap-1.5 transition-colors shadow-sm">
-                                                    <svg *ngIf="!runningPreview" class="w-3.5 h-3.5" fill="currentColor"
-                                                        viewBox="0 0 20 20">
-                                                        <path
-                                                            d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
-                                                    </svg>
-                                                    <svg *ngIf="runningPreview" class="w-3.5 h-3.5 animate-spin"
-                                                        fill="none" viewBox="0 0 24 24">
-                                                        <circle class="opacity-25" cx="12" cy="12" r="10"
-                                                            stroke="currentColor" stroke-width="4"></circle>
-                                                        <path class="opacity-75" fill="currentColor"
-                                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                                                        </path>
-                                                    </svg>
-                                                    <span>{{runningPreview ? 'Testing...' : 'Test Rules'}}</span>
-                                                </button>
-                                            </div> -->
+                                <div
+                                    class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 flex items-center justify-between">
+                                    <h3 class="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                            <path
+                                                d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z" />
+                                        </svg>
+                                        Rule Builder
+                                    </h3>
+                                    <button (click)="runPreview()" [disabled]="runningPreview"
+                                        class="px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs hover:bg-blue-700 disabled:bg-gray-400 flex items-center gap-1.5 transition-colors shadow-sm">
+                                        <svg *ngIf="!runningPreview" class="w-3.5 h-3.5" fill="currentColor"
+                                            viewBox="0 0 20 20">
+                                            <path
+                                                d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                                        </svg>
+                                        <svg *ngIf="runningPreview" class="w-3.5 h-3.5 animate-spin" fill="none"
+                                            viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor"
+                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                            </path>
+                                        </svg>
+                                        <span>{{runningPreview ? 'Testing...' : 'Test Rules'}}</span>
+                                    </button>
+                                </div>
 
                                 <!-- Rule Form Content -->
-                                <!-- <div class="p-4 space-y-4"> -->
-                                <!-- Basic Rule Info -->
-                                <!-- <div class="grid grid-cols-2 gap-3">
-                                                    <div>
-                                                        <label
-                                                            class="block text-xs font-medium text-gray-700 mb-1.5">Rule
-                                                            Type</label>
-                                                        <select [(ngModel)]="newRule.type"
-                                                            (ngModelChange)="onTypeChange()"
-                                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
-                                                            <option value="DIRECT">Direct</option>
-                                                            <option value="REGEX">Regex</option>
-                                                            <option value="SUBSTRING">Substring</option>
-                                                            <option value="COMBINE">Combine</option>
-                                                        </select>
-                                                    </div>
-                                                    <div>
-                                                        <label
-                                                            class="block text-xs font-medium text-gray-700 mb-1.5">Rule
-                                                            Name</label>
-                                                        <input [(ngModel)]="newRule.name" placeholder="e.g., PayPal RRN"
-                                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                                                    </div>
-                                                </div> -->
+                                <div class="p-4 space-y-4">
+                                    <!-- Basic Rule Info -->
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-700 mb-1.5">Rule
+                                                Type</label>
+                                            <select [(ngModel)]="newRule.type" (ngModelChange)="onTypeChange()"
+                                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                                                <option value="DIRECT">Direct</option>
+                                                <option value="REGEX">Regex</option>
+                                                <option value="SUBSTRING">Substring</option>
+                                                <option value="COMBINE">Combine</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-medium text-gray-700 mb-1.5">Rule
+                                                Name</label>
+                                            <input [(ngModel)]="newRule.name" placeholder="e.g., PayPal RRN"
+                                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                        </div>
+                                    </div>
 
-                                <!-- Divider -->
-                                <!-- <div class="border-t border-gray-200"></div> -->
-                                <!-- Conditions Section -->
-                                <!-- <div>
-                                                    <div class="flex items-center justify-between mb-3">
-                                                        <label class="text-sm font-medium text-gray-900">Conditions
-                                                            <span
-                                                                class="text-xs text-gray-500 font-normal">(Optional)</span></label>
-                                                        <button (click)="addCondition()"
-                                                            class="px-2.5 py-1 text-xs bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 transition-colors flex items-center gap-1.5 border border-blue-200">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
-                                                                viewBox="0 0 24 24">
-                                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                                    stroke-width="2" d="M12 4v16m8-8H4" />
-                                                            </svg>
-                                                            <span>Add Condition</span>
-                                                        </button>
-                                                    </div> -->
+                                    <!-- Divider -->
+                                    <div class="border-t border-gray-200"></div>
+                                    <!-- Conditions Section -->
+                                    <div>
+                                        <div class="flex items-center justify-between mb-3">
+                                            <label class="text-sm font-medium text-gray-900">Conditions
+                                                <span
+                                                    class="text-xs text-gray-500 font-normal">(Optional)</span></label>
+                                            <button (click)="addCondition()"
+                                                class="px-2.5 py-1 text-xs bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 transition-colors flex items-center gap-1.5 border border-blue-200">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2" d="M12 4v16m8-8H4" />
+                                                </svg>
+                                                <span>Add Condition</span>
+                                            </button>
+                                        </div>
 
-                                <!-- Logic Selector -->
-                                <!-- <div *ngIf="newRule.conditions?.length" class="mb-3">
-                                                        <div
-                                                            class="flex items-center gap-2 p-2 bg-amber-50 border border-amber-200 rounded-md">
-                                                            <svg class="w-4 h-4 text-amber-600" fill="currentColor"
-                                                                viewBox="0 0 20 20">
-                                                                <path fill-rule="evenodd"
-                                                                    d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"
-                                                                    clip-rule="evenodd" />
-                                                            </svg>
-                                                            <label class="text-xs font-medium text-amber-900">Combine
-                                                                with:</label>
-                                                            <select [(ngModel)]="newRule.conditionLogic"
-                                                                class="px-2 py-1 border border-amber-300 rounded-md text-xs text-gray-900 bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
-                                                                <option value="AND">AND (all must match)</option>
-                                                                <option value="OR">OR (any must match)</option>
-                                                            </select>
-                                                        </div>
-                                                    </div> -->
+                                        <!-- Logic Selector -->
+                                        <div *ngIf="newRule.conditions?.length" class="mb-3">
+                                            <div
+                                                class="flex items-center gap-2 p-2 bg-amber-50 border border-amber-200 rounded-md">
+                                                <svg class="w-4 h-4 text-amber-600" fill="currentColor"
+                                                    viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd"
+                                                        d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"
+                                                        clip-rule="evenodd" />
+                                                </svg>
+                                                <label class="text-xs font-medium text-amber-900">Combine
+                                                    with:</label>
+                                                <select [(ngModel)]="newRule.conditionLogic"
+                                                    class="px-2 py-1 border border-amber-300 rounded-md text-xs text-gray-900 bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                                                    <option value="AND">AND (all must match)</option>
+                                                    <option value="OR">OR (any must match)</option>
+                                                </select>
+                                            </div>
+                                        </div>
 
-                                <!-- Condition Cards -->
-                                <!-- <div class="space-y-2">
-                                                        <div *ngFor="let cond of newRule.conditions; let cIdx = index; trackBy: trackByConditionIndex"
-                                                            class="bg-gray-50 border border-gray-200 rounded-md p-3 hover:border-gray-300 transition-colors">
-                                                            <div class="flex gap-3">
-                                                                <div class="flex-1 space-y-2">
-                                                                    <div class="grid grid-cols-2 gap-2">
-                                                                        <div>
-                                                                            <label
-                                                                                class="block text-xs font-medium text-gray-700 mb-1">Column</label>
-                                                                            <select [(ngModel)]="cond.col"
-                                                                                class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
-                                                                                <option
-                                                                                    *ngFor="let col of mappedColumnsForRRN"
-                                                                                    [ngValue]="col.index">
-                                                                                    #{{col.index}} - {{col.name}}
-                                                                                </option>
-                                                                            </select>
-                                                                        </div>
-                                                                        <div>
-                                                                            <label
-                                                                                class="block text-xs font-medium text-gray-700 mb-1">Operator</label>
-                                                                            <select [(ngModel)]="cond.operator"
-                                                                                class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
-                                                                                <option value="CONTAINS">contains
-                                                                                </option>
-                                                                                <option value="NOT_CONTAINS">not
-                                                                                    contains</option>
-                                                                                <option value="EQUALS">equals</option>
-                                                                                <option value="NOT_EQUALS">not equals
-                                                                                </option>
-                                                                                <option value="MATCHES">matches regex
-                                                                                </option>
-                                                                                <option value="NOT_MATCHES">not matches
-                                                                                    regex</option>
-                                                                                <option value="IS_EMPTY">is empty
-                                                                                </option>
-                                                                                <option value="NOT_EMPTY">not empty
-                                                                                </option>
-                                                                            </select>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div
-                                                                        *ngIf="!['is_empty', 'not_empty'].includes(cond.operator)">
-                                                                        <label
-                                                                            class="block text-xs font-medium text-gray-700 mb-1">Value</label>
-                                                                        <input [(ngModel)]="cond.value"
-                                                                            placeholder="Enter value"
-                                                                            class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                                                                    </div>
-                                                                </div>
-                                                                <button (click)="removeCondition(cIdx)"
-                                                                    class="self-start p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors">
-                                                                    <svg class="w-4 h-4" fill="currentColor"
-                                                                        viewBox="0 0 20 20">
-                                                                        <path fill-rule="evenodd"
-                                                                            d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                                                                            clip-rule="evenodd" />
-                                                                    </svg>
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div> -->
-
-                                <!-- Divider -->
-                                <!-- <div class="border-t border-gray-200"></div> -->
-
-                                <!-- Extraction Configuration -->
-                                <!-- <div>
-                                                    <label
-                                                        class="block text-sm font-medium text-gray-900 mb-3">Extraction
-                                                        Configuration</label>
-                                                    <ng-container [ngSwitch]="newRule.type"> -->
-                                <!-- Direct Mapping -->
-                                <!-- <div *ngSwitchCase="'DIRECT'">
-                                                            <label
-                                                                class="block text-xs font-medium text-gray-700 mb-1.5">Column
-                                                                Index</label>
-                                                            <select [(ngModel)]="newRule.colIndex"
-                                                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
-                                                                <option [ngValue]="undefined" disabled>-- Select a
-                                                                    column --</option>
-                                                                <option *ngFor="let col of mappedColumnsForRRN"
-                                                                    [ngValue]="col.index">
-                                                                    #{{col.index}} - {{col.name}}
-                                                                </option>
-                                                            </select>
-                                                        </div> -->
-
-                                <!-- Regex Pattern -->
-                                <!-- <div *ngSwitchCase="'REGEX'" class="space-y-3">
+                                        <!-- Condition Cards -->
+                                        <div class="space-y-2">
+                                            <div *ngFor="let cond of newRule.conditions; let cIdx = index; trackBy: trackByConditionIndex"
+                                                class="bg-gray-50 border border-gray-200 rounded-md p-3 hover:border-gray-300 transition-colors">
+                                                <div class="flex gap-3">
+                                                    <div class="flex-1 space-y-2">
+                                                        <div class="grid grid-cols-2 gap-2">
                                                             <div>
                                                                 <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1.5">Regex
-                                                                    Pattern</label>
-                                                                <input [(ngModel)]="newRule.regex"
-                                                                    placeholder="e.g., (\d{12})"
-                                                                    class="w-full px-3 py-2 text-sm text-gray-900 font-mono border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                                                            </div>
-                                                            <div class="grid grid-cols-2 gap-2">
-                                                                <div>
-                                                                    <label
-                                                                        class="block text-xs font-medium text-gray-700 mb-1.5">Source
-                                                                        Column</label>
-                                                                    <select [(ngModel)]="newRule.colIndex"
-                                                                        class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
-                                                                        <option *ngFor="let col of mappedColumnsForRRN"
-                                                                            [ngValue]="col.index">
-                                                                            #{{col.index}} - {{col.name}}
-                                                                        </option>
-                                                                    </select>
-                                                                </div>
-                                                                <div>
-                                                                    <label
-                                                                        class="block text-xs font-medium text-gray-700 mb-1.5">Flags</label>
-                                                                    <input [(ngModel)]="newRule.flags" placeholder="i"
-                                                                        class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                                                                </div>
-                                                            </div>
-                                                        </div> -->
-
-                                <!-- Substring -->
-                                <!-- <div *ngSwitchCase="'SUBSTRING'" class="grid grid-cols-3 gap-2">
-                                                            <div>
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1.5">Column</label>
-                                                                <select [(ngModel)]="newRule.colIndex"
+                                                                    class="block text-xs font-medium text-gray-700 mb-1">Column</label>
+                                                                <select [(ngModel)]="cond.col"
                                                                     class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
                                                                     <option *ngFor="let col of mappedColumnsForRRN"
                                                                         [ngValue]="col.index">
@@ -1476,363 +1331,471 @@
                                                             </div>
                                                             <div>
                                                                 <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1.5">Start</label>
-                                                                <input [(ngModel)]="newRule.start" type="number"
-                                                                    placeholder="0"
-                                                                    class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                                                            </div>
-                                                            <div>
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1.5">Length</label>
-                                                                <input [(ngModel)]="newRule.len" type="number"
-                                                                    placeholder="10"
-                                                                    class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                                                            </div>
-                                                        </div> -->
-
-                                <!-- Combine Columns -->
-                                <!-- <div *ngSwitchCase="'COMBINE'" class="space-y-3">
-                                                            <div>
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1.5">Columns
-                                                                    <span
-                                                                        class="text-gray-500">(comma-separated)</span></label>
-                                                                <input [(ngModel)]="combineColsInput"
-                                                                    placeholder="e.g., 1,3,5"
-                                                                    class="w-full px-3 py-2 text-sm text-gray-900 font-mono border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                                                            </div>
-                                                            <div>
-                                                                <label
-                                                                    class="block text-xs font-medium text-gray-700 mb-1.5">Separator</label>
-                                                                <input [(ngModel)]="newRule.sep" placeholder="-"
-                                                                    class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                                                    class="block text-xs font-medium text-gray-700 mb-1">Operator</label>
+                                                                <select [(ngModel)]="cond.operator"
+                                                                    class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                                                                    <option value="CONTAINS">contains
+                                                                    </option>
+                                                                    <option value="NOT_CONTAINS">not
+                                                                        contains</option>
+                                                                    <option value="EQUALS">equals</option>
+                                                                    <option value="NOT_EQUALS">not equals
+                                                                    </option>
+                                                                    <option value="MATCHES">matches regex
+                                                                    </option>
+                                                                    <option value="NOT_MATCHES">not matches
+                                                                        regex</option>
+                                                                    <option value="IS_EMPTY">is empty
+                                                                    </option>
+                                                                    <option value="NOT_EMPTY">not empty
+                                                                    </option>
+                                                                </select>
                                                             </div>
                                                         </div>
-                                                    </ng-container>
-                                                </div> -->
-
-                                <!-- Divider -->
-                                <!-- <div class="border-t border-gray-200"></div> -->
-
-                                <!-- Fallback Value -->
-                                <!-- <div>
-                                                    <label class="block text-xs font-medium text-gray-700 mb-1.5">
-                                                        Fallback Value <span class="text-gray-500">(if extraction
-                                                            fails)</span>
-                                                    </label>
-                                                    <input [(ngModel)]="newRule.fallbackValue"
-                                                        placeholder="e.g., NO RRN"
-                                                        class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-                                                </div> -->
-
-                                <!-- Action Buttons -->
-                                <!-- <div class="flex items-center justify-between pt-2">
-                                                    <div class="flex gap-2">
-                                                        <button (click)="addOrUpdateRule()"
-                                                            class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm">
-                                                            {{ editingIndex !== null ? 'Update Rule' : 'Add to Pipeline'
-                                                            }}
-                                                        </button>
-                                                        <button (click)="clearForm()"
-                                                            class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
-                                                            Clear
-                                                        </button>
+                                                        <div *ngIf="!['is_empty', 'not_empty'].includes(cond.operator)">
+                                                            <label
+                                                                class="block text-xs font-medium text-gray-700 mb-1">Value</label>
+                                                            <input [(ngModel)]="cond.value" placeholder="Enter value"
+                                                                class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                                        </div>
                                                     </div>
-                                                    <button (click)="showRegexModal = true"
-                                                        class="px-3 py-2 bg-amber-50 text-amber-700 rounded-md text-sm font-medium hover:bg-amber-100 transition-colors border border-amber-200 flex items-center gap-1.5">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                                            viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                stroke-width="2"
-                                                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    <button (click)="removeCondition(cIdx)"
+                                                        class="self-start p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors">
+                                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                                            <path fill-rule="evenodd"
+                                                                d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                                                                clip-rule="evenodd" />
                                                         </svg>
-                                                        Regex Tester
                                                     </button>
                                                 </div>
                                             </div>
-                                        </div> -->
+                                        </div>
+                                    </div>
 
+                                    <!-- Divider -->
+                                    <div class="border-t border-gray-200"></div>
 
-                                <!-- Pipeline List Card -->
-                                <!-- <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
-                                            <div
-                                                class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-purple-50">
-                                                <div class="flex items-center justify-between">
-                                                    <h3
-                                                        class="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                                                        <svg class="w-4 h-4 text-indigo-600" fill="currentColor"
-                                                            viewBox="0 0 20 20">
-                                                            <path
-                                                                d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
-                                                        </svg>
-                                                        Priority Pipeline
-                                                    </h3>
-                                                    <span
-                                                        class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-medium">
-                                                        {{pipeline.length}} {{pipeline.length === 1 ? 'rule' : 'rules'}}
-                                                    </span>
+                                    <!-- Extraction Configuration -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-900 mb-3">Extraction
+                                            Configuration</label>
+                                        <ng-container [ngSwitch]="newRule.type">
+                                            <!-- Direct Mapping -->
+                                            <div *ngSwitchCase="'DIRECT'">
+                                                <label class="block text-xs font-medium text-gray-700 mb-1.5">Column
+                                                    Index</label>
+                                                <select [(ngModel)]="newRule.colIndex"
+                                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                                                    <option [ngValue]="undefined" disabled>-- Select a
+                                                        column --</option>
+                                                    <option *ngFor="let col of mappedColumnsForRRN"
+                                                        [ngValue]="col.index">
+                                                        #{{col.index}} - {{col.name}}
+                                                    </option>
+                                                </select>
+                                            </div>
+
+                                            <!-- Regex Pattern -->
+                                            <div *ngSwitchCase="'REGEX'" class="space-y-3">
+                                                <div>
+                                                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Regex
+                                                        Pattern</label>
+                                                    <input [(ngModel)]="newRule.regex" placeholder="e.g., (\d{12})"
+                                                        class="w-full px-3 py-2 text-sm text-gray-900 font-mono border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                                </div>
+                                                <div class="grid grid-cols-2 gap-2">
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-gray-700 mb-1.5">Source
+                                                            Column</label>
+                                                        <select [(ngModel)]="newRule.colIndex"
+                                                            class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                                                            <option *ngFor="let col of mappedColumnsForRRN"
+                                                                [ngValue]="col.index">
+                                                                #{{col.index}} - {{col.name}}
+                                                            </option>
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            class="block text-xs font-medium text-gray-700 mb-1.5">Flags</label>
+                                                        <input [(ngModel)]="newRule.flags" placeholder="i"
+                                                            class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <div class="p-4">
-                                                <div class="space-y-2 max-h-96 overflow-auto">
-                                                    <div *ngFor="let r of pipeline; let idx = index"
-                                                        class="bg-gradient-to-r from-white to-gray-50 border border-gray-200 rounded-lg p-3 hover:border-blue-300 hover:shadow-sm transition-all">
-                                                        <div class="flex items-start gap-3"> -->
-                                <!-- Priority Badge -->
-                                <!-- <div
-                                                                class="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-semibold text-xs">
-                                                                #{{r.priorityOrder}}
-                                                            </div> -->
 
-                                <!-- Rule Info -->
-                                <!-- <div class="flex-1 min-w-0">
-                                                                <div
-                                                                    class="flex items-start justify-between gap-2 mb-2">
-                                                                    <div class="flex-1 min-w-0">
-                                                                        <h4
-                                                                            class="text-sm font-medium text-gray-900 truncate">
-                                                                            {{r.name}}</h4>
-                                                                        <div class="flex items-center gap-2 mt-1">
-                                                                            <span
-                                                                                class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-xs font-medium">
-                                                                                {{r.type}}
-                                                                            </span>
-                                                                            <span *ngIf="r.conditions?.length"
-                                                                                class="px-2 py-0.5 bg-amber-50 text-amber-700 rounded text-xs font-medium flex items-center gap-1">
-                                                                                <svg class="w-3 h-3" fill="currentColor"
-                                                                                    viewBox="0 0 20 20">
-                                                                                    <path fill-rule="evenodd"
-                                                                                        d="M3 3a1 1 0 011-1h12a1 1 0 011 1v3a1 1 0 01-.293.707L12 11.414V15a1 1 0 01-.293.707l-2 2A1 1 0 018 17v-5.586L3.293 6.707A1 1 0 013 6V3z"
-                                                                                        clip-rule="evenodd" />
-                                                                                </svg>
-                                                                                {{r.conditions.length}}
-                                                                                {{r.conditions.length === 1 ?
-                                                                                'condition' : 'conditions'}}
-                                                                            </span>
-                                                                        </div>
-                                                                    </div>
-                                                                </div> -->
+                                            <!-- Substring -->
+                                            <div *ngSwitchCase="'SUBSTRING'" class="grid grid-cols-3 gap-2">
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-gray-700 mb-1.5">Column</label>
+                                                    <select [(ngModel)]="newRule.colIndex"
+                                                        class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                                                        <option *ngFor="let col of mappedColumnsForRRN"
+                                                            [ngValue]="col.index">
+                                                            #{{col.index}} - {{col.name}}
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-gray-700 mb-1.5">Start</label>
+                                                    <input [(ngModel)]="newRule.start" type="number" placeholder="0"
+                                                        class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                                </div>
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-gray-700 mb-1.5">Length</label>
+                                                    <input [(ngModel)]="newRule.len" type="number" placeholder="10"
+                                                        class="w-full px-2 py-1.5 text-xs text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                                </div>
+                                            </div>
 
-                                <!-- Actions -->
-                                <!-- <div class="flex items-center gap-2">
-                                                                    <button (click)="edit(idx)"
-                                                                        class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition-colors flex items-center gap-1">
-                                                                        <svg class="w-3 h-3" fill="currentColor"
-                                                                            viewBox="0 0 20 20">
-                                                                            <path
-                                                                                d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-                                                                        </svg>
-                                                                        Edit
-                                                                    </button>
-                                                                    <button (click)="remove(idx)"
-                                                                        class="px-2.5 py-1 bg-red-50 text-red-700 rounded-md text-xs font-medium hover:bg-red-100 transition-colors flex items-center gap-1">
-                                                                        <svg class="w-3 h-3" fill="currentColor"
-                                                                            viewBox="0 0 20 20">
-                                                                            <path fill-rule="evenodd"
-                                                                                d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                                                                                clip-rule="evenodd" />
-                                                                        </svg>
-                                                                        Delete
-                                                                    </button>
-                                                                    <div class="ml-auto flex gap-1">
-                                                                        <button (click)="moveUp(idx)"
-                                                                            [disabled]="idx===0"
-                                                                            [class.opacity-40]="idx===0"
-                                                                            [class.cursor-not-allowed]="idx===0"
-                                                                            class="p-1 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:hover:bg-transparent">
-                                                                            <svg class="w-4 h-4 text-gray-600"
-                                                                                fill="currentColor" viewBox="0 0 20 20">
-                                                                                <path fill-rule="evenodd"
-                                                                                    d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z"
-                                                                                    clip-rule="evenodd" />
-                                                                            </svg>
-                                                                        </button>
-                                                                        <button (click)="moveDown(idx)"
-                                                                            [disabled]="idx===pipeline.length-1"
-                                                                            [class.opacity-40]="idx===pipeline.length-1"
-                                                                            [class.cursor-not-allowed]="idx===pipeline.length-1"
-                                                                            class="p-1 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:hover:bg-transparent">
-                                                                            <svg class="w-4 h-4 text-gray-600"
-                                                                                fill="currentColor" viewBox="0 0 20 20">
-                                                                                <path fill-rule="evenodd"
-                                                                                    d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                                                                    clip-rule="evenodd" />
-                                                                            </svg>
-                                                                        </button>
-                                                                    </div>
-                                                                </div>
+                                            <!-- Combine Columns -->
+                                            <div *ngSwitchCase="'COMBINE'" class="space-y-3">
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-gray-700 mb-1.5">Columns
+                                                        <span class="text-gray-500">(comma-separated)</span></label>
+                                                    <input [(ngModel)]="combineColsInput" placeholder="e.g., 1,3,5"
+                                                        class="w-full px-3 py-2 text-sm text-gray-900 font-mono border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                                </div>
+                                                <div>
+                                                    <label
+                                                        class="block text-xs font-medium text-gray-700 mb-1.5">Separator</label>
+                                                    <input [(ngModel)]="newRule.sep" placeholder="-"
+                                                        class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                                </div>
+                                            </div>
+                                        </ng-container>
+                                    </div>
+
+                                    <!-- Divider -->
+                                    <div class="border-t border-gray-200"></div>
+
+                                    <!-- Fallback Value -->
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-700 mb-1.5">
+                                            Fallback Value <span class="text-gray-500">(if extraction
+                                                fails)</span>
+                                        </label>
+                                        <input [(ngModel)]="newRule.fallbackValue" placeholder="e.g., NO RRN"
+                                            class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                                    </div>
+
+                                    <!-- Action Buttons -->
+                                    <div class="flex items-center justify-between pt-2">
+                                        <div class="flex gap-2">
+                                            <button (click)="addOrUpdateRule()"
+                                                class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm">
+                                                {{ editingIndex !== null ? 'Update Rule' : 'Add to Pipeline'
+                                                }}
+                                            </button>
+                                            <button (click)="clearForm()"
+                                                class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                                                Clear
+                                            </button>
+                                        </div>
+                                        <button (click)="showRegexModal = true"
+                                            class="px-3 py-2 bg-amber-50 text-amber-700 rounded-md text-sm font-medium hover:bg-amber-100 transition-colors border border-amber-200 flex items-center gap-1.5">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            Regex Tester
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <!-- Pipeline List Card -->
+                            <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+                                <div
+                                    class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-purple-50">
+                                    <div class="flex items-center justify-between">
+                                        <h3 class="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                                            <svg class="w-4 h-4 text-indigo-600" fill="currentColor"
+                                                viewBox="0 0 20 20">
+                                                <path
+                                                    d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                                            </svg>
+                                            Priority Pipeline
+                                        </h3>
+                                        <span
+                                            class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-medium">
+                                            {{pipeline.length}} {{pipeline.length === 1 ? 'rule' : 'rules'}}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="p-4">
+                                    <div class="space-y-2 max-h-96 overflow-auto">
+                                        <div *ngFor="let r of pipeline; let idx = index"
+                                            class="bg-gradient-to-r from-white to-gray-50 border border-gray-200 rounded-lg p-3 hover:border-blue-300 hover:shadow-sm transition-all">
+                                            <div class="flex items-start gap-3">
+                                                <!-- Priority Badge -->
+                                                <div
+                                                    class="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-semibold text-xs">
+                                                    #{{r.priorityOrder}}
+                                                </div>
+
+                                                <!-- Rule Info -->
+                                                <div class="flex-1 min-w-0">
+                                                    <div class="flex items-start justify-between gap-2 mb-2">
+                                                        <div class="flex-1 min-w-0">
+                                                            <h4 class="text-sm font-medium text-gray-900 truncate">
+                                                                {{r.name}}</h4>
+                                                            <div class="flex items-center gap-2 mt-1">
+                                                                <span
+                                                                    class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-xs font-medium">
+                                                                    {{r.type}}
+                                                                </span>
+                                                                <span *ngIf="r.conditions?.length"
+                                                                    class="px-2 py-0.5 bg-amber-50 text-amber-700 rounded text-xs font-medium flex items-center gap-1">
+                                                                    <svg class="w-3 h-3" fill="currentColor"
+                                                                        viewBox="0 0 20 20">
+                                                                        <path fill-rule="evenodd"
+                                                                            d="M3 3a1 1 0 011-1h12a1 1 0 011 1v3a1 1 0 01-.293.707L12 11.414V15a1 1 0 01-.293.707l-2 2A1 1 0 018 17v-5.586L3.293 6.707A1 1 0 013 6V3z"
+                                                                            clip-rule="evenodd" />
+                                                                    </svg>
+                                                                    {{r.conditions.length}}
+                                                                    {{r.conditions.length === 1 ?
+                                                                    'condition' : 'conditions'}}
+                                                                </span>
                                                             </div>
                                                         </div>
-                                                    </div> -->
+                                                    </div>
 
-                                <!-- Empty State -->
-                                <!-- <div *ngIf="!pipeline.length" class="text-center py-8">
-                                                        <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none"
-                                                            stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                stroke-width="2"
-                                                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                                        </svg>
-                                                        <p class="text-sm text-gray-500">No rules in pipeline</p>
-                                                        <p class="text-xs text-gray-400 mt-1">Add your first rule above
-                                                            to get started</p>
+                                                    <!-- Actions -->
+                                                    <div class="flex items-center gap-2">
+                                                        <button (click)="edit(idx)"
+                                                            class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md text-xs font-medium hover:bg-blue-100 transition-colors flex items-center gap-1">
+                                                            <svg class="w-3 h-3" fill="currentColor"
+                                                                viewBox="0 0 20 20">
+                                                                <path
+                                                                    d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                                                            </svg>
+                                                            Edit
+                                                        </button>
+                                                        <button (click)="remove(idx)"
+                                                            class="px-2.5 py-1 bg-red-50 text-red-700 rounded-md text-xs font-medium hover:bg-red-100 transition-colors flex items-center gap-1">
+                                                            <svg class="w-3 h-3" fill="currentColor"
+                                                                viewBox="0 0 20 20">
+                                                                <path fill-rule="evenodd"
+                                                                    d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                                                                    clip-rule="evenodd" />
+                                                            </svg>
+                                                            Delete
+                                                        </button>
+                                                        <div class="ml-auto flex gap-1">
+                                                            <button (click)="moveUp(idx)" [disabled]="idx===0"
+                                                                [class.opacity-40]="idx===0"
+                                                                [class.cursor-not-allowed]="idx===0"
+                                                                class="p-1 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:hover:bg-transparent">
+                                                                <svg class="w-4 h-4 text-gray-600" fill="currentColor"
+                                                                    viewBox="0 0 20 20">
+                                                                    <path fill-rule="evenodd"
+                                                                        d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z"
+                                                                        clip-rule="evenodd" />
+                                                                </svg>
+                                                            </button>
+                                                            <button (click)="moveDown(idx)"
+                                                                [disabled]="idx===pipeline.length-1"
+                                                                [class.opacity-40]="idx===pipeline.length-1"
+                                                                [class.cursor-not-allowed]="idx===pipeline.length-1"
+                                                                class="p-1 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:hover:bg-transparent">
+                                                                <svg class="w-4 h-4 text-gray-600" fill="currentColor"
+                                                                    viewBox="0 0 20 20">
+                                                                    <path fill-rule="evenodd"
+                                                                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                                                                        clip-rule="evenodd" />
+                                                                </svg>
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-                            </div> -->
 
-                                <!-- Preview Results Section -->
-                                <!-- <div *ngIf="currentStep === 5" class="mt-6 bg-white rounded-lg border border-gray-200 shadow-sm"> -->
-                                <!-- Header -->
-                                <!-- <div
-                                    class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
-                                    <div class="flex items-center justify-between">
-                                        <h3 class="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                                            <svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd"
-                                                    d="M2 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm3.293 1.293a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 01-1.414-1.414L7.586 10 5.293 7.707a1 1 0 010-1.414zM11 12a1 1 0 100 2h3a1 1 0 100-2h-3z"
-                                                    clip-rule="evenodd" />
+                                        <!-- Empty State -->
+                                        <div *ngIf="!pipeline.length" class="text-center py-8">
+                                            <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none"
+                                                stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                             </svg>
-                                            Preview Results
-                                        </h3>
-                                        <div class="flex items-center gap-3"> -->
-                                <!-- Filter -->
-                                <!-- <div class="relative">
-                                                <svg class="absolute left-2.5 top-2 w-4 h-4 text-gray-400" fill="none"
-                                                    stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                                </svg>
-                                                <input type="text" [(ngModel)]="filterText"
-                                                    (keyup)="applyFilter($event)" (ngModelChange)="currentPage = 1"
-                                                    placeholder="Search..."
-                                                    class="pl-8 pr-3 py-1.5 text-xs border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500 w-48" />
-                                            </div> -->
-                                <!-- Rows per page -->
-                                <!-- <div class="flex items-center gap-2">
-                                                <label class="text-xs text-gray-600">Show:</label>
-                                                <select [(ngModel)]="rowsPerPage"
-                                                    (ngModelChange)="setRowsPerPage(rowsPerPage)"
-                                                    class="px-2 py-1.5 text-xs border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500 text-gray-900">
-                                                    <option class="text-gray-900" *ngFor="let n of rowsPerPageOptions" [ngValue]="n">{{n}}
-                                                    </option>
-                                                </select>
-                                            </div>
+                                            <p class="text-sm text-gray-500">No rules in pipeline</p>
+                                            <p class="text-xs text-gray-400 mt-1">Add your first rule above
+                                                to get started</p>
                                         </div>
                                     </div>
-                                </div> -->
-
-                                <!-- Table -->
-                                <!-- <div class="overflow-x-auto">
-                                    <table class="min-w-full divide-y divide-gray-200">
-                                        <thead class="bg-gray-50">
-                                            <tr>
-                                                <th *ngFor="let name of headers; let hIdx = index"
-                                                    class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
-                                                    [class.bg-green-100]="name.toLowerCase() === 'rrn'"
-                                                    [class.bg-blue-100]="name.toLowerCase() === 'rule'">
-                                                    {{name}}
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="bg-white">
-                                            <tr *ngFor="let row of rows; let rIdx = index"
-                                                class="hover:bg-gray-50 transition-colors border-b border-gray-200">
-                                                <td *ngFor="let cell of row; let cIdx = index"
-                                                    class="px-4 py-3 text-xs whitespace-nowrap border-r border-gray-200 last:border-r-0"
-                                                    [class.font-mono]="headers[cIdx]?.toLowerCase() === 'rrn'"
-                                                    [class.font-semibold]="headers[cIdx]?.toLowerCase() === 'rrn'"
-                                                    [class.bg-green-50]="headers[cIdx]?.toLowerCase() === 'rrn' && cell"
-                                                    [class.bg-red-50]="headers[cIdx]?.toLowerCase() === 'rrn' && !cell"
-                                                    [class.text-green-700]="headers[cIdx]?.toLowerCase() === 'rrn' && cell"
-                                                    [class.text-red-600]="headers[cIdx]?.toLowerCase() === 'rrn' && !cell"
-                                                    [class.text-gray-900]="headers[cIdx]?.toLowerCase() !== 'rrn'">
-                                                    {{headers[cIdx]?.toLowerCase() === 'rrn' ? (cell || 'NO MATCH') :
-                                                    cell}}
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div> -->
-
-                                <!-- Pagination Footer -->
-                                <!-- <div class="px-4 py-3 border-t border-gray-200 bg-gray-50">
-                                    <div class="flex items-center justify-between">
-                                        <div class="text-xs text-gray-600">
-                                            Showing <span class="font-medium">{{ getStartIndex() }}</span> to <span
-                                                class="font-medium">{{ getEndIndex() }}</span> of <span
-                                                class="font-medium">{{ totalElements }}</span> records
-                                        </div>
-                                        <div class="flex items-center gap-1">
-                                            <button (click)="prevPage()" [disabled]="currentPage === 1"
-                                                class="px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                                                Previous
-                                            </button>
-                                            <ng-container *ngFor="let p of visiblePages">
-                                                <button *ngIf="p !== -1" (click)="goToPage(p)"
-                                                    [class.bg-blue-600]="p === currentPage"
-                                                    [class.text-white]="p === currentPage"
-                                                    [class.border-blue-600]="p === currentPage"
-                                                    [class.bg-white]="p !== currentPage"
-                                                    [class.text-gray-700]="p !== currentPage"
-                                                    [class.border-gray-300]="p !== currentPage"
-                                                    class="px-3 py-1.5 text-xs font-medium text-gray-900 border rounded-md hover:bg-gray-50 transition-colors">
-                                                    {{ p }}
-                                                </button>
-                                                <span *ngIf="p === -1" class="px-2 text-gray-500">...</span>
-                                            </ng-container>
-                                            <button (click)="nextPage()" [disabled]="currentPage === totalPages"
-                                                class="px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                                                Next
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div> -->
-
-                                <!-- Regex tester modal -->
-                                <!-- <div *ngIf="showRegexModal"
-                                class="fixed inset-0 flex items-center justify-center bg-black/40 z-50">
-                                <div class="bg-white max-w-2xl w-full rounded shadow p-4">
-                                    <div class="flex items-center justify-between mb-3">
-                                        <span class="font-medium">Regex Tester</span>
-                                        <button (click)="showRegexModal = false" class="text-slate-600">X</button>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label class="text-xs text-slate-600">Regex (JS)</label>
-                                            <input [(ngModel)]="regexInput"
-                                                class="w-full border text-dark rounded px-2 py-1 mono"
-                                                placeholder="e.g. ^TRX(\d{6})" />
-                                            <div class="text-xs text-slate-500 mt-1">Flags: <input
-                                                    [(ngModel)]="regexFlags" class="border rounded px-1 text-xs"
-                                                    placeholder="g" />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label class="text-xs text-slate-600">Sample
-                                                Input</label>
-                                            <textarea [(ngModel)]="regexSample"
-                                                class="w-full border text-dark rounded px-2 py-1 mono h-28"
-                                                placeholder="Paste sample text"></textarea>
-                                        </div>
-                                    </div>
-                                    <div class="mt-3">
-                                        <button (click)="runRegex()"
-                                            class="px-3 py-1 bg-indigo-600 text-white rounded text-sm">Run</button>
-                                    </div>
-                                    <div class="mt-3 text-sm mono" [innerHTML]="regexOutput"></div>
                                 </div>
                             </div>
                         </div>
-                    </div> -->
+                    </div>
+                </div>
 
-                                <!-- Step 6: Balance Extraction -->
-                                <!-- <div *ngIf="currentStep === 6" class="bg-white rounded-lg shadow-md p-6">
+                <!-- Preview Results Section -->\n <div *ngIf="currentStep === 5"
+                    class="mt-6 bg-white rounded-lg border border-gray-200 shadow-sm">
+                    <!-- Header -->
+                    <div class="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                                <svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd"
+                                        d="M2 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm3.293 1.293a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 01-1.414-1.414L7.586 10 5.293 7.707a1 1 0 010-1.414zM11 12a1 1 0 100 2h3a1 1 0 100-2h-3z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                                Preview Results
+                            </h3>
+                            <div class="flex items-center gap-3">
+                                <!-- Filter -->
+                                <div class="relative">
+                                    <svg class="absolute left-2.5 top-2 w-4 h-4 text-gray-400" fill="none"
+                                        stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                    <input type="text" [(ngModel)]="filterText" (keyup)="applyFilter($event)"
+                                        (ngModelChange)="currentPage = 1" placeholder="Search..."
+                                        class="pl-8 pr-3 py-1.5 text-xs border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500 w-48" />
+                                </div>
+                                <!-- Rows per page -->
+                                <div class="flex items-center gap-2">
+                                    <label class="text-xs text-gray-600">Show:</label>
+                                    <select [(ngModel)]="rowsPerPage" (ngModelChange)="setRowsPerPage(rowsPerPage)"
+                                        class="px-2 py-1.5 text-xs border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500 text-gray-900">
+                                        <option class="text-gray-900" *ngFor="let n of rowsPerPageOptions"
+                                            [ngValue]="n">{{n}}
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th *ngFor="let name of headers; let hIdx = index"
+                                        class="px-4 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider"
+                                        [class.bg-green-100]="name.toLowerCase() === 'rrn'"
+                                        [class.bg-blue-100]="name.toLowerCase() === 'rule'">
+                                        {{name}}
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white">
+                                <tr *ngFor="let row of rows; let rIdx = index"
+                                    class="hover:bg-gray-50 transition-colors border-b border-gray-200">
+                                    <td *ngFor="let cell of row; let cIdx = index"
+                                        class="px-4 py-3 text-xs whitespace-nowrap border-r border-gray-200 last:border-r-0"
+                                        [class.font-mono]="headers[cIdx]?.toLowerCase() === 'rrn'"
+                                        [class.font-semibold]="headers[cIdx]?.toLowerCase() === 'rrn'"
+                                        [class.bg-green-50]="headers[cIdx]?.toLowerCase() === 'rrn' && cell"
+                                        [class.bg-red-50]="headers[cIdx]?.toLowerCase() === 'rrn' && !cell"
+                                        [class.text-green-700]="headers[cIdx]?.toLowerCase() === 'rrn' && cell"
+                                        [class.text-red-600]="headers[cIdx]?.toLowerCase() === 'rrn' && !cell"
+                                        [class.text-gray-900]="headers[cIdx]?.toLowerCase() !== 'rrn'">
+                                        {{headers[cIdx]?.toLowerCase() === 'rrn' ? (cell || 'NO MATCH') :
+                                        cell}}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination Footer -->
+                    <div class="px-4 py-3 border-t border-gray-200 bg-gray-50">
+                        <div class="flex items-center justify-between">
+                            <div class="text-xs text-gray-600">
+                                Showing <span class="font-medium">{{ getStartIndex() }}</span> to <span
+                                    class="font-medium">{{ getEndIndex() }}</span> of <span class="font-medium">{{
+                                    totalElements }}</span> records
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button (click)="prevPage()" [disabled]="currentPage === 1"
+                                    class="px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                    Previous
+                                </button>
+                                <ng-container *ngFor="let p of visiblePages">
+                                    <button *ngIf="p !== -1" (click)="goToPage(p)"
+                                        [class.bg-blue-600]="p === currentPage" [class.text-white]="p === currentPage"
+                                        [class.border-blue-600]="p === currentPage" [class.bg-white]="p !== currentPage"
+                                        [class.text-gray-700]="p !== currentPage"
+                                        [class.border-gray-300]="p !== currentPage"
+                                        class="px-3 py-1.5 text-xs font-medium text-gray-900 border rounded-md hover:bg-gray-50 transition-colors">
+                                        {{ p }}
+                                    </button>
+                                    <span *ngIf="p === -1" class="px-2 text-gray-500">...</span>
+                                </ng-container>
+                                <button (click)="nextPage()" [disabled]="currentPage === totalPages"
+                                    class="px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Regex tester modal -->
+                <div *ngIf="showRegexModal" class="fixed inset-0 flex items-center justify-center bg-black/40 z-50">
+                    <div class="bg-white max-w-2xl w-full rounded shadow p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="font-medium">Regex Tester</span>
+                            <button (click)="showRegexModal = false" class="text-slate-600">X</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-xs text-slate-600">Regex (JS)</label>
+                                <input [(ngModel)]="regexInput" class="w-full border text-dark rounded px-2 py-1 mono"
+                                    placeholder="e.g. ^TRX(\d{6})" />
+                                <div class="text-xs text-slate-500 mt-1">Flags: <input [(ngModel)]="regexFlags"
+                                        class="border rounded px-1 text-xs" placeholder="g" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-600">Sample
+                                    Input</label>
+                                <textarea [(ngModel)]="regexSample"
+                                    class="w-full border text-dark rounded px-2 py-1 mono h-28"
+                                    placeholder="Paste sample text"></textarea>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <button (click)="runRegex()"
+                                class="px-3 py-1 bg-indigo-600 text-white rounded text-sm">Run</button>
+                        </div>
+                        <div class="mt-3 text-sm mono" [innerHTML]="regexOutput"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex justify-between mt-6 pt-4 border-t border-gray-200">
+            <button (click)="goToStep(4)"
+                class="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium flex items-center space-x-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>Previous</span>
+            </button>
+            <button (click)="goToStep(6)"
+                class="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2">
+                <span>Next</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Step 6: Balance Extraction -->
+    <!-- <div *ngIf="currentStep === 6" class="bg-white rounded-lg shadow-md p-6">
                         <div class="mb-6">
                             <span class="text-lg font-semibold text-gray-900 flex items-center">
                                 <svg class="mr-2 text-red-800" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
@@ -1848,8 +1811,8 @@
                                 balances from your file</p>
                         </div> -->
 
-                                <!-- Enable/Disable Balance Extraction -->
-                                <!-- <div class="mb-6 flex items-center space-x-3 bg-gray-50 p-4 rounded-lg">
+    <!-- Enable/Disable Balance Extraction -->
+    <!-- <div class="mb-6 flex items-center space-x-3 bg-gray-50 p-4 rounded-lg">
                             <label class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" [(ngModel)]="balanceConfig.enabled" class="sr-only peer">
                                 <div
@@ -1864,8 +1827,8 @@
                         </div>
 
                         <div *ngIf="balanceConfig.enabled"> -->
-                                <!-- Closing Balance Configuration (Mandatory) -->
-                                <!-- <div class="mb-6 border border-gray-300 rounded-lg p-4 bg-white">
+    <!-- Closing Balance Configuration (Mandatory) -->
+    <!-- <div class="mb-6 border border-gray-300 rounded-lg p-4 bg-white">
                                 <div class="flex items-center justify-between mb-4">
                                     <div class="flex items-center space-x-2">
                                         <span class="text-md font-semibold text-gray-900">Closing Balance</span>
@@ -1882,8 +1845,8 @@
                                 </div>
 
                                 <div *ngIf="balanceConfig.closingBalanceRule.enabled" class="space-y-4"> -->
-                                <!-- Extraction Method -->
-                                <!-- <div>
+    <!-- Extraction Method -->
+    <!-- <div>
                                         <label class="block text-sm font-medium text-gray-700 mb-2">Extraction
                                             Method</label>
                                         <select [(ngModel)]="balanceConfig.closingBalanceRule.extractionMethod"
@@ -1900,8 +1863,8 @@
                                         </select>
                                     </div> -->
 
-                                <!-- RUNNING_BALANCE Configuration -->
-                                <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'RUNNING_BALANCE'"
+    <!-- RUNNING_BALANCE Configuration -->
+    <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'RUNNING_BALANCE'"
                                         class="bg-gray-50 p-3 rounded border border-gray-200">
                                         <label class="block text-sm font-medium text-gray-700 mb-2">Balance
                                             Column Index</label>
@@ -1915,8 +1878,8 @@
                                             column will be used as closing balance</p>
                                     </div> -->
 
-                                <!-- STATIC_VALUE Configuration -->
-                                <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'STATIC_VALUE'"
+    <!-- STATIC_VALUE Configuration -->
+    <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'STATIC_VALUE'"
                                         class="bg-gray-50 p-3 rounded border border-gray-200 space-y-3">
                                         <div class="grid grid-cols-2 gap-3">
                                             <div>
@@ -1951,8 +1914,8 @@
                                         </div>
                                     </div> -->
 
-                                <!-- ROW_IDENTIFIER Configuration -->
-                                <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'ROW_IDENTIFIER'"
+    <!-- ROW_IDENTIFIER Configuration -->
+    <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'ROW_IDENTIFIER'"
                                         class="bg-gray-50 p-3 rounded border border-gray-200 space-y-3">
                                         <div class="grid grid-cols-2 gap-3">
                                             <div>
@@ -2000,8 +1963,8 @@
                                         </div>
                                     </div> -->
 
-                                <!-- REGEX_EXTRACTION Configuration -->
-                                <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'REGEX_EXTRACTION'"
+    <!-- REGEX_EXTRACTION Configuration -->
+    <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'REGEX_EXTRACTION'"
                                         class="bg-gray-50 p-3 rounded border border-gray-200 space-y-3">
                                         <div>
                                             <label class="block text-sm font-medium text-gray-700 mb-2">Column
@@ -2047,8 +2010,8 @@
                                         </button>
                                     </div> -->
 
-                                <!-- CALCULATION Configuration -->
-                                <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'CALCULATION'"
+    <!-- CALCULATION Configuration -->
+    <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'CALCULATION'"
                                         class="bg-gray-50 p-3 rounded border border-gray-200 space-y-3">
                                         <div>
                                             <label class="block text-sm font-medium text-gray-700 mb-2">Calculation
@@ -2071,8 +2034,8 @@
                                         </div>
                                     </div> -->
 
-                                <!-- XML_EXTRACTION Configuration -->
-                                <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'XML_EXTRACTION'"
+    <!-- XML_EXTRACTION Configuration -->
+    <!-- <div *ngIf="balanceConfig.closingBalanceRule.extractionMethod === 'XML_EXTRACTION'"
                                         class="bg-blue-50 p-3 rounded border border-blue-200 space-y-3">
                                         <div>
                                             <label class="block text-sm font-medium text-gray-700 mb-2">Record
@@ -2116,8 +2079,8 @@
                                         </div>
                                     </div> -->
 
-                                <!-- Fallback Value -->
-                                <!-- <div>
+    <!-- Fallback Value -->
+    <!-- <div>
                                         <label class="block text-sm font-medium text-gray-700 mb-2">Fallback
                                             Value (optional)</label>
                                         <input type="number" step="0.01"
@@ -2130,8 +2093,8 @@
                                 </div>
                             </div> -->
 
-                                <!-- Opening Balance Configuration (Optional) -->
-                                <!-- <div class="mb-6 border border-gray-300 rounded-lg p-4 bg-white">
+    <!-- Opening Balance Configuration (Optional) -->
+    <!-- <div class="mb-6 border border-gray-300 rounded-lg p-4 bg-white">
                                 <div class="flex items-center justify-between mb-4">
                                     <div class="flex items-center space-x-2">
                                         <span class="text-md font-semibold text-gray-900">Opening Balance</span>
@@ -2148,8 +2111,8 @@
                                 </div>
 
                                 <div *ngIf="balanceConfig.openingBalanceRule.enabled" class="space-y-4"> -->
-                                <!-- Same configuration options as closing balance -->
-                                <!-- <div>
+    <!-- Same configuration options as closing balance -->
+    <!-- <div>
                                         <label class="block text-sm font-medium text-gray-700 mb-2">Extraction
                                             Method</label>
                                         <select [(ngModel)]="balanceConfig.openingBalanceRule.extractionMethod"
@@ -2166,8 +2129,8 @@
                                         </select>
                                     </div> -->
 
-                                <!-- Configuration panels (similar to closing balance) -->
-                                <!-- <div *ngIf="balanceConfig.openingBalanceRule.extractionMethod === 'RUNNING_BALANCE'"
+    <!-- Configuration panels (similar to closing balance) -->
+    <!-- <div *ngIf="balanceConfig.openingBalanceRule.extractionMethod === 'RUNNING_BALANCE'"
                                         class="bg-gray-50 p-3 rounded border border-gray-200">
                                         <label class="block text-sm font-medium text-gray-700 mb-2">Balance
                                             Column Index</label>
@@ -2325,8 +2288,8 @@
                                         </div>
                                     </div> -->
 
-                                <!-- XML_EXTRACTION Configuration -->
-                                <!-- <div *ngIf="balanceConfig.openingBalanceRule.extractionMethod === 'XML_EXTRACTION'"
+    <!-- XML_EXTRACTION Configuration -->
+    <!-- <div *ngIf="balanceConfig.openingBalanceRule.extractionMethod === 'XML_EXTRACTION'"
                                         class="bg-blue-50 p-3 rounded border border-blue-200 space-y-3">
                                         <div>
                                             <label class="block text-sm font-medium text-gray-700 mb-2">Record
@@ -2381,8 +2344,8 @@
                                 </div>
                             </div> -->
 
-                                <!-- Preview Balance Extraction -->
-                                <!-- <div class="mb-6">
+    <!-- Preview Balance Extraction -->
+    <!-- <div class="mb-6">
                                 <button (click)="previewBalances()"
                                     class="w-full px-4 py-3 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 flex items-center justify-center space-x-2">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
@@ -2394,8 +2357,8 @@
                                 </button>
                             </div> -->
 
-                                <!-- Balance Preview Results -->
-                                <!-- <div *ngIf="balancePreview.status !== 'FAILED' || balancePreview.errors.length > 0"
+    <!-- Balance Preview Results -->
+    <!-- <div *ngIf="balancePreview.status !== 'FAILED' || balancePreview.errors.length > 0"
                                 class="border rounded-lg p-4" [ngClass]="{
                                             'border-green-300 bg-green-50': balancePreview.status === 'SUCCESS',
                                             'border-yellow-300 bg-yellow-50': balancePreview.status === 'PARTIAL',
@@ -2471,8 +2434,8 @@
                             </div>
                         </div> -->
 
-                                <!-- Info Box -->
-                                <!-- <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-6">
+    <!-- Info Box -->
+    <!-- <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-6">
                             <div class="flex items-start">
                                 <svg class="text-blue-600 mr-2 flex-shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg"
                                     width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -2498,8 +2461,8 @@
                             </div>
                         </div> -->
 
-                                <!-- Save Button -->
-                                <!-- <div class="mt-6">
+    <!-- Save Button -->
+    <!-- <div class="mt-6">
                             <button (click)="saveConfiguration()"
                                 class="w-full px-4 py-3 bg-green-600 text-white rounded-md font-semibold hover:bg-green-700 flex items-center justify-center space-x-2">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
@@ -2512,8 +2475,8 @@
                         </div>
                     </div> -->
 
-                                <!-- Balance Regex Tester Modal -->
-                                <!-- <div *ngIf="showBalanceRegexModal"
+    <!-- Balance Regex Tester Modal -->
+    <!-- <div *ngIf="showBalanceRegexModal"
                         class="fixed inset-0 flex items-center justify-center bg-black/40 z-50">
                         <div class="bg-white max-w-2xl w-full rounded shadow p-4">
                             <div class="flex items-center justify-between mb-3">
@@ -2546,8 +2509,8 @@
                         </div>
                     </div> -->
 
-                                <!-- Navigation Buttons -->
-                                <!-- <div class="mt-8 flex justify-between">
+    <!-- Navigation Buttons -->
+    <!-- <div class="mt-8 flex justify-between">
                         <button (click)="changeStep(-1)" [disabled]="currentStep === 1"
                             class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2">
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
@@ -2569,7 +2532,4 @@
                         </button>
                     </div>
                 </div> -->
-                            </div>
-                        </div>
-                    </div>
 </section>

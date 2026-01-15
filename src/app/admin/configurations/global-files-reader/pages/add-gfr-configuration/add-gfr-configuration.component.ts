@@ -2759,6 +2759,21 @@ export class AddGfrConfigurationComponent implements OnInit {
     }
   }
 
+  goToStep(step: number): void {
+    if (step < 1 || step > 6) return;
+    if (step > this.currentStep) {
+      // Going forward - validate current step
+      if (!this.validateStep(this.currentStep)) return;
+    }
+    this.currentStep = step;
+    if (step === 6) {
+      // Auto-preview balances when entering step 6
+      if (this.balanceConfig.enabled && this.rows.length > 0) {
+        setTimeout(() => this.previewBalances(), 300);
+      }
+    }
+  }
+
   handleFileUpload(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
