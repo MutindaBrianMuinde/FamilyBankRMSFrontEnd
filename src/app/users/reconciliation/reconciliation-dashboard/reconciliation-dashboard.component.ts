@@ -166,6 +166,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
       { title: 'Pending', subTitle: 'Generate Pending Records Excel', count: this.pendingRecords, icon: 'accounts_icon.svg' },
       { title: 'Auto Reversal', subTitle: 'Generate Auto Reversal Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' }
+    ],
+    C2B: () => [
+      { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
+      { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
+      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
+      { title: 'Pending', subTitle: 'Generate Pending Records Excel', count: this.pendingRecords, icon: 'accounts_icon.svg' },
+      { title: 'Auto Reversal', subTitle: 'Generate Auto Reversal Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' }
     ]
   };
 
@@ -180,6 +187,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     ],
 
     B2C_IMT: [
+      'All Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Auto Reversal', 'Debit', 'Paid In', 'Spillovers'
+    ],
+
+    C2B: [
       'All Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Auto Reversal', 'Debit', 'Paid In', 'Spillovers'
     ]
   };
@@ -238,7 +249,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.fetchAllTabData();
   }
 
-  private updateCards(): void {
+  public updateCards(): void {
     const moduleName = this.getSelectedModuleName();
     const cardFactory = this.moduleCards[moduleName] || this.moduleCards.default;
     this.cardList = cardFactory();
@@ -267,6 +278,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const rawDate = this.dateForm.get('processingDate')?.value;
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+    console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
 
     if (!rawDate || !moduleTypeId) {
       this.isLoading = false;
@@ -282,6 +294,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       processingDate: this.selectedProcessingDate,
       moduleTypeId: this.selectedModuleTypeId
     };
+    console.log('Reconciliation initiation body:', body);
 
     this.reconService.initReconDate(body).subscribe({
       next: (response) => {
@@ -338,7 +351,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   /** Utility reset method */
-  private resetAnalytics() {
+  public resetAnalytics() {
     this.allRecords = 0;
     this.mismatchRecords = 0;
     this.pendingRecords = 0;
@@ -350,7 +363,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateCards();
   }
 
-  private fetchAllTabData(): void {
+  public fetchAllTabData(): void {
     this.getAllTrans(0, this.pageSize);
     this.getAllMatched(0, this.pageSize);
     this.getAllMisMatched(0, this.pageSize);
