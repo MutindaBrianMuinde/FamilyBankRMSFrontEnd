@@ -66,14 +66,6 @@ const routes: Routes = [
       { path: 'view/:id', component: AddGlMaintenanceComponent },
     ]
   },
-  // {
-  //   path: "file-configs",
-  //   component: FileConfigsComponent,
-  // },
-  // {
-  //   path: "file-configs/create-config",
-  //   component: AddFileConfigsComponent,
-  // },
   {
     path: 'file-configs',
     children: [
@@ -83,7 +75,6 @@ const routes: Routes = [
       { path: 'view-config/:id', component: AddFileConfigsComponent },
     ]
   },
-  
   {
     path: 'matching-configurations',
     component: MatchingConfigurationsComponent,
@@ -105,12 +96,14 @@ const routes: Routes = [
       title: 'Edit/View Matching Configuration'
     }
   },
-  
   {
     path: "file-configs/view-config",
     component: ViewFileConfigsComponent,
   },
-  { path: 'global-files-reader', loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) },
+  { 
+    path: 'global-files-reader', 
+    loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) 
+  },
   {
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
