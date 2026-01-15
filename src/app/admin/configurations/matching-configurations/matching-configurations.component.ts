@@ -1,10 +1,9 @@
 import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import {
-  MatchingConfigurationsService,
-  MatchingConfig,
-} from "../matching-configurations.service";
+import { MatchingConfigurationsService, MatchingConfig } from "../matching-configurations.service";
+import { MatDialog } from '@angular/material/dialog';
+import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
 
 interface ModuleType {
   id: number;
@@ -75,7 +74,8 @@ export class MatchingConfigurationsComponent implements OnInit {
     private router: Router,
     private route: ActivatedRoute,
     private matchingService: MatchingConfigurationsService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private dialog: MatDialog
   ) {}
 
   ngOnInit(): void {
@@ -156,20 +156,38 @@ export class MatchingConfigurationsComponent implements OnInit {
     this.router.navigate(["edit", data.id], { relativeTo: this.route });
   }
 
-  deleteMatchingConfig(data: MatchingConfig): void {
-    if (!confirm(`Delete "${data.matchingConfigName}"?`)) return;
-    this.matchingService.delete(data.id!).subscribe({
-      next: () => {
-        this.notificationService.alertSuccess(
-          "Matching Configuration deleted successfully"
-        );
-        this.refresh();
-      },
-      error: (err) => {
-        this.notificationService.alertError(
-          err.error?.message || "Failed to delete Matching Configuration"
-        );
-      },
+deleteMatchingConfig(data: MatchingConfig): void {
+    const dialogRef = this.dialog.open(DeleteConfirmationDialogComponent, {
+      disableClose: true,
+      width: '420px',
+      maxWidth: '90vw',
+      panelClass: 'delete-confirmation-dialog',
+      data: {
+        title: 'Delete Matching Configuration',
+        message: 'Are you sure you want to delete this matching configuration?',
+        itemName: data.matchingConfigName || 'Unnamed Configuration',
+        confirmButtonText: 'Delete Configuration',
+        cancelButtonText: 'Cancel'
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (!confirmed) return;
+
+      // User confirmed deletion
+      this.matchingService.delete(data.id!).subscribe({
+        next: () => {
+          this.notificationService.alertSuccess(
+            "Matching Configuration deleted successfully"
+          );
+          this.refresh();
+        },
+        error: (err) => {
+          this.notificationService.alertError(
+            err.error?.message || "Failed to delete Matching Configuration"
+          );
+        },
+      });
     });
   }
 }
