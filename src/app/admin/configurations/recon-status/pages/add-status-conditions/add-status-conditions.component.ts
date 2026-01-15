@@ -569,18 +569,26 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
       dialogRef.afterClosed().subscribe((confirmed: boolean) => {
         if (confirmed) {
-          // Navigate back to parent
-          this.router.navigate(['../'], { relativeTo: this.route })
-            .then(success => console.log('Cancel navigation successful:', success))
-            .catch(error => console.error('Cancel navigation failed:', error));
-        }
+        // Use your original navigation trick to reload the page
+        this.router
+          .navigateByUrl("/admin/configurations", { skipLocationChange: true })
+          .then(() => {
+            this.router.navigate([
+              "/admin/configurations/recon-status/recon-configurations",
+            ]);
+          });
+      }
       });
-    } else {
-      // Navigate back to parent
-      this.router.navigate(['../'], { relativeTo: this.route })
-        .then(success => console.log('Cancel navigation successful:', success))
-        .catch(error => console.error('Cancel navigation failed:', error));
-    }
+    } else  {
+    // If not dirty, just navigate
+    this.router
+      .navigateByUrl("/admin/configurations", { skipLocationChange: true })
+      .then(() => {
+        this.router.navigate([
+          "/admin/configurations/recon-status/recon-configurations",
+        ]);
+      });
+  }
   }
 
   formatEnumValue(value: string): string {
