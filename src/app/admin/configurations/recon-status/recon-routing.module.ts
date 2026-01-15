@@ -8,7 +8,15 @@ import { ReconStatusComponent } from './pages/recon-status/recon-status.componen
 
 const routes: Routes =[
   {path: '', component:  AddStatusConditionsComponent},
-  {path: 'view', component:  ReconStatusComponent},
+
+    {
+      path: 'recon-configurations/:mode/:id',
+      component: AddStatusConditionsComponent,
+      data: {
+        title: 'Edit/View Status Configuration'
+      }
+    },
+  {path: 'recon-configurations', component:  ReconStatusComponent},
 ]
 
 @NgModule({
