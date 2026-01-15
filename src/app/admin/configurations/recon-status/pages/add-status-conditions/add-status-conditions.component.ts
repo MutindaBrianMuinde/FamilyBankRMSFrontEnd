@@ -81,34 +81,48 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog
   ) {
+    console.log('AddStatusConditionsComponent constructor');
+    console.log('Router URL:', this.router.url);
     this.statusConditionForm = this.createStatusConditionForm();
     this.conditionForm = this.createConditionForm();
   }
 
   ngOnInit(): void {
+    console.log('AddStatusConditionsComponent ngOnInit');
+    console.log('Current URL:', this.router.url);
+    console.log('Route params:', this.route.snapshot.params);
+    console.log('Route path:', this.route.routeConfig?.path);
+    
     this.loadModuleTypes();
     this.loadColumns();
     
-    // Get mode from route
-    const currentRoute = this.router.url;
+    // Get mode and id from route parameters
+    const modeParam = this.route.snapshot.paramMap.get('mode');
+    const idParam = this.route.snapshot.paramMap.get('id');
     
-    if (currentRoute.includes('/edit/')) {
+    console.log('Mode parameter:', modeParam);
+    console.log('ID parameter:', idParam);
+    
+    // Determine mode based on route parameters and URL
+    if (modeParam === 'edit' && idParam) {
       this.mode = 'edit';
-      const id = this.route.snapshot.paramMap.get('id');
-      if (id) {
-        this.statusConditionId = +id;
-        this.loadStatusCondition(this.statusConditionId);
-      }
-    } else if (currentRoute.includes('/view/')) {
+      this.statusConditionId = +idParam;
+      console.log('Loading edit mode with ID:', this.statusConditionId);
+      this.loadStatusCondition(this.statusConditionId);
+    } else if (modeParam === 'view' && idParam) {
       this.mode = 'view';
-      const id = this.route.snapshot.paramMap.get('id');
-      if (id) {
-        this.statusConditionId = +id;
-        this.loadStatusCondition(this.statusConditionId);
-        this.disableForms();
-      }
-    } else {
+      this.statusConditionId = +idParam;
+      console.log('Loading view mode with ID:', this.statusConditionId);
+      this.loadStatusCondition(this.statusConditionId);
+      this.disableForms();
+    } else if (this.router.url.includes('/add')) {
       this.mode = 'create';
+      console.log('Create mode detected');
+      this.loadDraft();
+    } else {
+      // Default to create mode
+      this.mode = 'create';
+      console.log('Defaulting to create mode');
       this.loadDraft();
     }
 
@@ -423,8 +437,14 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (config) => this.populateForm(config),
-      error: () => this.showAlert('Failed to load status condition', 'error')
+      next: (config) => {
+        console.log('Loaded status condition:', config);
+        this.populateForm(config);
+      },
+      error: (err) => {
+        console.error('Error loading status condition:', err);
+        this.showAlert('Failed to load status condition', 'error');
+      }
     });
   }
 
@@ -516,7 +536,9 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
         this.showAlert(`Status Condition ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`, 'success');
         this.clearDraft();
         // Navigate back to parent
-        this.router.navigate(['../'], { relativeTo: this.route });
+        this.router.navigate(['../'], { relativeTo: this.route })
+          .then(success => console.log('Back navigation successful:', success))
+          .catch(error => console.error('Back navigation failed:', error));
       },
       error: (err: any) => {
         const msg = err.error?.message || 'Failed to save status condition';
@@ -548,12 +570,16 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       dialogRef.afterClosed().subscribe((confirmed: boolean) => {
         if (confirmed) {
           // Navigate back to parent
-          this.router.navigate(['../'], { relativeTo: this.route });
+          this.router.navigate(['../'], { relativeTo: this.route })
+            .then(success => console.log('Cancel navigation successful:', success))
+            .catch(error => console.error('Cancel navigation failed:', error));
         }
       });
     } else {
       // Navigate back to parent
-      this.router.navigate(['../'], { relativeTo: this.route });
+      this.router.navigate(['../'], { relativeTo: this.route })
+        .then(success => console.log('Cancel navigation successful:', success))
+        .catch(error => console.error('Cancel navigation failed:', error));
     }
   }
 
