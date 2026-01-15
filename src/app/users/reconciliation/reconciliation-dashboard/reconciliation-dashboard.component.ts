@@ -300,13 +300,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       next: (response) => {
         this.isLoading = false;
         console.log('Recon initiation response:', response);
-        if (response.status !== 200) {
+        if (response.status != 200) {
           throw new UserError(response.message);
         } else {
           console.log('Reconciliation initiated successfully:', response);
           this.snackbar.showNotification(response.message, 'snackbar-success');
-
-          // ✅ Always run analytics AFTER recon
           this.runPostReconLoad();
         }
       },
