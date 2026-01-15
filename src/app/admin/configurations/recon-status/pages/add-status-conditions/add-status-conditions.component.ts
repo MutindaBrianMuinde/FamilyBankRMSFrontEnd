@@ -482,58 +482,57 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
   }
 
 
-  onSubmit(): void {
-    if (!this.statusConditionForm.valid) {
-      this.statusConditionForm.markAllAsTouched();
-      this.showAlert('Please complete Step 1 fields', 'error');
-      this.currentStep = 1;
-      return;
-    }
-
-    if (this.conditionsPreview.length === 0) {
-      this.showAlert('Please add at least one condition', 'error');
-      return;
-    }
-
-    this.loading = true;
-
-    const cleanedConditions: Condition[] = this.conditionsPreview.map(cond => ({
-      sequenceOrder: cond.sequenceOrder,
-      operationType: cond.operationType,
-      conditionCategory: cond.conditionCategory,
-      fieldA: cond.fieldA,
-      operator: cond.operator || '',
-      fieldB: cond.fieldB || '',
-      literalValue: cond.literalValue || ''
-    }));
-
-    const payload: StatusCondition = {
-      ...this.statusConditionForm.value,
-      conditions: cleanedConditions
-    };
-
-    const call = this.mode === 'edit' 
-      ? this.reconService.updateStatusCondition(this.statusConditionId, payload)
-      : this.reconService.createStatusCondition(payload);
-
-    call.pipe(
-      finalize(() => this.loading = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: () => {
-        this.showAlert(`Status Condition ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`, 'success');
-        this.clearDraft();
-        // Navigate back to parent
-        this.router.navigate(['../'], { relativeTo: this.route })
-          .then(success => console.log('Back navigation successful:', success))
-          .catch(error => console.error('Back navigation failed:', error));
-      },
-      error: (err: any) => {
-        const msg = err.error?.message || 'Failed to save status condition';
-        this.showAlert(msg, 'error');
-      }
-    });
+onSubmit(): void {
+  if (!this.statusConditionForm.valid) {
+    this.statusConditionForm.markAllAsTouched();
+    this.showAlert('Please complete all required fields', 'error');
+    return;
   }
+
+  if (this.conditionsPreview.length === 0) {
+    this.showAlert('Please add at least one condition', 'error');
+    return;
+  }
+
+  this.loading = true;
+
+  const cleanedConditions: Condition[] = this.conditionsPreview.map(cond => ({
+    sequenceOrder: cond.sequenceOrder,
+    operationType: cond.operationType,
+    conditionCategory: cond.conditionCategory,
+    fieldA: cond.fieldA,
+    operator: cond.operator || '',
+    fieldB: cond.fieldB || '',
+    literalValue: cond.literalValue || ''
+  }));
+
+  const payload: StatusCondition = {
+    ...this.statusConditionForm.value,
+    conditions: cleanedConditions
+  };
+
+  const call = this.mode === 'edit' && this.statusConditionId
+    ? this.reconService.updateStatusCondition(this.statusConditionId, payload)
+    : this.reconService.createStatusCondition(payload);
+
+  call.pipe(
+    finalize(() => this.loading = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: () => {
+      this.showAlert(`Status Condition ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`, 'success');
+      this.clearDraft();
+      // Navigate back to parent
+      this.router.navigate(['../'], { relativeTo: this.route })
+        .then(success => console.log('Back navigation successful:', success))
+        .catch(error => console.error('Back navigation failed:', error));
+    },
+    error: (err: any) => {
+      const msg = err.error?.message || 'Failed to save status condition';
+      this.showAlert(msg, 'error');
+    }
+  });
+}
 
   onCancel(): void {
     const dirty =
