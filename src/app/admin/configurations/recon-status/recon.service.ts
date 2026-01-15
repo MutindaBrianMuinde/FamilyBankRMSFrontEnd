@@ -24,35 +24,14 @@ export class ReconService {
     return this.http.get<any>(`${this.srclocation_url}/getAll`, { params });
   }
 
-  getanyDetails(anyId: string): Observable<any> {
-    const getanyDetailsUrl = `${this.srclocation_url}/${anyId}`;
-    return this.http.get<any>(getanyDetailsUrl).pipe(
-      catchError(error => {
-        console.error('Error fetching any details', error);
-        return of(null);
-      })
-    );
-  }
+ 
 
   fetchAllAccessRights(): Observable<any> {
     const fetchAllAccessRightsUrl = `${this.srclocation_url}/access-rights`;
     return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
-  activateany(anyId): Observable<any> {
-    const activateSubsidiaryUrl = `${this.srclocation_url}/activate-any/${anyId}`;
-    return this.http.put<any>(activateSubsidiaryUrl, {});
-  }
-
-  getAllActiveanys(): Observable<any> {
-    const getAllActiveanysUrl = `${this.srclocation_url}/active-anys`;
-    return this.http.get<any>(getAllActiveanysUrl, {});
-  }
-
-  getAllanys(): Observable<any> {
-    const getAllanysUrl = `${this.srclocation_url}/all-anys`;
-    return this.http.get<any>(getAllanysUrl);
-  }
+  
 
   createSubsidiary(subsidiaryData: any): Observable<any> {
     const createSubsidiaryUrl = `${this.srclocation_url}/create`;
@@ -64,10 +43,7 @@ export class ReconService {
     return this.http.put<any>(deactivateSubsidiaryUrl, { id: anyId });
   }
 
-  getAllinactiveanys(anyId): Observable<any> {
-    const getAllinactiveanysUrl = `${this.srclocation_url}/inactive-anys`;
-    return this.http.put<any>(getAllinactiveanysUrl, {});
-  }
+ 
 
   updateSubsidiary(id, payload): Observable<any> {
     const getAllinactiveanysUrl = `${this.srclocation_url}/update-any`;
