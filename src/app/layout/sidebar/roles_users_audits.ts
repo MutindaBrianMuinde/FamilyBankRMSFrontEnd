@@ -1,7 +1,7 @@
 const roles_users_audits = [
   {
     path: "",
-    title: "users, audits, health",
+    title: "users, audits & health",
     moduleName: "",
     iconType: "",
     icon: "",

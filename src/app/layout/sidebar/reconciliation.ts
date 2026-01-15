@@ -1,7 +1,7 @@
 const reconciliation = [
      {
     path: "",
-    title: "reconciliation & settlements",
+    title: "reconciliation",
     moduleName: "",
     iconType: "",
     icon: "",
