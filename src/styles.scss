@@ -146,4 +146,13 @@ mat-icon, .material-icons {
   max-height: calc(100vh - 128px);
 }
 
+section.content {
+  margin-left: 256px;
+  padding-left: 0;
+}
+
+section.content .content-block {
+  padding-left: 0;
+}
+
 
