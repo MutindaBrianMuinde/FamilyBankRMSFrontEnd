@@ -16,8 +16,6 @@ import { GlMaintenanceComponent } from "./glconfigs/gl-maintenance/gl-maintenanc
 import { ViewFileConfigsComponent } from "./glconfigs/file-configs/view-file-configs/view-file-configs.component";
 import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-configs/add-file-configs.component";
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
-import { MatchingConfigsListComponent } from "./matching-configs/matching-configs-list/matching-configs-list.component";
-import { MatchingRulesConfigListComponent } from "./matching-rules-configs/matching-rules-configs-list/matching-rules-configs-list.component";
 import { MatchingConfigurationsComponent } from "./matching-configurations/matching-configurations.component";
 import { AddMatchingConfigurationComponent } from "./add-matching-configuration/add-matching-configuration.component";
 
@@ -85,13 +83,7 @@ const routes: Routes = [
       { path: 'view-config/:id', component: AddFileConfigsComponent },
     ]
   },
-  {
-    path: 'matching-configs',
-    component: MatchingConfigsListComponent,
-    data: {
-      title: 'Matching Configurations'
-    }
-  },
+  
   {
     path: 'matching-configurations',
     component: MatchingConfigurationsComponent,
@@ -113,13 +105,7 @@ const routes: Routes = [
       title: 'Edit/View Matching Configuration'
     }
   },
-  {
-    path: 'matching-rules-configs',
-    component: MatchingRulesConfigListComponent,
-    data: {
-      title: 'Matching Rule Configurations'
-    }
-  },
+  
   {
     path: "file-configs/view-config",
     component: ViewFileConfigsComponent,

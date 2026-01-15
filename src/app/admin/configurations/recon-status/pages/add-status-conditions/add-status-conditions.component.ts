@@ -12,9 +12,9 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 import { ReconService } from "../../recon.service";
-import { MatchingRuleConfigsService } from "../../../matching-rules-configs/services/matching-rules-configs.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
+import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 
 export enum OperationType {
   AMOUNT_DIFF = "AMOUNT_DIFF",
@@ -117,6 +117,9 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
   private DRAFT_KEY = "status_condition_draft";
+  alertMessage: string = '';
+  alertType: 'success' | 'error' = 'success';
+
 
   constructor(
     private fb: FormBuilder,
@@ -124,7 +127,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private notificationService: NotificationService,
     private configService: ConfigshandlerService,
-    private columnsService: MatchingRuleConfigsService,
+    private columnsService: MatchingConfigurationsService,
     private reconService: ReconService,
     private snackBar: MatSnackBar,
     private dialog: MatDialog
@@ -486,37 +489,22 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
       });
   }
 
-  private loadColumns(): Promise<void> {
+private loadColumns(): void {
     this.loadingColumns = true;
-    return new Promise((resolve) => {
-      this.columnsService
-        .getAllColumns()
-        .pipe(finalize(() => (this.loadingColumns = false)))
-        .subscribe({
-          next: (response) => {
-            const data = response.result?.data || response.content || [];
-            this.columns = Array.isArray(data)
-              ? data.map((item: any) => ({
-                  id: item.id,
-                  columnName: item.columnName,
-                  headerName: item.headerName,
-                  dataType: item.dataType,
-                  status: item.status,
-                }))
-              : [];
-            resolve();
-          },
-          error: (error) => {
-            console.error("Error loading columns:", error);
-            this.snackBar.open("Failed to load columns", "Close", {
-              duration: 2000,
-            });
-            resolve();
-          },
-        });
+    this.columnsService.getAllColumns().pipe(
+      finalize(() => this.loadingColumns = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (columns) => this.columns = columns,
+      error: () => this.showAlert('Failed to load columns', 'error')
     });
   }
 
+    showAlert(message: string, type: 'success' | 'error'): void {
+    this.alertMessage = message;
+    this.alertType = type;
+    setTimeout(() => this.alertMessage = '', 5000);
+  }
   getFilteredColumns(searchTerm: string): Column[] {
     if (!searchTerm) return this.columns;
     const term = searchTerm.toLowerCase();
