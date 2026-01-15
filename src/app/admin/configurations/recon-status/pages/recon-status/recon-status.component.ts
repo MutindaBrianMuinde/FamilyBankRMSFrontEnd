@@ -3,7 +3,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ReconService } from "../../recon.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
@@ -127,6 +127,7 @@ export class ReconStatusComponent implements OnInit {
   constructor(
     private dialog: MatDialog,
     private router: Router,
+    private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
     private snackbar: SnackbarService
@@ -276,9 +277,7 @@ addStatusCondition(): void {
 }
 
  editStatusCondition(row: StatusCondition): void {
-  this.router.navigate(['/admin/configurations/recon-status'], { 
-    state: { function_type: 'EDIT', data: row } 
-  });
+  this.router.navigate(['edit',row.id], { relativeTo: this.route });
 }
 
    deleteStatusCondition(row: any) {
