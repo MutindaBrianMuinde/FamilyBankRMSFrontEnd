@@ -11,7 +11,7 @@ export class ReconDashboardCardComponent {
   @Input() cardData: any = {
     title: 'Total Transactions',
     subTitle: 'Generate All Records Excel',
-    count: 11191,
+    count: 0,
     icon: 'accounts_icon.svg'
   }
 }
