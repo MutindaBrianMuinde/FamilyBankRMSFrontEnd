@@ -1764,6 +1764,29 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Navigation Buttons for Step 5 -->
+                    <div class="mt-6 p-4 bg-gray-50 rounded-lg flex justify-between">
+                        <button (click)="goToStep(4)"
+                            class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-white flex items-center space-x-2 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                            <span>Previous</span>
+                        </button>
+
+                        <button (click)="goToStep(6)"
+                            class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2 shadow-sm transition-colors">
+                            <span>Next</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Preview Results Section (Full Width Below) -->
@@ -2767,19 +2790,6 @@
                                 <polyline points="20 6 9 17 4 12"></polyline>
                             </svg>
                             <span>Save Complete Configuration</span>
-                        </button>
-                    </div>
-
-                    <!-- Navigation Buttons -->
-                    <div class="mt-8 flex justify-between">
-                        <button (click)="goToStep(6)"
-                            class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-gray-50 flex items-center space-x-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <polyline points="15 18 9 12 15 6"></polyline>
-                            </svg>
-                            <span>Previous</span>
                         </button>
                     </div>
                 </div>
