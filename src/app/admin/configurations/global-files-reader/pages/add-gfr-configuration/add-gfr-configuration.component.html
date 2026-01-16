@@ -364,30 +364,25 @@
                     <div class="bg-white rounded-lg shadow-sm p-5">
                         <div class="flex items-center justify-between mb-4">
                             <div>
-                                <span class="text-2xl font-semibold text-gray-900">Line Filtering Rules</span>
+                                <span class="text-lg font-semibold text-gray-900">Line Filtering Rules</span>
                                 <p class="text-xs text-gray-500 mt-0.5">Apply filters to identify and process valid
                                     transaction lines</p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs text-gray-500">{{activeLineFiltersCount}} of
-                                    {{totalLineFiltersCount}} active</span>
-                                <button (click)="addLineFilter()"
-                                    class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-md transition-colors flex items-center gap-1">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                                    </svg>
-                                    Add Filter
-                                </button>
-                            </div>
+                            <button (click)="addLineFilter()"
+                                class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-md transition-colors flex items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                Add Filter
+                            </button>
                         </div>
 
                         <!-- Filters List -->
                         <div class="space-y-2">
                             <div *ngFor="let filter of lineConfig.lineFilters; trackBy: trackByFilterIndex"
-                                class="border rounded-md transition-all"
-                                [ngClass]="filter.enabled ? 'border-gray-300 bg-white' : 'border-gray-200 bg-gray-50 opacity-60'">
+                                class="border border-gray-300 bg-white rounded-md transition-all">
                                 <div class="p-3">
                                     <div class="flex items-start gap-3">
                                         <!-- Priority Badge -->
@@ -401,7 +396,7 @@
                                         <!-- Filter Configuration -->
                                         <div class="flex-1 grid grid-cols-12 gap-3 items-start">
                                             <!-- Filter Type -->
-                                            <div class="col-span-5">
+                                            <div [ngClass]="isRegexFilter(filter.type) ? 'col-span-12' : 'col-span-6'">
                                                 <label class="block text-xs font-medium text-gray-600 mb-1">Filter
                                                     Type</label>
                                                 <select [(ngModel)]="filter.type"
@@ -414,59 +409,77 @@
                                             </div>
 
                                             <!-- Filter Value (conditional) -->
-                                            <div class="col-span-5" *ngIf="needsValue(filter.type)">
+                                            <div class="col-span-6" 
+                                                *ngIf="needsValue(filter.type) && !isRegexFilter(filter.type)">
                                                 <label
                                                     class="block text-xs font-medium text-gray-600 mb-1">Value</label>
                                                 <input type="text" [(ngModel)]="filter.value"
                                                     class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                                                    [placeholder]="filter.type === 'matches' || filter.type === 'not_matches' ? 'Regex pattern' : 'Filter value'">
+                                                    [placeholder]="'Filter value'">
                                             </div>
-                                            <div class="col-span-5" *ngIf="!needsValue(filter.type)">
+
+                                            <!-- Regex Pattern (for regex filters) -->
+                                            <div class="col-span-6" *ngIf="isRegexFilter(filter.type)">
+                                                <label class="block text-xs font-medium text-gray-600 mb-1">Regex Pattern</label>
+                                                <input type="text" [(ngModel)]="filter.value"
+                                                    class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 font-mono"
+                                                    placeholder="e.g., ^ACC\\d{6}$ or (?<date>\\d{4}-\\d{2}-\\d{2})">
+                                            </div>
+
+                                            <!-- Regex Flags (for regex filters) -->
+                                            <div class="col-span-3" *ngIf="isRegexFilter(filter.type)">
+                                                <label class="block text-xs font-medium text-gray-600 mb-1">Flags</label>
+                                                <input type="text" [(ngModel)]="filter.regexFlags"
+                                                    class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 font-mono"
+                                                    placeholder="i, g, m"
+                                                    title="i=case-insensitive, g=global, m=multiline">
+                                            </div>
+
+                                            <!-- Capture Group (for matches regex only) -->
+                                            <div class="col-span-3" *ngIf="filter.type === 'matches'">
+                                                <label class="block text-xs font-medium text-gray-600 mb-1">Capture Group</label>
+                                                <input type="number" [(ngModel)]="filter.captureGroup" min="0"
+                                                    class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                                    placeholder="0"
+                                                    title="0=full match, 1+=group number">
+                                            </div>
+
+                                            <div class="col-span-6" 
+                                                *ngIf="!needsValue(filter.type)">
                                                 <label
                                                     class="block text-xs font-medium text-gray-400 mb-1">Value</label>
                                                 <div class="text-xs text-gray-400 italic py-1.5">No value required</div>
                                             </div>
-
-                                            <!-- Status Toggle -->
-                                            <div class="col-span-2">
-                                                <label
-                                                    class="block text-xs font-medium text-gray-600 mb-1">Status</label>
-                                                <button (click)="toggleLineFilter(filter.id)"
-                                                    class="w-full px-2 py-1.5 rounded text-xs font-medium transition-colors"
-                                                    [ngClass]="filter.enabled ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'">
-                                                    {{filter.enabled ? 'Active' : 'Inactive'}}
-                                                </button>
-                                            </div>
                                         </div>
 
                                         <!-- Actions -->
-                                        <div class="flex-shrink-0 flex flex-col gap-1">
+                                        <div class="flex-shrink-0 flex flex-col gap-1.5">
                                             <button (click)="moveLineFilterUp(filter.id)"
                                                 [disabled]="filter.priority === 1"
-                                                class="p-1 hover:bg-gray-100 rounded disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                                class="p-1.5 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 rounded shadow-sm disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white transition-all"
                                                 title="Move up">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                <svg class="text-gray-700" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                                                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="2">
+                                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                                     <polyline points="18 15 12 9 6 15"></polyline>
                                                 </svg>
                                             </button>
                                             <button (click)="moveLineFilterDown(filter.id)"
                                                 [disabled]="filter.priority === lineConfig.lineFilters.length"
-                                                class="p-1 hover:bg-gray-100 rounded disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                                class="p-1.5 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 rounded shadow-sm disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white transition-all"
                                                 title="Move down">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                <svg class="text-gray-700" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                                                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="2">
+                                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                                     <polyline points="6 9 12 15 18 9"></polyline>
                                                 </svg>
                                             </button>
                                             <button (click)="removeLineFilter(filter.id)"
-                                                class="p-1 hover:bg-red-100 text-red-600 rounded transition-colors"
+                                                class="p-1.5 bg-white border border-red-300 hover:bg-red-50 hover:border-red-400 rounded shadow-sm transition-all"
                                                 title="Remove filter">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                <svg class="text-red-600" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                                                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="2">
+                                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                                     <line x1="18" y1="6" x2="6" y2="18"></line>
                                                     <line x1="6" y1="6" x2="18" y2="18"></line>
                                                 </svg>
@@ -515,7 +528,7 @@
                     <!-- Transaction Type Identification Card -->
                     <div class="bg-white rounded-lg shadow-sm px-5 pt-5 pb-4">
                         <div class="mb-4">
-                            <span class="text-2xl font-semibold text-gray-900">Transaction Type Identification</span>
+                            <span class="text-lg font-semibold text-gray-900">Transaction Type Identification</span>
                             <p class="text-xs text-gray-500 mt-0.5">Define how debit and credit transactions are
                                 identified</p>
                         </div>

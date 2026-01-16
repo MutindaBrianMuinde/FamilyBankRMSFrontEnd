@@ -1174,7 +1174,9 @@ export class AddGfrConfigurationComponent implements OnInit {
       type: 'contains',
       value: '',
       enabled: true,
-      priority: newPriority
+      priority: newPriority,
+      regexFlags: '',
+      captureGroup: 0
     });
 
     // Sort by priority
@@ -1228,6 +1230,10 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   needsValue(type: string): boolean {
     return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.needsValue || false;
+  }
+
+  isRegexFilter(type: string): boolean {
+    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.isRegex || false;
   }
 
   trackByFilterIndex(index: number, item: LineFilter): number {
@@ -3920,6 +3926,9 @@ interface LineFilter {
   value: string;
   enabled: boolean;
   priority: number;
+  // Regex-specific fields
+  regexFlags?: string;      // e.g., 'i' for case-insensitive, 'g' for global
+  captureGroup?: number;    // Which capture group to extract (0 = full match, 1+ = groups)
 }
 
 interface ColumnField {
@@ -4003,20 +4012,20 @@ const PARSING_METHODS = [
 ];
 
 const LINE_IDENTIFIER_TYPES = [
-  { value: 'skip_header', label: 'Skip Header Lines', needsValue: true, description: 'Skip N lines from top' },
-  { value: 'skip_footer', label: 'Skip Footer Lines', needsValue: true, description: 'Skip N lines from bottom' },
-  { value: 'starts_with', label: 'Starts With', needsValue: true, description: 'Line starts with value' },
-  { value: 'ends_with', label: 'Ends With', needsValue: true, description: 'Line ends with value' },
-  { value: 'contains', label: 'Contains', needsValue: true, description: 'Line contains value' },
-  { value: 'not_contains', label: 'Not Contains', needsValue: true, description: 'Line does not contain value' },
-  { value: 'equals', label: 'Equals', needsValue: true, description: 'Line equals value exactly' },
-  { value: 'not_equals', label: 'Not Equals', needsValue: true, description: 'Line does not equal value' },
-  { value: 'matches', label: 'Matches Regex', needsValue: true, description: 'Line matches regex pattern' },
-  { value: 'not_matches', label: 'Not Matches Regex', needsValue: true, description: 'Line does not match regex' },
-  { value: 'is_empty', label: 'Is Empty', needsValue: false, description: 'Line is empty or whitespace only' },
-  { value: 'not_empty', label: 'Not Empty', needsValue: false, description: 'Line has content' },
-  { value: 'length_greater', label: 'Length Greater Than', needsValue: true, description: 'Line length > N characters' },
-  { value: 'length_less', label: 'Length Less Than', needsValue: true, description: 'Line length < N characters' }
+  { value: 'skip_header', label: 'Skip Header Lines', needsValue: true, isRegex: false, description: 'Skip N lines from top' },
+  { value: 'skip_footer', label: 'Skip Footer Lines', needsValue: true, isRegex: false, description: 'Skip N lines from bottom' },
+  { value: 'starts_with', label: 'Starts With', needsValue: true, isRegex: false, description: 'Line starts with value' },
+  { value: 'ends_with', label: 'Ends With', needsValue: true, isRegex: false, description: 'Line ends with value' },
+  { value: 'contains', label: 'Contains', needsValue: true, isRegex: false, description: 'Line contains value' },
+  { value: 'not_contains', label: 'Not Contains', needsValue: true, isRegex: false, description: 'Line does not contain value' },
+  { value: 'equals', label: 'Equals', needsValue: true, isRegex: false, description: 'Line equals value exactly' },
+  { value: 'not_equals', label: 'Not Equals', needsValue: true, isRegex: false, description: 'Line does not equal value' },
+  { value: 'matches', label: 'Matches Regex', needsValue: true, isRegex: true, description: 'Line matches regex pattern with optional capture group' },
+  { value: 'not_matches', label: 'Not Matches Regex', needsValue: true, isRegex: true, description: 'Line does not match regex pattern' },
+  { value: 'is_empty', label: 'Is Empty', needsValue: false, isRegex: false, description: 'Line is empty or whitespace only' },
+  { value: 'not_empty', label: 'Not Empty', needsValue: false, isRegex: false, description: 'Line has content' },
+  { value: 'length_greater', label: 'Length Greater Than', needsValue: true, isRegex: false, description: 'Line length > N characters' },
+  { value: 'length_less', label: 'Length Less Than', needsValue: true, isRegex: false, description: 'Line length < N characters' }
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
