@@ -23,6 +23,7 @@ export class ReconStatusComponent implements OnInit {
   isLoading = true;
   
   columns = [
+    { label: "ID", field: "index" },
     { label: "Status Name", field: "statusName" },
     { label: "Reason", field: "reason" },
     { label: "Priority", field: "priority" },
