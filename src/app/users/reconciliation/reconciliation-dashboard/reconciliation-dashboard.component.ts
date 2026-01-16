@@ -43,6 +43,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   all: BehaviorSubject<any> = new BehaviorSubject([]);
   matched: BehaviorSubject<any> = new BehaviorSubject([]);
   mismatch: BehaviorSubject<any> = new BehaviorSubject([]);
+  pending: BehaviorSubject<any> = new BehaviorSubject([]);
   manual: BehaviorSubject<any> = new BehaviorSubject([]);
   debit: BehaviorSubject<any> = new BehaviorSubject([]);
   charges: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -71,6 +72,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     'All Records': 0,
     'Matches': 0,
     'Exceptions': 0,
+    'Pending Transactions': 0,
     'Auto Reversal': 0
   };
 
@@ -111,6 +113,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   tabColumns: { [key: string]: string[] } = {
     'All Records': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
     'Exceptions': ['select', 'rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'ageInDays', 'action'],
+    'Pending Transactions': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'ageInDays', 'action'],
     'Matches': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
     'Charges': ['details', 'receiptNo', 'tranAmount', 'initiationTime', 'completionTime', 'exceptionReason', 'action'],
     'Auto Reversal': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
@@ -245,6 +248,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         break;
       case 'Exceptions':
         this.tableData = this.mismatch.value;
+        break;
+      case 'Pending Transactions':
+        this.tableData = this.pending.value;
         break;
       case 'Auto Reversal':
         this.tableData = this.reversal.value;
@@ -414,6 +420,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.getAllTrans(0, this.pageSize);
     this.getAllMatched(0, this.pageSize);
     this.getAllMisMatched(0, this.pageSize);
+    this.getAllPending(0, this.pageSize);
     this.getAllAutoreversal(0, this.pageSize);
   }
 
@@ -434,6 +441,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          console.log("All transactions response:", res);
           const rows = res?.entity?.content ?? [];
           this.all.next(rows);
           this.tabTotals['All Records'] = res?.entity?.totalElements ?? 0;
@@ -464,6 +472,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          console.log("Matched response:", res);
           const rows = res?.entity?.content ?? [];
           this.matched.next(rows);
           this.totalElements = res?.entity?.totalElements ?? 0;
@@ -498,6 +507,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          console.log("Mismatched response:", res);
           const rows = res?.entity?.content ?? [];
           this.mismatch.next(rows);
           this.totalElements = res?.entity?.totalElements ?? 0;
@@ -505,6 +515,41 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.mismatchRecords = res?.entity?.totalElements ?? 0;
           
           if (this.activeTab === 'Exceptions') {
+            this.tableData = rows;
+          }
+        },
+        error: (err) => {
+          console.log("error loading mismatched", err);
+          this.snackbar.alertError('Failed to load exception transactions');
+        },
+      });
+  }
+
+  getAllPending(page: number, size: number) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', 'Pending')
+      .set('page', page.toString())
+      .set('size', size.toString());
+    console.log('Fetching all transactions with params:', params)
+    this.reconService
+      .getByStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          console.log("Pending response:", res);
+          const rows = res?.entity?.content ?? [];
+          this.pending.next(rows);
+          this.totalElements = res?.entity?.totalElements ?? 0;
+          this.tabTotals['Pending Transactions'] = res?.entity?.totalElements ?? 0;
+          this.pendingRecords = res?.entity?.totalElements ?? 0;
+          
+          if (this.activeTab === 'Pending Transactions') {
             this.tableData = rows;
           }
         },
@@ -532,6 +577,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          console.log("Auto Reversal response:", res);
           const rows = res?.entity?.content ?? [];
           this.reversal.next(rows);
           this.totalElements = res?.entity?.totalElements ?? 0;
@@ -602,6 +648,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.all.next([]);
     this.matched.next([]);
     this.mismatch.next([]);
+    this.pending.next([]);
     this.reversal.next([]);
 
     this.tableData = [];
