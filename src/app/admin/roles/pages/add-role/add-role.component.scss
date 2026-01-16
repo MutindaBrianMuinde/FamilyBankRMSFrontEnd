@@ -1,0 +1,13 @@
+.mat-mdc-chip-option.mat-mdc-chip-selected {
+  background-color: transparent !important;
+}
+
+.mat-mdc-chip-option.mat-mdc-chip-selected .mdc-evolution-chip__ripple,
+.mat-mdc-chip-option.mat-mdc-chip-selected .mdc-evolution-chip__graphic {
+  background-color: transparent !important;
+}
+
+.mat-mdc-chip-option {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}

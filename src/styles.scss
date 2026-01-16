@@ -135,13 +135,11 @@ mat-icon, .material-icons {
   margin: 0 !important;
 }
 
-/* Remove vertical centering */
 .top-aligned-dialog.cdk-overlay-pane {
   top: 64px !important;
   transform: none !important;
 }
 
-/* Optional: ensure full height behaves correctly */
 .top-aligned-dialog .mat-dialog-container {
   max-height: calc(100vh - 128px);
 }
@@ -154,5 +152,6 @@ section.content {
 section.content .content-block {
   padding-left: 0;
 }
+
 
 
