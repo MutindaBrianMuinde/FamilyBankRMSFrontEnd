@@ -1,7 +1,13 @@
 import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { MatchingConfigurationsService, MatchingConfig } from "../matching-configurations.service";
+import {
+  MatchingConfigurationsService,
+  MatchingConfig,
+} from "../matching-configurations.service";
+import { MatDialog } from "@angular/material/dialog";
+import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 interface ModuleType {
   id: number;
@@ -20,19 +26,12 @@ export class MatchingConfigurationsComponent implements OnInit {
   moduleTypes: ModuleType[] = [];
   isLoading = true;
   columns = [
-    { label: "Config Name", field: "matchingConfigName" },
+    { label: "ID", field: "index" },
+    { label: "Rule Name", field: "matchingConfigName" },
     {
-      label: "Module Type",
+      label: "Module Name",
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A",
-    },
-    {
-      label: "Status",
-      field: "status",
-      formatter: (row: MatchingConfig) => ({
-        text: row.status ? "Active" : "Inactive",
-        badgeClass: row.status ? "badge-success" : "badge-warning",
-      }),
     },
     {
       label: "Rules Count",
@@ -42,17 +41,22 @@ export class MatchingConfigurationsComponent implements OnInit {
       label: "Pair Identifiers Count",
       field: "pairIdentifiersCount",
     },
+    {
+      label: "Status",
+      field: "status",
+      type: "badge",
+    },
   ];
   actions = [
-    {
-      label: "Edit",
-      icon: "edit",
-      onClick: (row: MatchingConfig) => this.editMatchingConfig(row),
-    },
     {
       label: "View",
       icon: "visibility",
       onClick: (row: MatchingConfig) => this.viewMatchingConfig(row),
+    },
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: MatchingConfig) => this.editMatchingConfig(row),
     },
     {
       label: "Delete",
@@ -62,14 +66,20 @@ export class MatchingConfigurationsComponent implements OnInit {
     },
   ];
   tableHeaderButtons = [
-    { id: "create", label: "Add Matching Config", icon: "add", variant: "gradient" },
+    {
+      id: "create",
+      label: "Add Matching Config",
+      icon: "add",
+      variant: "gradient",
+    },
   ];
 
   constructor(
     private router: Router,
     private route: ActivatedRoute,
     private matchingService: MatchingConfigurationsService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private dialog: MatDialog,
   ) {}
 
   ngOnInit(): void {
@@ -77,16 +87,16 @@ export class MatchingConfigurationsComponent implements OnInit {
   }
 
   private loadModuleTypes(): void {
-    this.matchingService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
+    this.matchingService.getAllModuleTypes(0, 1000, "id", "asc").subscribe({
       next: (moduleTypes) => {
         this.moduleTypes = moduleTypes;
         this.loadMatchingConfigs();
       },
       error: (err) => {
-        console.error('Failed to load module types', err);
-        this.notificationService.alertError('Failed to load module types');
+        console.error("Failed to load module types", err);
+        this.notificationService.alertError("Failed to load module types");
         this.isLoading = false;
-      }
+      },
     });
   }
 
@@ -95,11 +105,13 @@ export class MatchingConfigurationsComponent implements OnInit {
     this.matchingService.getAll().subscribe({
       next: (res: MatchingConfig[]) => {
         // Enrich with moduleTypeName
-        this.matchingConfigs = res.map(config => ({
+        this.matchingConfigs = res.map((config) => ({
           ...config,
-          moduleTypeName: this.moduleTypes.find(m => m.id === config.moduleTypeId)?.name || "Unknown",
+          moduleTypeName:
+            this.moduleTypes.find((m) => m.id === config.moduleTypeId)?.name ||
+            "Unknown",
           rulesCount: config.rules?.length || 0,
-          pairIdentifiersCount: config.pairIdentifiers?.length || 0
+          pairIdentifiersCount: config.pairIdentifiers?.length || 0,
         }));
         this.originalData = [...this.matchingConfigs];
         this.isLoading = false;
@@ -107,7 +119,7 @@ export class MatchingConfigurationsComponent implements OnInit {
       error: (err) => {
         this.isLoading = false;
         this.notificationService.alertError(
-          err.error?.message || "Failed to load matching configurations"
+          err.error?.message || "Failed to load matching configurations",
         );
       },
     });
@@ -123,9 +135,10 @@ export class MatchingConfigurationsComponent implements OnInit {
       this.matchingConfigs = [...this.originalData];
       return;
     }
-    this.matchingConfigs = this.originalData.filter((item) =>
-      item.matchingConfigName?.toLowerCase().includes(value) ||
-      item.moduleTypeName?.toLowerCase().includes(value)
+    this.matchingConfigs = this.originalData.filter(
+      (item) =>
+        item.matchingConfigName?.toLowerCase().includes(value) ||
+        item.moduleTypeName?.toLowerCase().includes(value),
     );
   }
 
@@ -136,31 +149,46 @@ export class MatchingConfigurationsComponent implements OnInit {
   }
 
   addMatchingConfig(): void {
-    this.router.navigate(['add'], { relativeTo: this.route });
+    this.router.navigate(["add"], { relativeTo: this.route });
   }
 
   viewMatchingConfig(data: MatchingConfig): void {
-    this.router.navigate(['view', data.id], { relativeTo: this.route });
+    this.router.navigate(["view", data.id], { relativeTo: this.route });
   }
 
   editMatchingConfig(data: MatchingConfig): void {
-    this.router.navigate(['edit', data.id], { relativeTo: this.route });
+    this.router.navigate(["edit", data.id], { relativeTo: this.route });
   }
 
-  deleteMatchingConfig(data: MatchingConfig): void {
-    if (!confirm(`Delete "${data.matchingConfigName}"?`)) return;
-    this.matchingService.delete(data.id!).subscribe({
-      next: () => {
-        this.notificationService.alertSuccess(
-          "Matching Configuration deleted successfully"
-        );
-        this.refresh();
+  deleteMatchingConfig(data: any) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "600px",
+      data: {
+        title: "Delete Matching Rule",
+        message: `Are you sure you want to delete the matching rule "${data.matchingConfigName}"? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+        // isWarning: true   // makes the confirm button red
       },
-      error: (err) => {
-        this.notificationService.alertError(
-          err.error?.message || "Failed to delete Matching Configuration"
-        );
-      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (!confirmed) return;
+
+      // User confirmed deletion
+      this.matchingService.delete(data.id!).subscribe({
+        next: () => {
+          this.notificationService.alertSuccess(
+            "Matching Configuration deleted successfully",
+          );
+          this.refresh();
+        },
+        error: (err) => {
+          this.notificationService.alertError(
+            err.error?.message || "Failed to delete Matching Configuration",
+          );
+        },
+      });
     });
   }
 }

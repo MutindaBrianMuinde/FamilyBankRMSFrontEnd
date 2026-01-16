@@ -29,7 +29,7 @@ interface SingleSelection {
 @Component({
     selector: "app-add-role",
     templateUrl: "./add-role.component.html",
-    styleUrls: ["./add-role.component.sass"],
+    styleUrls: ["./add-role.component.scss"],
     standalone: false
 })
 export class AddRoleComponent extends BaseComponent implements OnInit {
@@ -186,7 +186,8 @@ onSubmit() {
       next: (res) => {
         this.notificationAPI.alertSuccess(res.message);
         this.loading = false;
-        this.clearAll();
+        this.router.navigate(["/admin/roles/view"]);
+        // this.clearAll();
       },
       error: (err) => {
         this.loading = false;
@@ -198,7 +199,8 @@ onSubmit() {
       next: (res) => {
         this.loading = false;
         this.notificationAPI.alertSuccess(res.message);
-        this.clearAll();
+        this.router.navigate(["/admin/roles/view"]);
+        // this.clearAll();
       },
       error: (err) => {
         this.loading = false;
@@ -210,7 +212,8 @@ onSubmit() {
       next: (res) => {
         this.loading = false;
         this.notificationAPI.alertSuccess(res.message);
-        this.clearAll();
+        this.router.navigate(["/admin/roles/view"]);
+        // this.clearAll();
       },
       error: (err) => {
         this.loading = false;

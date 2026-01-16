@@ -1,11 +1,12 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
     <!-- DYNAMIC TABLE -->
-    <app-dynamic-tables [pageTitle]="'Matching Configurations'" 
-      [pageSubtitle]="'Manage system Matching Configurations'"
-      [TableSubtitle]="'List of all configured Matching Configurations in the system.'"
-      [addButtonLabel]="'Add Matching Rules'" 
-      [showAddButton]="true" 
+    <app-dynamic-tables
+      [pageTitle]="'Matching Configurations'"
+      [pageSubtitle]="'Manage system matching rules configurations.'"
+      [TableSubtitle]="'List of all configured matching rules in the system.'"
+      [addButtonLabel]="'Add Matching rules'"
+      [showAddButton]="true"
       searchPlaceholder="Search matching rules..."
       [columns]="columns" [data]="matchingConfigs" 
       [actions]="actions" (add)="addMatchingConfig()">

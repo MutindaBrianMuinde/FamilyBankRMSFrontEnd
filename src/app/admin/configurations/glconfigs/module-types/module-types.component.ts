@@ -15,9 +15,11 @@ import { ConfigshandlerService } from "../services/configshandler.service";
 export class ModuleTypesComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
+    { label: "Process Type", field: "processType" },
+    { label: "Recon Type", field: "reconType" },
     { label: "Module Name", field: "moduleName" },
-    { label: "Status", field: "status" },
+    { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;
 
