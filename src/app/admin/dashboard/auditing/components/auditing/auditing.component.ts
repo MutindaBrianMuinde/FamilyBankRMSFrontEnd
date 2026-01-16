@@ -24,9 +24,7 @@ import { merge, tap } from "rxjs";
   standalone: false,
 })
 export class AuditingComponent implements OnInit {
-  tableHeaderButtons = [
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "primary" },
-  ];
+  auditData: AuditData[] = [];
 
   columns = [
     { label: "ID", field: "index" },
@@ -34,13 +32,9 @@ export class AuditingComponent implements OnInit {
     { label: "Module", field: "moduleType" },
     { label: "Event Type", field: "eventType" },
     { label: "User", field: "userEmail" },
-    { label: "Activity", field: "activity" },
     { label: "Status", field: "status" },
+    { label: "Activity", field: "activity" },
   ];
-
-  onHeaderButton(id: string) {
-    if (id === "refresh") this.fetchByDate();
-  }
 
   date: Date = new Date();
   maxDate = new Date().toISOString().split("T")[0];
@@ -59,7 +53,7 @@ export class AuditingComponent implements OnInit {
   @ViewChild(MatSort) sort!: MatSort;
 
   dateForm: UntypedFormGroup = new UntypedFormGroup({
-    date: new UntypedFormControl("", Validators.required),
+   date: new UntypedFormControl(new Date(), Validators.required)
   });
   loading: boolean = false;
 
@@ -69,7 +63,9 @@ export class AuditingComponent implements OnInit {
     public dialog: MatDialog
   ) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.fetchByDate();
+  }
 
   ngAfterViewInit(): void {
     // listen to paginator or sort changes
@@ -84,36 +80,32 @@ export class AuditingComponent implements OnInit {
 
   refresh() {}
 
-  fetchByDate() {
-    this.loading = true;
-    const dateString = this._datePipe.transform(
-      this.dateForm.value.date,
-      "yyyy/MM/dd"
-    );
+fetchByDate() {
+  this.loading = true;
+  const dateString = this._datePipe.transform(this.dateForm.value.date, "yyyy/MM/dd");
 
-    const sortBy = this.sort?.active || "id";
-    const direction = this.sort?.direction || "asc";
+  const sortBy = this.sort?.active || "id";
+  const direction = this.sort?.direction || "asc";
 
-    this._auditService
-      .getAllByDate(
-        dateString,
-        this.currentPage,
-        this.pageSize,
-        sortBy,
-        direction
-      )
-      .subscribe({
-        next: (res) => {
-          this.dataSource = new MatTableDataSource<AuditData>(res.result.data);
-          this.currentPage = res.result.currentPage;
-          this.totalRows = res.result.totalItems;
-          if (res.length == 0) {
-            throw new UserError("No data found for the selected period");
-          }
-        },
-        complete: () => (this.loading = false),
-      });
-  }
+  this._auditService.getAllByDate(dateString, this.currentPage, this.pageSize, sortBy, direction)
+    .subscribe({
+      next: (res) => {
+        // map timestamp to human-readable string
+        this.auditData = res.result.data.map(item => ({
+          ...item,
+          timestamp: new Date(item.timestamp).toLocaleString(), // readable timestamp
+        }));
+
+        this.currentPage = res.result.currentPage;
+        this.totalRows = res.result.totalItems;
+
+        if (this.auditData.length === 0) {
+          throw new UserError("No data found for the selected period");
+        }
+      },
+      complete: () => this.loading = false
+    });
+}
 
   pageChanged(event: PageEvent) {
     this.currentPage = event.pageIndex;

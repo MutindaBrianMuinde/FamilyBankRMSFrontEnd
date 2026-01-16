@@ -31,7 +31,7 @@ const admin = [
   // },
   {
     path: "",
-    title: "system management",
+    title: "system configurations",
     moduleName: "",
     iconType: "",
     icon: "",
