@@ -2419,16 +2419,16 @@ export class AddGfrConfigurationComponent implements OnInit {
       };
     });
 
-    const lineFilter = {
-      id: this.lineConfig.lineFilterId,
-      // Convert lineFilters array to legacy format for backward compatibility
-      lineIdentifierType: this.lineConfig.lineFilters.find(f => f.enabled && f.type !== 'skip_header' && f.type !== 'skip_footer')?.type || 'all',
-      lineIdentifierValue: this.lineConfig.lineFilters.find(f => f.enabled && f.type !== 'skip_header' && f.type !== 'skip_footer')?.value || '',
-      skipHeaderLines: parseInt(this.lineConfig.lineFilters.find(f => f.type === 'skip_header')?.value || '0'),
-      skipFooterLines: parseInt(this.lineConfig.lineFilters.find(f => f.type === 'skip_footer')?.value || '0'),
-      // Include the full lineFilters array for new functionality
-      lineFilters: this.lineConfig.lineFilters
-    }
+    // Send only lineFilters array (no legacy fields)
+    const lineFilters = this.lineConfig.lineFilters.map(filter => ({
+      id: filter.id ?? null,
+      type: filter.type,
+      value: filter.value,
+      enabled: filter.enabled,
+      priority: filter.priority,
+      regexFlags: filter.regexFlags || '',
+      captureGroup: filter.captureGroup ?? 0
+    }));
 
     const trantypeFilter = {
       id: this.lineConfig.tranTypeFilterId,
@@ -2567,7 +2567,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     return {
       id: null,
       ...this.basicConfig,
-      lineFilter,
+      lineFilters,
       trantypeFilter,
       columns: columnsData,
       referencePipeline: rrnPipeline,
