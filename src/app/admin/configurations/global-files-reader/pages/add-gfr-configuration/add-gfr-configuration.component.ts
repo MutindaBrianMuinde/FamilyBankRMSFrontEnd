@@ -2030,7 +2030,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
         const mgtType = reconObj?.mgtType ?? ''; 
         const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
-        const lineFilterObj = fileTypeObj?.lineFilter ? fileTypeObj.lineFilter : null;
+        const lineFiltersArray = fileTypeObj?.lineFilters || [];
         const tranTypeFilterObj = fileTypeObj?.trantypeFilter ? fileTypeObj.trantypeFilter : null;
         const referencePipeline = fileTypeObj?.referencePipeline;
 
@@ -2083,34 +2083,19 @@ export class AddGfrConfigurationComponent implements OnInit {
         }
 
         this.lineConfig = {
-          lineFilterId: lineFilterObj?.id ?? '',
-          // Convert legacy format to new lineFilters array
-          lineFilters: lineFilterObj?.lineFilters ? lineFilterObj.lineFilters : [
-            {
-              id: 1,
-              type: 'skip_header',
-              value: lineFilterObj?.skipHeaderLines?.toString() ?? '0',
-              enabled: true,
-              priority: 1
-            },
-            {
-              id: 2,
-              type: 'skip_footer',
-              value: lineFilterObj?.skipFooterLines?.toString() ?? '0',
-              enabled: true,
-              priority: 2
-            },
-            // Add legacy filter if it exists and is not 'all'
-            ...(lineFilterObj?.lineIdentifierType && lineFilterObj.lineIdentifierType !== 'all' ? [{
-              id: 3,
-              type: lineFilterObj.lineIdentifierType,
-              value: lineFilterObj.lineIdentifierValue || '',
-              enabled: true,
-              priority: 3
-            }] : [])
-          ],
-          skipHeaderLines: lineFilterObj?.skipHeaderLines ?? 0, // Keep for backward compatibility
-          skipFooterLines: lineFilterObj?.skipFooterLines ?? 0, // Keep for backward compatibility
+          lineFilterId: null,
+          // Use lineFilters directly from response, or initialize with empty array
+          lineFilters: lineFiltersArray.length > 0 ? lineFiltersArray.map((filter: any) => ({
+            id: filter.id ?? null,
+            type: filter.type,
+            value: filter.value,
+            enabled: filter.enabled ?? true,
+            priority: filter.priority,
+            regexFlags: filter.regexFlags || '',
+            captureGroup: filter.captureGroup ?? 0
+          })) : [],
+          skipHeaderLines: 0, // Deprecated - kept for backward compatibility
+          skipFooterLines: 0, // Deprecated - kept for backward compatibility
 
           tranTypeFilterId: tranTypeFilterObj?.id ?? '',
           tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
