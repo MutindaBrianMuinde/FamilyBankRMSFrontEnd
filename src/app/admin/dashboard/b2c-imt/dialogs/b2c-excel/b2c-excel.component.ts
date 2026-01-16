@@ -54,7 +54,7 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
       this.status = 'Pending';
       this.generateReport();
     } else if (this.title == "Generate All Transactions Records Excel") {
-      this.status = 'All';
+      this.status = '*';
       this.generateReport();
     } else if (this.title == "Generate Manual Transactions Records Excel") {
       this.status = 'Manual';
