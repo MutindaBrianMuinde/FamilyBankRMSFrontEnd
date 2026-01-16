@@ -114,14 +114,32 @@ export class DynamicTablesComponent {
     }
   }
 
-  getStatusBadge(status: string) {
-    switch (status?.toLowerCase()) {
+  getStatusBadge(status: any) {
+    // Handle boolean values first
+    if (status === true || status === 1) {
+      return { text: "Active", color: "emerald" };
+    }
+
+    if (status === false || status === 0) {
+      return { text: "Inactive", color: "rose" };
+    }
+
+    // Handle string statuses
+    switch (String(status)?.toLowerCase()) {
       case "active":
         return { text: "Active", color: "emerald" };
+
+      case "inactive":
+        return { text: "Inactive", color: "rose" };
+
       case "locked":
         return { text: "Locked", color: "rose" };
+
+      case "deleted":
+        return { text: "Deleted", color: "slate" };
+
       default:
-        return { text: status, color: "gray" };
+        return { text: String(status), color: "gray" };
     }
   }
 

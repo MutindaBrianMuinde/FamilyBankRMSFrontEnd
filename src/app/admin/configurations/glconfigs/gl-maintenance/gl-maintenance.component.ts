@@ -41,13 +41,13 @@ interface GLAccount {
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "GL Name", field: "glName" },
     { label: "GL Number", field: "glNumber" },
     { label: "Statement Account Number", field: "statementAccountNumber" },
     { label: "Currency", field: "currencyName", extraField: "currencyCode" },
     { label: "Module Type", field: "moduleTypeName" },
-    { label: "Status", field: "status" },
+    { label: "Status", field: "status", type: "badge" },
   ];
 
   actions = [
@@ -159,6 +159,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   openGL(action: 'view' | 'edit', row: GLAccount) {
     if (action === 'view') {
+      console.log('Viewing GL Account:', row);
       this.router.navigate(['/admin/configurations/gl-maintenance/view', row.id]);
     } else {
       this.router.navigate(['/admin/configurations/gl-maintenance/edit', row.id]);

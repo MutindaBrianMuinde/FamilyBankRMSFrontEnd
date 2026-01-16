@@ -2,7 +2,7 @@ const report = [
    
     {
       path: "",
-      title: "REPORTS MANAGEMENT",
+      title: "reports management",
       moduleName: "",
       iconType: "",
       icon: "",
