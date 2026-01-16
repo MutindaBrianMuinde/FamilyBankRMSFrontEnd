@@ -3,6 +3,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 @Component({
   selector: 'app-b2c-imt-view-records',
+  standalone: false,
   templateUrl: './b2c-imt-view-records.component.html',
   styleUrl: './b2c-imt-view-records.component.sass'
 })
