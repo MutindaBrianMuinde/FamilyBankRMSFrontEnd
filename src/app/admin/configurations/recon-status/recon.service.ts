@@ -63,7 +63,7 @@ export class ReconService {
 
   constructor(private http: HttpClient) {}
 
-  // Status Conditions CRUD - Updated to handle your API response structure
+  // Status Conditions CRUD
   getAllStatusConditions(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<StatusCondition[]> {
     let params = new HttpParams()
       .set('page', page.toString())
@@ -74,32 +74,11 @@ export class ReconService {
     return this.http.get<any>(`${this.reconStatusUrl}/all`, { params }).pipe(
       map(res => {
         console.log('Get all status conditions response:', res);
-        
-        // Extract data from the response structure
-        const data = res.entity?.data || [];
-        
-        // Map the response to match our interface
-        return data.map((item: any) => ({
-          id: item.id,
-          statusName: item.statusName,
-          reason: item.reason,
-          priority: item.priority,
-          isCarriedForward: item.isCarriedForward,
-          hasManualMatching: item.hasManualMatching || false,
-          moduleTypeId: item.moduleTypeId, // This might be missing in your response
-          conditions: item.conditions || [],
-          conditionsCount: (item.conditions || []).length,
-          isActive: item.isActive,
-          status: item.isActive, // Map isActive to status for display
-          createdAt: item.createdAt,
-          createdBy: item.createdBy,
-          updatedAt: item.updatedAt,
-          updatedBy: item.updatedBy
-        }));
+        const data = res.entity?.data || res.data || res.result?.data || [];
+        return Array.isArray(data) ? data : [];
       })
     );
   }
-
 
   getStatusConditionById(id: number): Observable<StatusCondition> {
     console.log('Fetching status condition by ID:', id);

@@ -116,7 +116,7 @@ export class ReconStatusComponent implements OnInit {
 
   loadStatusConditions(): void {
     this.isLoading = true;
-    this.reconService.getAllStatusConditions(0, 1000, 'id', 'asc').subscribe({
+    this.reconService.getAllStatusConditions(0, 1000,).subscribe({
       next: (res: StatusCondition[]) => {
         // Enrich with moduleTypeName
         this.statusConditions = res.map(condition => ({
@@ -167,20 +167,26 @@ export class ReconStatusComponent implements OnInit {
       .catch(error => console.error('Add navigation failed:', error));
   }
 
-  viewStatusCondition(data: StatusCondition): void {
-    console.log('Navigating to view with ID:', data.id);
-    this.router.navigate(['view', data.id], { relativeTo: this.route })
-      .then(success => console.log('View navigation successful:', success))
-      .catch(error => console.error('View navigation failed:', error));
+ viewStatusCondition(row: StatusCondition): void {
+  console.log('View clicked for row:', row);
+  if (row.id) {
+    this.router.navigate(['view', row.id], { 
+      relativeTo: this.route,
+      state: { statusCondition: row } // Pass the entire row data
+    });
+  } else {
+    console.error('Row ID is undefined');
+    this.notificationService.alertError('Cannot view: Status condition ID is missing');
   }
+}
 
-  editStatusCondition(data: StatusCondition): void {
-    console.log('Navigating to edit with ID:', data.id);
-    this.router.navigate(['edit', data.id], { relativeTo: this.route })
-      .then(success => console.log('Edit navigation successful:', success))
-      .catch(error => console.error('Edit navigation failed:', error));
-  }
-
+editStatusCondition(data: StatusCondition): void {
+  console.log('Navigating to edit with data:', data);
+  this.router.navigate(['edit', data.id], { 
+    relativeTo: this.route,
+    state: { statusCondition: data } // Pass the entire row data
+  });
+}
   deleteStatusCondition(data: StatusCondition): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: "520px",
