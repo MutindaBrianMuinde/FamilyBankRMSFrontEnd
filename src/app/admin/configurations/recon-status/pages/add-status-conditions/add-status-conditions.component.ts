@@ -87,64 +87,83 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     this.conditionForm = this.createConditionForm();
   }
 
-  ngOnInit(): void {
-    console.log('AddStatusConditionsComponent ngOnInit');
-    console.log('Current URL:', this.router.url);
-    console.log('Route params:', this.route.snapshot.params);
-    console.log('Route path:', this.route.routeConfig?.path);
+ngOnInit(): void {
+  console.log('AddStatusConditionsComponent ngOnInit');
+  console.log('Current URL:', this.router.url);
+  console.log('Route params:', this.route.snapshot.params);
+  
+  this.loadModuleTypes();
+  this.loadColumns();
+  
+  // Get mode and id from route parameters
+  const modeParam = this.route.snapshot.paramMap.get('mode');
+  const idParam = this.route.snapshot.paramMap.get('id');
+  
+  // Try to get data from navigation state
+  const navigationState = this.router.getCurrentNavigation()?.extras.state || 
+                          history.state;
+  const statusConditionData = navigationState?.['statusCondition'];
+  
+  console.log('Mode parameter:', modeParam);
+  console.log('ID parameter:', idParam);
+  console.log('Navigation state data:', statusConditionData);
+  
+  // Determine mode based on route parameters and URL
+  if (modeParam === 'edit' && idParam) {
+    this.mode = 'edit';
+    this.statusConditionId = +idParam;
+    console.log('Loading edit mode with ID:', this.statusConditionId);
     
-    this.loadModuleTypes();
-    this.loadColumns();
-    
-    // Get mode and id from route parameters
-    const modeParam = this.route.snapshot.paramMap.get('mode');
-    const idParam = this.route.snapshot.paramMap.get('id');
-    
-    console.log('Mode parameter:', modeParam);
-    console.log('ID parameter:', idParam);
-    
-    // Determine mode based on route parameters and URL
-    if (modeParam === 'edit' && idParam) {
-      this.mode = 'edit';
-      this.statusConditionId = +idParam;
-      console.log('Loading edit mode with ID:', this.statusConditionId);
+    if (statusConditionData) {
+      // Use data from navigation state
+      this.populateForm(statusConditionData);
+    } else {
+      // Fallback to API call if state is lost (e.g., page refresh)
       this.loadStatusCondition(this.statusConditionId);
-    } else if (modeParam === 'view' && idParam) {
-      this.mode = 'view';
-      this.statusConditionId = +idParam;
-      console.log('Loading view mode with ID:', this.statusConditionId);
+    }
+  } else if (modeParam === 'view' && idParam) {
+    this.mode = 'view';
+    this.statusConditionId = +idParam;
+    console.log('Loading view mode with ID:', this.statusConditionId);
+    
+    if (statusConditionData) {
+      // Use data from navigation state
+      this.populateForm(statusConditionData);
+      this.disableForms();
+    } else {
+      // Fallback to API call if state is lost
       this.loadStatusCondition(this.statusConditionId);
       this.disableForms();
-    } else if (this.router.url.includes('/add')) {
-      this.mode = 'create';
-      console.log('Create mode detected');
-      this.loadDraft();
-    } else {
-      // Default to create mode
-      this.mode = 'create';
-      console.log('Defaulting to create mode');
-      this.loadDraft();
     }
-
-    // Set up actions
-    if (this.mode !== 'view') {
-      this.conditionActions = [
-        { label: "Edit", icon: "edit", onClick: (row: ConditionDisplay) => this.editCondition(row) },
-        { label: "Delete", icon: "delete", color: "warn", onClick: (row: ConditionDisplay) => this.removeConditionFromPreview(row) }
-      ];
-    }
-
-    // Auto-save draft
-    this.statusConditionForm.valueChanges.pipe(
-      debounceTime(1000), 
-      takeUntil(this.destroy$)
-    ).subscribe(() => this.saveDraftIfNotView());
-    
-    this.conditionForm.valueChanges.pipe(
-      debounceTime(1000), 
-      takeUntil(this.destroy$)
-    ).subscribe(() => this.saveDraftIfNotView());
+  } else if (this.router.url.includes('/add')) {
+    this.mode = 'create';
+    console.log('Create mode detected');
+    this.loadDraft();
+  } else {
+    this.mode = 'create';
+    console.log('Defaulting to create mode');
+    this.loadDraft();
   }
+
+  // Set up actions
+  if (this.mode !== 'view') {
+    this.conditionActions = [
+      { label: "Edit", icon: "edit", onClick: (row: ConditionDisplay) => this.editCondition(row) },
+      { label: "Delete", icon: "delete", color: "warn", onClick: (row: ConditionDisplay) => this.removeConditionFromPreview(row) }
+    ];
+  }
+
+  // Auto-save draft
+  this.statusConditionForm.valueChanges.pipe(
+    debounceTime(1000), 
+    takeUntil(this.destroy$)
+  ).subscribe(() => this.saveDraftIfNotView());
+  
+  this.conditionForm.valueChanges.pipe(
+    debounceTime(1000), 
+    takeUntil(this.destroy$)
+  ).subscribe(() => this.saveDraftIfNotView());
+}
 
   ngOnDestroy(): void {
     this.destroy$.next();
