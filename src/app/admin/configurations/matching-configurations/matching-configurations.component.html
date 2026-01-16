@@ -8,20 +8,13 @@
       [addButtonLabel]="'Add Matching rules'"
       [showAddButton]="true"
       searchPlaceholder="Search matching rules..."
-      [columns]="columns"
-      [data]="matchingConfigs"
-      [actions]="actions"
-      (add)="addMatchingConfig()"
-    >
+      [columns]="columns" [data]="matchingConfigs" 
+      [actions]="actions" (add)="addMatchingConfig()">
     </app-dynamic-tables>
 
     <!-- LOADER -->
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner
-        color="primary"
-        [diameter]="40"
-        mode="indeterminate"
-      ></mat-progress-spinner>
+      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
     </div>
   </div>
 </section>

@@ -16,8 +16,6 @@ import { GlMaintenanceComponent } from "./glconfigs/gl-maintenance/gl-maintenanc
 import { ViewFileConfigsComponent } from "./glconfigs/file-configs/view-file-configs/view-file-configs.component";
 import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-configs/add-file-configs.component";
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
-import { MatchingConfigsListComponent } from "./matching-configs/matching-configs-list/matching-configs-list.component";
-import { MatchingRulesConfigListComponent } from "./matching-rules-configs/matching-rules-configs-list/matching-rules-configs-list.component";
 import { MatchingConfigurationsComponent } from "./matching-configurations/matching-configurations.component";
 import { AddMatchingConfigurationComponent } from "./add-matching-configuration/add-matching-configuration.component";
 
@@ -68,14 +66,6 @@ const routes: Routes = [
       { path: 'view/:id', component: AddGlMaintenanceComponent },
     ]
   },
-  // {
-  //   path: "file-configs",
-  //   component: FileConfigsComponent,
-  // },
-  // {
-  //   path: "file-configs/create-config",
-  //   component: AddFileConfigsComponent,
-  // },
   {
     path: 'file-configs',
     children: [
@@ -84,13 +74,6 @@ const routes: Routes = [
       { path: 'edit-config/:id', component: AddFileConfigsComponent },
       { path: 'view-config/:id', component: AddFileConfigsComponent },
     ]
-  },
-  {
-    path: 'matching-configs',
-    component: MatchingConfigsListComponent,
-    data: {
-      title: 'Matching Configurations'
-    }
   },
   {
     path: 'matching-configurations',
@@ -114,17 +97,13 @@ const routes: Routes = [
     }
   },
   {
-    path: 'matching-rules-configs',
-    component: MatchingRulesConfigListComponent,
-    data: {
-      title: 'Matching Rule Configurations'
-    }
-  },
-  {
     path: "file-configs/view-config",
     component: ViewFileConfigsComponent,
   },
-  { path: 'global-files-reader', loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) },
+  { 
+    path: 'global-files-reader', 
+    loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) 
+  },
   {
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
