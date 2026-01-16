@@ -67,6 +67,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   
   // Mode
   mode: 'create' | 'edit' | 'view' = 'create';
+  isViewMode = false;
   private moduleTypeId: number | null = null;
   
   private destroy$ = new Subject<void>();
@@ -101,17 +102,21 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   this.loadSubsidiaries();
 
   // get query params
-  this.route.queryParams.subscribe(params => {
-    const idParam = params['id'] || this.route.snapshot.paramMap.get('id');
-    const modeParam = params['mode'];
+  const url = this.router.url;
+    const idParam = this.route.snapshot.paramMap.get('id');
 
-    if (modeParam) this.mode = modeParam; // 'create' | 'edit' | 'view'
-
-    if (idParam) {
-      this.moduleTypeId = +idParam;
-      this.loadModuleType(this.moduleTypeId); // uncomment
+    if (url.includes('/edit/')) {
+      this.mode = 'edit';
+      this.moduleTypeId = +idParam!;
+      this.fetchModuleType();
     }
-  });
+
+    if (url.includes('/view/')) {
+      this.mode = 'view';
+      this.isViewMode = true;
+      this.moduleTypeId = +idParam!;
+      this.fetchModuleType();
+    }
 }
 
   ngOnDestroy(): void {
@@ -138,6 +143,33 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     });
 
     return form;
+  }
+
+  private fetchModuleType(): void {
+    this.configservice
+      .getAllModuleTypes(0, 1000, 'id', 'asc')
+      .subscribe({
+        next: (res: any) => {
+          const modules = res.result?.data || [];
+          const moduleType = modules.find(
+            (m: any) => m.id === this.moduleTypeId
+          );
+
+          if (!moduleType) return;
+
+          this.populateForm(moduleType);
+
+          if (this.isViewMode) {
+            this.moduleForm.disable();
+          }
+        },
+        error: (err) => {
+          console.error('Failed to fetch module type', err);
+          this.snackBar.open('Failed to load module type', 'Close', {
+            duration: 3000,
+          });
+        },
+      });
   }
 
   private setupAutocomplete(): void {
