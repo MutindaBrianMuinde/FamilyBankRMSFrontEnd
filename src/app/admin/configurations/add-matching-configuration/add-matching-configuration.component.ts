@@ -33,11 +33,17 @@ interface RuleDisplay extends Rule {
   operatorDisplay?: string;
 }
 
-//yegie2jk
 interface PairIdentifierDisplay extends PairIdentifier {
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
+}
+
+interface DuplicateKeysDisplay {
+  sourceColumns: string[];
+  destinationColumns: string[];
+  sourceColumnsDisplay?: string;
+  destinationColumnsDisplay?: string;
 }
 
 @Component({
@@ -49,6 +55,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   step1Form: FormGroup;
   ruleForm: FormGroup;
   pairIdentifierForm: FormGroup;
+  duplicateForm: FormGroup;
   operators: string[] = [
     "Equals",
     "Not Equals",
@@ -86,6 +93,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   loading = false;
   rulesPreview: RuleDisplay[] = [];
   pairIdentifiersPreview: PairIdentifierDisplay[] = [];
+  duplicateKeysPreview: DuplicateKeysDisplay | null = null;
   draftSaved = false;
   currentStep = 1;
   mode: "create" | "edit" | "view" = "create";
@@ -96,6 +104,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   alertType: "success" | "error" = "success";
   isEditingRule = false;
   isEditingPair = false;
+  isEditingDuplicate = false;
 
   ruleColumns = [
     { label: "Rule Name", field: "matchingRuleName" },
@@ -153,8 +162,22 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Group", field: "group" },
   ];
 
+  duplicateColumns = [
+    {
+      label: "Source Columns",
+      field: "sourceColumnsDisplay",
+      formatter: (row: DuplicateKeysDisplay) => row.sourceColumnsDisplay || row.sourceColumns.join(', '),
+    },
+    {
+      label: "Destination Columns",
+      field: "destinationColumnsDisplay",
+      formatter: (row: DuplicateKeysDisplay) => row.destinationColumnsDisplay || row.destinationColumns.join(', '),
+    },
+  ];
+
   ruleActions: any[] = [];
   pairActions: any[] = [];
+  duplicateActions: any[] = [];
 
   constructor(
     private fb: FormBuilder,
@@ -167,6 +190,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.step1Form = this.createStep1Form();
     this.ruleForm = this.createRuleForm();
     this.pairIdentifierForm = this.createPairIdentifierForm();
+    this.duplicateForm = this.createDuplicateForm();
   }
 
   ngOnInit(): void {
@@ -215,6 +239,20 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
           onClick: (row: PairIdentifierDisplay) => this.confirmDeletePair(row),
         },
       ];
+
+      this.duplicateActions = [
+        {
+          label: "Edit",
+          icon: "edit",
+          onClick: (row: DuplicateKeysDisplay) => this.editDuplicate(row),
+        },
+        {
+          label: "Delete",
+          icon: "delete",
+          color: "warn",
+          onClick: (row: DuplicateKeysDisplay) => this.confirmDeleteDuplicate(row),
+        },
+      ];
     }
 
     this.step1Form.valueChanges
@@ -224,6 +262,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       .pipe(debounceTime(1000), takeUntil(this.destroy$))
       .subscribe(() => this.saveDraftIfNotView());
     this.pairIdentifierForm.valueChanges
+      .pipe(debounceTime(1000), takeUntil(this.destroy$))
+      .subscribe(() => this.saveDraftIfNotView());
+    this.duplicateForm.valueChanges
       .pipe(debounceTime(1000), takeUntil(this.destroy$))
       .subscribe(() => this.saveDraftIfNotView());
   }
@@ -281,10 +322,18 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     });
   }
 
+  private createDuplicateForm(duplicate?: DuplicateKeysDisplay): FormGroup {
+    return this.fb.group({
+      sourceColumns: [duplicate?.sourceColumns || [], Validators.minLength(1)],
+      destinationColumns: [duplicate?.destinationColumns || [], Validators.minLength(1)],
+    });
+  }
+
   private disableForms(): void {
     this.step1Form.disable();
     this.ruleForm.disable();
     this.pairIdentifierForm.disable();
+    this.duplicateForm.disable();
   }
 
   private saveDraftIfNotView(): void {
@@ -446,46 +495,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.isEditingPair = true;
     this.cdr.detectChanges();
   }
-  private confirmDeleteRule(row: RuleDisplay) {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "600px",
-      data: {
-        title: "Delete rule",
-        message: `Are you sure you want to delete the rule" ${row.matchingRuleName}"? This action cannot be undone.`,
-        confirmText: "Delete",
-        cancelText: "Cancel",
-        // isWarning: true   // makes the confirm button red
-      },
-    });
 
-     dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (confirmed) {
-        this.removePairIdentifierFromPreview(row);
-        this.showAlert("Pair identifier deleted successfully", "success");
-        this.saveDraft();
-      }
-    });
-  }
-private confirmDeletePair(row: PairIdentifierDisplay) {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: "600px",
-      data: {
-        title: "Delete Pair Identifier",
-        message: `Are you sure you want to delete the pair identifier"${row.sourceColumn} → ${row.destinationColumn}"? This action cannot be undone.`,
-        confirmText: "Delete",
-        cancelText: "Cancel",
-        // isWarning: true   // makes the confirm button red
-      },
-    });
-
-     dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (confirmed) {
-        this.removePairIdentifierFromPreview(row);
-        this.showAlert("Pair identifier deleted successfully", "success");
-        this.saveDraft();
-      }
-    });
-  }
   private resetPairForm(): void {
     this.pairIdentifierForm.reset({
       sourceColumn: "",
@@ -505,6 +515,125 @@ private confirmDeletePair(row: PairIdentifierDisplay) {
     this.cdr.detectChanges();
     this.showAlert("Pair Identifier removed successfully", "success");
     this.saveDraft();
+  }
+
+  addDuplicateToPreview(): void {
+    if (this.duplicateForm.valid) {
+      const duplicateValue = this.duplicateForm.value;
+      const sourceColumns = duplicateValue.sourceColumns as string[];
+      const destinationColumns = duplicateValue.destinationColumns as string[];
+      const sourceDisplay = sourceColumns
+        .map((sc) => this.columns.find((c) => c.columnName === sc)?.headerName || sc)
+        .join(', ');
+      const destinationDisplay = destinationColumns
+        .map((dc) => this.columns.find((c) => c.columnName === dc)?.headerName || dc)
+        .join(', ');
+      this.duplicateKeysPreview = {
+        sourceColumns,
+        destinationColumns,
+        sourceColumnsDisplay: sourceDisplay,
+        destinationColumnsDisplay: destinationDisplay,
+      };
+      this.cdr.detectChanges();
+
+      this.showAlert(
+        "Duplicate Keys " + (this.isEditingDuplicate ? "updated" : "added") + " successfully",
+        "success",
+      );
+      this.resetDuplicateForm();
+      this.saveDraft();
+    } else {
+      this.duplicateForm.markAllAsTouched();
+      this.showAlert("Please select at least one source and destination column", "error");
+    }
+  }
+
+  editDuplicate(row: DuplicateKeysDisplay): void {
+    this.duplicateForm.patchValue({
+      sourceColumns: row.sourceColumns,
+      destinationColumns: row.destinationColumns,
+    });
+    this.duplicateKeysPreview = null;
+    this.isEditingDuplicate = true;
+    this.cdr.detectChanges();
+  }
+
+  private resetDuplicateForm(): void {
+    this.duplicateForm.reset({
+      sourceColumns: [],
+      destinationColumns: [],
+    });
+    this.isEditingDuplicate = false;
+  }
+
+  removeDuplicateFromPreview(): void {
+    this.duplicateKeysPreview = null;
+    this.cdr.detectChanges();
+    this.showAlert("Duplicate Keys removed successfully", "success");
+    this.saveDraft();
+  }
+
+  private confirmDeleteRule(row: RuleDisplay) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "600px",
+      data: {
+        title: "Delete rule",
+        message: `Are you sure you want to delete the rule "${row.matchingRuleName}"? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+        // isWarning: true   // makes the confirm button red
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.removeRuleFromPreview(row);
+        this.showAlert("Rule deleted successfully", "success");
+        this.saveDraft();
+      }
+    });
+  }
+
+  private confirmDeletePair(row: PairIdentifierDisplay) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "600px",
+      data: {
+        title: "Delete Pair Identifier",
+        message: `Are you sure you want to delete the pair identifier "${row.sourceColumn} → ${row.destinationColumn}"? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+        // isWarning: true   // makes the confirm button red
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.removePairIdentifierFromPreview(row);
+        this.showAlert("Pair identifier deleted successfully", "success");
+        this.saveDraft();
+      }
+    });
+  }
+
+  private confirmDeleteDuplicate(row: DuplicateKeysDisplay) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "600px",
+      data: {
+        title: "Delete Duplicate Keys",
+        message: `Are you sure you want to delete the duplicate keys configuration? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+        // isWarning: true   // makes the confirm button red
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.removeDuplicateFromPreview();
+        this.showAlert("Duplicate keys deleted successfully", "success");
+        this.saveDraft();
+      }
+    });
   }
 
   private loadModuleTypes(): void {
@@ -544,6 +673,7 @@ private confirmDeletePair(row: PairIdentifierDisplay) {
       step1: this.step1Form.value,
       rulesPreview: this.rulesPreview,
       pairIdentifiersPreview: this.pairIdentifiersPreview,
+      duplicateKeysPreview: this.duplicateKeysPreview,
       timestamp: new Date().toISOString(),
     };
     localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
@@ -557,6 +687,7 @@ private confirmDeletePair(row: PairIdentifierDisplay) {
       this.step1Form.patchValue(parsed.step1);
       this.rulesPreview = parsed.rulesPreview || [];
       this.pairIdentifiersPreview = parsed.pairIdentifiersPreview || [];
+      this.duplicateKeysPreview = parsed.duplicateKeysPreview || null;
       this.draftSaved = true;
       this.showAlert("Draft restored", "success");
     }
@@ -584,6 +715,7 @@ private confirmDeletePair(row: PairIdentifierDisplay) {
   private populateForm(config: MatchingConfig): void {
     this.rulesPreview = [];
     this.pairIdentifiersPreview = [];
+    this.duplicateKeysPreview = null;
 
     this.step1Form.patchValue({
       matchingConfigName: config.matchingConfigName,
@@ -615,6 +747,20 @@ private confirmDeletePair(row: PairIdentifierDisplay) {
         operatorDisplay: this.reverseOperatorMap[pair.operator],
       });
     });
+
+    if (config.duplicateKeys) {
+      const sd = config.duplicateKeys.sourceColumns
+        .map((sc) => this.columns.find((c) => c.columnName === sc)?.headerName || sc)
+        .join(', ');
+      const dd = config.duplicateKeys.destinationColumns
+        .map((dc) => this.columns.find((c) => c.columnName === dc)?.headerName || dc)
+        .join(', ');
+      this.duplicateKeysPreview = {
+        ...config.duplicateKeys,
+        sourceColumnsDisplay: sd,
+        destinationColumnsDisplay: dd,
+      };
+    }
 
     this.cdr.detectChanges();
   }
@@ -708,6 +854,13 @@ private confirmDeletePair(row: PairIdentifierDisplay) {
       pairIdentifiers: cleanedPairs,
     };
 
+    if (this.duplicateKeysPreview) {
+      payload.duplicateKeys = {
+        sourceColumns: this.duplicateKeysPreview.sourceColumns,
+        destinationColumns: this.duplicateKeysPreview.destinationColumns,
+      };
+    }
+
     const call =
       this.mode === "edit"
         ? this.matchingService.update(this.matchingConfigId!, payload)
@@ -799,7 +952,7 @@ private confirmDeletePair(row: PairIdentifierDisplay) {
 
   changeStep(dir: number): void {
     const next = this.currentStep + dir;
-    if (next >= 1 && next <= 3) this.currentStep = next;
+    if (next >= 1 && next <= 4) this.currentStep = next;
   }
 
   onCancel(): void {
@@ -807,8 +960,10 @@ private confirmDeletePair(row: PairIdentifierDisplay) {
       this.step1Form?.dirty ||
       this.ruleForm?.dirty ||
       this.pairIdentifierForm?.dirty ||
+      this.duplicateForm?.dirty ||
       (this.rulesPreview?.length ?? 0) > 0 ||
-      (this.pairIdentifiersPreview?.length ?? 0) > 0;
+      (this.pairIdentifiersPreview?.length ?? 0) > 0 ||
+      !!this.duplicateKeysPreview;
 
     if (hasUnsavedChanges) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
