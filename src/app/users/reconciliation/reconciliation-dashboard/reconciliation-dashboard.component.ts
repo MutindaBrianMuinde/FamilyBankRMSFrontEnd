@@ -225,11 +225,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
-  private reconCache = new Map<string, {
+  public reconCache = new Map<string, {
     analyticsLoaded: boolean;
   }>();
 
-  private getReconKey(date: string, moduleId: number): string {
+  public getReconKey(date: string, moduleId: number): string {
     return `${date}__${moduleId}`;
   }
 
@@ -643,7 +643,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
-  private resetUIForNewSelection(): void {
+  public resetUIForNewSelection(): void {
     // Clear table data
     this.all.next([]);
     this.matched.next([]);
