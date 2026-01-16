@@ -29,7 +29,7 @@ export class AuditingComponent implements OnInit {
   ];
 
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "Timestamp", field: "timestamp" },
     { label: "Module", field: "moduleType" },
     { label: "Event Type", field: "eventType" },

@@ -18,6 +18,7 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
   title: any;
   error: any;
   loading: boolean;
+  moduleTypeId: any;
   requiredParams: any;
   status: any;
 
@@ -35,6 +36,9 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
     const data = this.data
     this.title = data.title;
     this.requiredParams = JSON.parse(this.data.date);
+    this.moduleTypeId = this.data.moduleTypeId;
+    console.log("TITLE:::", this.title);
+    console.log("MODULETYPEID:::", this.moduleTypeId);
     console.log("DDDDD:::", this.requiredParams);
   }
 
@@ -88,6 +92,7 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
     console.log("DateString::::", dateString)
     const params = new HttpParams()
       .set("date", dateString)  
+      .set("moduleId", this.moduleTypeId)
       .set("status", this.status)
     console.log("dateString@excelreport: ", params);
     this.reconService.generateExcelReport(params).subscribe(
