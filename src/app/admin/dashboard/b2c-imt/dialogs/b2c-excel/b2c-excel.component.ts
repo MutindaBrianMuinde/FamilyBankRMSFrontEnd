@@ -44,37 +44,40 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
 
   generateExcel() {
 
-    if (this.title == "Generate Match Transactions Excel") {
+    if (this.title == "Generate Match Transactions Records Excel") {
       this.status = 'Match';
       this.generateReport();
     } else if (this.title == "Generate Exception Transaction Records Excel") {
       this.status = 'Exception';
       this.generateReport();
-    } else if (this.title == "Generate All Records Excel") {
+    } else if (this.title == "Generate Pending Transaction Records Excel") {
+      this.status = 'Pending';
+      this.generateReport();
+    } else if (this.title == "Generate All Transactions Records Excel") {
       this.status = 'All';
       this.generateReport();
-    } else if (this.title == "Generate Manual Records Excel") {
+    } else if (this.title == "Generate Manual Transactions Records Excel") {
       this.status = 'Manual';
       this.generateReport();
-    } else if (this.title == 'Generate Reversals Records Excel'){
+    } else if (this.title == 'Generate Reversals Transactions Records Excel'){
       this.status = 'Auto Reversal'
       this.generateReport()
-    } else if (this.title == 'Generate Charges Records Excel'){
+    } else if (this.title == 'Generate Charges Transactions Records Excel'){
       this.status = 'Charge'
       this.generateReport()
-    } else if (this.title == 'Generate Failed Records Excel'){
+    } else if (this.title == 'Generate Failed Transactions Records Excel'){
       this.status = 'Failed'
       this.generateReport()
-    } else if (this.title == 'Generate Spillover Records Excel'){
+    } else if (this.title == 'Generate Spillover Transactions Records Excel'){
       this.status = 'Spillover'
       this.generateReport()
-    } else if (this.title == 'Generate PaidIn Records Excel'){
+    } else if (this.title == 'Generate PaidIn Transactions Records Excel'){
       this.status = 'PaidIn'
       this.generateReport()
-    } else if (this.title == 'Generate Debit Records Excel'){
+    } else if (this.title == 'Generate Debit Transactions Records Excel'){
       this.status = 'Debit'
       this.generateReport()
-    } else if (this.title == 'Generate Finacle Charges Records Excel'){
+    } else if (this.title == 'Generate Finacle Charges Transactions Records Excel'){
       this.status = 'FinCharges'
       this.generateReport()
     }
