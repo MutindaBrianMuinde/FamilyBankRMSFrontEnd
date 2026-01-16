@@ -2857,7 +2857,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   goToStep(step: number): void {
-    if (step < 1 || step > 6) return;
+    if (step < 1 || step > 7) return;
     if (step > this.currentStep) {
       // Going forward - validate current step
       if (!this.validateStep(this.currentStep)) return;
