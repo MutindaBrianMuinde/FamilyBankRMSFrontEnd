@@ -1157,8 +1157,8 @@
                 <!-- Step 5: RRN Builder -->
                 <div *ngIf="currentStep === 5" class="bg-white rounded-lg shadow-md">
                     <!-- Header -->
-                    <div class="px-6 py-2.5 border-b border-gray-200">
-                        <h2 class="text-lg font-semibold text-gray-900 flex items-center">
+                    <div class="px-6 py-2 border-b border-gray-200">
+                        <span class="text-xl font-semibold text-gray-900 flex items-center">
                             <svg class="mr-2.5 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
                                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                 stroke-linecap="round" stroke-linejoin="round">
@@ -1166,7 +1166,7 @@
                                 <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
                             </svg>
                             RRN Extraction Rules
-                        </h2>
+                        </span>
                         <p class="text-gray-500 text-xs mt-0.5 ml-7">Build extraction rules to generate Reference Numbers
                             from your data</p>
                     </div>
@@ -1645,11 +1645,11 @@
                     <div *ngIf="currentStep === 5"
                         class="mt-6 bg-white rounded-xl border-2 border-green-200 shadow-lg overflow-hidden">
                         <!-- Header -->
-                        <div class="px-6 py-4 border-b-2 border-green-100 bg-gradient-to-r from-green-50 to-emerald-50">
+                        <div class="px-6 py-2 border-b-2 border-green-100 bg-gradient-to-r from-green-50 to-emerald-50">
                             <div class="flex items-center justify-between flex-wrap gap-4">
-                                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-3">
+                                <span class="text-xl font-bold text-gray-900 flex items-center gap-3">
                                     <div
-                                        class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center shadow-md">
+                                        class="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center shadow-md">
                                         <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                                             <path fill-rule="evenodd"
                                                 d="M2 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm3.293 1.293a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 01-1.414-1.414L7.586 10 5.293 7.707a1 1 0 010-1.414zM11 12a1 1 0 100 2h3a1 1 0 100-2h-3z"
@@ -1657,7 +1657,7 @@
                                         </svg>
                                     </div>
                                     Preview Results
-                                </h3>
+                                </span>
                                 <div class="flex items-center gap-4">
                                     <!-- Filter -->
                                     <div class="relative">
@@ -1668,13 +1668,13 @@
                                         </svg>
                                         <input type="text" [(ngModel)]="filterText" (keyup)="applyFilter($event)"
                                             (ngModelChange)="currentPage = 1" placeholder="Search results..."
-                                            class="pl-9 pr-4 py-2 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 w-56" />
+                                            class="pl-9 pr-4 py-1 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 w-56" />
                                     </div>
                                     <!-- Rows per page -->
                                     <div class="flex items-center gap-2">
                                         <label class="text-sm text-gray-700 font-medium">Show:</label>
                                         <select [(ngModel)]="rowsPerPage" (ngModelChange)="setRowsPerPage(rowsPerPage)"
-                                            class="px-3 py-2 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-gray-900 font-medium">
+                                            class="px-3 py-1 text-sm border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-gray-900 font-medium">
                                             <option class="text-gray-900" *ngFor="let n of rowsPerPageOptions"
                                                 [ngValue]="n">{{n}}</option>
                                         </select>
