@@ -24,7 +24,7 @@
   </button>
 </div>
 <ng-content select="[page-widgets]"></ng-content>
-<div *ngIf="showSearch" class="mb-3 tailwind-only">
+<div class="mb-3 tailwind-only">
   <div class="relative w-full max-w-md">
     <input
       type="text"
@@ -68,7 +68,6 @@
 
       <div class="flex items-center gap-3">
         <button
-          *ngIf="buttons.includes('xls')"
           type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
           matTooltip="Export to Excel"
@@ -81,7 +80,6 @@
         </button>
 
         <button
-          *ngIf="buttons.includes('pdf')"
           type="button"
           class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
           matTooltip="Export to PDF"
@@ -125,9 +123,10 @@
             style="font-family: Inter, Helvetica, Arial, sans-serif"
           >
             <ng-container [ngSwitch]="col.type">
+              <!-- BADGE -->
               <span
                 *ngSwitchCase="'badge'"
-                class="px-2 py-0.5 rounded-md text-xs font-medium border shadow-sm"
+                class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"
                 [ngClass]="
                   col.badgeClass
                     ? col.badgeClass(row)
@@ -144,8 +143,6 @@
                     : getStatusBadge(row?.[col.field]).text
                 }}
               </span>
-
-              <!-- DATE -->
               <span *ngSwitchCase="'date'">
                 {{ row?.[col.field] | date : 'medium' }}
               </span>
@@ -172,25 +169,16 @@
                     !action.label ? getActionLabel(action.icon) : ''
                   }}"
                   matTooltipPosition="below"
-                  [ngClass]="{
-                    'text-sky-600 border-sky-600': action.icon === 'visibility',
-                    'text-amber-600 border-amber-600': action.icon === 'edit',
-                    'text-emerald-600 border-emerald-600':
-                      action.icon === 'check_circle',
-                    'text-rose-600 border-rose-600': action.icon === 'block',
-                    'text-red-600 border-red-600': action.icon === 'delete',
-                    'text-purple-600 border-purple-600': action.icon === 'lock',
-                    'text-rose-600 border-rose-600': action.icon === 'lock_open'
-                  }"
-                  class="border flex items-center px-1 py-[2px] rounded hover:bg-gray-100 transition text-xs leading-none"
+                  class="border !border-[#2a5caa] flex items-center gap-0.5 px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
                   style="font-family: Inter, Helvetica, Arial, sans-serif"
                 >
-                  <mat-icon class="!text-[14px] leading-none">
+                  <mat-icon class="!text-[14px] leading-none text-black">
                     {{ action.icon }}
                   </mat-icon>
+
                   <span
                     *ngIf="action.label"
-                    class="text-[11px] leading-none tracking-tight"
+                    class="text-[11px] leading-none tracking-tight text-black"
                   >
                     {{ action.label }}
                   </span>

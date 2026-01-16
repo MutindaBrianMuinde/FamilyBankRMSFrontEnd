@@ -36,23 +36,23 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   ];
 
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "File Name", field: "fileName" },
     { label: "File Extension", field: "fileExtension" },
     {
       label: "File Type",
       field: "fileType",
-      type: "badge",
-      badgeFn: (v: any) => this.getFileTypeClass(v),
+      // type: "badge",
+      // badgeFn: (v: any) => this.getFileTypeClass(v),
     },
     { label: "Date Format", field: "fileDateFormat" },
     { label: "GL Maintenance", field: "glMaintenanceName" },
     {
       label: "Status",
       field: "status",
-      // type: "badge",
-      badgeFn: (v: any) => this.getStatusClass(v),
-      textFn: (v: any) => this.getStatusText(v),
+      type: "badge",
+      // badgeFn: (v: any) => this.getStatusClass(v),
+      // textFn: (v: any) => this.getStatusText(v),
     },
   ];
 
