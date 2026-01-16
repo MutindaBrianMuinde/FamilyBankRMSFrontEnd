@@ -172,7 +172,7 @@ export class ReconStatusComponent implements OnInit {
   if (row.id) {
     this.router.navigate(['view', row.id], { 
       relativeTo: this.route,
-      state: { statusCondition: row } // Pass the entire row data
+      state: { statusCondition: row }
     });
   } else {
     console.error('Row ID is undefined');
@@ -184,7 +184,7 @@ editStatusCondition(data: StatusCondition): void {
   console.log('Navigating to edit with data:', data);
   this.router.navigate(['edit', data.id], { 
     relativeTo: this.route,
-    state: { statusCondition: data } // Pass the entire row data
+    state: { statusCondition: data }
   });
 }
   deleteStatusCondition(data: StatusCondition): void {

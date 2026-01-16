@@ -555,7 +555,7 @@ ngOnInit(): void {
         this.showAlert(`Status Condition ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`, 'success');
         this.clearDraft();
         // Navigate back to parent
-        this.router.navigate(['../'], { relativeTo: this.route })
+        this.router.navigate(['/admin/configurations/recon-status/recon-configurations'], { relativeTo: this.route })
           .then(success => console.log('Back navigation successful:', success))
           .catch(error => console.error('Back navigation failed:', error));
       },
