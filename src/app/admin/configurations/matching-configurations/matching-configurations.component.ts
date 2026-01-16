@@ -42,6 +42,10 @@ export class MatchingConfigurationsComponent implements OnInit {
       field: "pairIdentifiersCount",
     },
     {
+      label: "Duplicate Keys Count",
+      field: "duplicateKeysCount",
+    },
+    {
       label: "Status",
       field: "status",
       type: "badge",
@@ -112,6 +116,7 @@ export class MatchingConfigurationsComponent implements OnInit {
             "Unknown",
           rulesCount: config.rules?.length || 0,
           pairIdentifiersCount: config.pairIdentifiers?.length || 0,
+          duplicateKeysCount: config.duplicateKeys ? 1 : 0,
         }));
         this.originalData = [...this.matchingConfigs];
         this.isLoading = false;

@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment'; 
+
 export interface MatchingConfig {
   id?: number;
   matchingConfigName: string;
@@ -10,6 +11,7 @@ export interface MatchingConfig {
   moduleTypeName?: string;
   rules: Rule[];
   pairIdentifiers: PairIdentifier[];
+  duplicateKeys?: { sourceColumns: string[], destinationColumns: string[] };
   status: boolean;
 }
 
@@ -65,12 +67,28 @@ export class MatchingConfigurationsService {
       .set('direction', 'asc');
 
     return this.http.get<any>(this.matchingApiUrl, { params }).pipe(
-      map(res => res.result?.data || res.result?.content || [])
+      map(res => {
+        const rawData = res.result?.data || res.result?.content || [];
+        // Map each item to rename duplicateKeyResponseDTO to duplicateKeys
+        return rawData.map((item: any) => ({
+          ...item,
+          duplicateKeys: item.duplicateKeyResponseDTO || undefined
+        }));
+      })
     );
   }
 
   getById(id: number): Observable<MatchingConfig> {
-    return this.http.get<MatchingConfig>(`${this.matchingApiUrl}/${id}`);
+    return this.http.get<any>(`${this.matchingApiUrl}/${id}`).pipe(
+      map(res => {
+        const config = res; // Assuming direct object, adjust if wrapped (e.g., res.result)
+        // Rename duplicateKeyResponseDTO to duplicateKeys
+        return {
+          ...config,
+          duplicateKeys: config.duplicateKeyResponseDTO || undefined
+        } as MatchingConfig;
+      })
+    );
   }
 
   create(data: MatchingConfig): Observable<MatchingConfig> {
