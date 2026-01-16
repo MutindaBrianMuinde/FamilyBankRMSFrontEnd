@@ -1164,6 +1164,84 @@ export class AddGfrConfigurationComponent implements OnInit {
     return index;
   }
 
+  // Line Filter Management Methods
+  addLineFilter() {
+    const newId = Math.max(...this.lineConfig.lineFilters.map(f => f.id), 0) + 1;
+    const newPriority = Math.max(...this.lineConfig.lineFilters.map(f => f.priority), 0) + 1;
+
+    this.lineConfig.lineFilters.push({
+      id: newId,
+      type: 'contains',
+      value: '',
+      enabled: true,
+      priority: newPriority
+    });
+
+    // Sort by priority
+    this.lineConfig.lineFilters.sort((a, b) => a.priority - b.priority);
+  }
+
+  removeLineFilter(filterId: number) {
+    this.lineConfig.lineFilters = this.lineConfig.lineFilters.filter(f => f.id !== filterId);
+    // Reorder priorities
+    this.lineConfig.lineFilters.forEach((filter, index) => {
+      filter.priority = index + 1;
+    });
+  }
+
+  moveLineFilterUp(filterId: number) {
+    const index = this.lineConfig.lineFilters.findIndex(f => f.id === filterId);
+    if (index > 0) {
+      const temp = this.lineConfig.lineFilters[index].priority;
+      this.lineConfig.lineFilters[index].priority = this.lineConfig.lineFilters[index - 1].priority;
+      this.lineConfig.lineFilters[index - 1].priority = temp;
+
+      this.lineConfig.lineFilters.sort((a, b) => a.priority - b.priority);
+    }
+  }
+
+  moveLineFilterDown(filterId: number) {
+    const index = this.lineConfig.lineFilters.findIndex(f => f.id === filterId);
+    if (index < this.lineConfig.lineFilters.length - 1) {
+      const temp = this.lineConfig.lineFilters[index].priority;
+      this.lineConfig.lineFilters[index].priority = this.lineConfig.lineFilters[index + 1].priority;
+      this.lineConfig.lineFilters[index + 1].priority = temp;
+
+      this.lineConfig.lineFilters.sort((a, b) => a.priority - b.priority);
+    }
+  }
+
+  toggleLineFilter(filterId: number) {
+    const filter = this.lineConfig.lineFilters.find(f => f.id === filterId);
+    if (filter) {
+      filter.enabled = !filter.enabled;
+    }
+  }
+
+  getLineFilterTypeLabel(type: string): string {
+    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.label || type;
+  }
+
+  getLineFilterDescription(type: string): string {
+    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.description || '';
+  }
+
+  needsValue(type: string): boolean {
+    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.needsValue || false;
+  }
+
+  trackByFilterIndex(index: number, item: LineFilter): number {
+    return item.id;
+  }
+
+  get activeLineFiltersCount(): number {
+    return this.lineConfig.lineFilters.filter(f => f.enabled).length;
+  }
+
+  get totalLineFiltersCount(): number {
+    return this.lineConfig.lineFilters.length;
+  }
+
   runPreview() {
     // Allow running preview even with empty pipeline to clear RRN values
     // if (this.pipeline.length === 0) {
@@ -2000,10 +2078,33 @@ export class AddGfrConfigurationComponent implements OnInit {
 
         this.lineConfig = {
           lineFilterId: lineFilterObj?.id ?? '',
-          lineIdentifierType: lineFilterObj?.lineIdentifierType ?? '',
-          lineIdentifierValue: lineFilterObj?.lineIdentifierValue ?? '',
-          skipHeaderLines: lineFilterObj?.skipHeaderLines ?? '',
-          skipFooterLines: lineFilterObj?.skipFooterLines ?? '',
+          // Convert legacy format to new lineFilters array
+          lineFilters: lineFilterObj?.lineFilters ? lineFilterObj.lineFilters : [
+            {
+              id: 1,
+              type: 'skip_header',
+              value: lineFilterObj?.skipHeaderLines?.toString() ?? '0',
+              enabled: true,
+              priority: 1
+            },
+            {
+              id: 2,
+              type: 'skip_footer',
+              value: lineFilterObj?.skipFooterLines?.toString() ?? '0',
+              enabled: true,
+              priority: 2
+            },
+            // Add legacy filter if it exists and is not 'all'
+            ...(lineFilterObj?.lineIdentifierType && lineFilterObj.lineIdentifierType !== 'all' ? [{
+              id: 3,
+              type: lineFilterObj.lineIdentifierType,
+              value: lineFilterObj.lineIdentifierValue || '',
+              enabled: true,
+              priority: 3
+            }] : [])
+          ],
+          skipHeaderLines: lineFilterObj?.skipHeaderLines ?? 0, // Keep for backward compatibility
+          skipFooterLines: lineFilterObj?.skipFooterLines ?? 0, // Keep for backward compatibility
 
           tranTypeFilterId: tranTypeFilterObj?.id ?? '',
           tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
@@ -2314,11 +2415,13 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     const lineFilter = {
       id: this.lineConfig.lineFilterId,
-      lineIdentifierType: this.lineConfig.lineIdentifierType,
-      lineIdentifierValue: this.lineConfig.lineIdentifierValue,
-      skipHeaderLines: this.lineConfig.skipHeaderLines,
-      skipFooterLines: this.lineConfig.skipFooterLines,
-
+      // Convert lineFilters array to legacy format for backward compatibility
+      lineIdentifierType: this.lineConfig.lineFilters.find(f => f.enabled && f.type !== 'skip_header' && f.type !== 'skip_footer')?.type || 'all',
+      lineIdentifierValue: this.lineConfig.lineFilters.find(f => f.enabled && f.type !== 'skip_header' && f.type !== 'skip_footer')?.value || '',
+      skipHeaderLines: parseInt(this.lineConfig.lineFilters.find(f => f.type === 'skip_header')?.value || '0'),
+      skipFooterLines: parseInt(this.lineConfig.lineFilters.find(f => f.type === 'skip_footer')?.value || '0'),
+      // Include the full lineFilters array for new functionality
+      lineFilters: this.lineConfig.lineFilters
     }
 
     const trantypeFilter = {
@@ -2549,10 +2652,9 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   lineConfig: LineConfig = {
     lineFilterId: null,
-    lineIdentifierType: 'all',
-    lineIdentifierValue: '',
-    skipHeaderLines: 0,
-    skipFooterLines: 0,
+    lineFilters: [],
+    skipHeaderLines: 0, // Keep for backward compatibility
+    skipFooterLines: 0, // Keep for backward compatibility
     tranTypeFilterId: null,
     tranTypeIdentifier: 'column',
     tranTypeIdentifierValue: '',
@@ -2674,12 +2776,16 @@ export class AddGfrConfigurationComponent implements OnInit {
         return true;
 
       case 2:
-        if (this.lineConfig.lineIdentifierType !== 'all' && !this.lineConfig.lineIdentifierValue) {
-          this.showAlert('Please specify line identifier value', 'danger');
+        // Validate line filters - check that enabled filters with needsValue have values
+        const invalidFilters = this.lineConfig.lineFilters.filter(f =>
+          f.enabled && this.needsValue(f.type) && !f.value.trim()
+        );
+        if (invalidFilters.length > 0) {
+          this.showAlert('Please provide values for all enabled line filters that require them', 'danger');
           return false;
         }
-        // No need to validate tranTypeIdentifierValue for 'column' option
-        // as it will be mapped in Step 3 with other columns
+
+        // Validate transaction type identifiers
         if (this.lineConfig.tranTypeIdentifier !== 'column' &&
           this.lineConfig.tranTypeIdentifier !== 'amount_columns' &&
           (!this.lineConfig.debitIdentifier || !this.lineConfig.creditIdentifier)) {
@@ -2806,34 +2912,66 @@ export class AddGfrConfigurationComponent implements OnInit {
         const lines = this.rawFileContent.split('\n').filter(l => l.trim());
         let processedLines = [...lines];
 
-        // Apply line filtering
-        if (this.lineConfig.lineIdentifierType !== 'all') {
-          processedLines = lines.filter(line => {
-            switch (this.lineConfig.lineIdentifierType) {
-              case 'starts_with':
-                return line.startsWith(this.lineConfig.lineIdentifierValue);
-              case 'ends_with':
-                return line.endsWith(this.lineConfig.lineIdentifierValue);
-              case 'contains':
-                return line.includes(this.lineConfig.lineIdentifierValue);
-              case 'regex':
-                try {
-                  return new RegExp(this.lineConfig.lineIdentifierValue).test(line);
-                } catch {
-                  return false;
-                }
-              default:
-                return true;
-            }
-          });
-        }
+        // Apply line filtering pipeline in priority order
+        const enabledFilters = this.lineConfig.lineFilters
+          .filter(f => f.enabled)
+          .sort((a, b) => a.priority - b.priority);
 
-        // Skip header/footer lines
-        if (this.lineConfig.skipHeaderLines > 0) {
-          processedLines = processedLines.slice(this.lineConfig.skipHeaderLines);
-        }
-        if (this.lineConfig.skipFooterLines > 0) {
-          processedLines = processedLines.slice(0, -this.lineConfig.skipFooterLines);
+        for (const filter of enabledFilters) {
+          switch (filter.type) {
+            case 'skip_header':
+              const headerLines = parseInt(filter.value) || 0;
+              if (headerLines > 0) {
+                processedLines = processedLines.slice(headerLines);
+              }
+              break;
+            case 'skip_footer':
+              const footerLines = parseInt(filter.value) || 0;
+              if (footerLines > 0) {
+                processedLines = processedLines.slice(0, -footerLines);
+              }
+              break;
+            case 'starts_with':
+              processedLines = processedLines.filter(line => line.startsWith(filter.value));
+              break;
+            case 'ends_with':
+              processedLines = processedLines.filter(line => line.endsWith(filter.value));
+              break;
+            case 'contains':
+              processedLines = processedLines.filter(line => line.includes(filter.value));
+              break;
+            case 'not_contains':
+              processedLines = processedLines.filter(line => !line.includes(filter.value));
+              break;
+            case 'equals':
+              processedLines = processedLines.filter(line => line === filter.value);
+              break;
+            case 'not_equals':
+              processedLines = processedLines.filter(line => line !== filter.value);
+              break;
+            case 'matches':
+              try {
+                const regex = new RegExp(filter.value);
+                processedLines = processedLines.filter(line => regex.test(line));
+              } catch {
+                // Invalid regex, skip this filter
+              }
+              break;
+            case 'not_matches':
+              try {
+                const regex = new RegExp(filter.value);
+                processedLines = processedLines.filter(line => !regex.test(line));
+              } catch {
+                // Invalid regex, skip this filter
+              }
+              break;
+            case 'is_empty':
+              processedLines = processedLines.filter(line => !line.trim());
+              break;
+            case 'not_empty':
+              processedLines = processedLines.filter(line => line.trim());
+              break;
+          }
         }
 
         // Parse lines based on method
@@ -3563,7 +3701,12 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
   getLineIdentifierLabel(): string {
-    return LINE_IDENTIFIER_TYPES.find(t => t.value === this.lineConfig.lineIdentifierType)?.label || '';
+    const enabledFilters = this.lineConfig.lineFilters.filter(f => f.enabled);
+    if (enabledFilters.length === 0) return 'No filters';
+    if (enabledFilters.length === 1) {
+      return LINE_IDENTIFIER_TYPES.find(t => t.value === enabledFilters[0].type)?.label || enabledFilters[0].type;
+    }
+    return `${enabledFilters.length} filters active`;
   }
 
   getTransactionIdentifierLabel(): string {
@@ -3760,8 +3903,7 @@ interface PreviewConfig {
 
 interface LineConfig {
   lineFilterId: number;
-  lineIdentifierType: string;
-  lineIdentifierValue: string;
+  lineFilters: LineFilter[]; // Changed from single filter to array
   skipHeaderLines: number;
   skipFooterLines: number;
   tranTypeFilterId: number;
@@ -3770,6 +3912,14 @@ interface LineConfig {
   debitIdentifier: string;
   creditIdentifier: string;
   colName: string
+}
+
+interface LineFilter {
+  id: number;
+  type: string;
+  value: string;
+  enabled: boolean;
+  priority: number;
 }
 
 interface ColumnField {
@@ -3853,11 +4003,20 @@ const PARSING_METHODS = [
 ];
 
 const LINE_IDENTIFIER_TYPES = [
-  { value: 'starts_with', label: 'Starts With' },
-  { value: 'ends_with', label: 'Ends With' },
-  { value: 'contains', label: 'Contains' },
-  { value: 'regex', label: 'Regex Pattern' },
-  { value: 'all', label: 'All Lines (no filter)' }
+  { value: 'skip_header', label: 'Skip Header Lines', needsValue: true, description: 'Skip N lines from top' },
+  { value: 'skip_footer', label: 'Skip Footer Lines', needsValue: true, description: 'Skip N lines from bottom' },
+  { value: 'starts_with', label: 'Starts With', needsValue: true, description: 'Line starts with value' },
+  { value: 'ends_with', label: 'Ends With', needsValue: true, description: 'Line ends with value' },
+  { value: 'contains', label: 'Contains', needsValue: true, description: 'Line contains value' },
+  { value: 'not_contains', label: 'Not Contains', needsValue: true, description: 'Line does not contain value' },
+  { value: 'equals', label: 'Equals', needsValue: true, description: 'Line equals value exactly' },
+  { value: 'not_equals', label: 'Not Equals', needsValue: true, description: 'Line does not equal value' },
+  { value: 'matches', label: 'Matches Regex', needsValue: true, description: 'Line matches regex pattern' },
+  { value: 'not_matches', label: 'Not Matches Regex', needsValue: true, description: 'Line does not match regex' },
+  { value: 'is_empty', label: 'Is Empty', needsValue: false, description: 'Line is empty or whitespace only' },
+  { value: 'not_empty', label: 'Not Empty', needsValue: false, description: 'Line has content' },
+  { value: 'length_greater', label: 'Length Greater Than', needsValue: true, description: 'Line length > N characters' },
+  { value: 'length_less', label: 'Length Less Than', needsValue: true, description: 'Line length < N characters' }
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
