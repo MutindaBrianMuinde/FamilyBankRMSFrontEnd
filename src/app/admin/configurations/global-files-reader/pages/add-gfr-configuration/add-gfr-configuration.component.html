@@ -456,9 +456,9 @@
                                         <div class="flex-shrink-0 flex flex-col gap-1.5">
                                             <button (click)="moveLineFilterUp(filter.id)"
                                                 [disabled]="filter.priority === 1"
-                                                class="p-1.5 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 rounded shadow-sm disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white transition-all"
+                                                class="p-1.5 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 rounded shadow-sm disabled:bg-gray-50 disabled:border-gray-200 disabled:cursor-not-allowed transition-all"
                                                 title="Move up">
-                                                <svg class="text-gray-700" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                <svg class="text-gray-700 disabled:text-gray-300" [class.text-gray-300]="filter.priority === 1" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                                                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                                     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                                     <polyline points="18 15 12 9 6 15"></polyline>
@@ -466,9 +466,9 @@
                                             </button>
                                             <button (click)="moveLineFilterDown(filter.id)"
                                                 [disabled]="filter.priority === lineConfig.lineFilters.length"
-                                                class="p-1.5 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 rounded shadow-sm disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white transition-all"
+                                                class="p-1.5 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 rounded shadow-sm disabled:bg-gray-50 disabled:border-gray-200 disabled:cursor-not-allowed transition-all"
                                                 title="Move down">
-                                                <svg class="text-gray-700" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                <svg class="text-gray-700" [class.text-gray-300]="filter.priority === lineConfig.lineFilters.length" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                                                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                                     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                                     <polyline points="6 9 12 15 18 9"></polyline>
