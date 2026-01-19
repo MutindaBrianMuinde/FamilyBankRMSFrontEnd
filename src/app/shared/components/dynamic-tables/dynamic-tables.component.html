@@ -52,6 +52,8 @@
 
   <div class="relative w-25% max-w-md">
     <input
+    *ngIf="ModuleTypefilter"
+      [(ngModel)]="module"
       type="text"
       placeholder="{{ ModuleTypefilter }}"
       (input)="onSearch()"

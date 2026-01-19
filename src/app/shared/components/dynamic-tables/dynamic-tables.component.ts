@@ -35,6 +35,7 @@ export class DynamicTablesComponent {
   searchTerm = "";
   @Input() ModuleTypefilter = "";
   module = "";
+  component = "recon-status";
 
   pageIndex = 0;
   pageSize = 10;
