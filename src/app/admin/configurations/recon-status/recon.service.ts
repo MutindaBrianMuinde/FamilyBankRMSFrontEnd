@@ -106,6 +106,18 @@ export class ReconService {
     return this.http.put<void>(`${this.reconStatusUrl}/soft-delete`, { id: id });
   }
 
+getReconStatusByModuleType(page: number, size: number, moduleTypeId: number) {
+  return this.http.get<StatusCondition[]>(`/api/v1/recon-status-config/fetch-by-module-type`, {
+    params: {
+      page: page.toString(),
+      size: size.toString(),
+      moduleTypeId: moduleTypeId.toString()
+    }
+  });
+}
+
+
+
   // Module Types
   getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
     const params = { page: page.toString(), size: size.toString(), sortBy, direction };
