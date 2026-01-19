@@ -34,6 +34,7 @@ interface RuleDisplay extends Rule {
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
+  status?: boolean;
 }
 
 interface PairIdentifierDisplay extends PairIdentifier {
@@ -41,6 +42,7 @@ interface PairIdentifierDisplay extends PairIdentifier {
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
+  status?: boolean;
 }
 
 interface DuplicateKeysDisplay {
@@ -49,6 +51,7 @@ interface DuplicateKeysDisplay {
   destinationColumns: string[];
   sourceColumnsDisplay?: string;
   destinationColumnsDisplay?: string;
+  Status?: boolean;
 }
 
 interface ChargeIdentifierDisplay extends ChargeIdentifier {
@@ -59,6 +62,8 @@ interface ChargeIdentifierDisplay extends ChargeIdentifier {
   value?: string;
   groupByColumn?: string;
   conditions?: { [key: string]: any };
+  conditionsDisplay?: string;
+  status?: boolean;
 }
 
 @Component({
@@ -198,8 +203,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   ];
 
   chargeColumns = [
-    { label : "ID", field: "id"},
-    { label: "GL Maintenance", field: "glMaintenanceId" },
+    { label: "Charge ID", field: "id"},
+    { label: "GL Maintenance ID", field: "glMaintenanceId" },
     { label: "GL Name", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
     { label: "Column", field: "column", formatter: (row: ChargeIdentifierDisplay) => row.column || '-' },
     { label: "Operator", field: "operator", formatter: (row: ChargeIdentifierDisplay) => row.operator || '-' },
@@ -209,22 +214,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Identification Type", field: "identificationType" },
     { 
     label: "Conditions", 
-    field: "conditions",
-    formatter: (row: ChargeIdentifierDisplay) => {
-      if (!row.conditions) return '-';
-
-      // Normalize to object if string
-      const condObj = typeof row.conditions === 'string' 
-        ? JSON.parse(row.conditions) 
-        : row.conditions;
-
-      if (row.identificationType === 'COLUMN_MATCH') {
-        return `${condObj.column || ''} ${condObj.operator || ''} ${condObj.value || ''}`.trim() || '[No conditions]';
-      } else if (row.identificationType === 'GROUP_AMOUNT') {
-        return `GROUP_BY ${condObj.groupByColumn || ''}`.trim() || '[No conditions]';
-      }
-      return JSON.stringify(condObj);  // Fallback
-    }
+    field: "conditionsDisplay",
+  
     },
   ];
 
@@ -450,6 +441,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         group: ruleValue.group,
         tolerance: ruleValue.tolerance,
         priority: ruleValue.priority,
+        status: this.isEditingRule ? this.editedRuleTemp.status : true,
         sourceColumnDisplay: sourceCol?.headerName || ruleValue.sourceColumn,
         destinationColumnDisplay:
           destCol?.headerName || ruleValue.destinationColumn,
@@ -534,6 +526,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         operator: backendOperator,
         value: pairValue.value,
         group: pairValue.group,
+        status: this.isEditingPair ? this.editedPairTemp.status : true,
         sourceColumnDisplay: sourceCol?.headerName || pairValue.sourceColumn,
         destinationColumnDisplay:
           destCol?.headerName || pairValue.destinationColumn,
@@ -662,70 +655,81 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.saveDraft();
   }
 
-   addChargeToPreview(): void {
-  if (this.chargeForm.valid) {
-    const chargeValue = this.chargeForm.value;
+  addChargeToPreview(): void {
+    if (this.chargeForm.valid) {
+      const chargeValue = this.chargeForm.value;
 
-    let conditionsObj: { [key: string]: string } = {};
+      let conditionsObj: { [key: string]: any } = {};
 
-    if (chargeValue.identificationType === 'COLUMN_MATCH') {
-      if (chargeValue.column && chargeValue.operator && chargeValue.value) {
-        conditionsObj = {
-          column: chargeValue.column,
-          operator: this.operatorMap[chargeValue.operator],
-          value: chargeValue.value
-        };
-      } else {
-        this.showAlert("Please complete all conditions for COLUMN_MATCH", "error");
-        return;
+      if (chargeValue.identificationType === 'COLUMN_MATCH') {
+        if (chargeValue.column && chargeValue.operator && chargeValue.value) {
+          conditionsObj = {
+            column: chargeValue.column,
+            operator: this.operatorMap[chargeValue.operator],
+            value: chargeValue.value
+          };
+        } else {
+          this.showAlert("Please complete all conditions for COLUMN_MATCH", "error");
+          return;
+        }
+      } else if (chargeValue.identificationType === 'GROUP_AMOUNT') {
+        if (chargeValue.groupByColumn) {
+          conditionsObj = {
+            groupByColumn: chargeValue.groupByColumn
+          };
+        } else {
+          this.showAlert("Please select Group By Column for GROUP_AMOUNT", "error");
+          return;
+        }
       }
-    } else if (chargeValue.identificationType === 'GROUP_AMOUNT') {
-      if (chargeValue.groupByColumn) {
-        conditionsObj = {
-          groupByColumn: chargeValue.groupByColumn
-        };
-      } else {
-        this.showAlert("Please select Group By Column forGROUP_AMOUNT", "error");
-        return;
-      }
-    }
 
-    const selectedGl = this.glMaintenances.find(
-      gl => gl.id === Number(chargeValue.glMaintenanceId)
-    );
-
-    const chargeDisplay: ChargeIdentifierDisplay = {
-      glMaintenanceId: Number(chargeValue.glMaintenanceId),
-      glName: selectedGl ? selectedGl.glName : '',
-      sourceType: chargeValue.sourceType,
-      identificationType: chargeValue.identificationType,
-      column: chargeValue.column,
-      operator: chargeValue.operator,
-      value: chargeValue.value,
-      groupByColumn: chargeValue.groupByColumn,
-      conditions: conditionsObj   // ← pure object, no stringify
-    };
-
-    if (this.isEditingCharge) {
-      this.chargeIdentifiersPreview = this.chargeIdentifiersPreview.filter(
-        (c) => c !== this.editedChargeTemp,
+      const selectedGl = this.glMaintenances.find(
+        gl => gl.id === Number(chargeValue.glMaintenanceId)
       );
+
+      // Create display-friendly string right 
+      let conditionsDisplay = '-';
+      if (chargeValue.identificationType === 'COLUMN_MATCH') {
+        const friendlyOp = this.reverseOperatorMap[conditionsObj.operator] || conditionsObj.operator;
+        conditionsDisplay = `${conditionsObj.column || ''} ${friendlyOp || ''} ${conditionsObj.value || ''}`.trim() || '[No conditions]';
+      } else if (chargeValue.identificationType === 'GROUP_AMOUNT') {
+        conditionsDisplay = `GROUP_BY ${conditionsObj.groupByColumn || ''}`.trim() || '[No conditions]';
+      }
+
+      const chargeDisplay: ChargeIdentifierDisplay = {
+        glMaintenanceId: Number(chargeValue.glMaintenanceId),
+        glName: selectedGl ? selectedGl.glName : '',
+        sourceType: chargeValue.sourceType,
+        identificationType: chargeValue.identificationType,
+        column: chargeValue.column,
+        operator: chargeValue.operator,           // user-friendly operator
+        value: chargeValue.value,
+        groupByColumn: chargeValue.groupByColumn,
+        conditions: conditionsObj,
+         status: this.isEditingPair ? this.editedPairTemp.status : true, 
+        conditionsDisplay                         // ← the new property
+      };
+
+      if (this.isEditingCharge) {
+        this.chargeIdentifiersPreview = this.chargeIdentifiersPreview.filter(
+          c => c !== this.editedChargeTemp
+        );
+      }
+
+      this.chargeIdentifiersPreview = [...this.chargeIdentifiersPreview, chargeDisplay];
+      this.cdr.detectChanges();
+
+      this.showAlert(
+        `Charge Identifier ${this.isEditingCharge ? "updated" : "added"} successfully`,
+        "success"
+      );
+      this.resetChargeForm();
+      this.saveDraft();
+    } else {
+      this.chargeForm.markAllAsTouched();
+      this.showAlert("Please complete all required fields for charge identifier", "error");
     }
-
-    this.chargeIdentifiersPreview = [...this.chargeIdentifiersPreview, chargeDisplay];
-    this.cdr.detectChanges();
-
-    this.showAlert(
-      "Charge Identifier " + (this.isEditingCharge ? "updated" : "added") + " successfully",
-      "success",
-    );
-    this.resetChargeForm();
-    this.saveDraft();
-  } else {
-    this.chargeForm.markAllAsTouched();
-    this.showAlert("Please complete all required fields for charge identifier", "error");
   }
-}
 
     editCharge(row: ChargeIdentifierDisplay): void {
     this.editedChargeTemp = row;
@@ -1017,30 +1021,39 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     }
 
     config.chargeIdentifiers?.forEach((charge) => {
-    let conditionsObj: any = {};
-    try {
+      let conditionsObj: any = {};
+      try {
         conditionsObj = typeof charge.conditions === 'string'
-        ? JSON.parse(charge.conditions)
-        : charge.conditions || {};
-    } catch (e) {
-        console.warn('Failed to parse conditions from backend:', charge.conditions, e);
-    }
+          ? JSON.parse(charge.conditions)
+          : charge.conditions || {};
+      } catch (e) {
+        console.warn('Failed to parse conditions', e);
+      }
 
-   const parsed = this.parseConditions(conditionsObj, charge.identificationType);  // Pass object directly
+      const parsed = this.parseConditions(conditionsObj, charge.identificationType);
 
-    const selectedGl = this.glMaintenances.find(
+      const selectedGl = this.glMaintenances.find(
         gl => gl.id === Number(charge.glMaintenanceId)
-    );
+      );
 
-    this.chargeIdentifiersPreview.push({
+      let conditionsDisplay = '-';
+      if (charge.identificationType === 'COLUMN_MATCH') {
+        const friendlyOp = this.reverseOperatorMap[conditionsObj.operator] || conditionsObj.operator || '';
+        conditionsDisplay = `${conditionsObj.column || ''} ${friendlyOp} ${conditionsObj.value || ''}`.trim() || '[No conditions]';
+      } else if (charge.identificationType === 'GROUP_AMOUNT') {
+        conditionsDisplay = `GROUP_BY ${conditionsObj.groupByColumn || ''}`.trim() || '[No conditions]';
+      }
+
+      this.chargeIdentifiersPreview.push({
         ...charge,
         glName: selectedGl ? selectedGl.glName : '',
         column: parsed.column,
         operator: this.reverseOperatorMap[parsed.operator || ''] || '',
         value: parsed.value,
         groupByColumn: parsed.groupByColumn,
-        conditions: conditionsObj
-    });
+        conditions: conditionsObj,
+        conditionsDisplay
+      });
     });
     this.cdr.detectChanges();
   }
@@ -1116,6 +1129,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       group: r.group,
       tolerance: r.tolerance,
       priority: r.priority,
+      status: r.status,
     }));
 
     const cleanedPairs: PairIdentifier[] = this.pairIdentifiersPreview.map(
@@ -1124,7 +1138,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         destinationColumn: p.destinationColumn,
         operator: p.operator,
         value: p.value || "",
-        group: p.group,
+        status: p.status,
+        group: p.group,     
       }),
     );
 
