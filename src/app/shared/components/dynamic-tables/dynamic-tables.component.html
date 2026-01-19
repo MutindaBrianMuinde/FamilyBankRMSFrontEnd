@@ -144,7 +144,7 @@
                 }}
               </span>
               <span *ngSwitchCase="'date'">
-                {{ row?.[col.field] | date : 'medium' }}
+                {{ row?.[col.field] | date: "medium" }}
               </span>
               <span *ngSwitchDefault>
                 <ng-container *ngIf="col.field === 'index'; else normalField">
@@ -199,6 +199,7 @@
     </span>
 
     <div class="flex items-center gap-1">
+      <!-- Previous button -->
       <button
         (click)="prevPage()"
         [disabled]="pageIndex === 0"
@@ -207,17 +208,12 @@
         ‹
       </button>
 
-      <button
-        *ngFor="let p of totalPages"
-        (click)="goToPage(p)"
-        class="px-3 py-1 border rounded-md"
-        [ngClass]="{
-          'text-[#2a5caa] !border-[#2a5caa]': p === pageIndex
-        }"
-      >
-        {{ p + 1 }}
-      </button>
+      <!-- Current page number only -->
+      <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+        {{ pageIndex + 1 }}
+      </span>
 
+      <!-- Next button -->
       <button
         (click)="nextPage()"
         [disabled]="pageIndex === totalPages.length - 1"
