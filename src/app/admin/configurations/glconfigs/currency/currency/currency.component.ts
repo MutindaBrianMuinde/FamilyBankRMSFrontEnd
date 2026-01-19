@@ -25,7 +25,7 @@ export class CurrencyComponent implements OnInit {
     {
       label: "Status",
       field: "status",
-      // type: "badge",
+      type: "badge",
     },
   ];
 
