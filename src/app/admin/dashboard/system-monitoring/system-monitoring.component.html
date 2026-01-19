@@ -225,10 +225,10 @@
         <div class="flex flex-col gap-1">
           <div class="flex justify-between text-xs text-gray-500">
             <span>JVM Memory</span>
-            <span
-              >{{ metrics.jvmMemory.used.toFixed(0) }} /
-              {{ metrics.jvmMemory.max }} MB</span
-            >
+            <span>
+              {{ formatBytes(metrics.jvmMemory.used) }} /
+              {{ formatBytes(metrics.jvmMemory.max) }}
+            </span>
           </div>
           <div class="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
             <div
@@ -248,8 +248,8 @@
           <div class="flex justify-between text-xs text-gray-500">
             <span>Disk Usage</span>
             <span
-              >{{ getDiskUsed().toFixed(0) }} /
-              {{ systemData.diskSpace.total }} GB</span
+              >{{ formatBytes(usedDisk) }} /
+              {{ formatBytes(systemData.diskSpace.total) }}</span
             >
           </div>
           <div class="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
@@ -269,10 +269,10 @@
         <div class="flex flex-col gap-1">
           <div class="flex justify-between text-xs text-gray-500">
             <span>Thread Pool</span>
-            <span
-              >{{ metrics.threadPool.active }} /
-              {{ metrics.threadPool.max }}</span
-            >
+            <span>
+              {{ formatBytes(metrics.threadPool.active) }} /
+              {{ formatBytes(metrics.threadPool.max) }}
+            </span>
           </div>
           <div class="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
             <div

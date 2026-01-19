@@ -18,6 +18,8 @@ import {
   Server,
   BarChart2,
 } from "lucide-angular";
+import { SystemMonitoringService } from "./system-monitoring.service";
+import { forkJoin } from "rxjs";
 
 @Component({
   selector: "app-system-monitoring",
@@ -45,6 +47,8 @@ export class SystemMonitoringComponent {
   page = 1;
   pageSize = 8;
 
+  constructor(private systemService: SystemMonitoringService) {}
+
   get totalPages(): number {
     return Math.ceil(this.httpTraces.length / this.pageSize);
   }
@@ -71,19 +75,19 @@ export class SystemMonitoringComponent {
   }
 
   systemData: SystemData = {
-    status: "UP",
-    db: { status: "UP", type: "PostgreSQL", connections: 45 },
-    mail: { status: "UP", server: "smtp.example.com" },
-    diskSpace: { status: "UP", total: 500, free: 320, threshold: 10 },
-    processors: 8,
+    status: "UNKNOWN",
+    db: { status: "UNKNOWN", type: "", connections: 0 },
+    mail: { status: "UNKNOWN", server: "" },
+    diskSpace: { status: "UNKNOWN", total: 0, free: 0, threshold: 0 },
+    processors: 0,
     uptime: 0,
   };
 
   metrics: Metrics = {
-    jvmMemory: { used: 512, max: 1024 },
+    jvmMemory: { used: 0, max: 0 },
     httpRequests: { total: 15420, success: 14980, errors: 440 },
     responseTime: { avg: 245, p95: 890, p99: 1240 },
-    threadPool: { active: 12, max: 200 },
+    threadPool: { active: 0, max: 0 },
   };
 
   httpTraces: HttpTrace[] = [
@@ -143,7 +147,7 @@ export class SystemMonitoringComponent {
       time: 95,
       timestamp: Date.now() - 48000,
     },
-        {
+    {
       id: 1,
       method: "GET",
       uri: "/api/users",
@@ -206,18 +210,157 @@ export class SystemMonitoringComponent {
   private refreshInterval: any;
 
   ngOnInit() {
-    // Uptime counter
+    this.loadSystemData();
+    this.loadJvmMemory();
+    this.loadThreadPoolMetrics();
+    this.loadProcessorCount();
+    this.loadJvmUptime();
+    this.loadHttpMetrics();
+
+    // Start uptime counter safely
     this.uptimeInterval = setInterval(() => {
-      this.systemData.uptime++;
+      if (this.systemData?.uptime != null) {
+        this.systemData.uptime++;
+      }
     }, 1000);
 
-    // Auto-refresh metrics
     this.startAutoRefresh();
   }
 
   ngOnDestroy() {
-    if (this.uptimeInterval) clearInterval(this.uptimeInterval);
     if (this.refreshInterval) clearInterval(this.refreshInterval);
+  }
+
+  loadSystemData() {
+    this.systemService.getHealth().subscribe((health) => {
+      this.systemData = {
+        ...this.systemData,
+        status: health.status,
+        db: {
+          status: health.components.db.status,
+          type: health.components.db.details.database,
+          connections: health.components.db.details.connections || 0,
+        },
+        mail: {
+          status: health.components.mail?.status ?? "UNKNOWN",
+          server: health.components.mail?.details?.location ?? "N/A",
+        },
+        diskSpace: {
+          status: health.components.diskSpace.status,
+          total: health.components.diskSpace.details.total,
+          free: health.components.diskSpace.details.free,
+          threshold: health.components.diskSpace.details.threshold,
+        },
+        uptime: this.systemData.uptime ?? 0,
+      };
+    });
+  }
+
+  loadJvmMemory() {
+    forkJoin({
+      used: this.systemService.getJvmMemoryUsed(),
+      committed: this.systemService.getJvmMemoryTotal(),
+    }).subscribe(({ used, committed }) => {
+      const usedBytes = used.measurements?.[0]?.value ?? 0;
+      const committedBytes = committed.measurements?.[0]?.value ?? 0;
+      console.log("JVM Used", used);
+      console.log("JVM COMMITTED:", committed);
+
+      this.metrics = {
+        ...this.metrics,
+        jvmMemory: {
+          used: usedBytes,
+          max: committedBytes,
+        },
+      };
+    });
+  }
+
+  loadThreadPoolMetrics() {
+    forkJoin({
+      active: this.systemService.getExecutorActive(),
+      max: this.systemService.getExecutorPoolMax(),
+    }).subscribe(({ active, max }) => {
+      const activeThreads = active.measurements?.[0]?.value ?? 0;
+      const maxThreads = max.measurements?.[0]?.value ?? 0;
+
+      this.metrics = {
+        ...this.metrics,
+        threadPool: {
+          active: activeThreads,
+          max: maxThreads,
+        },
+      };
+    });
+  }
+
+  loadProcessorCount() {
+    this.systemService.getCoreCount().subscribe((res: any) => {
+      const cores = res.measurements?.[0]?.value ?? 0;
+      this.systemData = {
+        ...this.systemData,
+        processors: cores,
+      };
+    });
+  }
+
+  loadJvmUptime() {
+    this.systemService.getJvmUptime().subscribe((res: any) => {
+      const uptimeSeconds = res.measurements?.[0]?.value ?? 0;
+      this.systemData = {
+        ...this.systemData,
+        uptime: Math.floor(uptimeSeconds), // convert to integer seconds
+      };
+    });
+  }
+
+  loadHttpMetrics() {
+    forkJoin({
+      total: this.systemService.getHttpRequestsTotal(),
+      success: this.systemService.getHttpRequestsSuccess(),
+      errors: this.systemService.getHttpRequestsErrors(),
+    }).subscribe(({ total, success, errors }) => {
+      const totalCount =
+        total.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+      const totalTime =
+        total.measurements?.find((m) => m.statistic === "TOTAL_TIME")?.value ??
+        0;
+      const avgMs = totalCount > 0 ? (totalTime / totalCount) * 1000 : 0; // convert s -> ms
+
+      const successCount =
+        success.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+      const errorCount =
+        errors.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+
+      this.metrics = {
+        ...this.metrics,
+        httpRequests: {
+          total: totalCount,
+          success: successCount,
+          errors: errorCount,
+        },
+        responseTime: {
+          ...this.metrics.responseTime,
+          avg: Math.round(avgMs), // ms
+        },
+      };
+    });
+  }
+
+  formatBytes(bytes: number, decimals = 1): string {
+    if (!bytes || bytes === 0) return "0 B";
+
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ["B", "KB", "MB", "GB", "TB", "PB"];
+
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+  }
+
+  get usedDisk(): number {
+    return this.systemData.diskSpace.total - this.systemData.diskSpace.free;
   }
 
   toggleAutoRefresh() {
@@ -232,15 +375,14 @@ export class SystemMonitoringComponent {
   private startAutoRefresh() {
     if (!this.autoRefresh) return;
     this.refreshInterval = setInterval(() => {
+      this.loadSystemData();
+      this.loadJvmMemory();
+      this.loadThreadPoolMetrics();
+      this.loadProcessorCount();
+      this.loadJvmUptime();
+      this.loadHttpMetrics();
       this.metrics = {
         ...this.metrics,
-        jvmMemory: {
-          ...this.metrics.jvmMemory,
-          used: Math.min(
-            this.metrics.jvmMemory.max,
-            Math.max(400, this.metrics.jvmMemory.used + Math.random() * 10 - 5),
-          ),
-        },
         httpRequests: {
           total:
             this.metrics.httpRequests.total + Math.floor(Math.random() * 5),
@@ -248,17 +390,6 @@ export class SystemMonitoringComponent {
             this.metrics.httpRequests.success + Math.floor(Math.random() * 4),
           errors:
             this.metrics.httpRequests.errors + Math.floor(Math.random() * 2),
-        },
-        threadPool: {
-          ...this.metrics.threadPool,
-          active: Math.max(
-            5,
-            Math.min(
-              this.metrics.threadPool.max,
-              this.metrics.threadPool.active +
-                Math.floor(Math.random() * 3 - 1),
-            ),
-          ),
         },
       };
     }, 5000);
@@ -273,10 +404,6 @@ export class SystemMonitoringComponent {
       .padStart(2, "0");
     const secs = (seconds % 60).toString().padStart(2, "0");
     return `${hrs}:${mins}:${secs}`;
-  }
-
-  formatBytes(gb: number): string {
-    return `${gb} GB`;
   }
 
   getStatusColor(status: string): string {
@@ -337,7 +464,9 @@ export class SystemMonitoringComponent {
   }
 
   getMemoryPercentage(): number {
-    return (this.metrics.jvmMemory.used / this.metrics.jvmMemory.max) * 100;
+    return this.metrics.jvmMemory.max
+      ? (this.metrics.jvmMemory.used / this.metrics.jvmMemory.max) * 100
+      : 0;
   }
 
   getMemoryBarColor(): string {
@@ -363,7 +492,9 @@ export class SystemMonitoringComponent {
   }
 
   getThreadPercentage(): number {
-    return (this.metrics.threadPool.active / this.metrics.threadPool.max) * 100;
+    return this.metrics.threadPool.max
+      ? (this.metrics.threadPool.active / this.metrics.threadPool.max) * 100
+      : 0;
   }
 
   getThreadBarColor(): string {
@@ -374,10 +505,8 @@ export class SystemMonitoringComponent {
   }
 
   getSuccessRate(): string {
-    return (
-      (this.metrics.httpRequests.success / this.metrics.httpRequests.total) *
-      100
-    ).toFixed(1);
+    const { total, success } = this.metrics.httpRequests;
+    return total > 0 ? ((success / total) * 100).toFixed(0) : "0";
   }
 }
 
