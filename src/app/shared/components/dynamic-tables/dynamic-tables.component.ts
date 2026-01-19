@@ -33,6 +33,8 @@ export class DynamicTablesComponent {
 
   @Input() searchPlaceholder = "Search";
   searchTerm = "";
+  @Input() ModuleTypefilter = "Search";
+  module = "";
 
   pageIndex = 0;
   pageSize = 10;
