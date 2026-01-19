@@ -3,9 +3,12 @@ import {
   EventEmitter,
   Input,
   Output,
+  OnChanges,
   SimpleChanges,
 } from "@angular/core";
 import { PageEvent } from "@angular/material/paginator";
+import { FormControl } from '@angular/forms';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 @Component({
   selector: "app-dynamic-tables",
@@ -13,7 +16,19 @@ import { PageEvent } from "@angular/material/paginator";
   templateUrl: "./dynamic-tables.component.html",
   styleUrl: "./dynamic-tables.component.scss",
 })
-export class DynamicTablesComponent {
+
+
+export interface ModuleTypeOption {
+  id: number | null;     // null = All
+  name: string;
+}
+
+@Component({...})
+export class DynamicTablesComponent implements OnChanges {
+
+  @Input() showModuleTypeFilter = false;
+  @Input() moduleTypes: ModuleTypeOption[] = [];   // pass from parent
+
   @Input() pageTitle = "";
   @Input() pageSubtitle = "";
   @Input() TableSubtitle = "";
@@ -37,6 +52,15 @@ export class DynamicTablesComponent {
   module = "";
   component = "recon-status";
 
+  // ── New output ───────────────────────────────────
+  @Output() moduleTypeChanged = new EventEmitter<number | null>();
+
+  // ── Form control for autocomplete ────────────────
+  moduleControl = new FormControl<ModuleTypeOption | null>(null);
+  filteredModuleTypes: ModuleTypeOption[] = [];
+
+  private allOption: ModuleTypeOption = { id: null, name: 'All records' };
+
   pageIndex = 0;
   pageSize = 10;
 
@@ -45,12 +69,33 @@ export class DynamicTablesComponent {
   filteredData: any[] = [];
   pagedData: any[] = [];
 
+
+
+  constructor() {
+    // Reset to "All" on init
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.filteredModuleTypes = [this.allOption];
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes["data"]) {
+    if (changes['moduleTypes'] && this.moduleTypes?.length) {
+      // Add "All records" at the top if not already present
+      this.filteredModuleTypes = [
+        this.allOption,
+        ...this.moduleTypes
+      ];
+      // Keep current selection if valid, otherwise reset to All
+      const current = this.moduleControl.value;
+      if (!current || !this.moduleTypes.some(m => m.id === current?.id)) {
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+      }
+    }
+
+    // Also call super logic
+    if (changes['data']) {
       this.applyFilter();
     }
   }
-
   onAdd(): void {
     this.add.emit();
   }
