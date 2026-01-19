@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';               // ← add of here
+import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment'; 
 
 export interface MatchingConfig {
@@ -12,7 +12,16 @@ export interface MatchingConfig {
   rules: Rule[];
   pairIdentifiers: PairIdentifier[];
   duplicateKeys?: { sourceColumns: string[], destinationColumns: string[] };
+  chargeIdentifiers?: ChargeIdentifier[];
   status: boolean;
+}
+
+export interface ChargeIdentifier {
+  id?: number;
+  glMaintenanceId: number;
+  sourceType: 'SOURCE' | 'DESTINATION';
+  identificationType: 'COLUMN_MATCH' | 'GROUP_AMOUNT';
+  conditions?: { [key: string]: any };
 }
 
 export interface Rule {
@@ -33,6 +42,13 @@ export interface PairIdentifier {
   value: string;
   group: number;
 }
+export interface DuplicateKey {
+  id?: number;
+  sourceColumns: string[];
+  destinationColumns: string[];
+  sourceColumnsDisplay?: string;
+  destinationColumnsDisplay?: string;
+}
 
 export interface ModuleType {
   id: number;
@@ -48,6 +64,14 @@ export interface Column {
   status: boolean;
 }
 
+export interface GlMaintenance {
+  id: number;
+  glName: string;
+  glNumber: string;
+  status: boolean;
+
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -55,7 +79,7 @@ export class MatchingConfigurationsService {
   private matchingApiUrl = `${environment.apiUrl}/api/v1/matching-configs`;
   private moduleTypeUrl = `${environment.apiUrl}/api/v1/module-type`;
   private columnsUrl = `${environment.apiUrl}/api/v1/columns`;
-
+  private glMaintenanceUrl = `${environment.apiUrl}/api/v1/gl-maintenance`;  
   constructor(private http: HttpClient) {}
 
   // Matching Config CRUD
@@ -142,4 +166,29 @@ export class MatchingConfigurationsService {
       })
     );
   }
+// GL Maintenances
+getAllGlMaintenances(  page: number = 0,  size: number = 1000,  sortBy: string = 'id',  direction: 'asc' | 'desc' = 'asc')
+: Observable<GlMaintenance[]> {
+  const params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString())
+
+    .set('sortBy', sortBy)
+    .set('direction', direction);
+
+  return this.http.get<any>(this.glMaintenanceUrl, { params }).pipe(
+    map((res) => {
+      const data = res?.success ? res?.result?.data : res?.result?.content ?? [];
+      return Array.isArray(data)
+        ? data.map((item: any) => ({
+            id: item.id ?? 0,
+            glName: item.glName || '',
+            glNumber: item.glNumber || '',
+            status: !!item.status
+          }))
+        : [];
+    }),
+    catchError(() => of([]))
+  );
+}
 }
