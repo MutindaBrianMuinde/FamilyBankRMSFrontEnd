@@ -5,10 +5,12 @@ import {
   Output,
   OnChanges,
   SimpleChanges,
+  ViewChild,
 } from "@angular/core";
 import { PageEvent } from "@angular/material/paginator";
 import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { MatAutocomplete } from "@angular/material/autocomplete";
 
 export interface ModuleTypeOption {
   id: number | null;     // null = All
@@ -55,6 +57,8 @@ export class DynamicTablesComponent implements OnChanges {
 
   // ── New output ───────────────────────────────────
   @Output() moduleTypeChanged = new EventEmitter<number | null>();
+  @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
+
 
   // ── Form control for autocomplete ────────────────
   moduleControl = new FormControl<ModuleTypeOption | null>(null);
@@ -104,18 +108,31 @@ export class DynamicTablesComponent implements OnChanges {
     return option?.name || '';
   }
 
-onModuleInput(): void {
-    const inputValue = (this.moduleControl.value?.name || '').trim().toLowerCase();
-    if (!inputValue) {
-      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
-      return;
-    }
+onModuleInput(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const inputValue = input.value.trim().toLowerCase();
+  
+  // If user is typing, filter the options
+  if (inputValue) {
     this.filteredModuleTypes = [
       this.allOption,
       ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue))
     ];
+  } else {
+    // Show all options if input is empty
+    this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
   }
+}
 
+
+
+onModuleKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
+    const firstOption = this.filteredModuleTypes[0];
+    this.moduleControl.setValue(firstOption, { emitEvent: false });
+    this.moduleTypeChanged.emit(firstOption.id ?? null);
+  }
+}
 
   onModuleSelected(event: any): void {
     const selected = event.option.value as ModuleTypeOption | null;
