@@ -1248,6 +1248,25 @@ export class AddGfrConfigurationComponent implements OnInit {
     return this.lineConfig.lineFilters.length;
   }
 
+  // Helper methods for Step 7 summary
+  getMappedColumns() {
+    return this.columnMappings.filter(col => {
+      if (this.basicConfig.parsingMethod === 'xml') {
+        return col.xmlPath && col.xmlPath.trim() !== '';
+      } else if (this.basicConfig.parsingMethod === 'delimited') {
+        return col.colIndex !== null && col.colIndex !== undefined;
+      } else if (this.basicConfig.parsingMethod === 'fixed_width') {
+        return col.startPosition !== null && col.startPosition !== undefined && 
+               col.endPosition !== null && col.endPosition !== undefined;
+      }
+      return false;
+    });
+  }
+
+  getMappedColumnsCount(): number {
+    return this.getMappedColumns().length;
+  }
+
   runPreview() {
     // Allow running preview even with empty pipeline to clear RRN values
     // if (this.pipeline.length === 0) {
@@ -4050,3 +4069,4 @@ const COLUMN_FIELDS: ColumnField[] = [
   { colName: 'finResponseCode', type: 'text', required: false, header: 'Finacle response code' },
   { colName: 'tranStatus', type: 'text', required: false, header: 'Status of the transaction' }
 ];
+

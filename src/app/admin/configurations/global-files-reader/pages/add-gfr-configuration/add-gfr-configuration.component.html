@@ -2641,156 +2641,195 @@
                     </div>
                 </div>
                 <!-- Step 7: Review & Save -->
-                <div *ngIf="currentStep === 7" class="bg-white rounded-lg shadow-md p-6">
-                    <div class="mb-6">
-                        <span class="text-lg font-semibold text-gray-900 flex items-center">
-                            <svg class="mr-2 text-green-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="20 6 9 17 4 12"></polyline>
+                <div *ngIf="currentStep === 7" class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <!-- Header -->
+                    <div class="border-b border-gray-200 px-8 py-6 bg-white">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-2xl text-gray-900 font-bold">Configuration Summary</span>
+                                <p class="text-gray-500 text-sm mt-2">Review before saving</p>
+                            </div>
+                            <svg class="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
-                            Review & Save Configuration
-                        </span>
-                        <p class="text-gray-600 text-sm mt-1">Review your configuration summary before saving</p>
-                    </div>
-
-                    <!-- Configuration Summary -->
-                    <div class="space-y-6">
-                        <!-- Step 1 Summary -->
-                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                            <h3 class="font-semibold text-gray-900 mb-3 flex items-center">
-                                <span
-                                    class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs mr-2">1</span>
-                                Basic Configuration
-                            </h3>
-                            <div class="grid grid-cols-2 gap-4 text-sm">
-                                <div>
-                                    <span class="text-gray-600">Config Name:</span>
-                                    <span class="ml-2 font-medium text-gray-900">{{config.configName || 'Not
-                                        set'}}</span>
-                                </div>
-                                <div>
-                                    <span class="text-gray-600">File Type:</span>
-                                    <span class="ml-2 font-medium text-gray-900">{{config.fileType || 'Not
-                                        set'}}</span>
-                                </div>
-                                <div>
-                                    <span class="text-gray-600">Delimiter:</span>
-                                    <span class="ml-2 font-medium text-gray-900">{{config.delimiter || 'Not
-                                        set'}}</span>
-                                </div>
-                                <div>
-                                    <span class="text-gray-600">Has Header:</span>
-                                    <span class="ml-2 font-medium text-gray-900">{{config.hasHeader ? 'Yes' :
-                                        'No'}}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Step 2 Summary -->
-                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                            <h3 class="font-semibold text-gray-900 mb-3 flex items-center">
-                                <span
-                                    class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs mr-2">2</span>
-                                Line Identification
-                            </h3>
-                            <div class="text-sm">
-                                <div class="mb-2">
-                                    <span class="text-gray-600">Filtering Rules:</span>
-                                    <span
-                                        class="ml-2 font-medium text-gray-900">{{lineIdentificationConfig.rules?.length
-                                        || 0}}
-                                        rule(s) configured</span>
-                                </div>
-                                <div>
-                                    <span class="text-gray-600">Transaction Type:</span>
-                                    <span class="ml-2 font-medium text-gray-900">{{transactionTypeConfig.enabled ?
-                                        'Enabled' :
-                                        'Disabled'}}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Step 3 Summary -->
-                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                            <h3 class="font-semibold text-gray-900 mb-3 flex items-center">
-                                <span
-                                    class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs mr-2">3</span>
-                                Column Mapping
-                            </h3>
-                            <div class="text-sm">
-                                <span class="text-gray-600">Mapped Columns:</span>
-                                <span class="ml-2 font-medium text-gray-900">{{columnMapping.length || 0}} column(s)
-                                    mapped</span>
-                            </div>
-                        </div>
-
-                        <!-- Step 5 Summary -->
-                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                            <h3 class="font-semibold text-gray-900 mb-3 flex items-center">
-                                <span
-                                    class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs mr-2">5</span>
-                                RRN Builder
-                            </h3>
-                            <div class="text-sm">
-                                <span class="text-gray-600">RRN Rules:</span>
-                                <span class="ml-2 font-medium text-gray-900">{{rrnBuildingRules.length || 0}}
-                                    rule(s)
-                                    configured</span>
-                            </div>
-                        </div>
-
-                        <!-- Step 6 Summary -->
-                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                            <h3 class="font-semibold text-gray-900 mb-3 flex items-center">
-                                <span
-                                    class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs mr-2">6</span>
-                                Balance Extraction
-                            </h3>
-                            <div class="text-sm">
-                                <div class="mb-2">
-                                    <span class="text-gray-600">Enabled:</span>
-                                    <span class="ml-2 font-medium text-gray-900">{{balanceConfig.enabled ? 'Yes' :
-                                        'No'}}</span>
-                                </div>
-                                <div *ngIf="balanceConfig.enabled">
-                                    <div class="mb-1">
-                                        <span class="text-gray-600">Closing Balance:</span>
-                                        <span
-                                            class="ml-2 font-medium text-gray-900">{{balanceConfig.closingBalanceRule.enabled
-                                            ?
-                                            balanceConfig.closingBalanceRule.extractionMethod : 'Not
-                                            configured'}}</span>
-                                    </div>
-                                    <div>
-                                        <span class="text-gray-600">Opening Balance:</span>
-                                        <span
-                                            class="ml-2 font-medium text-gray-900">{{balanceConfig.openingBalanceRule.enabled
-                                            ?
-                                            balanceConfig.openingBalanceRule.extractionMethod : 'Not
-                                            configured'}}</span>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
 
-                    <!-- Save Button -->
-                    <div
-                        class="mt-8 p-6 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg">
-                        <h4 class="font-semibold text-gray-900 mb-2">Ready to Save?</h4>
-                        <p class="text-sm text-gray-600 mb-4">Once saved, this configuration will be available for
-                            processing files.
-                        </p>
-                        <button (click)="saveConfiguration()"
-                            class="w-full px-6 py-4 bg-green-600 text-white rounded-md font-semibold hover:bg-green-700 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl transition-all">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <polyline points="20 6 9 17 4 12"></polyline>
-                            </svg>
-                            <span>Save Complete Configuration</span>
-                        </button>
+                    <div class="p-8">
+                        <!-- Compact Summary Grid -->
+                        <div class="space-y-6">
+                            <!-- Basic Configuration -->
+                            <div class="border border-gray-300 rounded overflow-hidden">
+                                <div class="bg-gray-50 px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Basic Configuration</h3>
+                                    <button (click)="goToStep(1)" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</button>
+                                </div>
+                                <div class="px-5 py-4 grid grid-cols-2 gap-x-8 gap-y-3.5 text-sm">
+                                    <div class="flex justify-between border-b border-gray-200 pb-2.5">
+                                        <span class="text-gray-600">GL Maintenance</span>
+                                        <span class="font-medium text-gray-900 text-right truncate ml-3">{{basicConfig.glMaintenanceName || '-'}}</span>
+                                    </div>
+                                    <div class="flex justify-between border-b border-gray-200 pb-2.5">
+                                        <span class="text-gray-600">File Config</span>
+                                        <span class="font-medium text-gray-900 text-right truncate ml-3">{{basicConfig.fileConfigName || '-'}}</span>
+                                    </div>
+                                    <div class="flex justify-between border-b border-gray-200 pb-2.5">
+                                        <span class="text-gray-600">Management</span>
+                                        <span class="font-medium text-gray-900">{{basicConfig.mgtType || '-'}}</span>
+                                    </div>
+                                    <div class="flex justify-between border-b border-gray-200 pb-2.5">
+                                        <span class="text-gray-600">Parsing</span>
+                                        <span class="font-medium text-gray-900">{{getParsingMethodLabel()}}</span>
+                                    </div>
+                                    <div class="flex justify-between" *ngIf="basicConfig.parsingMethod === 'delimited'">
+                                        <span class="text-gray-600">Delimiter</span>
+                                        <span class="font-medium text-gray-900">{{getDelimiterLabel()}}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Amount Format</span>
+                                        <span class="font-medium text-gray-900">{{basicConfig.amountFormat === 'split_columns' ? 'Split' : 'Single'}}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Line Filtering -->
+                            <div class="border border-gray-300 rounded overflow-hidden">
+                                <div class="bg-gray-50 px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Line Filtering</h3>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-gray-600">{{lineConfig.lineFilters.length}} filters</span>
+                                        <button (click)="goToStep(2)" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</button>
+                                    </div>
+                                </div>
+                                <div class="px-5 py-4">
+                                    <div *ngIf="lineConfig.lineFilters.length === 0" class="text-sm text-gray-500 italic py-2">No filters</div>
+                                    <div *ngIf="lineConfig.lineFilters.length > 0" class="space-y-3">
+                                        <div *ngFor="let filter of lineConfig.lineFilters" class="flex items-center gap-3 text-sm py-2 border-b border-gray-100 last:border-0">
+                                            <span class="w-6 h-6 rounded bg-gray-700 text-white flex items-center justify-center text-xs font-bold shrink-0">{{filter.priority}}</span>
+                                            <span class="text-gray-900 font-medium flex-1">{{getLineFilterDescription(filter.type)}}</span>
+                                            <span *ngIf="filter.value" class="font-mono text-gray-600 text-xs bg-gray-100 px-2 py-1 rounded">{{filter.value}}</span>
+                                        </div>
+                                    </div>
+                                    <div class="border-t border-gray-200 mt-4 pt-4">
+                                        <div class="flex justify-between text-sm mb-2">
+                                            <span class="text-gray-600">Transaction Type</span>
+                                            <span class="font-medium text-gray-900">{{lineConfig.tranTypeIdentifier === 'column' ? 'Column' : lineConfig.tranTypeIdentifier === 'amount_columns' ? 'Amount Cols' : 'Other'}}</span>
+                                        </div>
+                                        <div class="flex justify-between text-sm" *ngIf="lineConfig.tranTypeIdentifier !== 'amount_columns'">
+                                            <span class="text-gray-600">DR/CR</span>
+                                            <span class="font-mono text-gray-900 text-sm">{{lineConfig.debitIdentifier}} / {{lineConfig.creditIdentifier}}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Column Mapping -->
+                            <div class="border border-gray-300 rounded overflow-hidden">
+                                <div class="bg-gray-50 px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Column Mapping</h3>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-gray-600">{{getMappedColumnsCount()}} of {{columnMappings.length}} fields mapped</span>
+                                        <button (click)="goToStep(3)" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</button>
+                                    </div>
+                                </div>
+                                <div class="px-5 py-4 max-h-128 overflow-y-auto">
+                                    <div class="space-y-2.5">
+                                        <div *ngFor="let col of getMappedColumns()" class="flex items-center gap-3 text-sm py-2 border-b border-gray-100 last:border-0">
+                                            <!-- Source indicator -->
+                                            <div class="flex items-center gap-2 min-w-[140px]">
+                                                <span class="text-xs text-gray-500 font-medium uppercase">
+                                                    <span *ngIf="basicConfig.parsingMethod === 'xml'">XML Path</span>
+                                                    <span *ngIf="basicConfig.parsingMethod === 'delimited'">Col #{{col.colIndex}}</span>
+                                                    <span *ngIf="basicConfig.parsingMethod === 'fixed_width'">Pos {{col.startPosition}}-{{col.endPosition}}</span>
+                                                </span>
+                                            </div>
+                                            
+                                            <!-- Arrow -->
+                                            <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                                            </svg>
+                                            
+                                            <!-- Target field -->
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-center gap-2">
+                                                    <p class="font-semibold text-gray-900">{{col.colName}}</p>
+                                                    <span *ngIf="col.mandatory" class="text-xs bg-gray-700 text-white px-1.5 py-0.5 rounded font-bold">Required</span>
+                                                </div>
+                                                <p class="text-gray-500 text-xs mt-0.5">{{col.type}}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div *ngIf="getMappedColumnsCount() === 0" class="text-sm text-gray-500 italic py-2 text-center">
+                                        No columns mapped yet
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RRN Rules -->
+                            <div class="border border-gray-300 rounded overflow-hidden">
+                                <div class="bg-gray-50 px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">RRN Extraction</h3>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-gray-600">{{pipeline.length}} rules</span>
+                                        <button (click)="goToStep(5)" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</button>
+                                    </div>
+                                </div>
+                                <div class="px-5 py-4">
+                                    <div *ngIf="pipeline.length === 0" class="text-sm text-gray-500 italic py-2">No rules</div>
+                                    <div *ngIf="pipeline.length > 0" class="space-y-3">
+                                        <div *ngFor="let rule of pipeline" class="border border-gray-200 rounded p-3.5">
+                                            <div class="flex items-center gap-3 mb-2">
+                                                <span class="w-6 h-6 rounded bg-gray-700 text-white flex items-center justify-center text-xs font-bold">{{rule.priorityOrder}}</span>
+                                                <span class="text-sm font-medium text-gray-900 flex-1">{{rule.name}}</span>
+                                                <span class="text-xs bg-gray-700 text-white px-2.5 py-1 rounded font-medium">{{rule.type}}</span>
+                                            </div>
+                                            <div class="text-xs text-gray-600 ml-9 space-y-1">
+                                                <div *ngIf="rule.type === 'DIRECT'">Col: <span class="font-mono">{{rule.colIndex}}</span></div>
+                                                <div *ngIf="rule.type === 'REGEX'">Pattern: <span class="font-mono">{{rule.regex}}</span></div>
+                                                <div *ngIf="rule.type === 'COMBINE'">Cols: <span class="font-mono">{{rule.colIndexes?.join(', ')}}</span></div>
+                                                <div *ngIf="rule.type === 'SUBSTRING'">Col {{rule.colIndex}}, Start: {{rule.start}}, Len: {{rule.len}}</div>
+                                                <div *ngIf="rule.conditions?.length" class="text-gray-500">+ {{rule.conditions.length}} condition(s)</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Balance Extraction -->
+                            <div class="border border-gray-300 rounded overflow-hidden">
+                                <div class="bg-gray-50 px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Balance Extraction</h3>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-gray-600">{{balanceConfig.enabled ? 'Enabled' : 'Disabled'}}</span>
+                                        <button (click)="goToStep(6)" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Edit</button>
+                                    </div>
+                                </div>
+                                <div class="px-5 py-4" *ngIf="balanceConfig.enabled">
+                                    <div class="space-y-2.5 text-sm">
+                                        <div *ngIf="balanceConfig.closingBalanceRule.enabled" class="flex justify-between py-2 border-b border-gray-100">
+                                            <span class="text-gray-600">Closing</span>
+                                            <span class="font-medium text-gray-900">{{balanceConfig.closingBalanceRule.extractionMethod}}</span>
+                                        </div>
+                                        <div *ngIf="balanceConfig.openingBalanceRule.enabled" class="flex justify-between py-2">
+                                            <span class="text-gray-600">Opening</span>
+                                            <span class="font-medium text-gray-900">{{balanceConfig.openingBalanceRule.extractionMethod}}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="mt-8 pt-8 border-t border-gray-200 flex items-center gap-4">
+                            <button (click)="goToStep(6)"
+                                class="px-8 py-3 border border-gray-300 rounded text-gray-700 font-medium hover:bg-gray-50 transition-colors">
+                                ← Previous
+                            </button>
+                            <button (click)="saveConfiguration()"
+                                class="flex-1 px-8 py-3.5 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 transition-all shadow-sm">
+                                Save Configuration
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
