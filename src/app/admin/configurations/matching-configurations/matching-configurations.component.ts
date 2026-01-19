@@ -11,7 +11,7 @@ interface ModuleType {
 @Component({
   selector: "app-matching-configurations",
   templateUrl: "./matching-configurations.component.html",
-  styleUrls: ["./matching-configurations.component.scss"],
+  styleUrls: ["./matching-configurations.component.sass"],
   standalone: false,
 })
 export class MatchingConfigurationsComponent implements OnInit {

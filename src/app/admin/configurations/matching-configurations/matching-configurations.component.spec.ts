@@ -8,7 +8,7 @@ describe('MatchingConfigurationsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [MatchingConfigurationsComponent]
+      imports: [MatchingConfigurationsComponent]
     })
     .compileComponents();
 

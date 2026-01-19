@@ -1,10 +1,9 @@
 .card-wrapper{
     background-color: #ffffffb3;
     border: 1px solid #2a5caa;
-    border-radius: 15px;
-    min-height: 127px;
-    max-height: 127px;
-    min-width: 230px;
+    border-radius: 12px;
+    height: 100px;          /* ↓ from 127px */
+    min-width: 180px;       /* ↓ from 230px */
     width: 100%;
     display: flex;
     justify-content: center;

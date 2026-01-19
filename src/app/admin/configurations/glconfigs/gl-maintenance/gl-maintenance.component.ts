@@ -65,8 +65,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       label: "Deactivate",
       icon: "lock",
       show: (row: any) => row.status === true,
-      onClick: (row: GLAccount) =>
-        this.openMakerCheckerDialog(row, "DEACTIVATE"),
+     onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "DEACTIVATE"),
     },
     {
       label: "Activate",
@@ -74,6 +73,11 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       show: (row: any) => row.status === false,
       onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "ACTIVATE"),
     },
+    // {
+    //   label: "Delete",
+    //   icon: "delete",
+    //   onClick: (row: GLAccount) => this.openGLDialog("DEACTIVATE", row),
+    // },
   ];
 
   dataSource: MatTableDataSource<GLAccount>;
@@ -89,7 +93,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   isLoading: boolean = true;
   glAccounts: GLAccount[] = [];
 
-  // Pagination
   currentPage: number = 0;
   pageSize: number = 10;
   sortField: string = "glName";
@@ -103,7 +106,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
   ) {
-    // Initialize dataSource in constructor to prevent undefined errors
     this.dataSource = new MatTableDataSource<GLAccount>([]);
   }
 
@@ -112,7 +114,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Set paginator and sort after view initialization
     if (this.dataSource) {
       setTimeout(() => {
         this.dataSource.paginator = this.paginator;
@@ -126,14 +127,11 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
     this.configService.getAllGLAccounts().subscribe({
       next: (res) => {
-        // Handle paginated response
         this.glAccounts = res.result?.data || res;
         this.totalElements = res.totalElements || this.glAccounts.length;
 
-        // Update dataSource with new data instead of recreating it
         this.dataSource.data = this.glAccounts;
 
-        // Re-set paginator and sort after data update
         setTimeout(() => {
           if (this.paginator) {
             this.dataSource.paginator = this.paginator;
@@ -168,13 +166,12 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   addGLAccount(): void {
-    this.router.navigate(["/admin/configurations/gl-maintenance/add"]);
-  }
+  this.router.navigate(['/admin/configurations/gl-maintenance/add']);
+}
 
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
 
-    // Safe check for dataSource
     if (!this.dataSource) {
       return;
     }
