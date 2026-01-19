@@ -2568,15 +2568,27 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
+    // Generate unique config name: {glMaintenanceId}~{fileConfigId}{mgtType}
+    const configName = this.generateConfigName();
+
     return {
       id: null,
       ...this.basicConfig,
+      configName,
       lineFilters,
       trantypeFilter,
       columns: columnsData,
       referencePipeline: rrnPipeline,
       balanceConfig: balanceConfiguration
     };
+  }
+
+  private generateConfigName(): string {
+    const glId = this.basicConfig.glMaintenanceId || '';
+    const fileId = this.basicConfig.fileConfigId || '';
+    const mgtType = this.basicConfig.mgtType?.toUpperCase() || '';
+    
+    return `${glId}~${fileId}${mgtType}`;
   }
 
 
