@@ -82,7 +82,7 @@
     #moduleAuto="matAutocomplete"
     (optionSelected)="onModuleSelected($event)"
   >
-    <mat-option [value]="null">All records</mat-option>
+    <!-- <mat-option [value]="null">All records</mat-option> -->
     <mat-option *ngFor="let mod of filteredModuleTypes" [value]="mod">
       {{ mod.name }}
     </mat-option>

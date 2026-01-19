@@ -87,7 +87,7 @@ export class DynamicTablesComponent implements OnChanges {
       ];
       // Keep current selection if valid, otherwise reset to All
       const current = this.moduleControl.value;
-      if (!current || !this.moduleTypes.some(m => m.id === current?.id)) {
+     if (!current || (current.id !== null && !this.moduleTypes.some(m => m.id === current.id))) {
         this.moduleControl.setValue(this.allOption, { emitEvent: false });
       }
     }
@@ -99,18 +99,15 @@ export class DynamicTablesComponent implements OnChanges {
   }
 
 
-  onModuleInput(): void {
-    const value = (this.moduleControl.value?.name || '').toLowerCase();
-    if (!value.trim()) {
+onModuleInput(): void {
+    const inputValue = (this.moduleControl.value?.name || '').trim().toLowerCase();
+    if (!inputValue) {
       this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
       return;
     }
-
     this.filteredModuleTypes = [
       this.allOption,
-      ...this.moduleTypes.filter(m =>
-        m.name.toLowerCase().includes(value)
-      )
+      ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue))
     ];
   }
 

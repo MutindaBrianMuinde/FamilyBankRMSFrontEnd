@@ -274,7 +274,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
-    this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
+    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
       finalize(() => this.loadingCurrencies = false),
       takeUntil(this.destroy$)
     ).subscribe({
