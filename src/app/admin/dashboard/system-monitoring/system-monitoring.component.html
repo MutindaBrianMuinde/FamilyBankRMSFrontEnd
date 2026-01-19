@@ -445,21 +445,15 @@
         <!-- Record count -->
         <span class="text-gray-500 text-xs">
           Showing
-          <span class="font-medium text-gray-700">
-            {{ startRecord }}
-          </span>
+          <span class="font-medium text-gray-700">{{ startRecord }}</span>
           –
-          <span class="font-medium text-gray-700">
-            {{ endRecord }}
-          </span>
+          <span class="font-medium text-gray-700">{{ endRecord }}</span>
           of
-          <span class="font-medium text-gray-700">
-            {{ httpTraces.length }}
-          </span>
+          <span class="font-medium text-gray-700">{{ httpTraces.length }}</span>
         </span>
 
-        <!-- Page numbers -->
-        <div class="flex items-center gap-1">
+        <!-- Pagination -->
+        <div class="flex items-center gap-2">
           <!-- Previous -->
           <button
             (click)="prevPage()"
@@ -469,20 +463,12 @@
             ‹
           </button>
 
-          <!-- Numbers -->
-          <button
-            *ngFor="let p of pages"
-            (click)="goToPage(p)"
-            class="w-8 h-8 flex items-center justify-center rounded-md text-xs font-medium border transition"
-            [class.bg-[#2A5CAA]]="p === page"
-            [class.text-white]="p === page"
-            [class.border-[#2A5CAA]]="p === page"
-            [class.text-gray-600]="p !== page"
-            [class.border-gray-300]="p !== page"
-            [class.hover:bg-gray-50]="p !== page"
+          <!-- Current page (single number only) -->
+          <span
+            class="w-8 h-8 flex items-center justify-center rounded-md text-xs font-semibold bg-gray-50 text-[#2A5CAA] border border-[#2A5CAA]"
           >
-            {{ p }}
-          </button>
+            {{ page }}
+          </span>
 
           <!-- Next -->
           <button

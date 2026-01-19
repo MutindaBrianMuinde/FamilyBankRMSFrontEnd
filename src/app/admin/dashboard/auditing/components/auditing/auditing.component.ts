@@ -53,37 +53,39 @@ export class AuditingComponent implements OnInit {
   page = 1;
   audit: any;
 
- get startRecord(): number {
-  return this.auditData.length === 0 ? 0 : (this.page - 1) * this.pageSize + 1;
-}
-
-get endRecord(): number {
-  return Math.min(this.page * this.pageSize, this.totalRows);
-}
-
-get totalPages(): number {
-  return Math.ceil(this.totalRows / this.pageSize);
-}
-
-get pages(): number[] {
-  return Array.from({ length: this.totalPages }, (_, i) => i + 1);
-}
-
-prevPage() {
-  if (this.page > 1) {
-    this.page--;
-    this.currentPage = this.page - 1; // API is 0-indexed
-    this.fetchByDate();
+  get startRecord(): number {
+    return this.auditData.length === 0
+      ? 0
+      : (this.page - 1) * this.pageSize + 1;
   }
-}
 
-nextPage() {
-  if (this.page < this.totalPages) {
-    this.page++;
-    this.currentPage = this.page - 1;
-    this.fetchByDate();
+  get endRecord(): number {
+    return Math.min(this.page * this.pageSize, this.totalRows);
   }
-}
+
+  get totalPages(): number {
+    return Math.ceil(this.totalRows / this.pageSize);
+  }
+
+  get pages(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  prevPage() {
+    if (this.page > 1) {
+      this.page--;
+      this.currentPage = this.page - 1; // API is 0-indexed
+      this.fetchByDate();
+    }
+  }
+
+  nextPage() {
+    if (this.page < this.totalPages) {
+      this.page++;
+      this.currentPage = this.page - 1;
+      this.fetchByDate();
+    }
+  }
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;

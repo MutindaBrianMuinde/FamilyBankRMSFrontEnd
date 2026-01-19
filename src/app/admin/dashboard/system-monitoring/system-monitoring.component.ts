@@ -55,11 +55,11 @@ export class SystemMonitoringComponent {
   }
 
   nextPage() {
-    if (this.page < this.totalPages) this.page++;
+    this.page = Math.min(this.page + 1, this.totalPages);
   }
 
   prevPage() {
-    if (this.page > 1) this.page--;
+    this.page = Math.max(this.page - 1, 1);
   }
 
   get startRecord(): number {
@@ -88,6 +88,62 @@ export class SystemMonitoringComponent {
 
   httpTraces: HttpTrace[] = [
     {
+      id: 1,
+      method: "GET",
+      uri: "/api/users",
+      status: 200,
+      time: 124,
+      timestamp: Date.now() - 5000,
+    },
+    {
+      id: 2,
+      method: "POST",
+      uri: "/api/orders",
+      status: 201,
+      time: 340,
+      timestamp: Date.now() - 12000,
+    },
+    {
+      id: 3,
+      method: "GET",
+      uri: "/api/products",
+      status: 200,
+      time: 89,
+      timestamp: Date.now() - 18000,
+    },
+    {
+      id: 4,
+      method: "PUT",
+      uri: "/api/users/123",
+      status: 200,
+      time: 210,
+      timestamp: Date.now() - 25000,
+    },
+    {
+      id: 5,
+      method: "DELETE",
+      uri: "/api/products/45",
+      status: 500,
+      time: 2100,
+      timestamp: Date.now() - 32000,
+    },
+    {
+      id: 6,
+      method: "GET",
+      uri: "/api/analytics",
+      status: 200,
+      time: 156,
+      timestamp: Date.now() - 40000,
+    },
+    {
+      id: 7,
+      method: "POST",
+      uri: "/api/auth/login",
+      status: 401,
+      time: 95,
+      timestamp: Date.now() - 48000,
+    },
+        {
       id: 1,
       method: "GET",
       uri: "/api/users",
