@@ -539,7 +539,7 @@
                 />
               </div>
 
-              <div *ngSwitchCase="'Bearer Token'">
+              <div *ngSwitchCase="'BEARER'">
                 <input
                   type="text"
                   formControlName="bearerToken"
@@ -620,13 +620,13 @@
               >
                 <input
                   type="text"
-                  formControlName="key"
+                  formControlName="headerName"
                   placeholder="Key"
                   class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
                 />
                 <input
                   type="text"
-                  formControlName="value"
+                  formControlName="headerValue"
                   placeholder="Value"
                   class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-gray-900 focus:ring-1 focus:ring-blue-500"
                 />
@@ -982,7 +982,7 @@
                   class="flex-1 border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-600"
                 />
               </div>
-              <div *ngSwitchCase="'Bearer Token'">
+              <div *ngSwitchCase="'BEARER'">
                 <input
                   type="text"
                   formControlName="bearerToken"
