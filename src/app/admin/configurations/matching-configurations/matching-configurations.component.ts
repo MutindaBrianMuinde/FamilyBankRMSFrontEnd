@@ -178,7 +178,7 @@ export class MatchingConfigurationsComponent implements OnInit {
         message: `Are you sure you want to delete the matching rule "${data.matchingConfigName}"? This action cannot be undone.`,
         confirmText: "Delete",
         cancelText: "Cancel",
-        // isWarning: true   // makes the confirm button red
+        
       },
     });
 

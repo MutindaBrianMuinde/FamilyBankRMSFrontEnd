@@ -34,6 +34,7 @@ interface RuleDisplay extends Rule {
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
+  status?: boolean;
 }
 
 interface PairIdentifierDisplay extends PairIdentifier {
@@ -41,6 +42,7 @@ interface PairIdentifierDisplay extends PairIdentifier {
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
+  status?: boolean;
 }
 
 interface DuplicateKeysDisplay {
@@ -49,6 +51,7 @@ interface DuplicateKeysDisplay {
   destinationColumns: string[];
   sourceColumnsDisplay?: string;
   destinationColumnsDisplay?: string;
+  Status?: boolean;
 }
 
 interface ChargeIdentifierDisplay extends ChargeIdentifier {
@@ -59,6 +62,7 @@ interface ChargeIdentifierDisplay extends ChargeIdentifier {
   value?: string;
   groupByColumn?: string;
   conditions?: { [key: string]: any };
+  status?: boolean;
 }
 
 @Component({
@@ -450,6 +454,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         group: ruleValue.group,
         tolerance: ruleValue.tolerance,
         priority: ruleValue.priority,
+        status: this.isEditingRule ? this.editedRuleTemp.status : true,
         sourceColumnDisplay: sourceCol?.headerName || ruleValue.sourceColumn,
         destinationColumnDisplay:
           destCol?.headerName || ruleValue.destinationColumn,
@@ -534,6 +539,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         operator: backendOperator,
         value: pairValue.value,
         group: pairValue.group,
+        status: this.isEditingPair ? this.editedPairTemp.status : true,
         sourceColumnDisplay: sourceCol?.headerName || pairValue.sourceColumn,
         destinationColumnDisplay:
           destCol?.headerName || pairValue.destinationColumn,
@@ -703,7 +709,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       operator: chargeValue.operator,
       value: chargeValue.value,
       groupByColumn: chargeValue.groupByColumn,
-      conditions: conditionsObj   // ← pure object, no stringify
+      conditions: conditionsObj,
+      status: this.isEditingPair ? this.editedPairTemp.status : true,   // ← pure object, no stringify
     };
 
     if (this.isEditingCharge) {
@@ -1116,6 +1123,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       group: r.group,
       tolerance: r.tolerance,
       priority: r.priority,
+      status: r.status,
     }));
 
     const cleanedPairs: PairIdentifier[] = this.pairIdentifiersPreview.map(
@@ -1124,7 +1132,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         destinationColumn: p.destinationColumn,
         operator: p.operator,
         value: p.value || "",
-        group: p.group,
+        status: p.status,
+        group: p.group,     
       }),
     );
 
