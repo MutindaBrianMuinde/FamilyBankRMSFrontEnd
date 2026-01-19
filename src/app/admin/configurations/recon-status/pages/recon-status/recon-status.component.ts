@@ -104,19 +104,36 @@ export class ReconStatusComponent implements OnInit {
     this.loadModuleTypes();
   }
 
-  private loadModuleTypes(): void {
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
-      next: (moduleTypes) => {
-        this.moduleTypes = moduleTypes;
-        this.loadStatusConditions();
-      },
-      error: (err) => {
+  // private loadModuleTypes(): void {
+  //   this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
+  //     next: (moduleTypes) => {
+  //       this.moduleTypes = moduleTypes;
+  //       this.loadStatusConditions();
+  //     },
+  //     error: (err) => {
+  //       console.error('Failed to load module types', err);
+  //       this.notificationService.alertError('Failed to load module types');
+  //       this.isLoading = false;
+  //     }
+  //   });
+  // }
+
+
+
+  loadModuleTypes(): void {
+  this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
+    next: (moduleTypes) => {
+      this.moduleTypes = moduleTypes;
+      this.prepareModuleTypeOptions();
+      this.loadStatusConditions(); // initial load = all
+    },
+    error: (err) => {
         console.error('Failed to load module types', err);
         this.notificationService.alertError('Failed to load module types');
         this.isLoading = false;
       }
-    });
-  }
+  });
+}
 
 
   private prepareModuleTypeOptions() {
@@ -156,6 +173,19 @@ private handleStatusConditionsResponse(res: StatusCondition[]) {
   this.originalData = [...this.statusConditions];
   this.isLoading = false;
 }
+
+
+private handleError(err: any) {
+  this.isLoading = false;
+  this.notificationService.alertError(err.error?.message || "Failed to load status conditions");
+}
+
+// New handler
+onModuleTypeFilterChange(moduleTypeId: number | null): void {
+  this.loadStatusConditions(moduleTypeId);
+}
+
+
 
 
   refresh(): void {
