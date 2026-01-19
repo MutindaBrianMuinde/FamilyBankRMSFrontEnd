@@ -380,6 +380,154 @@
             <button (click)="changeStep(-1)" class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
               Prev
             </button>
+            <button (click)="changeStep(1)" class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800">
+              Next
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 5: Charge Identifiers -->
+        <div *ngIf="currentStep === 5">
+          <div class="mb-4">
+            <span class="text-base font-semibold text-blue-800 flex items-center">
+              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 11 12 14 22 4"></polyline>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+              Charge Identifiers
+            </span>
+            <p class="text-xs text-gray-500 mt-1">Configured charge identifiers for this matching configuration</p>
+          </div>
+
+          <div *ngIf="mode !== 'view'" class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <label class="flex items-center gap-3 text-sm font-medium text-gray-700 mb-4">
+              <input type="checkbox" [(ngModel)]="hasCharges" class="rounded border-gray-300" />
+              <span>Has charges</span>
+            </label>
+
+            <div *ngIf="hasCharges">
+              <form [formGroup]="chargeForm" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <!-- GL Maintenance -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
+                    <select formControlName="glMaintenanceId"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
+                      <option value="">Select GL Maintenance</option>
+                      <option *ngFor="let gl of glMaintenances" [value]="gl.id">
+                        {{ gl.glName }} ({{ gl.glNumber }})
+                      </option>
+                    </select>
+                    <div *ngIf="chargeForm.get('glMaintenanceId')?.invalid && chargeForm.get('glMaintenanceId')?.touched" class="text-red-600 text-xs mt-1">
+                      GL Maintenance is required
+                    </div>
+                    <div *ngIf="loadingGlMaintenances" class="text-blue-600 text-xs mt-1">Loading GL maintenances...</div>
+                  </div>
+
+                  <!-- Apply On -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Apply On *</label>
+                    <select formControlName="sourceType"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <option value="">Select...</option>
+                      <option value="SOURCE">Source</option>
+                      <option value="DESTINATION">Destination</option>
+                    </select>
+                    <div *ngIf="chargeForm.get('sourceType')?.invalid && chargeForm.get('sourceType')?.touched" class="text-red-600 text-xs mt-1">
+                      Apply On is required
+                    </div>
+                  </div>
+
+                  <!-- Identification Method -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Identification Method *</label>
+                    <select formControlName="identificationType"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <option value="">Select...</option>
+                      <option value="COLUMN_MATCH">Check column value</option>
+                      <option value="GROUP_AMOUNT">Group & largest amount</option>
+                    </select>
+                    <div *ngIf="chargeForm.get('identificationType')?.invalid && chargeForm.get('identificationType')?.touched" class="text-red-600 text-xs mt-1">
+                      Identification Method is required
+                    </div>
+                  </div>
+                </div>
+
+                <!-- COLUMN_MATCH Config -->
+                <div *ngIf="chargeForm.get('identificationType')?.value === 'COLUMN_MATCH'" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                  <!-- Column -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Column *</label>
+                    <select formControlName="column"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
+                      <option value="">Select column</option>
+                      <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
+                        {{ col.headerName }} ({{ col.columnName }})
+                      </option>
+                    </select>
+                  </div>
+                  <!-- Operator -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
+                    <select formControlName="operator"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <option value="">Select Operator</option>
+                      <option *ngFor="let op of operators" [value]="op">
+                        {{ op }}
+                      </option>
+                    </select>
+                  </div>
+                  <!-- Value -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Value *</label>
+                    <input type="text" formControlName="value"
+                           class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                           placeholder="Enter value">
+                  </div>
+                </div>
+
+                <!-- GROUP_AMOUNT Config -->
+                <div *ngIf="chargeForm.get('identificationType')?.value === 'GROUP_AMOUNT'" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                  <!-- Group By Column -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Group By Column *</label>
+                    <select formControlName="groupByColumn"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
+                      <option value="">Select column</option>
+                      <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
+                        {{ col.headerName }} ({{ col.columnName }})
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="flex justify-end mt-4">
+                  <button type="button" (click)="addChargeToPreview()" class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 flex items-center space-x-2">
+                    <span>{{ isEditingCharge ? 'Update Charge Identifier' : 'Add Charge Identifier to Preview' }}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div *ngIf="chargeIdentifiersPreview.length > 0">
+            <app-dynamic-tables
+              [columns]="chargeColumns"
+              [data]="chargeIdentifiersPreview"
+              [actions]="chargeActions"
+              [showSearch]="false"
+              [buttons]="[]"
+              [showAddButton]="false"
+            ></app-dynamic-tables>
+          </div>
+          <div *ngIf="chargeIdentifiersPreview.length === 0 && hasCharges" class="text-center text-gray-500 py-8">
+            No charge identifiers configured.
+          </div>
+
+          <div class="flex justify-between mt-6">
+            <button (click)="changeStep(-1)" class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+              Prev
+            </button>
             <div class="flex gap-3">
               <button (click)="onCancel()" class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
                 Close

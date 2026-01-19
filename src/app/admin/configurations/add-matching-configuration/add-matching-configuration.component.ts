@@ -10,6 +10,8 @@ import {
   MatchingConfig,
   Rule,
   PairIdentifier,
+  ChargeIdentifier,
+  GlMaintenance
 } from "../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
@@ -28,22 +30,35 @@ interface Column {
 }
 
 interface RuleDisplay extends Rule {
+  id?: number;
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
 }
 
 interface PairIdentifierDisplay extends PairIdentifier {
+  id?: number;
   sourceColumnDisplay?: string;
   destinationColumnDisplay?: string;
   operatorDisplay?: string;
 }
 
 interface DuplicateKeysDisplay {
+  id?: number;
   sourceColumns: string[];
   destinationColumns: string[];
   sourceColumnsDisplay?: string;
   destinationColumnsDisplay?: string;
+}
+
+interface ChargeIdentifierDisplay extends ChargeIdentifier {
+  id?: number;
+  glName?: string;
+  column?: string;
+  operator?: string;
+  value?: string;
+  groupByColumn?: string;
+  conditions?: { [key: string]: any };
 }
 
 @Component({
@@ -56,6 +71,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   ruleForm: FormGroup;
   pairIdentifierForm: FormGroup;
   duplicateForm: FormGroup;
+  chargeForm: FormGroup;
   operators: string[] = [
     "Equals",
     "Not Equals",
@@ -88,12 +104,16 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   };
   moduleTypes: ModuleType[] = [];
   columns: Column[] = [];
+  glMaintenances: GlMaintenance[] = [];  
   loadingModuleTypes = false;
   loadingColumns = false;
+  loadingGlMaintenances = false;  
   loading = false;
   rulesPreview: RuleDisplay[] = [];
   pairIdentifiersPreview: PairIdentifierDisplay[] = [];
   duplicateKeysPreview: DuplicateKeysDisplay | null = null;
+  chargeIdentifiersPreview: ChargeIdentifierDisplay[] = [];
+  hasCharges = false;
   draftSaved = false;
   currentStep = 1;
   mode: "create" | "edit" | "view" = "create";
@@ -105,6 +125,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   isEditingRule = false;
   isEditingPair = false;
   isEditingDuplicate = false;
+  isEditingCharge = false;
 
   ruleColumns = [
     { label: "Rule Name", field: "matchingRuleName" },
@@ -163,6 +184,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   ];
 
   duplicateColumns = [
+    { label: "ID", field: "id" },
     {
       label: "Source Columns",
       field: "sourceColumnsDisplay",
@@ -175,9 +197,43 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     },
   ];
 
+  chargeColumns = [
+    { label : "ID", field: "id"},
+    { label: "GL Maintenance", field: "glMaintenanceId" },
+    { label: "GL Name", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
+    { label: "Column", field: "column", formatter: (row: ChargeIdentifierDisplay) => row.column || '-' },
+    { label: "Operator", field: "operator", formatter: (row: ChargeIdentifierDisplay) => row.operator || '-' },
+    { label: "Value", field: "value", formatter: (row: ChargeIdentifierDisplay) => row.value || '-' },
+    { label: "Group By Column", field: "groupByColumn", formatter: (row: ChargeIdentifierDisplay) => row.groupByColumn || '-' },
+    { label: "Apply On", field: "sourceType" },
+    { label: "Identification Type", field: "identificationType" },
+    { 
+    label: "Conditions", 
+    field: "conditions",
+    formatter: (row: ChargeIdentifierDisplay) => {
+      if (!row.conditions) return '-';
+
+      // Normalize to object if string
+      const condObj = typeof row.conditions === 'string' 
+        ? JSON.parse(row.conditions) 
+        : row.conditions;
+
+      if (row.identificationType === 'COLUMN_MATCH') {
+        return `${condObj.column || ''} ${condObj.operator || ''} ${condObj.value || ''}`.trim() || '[No conditions]';
+      } else if (row.identificationType === 'GROUP_AMOUNT') {
+        return `GROUP_BY ${condObj.groupByColumn || ''}`.trim() || '[No conditions]';
+      }
+      return JSON.stringify(condObj);  // Fallback
+    }
+    },
+  ];
+
   ruleActions: any[] = [];
   pairActions: any[] = [];
   duplicateActions: any[] = [];
+  chargeActions: any[] = [];
+
+  private editedChargeTemp: any = null;
 
   constructor(
     private fb: FormBuilder,
@@ -191,11 +247,13 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.ruleForm = this.createRuleForm();
     this.pairIdentifierForm = this.createPairIdentifierForm();
     this.duplicateForm = this.createDuplicateForm();
+    this.chargeForm = this.createChargeForm();
   }
 
   ngOnInit(): void {
     this.loadModuleTypes();
     this.loadColumns();
+    this.loadGlMaintenances();  // New: Load GL Maintenances
     this.loadDraft();
     const modeParam = this.route.snapshot.paramMap.get("mode");
     const idParam = this.route.snapshot.paramMap.get("id");
@@ -208,6 +266,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.matchingConfigId = +idParam;
       this.loadMatchingConfig(this.matchingConfigId);
       this.disableForms();
+      this.chargeForm.disable();
     }
 
     // Set actions as stable properties based on mode
@@ -253,6 +312,20 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
           onClick: (row: DuplicateKeysDisplay) => this.confirmDeleteDuplicate(row),
         },
       ];
+
+      this.chargeActions = [
+        {
+          label: "Edit",
+          icon: "edit",
+          onClick: (row: ChargeIdentifierDisplay) => this.editCharge(row),
+        },
+        {
+          label: "Delete",
+          icon: "delete",
+          color: "warn",
+          onClick: (row: ChargeIdentifierDisplay) => this.confirmDeleteCharge(row),
+        },
+      ];
     }
 
     this.step1Form.valueChanges
@@ -265,6 +338,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       .pipe(debounceTime(1000), takeUntil(this.destroy$))
       .subscribe(() => this.saveDraftIfNotView());
     this.duplicateForm.valueChanges
+      .pipe(debounceTime(1000), takeUntil(this.destroy$))
+      .subscribe(() => this.saveDraftIfNotView());
+    this.chargeForm.valueChanges
       .pipe(debounceTime(1000), takeUntil(this.destroy$))
       .subscribe(() => this.saveDraftIfNotView());
   }
@@ -329,11 +405,24 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     });
   }
 
+  private createChargeForm(charge?: ChargeIdentifier): FormGroup {
+    return this.fb.group({
+      glMaintenanceId: [charge?.glMaintenanceId || '', Validators.required],  // New required field
+      sourceType: [charge?.sourceType || '', Validators.required],
+      identificationType: [charge?.identificationType || '', Validators.required],
+      column: [''],
+      operator: [''],
+      value: [''],
+      groupByColumn: [''],
+    });
+  }
+
   private disableForms(): void {
     this.step1Form.disable();
     this.ruleForm.disable();
     this.pairIdentifierForm.disable();
     this.duplicateForm.disable();
+    this.chargeForm.disable();
   }
 
   private saveDraftIfNotView(): void {
@@ -573,6 +662,111 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.saveDraft();
   }
 
+   addChargeToPreview(): void {
+  if (this.chargeForm.valid) {
+    const chargeValue = this.chargeForm.value;
+
+    let conditionsObj: { [key: string]: string } = {};
+
+    if (chargeValue.identificationType === 'COLUMN_MATCH') {
+      if (chargeValue.column && chargeValue.operator && chargeValue.value) {
+        conditionsObj = {
+          column: chargeValue.column,
+          operator: this.operatorMap[chargeValue.operator],
+          value: chargeValue.value
+        };
+      } else {
+        this.showAlert("Please complete all conditions for COLUMN_MATCH", "error");
+        return;
+      }
+    } else if (chargeValue.identificationType === 'GROUP_AMOUNT') {
+      if (chargeValue.groupByColumn) {
+        conditionsObj = {
+          groupByColumn: chargeValue.groupByColumn
+        };
+      } else {
+        this.showAlert("Please select Group By Column forGROUP_AMOUNT", "error");
+        return;
+      }
+    }
+
+    const selectedGl = this.glMaintenances.find(
+      gl => gl.id === Number(chargeValue.glMaintenanceId)
+    );
+
+    const chargeDisplay: ChargeIdentifierDisplay = {
+      glMaintenanceId: Number(chargeValue.glMaintenanceId),
+      glName: selectedGl ? selectedGl.glName : '',
+      sourceType: chargeValue.sourceType,
+      identificationType: chargeValue.identificationType,
+      column: chargeValue.column,
+      operator: chargeValue.operator,
+      value: chargeValue.value,
+      groupByColumn: chargeValue.groupByColumn,
+      conditions: conditionsObj   // ← pure object, no stringify
+    };
+
+    if (this.isEditingCharge) {
+      this.chargeIdentifiersPreview = this.chargeIdentifiersPreview.filter(
+        (c) => c !== this.editedChargeTemp,
+      );
+    }
+
+    this.chargeIdentifiersPreview = [...this.chargeIdentifiersPreview, chargeDisplay];
+    this.cdr.detectChanges();
+
+    this.showAlert(
+      "Charge Identifier " + (this.isEditingCharge ? "updated" : "added") + " successfully",
+      "success",
+    );
+    this.resetChargeForm();
+    this.saveDraft();
+  } else {
+    this.chargeForm.markAllAsTouched();
+    this.showAlert("Please complete all required fields for charge identifier", "error");
+  }
+}
+
+    editCharge(row: ChargeIdentifierDisplay): void {
+    this.editedChargeTemp = row;
+    const parsed = this.parseConditions(row.conditions, row.identificationType);
+    this.chargeForm.patchValue({
+      glMaintenanceId: row.glMaintenanceId,
+      sourceType: row.sourceType,
+      identificationType: row.identificationType,
+      column: parsed.column,
+      operator: this.reverseOperatorMap[parsed.operator || ''] || '',
+      value: parsed.value,
+      groupByColumn: parsed.groupByColumn,
+    });
+    this.removeChargeFromPreview(row);
+    this.isEditingCharge = true;
+    this.cdr.detectChanges();
+  }
+
+  private resetChargeForm(): void {
+    this.chargeForm.reset({
+      glMaintenanceId: '',
+      sourceType: '',
+      identificationType: '',
+      column: '',
+      operator: '',
+      value: '',
+      groupByColumn: '',
+    });
+    this.isEditingCharge = false;
+    this.editedChargeTemp = null;
+  }
+
+  removeChargeFromPreview(row: ChargeIdentifierDisplay): void {
+    this.chargeIdentifiersPreview = this.chargeIdentifiersPreview.filter(
+      (c) => c !== row,
+    );
+    this.cdr.detectChanges();
+    this.showAlert("Charge Identifier removed successfully", "success");
+    this.saveDraft();
+  }
+
   private confirmDeleteRule(row: RuleDisplay) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: "600px",
@@ -581,7 +775,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         message: `Are you sure you want to delete the rule "${row.matchingRuleName}"? This action cannot be undone.`,
         confirmText: "Delete",
         cancelText: "Cancel",
-        // isWarning: true   // makes the confirm button red
       },
     });
 
@@ -602,7 +795,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         message: `Are you sure you want to delete the pair identifier "${row.sourceColumn} → ${row.destinationColumn}"? This action cannot be undone.`,
         confirmText: "Delete",
         cancelText: "Cancel",
-        // isWarning: true   // makes the confirm button red
       },
     });
 
@@ -623,7 +815,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         message: `Are you sure you want to delete the duplicate keys configuration? This action cannot be undone.`,
         confirmText: "Delete",
         cancelText: "Cancel",
-        // isWarning: true   // makes the confirm button red
       },
     });
 
@@ -631,6 +822,26 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       if (confirmed) {
         this.removeDuplicateFromPreview();
         this.showAlert("Duplicate keys deleted successfully", "success");
+        this.saveDraft();
+      }
+    });
+  }
+
+  private confirmDeleteCharge(row: ChargeIdentifierDisplay) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "600px",
+      data: {
+        title: "Delete Charge Identifier",
+        message: `Are you sure you want to delete this charge identifier? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.removeChargeFromPreview(row);
+        this.showAlert("Charge identifier deleted successfully", "success");
         this.saveDraft();
       }
     });
@@ -664,9 +875,48 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       });
   }
 
+
+    private loadGlMaintenances(): void {
+    this.loadingGlMaintenances = true;
+
+    this.matchingService
+        .getAllGlMaintenances(0, 1000, 'id', 'asc')   // ← start with 'id'
+        .pipe(finalize(() => (this.loadingGlMaintenances = false)))
+        .subscribe({
+        next: (data) => {
+            console.log('GL loaded successfully:', data);
+            this.glMaintenances = data;
+        },
+        error: (err: HttpErrorResponse) => {
+            console.error('GL load failed:', {
+            status: err.status,
+            message: err.message,
+            errorBody: err.error
+            });
+            this.showAlert('Failed to load GL maintenances', 'error');
+        }
+        });
+    }
+
   getFilteredColumns(): Column[] {
     return this.columns;
   }
+
+    private parseConditions(conditions: string | { [key: string]: string }, type: string): any {
+    let parsedConditions = typeof conditions === 'string' ? JSON.parse(conditions) : conditions;
+    if (type === 'COLUMN_MATCH') {
+        return {
+        column: parsedConditions.column,
+        operator: parsedConditions.operator,
+        value: parsedConditions.value,
+        };
+    } else if (type === 'GROUP_AMOUNT') {
+        return {
+        groupByColumn: parsedConditions.groupByColumn,
+        };
+    }
+    return {};
+    }
 
   private saveDraft(): void {
     const draft = {
@@ -674,6 +924,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       rulesPreview: this.rulesPreview,
       pairIdentifiersPreview: this.pairIdentifiersPreview,
       duplicateKeysPreview: this.duplicateKeysPreview,
+      chargeIdentifiersPreview: this.chargeIdentifiersPreview,
+      hasCharges: this.hasCharges,
       timestamp: new Date().toISOString(),
     };
     localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
@@ -688,6 +940,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.rulesPreview = parsed.rulesPreview || [];
       this.pairIdentifiersPreview = parsed.pairIdentifiersPreview || [];
       this.duplicateKeysPreview = parsed.duplicateKeysPreview || null;
+      this.chargeIdentifiersPreview = parsed.chargeIdentifiersPreview || [];
+      this.hasCharges = parsed.hasCharges || false;
       this.draftSaved = true;
       this.showAlert("Draft restored", "success");
     }
@@ -716,6 +970,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.rulesPreview = [];
     this.pairIdentifiersPreview = [];
     this.duplicateKeysPreview = null;
+    this.chargeIdentifiersPreview = [];
+    this.hasCharges = !!config.chargeIdentifiers && config.chargeIdentifiers.length > 0;
 
     this.step1Form.patchValue({
       matchingConfigName: config.matchingConfigName,
@@ -724,9 +980,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
 
     config.rules?.forEach((rule) => {
       const s = this.columns.find((c) => c.columnName === rule.sourceColumn);
-      const d = this.columns.find(
-        (c) => c.columnName === rule.destinationColumn,
-      );
+      const d = this.columns.find((c) => c.columnName === rule.destinationColumn);
       this.rulesPreview.push({
         ...rule,
         sourceColumnDisplay: s?.headerName || rule.sourceColumn,
@@ -762,6 +1016,32 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       };
     }
 
+    config.chargeIdentifiers?.forEach((charge) => {
+    let conditionsObj: any = {};
+    try {
+        conditionsObj = typeof charge.conditions === 'string'
+        ? JSON.parse(charge.conditions)
+        : charge.conditions || {};
+    } catch (e) {
+        console.warn('Failed to parse conditions from backend:', charge.conditions, e);
+    }
+
+   const parsed = this.parseConditions(conditionsObj, charge.identificationType);  // Pass object directly
+
+    const selectedGl = this.glMaintenances.find(
+        gl => gl.id === Number(charge.glMaintenanceId)
+    );
+
+    this.chargeIdentifiersPreview.push({
+        ...charge,
+        glName: selectedGl ? selectedGl.glName : '',
+        column: parsed.column,
+        operator: this.reverseOperatorMap[parsed.operator || ''] || '',
+        value: parsed.value,
+        groupByColumn: parsed.groupByColumn,
+        conditions: conditionsObj
+    });
+    });
     this.cdr.detectChanges();
   }
 
@@ -848,10 +1128,20 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       }),
     );
 
+    const cleanedCharges: ChargeIdentifier[] = this.chargeIdentifiersPreview.map(
+      (c) => ({
+        glMaintenanceId: c.glMaintenanceId,
+        sourceType: c.sourceType,
+        identificationType: c.identificationType,
+        conditions: c.conditions,
+      }),
+    );
+
     const payload: MatchingConfig = {
       ...this.step1Form.value,
       rules: cleanedRules,
       pairIdentifiers: cleanedPairs,
+      chargeIdentifiers: this.hasCharges ? cleanedCharges : [],
     };
 
     if (this.duplicateKeysPreview) {
@@ -952,7 +1242,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
 
   changeStep(dir: number): void {
     const next = this.currentStep + dir;
-    if (next >= 1 && next <= 4) this.currentStep = next;
+    if (next >= 1 && next <= 5) this.currentStep = next;
   }
 
   onCancel(): void {
@@ -961,9 +1251,11 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.ruleForm?.dirty ||
       this.pairIdentifierForm?.dirty ||
       this.duplicateForm?.dirty ||
+      this.chargeForm?.dirty ||
       (this.rulesPreview?.length ?? 0) > 0 ||
       (this.pairIdentifiersPreview?.length ?? 0) > 0 ||
-      !!this.duplicateKeysPreview;
+      !!this.duplicateKeysPreview ||
+      (this.chargeIdentifiersPreview?.length ?? 0) > 0;
 
     if (hasUnsavedChanges) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
