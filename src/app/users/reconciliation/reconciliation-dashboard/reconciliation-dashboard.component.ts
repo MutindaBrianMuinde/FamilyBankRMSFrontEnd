@@ -101,6 +101,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedModuleId!: number; 
   selectedDate: string = '';
   selectedModuleType = '';
+  currentSelectedDate!: string;
 
   // Tabs
   activeTab: string = 'All Records';
@@ -198,7 +199,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     ],
 
     C2B: [
-      'All Records', 'Matches', 'Exceptions', 'Pending Transactions', 'Verified Transactions', 'Auto Reversal'
+      'All Records', 'Matches', 'Exceptions', 'Pending Transactions', 'Verified Transactions', 'Auto Reversal', 'Spillovers'
     ]
   };
 
@@ -225,11 +226,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
-  public reconCache = new Map<string, {
-    analyticsLoaded: boolean;
-  }>();
+  public initiatedContexts = new Set<string>();
 
-  public getReconKey(date: string, moduleId: number): string {
+  public getContextKey(date: string, moduleId: number): string {
     return `${date}__${moduleId}`;
   }
 
@@ -306,7 +305,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     // ✅ Persist values ONCE
-    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
+    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    this.currentSelectedDate = this.selectedProcessingDate;
     this.selectedModuleTypeId = Number(moduleTypeId);
 
     const body = {
@@ -321,12 +321,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         // ✅ Any 2xx response lands here
         this.isLoading = false;
 
-        const key = this.getReconKey(
+        const key = this.getContextKey(
           this.selectedProcessingDate,
           this.selectedModuleTypeId
         );
 
-        this.reconCache.set(key, { analyticsLoaded: true });
+        // ✅ Mark this date+module as initiated
+        this.initiatedContexts.add(key);
 
         console.log('Recon initiation response:', response);
 
@@ -344,20 +345,23 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         console.error('Recon initiation error:', err);
 
-        /**
-         * 🚨 Backend may return 400 / 409 even when recon starts.
-         * Treat those as success IF message indicates initiation.
-         */
         const message = err?.error?.message || err?.message;
 
-        if (
-          [400, 409].includes(err.status) &&
-          message?.toLowerCase().includes('recon')
-        ) {
-          this.snackbar.showNotification(message, 'snackbar-success');
-          this.runPostReconLoad();
-          return;
-        }
+        // if (
+        //   [400, 409].includes(err.status) &&
+        //   message?.toLowerCase().includes('recon')
+        // ) {
+        //   this.snackbar.showNotification(message, 'snackbar-success');
+        //   const key = this.getContextKey(
+        //     this.selectedProcessingDate,
+        //     this.selectedModuleTypeId
+        //   );
+
+        //   this.initiatedContexts.add(key);
+
+        //   this.runPostReconLoad();
+        //   return;
+        // }
 
         // ❌ Genuine failure
         this.snackbar.alertError(message || 'Failed to initiate reconciliation');
@@ -659,42 +663,46 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   onDateChange(event: any): void {
-    const date = this._datePipe.transform(event.value, 'yyyy-MM-dd')!;
-    this.selectedProcessingDate = date;
+    const rawDate = event.target?.value || event.value;
+    this.currentSelectedDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
 
-    if (!this.selectedModuleTypeId) return;
-
-    const key = this.getReconKey(date, this.selectedModuleTypeId);
-
-    // 🔥 Clear UI first
+    // Always reset UI when date changes
     this.resetUIForNewSelection();
 
-    // ✅ If this date was previously initiated → reload immediately
-    if (this.reconCache.has(key)) {
+    if (!this.currentSelectedDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const key = this.getContextKey(
+      this.currentSelectedDate,
+      this.selectedModuleTypeId
+    );
+
+    // 🔥 If this date+module was already initiated → load it
+    if (this.initiatedContexts.has(key)) {
+      this.selectedProcessingDate = this.currentSelectedDate;
       this.runPostReconLoad();
     }
   }
 
   onModuleTypeChange(moduleTypeId: number): void {
     this.selectedModuleTypeId = +moduleTypeId;
-    this.dateForm.get('moduleTypeId')?.setValue(+moduleTypeId);
+    this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
 
     this.setTabs(this.getSelectedModuleName());
-    this.updateCards();
-    this.currentPage = 0;
+    this.resetUIForNewSelection();
 
-    if (!this.selectedProcessingDate) {
-      this.resetUIForNewSelection();
+    if (!this.currentSelectedDate) {
       return;
     }
 
-    const key = this.getReconKey(this.selectedProcessingDate, this.selectedModuleTypeId);
+    const key = this.getContextKey(
+      this.currentSelectedDate,
+      this.selectedModuleTypeId
+    );
 
-    // 🔥 Clear UI first
-    this.resetUIForNewSelection();
-
-    // ✅ Reload if previously initiated
-    if (this.reconCache.has(key)) {
+    if (this.initiatedContexts.has(key)) {
+      this.selectedProcessingDate = this.currentSelectedDate;
       this.runPostReconLoad();
     }
   }
