@@ -4,6 +4,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ReconService, StatusCondition, OperationType, ConditionCategory } from "../../recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
 
 interface ModuleType {
   id: number;
@@ -20,6 +21,8 @@ export class ReconStatusComponent implements OnInit {
   statusConditions: StatusCondition[] = [];
   originalData: StatusCondition[] = [];
   moduleTypes: ModuleType[] = [];
+  moduleTypeOptions: ModuleTypeOption[] = [];
+  selectedModuleTypeId: number | null = null;
   isLoading = true;
   
   columns = [
@@ -115,28 +118,33 @@ export class ReconStatusComponent implements OnInit {
     });
   }
 
-  loadStatusConditions(): void {
-    this.isLoading = true;
-    this.reconService.getAllStatusConditions(0, 1000,).subscribe({
-      next: (res: StatusCondition[]) => {
-        // Enrich with moduleTypeName
-        this.statusConditions = res.map(condition => ({
-          ...condition,
-          moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
-          conditionsCount: condition.conditions?.length || 0,
-          status: condition.status ?? condition.isActive ?? true
-        }));
-        this.originalData = [...this.statusConditions];
-        this.isLoading = false;
-      },
-      error: (err) => {
-        this.isLoading = false;
-        this.notificationService.alertError(
-          err.error?.message || "Failed to load status conditions"
-        );
-      },
+
+  private prepareModuleTypeOptions() {
+  this.moduleTypeOptions = this.moduleTypes.map(m => ({
+    id: m.id,
+    name: m.name
+  }));
+}
+// Update loadStatusConditions to accept optional param
+loadStatusConditions(moduleTypeId: number | null = null): void {
+  this.isLoading = true;
+  this.selectedModuleTypeId = moduleTypeId;
+
+  // Decide which endpoint / params to use
+  if (moduleTypeId === null) {
+    // Get ALL
+    this.reconService.getAllStatusConditions(0, 1000).subscribe({
+      next: (res) => this.handleStatusConditionsResponse(res),
+      error: (err) => this.handleError(err),
+    });
+  } else {
+    // Get filtered by moduleTypeId
+    this.reconService.getReconStatusByModuleType(0, 1000, moduleTypeId).subscribe({
+      next: (res) => this.handleStatusConditionsResponse(res),
+      error: (err) => this.handleError(err),
     });
   }
+}
 
   refresh(): void {
     this.loadStatusConditions();

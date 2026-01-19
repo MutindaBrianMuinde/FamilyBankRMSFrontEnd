@@ -23,10 +23,6 @@ export interface ModuleTypeOption {
 })
 
 
-export interface ModuleTypeOption {
-  id: number | null;     // null = All
-  name: string;
-}
 
 // @Component({...})
 export class DynamicTablesComponent implements OnChanges {
