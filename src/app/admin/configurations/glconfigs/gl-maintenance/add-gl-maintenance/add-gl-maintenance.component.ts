@@ -171,7 +171,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     const form = this.fb.group({
       glName: ['', [Validators.required, Validators.maxLength(100)]],
       glNumber: ['', [Validators.required, Validators.maxLength(50)]],
-      statementAccountNumber: ['', [Validators.required, Validators.maxLength(50)]],
+      statementAccountNumber: [''],
       currencyId: [null, Validators.required],
       currencySearch: ['', Validators.required]});
 
@@ -274,7 +274,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   private loadCurrencies(): void {
     this.loadingCurrencies = true;
-    this.configservice.getAllCurrencies(0, 1000, 'currencyName', 'asc').pipe(
+    this.configservice.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
       finalize(() => this.loadingCurrencies = false),
       takeUntil(this.destroy$)
     ).subscribe({
