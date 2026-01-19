@@ -100,21 +100,21 @@ export class ReconService {
     const payload = { ...data, id: id };
     return this.http.put<StatusCondition>(`${this.reconStatusUrl}/update`, payload);
   }
+  getReconStatusByModuleType(page: number, size: number, moduleTypeId: number) {
+    return this.http.get<StatusCondition[]>(`/api/v1/recon-status-config/fetch-by-module-type`, {
+      params: {
+        page: page.toString(),
+        size: size.toString(),
+        moduleTypeId: moduleTypeId.toString()
+      }
+    });
+  }
 
   deleteStatusCondition(id: number): Observable<void> {
     console.log('Deleting status condition ID:', id);
     return this.http.put<void>(`${this.reconStatusUrl}/soft-delete`, { id: id });
   }
 
-getReconStatusByModuleType(page: number, size: number, moduleTypeId: number) {
-  return this.http.get<StatusCondition[]>(`/api/v1/recon-status-config/fetch-by-module-type`, {
-    params: {
-      page: page.toString(),
-      size: size.toString(),
-      moduleTypeId: moduleTypeId.toString()
-    }
-  });
-}
 
 
 
