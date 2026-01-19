@@ -50,30 +50,41 @@
     </button>
   </div>
 
-  <div class="relative w-25% max-w-md">
+  <div class="relative w-1/4 max-w-md" *ngIf="showModuleTypeFilter">
+  <!-- We show this field always, but control options & behavior via inputs -->
+
+  <mat-form-field appearance="outline" class="w-full">
+    <mat-label>{{ ModuleTypefilter || 'Filter by module type...' }}</mat-label>
     <input
-    *ngIf="ModuleTypefilter"
-      [(ngModel)]="module"
-      type="text"
-      placeholder="{{ ModuleTypefilter }}"
-      (input)="onSearch()"
-      class="w-full pl-10 pr-10 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
+      matInput
+      [formControl]="moduleControl"
+      [matAutocomplete]="auto"
+      placeholder="All records"
+      (input)="onModuleInput()"
     />
 
-    <!-- <div
-      class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
+    <button
+      *ngIf="moduleControl.value"
+      matIconButton
+      matSuffix
+      aria-label="Clear"
+      (click)="clearModuleFilter()"
     >
-      <mat-icon class="text-gray-400 text-base leading-none">search</mat-icon>
-    </div> -->
+      <mat-icon>close</mat-icon>
+    </button>
 
-    <!-- <button
-      (click)="clearSearch()"
-      class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
-      aria-label="Clear search"
+    <mat-autocomplete
+      #auto="matAutocomplete"
+      (optionSelected)="onModuleSelected($event)"
     >
-      <mat-icon class="text-base leading-none">close</mat-icon>
-    </button> -->
-  </div>
+      <mat-option [value]="null">All records</mat-option>
+
+      <mat-option *ngFor="let mod of filteredModuleTypes" [value]="mod">
+        {{ mod.name }}
+      </mat-option>
+    </mat-autocomplete>
+  </mat-form-field>
+</div>
 </div>
 
 <div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
