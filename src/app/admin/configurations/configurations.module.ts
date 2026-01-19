@@ -46,10 +46,6 @@ import { EditGlMaintenanceComponent } from './glconfigs/gl-maintenance/edit-gl-m
 import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
 import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
-import { MatchingConfigsListComponent } from './matching-configs/matching-configs-list/matching-configs-list.component';
-import { AddMatchingConfigsComponent } from './matching-configs/add-matching-configs/add-matching-configs.component';
-import { MatchingRulesConfigListComponent } from './matching-rules-configs/matching-rules-configs-list/matching-rules-configs-list.component';
-import { AddMatchingRulesConfigComponent } from './matching-rules-configs/add-matching-rules-config/add-matching-rules-config.component';
 import { MatchingConfigurationsComponent } from './matching-configurations/matching-configurations.component';
 import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
 @NgModule({
@@ -75,10 +71,6 @@ import { AddMatchingConfigurationComponent } from './add-matching-configuration/
         FileConfigsComponent,
         AddFileConfigsComponent,
         ViewFileConfigsComponent, 
-        MatchingConfigsListComponent,
-        AddMatchingConfigsComponent,
-        MatchingRulesConfigListComponent,
-        AddMatchingRulesConfigComponent,
         MatchingConfigurationsComponent,
         AddMatchingConfigurationComponent,
 
