@@ -434,7 +434,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             this.tableData = rows;
             this.totalElements = res?.entity?.totalElements ?? 0;
           }
-        }
+        },
+        error: (err) => {
+          console.log("error loading matched", err);
+          this.isLoading = false;
+        },
       });
   }
 
@@ -468,7 +472,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.log("error loading matched", err);
-          this.snackbar.alertError('Failed to load matched transactions');
+          this.isLoading = false;
         },
       });
   }
@@ -503,7 +507,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.log("error loading mismatched", err);
-          this.snackbar.alertError('Failed to load exception transactions');
+          this.isLoading = false;
         },
       });
   }
@@ -538,7 +542,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.log("error loading mismatched", err);
-          this.snackbar.alertError('Failed to load exception transactions');
+          this.isLoading = false;
         },
       });
   }
@@ -573,7 +577,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.log("error loading auto reversal", err);
-          this.snackbar.alertError('Failed to load auto reversal transactions');
+          this.isLoading = false;
         },
       });
   }
@@ -607,7 +611,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.log("error loading auto reversal", err);
-          this.snackbar.alertError('Failed to load auto reversal transactions');
+          this.isLoading = false;
         },
       });
   }
@@ -803,8 +807,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           console.log('Fetched module types:', this.moduleTypes);
           this.isLoading = false;
         },
-        error: () => {
-          this.snackbar.alertError('Failed to load module types');
+        error: (err) => {
+          console.log("error loading auto reversal", err);
           this.isLoading = false;
         }
       });
