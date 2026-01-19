@@ -24,7 +24,7 @@
   </button>
 </div>
 <ng-content select="[page-widgets]"></ng-content>
-<div class="mb-3 tailwind-only">
+<div class="mb-3 tailwind-only flex justify-between ">
   <div class="relative w-full max-w-md">
     <input
       type="text"
@@ -49,9 +49,8 @@
       <mat-icon class="text-base leading-none">close</mat-icon>
     </button>
   </div>
-</div>
-<div class="mb-3 tailwind-only">
-  <div class="relative w-full max-w-md">
+
+  <div class="relative w-25% max-w-md">
     <input
       type="text"
       placeholder="{{ ModuleTypefilter }}"
