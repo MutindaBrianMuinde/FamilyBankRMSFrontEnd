@@ -100,25 +100,65 @@ export class ReconService {
     const payload = { ...data, id: id };
     return this.http.put<StatusCondition>(`${this.reconStatusUrl}/update`, payload);
   }
+getReconStatusByModuleType(page: number, size: number, moduleTypeId: number): Observable<StatusCondition[]> {
+  const params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString())
+    .set('moduleTypeId', moduleTypeId.toString());
+
+  return this.http.get<any>(`${this.reconStatusUrl}/fetch-by-module-type`, { params }).pipe(
+    map(res => {
+      console.log('Get by module type response:', res);
+      // Match the structure from your actual API response
+      const data = res.entity?.data || res.data || res.result?.data || [];
+      return Array.isArray(data) ? data : [];
+    })
+  );
+}
 
   deleteStatusCondition(id: number): Observable<void> {
     console.log('Deleting status condition ID:', id);
     return this.http.put<void>(`${this.reconStatusUrl}/soft-delete`, { id: id });
   }
 
+
+
+
   // Module Types
+  // getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
+  //   const params = { page: page.toString(), size: size.toString(), sortBy, direction };
+  //   return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
+  //     map(response => {
+  //       const data = response.result?.data || response;
+  //       return Array.isArray(data)
+  //         ? data.map((item: any) => ({
+  //             id: item.id,
+  //             name: item.name || item.moduleName
+  //           }))
+  //         : [];
+  //     })
+  //   );
+  // }
+
+
   getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
-    const params = { page: page.toString(), size: size.toString(), sortBy, direction };
-    return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
-      map(response => {
-        const data = response.result?.data || response;
-        return Array.isArray(data)
-          ? data.map((item: any) => ({
-              id: item.id,
-              name: item.name || item.moduleName
-            }))
-          : [];
-      })
-    );
-  }
+  const params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString())
+    .set('sortBy', sortBy)
+    .set('direction', direction);
+    
+  return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
+    map(response => {
+      console.log('Module types response:', response);
+      const data = response.result?.data || response.data || [];
+      return Array.isArray(data)
+        ? data.map((item: any) => ({
+            id: item.id,
+            name: item.moduleName || item.name  // Note: your API uses 'moduleName'
+          }))
+        : [];
+    })
+  );
+}
 }

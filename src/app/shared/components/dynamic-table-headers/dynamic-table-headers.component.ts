@@ -23,6 +23,7 @@ export class DynamicTableHeadersComponent {
  @Input() title?: string;
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Filter...';
+  @Input() ModuleTypefilter = 'Filter...';
   @Input() buttons: HeaderButton[] = [];
 
   @Output() search = new EventEmitter<string>();
