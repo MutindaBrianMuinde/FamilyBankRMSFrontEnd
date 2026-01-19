@@ -100,15 +100,21 @@ export class ReconService {
     const payload = { ...data, id: id };
     return this.http.put<StatusCondition>(`${this.reconStatusUrl}/update`, payload);
   }
-  getReconStatusByModuleType(page: number, size: number, moduleTypeId: number) {
-    return this.http.get<StatusCondition[]>(`/api/v1/recon-status-config/fetch-by-module-type`, {
-      params: {
-        page: page.toString(),
-        size: size.toString(),
-        moduleTypeId: moduleTypeId.toString()
-      }
-    });
-  }
+getReconStatusByModuleType(page: number, size: number, moduleTypeId: number): Observable<StatusCondition[]> {
+  const params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString())
+    .set('moduleTypeId', moduleTypeId.toString());
+
+  return this.http.get<any>(`${this.reconStatusUrl}/fetch-by-module-type`, { params }).pipe(
+    map(res => {
+      console.log('Get by module type response:', res);
+      // Match the structure from your actual API response
+      const data = res.entity?.data || res.data || res.result?.data || [];
+      return Array.isArray(data) ? data : [];
+    })
+  );
+}
 
   deleteStatusCondition(id: number): Observable<void> {
     console.log('Deleting status condition ID:', id);

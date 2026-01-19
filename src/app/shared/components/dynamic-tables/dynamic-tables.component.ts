@@ -99,6 +99,11 @@ export class DynamicTablesComponent implements OnChanges {
   }
 
 
+
+  displayModuleType(option: ModuleTypeOption | null): string {
+    return option?.name || '';
+  }
+
 onModuleInput(): void {
     const inputValue = (this.moduleControl.value?.name || '').trim().toLowerCase();
     if (!inputValue) {
