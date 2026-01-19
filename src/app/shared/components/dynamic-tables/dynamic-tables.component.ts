@@ -10,6 +10,11 @@ import { PageEvent } from "@angular/material/paginator";
 import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
+export interface ModuleTypeOption {
+  id: number | null;     // null = All
+  name: string;
+}
+
 @Component({
   selector: "app-dynamic-tables",
   standalone: false,
@@ -23,7 +28,7 @@ export interface ModuleTypeOption {
   name: string;
 }
 
-@Component({...})
+// @Component({...})
 export class DynamicTablesComponent implements OnChanges {
 
   @Input() showModuleTypeFilter = false;
@@ -95,6 +100,36 @@ export class DynamicTablesComponent implements OnChanges {
     if (changes['data']) {
       this.applyFilter();
     }
+  }
+
+
+  onModuleInput(): void {
+    const value = (this.moduleControl.value?.name || '').toLowerCase();
+    if (!value.trim()) {
+      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+      return;
+    }
+
+    this.filteredModuleTypes = [
+      this.allOption,
+      ...this.moduleTypes.filter(m =>
+        m.name.toLowerCase().includes(value)
+      )
+    ];
+  }
+
+
+  onModuleSelected(event: any): void {
+    const selected = event.option.value as ModuleTypeOption | null;
+    this.moduleControl.setValue(selected, { emitEvent: false });
+
+    // Emit to parent the numeric ID (or null)
+    this.moduleTypeChanged.emit(selected?.id ?? null);
+  }
+
+  clearModuleFilter(): void {
+    this.moduleControl.setValue(this.allOption);
+    this.moduleTypeChanged.emit(null);
   }
   onAdd(): void {
     this.add.emit();
