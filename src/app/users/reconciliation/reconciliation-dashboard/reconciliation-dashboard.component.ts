@@ -28,6 +28,15 @@ export enum ReconType {
   CONTROLLED = 'CONTROLLED'
 }
 
+interface ReconStatus {
+  name: string;   // Display name (Exception, Pending, Match…)
+  key: string;    // Normalized key used in analytics
+}
+
+interface DynamicCard extends Card {
+  statusKey?: string;
+}
+
 @Component({
   selector: 'app-reconciliation-dashboard',
   standalone: false,
@@ -55,6 +64,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   isLoading: boolean = false;
   isReconInitiating: boolean = false;
   dateString: string;
+
+  statuses: ReconStatus[] = [];
+  dynamicStatusCards: DynamicCard[] = [];
+  latestStatusBreakdown: any = {};
 
   allRecords = 0;
   matchedRecords = 0;
@@ -124,12 +137,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     'Verified Transactions': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action']
   };
 
-  cardList: Card[] = [
-    { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: 0, icon: 'accounts_icon.svg' },
-    { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: 0, icon: 'accounts_icon.svg' },
-    { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: 0, icon: 'accounts_icon.svg' },
-    { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: 0, icon: 'accounts_icon.svg' }
-  ];
+  cardList: Card[] = [];
 
   columnLabelMap: { [key: string]: string } = {
     rrn: 'RRN',
@@ -158,30 +166,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   private readonly moduleCards: Record<string, () => Card[]> = {
     default: () => [
-      { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: 0, icon: 'accounts_icon.svg' }
-    ],
-
-    B2C_IMT: () => [
       { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
       { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Pending', subTitle: 'Generate Pending Transactions Records Excel', count: this.pendingRecords, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', subTitle: 'Generate Auto Reversal Transactions Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' },
-      { title: 'Charges', subTitle: 'Generate Charges Transactions Records Excel', count: this.chargeRecords, icon: 'accounts_icon.svg' },
-      { title: 'Debit', subTitle: 'Generate Debit Transactions Records Excel', count: this.debitRecords, icon: 'accounts_icon.svg' },
-      { title: 'Paid In', subTitle: 'Generate PaidIn Transactions Records Excel', count: this.paidInRecords, icon: 'accounts_icon.svg' },
-      { title: 'Spillovers', subTitle: 'Generate Spillover Transactions Records Excel', count: this.spillOverRecords, icon: 'accounts_icon.svg' }
+      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' }
     ],
-    C2B: () => [
-      { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
-      { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Pending', subTitle: 'Generate Pending Transactions Records Excel', count: this.pendingRecords, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', subTitle: 'Generate Auto Reversal Transactions Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' }
-    ]
   };
 
   private readonly moduleTabs: Record<string, string[]> = {
@@ -221,7 +210,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   ngOnInit(): void {
     this.getModules();
-    // this.setDefaultCards();
+    this.setDefaultCards();
     this.setTabs('default');
     this.updateColumns();
   }
@@ -230,6 +219,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   public getContextKey(date: string, moduleId: number): string {
     return `${date}__${moduleId}`;
+  }
+
+  private normalizeStatus(status: string): string {
+    return status
+      .replace(/S$/, '')               // EXCEPTIONS → EXCEPTION
+      .replace(/_/g, ' ')              // AUTO_REVERSAL → AUTO REVERSAL
+      .toLowerCase()
+      .replace(/\b\w/g, c => c.toUpperCase()); // Title Case
   }
 
   onTabChange(tab: string): void {
@@ -261,15 +258,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   public runPostReconLoad(): void {
     this.getTransactionAnalytics();
-
-    // Load ALL tabs data once
     this.fetchAllTabData();
-  }
-
-  public updateCards(): void {
-    const moduleName = this.getSelectedModuleName();
-    const cardFactory = this.moduleCards[moduleName] || this.moduleCards.default;
-    this.cardList = cardFactory();
   }
 
   updateColumns(): void {
@@ -280,10 +269,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       label: this.columnLabelMap[field] || field,
       type: this.columnTypes[field] || 'text'
     }));
-  }
-
-  private updateTableData(): void {
-    this.tableData = this.currentTabData || [];
   }
 
   onReconTypeChange(value: string): void {
@@ -347,22 +332,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         const message = err?.error?.message || err?.message;
 
-        // if (
-        //   [400, 409].includes(err.status) &&
-        //   message?.toLowerCase().includes('recon')
-        // ) {
-        //   this.snackbar.showNotification(message, 'snackbar-success');
-        //   const key = this.getContextKey(
-        //     this.selectedProcessingDate,
-        //     this.selectedModuleTypeId
-        //   );
-
-        //   this.initiatedContexts.add(key);
-
-        //   this.runPostReconLoad();
-        //   return;
-        // }
-
         // ❌ Genuine failure
         this.snackbar.alertError(message || 'Failed to initiate reconciliation');
       }
@@ -386,22 +355,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             return;
           }
 
-          const breakdown = analytics.statusBreakdown || {};
-
           this.allRecords = analytics.totalCount ?? 0;
-          this.matchedRecords = breakdown.Match?.count ?? 0;
-          this.mismatchRecords = breakdown.Exception?.count ?? 0;
-          this.pendingRecords = breakdown.Pending?.count ?? 0;
-          this.reversalRecords = breakdown.Reversal?.count ?? 0;
+          this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
 
-          console.log('Analytics applied:', {
-            all: this.allRecords,
-            matched: this.matchedRecords,
-            exceptions: this.mismatchRecords
-          });
-
-          // ✅ CRITICAL: refresh cards AFTER values set
-          this.updateCards();
+          // 🔥 Refresh card counts
+          this.buildCards();
         },
         error: () => this.resetAnalytics()
       });
@@ -417,7 +375,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.chargeRecords = 0;
     this.reversalRecords = 0;
     this.spillOverRecords = 0;
-    this.updateCards();
   }
 
   public fetchAllTabData(): void {
@@ -426,6 +383,41 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.getAllMisMatched(0, this.pageSize);
     this.getAllPending(0, this.pageSize);
     this.getAllAutoreversal(0, this.pageSize);
+  }
+
+  getStatus(page: number, size: number) {
+    if (!this.selectedModuleTypeId) return;
+
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('moduleTypeId', this.selectedModuleTypeId);
+
+    this.reconService
+      .fetchStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const data = res?.entity?.data || [];
+          console.log("Fetched status data:", data);
+
+          this.statuses = data.map((item: any) => {
+            const normalized = this.normalizeStatus(item.statusName);
+            return {
+              name: normalized,
+              key: normalized
+            };
+          });
+          console.log("Fetched statuses:", this.statuses);
+
+          // Build cards once statuses are known
+          this.buildCards();
+        },
+        error: () => {
+          this.statuses = [];
+          this.buildCards();
+        }
+      });
   }
 
   getAllTrans(page: number, size: number) {
@@ -599,11 +591,63 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       });
   }
 
-  // Handle pagination from table component
+  private buildCards(): void {
+    const totalCard = {
+      title: 'Total Transactions',
+      subTitle: 'Generate All Transactions Records Excel',
+      count: this.allRecords,
+      icon: 'accounts_icon.svg'
+    };
+
+    const matchCard = {
+      title: 'Matched',
+      subTitle: 'Generate Match Transactions Records Excel',
+      count: this.matchedRecords,
+      icon: 'accounts_icon.svg'
+    };
+
+    const manualCard = {
+      title: 'Manual',
+      subTitle: 'Generate Manual Transactions Records Excel',
+      count: this.manualRecords,
+      icon: 'accounts_icon.svg'
+    };
+
+    const statusCards = this.statuses.map(status => ({
+      title: status.name,
+      subTitle: `Generate ${status.name} Transactions Records Excel`,
+      count: this.latestStatusBreakdown?.[status.key] ?? 0,
+      icon: 'accounts_icon.svg'
+    }));
+    console.log("Building cards:", [...statusCards]);
+
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+  }
+
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
+    console.log('Page changed:', event);
     this.currentPage = event.pageIndex;
-    this.pageSize = event.pageSize;
-    this.fetchAllTabData();
+
+    // Fetch data for the current tab with new pagination
+    switch (this.activeTab) {
+      case 'All Records':
+        this.getAllTrans(event.pageIndex, event.pageSize);
+        break;
+      case 'Matches':
+        this.getAllMatched(event.pageIndex, event.pageSize);
+        break;
+      case 'Exceptions':
+        this.getAllMisMatched(event.pageIndex, event.pageSize);
+        break;
+      case 'Pending Transactions':
+        this.getAllPending(event.pageIndex, event.pageSize);
+        break;
+      case 'Auto Reversal':
+        this.getAllAutoreversal(event.pageIndex, event.pageSize);
+        break;
+      default:
+        console.warn('Unhandled tab for pagination:', this.activeTab);
+    }
   }
 
   generateExcelReport(card: Card): void {
@@ -668,6 +712,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     // Always reset UI when date changes
     this.resetUIForNewSelection();
+    this.getStatus(0, this.pageSize);
 
     if (!this.currentSelectedDate || !this.selectedModuleTypeId) {
       return;
@@ -691,6 +736,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
+    this.getStatus(0, this.pageSize);
 
     if (!this.currentSelectedDate) {
       return;
