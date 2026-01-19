@@ -11,7 +11,7 @@ export class ReconService {
     private _http: HttpClient
   ) { }
   
-  initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
+  public initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }
@@ -35,8 +35,8 @@ export class ReconService {
       responseType: "blob",
       withCredentials: false,
     };
-  
-    let API_URL = `${environment.baseUrl}/api/v1/imt-b2c/download/excel`;
+
+    let API_URL = `${environment.baseUrl}/api/v1/analytics/download/excel`;
     return this._http.get(API_URL, requestOptions).pipe(
       map((response) => {
         return {

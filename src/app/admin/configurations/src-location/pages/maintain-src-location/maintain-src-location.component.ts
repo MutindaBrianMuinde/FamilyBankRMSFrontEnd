@@ -48,9 +48,9 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "Source Type",
       field: "sourceType",
-      type: "badge",
-      badgeText: (row: any) => row.sourceType,
-      badgeClass: (row: any) => this.getSourceTypeBadge(row.sourceType),
+      // type: "badge",
+      // badgeText: (row: any) => row.sourceType,
+      // badgeClass: (row: any) => this.getSourceTypeBadge(row.sourceType),
     },
     {
       label: "Hostname",
@@ -74,8 +74,8 @@ export class MaintainSrcLocationComponent implements OnInit {
       label: "Status",
       field: "status",
       type: "badge",
-      badgeText: (row: any) => this.getStatusText(row.status),
-      badgeClass: (row: any) => this.getStatusClass(row.status),
+      // badgeText: (row: any) => this.getStatusText(row.status),
+      // badgeClass: (row: any) => this.getStatusClass(row.status),
     },
   ];
 

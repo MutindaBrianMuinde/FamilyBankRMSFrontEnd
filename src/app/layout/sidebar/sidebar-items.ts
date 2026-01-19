@@ -1,10 +1,12 @@
 import { RouteInfo } from "./sidebar.metadata";
 import { admin } from "./admin";
+import { reconciliation } from "./reconciliation";
 import { roles_users_audits } from "./roles_users_audits";
 import { report } from "./reports";
 
 export const ROUTES: RouteInfo[] = [
   ...admin,
+  ...reconciliation,
   ...roles_users_audits,
   ...report,
   // {
