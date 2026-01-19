@@ -146,6 +146,18 @@ loadStatusConditions(moduleTypeId: number | null = null): void {
   }
 }
 
+private handleStatusConditionsResponse(res: StatusCondition[]) {
+  this.statusConditions = res.map(condition => ({
+    ...condition,
+    moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
+    conditionsCount: condition.conditions?.length || 0,
+    status: condition.status ?? condition.isActive ?? true,
+  }));
+  this.originalData = [...this.statusConditions];
+  this.isLoading = false;
+}
+
+
   refresh(): void {
     this.loadStatusConditions();
   }
