@@ -26,6 +26,11 @@ export class ReconService {
     return this._http.get<any>(API_URL, { params });
   }
 
+  public fetchStatus(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/recon-status-config/fetch-by-module-type`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
   public generateExcelReport(params: any): Observable<any> {
     let headers = new HttpHeaders();
     headers.append("Accept", "application/octet-stream");

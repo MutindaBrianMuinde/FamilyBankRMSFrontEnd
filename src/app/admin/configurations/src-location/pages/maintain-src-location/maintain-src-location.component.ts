@@ -57,10 +57,10 @@ export class MaintainSrcLocationComponent implements OnInit {
       field: "hostname",
       fallback: "N/A",
     },
-    {
-      label: "Username",
-      field: "username",
-    },
+    // {
+    //   label: "Username",
+    //   field: "username",
+    // },
     {
       label: "Port",
       field: "port",
