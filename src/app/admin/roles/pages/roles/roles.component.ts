@@ -131,6 +131,7 @@ export class RolesComponent implements OnInit {
         function_type: "DELETE",
         data,
       },
+      
     });
   }
 

@@ -170,7 +170,7 @@
       <tbody>
         <tr
           *ngFor="let row of pagedData; let i = index"
-          class="!border-b border-gray-300 hover:bg-gray-50 transition"
+          class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100"
           (click)="rowClick.emit(row)"
         >
           <td
@@ -200,7 +200,7 @@
                 }}
               </span>
               <span *ngSwitchCase="'date'">
-                {{ row?.[col.field] | date : 'medium' }}
+                {{ row?.[col.field] | date: "medium" }}
               </span>
               <span *ngSwitchDefault>
                 <ng-container *ngIf="col.field === 'index'; else normalField">
@@ -225,7 +225,7 @@
                     !action.label ? getActionLabel(action.icon) : ''
                   }}"
                   matTooltipPosition="below"
-                  class="border !border-[#2a5caa] flex items-center gap-0.5 px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                  class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
                   style="font-family: Inter, Helvetica, Arial, sans-serif"
                 >
                   <mat-icon class="!text-[14px] leading-none text-black">
@@ -255,6 +255,7 @@
     </span>
 
     <div class="flex items-center gap-1">
+      <!-- Previous button -->
       <button
         (click)="prevPage()"
         [disabled]="pageIndex === 0"
@@ -263,17 +264,12 @@
         ‹
       </button>
 
-      <button
-        *ngFor="let p of totalPages"
-        (click)="goToPage(p)"
-        class="px-3 py-1 border rounded-md"
-        [ngClass]="{
-          'text-[#2a5caa] !border-[#2a5caa]': p === pageIndex
-        }"
-      >
-        {{ p + 1 }}
-      </button>
+      <!-- Current page number only -->
+      <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+        {{ pageIndex + 1 }}
+      </span>
 
+      <!-- Next button -->
       <button
         (click)="nextPage()"
         [disabled]="pageIndex === totalPages.length - 1"
