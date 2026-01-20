@@ -4,7 +4,6 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from '../services/service.service';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 @Component({
   selector: 'app-rollback',
@@ -51,12 +50,10 @@ export class RollbackComponent implements OnInit{
   constructor(
     private dialog: MatDialog,
     private rollbackService: ServiceService,
-    private configService: ConfigshandlerService,
     private snackbar: SnackbarService
   ) {}
 
   ngOnInit(): void {
-    this.loadGLMaintanance();
     this.loadRollbacks();
   }
 
@@ -90,32 +87,15 @@ export class RollbackComponent implements OnInit{
     data?: any
   ) {
     const dialogRef = this.dialog.open(AddRollbackComponent, {
-      width: '600px',
+      width: '700px',
       autoFocus: true,
-      data: { actionType, data, glAccounts: this.glMaintananceAccounts },
+      data: { actionType, data },
     });
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result === 'success') {
         this.loadRollbacks();
       }
-    });
-  }
-
-  // Store GL accounts when fetched
-  glMaintananceAccounts: any[] = [];
-
-  loadGLMaintanance(): void {
-    this.isLoading = true;
-    this.configService.getAllGLAccounts().subscribe({
-      next: (res) => {
-        this.glMaintananceAccounts = res.result?.data || [];
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Error fetching GL accounts:', err);
-        this.isLoading = false;
-      },
     });
   }
 
