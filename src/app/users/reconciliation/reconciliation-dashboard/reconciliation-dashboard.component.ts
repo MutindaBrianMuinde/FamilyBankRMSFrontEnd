@@ -115,6 +115,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedDate: string = '';
   selectedModuleType = '';
   currentSelectedDate!: string;
+  selectedStatus: string;
 
   // Tabs
   activeTab: string = 'All Records';
@@ -359,8 +360,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         
         // Update counts from analytics
         this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
-        this.mismatchRecords = analytics.statusBreakdown?.Exceptions?.count || 0;
-        this.reversalRecords = analytics.statusBreakdown?.AUTOREVERSALS?.count || 0;
+        this.mismatchRecords = analytics.statusBreakdown?.Exceptions?.count || analytics.statusBreakdown?.Exception?.count || 0;
+        this.reversalRecords = analytics.statusBreakdown?.AUTOREVERSALS?.count || analytics.statusBreakdown?.AUTOREVERSAL?.count || 0;
         this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
         
         this.buildCards();
@@ -498,13 +499,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
+    const statusParam = this.selectedStatus === 'Exceptions' ? 'Exceptions' : 'Exception';
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
-      .set('status', 'Exceptions')
+      .set('status', statusParam)
       .set('page', page.toString())
       .set('size', size.toString());
+
     console.log('Fetching all transactions with params:', params)
     this.reconService
       .getByStatus(params)
@@ -568,11 +571,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
+    const statusParam = this.selectedStatus === 'AUTOREVERSALS' ? 'AUTOREVERSALS' : 'AUTOREVERSAL';
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
-      .set('status', 'AUTOREVERSALS')
+      .set('status', statusParam)
       .set('page', page.toString())
       .set('size', size.toString());
     console.log('Fetching all transactions with params:', params)
