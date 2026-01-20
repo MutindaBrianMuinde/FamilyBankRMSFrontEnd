@@ -25,7 +25,6 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
   /* TABLE CONFIG */
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
-
   @Input() actions: any[] = [];
 
   /* OUTPUT */
@@ -45,7 +44,7 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
   selectedRows = new Set<any>();
 
   /* PAGINATION */
-  pageIndex = 0;
+  @Input() pageIndex = 0;
   @Input() pageSize = 10;
   @Input() totalElements = 0;
 
@@ -60,14 +59,12 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
     if (changes['data']) {
       this.originalData = Array.isArray(this.data) ? this.data : [];
       this.filteredData = [...this.originalData];
-      this.pageIndex = 0;
       this.updatePagedData();
       this.selectedRows.clear();
     }
     
-    if (changes['totalElements']) {
-      // Reset to first page when total elements change
-      this.pageIndex = 0;
+    if (changes['pageIndex']) {
+      this.updatePagedData();
     }
   }
 
@@ -103,7 +100,7 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
   }
 
   getTotalPages(): number {
-    return Math.ceil(this.filteredData.length / this.pageSize);
+    return Math.ceil(this.totalElements / this.pageSize);
   }
 
   getPageNumbers(): number[] {
@@ -130,47 +127,45 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
   }
 
   get pageStart(): number {
-    if (this.filteredData.length === 0) return 0;
-    return this.pageIndex * this.pageSize + 1;
+    if (this.totalElements === 0) return 0;
+    return (this.pageIndex * this.pageSize) + 1;
   }
 
   get pageEnd(): number {
-    if (this.filteredData.length === 0) return 0;
+    if (this.totalElements === 0) return 0;
     return Math.min(
       (this.pageIndex + 1) * this.pageSize,
-      this.filteredData.length
+      this.totalElements
     );
   }
 
   goToPage(index: number): void {
-    this.pageIndex = index;
-    this.updatePagedData();
-    this.emitPageChange();
+    if (index >= 0 && index < this.getTotalPages()) {
+      this.pageChange.emit({ 
+        pageIndex: index, 
+        pageSize: this.pageSize 
+      });
+    }
   }
 
   prevPage(): void {
     if (this.pageIndex > 0) {
-      this.pageIndex--;
-      this.updatePagedData();
-      this.emitPageChange();
+      this.pageChange.emit({ 
+        pageIndex: this.pageIndex - 1, 
+        pageSize: this.pageSize 
+      });
     }
   }
 
   nextPage(): void {
     if (this.pageIndex < this.getTotalPages() - 1) {
-      this.pageIndex++;
-      this.updatePagedData();
-      this.emitPageChange();
+      this.pageChange.emit({ 
+        pageIndex: this.pageIndex + 1, 
+        pageSize: this.pageSize 
+      });
     }
   }
-
-  private emitPageChange(): void {
-    this.pageChange.emit({ 
-      pageIndex: this.pageIndex, 
-      pageSize: this.pageSize 
-    });
-  }
-
+  
   /* CHECKBOX SELECTION */
   toggleRow(row: any, event?: Event): void {
     event?.stopPropagation();
@@ -258,12 +253,6 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
   getActionLabel(icon: string): string {
     const map: any = {
       visibility: 'View',
-      edit: 'Edit',
-      delete: 'Delete',
-      lock: 'Lock',
-      lock_open: 'Unlock',
-      check_circle: 'Verify',
-      block: 'Block'
     };
     return map[icon] || '';
   }

@@ -24,52 +24,86 @@ import { merge, tap } from "rxjs";
   standalone: false,
 })
 export class AuditingComponent implements OnInit {
-  tableHeaderButtons = [
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "primary" },
-  ];
+  auditData: AuditData[] = [];
 
   columns = [
-    { label: "ID", field: "id" },
-    { label: "Timestamp", field: "timestamp" },
+    { label: "ID", field: "index" },
+
     { label: "Module", field: "moduleType" },
     { label: "Event Type", field: "eventType" },
     { label: "User", field: "userEmail" },
-    { label: "Activity", field: "activity" },
+    { label: "Timestamp", field: "timestamp" },
     { label: "Status", field: "status" },
+    { label: "Activity", field: "activity" },
   ];
-
-  onHeaderButton(id: string) {
-    if (id === "refresh") this.fetchByDate();
-  }
 
   date: Date = new Date();
   maxDate = new Date().toISOString().split("T")[0];
   readonly pastDateOnly = pastDateOnly;
   dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>(
-    []
+    [],
   );
 
-  pages: number[] = [];
+  // pages: number[] = [];
   totalRows = 0;
   pageSize = 10;
   currentPage = 0;
   pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
 
+  page = 1;
+  audit: any;
+
+  get startRecord(): number {
+    return this.auditData.length === 0
+      ? 0
+      : (this.page - 1) * this.pageSize + 1;
+  }
+
+  get endRecord(): number {
+    return Math.min(this.page * this.pageSize, this.totalRows);
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.totalRows / this.pageSize);
+  }
+
+  get pages(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  prevPage() {
+    if (this.page > 1) {
+      this.page--;
+      this.currentPage = this.page - 1; // API is 0-indexed
+      this.fetchByDate();
+    }
+  }
+
+  nextPage() {
+    if (this.page < this.totalPages) {
+      this.page++;
+      this.currentPage = this.page - 1;
+      this.fetchByDate();
+    }
+  }
+
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
   dateForm: UntypedFormGroup = new UntypedFormGroup({
-    date: new UntypedFormControl("", Validators.required),
+    date: new UntypedFormControl(new Date(), Validators.required),
   });
   loading: boolean = false;
 
   constructor(
     private _auditService: AuditService,
     private _datePipe: DatePipe,
-    public dialog: MatDialog
+    public dialog: MatDialog,
   ) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.fetchByDate();
+  }
 
   ngAfterViewInit(): void {
     // listen to paginator or sort changes
@@ -88,7 +122,7 @@ export class AuditingComponent implements OnInit {
     this.loading = true;
     const dateString = this._datePipe.transform(
       this.dateForm.value.date,
-      "yyyy/MM/dd"
+      "yyyy/MM/dd",
     );
 
     const sortBy = this.sort?.active || "id";
@@ -100,14 +134,20 @@ export class AuditingComponent implements OnInit {
         this.currentPage,
         this.pageSize,
         sortBy,
-        direction
+        direction,
       )
       .subscribe({
         next: (res) => {
-          this.dataSource = new MatTableDataSource<AuditData>(res.result.data);
+          // map timestamp to human-readable string
+          this.auditData = res.result.data.map((item) => ({
+            ...item,
+            timestamp: new Date(item.timestamp).toLocaleString(), // readable timestamp
+          }));
+
           this.currentPage = res.result.currentPage;
           this.totalRows = res.result.totalItems;
-          if (res.length == 0) {
+
+          if (this.auditData.length === 0) {
             throw new UserError("No data found for the selected period");
           }
         },

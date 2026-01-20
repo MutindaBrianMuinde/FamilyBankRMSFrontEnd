@@ -25,10 +25,10 @@ export class RolesComponent implements OnInit {
   @ViewChild(MatSort) sort: MatSort;
 
   columns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "Name", field: "name" },
-    { label: "Status", field: "status" },
     { label: "Created Date", field: "creationDate", type: "date" },
+    { label: "Status", field: "status", type: "badge" },
   ];
 
   actions = [
@@ -131,6 +131,7 @@ export class RolesComponent implements OnInit {
         function_type: "DELETE",
         data,
       },
+      
     });
   }
 

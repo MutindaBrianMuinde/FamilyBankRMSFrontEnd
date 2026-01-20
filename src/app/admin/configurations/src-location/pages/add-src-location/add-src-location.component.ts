@@ -1,4 +1,10 @@
-import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  Inject,
+  ChangeDetectorRef,
+} from "@angular/core";
 import {
   UntypedFormBuilder,
   UntypedFormGroup,
@@ -9,7 +15,11 @@ import {
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
-import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
+import {
+  MatDialog,
+  MatDialogRef,
+  MAT_DIALOG_DATA,
+} from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
@@ -32,12 +42,12 @@ export enum EmailAccountType {
 }
 
 export enum AuthType {
-  NO_AUTH = "No Auth",
-  API_KEY = "API Key",
-  BEARER_TOKEN = "Bearer Token",
-  BASIC_AUTH = "Basic Auth",
-  JWT_BEARER = "JWT Bearer",
-  OAUTH2 = "OAuth 2.0",
+  NONE = "NONE",
+  API_KEY = "API_KEY",
+  BEARER = "BEARER",
+  BASIC = "BASIC",
+  JWT_BEARER = "JWT_BEARER",
+  OAUTH_CLIENT = "OAUTH_CLIENT",
 }
 
 export enum ApiAttributeType {
@@ -218,7 +228,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
     private http: HttpClient,
     private cd: ChangeDetectorRef,
-    private dialog: MatDialog
+    private dialog: MatDialog,
   ) {
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
@@ -260,7 +270,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     return this.fb.group({
       method: ["GET"],
       url: [""],
-      authType: [AuthType.NO_AUTH],
+      authType: [AuthType.NONE],
       // Auth fields
       apiKey: [""],
       apiKeyHeader: ["X-API-Key"],
@@ -290,7 +300,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       method: ["POST", Validators.required],
       username: [""],
       password: [""],
-      authType: [AuthType.NO_AUTH, Validators.required],
+      authType: [AuthType.NONE, Validators.required],
       // Auth fields
       apiKey: [""],
       apiKeyHeader: [""],
@@ -385,11 +395,11 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 
   getTesterAuthType(): string {
-    return this.apiTesterForm.get("authType")?.value || AuthType.NO_AUTH;
+    return this.apiTesterForm.get("authType")?.value || AuthType.NONE;
   }
 
   getConfigAuthType(): string {
-    return this.apiConfigForm.get("authType")?.value || AuthType.NO_AUTH;
+    return this.apiConfigForm.get("authType")?.value || AuthType.NONE;
   }
 
   // Navigation methods
@@ -534,7 +544,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       const queryString = params
         .map(
           (p: any) =>
-            `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`
+            `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`,
         )
         .join("&");
       url += (url.includes("?") ? "&" : "?") + queryString;
@@ -552,7 +562,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     httpHeaders = this.addAuthHeaders(
       httpHeaders,
       authType,
-      this.apiTesterForm.value
+      this.apiTesterForm.value,
     );
 
     // Determine body based on bodyType
@@ -648,7 +658,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         this.snackBar.open(
           `Request failed - ${error.status || "Network Error"}`,
           "Close",
-          { duration: 3000 }
+          { duration: 3000 },
         );
       },
     });
@@ -657,7 +667,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   private addAuthHeaders(
     headers: HttpHeaders,
     authType: string,
-    formValue: any
+    formValue: any,
   ): HttpHeaders {
     switch (authType) {
       case AuthType.API_KEY:
@@ -665,18 +675,18 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           headers = headers.set(formValue.apiKeyHeader, formValue.apiKey);
         }
         break;
-      case AuthType.BEARER_TOKEN:
+      case AuthType.BEARER:
         if (formValue.bearerToken) {
           headers = headers.set(
             "Authorization",
-            `Bearer ${formValue.bearerToken}`
+            `Bearer ${formValue.bearerToken}`,
           );
         }
         break;
-      case AuthType.BASIC_AUTH:
+      case AuthType.BASIC:
         if (formValue.basicUsername && formValue.basicPassword) {
           const credentials = btoa(
-            `${formValue.basicUsername}:${formValue.basicPassword}`
+            `${formValue.basicUsername}:${formValue.basicPassword}`,
           );
           headers = headers.set("Authorization", `Basic ${credentials}`);
         }
@@ -685,15 +695,15 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         if (formValue.jwtToken) {
           headers = headers.set(
             "Authorization",
-            `Bearer ${formValue.jwtToken}`
+            `Bearer ${formValue.jwtToken}`,
           );
         }
         break;
-      case AuthType.OAUTH2:
+      case AuthType.OAUTH_CLIENT:
         if (formValue.oauth2Token) {
           headers = headers.set(
             "Authorization",
-            `Bearer ${formValue.oauth2Token}`
+            `Bearer ${formValue.oauth2Token}`,
           );
         }
         break;
@@ -849,7 +859,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         this.testerHeaders.clear();
         (fileSource.configHeaders || []).forEach((h: any) => {
           this.testerHeaders.push(
-            this.fb.group({ key: h.key, value: h.value })
+            this.fb.group({ key: h.key, value: h.value }),
           );
         });
 
@@ -859,7 +869,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             this.fb.group({
               key: attr.attributeName,
               value: attr.attributeValue,
-            })
+            }),
           );
         });
 
@@ -892,7 +902,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       patchForm();
     }
   }
-  
+
   onSubmit(): void {
     if (this.showApiConfiguration) {
       if (!this.apiConfigForm.valid) {
@@ -918,7 +928,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           duration: 2000,
         });
         Object.keys(this.mainForm.controls).forEach((key) =>
-          this.mainForm.get(key)?.markAsTouched()
+          this.mainForm.get(key)?.markAsTouched(),
         );
         return;
       }
@@ -939,7 +949,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
               ? "File Source updated successfully!"
               : "File Source created successfully!",
             "Close",
-            { duration: 2000 }
+            { duration: 2000 },
           );
           this.router.navigate(["/admin/configurations/src-location/view"]);
         },
@@ -949,7 +959,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           this.snackBar.open(
             error.error?.message || "Failed to save File Source",
             "Close",
-            { duration: 5000 }
+            { duration: 5000 },
           );
         },
       });
@@ -966,11 +976,47 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
     this.loading = true;
 
+    // const fileSourceData: any = {
+    //   sourceType: SourceType.API,
+    //   ...this.apiConfigForm.value,
+    //   apiAttributes: this.apiAttributes.value,
+    //   configHeaders: this.configHeaders.value,
+    // };
     const fileSourceData: any = {
       sourceType: SourceType.API,
-      ...this.apiConfigForm.value,
-      apiAttributes: this.apiAttributes.value,
-      configHeaders: this.configHeaders.value,
+      localPath: this.apiConfigForm.value.localPath,
+      remotePath: this.apiConfigForm.value.remotePath,
+      hostname: this.apiConfigForm.value.hostname,
+      port: Number(this.apiConfigForm.value.port), // make numeric
+      username: this.apiConfigForm.value.username,
+      password: this.apiConfigForm.value.password,
+      clientId: this.apiConfigForm.value.oauth2ClientId || "",
+      clientSecret: this.apiConfigForm.value.oauth2ClientSecret || "",
+      apiKey: this.apiConfigForm.value.apiKey || "",
+      query: "", // optional, can fill if needed
+      status: true,
+      reconFileConfigId: Number(this.apiConfigForm.value.reconFileConfigId),
+      databaseType: "",
+      databaseName: "",
+      collectionName: "",
+      authDatabase: "",
+      bodyType: this.apiConfigForm.value.bodyType || "JSON",
+      httpMethod: this.apiConfigForm.value.method, // rename method -> httpMethod
+      protocol: this.apiConfigForm.value.protocol,
+      responseFormat: "",
+      responseDataPath: "",
+      tokenPath: "",
+      authType: this.apiConfigForm.value.authType || "NONE",
+      targetType: "FILE",
+      apiHeaders: (this.configHeaders.value || []).map((h: any) => ({
+        headerName: h.headerName || h.key || "",
+        headerValue: h.headerValue || h.value || "",
+      })),
+      apiAttributes: (this.apiAttributes.value || []).map((attr: any) => ({
+        attributeName: attr.attributeName || attr.key || "",
+        attributeValue: attr.attributeValue || attr.value || "",
+        type: attr.type || "PARAMS",
+      })),
     };
 
     if (!this.isEditMode) delete fileSourceData.status;
@@ -993,7 +1039,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         this.snackBar.open(
           error.error?.message || "Failed to save API Source",
           "Close",
-          { duration: 5000 }
+          { duration: 5000 },
         );
       },
     });
@@ -1021,10 +1067,10 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     }
 
     this.apiTesterForm.patchValue({
-      method: config.method || "POST",
+      method: config.httpMethod || "POST",
       url: config.remotePath || "",
-      authType: config.authType || AuthType.NO_AUTH,
-      apiKeyHeader: config.apiKeyHeader || "",
+      authType: config.authType || AuthType.NONE,
+      apiKeyHeader: config.apiHeaders?.[0]?.headerName || "",
       apiKey: config.apiKey || "",
       bearerToken: config.bearerToken || "",
       basicUsername: config.basicUsername || "",
@@ -1042,15 +1088,17 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
     // Headers
     this.testerHeaders.clear();
-    (config.configHeaders || []).forEach((h: any) => {
-      this.testerHeaders.push(this.fb.group({ key: h.headerName, value: h.headerValue }));
+    (config.apiHeaders || []).forEach((h: any) => {
+      this.testerHeaders.push(
+        this.fb.group({ key: h.headerName, value: h.headerValue }),
+      );
     });
 
     // Params from API attributes
     this.testerParams.clear();
     (config.apiAttributes || []).forEach((attr: any) => {
       this.testerParams.push(
-        this.fb.group({ key: attr.attributeName, value: attr.attributeValue })
+        this.fb.group({ key: attr.attributeName, value: attr.attributeValue }),
       );
     });
   }
@@ -1067,15 +1115,28 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
     this.configHeaders.clear();
     (this.apiConfigCache.configHeaders || []).forEach((h: any) =>
-      this.configHeaders.push(this.fb.group({ key: h.headerName, value: h.headerValue }))
+      this.configHeaders.push(
+        this.fb.group({ key: h.headerName, value: h.headerValue }),
+      ),
     );
 
+    // this.apiAttributes.clear();
+    // (this.apiConfigCache.apiAttributes || []).forEach((attr: any) => {
+    //   const group = this.createApiAttribute();
+    //   group.patchValue(attr);
+    //   this.apiAttributes.push(group);
+    // });
     this.apiAttributes.clear();
-    (this.apiConfigCache.apiAttributes || []).forEach((attr: any) => {
-      const group = this.createApiAttribute();
-      group.patchValue(attr);
-      this.apiAttributes.push(group);
-    });
+(this.apiConfigCache.apiAttributes || []).forEach((attr: any) => {
+  const group = this.createApiAttribute();
+  group.patchValue({
+    attributeName: attr.attributeName,
+    attributeValue: attr.attributeValue,
+    type: attr.type || "PARAMS"
+  });
+  this.apiAttributes.push(group);
+});
+
   }
 
   onApiTestSuccess(): void {

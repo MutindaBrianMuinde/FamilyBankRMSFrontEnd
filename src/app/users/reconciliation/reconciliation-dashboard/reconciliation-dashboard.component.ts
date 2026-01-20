@@ -28,6 +28,15 @@ export enum ReconType {
   CONTROLLED = 'CONTROLLED'
 }
 
+interface ReconStatus {
+  name: string;   // Display name (Exception, Pending, Match…)
+  key: string;    // Normalized key used in analytics
+}
+
+interface DynamicCard extends Card {
+  statusKey?: string;
+}
+
 @Component({
   selector: 'app-reconciliation-dashboard',
   standalone: false,
@@ -43,6 +52,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   all: BehaviorSubject<any> = new BehaviorSubject([]);
   matched: BehaviorSubject<any> = new BehaviorSubject([]);
   mismatch: BehaviorSubject<any> = new BehaviorSubject([]);
+  pending: BehaviorSubject<any> = new BehaviorSubject([]);
   manual: BehaviorSubject<any> = new BehaviorSubject([]);
   debit: BehaviorSubject<any> = new BehaviorSubject([]);
   charges: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -54,6 +64,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   isLoading: boolean = false;
   isReconInitiating: boolean = false;
   dateString: string;
+
+  statuses: ReconStatus[] = [];
+  dynamicStatusCards: DynamicCard[] = [];
+  latestStatusBreakdown: any = {};
 
   allRecords = 0;
   matchedRecords = 0;
@@ -71,6 +85,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     'All Records': 0,
     'Matches': 0,
     'Exceptions': 0,
+    'Pending': 0,
+    'Manual': 0,
     'Auto Reversal': 0
   };
 
@@ -99,6 +115,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedModuleId!: number; 
   selectedDate: string = '';
   selectedModuleType = '';
+  currentSelectedDate!: string;
 
   // Tabs
   activeTab: string = 'All Records';
@@ -109,23 +126,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   displayedColumns: { label: string; field: string; type?: string }[] = [];
 
   tabColumns: { [key: string]: string[] } = {
-    'All Records': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
+    'All Records': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
     'Exceptions': ['select', 'rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'ageInDays', 'action'],
-    'Matches': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Charges': ['details', 'receiptNo', 'tranAmount', 'initiationTime', 'completionTime', 'exceptionReason', 'action'],
-    'Auto Reversal': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Debit': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Paid In': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],    
-    'Spillovers': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action'],
-    'Verified Transactions': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'exceptionReason', 'action']
+    'Pending': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'ageInDays', 'action'],
+    'Matches': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
+    'Charges': ['details', 'receiptNo', 'tranAmount', 'initiationTime', 'completionTime', 'action'],
+    'Auto Reversal': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
+    'Debit': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
+    'Paid In': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],    
+    'Spillovers': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
+    'Manual': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action']
   };
 
-  cardList: Card[] = [
-    { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: 11191, icon: 'accounts_icon.svg' },
-    { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: 10342, icon: 'accounts_icon.svg' },
-    { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: 621, icon: 'accounts_icon.svg' },
-    { title: 'Manual Matches', subTitle: 'Generate Manual Match Records Excel', count: 228, icon: 'accounts_icon.svg' }
-  ];
+  cardList: Card[] = [];
 
   columnLabelMap: { [key: string]: string } = {
     rrn: 'RRN',
@@ -154,26 +167,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   private readonly moduleCards: Record<string, () => Card[]> = {
     default: () => [
-      { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: 0, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', subTitle: 'Generate Manual Match Records Excel', count: 0, icon: 'accounts_icon.svg' }
-    ],
-
-    B2C_IMT: () => [
-      { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
-      { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
+      { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
+      { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Pending', subTitle: 'Generate Pending Records Excel', count: this.pendingRecords, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', subTitle: 'Generate Auto Reversal Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' }
+      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' }
     ],
-    C2B: () => [
-      { title: 'Total Transactions', subTitle: 'Generate All Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
-      { title: 'Matched', subTitle: 'Generate Match Transactions Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Pending', subTitle: 'Generate Pending Records Excel', count: this.pendingRecords, icon: 'accounts_icon.svg' },
-      { title: 'Auto Reversal', subTitle: 'Generate Auto Reversal Records Excel', count: this.reversalRecords, icon: 'accounts_icon.svg' }
-    ]
   };
 
   private readonly moduleTabs: Record<string, string[]> = {
@@ -182,16 +180,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Exceptions',
       'Matches',
       'Auto Reversal',
-      'Pending Transactions',
-      'Verified Transactions',
+      'Pending',
+      'Manual',
     ],
 
     B2C_IMT: [
-      'All Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Auto Reversal', 'Debit', 'Paid In', 'Spillovers'
+      'All Records', 'Matches', 'Exceptions', 'Pending', 'Manual', 'Charges', 'Auto Reversal', 'Debit', 'Paid In', 'Spillovers'
     ],
 
     C2B: [
-      'All Records', 'Matches', 'Exceptions', 'Verified Transactions', 'Charges', 'Auto Reversal', 'Debit', 'Paid In', 'Spillovers'
+      'All Records', 'Matches', 'Exceptions', 'Pending', 'Manual', 'Auto Reversal', 'Spillovers'
     ]
   };
 
@@ -213,9 +211,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   ngOnInit(): void {
     this.getModules();
-    // this.setDefaultCards();
+    this.setDefaultCards();
     this.setTabs('default');
     this.updateColumns();
+  }
+
+  private normalizeStatus(status: string): string {
+    return status
+      .replace(/S$/, '')               // EXCEPTIONS → EXCEPTION
+      .replace(/_/g, ' ')              // AUTO_REVERSAL → AUTO REVERSAL
+      .toLowerCase()
+      .replace(/\b\w/g, c => c.toUpperCase()); // Title Case
   }
 
   onTabChange(tab: string): void {
@@ -234,8 +240,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       case 'Exceptions':
         this.tableData = this.mismatch.value;
         break;
+      case 'Pending':
+        this.tableData = this.pending.value;
+        break;
       case 'Auto Reversal':
         this.tableData = this.reversal.value;
+        break;
+      case 'Manual':
+        this.tableData = this.manual.value;
         break;
       default:
         this.tableData = [];
@@ -243,16 +255,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   public runPostReconLoad(): void {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
     this.getTransactionAnalytics();
-
-    // Load ALL tabs data once
     this.fetchAllTabData();
-  }
-
-  public updateCards(): void {
-    const moduleName = this.getSelectedModuleName();
-    const cardFactory = this.moduleCards[moduleName] || this.moduleCards.default;
-    this.cardList = cardFactory();
   }
 
   updateColumns(): void {
@@ -265,19 +273,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }));
   }
 
-  private updateTableData(): void {
-    this.tableData = this.currentTabData || [];
-  }
-
   onReconTypeChange(value: string): void {
     this.selectedReconType = value;
   }
 
-  initReconDate() {
+  initReconDate(): void {
     this.isLoading = true;
 
     const rawDate = this.dateForm.get('processingDate')?.value;
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
 
     if (!rawDate || !moduleTypeId) {
@@ -287,62 +292,61 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     // ✅ Persist values ONCE
-    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
-    this.selectedModuleTypeId = moduleTypeId;
+    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    this.currentSelectedDate = this.selectedProcessingDate;
+    this.selectedModuleTypeId = Number(moduleTypeId);
 
     const body = {
       processingDate: this.selectedProcessingDate,
       moduleTypeId: this.selectedModuleTypeId
     };
+
     console.log('Reconciliation initiation body:', body);
 
     this.reconService.initReconDate(body).subscribe({
       next: (response) => {
+        // ✅ Any 2xx response lands here
         this.isLoading = false;
+
         console.log('Recon initiation response:', response);
-        if (response.status != 200) {
-          throw new UserError(response.message);
-        } else {
-          console.log('Reconciliation initiated successfully:', response);
-          this.snackbar.showNotification(response.message, 'snackbar-success');
-          this.runPostReconLoad();
-        }
+        this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
+        this.runPostReconLoad();
       },
-      error: (error) => {
+
+      error: (err) => {
         this.isLoading = false;
-        this.snackbar.alertError(error);
+
+        console.error('Recon initiation error:', err);
+
+        const message = err?.error?.message || err?.message;
+
+        // ❌ Genuine failure
+        this.snackbar.alertError(message || 'Failed to initiate reconciliation');
       }
     });
   }
 
   getTransactionAnalytics() {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId);
-    console.log('Fetching transaction analytics with params:', params)
-    this.reconService
-      .getTransactionAnalytics(params)
+
+    this.reconService.getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          if (res?.entity?.length) {
-            const analytics = res.entity[0];
-            const statusBreakdown = analytics.statusBreakdown ?? {};
-
-            this.allRecords = Number(analytics.totalCount ?? 0);
-            this.matchedRecords = Number(statusBreakdown.Match?.count ?? 0);
-            this.mismatchRecords = Number(statusBreakdown.Exception?.count ?? 0);
-            this.pendingRecords = Number(statusBreakdown.Pending?.count ?? 0);
-            this.reversalRecords = Number(statusBreakdown.Reversal?.count ?? 0) || Number(analytics.reversalCount ?? 0);
-
-            this.updateCards();
-          } else {
+          const analytics = res?.entity?.[0];
+          if (!analytics) {
             this.resetAnalytics();
+            return;
           }
+
+          this.allRecords = analytics.totalCount ?? 0;
+          this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
+
+          this.buildCards();
         },
         error: () => this.resetAnalytics()
       });
@@ -358,14 +362,49 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.chargeRecords = 0;
     this.reversalRecords = 0;
     this.spillOverRecords = 0;
-    this.updateCards();
   }
 
   public fetchAllTabData(): void {
     this.getAllTrans(0, this.pageSize);
     this.getAllMatched(0, this.pageSize);
     this.getAllMisMatched(0, this.pageSize);
+    this.getAllPending(0, this.pageSize);
     this.getAllAutoreversal(0, this.pageSize);
+    this.getAllManual(0, this.pageSize);
+  }
+
+  getStatus(page: number, size: number) {
+    if (!this.selectedModuleTypeId) return;
+
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('moduleTypeId', this.selectedModuleTypeId);
+
+    this.reconService
+      .fetchStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const data = res?.entity?.data || [];
+          console.log("Fetched status data:", data);
+
+          this.statuses = data.map((item: any) => {
+            const normalized = this.normalizeStatus(item.statusName);
+            return {
+              name: normalized,
+              key: normalized
+            };
+          });
+          console.log("Fetched statuses:", this.statuses);
+
+          this.buildCards();
+        },
+        error: () => {
+          this.statuses = [];
+          this.buildCards();
+        }
+      });
   }
 
   getAllTrans(page: number, size: number) {
@@ -385,15 +424,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          console.log("All transactions response:", res);
           const rows = res?.entity?.content ?? [];
           this.all.next(rows);
           this.tabTotals['All Records'] = res?.entity?.totalElements ?? 0;
-          this.totalElements = res?.entity?.totalElements ?? 0;
+          this.allRecords = res?.entity?.totalElements ?? 0;
 
           if (this.activeTab === 'All Records') {
             this.tableData = rows;
+            this.totalElements = res?.entity?.totalElements ?? 0;
           }
-        }
+        },
+        error: (err) => {
+          console.log("error loading matched", err);
+          this.isLoading = false;
+        },
       });
   }
 
@@ -414,18 +459,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          console.log("Matched response:", res);
           const rows = res?.entity?.content ?? [];
           this.matched.next(rows);
-          this.totalElements = res?.entity?.totalElements ?? 0;
           this.tabTotals['Matches'] = res?.entity?.totalElements ?? 0;
+          this.matchedRecords = res?.entity?.totalElements ?? 0;
 
           if (this.activeTab === 'Matches') {
             this.tableData = rows;
+            this.totalElements = res?.entity?.totalElements ?? 0;
           }
         },
         error: (err) => {
           console.log("error loading matched", err);
-          this.snackbar.alertError('Failed to load matched transactions');
+          this.isLoading = false;
         },
       });
   }
@@ -447,18 +494,55 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          console.log("Mismatched response:", res);
           const rows = res?.entity?.content ?? [];
           this.mismatch.next(rows);
-          this.totalElements = res?.entity?.totalElements ?? 0;
           this.tabTotals['Exceptions'] = res?.entity?.totalElements ?? 0;
+          this.mismatchRecords = res?.entity?.totalElements ?? 0;
           
           if (this.activeTab === 'Exceptions') {
             this.tableData = rows;
+            this.totalElements = res?.entity?.totalElements ?? 0;
           }
         },
         error: (err) => {
           console.log("error loading mismatched", err);
-          this.snackbar.alertError('Failed to load exception transactions');
+          this.isLoading = false;
+        },
+      });
+  }
+
+  getAllPending(page: number, size: number) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', 'Pending')
+      .set('page', page.toString())
+      .set('size', size.toString());
+    console.log('Fetching all transactions with params:', params)
+    this.reconService
+      .getByStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          console.log("Pending response:", res);
+          const rows = res?.entity?.content ?? [];
+          this.pending.next(rows);
+          this.tabTotals['Pending Transactions'] = res?.entity?.totalElements ?? 0;
+          this.pendingRecords = res?.entity?.totalElements ?? 0;
+          
+          if (this.activeTab === 'Pending Transactions') {
+            this.tableData = rows;
+            this.totalElements = res?.entity?.totalElements ?? 0;
+          }
+        },
+        error: (err) => {
+          console.log("error loading mismatched", err);
+          this.isLoading = false;
         },
       });
   }
@@ -480,38 +564,129 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          console.log("Auto Reversal response:", res);
           const rows = res?.entity?.content ?? [];
           this.reversal.next(rows);
-          this.totalElements = res?.entity?.totalElements ?? 0;
           this.tabTotals['Auto Reversal'] = res?.entity?.totalElements ?? 0;
+          this.reversalRecords = res?.entity?.totalElements ?? 0;
 
           if (this.activeTab === 'Auto Reversal') {
             this.tableData = rows;
+            this.totalElements = res?.entity?.totalElements ?? 0;
           }
         },
         error: (err) => {
           console.log("error loading auto reversal", err);
-          this.snackbar.alertError('Failed to load auto reversal transactions');
+          this.isLoading = false;
         },
       });
   }
 
-  // Handle pagination from table component
+  getAllManual(page: number, size: number) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', 'Manual')
+      .set('page', page.toString())
+      .set('size', size.toString());
+    console.log('Fetching all transactions with params:', params)
+    this.reconService
+      .getByStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          console.log("Manual response:", res);
+          const rows = res?.entity?.content ?? [];
+          this.manual.next(rows);
+          this.tabTotals['Manual'] = res?.entity?.totalElements ?? 0;
+          this.manualRecords = res?.entity?.totalElements ?? 0;
+          if (this.activeTab === 'Manual') {
+            this.tableData = rows;
+            this.totalElements = res?.entity?.totalElements ?? 0;
+          }
+        },
+        error: (err) => {
+          console.log("error loading auto reversal", err);
+          this.isLoading = false;
+        },
+      });
+  }
+
+  private buildCards(): void {
+    const totalCard = {
+      title: 'Total Transactions',
+      subTitle: 'Generate All Transactions Records Excel',
+      count: this.allRecords,
+      icon: 'accounts_icon.svg'
+    };
+
+    const matchCard = {
+      title: 'Matched',
+      subTitle: 'Generate Match Transactions Records Excel',
+      count: this.matchedRecords,
+      icon: 'accounts_icon.svg'
+    };
+
+    const manualCard = {
+      title: 'Manual',
+      subTitle: 'Generate Manual Transactions Records Excel',
+      count: this.manualRecords,
+      icon: 'accounts_icon.svg'
+    };
+
+    const statusCards = this.statuses.map(status => ({
+      title: status.name,
+      subTitle: `Generate ${status.name} Transactions Records Excel`,
+      count: this.latestStatusBreakdown?.[status.key] ?? 0,
+      icon: 'accounts_icon.svg'
+    }));
+    console.log("Building cards:", [...statusCards]);
+
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+  }
+
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
+    console.log('Page changed:', event);
     this.currentPage = event.pageIndex;
-    this.pageSize = event.pageSize;
-    this.fetchAllTabData();
+
+    // Fetch data for the current tab with new pagination
+    switch (this.activeTab) {
+      case 'All Records':
+        this.getAllTrans(event.pageIndex, event.pageSize);
+        break;
+      case 'Matches':
+        this.getAllMatched(event.pageIndex, event.pageSize);
+        break;
+      case 'Exceptions':
+        this.getAllMisMatched(event.pageIndex, event.pageSize);
+        break;
+      case 'Pending':
+        this.getAllPending(event.pageIndex, event.pageSize);
+        break;
+      case 'Auto Reversal':
+        this.getAllAutoreversal(event.pageIndex, event.pageSize);
+        break;
+      case 'Manual':
+        this.getAllManual(event.pageIndex, event.pageSize);
+        break;
+      default:
+        console.warn('Unhandled tab for pagination:', this.activeTab);
+    }
   }
 
   generateExcelReport(card: Card): void {
-    console.log("Generating report for card:", this.dateString);
-    const requiredParams = JSON.stringify(this.dateString);
+    console.log("Generating report for card:", this.selectedProcessingDate);
+    const requiredParams = JSON.stringify(this.selectedProcessingDate);
     this.dialog.open(B2cExcelComponent, {
       width: '650px',
       disableClose: true,
       data: {
         title: card.subTitle,
-        date: this.selectedProcessingDate,
+        date: requiredParams,
         moduleTypeId: this.selectedModuleTypeId
       }
     });
@@ -544,23 +719,51 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
+  public resetUIForNewSelection(): void {
+    // Clear table data
+    this.all.next([]);
+    this.matched.next([]);
+    this.mismatch.next([]);
+    this.pending.next([]);
+    this.reversal.next([]);
+    this.manual.next([]);
+
+    this.tableData = [];
+    this.totalElements = 0;
+
+    // Reset analytics/cards
+    this.resetAnalytics();
+  }
+
+  onDateChange(event: any): void {
+    const rawDate = event.target?.value || event.value;
+    if (!rawDate) return;
+
+    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
+
+    this.resetUIForNewSelection();
+    this.runPostReconLoad();
+    this.getStatus(0, this.pageSize);
+  }
+
   onModuleTypeChange(moduleTypeId: number): void {
-    this.dateForm.get('moduleTypeId')?.setValue(+moduleTypeId);
+    this.selectedModuleTypeId = +moduleTypeId;
+    this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
 
-    // Update tabs based on selected module
     this.setTabs(this.getSelectedModuleName());
-
-    // Update cards
-    this.updateCards();
-    
-    // Reset pagination
-    this.currentPage = 0;
+    this.resetUIForNewSelection();
+    this.runPostReconLoad();
+    this.getStatus(0, this.pageSize);
   }
 
   getSelectedModuleName(): string {
     const selectedId = this.dateForm.get('moduleTypeId')?.value;
     const module = this.moduleTypes.find(m => m.id === selectedId);
-    return module ? module.name : '';
+    
+    if (!module) return '';
+
+    // 🔥 Normalize backend name → frontend key
+    return module.name.replace(/\s+/g, '_').toUpperCase();
   }
 
   getPageTitle(): string {
@@ -583,8 +786,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Paid In': 'transactions.svg',
       'Manual': 'transaction.svg',
       'Spillovers': 'transactions.svg',
-      'Pending Transactions': 'transaction.svg',
-      'Verified Transactions': 'transaction.svg'
+      'Pending': 'transaction.svg',
     };
     return iconMap[tab] || 'records.svg';
   }
@@ -605,8 +807,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           console.log('Fetched module types:', this.moduleTypes);
           this.isLoading = false;
         },
-        error: () => {
-          this.snackbar.alertError('Failed to load module types');
+        error: (err) => {
+          console.log("error loading auto reversal", err);
           this.isLoading = false;
         }
       });

@@ -44,7 +44,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
   window = window;
 
   currentUser: any;
-
   exported_Route: RouteInfo;
   received_Subsidiary: string;
   dashboardPage: string;
@@ -74,14 +73,19 @@ export class SidebarComponent implements OnInit, OnDestroy {
           this.level2Menu = event.url.split("/")[2];
         }
 
+        // Close sidebar on mobile after navigation
+        if (window.innerWidth < 1024) {
+          this.isSidebarCollapsed = true;
+          this.updateSidebarClasses();
+        }
+        
         this.renderer.removeClass(this.document.body, "overlay-open");
       }
     });
   }
 
   ngAfterViewInit() {
-    const sidebarNav =
-      this.elementRef.nativeElement.querySelector(".sidebar-scroll");
+    const sidebarNav = this.elementRef.nativeElement.querySelector(".sidebar-scroll");
     let scrollTimeout: any;
 
     if (sidebarNav) {
@@ -91,7 +95,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         clearTimeout(scrollTimeout);
         scrollTimeout = setTimeout(() => {
           sidebarNav.classList.remove("scrolling");
-        }, 800); // hide scrollbar 0.8s after scroll stops
+        }, 800);
       });
     }
   }
@@ -100,10 +104,24 @@ export class SidebarComponent implements OnInit, OnDestroy {
   windowResizecall(event) {
     this.setMenuHeight();
     this.checkStatuForResize(false);
+    this.handleResponsiveToggle();
   }
 
   @HostListener("document:mousedown", ["$event"])
   onGlobalClick(event): void {
+    // Close sidebar when clicking outside on mobile/tablet
+    if (
+      !this.isSidebarCollapsed &&
+      window.innerWidth < 1024 &&
+      !this.elementRef.nativeElement.contains(event.target)
+    ) {
+      const header = this.document.querySelector('app-header');
+      if (!header?.contains(event.target)) {
+        this.isSidebarCollapsed = true;
+        this.updateSidebarClasses();
+      }
+    }
+    
     if (!this.elementRef.nativeElement.contains(event.target)) {
       this.renderer.removeClass(this.document.body, "overlay-open");
     }
@@ -139,19 +157,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * canView - simplified to always return true, removing privilege checks
-   * @Param route: the route being requested
-   * @Return: always returns true
-   */
   canView(route: RouteInfo): boolean {
     return true;
   }
 
-  hasMatchingCountry(
-    received_Subsidiary: string,
-    routeSubsidiaries: string[]
-  ): boolean {
+  hasMatchingCountry(received_Subsidiary: string, routeSubsidiaries: string[]): boolean {
     const countryToMatch = received_Subsidiary;
     for (let subsidiary of routeSubsidiaries) {
       const sub_found = routeSubsidiaries.find((sub) => sub == subsidiary);
@@ -169,33 +179,62 @@ export class SidebarComponent implements OnInit, OnDestroy {
       let userRole = this.currentUser.roles[0].name;
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
-
       this.sidebarItems = ROUTES;
     }
 
     this.bodyTag = this.document.body;
-
-    // Initialize sidebar collapsed state based on screen size
-    this.isSidebarCollapsed = window.innerWidth < 1024;
-    this.updateSidebarClasses();
-
     this.initLeftSidebar();
+    
+    // Initialize sidebar state based on screen size and localStorage
+    this.initializeSidebarState();
   }
 
-  @HostListener("window:resize", ["$event"])
-  onResize(event: any) {
-    // Collapse automatically on small screens
-    this.isSidebarCollapsed = window.innerWidth < 1024;
+  initializeSidebarState() {
+    const isDesktop = window.innerWidth >= 1024;
+    const sidebarStatus = localStorage.getItem('sidebar_status');
+
+    if (isDesktop) {
+      // Desktop: open by default unless explicitly closed
+      if (sidebarStatus === 'close') {
+        this.isSidebarCollapsed = true;
+      } else {
+        this.isSidebarCollapsed = false;
+        localStorage.setItem('sidebar_status', 'open');
+      }
+    } else {
+      // Mobile/Tablet: closed by default
+      this.isSidebarCollapsed = true;
+      localStorage.setItem('sidebar_status', 'close');
+    }
+    
+    this.updateSidebarClasses();
+  }
+
+  handleResponsiveToggle() {
+    const isDesktop = window.innerWidth >= 1024;
+    
+    if (isDesktop) {
+      // On desktop, maintain previous state or default to open
+      const sidebarStatus = localStorage.getItem('sidebar_status');
+      this.isSidebarCollapsed = sidebarStatus === 'close';
+    } else {
+      // On mobile/tablet, always collapse
+      this.isSidebarCollapsed = true;
+    }
+    
     this.updateSidebarClasses();
   }
 
   toggleSidebar() {
     this.isSidebarCollapsed = !this.isSidebarCollapsed;
     this.updateSidebarClasses();
+    
+    // Save state to localStorage
+    localStorage.setItem('sidebar_status', this.isSidebarCollapsed ? 'close' : 'open');
   }
 
   private updateSidebarClasses() {
-    const sidebar = this.document.querySelector(".sidebar");
+    const sidebar = this.document.querySelector("aside.sidebar") as HTMLElement;
     if (!sidebar) return;
 
     if (this.isSidebarCollapsed) {
@@ -206,7 +245,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       sidebar.classList.remove("-translate-x-full");
       sidebar.classList.add("translate-x-0");
 
-      // Only show overlay for small screens
+      // Show overlay only on mobile/tablet
       if (window.innerWidth < 1024) {
         this.renderer.addClass(this.document.body, "overlay-open");
       }
@@ -219,7 +258,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   initLeftSidebar() {
     const _this = this;
-
     _this.setMenuHeight();
     _this.checkStatuForResize(true);
   }
@@ -265,58 +303,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   downloadUserGuide(): void {
-    // Implement your user guide download logic here
     console.log("Downloading user guide...");
-
-    // Example implementation:
-    // const link = document.createElement('a');
-    // link.href = 'assets/documents/user-guide.pdf';
-    // link.download = 'User-Guide.pdf';
-    // link.click();
-
-    // Or if you have a service:
-    // this.fileService.downloadUserGuide().subscribe(blob => {
-    //   const url = window.URL.createObjectURL(blob);
-    //   const link = document.createElement('a');
-    //   link.href = url;
-    //   link.download = 'User-Guide.pdf';
-    //   link.click();
-    //   window.URL.revokeObjectURL(url);
-    // });
   }
 
   downloadTechnicalGuide(): void {
-    // Implement your technical guide download logic here
     console.log("Downloading technical guide...");
-
-    // Example implementation:
-    // const link = document.createElement('a');
-    // link.href = 'assets/documents/technical-documentation.pdf';
-    // link.download = 'Technical-Documentation.pdf';
-    // link.click();
-
-    // Or if you have a service:
-    // this.fileService.downloadTechnicalGuide().subscribe(blob => {
-    //   const url = window.URL.createObjectURL(blob);
-    //   const link = document.createElement('a');
-    //   link.href = url;
-    //   link.download = 'Technical-Documentation.pdf';
-    //   link.click();
-    //   window.URL.revokeObjectURL(url);
-    // });
   }
 
   backToDashboard() {
     this.router.navigate(["/recon-dashboard/home"]);
-  }
-  @HostListener("document:click", ["$event"])
-  onClickOutside(event: MouseEvent) {
-    if (
-      this.isSidebarCollapsed === false &&
-      window.innerWidth < 1024 &&
-      !this.elementRef.nativeElement.contains(event.target)
-    ) {
-      this.toggleSidebar();
-    }
   }
 }

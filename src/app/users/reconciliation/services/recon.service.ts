@@ -26,6 +26,11 @@ export class ReconService {
     return this._http.get<any>(API_URL, { params });
   }
 
+  public fetchStatus(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/recon-status-config/fetch-by-module-type`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
   public generateExcelReport(params: any): Observable<any> {
     let headers = new HttpHeaders();
     headers.append("Accept", "application/octet-stream");
@@ -35,8 +40,8 @@ export class ReconService {
       responseType: "blob",
       withCredentials: false,
     };
-  
-    let API_URL = `${environment.baseUrl}/api/v1/imt-b2c/download/excel`;
+
+    let API_URL = `${environment.baseUrl}/api/v1/analytics/download/excel`;
     return this._http.get(API_URL, requestOptions).pipe(
       map((response) => {
         return {
