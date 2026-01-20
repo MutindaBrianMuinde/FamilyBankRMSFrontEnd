@@ -53,7 +53,7 @@ interface GLAccountData {
   templateUrl: './add-gl-maintenance.component.html',
   styleUrls: ['./add-gl-maintenance.component.scss']
 })
-export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
+export class AddGlMaintenanceComponent implements OnInit {
   // Form Groups
   step1Form: FormGroup;
   step2Form: FormGroup;
@@ -131,14 +131,14 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+  // ngOnDestroy(): void {
+  //   this.destroy$.next();
+  //   this.destroy$.complete();
 
-   // Remove event listener
-    // document.removeEventListener('click', this.handleClickOutside.bind(this))
+  //  // Remove event listener
+  //   // document.removeEventListener('click', this.handleClickOutside.bind(this))
     
-  }
+  // }
 
    // Toggle dropdown visibility
   toggleReconTypeDropdown(): void {
