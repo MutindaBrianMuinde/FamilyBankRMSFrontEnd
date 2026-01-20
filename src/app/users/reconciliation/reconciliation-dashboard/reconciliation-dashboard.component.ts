@@ -5,12 +5,11 @@ import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { BehaviorSubject, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
-import { UserError } from 'src/app/shared/data/error';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { ReconService } from '../services/recon.service';
 import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
 import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
+import { ServiceService } from '../../services/service.service';
 
 interface Card {
   title: string;
@@ -203,7 +202,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
-    private reconService: ReconService,
+    private reconService: ServiceService,
     private _datePipe: DatePipe,
   ) {
     super();
