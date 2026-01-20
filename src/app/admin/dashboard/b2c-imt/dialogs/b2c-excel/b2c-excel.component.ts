@@ -49,22 +49,22 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
     if (this.title == "Generate Match Transactions Records Excel") {
       // this.status = 'Match';
       this.generateReport();
-    } else if (this.title == "Generate Exception Transaction Records Excel") {
+    } else if (this.title == `Generate ${this.status} Transaction Records Excel`) {
       // this.status = 'Exception';
       this.generateReport();
     } else if (this.title == "Generate Pending Transaction Records Excel") {
       // this.status = 'Pending';
       this.generateReport();
-    } else if (this.title == "Generate All Transactions Records Excel") {
+    } else if (this.title == `Generate ${this.status} Transactions Records Excel`) {
       // this.status = '*';
       this.generateReport();
     } else if (this.title == "Generate Manual Transactions Records Excel") {
       // this.status = 'Manual';
       this.generateReport();
-    } else if (this.title == 'Generate Reversals Transactions Records Excel'){
+    } else if (this.title == `Generate ${this.status} Transactions Records Excel`){
       // this.status = this.status == 'AutoReversal' ? 'AUTOREVERSAL' : 'AUTOREVERSALS'
       this.generateReport()
-    } else if (this.title == 'Generate Charges Transactions Records Excel'){
+    } else if (this.title == 'Generate Charge Transactions Records Excel'){
       // this.status = 'Charge'
       this.generateReport()
     } else if (this.title == 'Generate Failed Transactions Records Excel'){
