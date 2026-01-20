@@ -86,7 +86,7 @@ export class B2cImtViewRecordsComponent implements OnInit {
   }
 
   private isDateField(key: string): boolean {
-    return key.toLowerCase().includes('date');
+    return key.toLowerCase().includes('date') || key.toLowerCase().includes('updatedAt');
   }
 
   private isAmountField(key: string): boolean {
