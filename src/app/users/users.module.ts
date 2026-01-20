@@ -16,11 +16,21 @@ import { UsersRoutingModule } from "./users-routing.module";
 import { ReconciliationDashboardComponent } from "./reconciliation/reconciliation-dashboard/reconciliation-dashboard.component";
 import { MatDatepickerModule } from "@angular/material/datepicker";
 import { MatNativeDateModule } from "@angular/material/core";
-import { ViewReconComponent } from './reconciliation/view-recon/view-recon.component';
+import { ViewReconComponent } from "./reconciliation/view-recon/view-recon.component";
 import { ReconDashboardTableComponent } from "./reconciliation/recon-dashboard-table/recon-dashboard-table.component";
+import { ManualTriggersComponent } from "./manual-triggers/manual-triggers/manual-triggers.component";
+import { InitiateReconComponent } from './manual-triggers/initiate-recon/initiate-recon.component';
+import { TransactionsLookupComponent } from './manual-triggers/transactions-lookup/transactions-lookup.component';
 
 @NgModule({
-  declarations: [ReconciliationDashboardComponent, ViewReconComponent, ReconDashboardTableComponent],
+  declarations: [
+    ReconciliationDashboardComponent,
+    ViewReconComponent,
+    ReconDashboardTableComponent,
+    ManualTriggersComponent,
+    InitiateReconComponent,
+    TransactionsLookupComponent,
+  ],
 
   imports: [
     CommonModule,
