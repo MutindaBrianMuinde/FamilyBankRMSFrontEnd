@@ -173,7 +173,12 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       glNumber: ['', [Validators.required, Validators.maxLength(50)]],
       statementAccountNumber: ['', [Validators.required, Validators.maxLength(50)]],
       currencyId: [null, Validators.required],
-      currencySearch: ['', Validators.required]});
+      currencySearch: ['', Validators.required],
+      moduleTypeId: [null, Validators.required],
+      moduleTypeSearch: ['', Validators.required],
+      tolerance: [0, [Validators.required, Validators.min(0)]],
+      accessFee: [0, [Validators.required, Validators.min(0)]]
+    });
 
     // Add status field only in edit mode using setControl
      if (this.mode === 'edit') {
@@ -212,6 +217,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       glNumber: gl.glNumber,
       statementAccountNumber: gl.statementAccountNumber,
       currencyId: gl.currencyId,
+      moduleTypeId: gl.moduleTypeId,
+      tolerance: gl.tolerance,
+      accessFee: gl.accessFee,
     });
 
     this.step2Form.patchValue({
@@ -231,7 +239,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       }
 
       if (moduleType) {
-        this.step2Form.patchValue({
+        this.step1Form.patchValue({
           moduleTypeSearch: this.displayModuleType(moduleType)
         });
       }
@@ -247,7 +255,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       map(value => this._filterCurrencies(value || ''))
     );
 
-    this.filteredModuleTypes = this.step2Form.get('moduleTypeSearch')!.valueChanges.pipe(
+    this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
       startWith(''),
       debounceTime(300),
       distinctUntilChanged(),
@@ -359,7 +367,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   onModuleTypeSelected(event: any): void {
     const moduleType = event.option.value as LookupItem;
-    this.step2Form.patchValue({
+    this.step1Form.patchValue({
       moduleTypeId: moduleType.id,
       moduleTypeSearch: this.displayModuleType(moduleType)
     });
@@ -524,9 +532,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       statementAccountNumber: this.step1Form.value.statementAccountNumber!,
       currencyId: this.step1Form.value.currencyId!,
       // currencyCode: this.step1Form.value.currencyCode!,
-      moduleTypeId: this.step2Form.value.moduleTypeId!,
-      tolerance: this.step2Form.value.tolerance!,
-      accessFee: this.step2Form.value.accessFee!
+      moduleTypeId: this.step1Form.value.moduleTypeId!,
+      tolerance: this.step1Form.value.tolerance!,
+      accessFee: this.step1Form.value.accessFee!
     };
     
     if (this.mode === 'edit' && this.step1Form.get('status')) {
@@ -581,8 +589,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   clearForm(): void {
     if (confirm('Are you sure you want to clear all fields and the saved draft?')) {
-      this.step1Form.reset();
-      this.step2Form.reset({
+      // this.step1Form.reset();
+      this.step1Form.reset({
         tolerance: 0,
         accessFee: 0,
       });
