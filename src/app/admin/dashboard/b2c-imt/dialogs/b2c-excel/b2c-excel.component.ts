@@ -5,7 +5,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ReconciliationDashboardComponent } from 'src/app/users/reconciliation/reconciliation-dashboard/reconciliation-dashboard.component';
-import { ReconService } from 'src/app/users/reconciliation/services/recon.service';
+import { ServiceService } from 'src/app/users/services/service.service';
 
 @Component({
   selector: 'app-b2c-excel',
@@ -27,7 +27,7 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
     @Inject(MAT_DIALOG_DATA) public data,
     private snackbar: SnackbarService,
     private _datePipe: DatePipe,
-    private reconService: ReconService,
+    private reconService: ServiceService,
   ) {
     super();
   }

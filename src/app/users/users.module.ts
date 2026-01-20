@@ -18,9 +18,11 @@ import { MatDatepickerModule } from "@angular/material/datepicker";
 import { MatNativeDateModule } from "@angular/material/core";
 import { ViewReconComponent } from './reconciliation/view-recon/view-recon.component';
 import { ReconDashboardTableComponent } from "./reconciliation/recon-dashboard-table/recon-dashboard-table.component";
+import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.component";
+import { RollbackComponent } from "./rollback/rollback.component";
 
 @NgModule({
-  declarations: [ReconciliationDashboardComponent, ViewReconComponent, ReconDashboardTableComponent],
+  declarations: [ReconciliationDashboardComponent, ViewReconComponent, ReconDashboardTableComponent, AddRollbackComponent, RollbackComponent],
 
   imports: [
     CommonModule,
