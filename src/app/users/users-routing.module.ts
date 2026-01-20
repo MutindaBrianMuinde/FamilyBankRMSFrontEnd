@@ -4,6 +4,7 @@ import { ReconciliationDashboardComponent } from "./reconciliation/reconciliatio
 import { ViewReconComponent } from "./reconciliation/view-recon/view-recon.component";
 import { ManualTriggersComponent } from "./manual-triggers/manual-triggers/manual-triggers.component";
 import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiate-recon.component";
+import { RollbackComponent } from "./rollback/rollback.component";
 
 const routes: Routes = [
   {
@@ -21,6 +22,10 @@ const routes: Routes = [
   {
     path: "initiate-recon",
     component: InitiateReconComponent,
+  },
+  {
+    path: "rollback",
+    component: RollbackComponent,
   },
 ];
 

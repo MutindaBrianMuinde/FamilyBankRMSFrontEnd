@@ -19,8 +19,10 @@ import { MatNativeDateModule } from "@angular/material/core";
 import { ViewReconComponent } from "./reconciliation/view-recon/view-recon.component";
 import { ReconDashboardTableComponent } from "./reconciliation/recon-dashboard-table/recon-dashboard-table.component";
 import { ManualTriggersComponent } from "./manual-triggers/manual-triggers/manual-triggers.component";
-import { InitiateReconComponent } from './manual-triggers/initiate-recon/initiate-recon.component';
-import { TransactionsLookupComponent } from './manual-triggers/transactions-lookup/transactions-lookup.component';
+import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiate-recon.component";
+import { TransactionsLookupComponent } from "./manual-triggers/transactions-lookup/transactions-lookup.component";
+import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.component";
+import { RollbackComponent } from "./rollback/rollback.component";
 
 @NgModule({
   declarations: [
@@ -30,6 +32,8 @@ import { TransactionsLookupComponent } from './manual-triggers/transactions-look
     ManualTriggersComponent,
     InitiateReconComponent,
     TransactionsLookupComponent,
+    AddRollbackComponent,
+    RollbackComponent,
   ],
 
   imports: [
