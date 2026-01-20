@@ -2,6 +2,7 @@ import { Component, Inject } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ServiceService } from '../../services/service.service';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
 
@@ -32,13 +33,14 @@ export class AddRollbackComponent {
   constructor(
     private dialogRef: MatDialogRef<AddRollbackComponent>,
     private notificationService: NotificationService,
+    private configService: ConfigshandlerService,
     private rollbackservice: ServiceService,
      @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
 
   ngOnInit(): void {
     this.actionType = this.dialogData.actionType;
-    this.glAccounts = this.dialogData.glAccounts || [];
+    this.loadGLMaintanance();
 
     if (this.dialogData.data) {
       const data = this.dialogData.data;
@@ -59,6 +61,21 @@ export class AddRollbackComponent {
     }
   }
 
+  loadGLMaintanance(): void {
+    this.loading = true;
+    this.configService.getAllGLAccounts().subscribe({
+      next: (res) => {
+        // ✅ populate the SAME array used in HTML
+        this.glAccounts = res.result?.data || [];
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Error fetching GL accounts:', err);
+        this.loading = false;
+      },
+    });
+  }
+
   onSubmit() {
     this.loading = true;
 
@@ -67,8 +84,8 @@ export class AddRollbackComponent {
     switch(this.actionType) {
       case 'ADD':
         const createBody = {
-          glMaintenanceId: this.dialogData.data?.glMaintenanceId,
-          reconDate: this.dialogData.data?.reconDate,
+          glMaintenanceId: this.glMaintenanceId,
+          reconDate: this.reconDate,
           reason: this.reason // assuming "reason" is actually the reason
         };
         request$ = this.rollbackservice.createRollback(createBody);

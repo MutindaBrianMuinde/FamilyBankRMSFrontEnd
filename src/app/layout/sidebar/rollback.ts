@@ -19,7 +19,7 @@ const rollback = [
     title: "Rollback",
     moduleName: "rollback",
     iconType: "feather",
-    icon: "repeat",
+    icon: "rewind",
     class: "",
     groupTitle: false,
     badge: "",
