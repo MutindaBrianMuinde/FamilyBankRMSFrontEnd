@@ -846,7 +846,13 @@ private buildCardsFromStatuses(): void {
         date: requiredParams,
         status: card.statusKey,
         moduleTypeId: this.selectedModuleTypeId
-      }
+      },
+    });
+    console.log("Report generation dialog opened, for data:", {
+      title: card.subTitle,
+      date: requiredParams,
+      status: card.statusKey,
+      moduleTypeId: this.selectedModuleTypeId
     });
   }
 
