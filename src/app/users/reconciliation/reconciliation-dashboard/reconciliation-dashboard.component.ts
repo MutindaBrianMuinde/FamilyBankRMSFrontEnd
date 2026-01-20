@@ -326,30 +326,48 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   getTransactionAnalytics() {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+  if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
-    const params = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId);
+  const params = new HttpParams()
+    .set('date', this.selectedProcessingDate)
+    .set('moduleId', this.selectedModuleTypeId);
 
-    this.reconService.getTransactionAnalytics(params)
-      .pipe(takeUntil(this.subject))
-      .subscribe({
-        next: (res) => {
-          const analytics = res?.entity?.[0];
-          if (!analytics) {
-            this.resetAnalytics();
-            return;
-          }
+  this.reconService.getTransactionAnalytics(params)
+    .pipe(takeUntil(this.subject))
+    .subscribe({
+      next: (res) => {
+        const analytics = res?.entity?.[0];
+        if (!analytics) {
+          this.resetAnalytics();
+          return;
+        }
 
-          this.allRecords = analytics.totalCount ?? 0;
-          this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
-
-          this.buildCards();
-        },
-        error: () => this.resetAnalytics()
-      });
-  }
+        this.allRecords = analytics.totalCount ?? 0;
+        this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
+        
+        // Extract distinct statuses from analytics
+        const distinctStatuses = analytics.distinctStatuses || [];
+        
+        // Convert analytics statuses to ReconStatus format
+        this.statuses = distinctStatuses.map((status: string) => {
+          const normalized = this.normalizeStatus(status);
+          return {
+            name: normalized,
+            key: normalized
+          };
+        });
+        
+        // Update counts from analytics
+        this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
+        this.mismatchRecords = analytics.statusBreakdown?.Exceptions?.count || 0;
+        this.reversalRecords = analytics.statusBreakdown?.AUTOREVERSALS?.count || 0;
+        this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
+        
+        this.buildCards();
+      },
+      error: () => this.resetAnalytics()
+    });
+}
 
   /** Utility reset method */
   public resetAnalytics() {
@@ -484,7 +502,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
-      .set('status', 'Exception')
+      .set('status', 'Exceptions')
       .set('page', page.toString())
       .set('size', size.toString());
     console.log('Fetching all transactions with params:', params)
@@ -554,7 +572,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
-      .set('status', 'AUTOREVERSAL')
+      .set('status', 'AUTOREVERSALS')
       .set('page', page.toString())
       .set('size', size.toString());
     console.log('Fetching all transactions with params:', params)
@@ -616,37 +634,87 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   private buildCards(): void {
-    const totalCard = {
-      title: 'Total Transactions',
-      subTitle: 'Generate All Transactions Records Excel',
-      count: this.allRecords,
-      icon: 'accounts_icon.svg'
-    };
+  // If we have status breakdown from analytics, use that
+  if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
+    this.buildCardsFromAnalytics();
+  } else {
+    this.buildCardsFromStatuses();
+  }
+}
 
-    const matchCard = {
-      title: 'Matched',
-      subTitle: 'Generate Match Transactions Records Excel',
-      count: this.matchedRecords,
-      icon: 'accounts_icon.svg'
-    };
+private buildCardsFromAnalytics(): void {
+  const totalCard = {
+    title: 'Total Transactions',
+    subTitle: 'Generate All Transactions Records Excel',
+    count: this.allRecords,
+    icon: 'accounts_icon.svg'
+  };
 
-    const manualCard = {
-      title: 'Manual',
-      subTitle: 'Generate Manual Transactions Records Excel',
-      count: this.manualRecords,
-      icon: 'accounts_icon.svg'
-    };
+  const matchCard = {
+    title: 'Matched',
+    subTitle: 'Generate Match Transactions Records Excel',
+    count: this.matchedRecords,
+    icon: 'accounts_icon.svg'
+  };
 
-    const statusCards = this.statuses.map(status => ({
+  const manualCard = {
+    title: 'Manual',
+    subTitle: 'Generate Manual Transactions Records Excel',
+    count: this.manualRecords,
+    icon: 'accounts_icon.svg'
+  };
+
+  // Create cards from status breakdown
+  const statusCards = Object.keys(this.latestStatusBreakdown)
+    .filter(status => status !== 'Match' && status !== 'Manual') // These have dedicated cards
+    .map(statusKey => {
+      const statusData = this.latestStatusBreakdown[statusKey];
+      const normalizedName = this.normalizeStatus(statusKey);
+      
+      return {
+        title: normalizedName,
+        subTitle: `Generate ${normalizedName} Transactions Records Excel`,
+        count: statusData?.count || 0,
+        icon: 'accounts_icon.svg'
+      };
+    });
+
+  this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+}
+
+private buildCardsFromStatuses(): void {
+  const totalCard = {
+    title: 'Total Transactions',
+    subTitle: 'Generate All Transactions Records Excel',
+    count: this.allRecords,
+    icon: 'accounts_icon.svg'
+  };
+
+  const matchCard = {
+    title: 'Matched',
+    subTitle: 'Generate Match Transactions Records Excel',
+    count: this.matchedRecords,
+    icon: 'accounts_icon.svg'
+  };
+
+  const manualCard = {
+    title: 'Manual',
+    subTitle: 'Generate Manual Transactions Records Excel',
+    count: this.manualRecords,
+    icon: 'accounts_icon.svg'
+  };
+
+  const statusCards = this.statuses
+    .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
+    .map(status => ({
       title: status.name,
       subTitle: `Generate ${status.name} Transactions Records Excel`,
-      count: this.latestStatusBreakdown?.[status.key] ?? 0,
+      count: this.latestStatusBreakdown?.[status.key]?.count ?? 0,
       icon: 'accounts_icon.svg'
     }));
-    console.log("Building cards:", [...statusCards]);
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
-  }
+  this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+}
 
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     console.log('Page changed:', event);

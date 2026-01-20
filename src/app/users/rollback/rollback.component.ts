@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from '../services/service.service';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
-import { HttpParams } from '@angular/common/module.d-CnjH8Dlt';
+import { HttpParams } from '@angular/common/http';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 @Component({
