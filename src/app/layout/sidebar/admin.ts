@@ -130,7 +130,7 @@ const admin = [
         submenu: [],
       },
       {
-        path: "/admin/configurations/file-configs", // FIXED: Unique path
+        path: "/admin/configurations/file-configs", 
         title: "File Configurations",
         moduleName: "file-configs",
         iconType: "",

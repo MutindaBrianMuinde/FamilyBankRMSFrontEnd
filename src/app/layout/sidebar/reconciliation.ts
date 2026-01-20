@@ -32,7 +32,7 @@ const reconciliation = [
 
 
       {
-    path: "src/app/admin/configurations/pages/recon-management/recon-management-table/recon-management-table.component.html",
+    path: "/admin/configurations/view",
     title: "Recon Management",
     moduleName: "reconciliation-management",
     iconType: "feather",
