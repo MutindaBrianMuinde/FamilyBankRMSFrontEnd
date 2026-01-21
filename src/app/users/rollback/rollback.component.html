@@ -1,7 +1,7 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
     <!-- DYNAMIC TABLE -->
-    <app-dynamic-tables
+    <app-rollback-table
       [pageTitle]="'Rollbacks'"
       [pageSubtitle]="'Manage system rollbacks'"
       [TableSubtitle]="'List of all configured rollbacks in the system.'"
@@ -13,7 +13,7 @@
       [actions]="actions"
       (add)="addRollback()"
     >
-    </app-dynamic-tables>
+    </app-rollback-table>
 
     <!-- LOADER -->
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
