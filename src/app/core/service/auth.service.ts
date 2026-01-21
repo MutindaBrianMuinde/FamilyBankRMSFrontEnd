@@ -140,6 +140,9 @@ export class AuthService {
     }
 
     logout() {
+
+        // Stop token refresh
+        this.stopTokenRefresh();
         if (sessionStorage.length !== 0) {
             this.http.post(AUTH_API + "logout", { accessToken: this._tokenStorage.getToken() }).subscribe({
                 next: (_) => {
@@ -157,21 +160,31 @@ export class AuthService {
     }
 
     private isAuthenticated$ = new BehaviorSubject<boolean | null>(null);
-   validateToken(): Observable<boolean> {
-    const token = this._tokenStorage.getToken();
-    if (!token) {
-        this.isAuthenticated$.next(false);
-        return of(false);
-    }
+ validateToken(): Observable<boolean> {
+        const token = this._tokenStorage.getToken();
+        if (!token) {
+            this.isAuthenticated$.next(false);
+            this.stopTokenRefresh();
+            return of(false);
+        }
 
     
     return this.http.get<boolean>(AUTH_API + "validate-token").pipe(
-        tap((isValid) => this.isAuthenticated$.next(isValid)),
-        catchError(() => {
-            this.isAuthenticated$.next(false);
-            return of(false);
-        })
-    );
-}
+            tap((isValid) => {
+                this.isAuthenticated$.next(isValid);
+                if (isValid) {
+                    // Start token refresh if validated successfully
+                    this.startTokenRefresh();
+                } else {
+                    this.stopTokenRefresh();
+                }
+            }),
+            catchError(() => {
+                this.isAuthenticated$.next(false);
+                this.stopTokenRefresh();
+                return of(false);
+            })
+        );
+    }
 
 }
