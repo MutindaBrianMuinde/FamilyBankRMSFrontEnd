@@ -75,7 +75,6 @@ export class AppComponent implements OnInit, OnDestroy {
         if (this.idleSubscription) {
             this.idleSubscription.unsubscribe();
         }
-        // Only logout if this is truly the app being destroyed, not navigation
-        // Consider removing this or making it conditional
+        
     }
 }
