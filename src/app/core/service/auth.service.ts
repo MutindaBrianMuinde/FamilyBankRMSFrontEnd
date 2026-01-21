@@ -30,17 +30,29 @@ export class AuthService {
     private tokenRefreshSubscription: Subscription | null = null;
     private readonly TOKEN_REFRESH_INTERVAL = 4 * 60 * 1000;
 
-    constructor(private http: HttpClient, private router: Router, private _tokenStorage: TokenStorageService) {
+    constructor(
+         private http: HttpClient,
+         private router: Router,
+         private _tokenStorage: TokenStorageService
+        ) {
         this.currentUserSubject = new BehaviorSubject<User>(JSON.parse(sessionStorage.getItem('currentUser') || '{}'));
         this.currentUser = this.currentUserSubject.asObservable();
     }
 
     login(user): Observable<any> { 
-        return this.http.post<any>(AUTH_API + "login", user);
+        return this.http.post<any>(AUTH_API + "login", user).pipe(
+            tap((response) => {
+                if (response?.accessToken) {
+                    // Start automatic token refresh after successful login
+                    this.startTokenRefresh();
+                }
+            })
+        );
     }
 
     private refreshTokenObservable: Observable<{ accessToken: string, refreshToken: string }> | null = null;
-    refresh(req): Observable<{ accessToken: string,refreshToken: string }> {
+    
+    refresh(req): Observable<{ accessToken: string, refreshToken: string }> {
         if (!this.refreshTokenObservable) {
             this.refreshTokenObservable = this.http.post<any>(AUTH_API + "refresh", req).pipe(
                 shareReplay(1),
@@ -49,6 +61,56 @@ export class AuthService {
         }
         return this.refreshTokenObservable;
     }
+
+
+
+/**
+     * Start automatic token refresh
+     * This ensures the token is refreshed before it expires (every 4 minutes)
+     */
+    startTokenRefresh(): void {
+        // Stop any existing refresh timer
+        this.stopTokenRefresh();
+
+        // Start a new timer that refreshes the token periodically
+        this.tokenRefreshSubscription = timer(this.TOKEN_REFRESH_INTERVAL, this.TOKEN_REFRESH_INTERVAL)
+            .pipe(
+                switchMap(() => {
+                    const refreshToken = this._tokenStorage.getRefreshToken();
+                    if (!refreshToken) {
+                        console.warn('No refresh token available, stopping auto-refresh');
+                        this.stopTokenRefresh();
+                        return of(null);
+                    }
+                    
+                    console.log('Auto-refreshing token...');
+                    return this.refresh({ refreshToken }).pipe(
+                        catchError((err) => {
+                            console.error('Token auto-refresh failed:', err);
+                            this.logout();
+                            return of(null);
+                        })
+                    );
+                })
+            )
+            .subscribe({
+                next: (response) => {
+                    if (response?.accessToken) {
+                        console.log('Token refreshed successfully');
+                        this._tokenStorage.saveToken(response.accessToken);
+                        if (response.refreshToken) {
+                            this._tokenStorage.saveRefreshToken(response.refreshToken);
+                        }
+                    }
+                },
+                error: (err) => {
+                    console.error('Token refresh error:', err);
+                    this.logout();
+                }
+            });
+    }
+
+
 
 
     changePassword(user) {
