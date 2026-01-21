@@ -1,5 +1,6 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
+  
     <!-- DYNAMIC TABLE -->
     <app-dynamic-tables 
       [pageTitle]="'Reconciliation Status'"
@@ -8,6 +9,10 @@
       [addButtonLabel]="'Add Status Condition'" 
       [showAddButton]="true" 
       searchPlaceholder="Search status conditions..."
+      ModuleTypefilter="filter by module type..."
+      [showModuleTypeFilter]="true"
+      [moduleTypes]="moduleTypeOptions"               
+      (moduleTypeChanged)="onModuleTypeFilterChange($event)"
       [columns]="columns" 
       [data]="statusConditions" 
       [actions]="actions" 

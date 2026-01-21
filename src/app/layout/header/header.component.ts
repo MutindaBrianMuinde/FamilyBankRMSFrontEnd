@@ -50,6 +50,7 @@ export class HeaderComponent
   email: string;
   isHomePage: boolean = false;
   isReconDashboardHome: boolean = false;
+  
   listLang = [
     { lang: "en", text: "English", short: "EN" },
     { lang: "fr", text: "French", short: "FR" },
@@ -143,21 +144,6 @@ export class HeaderComponent
         this.document.body,
         "logo-" + this.config.layout.logo_bg_color
       );
-    }
-
-    if (sessionStorage.getItem("sidebar_status")) {
-      if (sessionStorage.getItem("sidebar_status") === "close") {
-        this.renderer.addClass(this.document.body, "side-closed");
-        this.renderer.addClass(this.document.body, "submenu-closed");
-      } else {
-        this.renderer.removeClass(this.document.body, "side-closed");
-        this.renderer.removeClass(this.document.body, "submenu-closed");
-      }
-    } else {
-      if (this.config.layout.sidebar.collapsed === true) {
-        this.renderer.addClass(this.document.body, "side-closed");
-        this.renderer.addClass(this.document.body, "submenu-closed");
-      }
     }
   }
 

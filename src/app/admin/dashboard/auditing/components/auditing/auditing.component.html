@@ -1,16 +1,11 @@
 <section class="content pt-4">
   <div class="content-block">
-
     <!-- PAGE HEADER -->
     <div>
-      <h2 class="text-lg font-semibold text-[#2A5CAA]">
-        Audit Trail
-      </h2>
-      <p class="text-sm text-gray-500">
-        Manage system audit trail
-      </p>
+      <h2 class="text-lg font-semibold text-[#2A5CAA]">Audit Trail</h2>
+      <p class="text-sm text-gray-500">Manage system audit trail</p>
 
-      <!-- DATE FILTER (PUSHED DOWN, SIDE-BY-SIDE) -->
+      <!-- DATE FILTER -->
       <form
         [formGroup]="dateForm"
         (ngSubmit)="fetchByDate()"
@@ -42,15 +37,115 @@
       </form>
     </div>
 
-    <!-- TABLE -->
-    <app-dynamic-tables
-      [showAddButton]="false"
-      [TableSubtitle]="'List of all audit trail in the system.'"
-      searchPlaceholder="Search audit trail..."
-      [columns]="columns"
-      [data]="totalRows"
-    ></app-dynamic-tables>
+    <!-- AUDIT TABLE -->
+    <div
+      class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-x-auto mt-6"
+    >
+      <table class="w-full text-sm border-collapse">
+        <!-- HEADER -->
+        <thead class="bg-[#2A5CAA]/5 border-b border-[#2A5CAA]/30">
+          <tr>
+            <th
+              *ngFor="let col of columns"
+              class="px-4 py-3 text-left text-xs font-semibold uppercase text-[#2A5CAA]"
+            >
+              {{ col.label }}
+            </th>
+          </tr>
+        </thead>
 
+        <!-- BODY -->
+        <tbody class="divide-y divide-gray-100">
+          <tr
+            *ngFor="let audit of auditData; let i = index"
+            class="transition-colors hover:bg-gray-50"
+            [class.bg-gray-50]="i % 2 === 1"
+          >
+            <!-- ID -->
+            <td class="px-4 py-2 text-xs text-gray-700 font-medium">
+              {{ i + 1 }}
+            </td>
+
+            <!-- Module -->
+            <td class="px-4 py-2 text-xs text-gray-700">
+              {{ audit.moduleType }}
+            </td>
+
+            <!-- Event Type -->
+            <td class="px-5 py-3 text-xs text-gray-700">
+              {{ audit.eventType }}
+            </td>
+
+            <!-- User -->
+            <td class="px-4 py-2 text-xs text-gray-700">
+              {{ audit.userEmail }}
+            </td>
+            <!-- Timestamp -->
+            <td class="px-4 py-2 text-xs text-gray-500 whitespace-nowrap">
+              {{ audit.timestamp | date: "MMM d, yyyy, HH:mm:ss" }}
+            </td>
+
+            <!-- Status -->
+            <td class="px-4 py-2">
+              <span
+                class="text-xs font-medium text-gray-700"
+                [class.!text-[#2A5CAA]]="audit.status === 'Success'"
+                [class.!text-yellow-500]="audit.status === 'Pending'"
+                [class.!text-red-500]="audit.status === 'Failed'"
+              >
+                {{ audit.status }}
+              </span>
+            </td>
+
+            <!-- Activity -->
+            <td class="px-4 py-2 text-xs text-gray-700">
+              {{ audit.activity }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- PAGINATION -->
+      <div
+        *ngIf="auditData.length > 0"
+        class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm"
+      >
+        <!-- Record count -->
+        <span class="text-gray-500 text-xs">
+          Showing
+          <span class="font-medium text-gray-700">{{ startRecord }}</span>
+          –
+          <span class="font-medium text-gray-700">{{ endRecord }}</span>
+          of
+          <span class="font-medium text-gray-700">{{ totalRows }}</span>
+        </span>
+
+        <!-- Prev / Next buttons -->
+        <div class="flex items-center gap-1">
+          <button
+            (click)="prevPage()"
+            [disabled]="page === 1"
+            class="w-8 h-8 flex items-center justify-center rounded-md border text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            ‹
+          </button>
+
+          <span
+            class="w-8 h-8 flex items-center justify-center rounded-md border text-xs text-gray-500 font-medium"
+          >
+            {{ page }}
+          </span>
+
+          <button
+            (click)="nextPage()"
+            [disabled]="page === totalPages"
+            class="w-8 h-8 flex items-center justify-center rounded-md border text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    </div>
     <!-- LOADER -->
     <div *ngIf="loading" class="tbl-spinner mt-4 flex justify-center">
       <mat-progress-spinner
@@ -59,6 +154,5 @@
         mode="indeterminate"
       ></mat-progress-spinner>
     </div>
-
   </div>
 </section>
