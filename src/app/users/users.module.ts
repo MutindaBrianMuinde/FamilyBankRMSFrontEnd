@@ -20,9 +20,10 @@ import { ViewReconComponent } from './reconciliation/view-recon/view-recon.compo
 import { ReconDashboardTableComponent } from "./reconciliation/recon-dashboard-table/recon-dashboard-table.component";
 import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.component";
 import { RollbackComponent } from "./rollback/rollback.component";
+import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table.component";
 
 @NgModule({
-  declarations: [ReconciliationDashboardComponent, ViewReconComponent, ReconDashboardTableComponent, AddRollbackComponent, RollbackComponent],
+  declarations: [ReconciliationDashboardComponent, ViewReconComponent, ReconDashboardTableComponent, AddRollbackComponent, RollbackComponent, RollbackTableComponent],
 
   imports: [
     CommonModule,

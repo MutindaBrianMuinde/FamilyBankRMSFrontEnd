@@ -55,19 +55,16 @@ export class ServiceService {
 
   
   // Rollback Services
-  createRollback(body: { glMaintenanceId: number; reconDate: string; reason: string }): Observable<any> {
-  const API_URL = `${environment.baseUrl}/api/v1/rollbacks/request`;
-    return this._http.post<any>(API_URL, body);
+  createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
   }
 
-  verifyRollback(entityId: number, action: 'APPROVE' | 'REJECT', remarks: string): Observable<any> {
-    const API_URL = `${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`;
-    return this._http.put<any>(API_URL, { entityId, action, remarks });
+  updateRollback(id: number, body: { reason: string }) {
+    return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
   }
 
-  updateRollback(id: number, reason: string): Observable<any> {
-    const API_URL = `${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`;
-    return this._http.put<any>(API_URL, { reason });
+  verifyRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
   }
 
   fetchRollback(params: any): Observable<any> {

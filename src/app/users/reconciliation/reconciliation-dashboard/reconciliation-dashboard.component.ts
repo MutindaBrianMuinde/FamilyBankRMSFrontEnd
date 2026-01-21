@@ -129,16 +129,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   maxDate = new Date().toISOString().split("T")[0];
 
   tabColumns: { [key: string]: string[] } = {
-    'All Records': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
-    'Exceptions': ['select', 'rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'ageInDays', 'action'],
-    'Pending': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'ageInDays', 'action'],
-    'Matches': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
-    'Charges': ['details', 'receiptNo', 'tranAmount', 'initiationTime', 'completionTime', 'action'],
-    'Auto Reversal': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
-    'Debit': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
-    'Paid In': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],    
-    'Spillovers': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
-    'Manual': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action']
+    'All Records': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
+    'Exceptions': ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId', 'ageInDays'],
+    'Pending': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId', 'ageInDays'],
+    'Matches': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
+    'Charges': ['details', 'receiptNo', 'tranAmount', 'initiationTime', 'completionTime'],
+    'Auto Reversal': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
+    'Debit': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
+    'Paid In': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],    
+    'Spillovers': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
+    'Manual': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId']
   };
 
   cardList: Card[] = [];
@@ -152,7 +152,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     action: 'Action',
     select: 'Select',
     tranId: 'Tran ID',
-    valueDate: 'Value Date',
+    reconDate: 'Recon Date',
     tranParticular: 'Transaction Particular',
     exceptionReason: 'Exception Reason',
     ageInDays: 'Aging',

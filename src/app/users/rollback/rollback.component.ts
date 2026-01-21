@@ -16,10 +16,9 @@ export class RollbackComponent implements OnInit{
   isLoading = true;
 
   columns = [
-    { label: "ID", field: "id" },
-    { label: "Recon Date", field: "reconDate" },
-    { label: "Rollback Date", field: "createdAt" },
-    { label: "Initiated By", field: "createdBy" },
+    { label: "Recon Date", field: "reconDate", type: "date" },
+    { label: "Rollback Date", field: "createdAt", type: "date" },
+    { label: "Requested By", field: "requestedBy" },
     { label: "Gl Account", field: "glMaintenanceId" },
     {
       label: "Status",
