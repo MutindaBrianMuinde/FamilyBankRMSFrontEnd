@@ -19,7 +19,7 @@ interface CurrencyDialogData {
 })
 export class AddCurrencyComponent {
   currencyName: string = '';
-  status: boolean = false;
+  status: boolean = true;
   loading: boolean = false;
   actionType!: ActionType;
 

@@ -55,7 +55,7 @@ export class ApiSrcLocationComponent {
     return this.fb.group({
       method: ['GET'],
       url: [''],
-      authType: [AuthType.NO_AUTH],
+      authType: [AuthType.NONE],
       apiKey: [''],
       apiKeyHeader: ['X-API-Key'],
       bearerToken: [''],
@@ -76,7 +76,7 @@ export class ApiSrcLocationComponent {
       hostname: ['', Validators.required],
       username: [''],
       password: [''],
-      authType: [AuthType.NO_AUTH, Validators.required],
+      authType: [AuthType.NONE, Validators.required],
       apiKey: [''],
       apiKeyHeader: [''],
       bearerToken: [''],
@@ -118,8 +118,8 @@ export class ApiSrcLocationComponent {
   addApiAttribute(): void { this.apiAttributes.push(this.createApiAttribute()); }
   removeApiAttribute(index: number): void { this.apiAttributes.removeAt(index); }
 
-  getTesterAuthType(): string { return this.apiTesterForm.get('authType')?.value || AuthType.NO_AUTH; }
-  getConfigAuthType(): string { return this.apiConfigForm.get('authType')?.value || AuthType.NO_AUTH; }
+  getTesterAuthType(): string { return this.apiTesterForm.get('authType')?.value || AuthType.NONE; }
+  getConfigAuthType(): string { return this.apiConfigForm.get('authType')?.value || AuthType.NONE; }
 
   // ----------- API Request -----------
   sendApiRequest(): void {
@@ -182,14 +182,14 @@ export class ApiSrcLocationComponent {
       case AuthType.API_KEY:
         if (formValue.apiKey && formValue.apiKeyHeader) headers = headers.set(formValue.apiKeyHeader, formValue.apiKey);
         break;
-      case AuthType.BEARER_TOKEN: if (formValue.bearerToken) headers = headers.set('Authorization', `Bearer ${formValue.bearerToken}`); break;
-      case AuthType.BASIC_AUTH:
+      case AuthType.BEARER: if (formValue.bearerToken) headers = headers.set('Authorization', `Bearer ${formValue.bearerToken}`); break;
+      case AuthType.BASIC:
         if (formValue.basicUsername && formValue.basicPassword) {
           headers = headers.set('Authorization', `Basic ${btoa(`${formValue.basicUsername}:${formValue.basicPassword}`)}`);
         }
         break;
       case AuthType.JWT_BEARER: if (formValue.jwtToken) headers = headers.set('Authorization', `Bearer ${formValue.jwtToken}`); break;
-      case AuthType.OAUTH2: if (formValue.oauth2Token) headers = headers.set('Authorization', `Bearer ${formValue.oauth2Token}`); break;
+      case AuthType.OAUTH_CLIENT: if (formValue.oauth2Token) headers = headers.set('Authorization', `Bearer ${formValue.oauth2Token}`); break;
     }
     return headers;
   }

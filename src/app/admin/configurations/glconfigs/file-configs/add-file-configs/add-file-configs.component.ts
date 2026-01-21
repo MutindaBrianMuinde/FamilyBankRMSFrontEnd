@@ -2,15 +2,7 @@ import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
-import { UntypedFormBuilder, UntypedFormGroup,  } from '@angular/forms';
-import {
-  takeUntil,
-  debounceTime,
-  distinctUntilChanged,
-  map,
-  startWith,
-  finalize,
-} from "rxjs/operators";
+import { takeUntil, debounceTime, distinctUntilChanged, finalize } from "rxjs/operators";
 import { Observable } from "rxjs";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
@@ -39,7 +31,7 @@ interface FileConfigurationData {
   fileName: string;
   fileExtension: string;
   fileDateFormat: string;
-  status?: boolean;
+  status: boolean;
 }
 
 @Component({
@@ -49,61 +41,29 @@ interface FileConfigurationData {
   styleUrl: "./add-file-configs.component.scss",
 })
 export class AddFileConfigsComponent implements OnInit, OnDestroy {
-  // Main Form
   configForm: FormGroup;
-
-  SourceTypes: SourceType[]= Object.values(SourceType);
-  SourceType = SourceType;
-
-  // File Types
+  SourceTypes: SourceType[] = Object.values(SourceType);
   fileTypes: FileType[] = Object.values(FileType);
-  FileType = FileType;
-
-  // File Extensions
   fileExtensions: string[] = [".xml", ".txt", ".pdf", ".xlsx", ".xls", ".csv"];
-
-  // Date Formats
   dateFormats: string[] = [
-    "yyyy-MM-dd",
-    "dd-MM-yyyy",
-    "MM-dd-yyyy",
-    "yyyy/MM/dd",
-    "dd/MM/yyyy",
-    "MM/dd/yyyy",
-    "yyyyMMdd",
-    "ddMMyyyy",
-    "MMddyyyy",
-    "dd-MMM-yyyy",
-    "MMM-dd-yyyy",
-    "yyyy-MMM-dd",
-    "dd/MMM/yyyy",
-    "MMM/dd/yyyy",
-    "yyyy/MMM/dd",
-    "dd.MM.yyyy",
-    "MM.dd.yyyy",
-    "yyyy.MM.dd",
+    "yyyy-MM-dd", "dd-MM-yyyy", "MM-dd-yyyy",
+    "yyyy/MM/dd", "dd/MM/yyyy", "MM/dd/yyyy",
+    "yyyyMMdd", "ddMMyyyy", "MMddyyyy",
+    "dd-MMM-yyyy", "MMM-dd-yyyy", "yyyy-MMM-dd",
+    "dd/MMM/yyyy", "MMM/dd/yyyy", "yyyy/MMM/dd",
+    "dd.MM.yyyy", "MM.dd.yyyy", "yyyy.MM.dd",
   ];
-
-  // Loading States
   loading = false;
   uploadingFile = false;
   downloadingTemplate = false;
   templateDownloaded = false;
-
-  // Bulk upload stepper
   currentUploadStep = 1;
   showBulkUpload = false;
-
-  // Lookup Data
   glAccounts: LookupItem[] = [];
   loadingGLAccounts = false;
-  filteredGLAccounts!: Observable<LookupItem[]>;
   mode: "add" | "edit" | "view" = "add";
   fileConfigurationId?: number;
-
-  // File Upload
   selectedFile: File | null = null;
-
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -118,7 +78,6 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Detect mode from route path
     const path = this.route.snapshot.routeConfig?.path || '';
     if (path.includes('edit-config')) {
       this.mode = 'edit';
@@ -128,18 +87,15 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       this.mode = 'add';
     }
 
-    // Re-create form if needed for status control
-    this.configForm = this.createForm();
-
-    this.setupAutocomplete();
+    this.setupRouteParams();
     this.loadGLAccounts();
+  }
 
+  private setupRouteParams(): void {
     this.route.queryParamMap.subscribe(params => {
       const id = params.get('id');
-      const mode = params.get('mode');
-      if (mode === 'edit' || mode === 'view') {
-        this.mode = mode as 'edit' | 'view';
-      }
+      const modeParam = params.get('mode');
+      if (modeParam) this.mode = modeParam as 'add' | 'edit' | 'view';
       if (id) {
         this.fileConfigurationId = +id;
         this.loadFileConfiguration(+id);
@@ -148,20 +104,19 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   }
 
   private loadFileConfiguration(id: number): void {
-    this.configservice
-      .getFileConfigurationById(id)
+    this.configservice.getFileConfigurationById(id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
           this.populateForm(res.result || res);
           if (this.mode === 'view') {
             this.configForm.disable();
+          } else if (this.mode === 'edit') {
+            this.configForm.enable();
           }
         },
         error: () => {
-          this.snackBar.open("Failed to load File Configuration", "Close", {
-            duration: 3000,
-          });
+          this.snackBar.open("Failed to load File Configuration", "Close", { duration: 3000 });
           this.router.navigate(["/admin/configurations/file-configs"]);
         },
       });
@@ -172,23 +127,17 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-private createForm(): UntypedFormGroup {
-  const form = this.fb.group({
-    fileName: ["", [Validators.required, Validators.maxLength(100)]],
-    fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
-    fileType: ["", Validators.required],
-    sourceType: ["", Validators.required],
-    glMaintenanceId: [null, Validators.required],
-    glMaintenanceSearch: ["", Validators.required],
-    fileDateFormat: ["", Validators.required],
-  }) as UntypedFormGroup;
-
-  if (this.mode !== "add") {
-    form.addControl("status", this.fb.control(true));
+  private createForm(): FormGroup {
+    return this.fb.group({
+      fileName: ["", [Validators.required, Validators.maxLength(100)]],
+      fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
+      fileType: ["", Validators.required],
+      sourceType: ["", Validators.required],
+      glMaintenanceId: [null, Validators.required],
+      fileDateFormat: ["", Validators.required],
+      status: [true],
+    });
   }
-
-  return form;
-}
 
   private populateForm(fileConfig: any): void {
     this.configForm.patchValue({
@@ -200,38 +149,11 @@ private createForm(): UntypedFormGroup {
       fileDateFormat: fileConfig.fileDateFormat,
       status: fileConfig.status ?? true
     });
-
-    setTimeout(() => {
-      const glAccount = this.glAccounts.find(
-        gl => gl.id === fileConfig.glMaintenanceId
-      );
-      if (glAccount) {
-        this.configForm.patchValue({
-          glMaintenanceSearch: this.displayGLAccount(glAccount)
-        });
-      }
-
-      if (this.mode === 'view') {
-        this.configForm.disable(); // Make all inputs readonly
-      }
-    }, 500);
-  }
-
-  private setupAutocomplete(): void {
-    this.filteredGLAccounts = this.configForm
-      .get("glMaintenanceSearch")!
-      .valueChanges.pipe(
-        startWith(""),
-        debounceTime(300),
-        distinctUntilChanged(),
-        map((value) => this._filterGLAccounts(value || ""))
-      );
   }
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
-    this.configservice
-      .getAllGLAccounts()
+    this.configservice.getAllGLAccounts()
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$)
@@ -249,36 +171,11 @@ private createForm(): UntypedFormGroup {
         },
         error: (error) => {
           console.error("Error loading GL accounts:", error);
-          this.snackBar.open("Failed to load GL accounts", "Close", {
-            duration: 2000,
-          });
+          this.snackBar.open("Failed to load GL accounts", "Close", { duration: 2000 });
         },
       });
   }
 
-  private _filterGLAccounts(value: string): LookupItem[] {
-    if (typeof value !== "string") return this.glAccounts;
-    const filterValue = value.toLowerCase();
-    return this.glAccounts.filter(
-      (gl) =>
-        gl.name.toLowerCase().includes(filterValue) ||
-        (gl.code && gl.code.toLowerCase().includes(filterValue))
-    );
-  }
-
-  displayGLAccount = (item: LookupItem): string => {
-    return item ? `${item.name}${item.code ? " (" + item.code + ")" : ""}` : "";
-  };
-
-  onGLAccountSelected(event: any): void {
-    const glAccount = event.option.value as LookupItem;
-    this.configForm.patchValue({
-      glMaintenanceId: glAccount.id,
-      glMaintenanceSearch: this.displayGLAccount(glAccount),
-    });
-  }
-
-  // Bulk upload methods
   toggleBulkUpload(): void {
     this.showBulkUpload = !this.showBulkUpload;
     if (this.showBulkUpload) {
@@ -290,8 +187,7 @@ private createForm(): UntypedFormGroup {
 
   downloadTemplate(): void {
     this.downloadingTemplate = true;
-    this.configservice
-      .downloadFileConfigurationTemplate()
+    this.configservice.downloadFileConfigurationTemplate()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (blob) => {
@@ -304,16 +200,12 @@ private createForm(): UntypedFormGroup {
           this.templateDownloaded = true;
           this.downloadingTemplate = false;
           this.currentUploadStep = 2;
-          this.snackBar.open("Template downloaded successfully", "Close", {
-            duration: 2000,
-          });
+          this.snackBar.open("Template downloaded successfully", "Close", { duration: 2000 });
         },
         error: (error) => {
           console.error("Failed to download template:", error);
           this.downloadingTemplate = false;
-          this.snackBar.open("Failed to download template", "Close", {
-            duration: 2000,
-          });
+          this.snackBar.open("Failed to download template", "Close", { duration: 2000 });
         },
       });
   }
@@ -328,15 +220,9 @@ private createForm(): UntypedFormGroup {
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
         this.currentUploadStep = 3;
-        this.snackBar.open(`File selected: ${file.name}`, "Close", {
-          duration: 2000,
-        });
+        this.snackBar.open(`File selected: ${file.name}`, "Close", { duration: 2000 });
       } else {
-        this.snackBar.open(
-          "Please select a valid Excel file (.xls or .xlsx)",
-          "Close",
-          { duration: 2000 }
-        );
+        this.snackBar.open("Please select a valid Excel file (.xls or .xlsx)", "Close", { duration: 2000 });
         event.target.value = "";
       }
     }
@@ -344,51 +230,36 @@ private createForm(): UntypedFormGroup {
 
   uploadBulkFile(): void {
     if (!this.selectedFile) {
-      this.snackBar.open("Please select a file first", "Close", {
-        duration: 2000,
-      });
+      this.snackBar.open("Please select a file first", "Close", { duration: 2000 });
       return;
     }
-
     this.uploadingFile = true;
     const formData = new FormData();
     formData.append("file", this.selectedFile);
-
-    this.configservice
-      .uploadFileConfigurationsBulk(formData)
+    this.configservice.uploadFileConfigurationsBulk(formData)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
           this.uploadingFile = false;
-          this.snackBar.open(
-            res.message || "File configurations uploaded successfully",
-            "Close",
-            { duration: 5000 }
-          );
+          this.snackBar.open(res.message || "File configurations uploaded successfully", "Close", { duration: 5000 });
           this.router.navigate(["/admin/configurations/file-configs"]);
         },
         error: (error: any) => {
           console.error("Bulk upload failed:", error);
           this.uploadingFile = false;
-          const errorMessage =
-            error?.error?.message || error?.message || "Bulk upload failed";
+          const errorMessage = error?.error?.message || error?.message || "Bulk upload failed";
           this.snackBar.open(errorMessage, "Close", { duration: 5000 });
         },
       });
   }
 
-  // Form submission
   onSubmit(): void {
-    if (this.mode === 'view') return; // No submit in view mode
-
+    if (this.mode === 'view') return;
     if (!this.configForm.valid) {
       this.configForm.markAllAsTouched();
-      this.snackBar.open("Please complete all required fields", "Close", {
-        duration: 2000,
-      });
+      this.snackBar.open("Please complete all required fields", "Close", { duration: 2000 });
       return;
     }
-
     this.loading = true;
     const fileConfigData: FileConfigurationData = {
       glMaintenanceId: this.configForm.value.glMaintenanceId!,
@@ -397,37 +268,24 @@ private createForm(): UntypedFormGroup {
       fileName: this.configForm.value.fileName!,
       fileExtension: this.configForm.value.fileExtension!,
       fileDateFormat: this.configForm.value.fileDateFormat!,
+      status: this.configForm.value.status ?? true,
     };
-
-    if (this.mode === "edit" && this.configForm.get("status")) {
-      fileConfigData.status = this.configForm.value.status;
-    }
-
-    const apiCall =
-      this.mode === "edit"
-        ? this.configservice.updateFileConfiguration(
-            this.fileConfigurationId,
-            fileConfigData
-          )
-        : this.configservice.createFileConfiguration(fileConfigData);
-
+    const apiCall = this.mode === "edit"
+      ? this.configservice.updateFileConfiguration(this.fileConfigurationId, fileConfigData)
+      : this.configservice.createFileConfiguration(fileConfigData);
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
-        const successMessage =
-          this.mode === "edit"
-            ? "File Configuration updated successfully!"
-            : "File Configuration added successfully!";
+        const successMessage = this.mode === "edit"
+          ? "File Configuration updated successfully!"
+          : "File Configuration added successfully!";
         this.snackBar.open(successMessage, "Close", { duration: 2000 });
         this.router.navigate(["/admin/configurations/file-configs"]);
       },
       error: (error: any) => {
         this.loading = false;
         console.error("Failed to save File Configuration:", error);
-        const errorMessage =
-          error.error?.message ||
-          error.message ||
-          "Failed to save File Configuration";
+        const errorMessage = error.error?.message || error.message || "Failed to save File Configuration";
         this.snackBar.open(errorMessage, "Close", { duration: 5000 });
       },
     });
