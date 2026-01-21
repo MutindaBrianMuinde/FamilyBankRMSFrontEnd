@@ -6,6 +6,7 @@ import { md5 } from "blueimp-md5"
 import { UserError } from "./shared/data/error";
 import { Subscription } from "rxjs";
 
+
 @Component({
     selector: "app-root",
     templateUrl: "./app.component.html",
@@ -16,15 +17,17 @@ export class AppComponent implements OnInit, OnDestroy {
 
     currentUrl: string;
     private idleSubscription: Subscription;
+    //   isOnEdge = true;
 
     constructor(
-        public _router: Router, 
+        public _router: Router,
         private bnIdle: BnNgIdleService, 
         private authService: AuthService
     ) {
+
         const userAgent = window.navigator.userAgent;
 
-        if (userAgent.indexOf('Edg/') > -1) {
+       if (userAgent.indexOf('Edg/') > -1) {
             // Idle timeout: 5 minutes (300 seconds)
             // bn-ng-idle expects SECONDS, not milliseconds
             this.idleSubscription = this.bnIdle.startWatching(5 * 60).subscribe((isIdle) => {
@@ -34,10 +37,11 @@ export class AppComponent implements OnInit, OnDestroy {
                 }
             });
 
+
             const isOldTab = localStorage.getItem("id");
 
             if (performance.navigation.type == performance.navigation.TYPE_RELOAD) {
-                console.info("This page is reloaded");
+                console.info("This page is not reloaded");
             } else if (isOldTab) {
                 console.info("Multiple sessions of this site are not allowed");
             } else {
@@ -56,20 +60,18 @@ export class AppComponent implements OnInit, OnDestroy {
                 window.scrollTo(0, 0);
             });
         } else {
-            throw new UserError("This application only works on Edge browser.")
+            //   this.isOnEdge = false
+            throw new UserError("This application only work on Edge browser.")
         }
     }
+
 
     ngOnInit(): void {
         this.authService.validateToken().subscribe();
     }
 
+
     ngOnDestroy(): void {
-        // Unsubscribe from idle watcher to prevent memory leaks
-        if (this.idleSubscription) {
-            this.idleSubscription.unsubscribe();
-        }
-        // Only logout if this is truly the app being destroyed, not navigation
-        // Consider removing this or making it conditional
+        this.authService.logout();
     }
 }

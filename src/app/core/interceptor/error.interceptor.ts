@@ -87,7 +87,6 @@ export class ErrorInterceptor implements HttpInterceptor {
     }
   }
 
-  //if access token is present in the session storage, add it to the request header
   private addTokenHeader(request: HttpRequest<any>, token: string): HttpRequest<any> {
     return request.clone({
       setHeaders: {
