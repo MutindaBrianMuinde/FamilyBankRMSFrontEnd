@@ -128,8 +128,15 @@ export class AuthService {
         return this.http.post<any>(AUTH_API + "update-password", user);
     }
 
-    verifyOtp(otp): Observable<any> {
-        return this.http.post<any>(AUTH_API + "otp", otp)
+   verifyOtp(otp): Observable<any> {
+        return this.http.post<any>(AUTH_API + "otp", otp).pipe(
+            tap((response) => {
+                if (response?.accessToken) {
+                    // Start token refresh after OTP verification
+                    this.startTokenRefresh();
+                }
+            })
+        );
     }
 
     logout() {
