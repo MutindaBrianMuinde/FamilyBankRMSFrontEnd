@@ -175,21 +175,7 @@
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Condition Category -->
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Condition Category *</label>
-                  <select formControlName="conditionCategory"
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Condition Category</option>
-                    <option *ngFor="let category of conditionCategories" [value]="category">
-                      {{ formatEnumValue(category) }}
-                    </option>
-                  </select>
-                  <div *ngIf="conditionForm.get('conditionCategory')?.invalid && conditionForm.get('conditionCategory')?.touched" 
-                       class="text-red-600 text-xs mt-1">
-                    Condition Category is required
-                  </div>
-                </div>
+                
 
                 <!-- Field A -->
                 <div>
@@ -206,9 +192,44 @@
                     Field A is required
                   </div>
                 </div>
+
+   <!-- Field B -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Field B</label>
+                  <select formControlName="fieldB"
+                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
+                    <option value="">Select Field B</option>
+                    <option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+                      {{ col.headerName }} ({{ col.columnName }})
+                    </option>
+                  </select>
+                </div>
+
+
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+
+
+
+                <!-- Condition Category -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Condition Category *</label>
+                  <select formControlName="conditionCategory"
+                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <option value="">Select Condition Category</option>
+                    <option *ngFor="let category of conditionCategories" [value]="category">
+                      {{ formatEnumValue(category) }}
+                    </option>
+                  </select>
+                  <div *ngIf="conditionForm.get('conditionCategory')?.invalid && conditionForm.get('conditionCategory')?.touched" 
+                       class="text-red-600 text-xs mt-1">
+                    Condition Category is required
+                  </div>
+                </div>
+
+
                 <!-- Operator -->
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">
@@ -230,17 +251,8 @@
                   </div>
                 </div>
 
-                <!-- Field B -->
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Field B</label>
-                  <select formControlName="fieldB"
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                    <option value="">Select Field B</option>
-                    <option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
-                      {{ col.headerName }} ({{ col.columnName }})
-                    </option>
-                  </select>
-                </div>
+
+             
               </div>
 
               <!-- Literal Value -->
