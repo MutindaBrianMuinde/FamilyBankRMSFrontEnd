@@ -4,6 +4,8 @@ import { BnNgIdleService } from "bn-ng-idle";
 import { AuthService } from "./core/service/auth.service";
 import { md5 } from "blueimp-md5"
 import { UserError } from "./shared/data/error";
+import { Subscription } from "rxjs";
+
 
 @Component({
     selector: "app-root",
@@ -14,30 +16,31 @@ import { UserError } from "./shared/data/error";
 export class AppComponent implements OnInit, OnDestroy {
 
     currentUrl: string;
+    private idleSubscription: Subscription;
     //   isOnEdge = true;
 
-    constructor(public _router: Router, private bnIdle: BnNgIdleService, private authService: AuthService) {
+    constructor(
+        public _router: Router,
+        private bnIdle: BnNgIdleService, 
+        private authService: AuthService
+    ) {
 
         const userAgent = window.navigator.userAgent;
 
-        if (userAgent.indexOf('Edg/') > -1) {
-
-            //  this.isOnEdge = false;
-            //   automatically logout after 5 minutes of inactivity
-            // this.bnIdle.startWatching(10 * 60).subscribe((res) => {
-            this.bnIdle.startWatching(5 * 60).subscribe((res) => {
-                if (res) {
-                    this._router.navigate(["/authentication/signin"]).then(
-                        (_) => this.authService.logout()
-                    );
+       if (userAgent.indexOf('Edg/') > -1) {
+            // Idle timeout: 5 minutes (300 seconds)
+            // bn-ng-idle expects SECONDS, not milliseconds
+            this.idleSubscription = this.bnIdle.startWatching(5 * 60).subscribe((isIdle) => {
+                if (isIdle) {
+                    console.log('User has been idle for 5 minutes, logging out...');
+                    this.authService.logout();
                 }
             });
 
-
-            const isOldTab = localStorage.getItem("id");
+ const isOldTab = localStorage.getItem("id");
 
             if (performance.navigation.type == performance.navigation.TYPE_RELOAD) {
-                console.info("This page is not reloaded");
+                console.info("This page is reloaded");
             } else if (isOldTab) {
                 console.info("Multiple sessions of this site are not allowed");
             } else {
@@ -56,10 +59,10 @@ export class AppComponent implements OnInit, OnDestroy {
                 window.scrollTo(0, 0);
             });
         } else {
-            //   this.isOnEdge = false
-            throw new UserError("This application only work on Edge browser.")
+            throw new UserError("This application only works on Edge browser.")
         }
     }
+
 
 
     ngOnInit(): void {
@@ -67,7 +70,11 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
 
-    ngOnDestroy(): void {
-        this.authService.logout();
+     ngOnDestroy(): void {
+        // Unsubscribe from idle watcher to prevent memory leaks
+        if (this.idleSubscription) {
+            this.idleSubscription.unsubscribe();
+        }
+        
     }
 }

@@ -3,10 +3,12 @@ import { admin } from "./admin";
 import { reconciliation } from "./reconciliation";
 import { roles_users_audits } from "./roles_users_audits";
 import { report } from "./reports";
+import { rollback } from "./rollback";
 
 export const ROUTES: RouteInfo[] = [
   ...admin,
   ...reconciliation,
+  ...rollback,
   ...roles_users_audits,
   ...report,
   // {

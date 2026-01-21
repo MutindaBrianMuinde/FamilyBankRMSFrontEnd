@@ -71,25 +71,21 @@ export class AuthService {
     }
 
     private isAuthenticated$ = new BehaviorSubject<boolean | null>(null);
-    validateToken(): Observable<boolean> {
-        const token = this._tokenStorage.getToken();
-        if (!token) {
+   validateToken(): Observable<boolean> {
+    const token = this._tokenStorage.getToken();
+    if (!token) {
+        this.isAuthenticated$.next(false);
+        return of(false);
+    }
+
+    
+    return this.http.get<boolean>(AUTH_API + "validate-token").pipe(
+        tap((isValid) => this.isAuthenticated$.next(isValid)),
+        catchError(() => {
             this.isAuthenticated$.next(false);
             return of(false);
-        }
-
-        // If already confirmed, no need to recheck
-        if (this.isAuthenticated$.value === true) {
-            return of(true);
-        }
-
-        return this.http.get<boolean>(AUTH_API + "validate-token").pipe(
-            tap((isValid) => this.isAuthenticated$.next(isValid)),
-            catchError(() => {
-                this.isAuthenticated$.next(false);
-                return of(false);
-            })
-        );
-    }
+        })
+    );
+}
 
 }
