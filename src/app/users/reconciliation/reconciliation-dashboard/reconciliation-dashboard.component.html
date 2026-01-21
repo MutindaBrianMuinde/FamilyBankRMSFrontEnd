@@ -137,7 +137,7 @@
       [actions]="actions"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
-      [totalElements]="tabTotals[activeTab] || 0"
+      [totalElements]="totalElements"
       (pageChange)="onPageChange($event)"
       (triggerAnalytics)="getTransactionAnalytics()">
     </app-recon-dashboard-table>

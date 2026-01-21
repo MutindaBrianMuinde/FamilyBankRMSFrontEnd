@@ -15,220 +15,127 @@ import {
   templateUrl: './recon-dashboard-table.component.html',
   styleUrl: './recon-dashboard-table.component.sass'
 })
-export class ReconDashboardTableComponent implements OnInit, OnChanges {
+export class ReconDashboardTableComponent implements OnChanges {
+  @Input() pageTitle = "";
+  @Input() pageSubtitle = "";
+  @Input() TableSubtitle = "";
+  @Input() addButtonLabel = "Add";
+  @Input() showAddButton = true;
+  @Output() add = new EventEmitter<void>();
 
-  /* PAGE HEADER */
-  @Input() pageTitle = '';
-  @Input() pageSubtitle = '';
-  @Input() TableSubtitle = '';
+  searchText: string = "";
+  @Output() search = new EventEmitter<string>();
 
-  /* TABLE CONFIG */
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
+  @Input() buttons: string[] = [];
 
-  /* OUTPUT */
-  @Output() search = new EventEmitter<string>();
-  @Output() pageChange = new EventEmitter<{pageIndex: number, pageSize: number}>();
-  @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
+  @Input() showSearch = true;
 
-  /* SEARCH */
-  searchText = '';
+  @Input() searchPlaceholder = "Search";
+  searchTerm = "";
 
-  /* DATA */
-  originalData: any[] = [];
-  filteredData: any[] = [];
-  pagedData: any[] = [];
-
-  /* SELECTION */
-  selectedRows = new Set<any>();
-
-  /* PAGINATION */
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
   @Input() totalElements = 0;
 
-  ngOnInit(): void {
-    // Initialize data
-    this.originalData = Array.isArray(this.data) ? this.data : [];
-    this.filteredData = [...this.originalData];
-    this.updatePagedData();
-  }
+  @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
+
+
+  @Output() rowClick = new EventEmitter<any>();
+
+  filteredData: any[] = [];
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['data']) {
-      this.originalData = Array.isArray(this.data) ? this.data : [];
-      this.filteredData = [...this.originalData];
-      this.updatePagedData();
-      this.selectedRows.clear();
-    }
-    
-    if (changes['pageIndex']) {
-      this.updatePagedData();
+    if (changes["data"]) {
+      this.applyFilter();
     }
   }
 
-  /* SEARCH */
+  onAdd(): void {
+    this.add.emit();
+  }
+
   onSearch(): void {
-    const value = this.searchText.trim().toLowerCase();
-
-    this.filteredData = !value
-      ? [...this.originalData]
-      : this.originalData.filter(row =>
-          Object.values(row || {})
-            .join(' ')
-            .toLowerCase()
-            .includes(value)
-        );
-
     this.pageIndex = 0;
-    this.updatePagedData();
+    this.applyFilter();
   }
 
-  clearSearch(): void {
-    this.searchText = '';
-    this.filteredData = [...this.originalData];
-    this.pageIndex = 0;
-    this.updatePagedData();
-    this.search.emit('');
-  }
-
-  /* PAGINATION */
-  updatePagedData(): void {
-    const start = this.pageIndex * this.pageSize;
-    this.pagedData = this.filteredData.slice(start, start + this.pageSize);
-  }
-
-  getTotalPages(): number {
-    return Math.ceil(this.totalElements / this.pageSize);
-  }
-
-  getPageNumbers(): number[] {
-    const total = this.getTotalPages();
-    const current = this.pageIndex + 1;
-    const pages: number[] = [];
-    
-    if (total <= 0) return pages;
-    
-    // Show up to 5 page numbers
-    let start = Math.max(1, current - 2);
-    let end = Math.min(total, start + 4);
-    
-    // Adjust start if we're near the end
-    if (end - start < 4) {
-      start = Math.max(1, end - 4);
+  applyFilter(): void {
+    if (!this.searchTerm) {
+      this.filteredData = [...this.data];
+    } else {
+      const term = this.searchTerm.toLowerCase();
+      this.filteredData = this.data.filter((row) =>
+        Object.values(row).some((value) =>
+          String(value).toLowerCase().includes(term)
+        )
+      );
     }
-    
-    for (let i = start; i <= end; i++) {
-      pages.push(i);
-    }
-    
-    return pages;
   }
 
   get pageStart(): number {
-    if (this.totalElements === 0) return 0;
-    return (this.pageIndex * this.pageSize) + 1;
+    return this.totalElements === 0
+      ? 0
+      : this.pageIndex * this.pageSize + 1;
   }
 
   get pageEnd(): number {
-    if (this.totalElements === 0) return 0;
     return Math.min(
       (this.pageIndex + 1) * this.pageSize,
       this.totalElements
     );
   }
 
-  goToPage(index: number): void {
-    if (index >= 0 && index < this.getTotalPages()) {
-      this.pageChange.emit({ 
-        pageIndex: index, 
-        pageSize: this.pageSize 
-      });
-    }
+  get totalPages(): number {
+    return Math.ceil(this.totalElements / this.pageSize);
   }
 
   prevPage(): void {
     if (this.pageIndex > 0) {
-      this.pageChange.emit({ 
-        pageIndex: this.pageIndex - 1, 
-        pageSize: this.pageSize 
+      this.pageChange.emit({
+        pageIndex: this.pageIndex - 1,
+        pageSize: this.pageSize
       });
     }
   }
 
   nextPage(): void {
-    if (this.pageIndex < this.getTotalPages() - 1) {
-      this.pageChange.emit({ 
-        pageIndex: this.pageIndex + 1, 
-        pageSize: this.pageSize 
+    if (this.pageIndex < this.totalPages - 1) {
+      this.pageChange.emit({
+        pageIndex: this.pageIndex + 1,
+        pageSize: this.pageSize
       });
     }
   }
-  
-  /* CHECKBOX SELECTION */
-  toggleRow(row: any, event?: Event): void {
-    event?.stopPropagation();
-    this.selectedRows.has(row)
-      ? this.selectedRows.delete(row)
-      : this.selectedRows.add(row);
+
+  goToPage(index: number): void {
+    this.pageChange.emit({
+      pageIndex: index,
+      pageSize: this.pageSize
+    });
   }
 
-  toggleAll(event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
-    if (checked) {
-      this.pagedData.forEach(r => this.selectedRows.add(r));
-    } else {
-      this.selectedRows.clear();
+  formatBackendDate(value: any): Date | null {
+    if (!value) return null;
+
+    // LocalDate → [yyyy, mm, dd]
+    if (Array.isArray(value) && value.length === 3) {
+      const [year, month, day] = value;
+      return new Date(year, month - 1, day);
     }
-  }
 
-  isSelected(row: any): boolean {
-    return this.selectedRows.has(row);
-  }
-
-  isAllSelected(): boolean {
-    return (
-      this.pagedData.length > 0 &&
-      this.selectedRows.size === this.pagedData.length
-    );
-  }
-
-  /* FORMATTING METHODS */
-  formatTimestamp(timestamp: number): string {
-    if (!timestamp) return '';
-    
-    // Check if timestamp is in milliseconds (13 digits) or seconds (10 digits)
-    const adjustedTimestamp = timestamp.toString().length === 10 
-      ? timestamp * 1000 
-      : timestamp;
-    
-    try {
-      const date = new Date(adjustedTimestamp);
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    } catch (error) {
-      console.error('Error formatting timestamp:', timestamp, error);
-      return 'Invalid Date';
+    // LocalDateTime → [yyyy, mm, dd, hh, mm, ss, nanos]
+    if (Array.isArray(value) && value.length >= 6) {
+      const [year, month, day, hour, minute, second] = value;
+      return new Date(year, month - 1, day, hour, minute, second);
     }
+
+    // Already a valid date/string
+    return new Date(value);
   }
 
-  formatAmount(amount: number): string {
-    if (amount === null || amount === undefined) return '';
-    
-    // Format as currency
-    return new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(amount);
-  }
-
-  /* UI HELPERS */
   getStatusBadge(status: string) {
     const statusLower = (status || '').toLowerCase();
     
@@ -252,8 +159,23 @@ export class ReconDashboardTableComponent implements OnInit, OnChanges {
 
   getActionLabel(icon: string): string {
     const map: any = {
-      visibility: 'View',
+      visibility: "View",
+      edit: "Edit",
+      delete: "Delete",
+      lock: "Lock",
+      lock_open: "Unlock",
+      block: "Block",
+      check_circle: "Activate",
     };
-    return map[icon] || '';
+    return map[icon] || "";
+  }
+
+  clearSearch() {
+    this.searchText = "";
+    this.search.emit("");
+  }
+
+  getRowNumber(index: number): number {
+    return index + 1 + this.pageIndex * this.pageSize;
   }
 }
