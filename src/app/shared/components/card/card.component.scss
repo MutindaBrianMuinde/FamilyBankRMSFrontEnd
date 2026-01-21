@@ -2,8 +2,8 @@
     background-color: #ffffffb3;
     border: 1px solid #2a5caa;
     border-radius: 12px;
-    height: 100px;          /* ↓ from 127px */
-    min-width: 180px;       /* ↓ from 230px */
+    height: 100px;         
+    min-width: 180px;       
     width: 100%;
     display: flex;
     justify-content: center;
@@ -25,14 +25,20 @@
 }
 
 .card-title{
-    font-size: 14px;
+    font-size: 12px;
     font-family: 'Inter';
     font-style: normal;
 }
 
 .card-data{
     color: #2a5caa;
-    font-size: 30px;
+    font-size: 20px;
     font-family: 'Inter';
     font-weight: 700;
 }
+
+.card-icon img {
+    width: 2.5em;
+    height: 2.5em;
+}
+

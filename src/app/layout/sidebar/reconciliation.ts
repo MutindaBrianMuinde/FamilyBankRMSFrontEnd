@@ -29,6 +29,14 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
+<<<<<<< HEAD
+     {
+    path: "/users/manual-triggers",
+    title: "Manual Reconciliation",
+    moduleName: "gfr-management",
+    iconType: "feather",
+    icon: "repeat",
+=======
 
 
       {
@@ -37,6 +45,7 @@ const reconciliation = [
     moduleName: "reconciliation-management",
     iconType: "feather",
     icon: "layers",
+>>>>>>> 2e468fea2352bae07833560f0fe32264a585f945
     class: "",
     groupTitle: false,
     badge: "",
