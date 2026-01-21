@@ -1,10 +1,12 @@
 import { Injectable } from "@angular/core";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
-import { BehaviorSubject, catchError, finalize, map, Observable, of, shareReplay, tap } from "rxjs";
+import { BehaviorSubject, catchError, finalize, map, Observable, of, shareReplay, tap, timer, Subscription} from "rxjs";
 import { User } from "../models/user";
 import { environment } from "src/environments/environment";
 import { Router } from "@angular/router";
 import { TokenStorageService } from "./token-storage.service";
+import { switchMap } from "rxjs/operators";
+
 
 const PASSWORD_RESET_API = `${environment.apiUrl}/api/v1/reset/`;
 const USERS_API = `${environment.apiUrl}/api/v1/users/`;
@@ -23,6 +25,10 @@ export class AuthService {
     public currentUser: Observable<User>;
     headers = new HttpHeaders().set('Content-Type', 'application/json');
 
+
+// Token refresh timer
+    private tokenRefreshSubscription: Subscription | null = null;
+    private readonly TOKEN_REFRESH_INTERVAL = 4 * 60 * 1000;
 
     constructor(private http: HttpClient, private router: Router, private _tokenStorage: TokenStorageService) {
         this.currentUserSubject = new BehaviorSubject<User>(JSON.parse(sessionStorage.getItem('currentUser') || '{}'));
