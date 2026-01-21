@@ -1,30 +1,27 @@
-<section class="content">
-  <div class="content-block">
-      <div class="block-header">
-          <app-breadcrumb [title]="'Recon Management'" [items]="['Admin', 'Configurations']" [active_item]="'Recon Management'">
-          </app-breadcrumb>
-      </div>
-      <div class="row clearfix">
-          <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12">
-              <div class="card mt-3">
-                  <div class="header">
-                  </div>
-                  <div class="body">
-                      <div class="row mt-3">
-                          <mat-tab-group>
-                              <mat-tab label="Records By Recon Date">
-                                  <br>
-                                  <app-recon-management-table></app-recon-management-table>
-                              </mat-tab>
-                              <mat-tab label="Records By Recon Type">
-                                  <br>
-                                  <app-recon-management-table></app-recon-management-table>
-                              </mat-tab>
-                          </mat-tab-group>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables
+      [pageTitle]="'Recon Management'"
+      [pageSubtitle]="'Manage processed recon records'"
+      [TableSubtitle]="'List of all configured module types in the system.'"
+      [addButtonLabel]="'Add Module Type'"
+      [showAddButton]="true"
+      searchPlaceholder="Search module types..."
+      [columns]="columns"
+      [data]="moduleTypes"
+      [actions]="actions"
+    >
+    </app-dynamic-tables>
+
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner
+        color="primary"
+        [diameter]="40"
+        mode="indeterminate"
+      ></mat-progress-spinner>
+    </div>
   </div>
 </section>
+
