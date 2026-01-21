@@ -17,9 +17,16 @@ export class ReconManagementComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
     { label: "ID", field: "index" },
-    { label: "Process Type", field: "processType" },
-    { label: "Recon Type", field: "reconType" },
-    { label: "Module Name", field: "moduleName" },
+    { label: "reconDate", field: "reconDate" },
+    { label: "processType", field: "processType" },
+    { label: "processedTime", field: "processed_time" },
+    { label: "reconType", field: "recon_Type" },
+    { label: "matched", field: "total_matched" },
+    { label: "unMatched", field: "total_unmatched" },
+    { label: "retryCount", field: "retry_count" },
+    { label: "glAccount", field: "gl_account" },
+    { label: "startDate", field: "start_date" },
+    { label: "endDate", field: "end_date" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;
@@ -72,30 +79,30 @@ export class ReconManagementComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.getModules();
+    // this.getModules();
   }
 
-  getModules(): void {
-    this.isLoading = true;
-    this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
-          this.dataSource = new MatTableDataSource(this.moduleTypes);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
-          this.isLoading = false;
-        },
-        error: (err) => {
-          this.snackbar.alertError("Failed to load Module Types" + err.message);
-          this.isLoading = false;
-        },
-      });
-  }
+  // getModules(): void {
+  //   this.isLoading = true;
+  //   this.configService
+  //     .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+  //     .subscribe({
+  //       next: (res: any) => {
+  //         this.moduleTypes = res.result?.data || [];
+  //         this.dataSource = new MatTableDataSource(this.moduleTypes);
+  //         this.dataSource.paginator = this.paginator;
+  //         this.dataSource.sort = this.sort;
+  //         this.isLoading = false;
+  //       },
+  //       error: (err) => {
+  //         this.snackbar.alertError("Failed to load Module Types" + err.message);
+  //         this.isLoading = false;
+  //       },
+  //     });
+  // }
 
   refresh(): void {
-    this.getModules();
+    // this.getModules();
   }
 
   applyFilter(event: Event | string): void {
@@ -112,14 +119,14 @@ export class ReconManagementComponent implements OnInit {
     );
   }
 
-  addModuleType(): void {
+  gotoRecon(): void {
     this.router.navigate([
-      "/admin/configurations/module-types/add",
+      "/users/reconciliation-dashboard",
     ]);
   }
 
   onHeaderButton(id: string) {
-    if (id === "create") this.addModuleType();
+    if (id === "create") this.gotoRecon();
   }
 
   confirmDelete(row: any): void {
