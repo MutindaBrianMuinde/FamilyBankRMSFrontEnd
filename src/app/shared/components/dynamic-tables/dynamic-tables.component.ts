@@ -129,6 +129,30 @@ export class DynamicTablesComponent {
       case "active":
         return { text: "Active", color: "emerald" };
 
+      case "APPROVED":
+        return { text: "Approved", color: "emerald" };
+
+      case "COMPLETED":
+        return { text: "Completed", color: "emerald" };
+
+      case "PENDING":
+        return { text: "Pending", color: "gray" };
+
+      case "IN_PROGRESS":
+        return { text: "Rejected", color: "rose" };
+
+      case "PENDING_APPROVAL-":
+        return { text: "Pending Approval", color: "gray" };
+
+      case "REJECTED":
+        return { text: "Rejected", color: "rose" };
+
+      case "CANCELED":
+        return { text: "Cancelled", color: "rose" };
+
+      case "FAILED":
+        return { text: "Failed", color: "rose" };
+
       case "inactive":
         return { text: "Inactive", color: "rose" };
 

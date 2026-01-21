@@ -126,6 +126,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   // Table data
   displayedColumns: { label: string; field: string; type?: string }[] = [];
+  maxDate = new Date().toISOString().split("T")[0];
 
   tabColumns: { [key: string]: string[] } = {
     'All Records': ['rrn', 'tranAmount', 'valueDate', 'tranParticular', 'status', 'tranId', 'action'],
