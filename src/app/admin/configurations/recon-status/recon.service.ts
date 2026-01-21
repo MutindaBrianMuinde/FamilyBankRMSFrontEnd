@@ -115,11 +115,27 @@ getReconStatusByModuleType(page: number, size: number, moduleTypeId: number): Ob
     })
   );
 }
+// deleteStatusCondition(id: number): Observable<void> {
+//   console.log('Deleting status condition ID:', id);
 
-  deleteStatusCondition(id: number): Observable<void> {
-    console.log('Deleting status condition ID:', id);
-    return this.http.put<void>(`${this.reconStatusUrl}/soft-delete`, { id: id });
-  }
+//   return this.http.delete<void>(
+//     `${this.reconStatusUrl}/permanent-delete`,
+//     null,
+//     { params: { id: id.toString() } }
+//   );
+// }
+
+
+deleteStatusCondition(id: number): Observable<void> {
+  console.log('Deleting status condition ID:', id);
+
+  return this.http.delete<void>(
+    `${this.reconStatusUrl}/soft-delete`,
+    { params: { id: id.toString() } }
+  );
+}
+
+
 
 
 
