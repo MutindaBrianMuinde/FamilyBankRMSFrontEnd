@@ -143,24 +143,33 @@ export class InitiateReconComponent {
   }
 
   transactionLookup() {
-    const dialogRef = this.dialog.open(TransactionsLookupComponent, {
-      width: "800px",
-      data: {
-        // You can pass existing selected transactions if needed
-        selectedTransactionIds: this.model.transactionIds,
-      },
-    });
+  // Navigate to the lookup page
+  this.router.navigate(['users/transactions-lookup'], {
+    queryParams: {
+      selectedIds: this.model.transactionIds.join(',') // pass existing selections
+    }
+  });
+}
 
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result && result.data) {
-        // Update model with selected transaction IDs
-        this.model.transactionIds = result.data.selectedTransactionIds || [];
+  // transactionLookup() {
+  //   const dialogRef = this.dialog.open(TransactionsLookupComponent, {
+  //     width: "800px",
+  //     data: {
+  //       // You can pass existing selected transactions if needed
+  //       selectedTransactionIds: this.model.transactionIds,
+  //     },
+  //   });
 
-        // Optional: for displaying in the input field as comma-separated
-        this.model.transactions = this.model.transactionIds.join(", ");
-      }
-    });
-  }
+  //   dialogRef.afterClosed().subscribe((result) => {
+  //     if (result && result.data) {
+  //       // Update model with selected transaction IDs
+  //       this.model.transactionIds = result.data.selectedTransactionIds || [];
+
+  //       // Optional: for displaying in the input field as comma-separated
+  //       this.model.transactions = this.model.transactionIds.join(", ");
+  //     }
+  //   });
+  // }
 
   filterGLAccounts() {
     if (!this.glSearch) {

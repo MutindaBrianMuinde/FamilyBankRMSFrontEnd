@@ -5,6 +5,7 @@ import { ViewReconComponent } from "./reconciliation/view-recon/view-recon.compo
 import { ManualTriggersComponent } from "./manual-triggers/manual-triggers/manual-triggers.component";
 import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiate-recon.component";
 import { RollbackComponent } from "./rollback/rollback.component";
+import { TransactionsLookupComponent } from "./manual-triggers/transactions-lookup/transactions-lookup.component";
 
 const routes: Routes = [
   {
@@ -26,6 +27,10 @@ const routes: Routes = [
   {
     path: "rollback",
     component: RollbackComponent,
+  },
+   {
+    path: "transactions-lookup",
+    component: TransactionsLookupComponent,
   },
 ];
 
