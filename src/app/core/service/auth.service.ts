@@ -78,7 +78,7 @@ export class AuthService {
         return of(false);
     }
 
-    // Always check with server, don't cache
+    
     return this.http.get<boolean>(AUTH_API + "validate-token").pipe(
         tap((isValid) => this.isAuthenticated$.next(isValid)),
         catchError(() => {
