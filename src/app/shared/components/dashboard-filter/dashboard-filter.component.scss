@@ -62,11 +62,21 @@
 
 .clickable-input {
   width: 100%;
-  padding: 0.6rem 2.5rem 0.6rem 1rem; /* space for icon */
+  padding: 0.6rem 2.5rem 0.6rem 1rem; 
   font-size: 14px;
   border-radius: 6px;
   border: 1px solid var(--dark-blue);
   background-color: whitey;
+  cursor: pointer;
+}
+
+.subsidiary-input {
+  width: 100%;
+  padding: 0.6rem 2.5rem 0.6rem 1rem; 
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid var(--dark-blue);
+  background-color: white;
   cursor: pointer;
 }
 

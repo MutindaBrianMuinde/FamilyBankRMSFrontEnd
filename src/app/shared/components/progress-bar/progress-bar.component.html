@@ -1,14 +1,19 @@
 <div class="inputDiv">
-      <div class="text">
-        {{progressData.text}}
-      </div>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        [(ngModel)]="progressData.value"
-        [style.--progress.%]="progressData.value"
-        class="slider"
-        #slider
-      />
-    </div>
+  <div class="text flex justify-between text-xs text-gray-600">
+    <span>{{ progressData.label }}</span>
+    <span>
+      {{ progressData.used | number }} /
+      {{ progressData.max | number }}
+    </span>
+  </div>
+
+  <input
+    type="range"
+    min="0"
+    max="100"
+    [value]="progressData.percentage"
+    [style.--progress.%]="progressData.percentage"
+    class="slider"
+    disabled
+  />
+</div>

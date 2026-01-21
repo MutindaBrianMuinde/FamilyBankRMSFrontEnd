@@ -1,7 +1,30 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { FormControl } from '@angular/forms';
-import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
-import { BaseChartDirective } from 'ng2-charts';
+import { Component, OnInit, ViewChild } from "@angular/core";
+import { FormControl } from "@angular/forms";
+import { ChartConfiguration, ChartData, ChartType } from "chart.js";
+import { BaseChartDirective } from "ng2-charts";
+import { forkJoin } from "rxjs";
+import { SystemMonitoringService } from "src/app/admin/dashboard/system-monitoring/system-monitoring.service";
+
+export interface Metrics {
+  jvmMemory: {
+    used: number;
+    max: number;
+  };
+  httpRequests: {
+    total: number;
+    success: number;
+    errors: number;
+  };
+  responseTime: {
+    avg: number;
+    p95: number;
+    p99: number;
+  };
+  threadPool: {
+    active: number;
+    max: number;
+  };
+}
 
 interface ReconciliationStats {
   totalTransactions: number;
@@ -14,7 +37,7 @@ interface ReconciliationStats {
   exceptionRate: number;
   totalAmount: number;
   matchedAmount: number;
-  
+
   // New GL accounts counts
   imtsGls: number;
   imtsMatched: number;
@@ -40,22 +63,29 @@ interface TrendData {
 }
 
 @Component({
-  selector: 'app-recon-main-dashboard',
-  templateUrl: './recon-main-dashboard.component.html',
-  styleUrls: ['./recon-main-dashboard.component.scss'],
-  standalone: false
+  selector: "app-recon-main-dashboard",
+  templateUrl: "./recon-main-dashboard.component.html",
+  styleUrls: ["./recon-main-dashboard.component.scss"],
+  standalone: false,
 })
 export class ReconMainDashboardComponent implements OnInit {
+  metrics: Metrics = {
+    jvmMemory: { used: 0, max: 0 },
+    httpRequests: { total: 0, success: 0, errors: 0 },
+    responseTime: { avg: 0, p95: 0, p99: 0 },
+    threadPool: { active: 0, max: 0 },
+  };
+
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
 
   // Time period filter
-  selectedPeriod = new FormControl('day');
+  selectedPeriod = new FormControl("day");
   periods = [
-    { value: 'day', label: 'Today' },
-    { value: 'week', label: 'This Week' },
-    { value: 'month', label: 'This Month' },
-    { value: 'quarter', label: 'This Quarter' },
-    { value: 'year', label: 'This Year' }
+    { value: "day", label: "Today" },
+    { value: "week", label: "This Week" },
+    { value: "month", label: "This Month" },
+    { value: "quarter", label: "This Quarter" },
+    { value: "year", label: "This Year" },
   ];
 
   // Loading states
@@ -85,256 +115,365 @@ export class ReconMainDashboardComponent implements OnInit {
     atmGls: 0,
     atmMatched: 0,
     nostrosGls: 0,
-    nostrosMatched: 0
+    nostrosMatched: 0,
   };
 
+  systemData: {
+    diskSpace: { total: number; free: number };
+  } = { diskSpace: { total: 0, free: 0 } };
+
+  getJvmProgressData() {
+    const used = this.metrics.jvmMemory.used;
+    const max = this.metrics.jvmMemory.max;
+    const percentage = max ? (used / max) * 100 : 0;
+
+    let colorClass = "";
+    if (percentage < 70) colorClass = "bg-success";
+    else if (percentage < 90) colorClass = "bg-warning";
+    else colorClass = "bg-danger";
+
+    return {
+      label: "JVM Memory",
+      used: this.formatBytes(used),
+      max: this.formatBytes(max),
+      percentage: Math.round(percentage),
+      colorClass,
+    };
+  }
+
+  getDiskProgressData() {
+    const used =
+      this.systemData.diskSpace.total - this.systemData.diskSpace.free;
+    const max = this.systemData.diskSpace.total;
+    const percentage = max ? (used / max) * 100 : 0;
+
+    let colorClass = "";
+    if (percentage < 70) colorClass = "bg-success";
+    else if (percentage < 90) colorClass = "bg-warning";
+    else colorClass = "bg-danger";
+
+    return {
+      label: "Disk Usage",
+      used: this.formatBytes(used),
+      max: this.formatBytes(max),
+      percentage: Math.round(percentage),
+      colorClass,
+    };
+  }
+
+  formatBytes(bytes: number, decimals = 1): string {
+    if (!bytes) return "0 B";
+
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ["B", "KB", "MB", "GB", "TB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+  }
+
   // Chart data
-  statusDistributionData: ChartData<'doughnut'> = {
-    labels: ['Matched', 'Unmatched', 'Exceptions', 'Reversals', 'Spillovers'],
-    datasets: [{
-      data: [],
-      backgroundColor: [
-        '#ef4444', // Green - Matched
-        '#f59e0b', // Amber - Unmatched
-        '#10b981', // Red - Exceptions
-        '#8b5cf6', // Purple - Reversals
-        '#3b82f6'  // Blue - Spillovers
-      ],
-      borderWidth: 0
-    }]
+  statusDistributionData: ChartData<"doughnut"> = {
+    labels: ["Matched", "Unmatched", "Exceptions", "Reversals", "Spillovers"],
+    datasets: [
+      {
+        data: [],
+        backgroundColor: [
+          "#ef4444", // Green - Matched
+          "#f59e0b", // Amber - Unmatched
+          "#10b981", // Red - Exceptions
+          "#8b5cf6", // Purple - Reversals
+          "#3b82f6", // Blue - Spillovers
+        ],
+        borderWidth: 0,
+      },
+    ],
   };
 
   // GL Accounts Grouped Bar Chart Data
-  glAccountsBarChartData: ChartData<'bar'> = {
-    labels: ['IMTS', 'CONTROLLED', 'CARDS', 'MOBILES', 'ATM', 'NOSTROS'],
+  glAccountsBarChartData: ChartData<"bar"> = {
+    labels: ["IMTS", "CONTROLLED", "CARDS", "MOBILES", "ATM", "NOSTROS"],
     datasets: [
       {
-        label: 'Opening Balance',
+        label: "Opening Balance",
         data: [],
-        backgroundColor: '#3b82f6',
-        borderRadius: 4
+        backgroundColor: "#3b82f6",
+        borderRadius: 4,
       },
       {
-        label: 'Closing Balance',
+        label: "Closing Balance",
         data: [],
-        backgroundColor: '#10b981',
-        borderRadius: 4
-      }
-    ]
+        backgroundColor: "#10b981",
+        borderRadius: 4,
+      },
+    ],
   };
 
-  trendChartData: ChartData<'line'> = {
+  trendChartData: ChartData<"line"> = {
     labels: [],
     datasets: [
       {
-        label: 'Matched',
+        label: "Matched",
         data: [],
-        borderColor: '#10b981',
-        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        borderColor: "#10b981",
+        backgroundColor: "rgba(16, 185, 129, 0.1)",
         tension: 0.4,
-        fill: true
+        fill: true,
       },
       {
-        label: 'Exceptions',
+        label: "Exceptions",
         data: [],
-        borderColor: '#ef4444',
-        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+        borderColor: "#ef4444",
+        backgroundColor: "rgba(239, 68, 68, 0.1)",
         tension: 0.4,
-        fill: true
-      }
-    ]
+        fill: true,
+      },
+    ],
   };
 
-  amountBarChartData: ChartData<'bar'> = {
+  amountBarChartData: ChartData<"bar"> = {
     labels: [],
     datasets: [
       {
-        label: 'Total Amount',
+        label: "Total Amount",
         data: [],
-        backgroundColor: '#3b82f6',
-        borderRadius: 8
+        backgroundColor: "#3b82f6",
+        borderRadius: 8,
       },
       {
-        label: 'Matched Amount',
+        label: "Matched Amount",
         data: [],
-        backgroundColor: '#10b981',
-        borderRadius: 8
-      }
-    ]
+        backgroundColor: "#10b981",
+        borderRadius: 8,
+      },
+    ],
   };
 
   // Chart options
-  doughnutChartOptions: ChartConfiguration['options'] = {
+  doughnutChartOptions: ChartConfiguration["options"] = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
-        position: 'bottom',
+        position: "bottom",
         labels: {
           padding: 15,
-          font: { size: 12, family: 'Inter, sans-serif' },
-          usePointStyle: true
-        }
+          font: { size: 12, family: "Inter, sans-serif" },
+          usePointStyle: true,
+        },
       },
       tooltip: {
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        backgroundColor: "rgba(0, 0, 0, 0.8)",
         padding: 12,
-        titleFont: { size: 14, weight: 'bold' },
+        titleFont: { size: 14, weight: "bold" },
         bodyFont: { size: 13 },
         callbacks: {
           label: (context) => {
-            const label = context.label || '';
+            const label = context.label || "";
             const value = context.parsed || 0;
-            const total = (context.dataset.data as number[]).reduce((a: number, b: any) => a + Number(b), 0);
+            const total = (context.dataset.data as number[]).reduce(
+              (a: number, b: any) => a + Number(b),
+              0,
+            );
             const percentage = ((value / total) * 100).toFixed(1);
             return `${label}: ${value.toLocaleString()} (${percentage}%)`;
-          }
-        }
-      }
-    }
+          },
+        },
+      },
+    },
   };
 
   // GL Accounts Bar Chart Options
-  glAccountsBarChartOptions: ChartConfiguration['options'] = {
+  glAccountsBarChartOptions: ChartConfiguration["options"] = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
-        position: 'top',
+        position: "top",
         labels: {
           padding: 15,
-          font: { size: 12, family: 'Inter, sans-serif' },
-          usePointStyle: true
-        }
+          font: { size: 12, family: "Inter, sans-serif" },
+          usePointStyle: true,
+        },
       },
       tooltip: {
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        backgroundColor: "rgba(0, 0, 0, 0.8)",
         padding: 12,
-        titleFont: { size: 14, weight: 'bold' },
+        titleFont: { size: 14, weight: "bold" },
         bodyFont: { size: 13 },
         callbacks: {
           label: (context) => {
-            const label = context.dataset.label || '';
+            const label = context.dataset.label || "";
             const value = context.parsed.y || 0;
             return `${label}: KSH ${value.toLocaleString()}`;
-          }
-        }
-      }
+          },
+        },
+      },
     },
     scales: {
       y: {
         beginAtZero: true,
-        grid: { color: 'rgba(0, 0, 0, 0.05)' },
+        grid: { color: "rgba(0, 0, 0, 0.05)" },
         ticks: {
           font: { size: 11 },
-          callback: (value) => 'KSH ' + Number(value).toLocaleString()
-        }
+          callback: (value) => "KSH " + Number(value).toLocaleString(),
+        },
       },
       x: {
         grid: { display: false },
-        ticks: { font: { size: 11 } }
-      }
-    }
+        ticks: { font: { size: 11 } },
+      },
+    },
   };
 
-  lineChartOptions: ChartConfiguration['options'] = {
+  lineChartOptions: ChartConfiguration["options"] = {
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
-      mode: 'index',
-      intersect: false
+      mode: "index",
+      intersect: false,
     },
     plugins: {
       legend: {
-        position: 'top',
+        position: "top",
         labels: {
           padding: 15,
-          font: { size: 12, family: 'Inter, sans-serif' },
-          usePointStyle: true
-        }
+          font: { size: 12, family: "Inter, sans-serif" },
+          usePointStyle: true,
+        },
       },
       tooltip: {
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        backgroundColor: "rgba(0, 0, 0, 0.8)",
         padding: 12,
-        titleFont: { size: 14, weight: 'bold' },
-        bodyFont: { size: 13 }
-      }
+        titleFont: { size: 14, weight: "bold" },
+        bodyFont: { size: 13 },
+      },
     },
     scales: {
       y: {
         beginAtZero: true,
-        grid: { color: 'rgba(0, 0, 0, 0.05)' },
-        ticks: { font: { size: 11 } }
+        grid: { color: "rgba(0, 0, 0, 0.05)" },
+        ticks: { font: { size: 11 } },
       },
       x: {
         grid: { display: false },
-        ticks: { font: { size: 11 } }
-      }
-    }
+        ticks: { font: { size: 11 } },
+      },
+    },
   };
 
-  barChartOptions: ChartConfiguration['options'] = {
+  barChartOptions: ChartConfiguration["options"] = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
-        position: 'top',
+        position: "top",
         labels: {
           padding: 15,
-          font: { size: 12, family: 'Inter, sans-serif' },
-          usePointStyle: true
-        }
+          font: { size: 12, family: "Inter, sans-serif" },
+          usePointStyle: true,
+        },
       },
       tooltip: {
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        backgroundColor: "rgba(0, 0, 0, 0.8)",
         padding: 12,
-        titleFont: { size: 14, weight: 'bold' },
+        titleFont: { size: 14, weight: "bold" },
         bodyFont: { size: 13 },
         callbacks: {
           label: (context) => {
-            const label = context.dataset.label || '';
+            const label = context.dataset.label || "";
             const value = context.parsed.y || 0;
             return `${label}: KSH ${value.toLocaleString()}`;
-          }
-        }
-      }
+          },
+        },
+      },
     },
     scales: {
       y: {
         beginAtZero: true,
-        grid: { color: 'rgba(0, 0, 0, 0.05)' },
+        grid: { color: "rgba(0, 0, 0, 0.05)" },
         ticks: {
           font: { size: 11 },
-          callback: (value) => 'KSH ' + Number(value).toLocaleString()
-        }
+          callback: (value) => "KSH " + Number(value).toLocaleString(),
+        },
       },
       x: {
         grid: { display: false },
-        ticks: { font: { size: 11 } }
-      }
-    }
+        ticks: { font: { size: 11 } },
+      },
+    },
   };
 
-  constructor() { }
+  constructor(private systemService: SystemMonitoringService) {}
 
   ngOnInit(): void {
+    this.loadSystemMonitoringData();
+    this.loadMetrics();
+    setInterval(() => this.loadMetrics(), 5000);
     this.loadDashboardData();
 
-    // Subscribe to period changes
     this.selectedPeriod.valueChanges.subscribe(() => {
       this.loadDashboardData();
     });
   }
 
-  /**
-   * Load dashboard data
-   */
+  loadMetrics() {
+    forkJoin({
+      total: this.systemService.getHttpRequestsTotal(),
+      success: this.systemService.getHttpRequestsSuccess(),
+      errors: this.systemService.getHttpRequestsErrors(),
+    }).subscribe(({ total, success, errors }) => {
+      const totalCount =
+        total.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+      const totalTime =
+        total.measurements?.find((m) => m.statistic === "TOTAL_TIME")?.value ??
+        0;
+      const avgMs = totalCount > 0 ? (totalTime / totalCount) * 1000 : 0;
+      const successCount =
+        success.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+      const errorCount =
+        errors.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+
+      this.metrics = {
+        ...this.metrics,
+        httpRequests: {
+          total: totalCount,
+          success: successCount,
+          errors: errorCount,
+        },
+        responseTime: {
+          ...this.metrics.responseTime,
+          avg: Math.round(avgMs), // ms
+        },
+      };
+    });
+  }
+
+  loadSystemMonitoringData(): void {
+    // JVM memory
+    forkJoin({
+      used: this.systemService.getJvmMemoryUsed(),
+      total: this.systemService.getJvmMemoryTotal(),
+    }).subscribe(({ used, total }) => {
+      this.metrics.jvmMemory.used = used.measurements?.[0]?.value ?? 0;
+      this.metrics.jvmMemory.max = total.measurements?.[0]?.value ?? 0;
+    });
+
+    // Disk usage
+    this.systemService.getHealth().subscribe((health) => {
+      this.systemData.diskSpace.total =
+        health.components.diskSpace.details.total ?? 0;
+      this.systemData.diskSpace.free =
+        health.components.diskSpace.details.free ?? 0;
+    });
+  }
+
   loadDashboardData(): void {
     this.isLoading = true;
 
     // Simulate API call
     setTimeout(() => {
-      const period = this.selectedPeriod.value || 'day';
+      const period = this.selectedPeriod.value || "day";
 
       // Generate mock data based on period
       this.stats = this.generateMockStats(period);
@@ -358,7 +497,8 @@ export class ReconMainDashboardComponent implements OnInit {
     const exceptions = Math.floor(Math.random() * 300 * multiplier + 100);
     const reversals = Math.floor(Math.random() * 150 * multiplier + 50);
     const spillovers = Math.floor(Math.random() * 200 * multiplier + 80);
-    const totalTransactions = matched + unmatched + exceptions + reversals + spillovers;
+    const totalTransactions =
+      matched + unmatched + exceptions + reversals + spillovers;
 
     return {
       totalTransactions,
@@ -371,7 +511,7 @@ export class ReconMainDashboardComponent implements OnInit {
       exceptionRate: (exceptions / totalTransactions) * 100,
       totalAmount: Math.floor(Math.random() * 10000000 * multiplier + 5000000),
       matchedAmount: Math.floor(Math.random() * 8000000 * multiplier + 4500000),
-      
+
       // New GL accounts data
       imtsGls: Math.floor(Math.random() * 1000 * multiplier + 5000),
       imtsMatched: Math.floor(Math.random() * 800 * multiplier + 4500),
@@ -384,7 +524,7 @@ export class ReconMainDashboardComponent implements OnInit {
       atmGls: Math.floor(Math.random() * 300 * multiplier + 1000),
       atmMatched: Math.floor(Math.random() * 250 * multiplier + 800),
       nostrosGls: Math.floor(Math.random() * 200 * multiplier + 800),
-      nostrosMatched: Math.floor(Math.random() * 180 * multiplier + 600)
+      nostrosMatched: Math.floor(Math.random() * 180 * multiplier + 600),
     };
   }
 
@@ -397,7 +537,7 @@ export class ReconMainDashboardComponent implements OnInit {
       this.stats.unmatched,
       this.stats.exceptions,
       this.stats.reversals,
-      this.stats.spillovers
+      this.stats.spillovers,
     ];
   }
 
@@ -411,7 +551,7 @@ export class ReconMainDashboardComponent implements OnInit {
       this.stats.cardsGls,
       this.stats.mobileGls,
       this.stats.atmGls,
-      this.stats.nostrosGls
+      this.stats.nostrosGls,
     ];
 
     this.glAccountsBarChartData.datasets[1].data = [
@@ -420,7 +560,7 @@ export class ReconMainDashboardComponent implements OnInit {
       this.stats.cardsMatched,
       this.stats.mobileMatched,
       this.stats.atmMatched,
-      this.stats.nostrosMatched
+      this.stats.nostrosMatched,
     ];
   }
 
@@ -429,9 +569,9 @@ export class ReconMainDashboardComponent implements OnInit {
    */
   private updateTrendChart(period: string): void {
     const trendData = this.generateMockTrendData(period);
-    this.trendChartData.labels = trendData.map(d => d.label);
-    this.trendChartData.datasets[0].data = trendData.map(d => d.matched);
-    this.trendChartData.datasets[1].data = trendData.map(d => d.exceptions);
+    this.trendChartData.labels = trendData.map((d) => d.label);
+    this.trendChartData.datasets[0].data = trendData.map((d) => d.matched);
+    this.trendChartData.datasets[1].data = trendData.map((d) => d.exceptions);
   }
 
   /**
@@ -457,7 +597,7 @@ export class ReconMainDashboardComponent implements OnInit {
         unmatched: Math.floor(Math.random() * 200 + 100),
         exceptions: Math.floor(Math.random() * 150 + 50),
         reversals: Math.floor(Math.random() * 100 + 30),
-        spillovers: Math.floor(Math.random() * 120 + 40)
+        spillovers: Math.floor(Math.random() * 120 + 40),
       });
     }
     return result;
@@ -484,14 +624,23 @@ export class ReconMainDashboardComponent implements OnInit {
   /**
    * Get data points configuration for period
    */
-  private getDataPointsForPeriod(period: string): { count: number; interval: string } {
+  private getDataPointsForPeriod(period: string): {
+    count: number;
+    interval: string;
+  } {
     switch (period) {
-      case 'day': return { count: 24, interval: 'hour' };
-      case 'week': return { count: 7, interval: 'day' };
-      case 'month': return { count: 30, interval: 'day' };
-      case 'quarter': return { count: 12, interval: 'week' };
-      case 'year': return { count: 12, interval: 'month' };
-      default: return { count: 7, interval: 'day' };
+      case "day":
+        return { count: 24, interval: "hour" };
+      case "week":
+        return { count: 7, interval: "day" };
+      case "month":
+        return { count: 30, interval: "day" };
+      case "quarter":
+        return { count: 12, interval: "week" };
+      case "year":
+        return { count: 12, interval: "month" };
+      default:
+        return { count: 7, interval: "day" };
     }
   }
 
@@ -501,16 +650,33 @@ export class ReconMainDashboardComponent implements OnInit {
   private generateLabel(period: string, index: number, total: number): string {
     const now = new Date();
     switch (period) {
-      case 'day': return `${index}:00`;
-      case 'week':
+      case "day":
+        return `${index}:00`;
+      case "week":
         const weekDay = new Date(now.setDate(now.getDate() - (6 - index)));
-        return weekDay.toLocaleDateString('en-US', { weekday: 'short' });
-      case 'month': return `Day ${index + 1}`;
-      case 'quarter': return `Week ${index + 1}`;
-      case 'year':
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return weekDay.toLocaleDateString("en-US", { weekday: "short" });
+      case "month":
+        return `Day ${index + 1}`;
+      case "quarter":
+        return `Week ${index + 1}`;
+      case "year":
+        const months = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ];
         return months[index];
-      default: return `Point ${index + 1}`;
+      default:
+        return `Point ${index + 1}`;
     }
   }
 
@@ -519,12 +685,18 @@ export class ReconMainDashboardComponent implements OnInit {
    */
   private getPeriodMultiplier(period: string): number {
     switch (period) {
-      case 'day': return 1;
-      case 'week': return 7;
-      case 'month': return 30;
-      case 'quarter': return 90;
-      case 'year': return 365;
-      default: return 1;
+      case "day":
+        return 1;
+      case "week":
+        return 7;
+      case "month":
+        return 30;
+      case "quarter":
+        return 90;
+      case "year":
+        return 365;
+      default:
+        return 1;
     }
   }
 
@@ -534,14 +706,14 @@ export class ReconMainDashboardComponent implements OnInit {
   refresh(): void {
     this.isRefreshing = true;
     this.loadDashboardData();
-    setTimeout(() => this.isRefreshing = false, 800);
+    setTimeout(() => (this.isRefreshing = false), 800);
   }
 
   /**
    * Export report
    */
   exportReport(): void {
-    console.log('Exporting report...');
+    console.log("Exporting report...");
     // TODO: Call API to generate and download report
   }
 
@@ -549,11 +721,11 @@ export class ReconMainDashboardComponent implements OnInit {
    * Format currency in Kenyan Shillings
    */
   formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-KE', {
-      style: 'currency',
-      currency: 'KES',
+    return new Intl.NumberFormat("en-KE", {
+      style: "currency",
+      currency: "KES",
       minimumFractionDigits: 0,
-      maximumFractionDigits: 0
+      maximumFractionDigits: 0,
     }).format(value);
   }
 
@@ -561,7 +733,7 @@ export class ReconMainDashboardComponent implements OnInit {
    * Format percentage
    */
   formatPercentage(value: number): string {
-    return value.toFixed(1) + '%';
+    return value.toFixed(1) + "%";
   }
 
   /**
@@ -569,12 +741,12 @@ export class ReconMainDashboardComponent implements OnInit {
    */
   getStatusColor(type: string): string {
     const colors: { [key: string]: string } = {
-      matched: '#10b981',
-      unmatched: '#f59e0b',
-      exceptions: '#ef4444',
-      reversals: '#8b5cf6',
-      spillovers: '#3b82f6'
+      matched: "#10b981",
+      unmatched: "#f59e0b",
+      exceptions: "#ef4444",
+      reversals: "#8b5cf6",
+      spillovers: "#3b82f6",
     };
-    return colors[type] || '#6b7280';
+    return colors[type] || "#6b7280";
   }
 }

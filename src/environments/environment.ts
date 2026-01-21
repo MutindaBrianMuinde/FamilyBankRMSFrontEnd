@@ -1,14 +1,15 @@
-
 // This file can be replaced during build by using the `fileReplacements` array.
 // `ng build --prod` replaces `environment.ts` with `environment.prod.ts`.
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
   production: false,
-   
+
   // vinamic: "http://localhost:3324",
   apiUrl: "http://localhost:3324",
   baseUrl: "http://localhost:3324",
+  // apiUrl: "http://197.155.71.138:3326",
+  // baseUrl: "http://197.155.71.138:3326",
 
   // apiUrl: "http://172.16.1.249:3324",
   // baseUrl: "http://172.16.1.249:3324",
@@ -23,4 +24,3 @@ export const environment = {
  * This import should be commented out in production mode because it will have a negative impact
  * on performance if an error is thrown.
  */
-       

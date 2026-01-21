@@ -13,17 +13,23 @@ export class ViewReconComponent {
   exceptionRecords = 1495;
 
   glDetails = [
-    // { label: "RRN", value: "43674554745" },
-    { label: "Tran TYPE", value: "C" },
-    { label: "Tran Amount", value: "-457547" },
-    // { label: "Recon Date", value: "Jan 20, 2026" },
+    { label: "GL Number", value: "43674554745" },
+    { label: "Fin Transaction", value: "5474" },
+    { label: "GL Start", value: "-457547" },
+    { label: "GL Close", value: "57474" },
+    { label: "Past Fin Exceptions", value: "45747444457" },
+    { label: "Total Credit Exceptions", value: "45745747447" },
+    { label: "Adjusted GL Balance", value: "796969686" },
   ];
 
   statementDetails = [
-    //  { label: "RRN", value: "43674554745" },
-    { label: "Tran TYPE", value: "D" },
-    { label: "Tran Amount", value: "-457547" },
-    // { label: "Recon Date", value: "Jan 20, 2026" },
+    { label: "Account", value: "43674554745" },
+    { label: "Stmt. Transaction", value: "5474" },
+    { label: "Stmt Start", value: "-457547" },
+    { label: "Stmt Close", value: "57474" },
+    { label: "Past Stmt Exceptions", value: "45747444457" },
+    { label: "Total Debit Exceptions", value: "45745747447" },
+    { label: "Adjusted Bank Balance", value: "796969686" },
   ];
 
   difference = "-0.456";

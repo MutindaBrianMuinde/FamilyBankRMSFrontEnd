@@ -68,6 +68,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   dynamicStatusCards: DynamicCard[] = [];
   latestStatusBreakdown: any = {};
 
+  isReconCompleted: boolean = false;
+
   allRecords = 0;
   matchedRecords = 0;
   mismatchRecords = 0;
@@ -309,6 +311,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false;
 
         console.log('Recon initiation response:', response);
+        this.isReconCompleted = true; 
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
         this.runPostReconLoad();
       },
@@ -811,7 +814,7 @@ private buildCardsFromStatuses(): void {
     if (!rawDate) return;
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
-
+    this.isReconCompleted = false;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
     this.getStatus(0, this.pageSize);
@@ -819,6 +822,7 @@ private buildCardsFromStatuses(): void {
 
   onModuleTypeChange(moduleTypeId: number): void {
     this.selectedModuleTypeId = +moduleTypeId;
+    this.isReconCompleted = false;
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
 
     this.setTabs(this.getSelectedModuleName());
