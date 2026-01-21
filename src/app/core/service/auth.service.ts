@@ -113,6 +113,17 @@ export class AuthService {
 
 
 
+     /**
+     * Stop automatic token refresh
+     */
+    stopTokenRefresh(): void {
+        if (this.tokenRefreshSubscription) {
+            this.tokenRefreshSubscription.unsubscribe();
+            this.tokenRefreshSubscription = null;
+        }
+    }
+
+
     changePassword(user) {
         return this.http.post<any>(AUTH_API + "update-password", user);
     }
