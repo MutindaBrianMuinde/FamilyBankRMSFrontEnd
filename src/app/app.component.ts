@@ -37,11 +37,10 @@ export class AppComponent implements OnInit, OnDestroy {
                 }
             });
 
-
-            const isOldTab = localStorage.getItem("id");
+ const isOldTab = localStorage.getItem("id");
 
             if (performance.navigation.type == performance.navigation.TYPE_RELOAD) {
-                console.info("This page is not reloaded");
+                console.info("This page is reloaded");
             } else if (isOldTab) {
                 console.info("Multiple sessions of this site are not allowed");
             } else {
@@ -60,10 +59,10 @@ export class AppComponent implements OnInit, OnDestroy {
                 window.scrollTo(0, 0);
             });
         } else {
-            //   this.isOnEdge = false
-            throw new UserError("This application only work on Edge browser.")
+            throw new UserError("This application only works on Edge browser.")
         }
     }
+
 
 
     ngOnInit(): void {
@@ -71,7 +70,12 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
 
-    ngOnDestroy(): void {
-        this.authService.logout();
+     ngOnDestroy(): void {
+        // Unsubscribe from idle watcher to prevent memory leaks
+        if (this.idleSubscription) {
+            this.idleSubscription.unsubscribe();
+        }
+        // Only logout if this is truly the app being destroyed, not navigation
+        // Consider removing this or making it conditional
     }
 }
