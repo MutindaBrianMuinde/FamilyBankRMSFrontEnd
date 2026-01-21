@@ -248,7 +248,7 @@ ngOnInit(): void {
         break;
         
       case OperationType.DATE_COMPARISON:
-        literalValueControl?.setValidators([Validators.required]);
+        literalValueControl?.setValidators([]);
         operatorControl?.setValidators([Validators.required]);
         break;
         

@@ -5,7 +5,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ReconciliationDashboardComponent } from 'src/app/users/reconciliation/reconciliation-dashboard/reconciliation-dashboard.component';
-import { ReconService } from 'src/app/users/reconciliation/services/recon.service';
+import { ServiceService } from 'src/app/users/services/service.service';
 
 @Component({
   selector: 'app-b2c-excel',
@@ -27,7 +27,7 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
     @Inject(MAT_DIALOG_DATA) public data,
     private snackbar: SnackbarService,
     private _datePipe: DatePipe,
-    private reconService: ReconService,
+    private reconService: ServiceService,
   ) {
     super();
   }
@@ -35,9 +35,11 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
   ngOnInit(): void {
     const data = this.data
     this.title = data.title;
+    this.status = data.status;
     this.requiredParams = JSON.parse(this.data.date);
     this.moduleTypeId = this.data.moduleTypeId;
     console.log("TITLE:::", this.title);
+    console.log("STATUS:::", this.status);
     console.log("MODULETYPEID:::", this.moduleTypeId);
     console.log("DDDDD:::", this.requiredParams);
   }
@@ -45,40 +47,40 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
   generateExcel() {
 
     if (this.title == "Generate Match Transactions Records Excel") {
-      this.status = 'Match';
+      // this.status = 'Match';
       this.generateReport();
-    } else if (this.title == "Generate Exception Transaction Records Excel") {
-      this.status = 'Exception';
+    } else if (this.title == `Generate ${this.status} Transactions Records Excel`) {
+      // this.status = 'Exception';
       this.generateReport();
-    } else if (this.title == "Generate Pending Transaction Records Excel") {
-      this.status = 'Pending';
+    } else if (this.title == "Generate Pending Transactions Records Excel") {
+      // this.status = 'Pending';
       this.generateReport();
-    } else if (this.title == "Generate All Transactions Records Excel") {
-      this.status = '*';
+    } else if (this.title == `Generate ${this.status} Transactions Records Excel`) {
+      // this.status = '*';
       this.generateReport();
     } else if (this.title == "Generate Manual Transactions Records Excel") {
-      this.status = 'Manual';
+      // this.status = 'Manual';
       this.generateReport();
-    } else if (this.title == 'Generate Reversals Transactions Records Excel'){
-      this.status = 'Auto Reversal'
+    } else if (this.title == `Generate ${this.status} Transactions Records Excel`){
+      // this.status = this.status == 'AutoReversal' ? 'AUTOREVERSAL' : 'AUTOREVERSALS'
       this.generateReport()
-    } else if (this.title == 'Generate Charges Transactions Records Excel'){
-      this.status = 'Charge'
+    } else if (this.title == 'Generate Charge Transactions Records Excel'){
+      // this.status = 'Charge'
       this.generateReport()
     } else if (this.title == 'Generate Failed Transactions Records Excel'){
-      this.status = 'Failed'
+      // this.status = 'Failed'
       this.generateReport()
     } else if (this.title == 'Generate Spillover Transactions Records Excel'){
-      this.status = 'Spillover'
+      // this.status = 'Spillover'
       this.generateReport()
     } else if (this.title == 'Generate PaidIn Transactions Records Excel'){
-      this.status = 'PaidIn'
+      // this.status = 'PaidIn'
       this.generateReport()
     } else if (this.title == 'Generate Debit Transactions Records Excel'){
-      this.status = 'Debit'
+      // this.status = 'Debit'
       this.generateReport()
     } else if (this.title == 'Generate Finacle Charges Transactions Records Excel'){
-      this.status = 'FinCharges'
+      // this.status = 'FinCharges'
       this.generateReport()
     }
   }
