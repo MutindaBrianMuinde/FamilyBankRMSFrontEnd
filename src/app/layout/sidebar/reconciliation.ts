@@ -29,5 +29,22 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
+
+
+      {
+    path: "/admin/configurations/view",
+    title: "Recon Management",
+    moduleName: "reconciliation-management",
+    iconType: "feather",
+    icon: "layers",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER", "All"],
+    privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
 ]
 export { reconciliation };
