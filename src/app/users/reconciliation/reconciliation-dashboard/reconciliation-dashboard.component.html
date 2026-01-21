@@ -54,6 +54,7 @@
               type="date"
               formControlName="processingDate"
               (change)="onDateChange($event)"
+              [max]="maxDate"
               placeholder="Select reconciliation date"
               class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter"
               onfocus="(this.type='date')"
@@ -136,7 +137,7 @@
       [actions]="actions"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
-      [totalElements]="tabTotals[activeTab] || 0"
+      [totalElements]="totalElements"
       (pageChange)="onPageChange($event)"
       (triggerAnalytics)="getTransactionAnalytics()">
     </app-recon-dashboard-table>

@@ -14,7 +14,6 @@ import { MatIconModule } from "@angular/material/icon";
 import { VerifyHttumTransactionComponent } from "./verify-httum-transaction/verify-httum-transaction.component";
 import { ConfirmDialogComponent } from "./confirm-dialog/confirm-dialog.component";
 import { DynamicTablesComponent } from "./dynamic-tables/dynamic-tables.component";
-import { DynamicTableHeadersComponent } from "./dynamic-table-headers/dynamic-table-headers.component";
 import { CardComponent } from "./card/card.component";
 import { DashboardBannerComponent } from "./dashboard-banner/dashboard-banner.component";
 import { CommonModule } from "@angular/common";
@@ -44,7 +43,6 @@ import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-inges
     DateRangePickerComponent,
     ProgressBarComponent,
     DynamicTablesComponent,
-    DynamicTableHeadersComponent,
     MakerCheckerComponent,
     DataIngestionTrendsComponent,
   ],
@@ -66,7 +64,6 @@ import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-inges
     BreadcrumbComponent,
     SpinnerComponent,
     DynamicTablesComponent,
-    DynamicTableHeadersComponent,
     ReconDashboardCardComponent,
     CardComponent,
     DashboardBannerComponent,

@@ -15,20 +15,23 @@ export class RollbackComponent implements OnInit{
   rollbacks: any[] = [];
   isLoading = true;
 
-  /* TABLE COLUMNS */
   columns = [
-    { label: "ID", field: "id" },
-    { label: "Recon Date", field: "reconDate" },
-    { label: "Reason", field: "reason" },
-    { label: "Module Name", field: "currencyName" },
+    { label: "Recon Date", field: "reconDate", type: "date" },
+    { label: "Rollback Date", field: "createdAt", type: "date" },
+    { label: "Requested By", field: "requestedBy" },
+    { label: "Gl Account", field: "glMaintenanceId" },
     {
       label: "Status",
-      field: "status",
+      field: "requestStatus",
+      type: "badge",
+    },
+    {
+      label: "Rollback Status",
+      field: "processingStatus",
       type: "badge",
     },
   ];
 
-  /* ACTIONS (UNCHANGED LOGIC) */
   actions = [
     {
       label: "Approve",
@@ -60,11 +63,14 @@ export class RollbackComponent implements OnInit{
   loadRollbacks(): void {
     this.isLoading = true;
 
-    const params = new HttpParams()
-      .set("pageIndex", "0")
-      .set("pageSize", "100")
-      .set("sortField", "")
-      .set("sortOrder", "asc");
+    let params = new HttpParams()
+      .set("page", 0)
+      .set("size", 10);
+    
+    // Append sortBy values as array items
+    params = params.append("sortBy", "id");
+    params = params.append("sortBy", "desc");
+    
     this.rollbackService.fetchRollback(params).subscribe({
       next: (res: any) => {
         console.log("Rollbacks loaded:", res);
@@ -81,7 +87,6 @@ export class RollbackComponent implements OnInit{
     });
   }
 
-  /* DIALOG HANDLERS */
   openRollbackDialog(
     actionType: 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT',
     data?: any

@@ -23,6 +23,7 @@ import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiat
 import { TransactionsLookupComponent } from "./manual-triggers/transactions-lookup/transactions-lookup.component";
 import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.component";
 import { RollbackComponent } from "./rollback/rollback.component";
+import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table.component";
 
 @NgModule({
   declarations: [
@@ -34,8 +35,8 @@ import { RollbackComponent } from "./rollback/rollback.component";
     TransactionsLookupComponent,
     AddRollbackComponent,
     RollbackComponent,
+    RollbackTableComponent
   ],
-
   imports: [
     CommonModule,
     UsersRoutingModule,
