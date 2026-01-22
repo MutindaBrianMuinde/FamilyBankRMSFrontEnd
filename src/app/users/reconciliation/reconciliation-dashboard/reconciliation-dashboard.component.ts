@@ -88,7 +88,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     'Pending': 0,
     'Manual': 0,
     'Auto Reversal': 0,
-    'Charges': 0
+    'Charges': 0,
+    'Spillovers': 0
   };
 
   selectedProcessingDate!: string;
@@ -182,6 +183,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Auto Reversal',
       'Pending',
       'Manual',
+      'Spillovers'
     ],
 
     B2C_IMT: [
@@ -245,6 +247,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         break;
       case 'Charges':
         this.tableData = this.charges.value;
+        break;
+      case 'Spillovers':
+        this.tableData = this.spillovers.value;
         break;
       case 'Manual':
         this.tableData = this.manual.value;
@@ -385,6 +390,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.getAllMisMatched(0, this.pageSize);
     this.getAllPending(0, this.pageSize);
     this.getAllAutoreversal(0, this.pageSize);
+    this.getAllSpillovers(0, this.pageSize);
     this.getAllCharges(0, this.pageSize);
     this.getAllManual(0, this.pageSize);
   }
@@ -619,6 +625,53 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       });
   }
 
+  getAllSpillovers(page: number, size: number) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+    let statusParam: string;
+    switch(this.selectedStatus) {
+      case 'SPILLOVER':
+      case 'SPILLOVERS':
+      case 'SpillOvers':
+      case 'SpillOver':
+      case 'Spillover':
+        statusParam = this.selectedStatus;
+        break;
+      default:
+        statusParam = 'Spillovers'; 
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', statusParam)
+      .set('page', page.toString())
+      .set('size', size.toString());
+    console.log('Fetching all transactions with params:', params)
+    this.reconService
+      .getByStatus(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          console.log("Spillovers response:", res);
+          const rows = res?.entity?.content ?? [];
+          this.spillovers.next(rows);
+          this.tabTotals['Spillovers'] = res?.entity?.totalElements ?? 0;
+          this.spillOverRecords = res?.entity?.totalElements ?? 0;
+
+          if (this.activeTab === 'Spillovers') {
+            this.tableData = rows;
+            this.totalElements = res?.entity?.totalElements ?? 0;
+          }
+        },
+        error: (err) => {
+          console.log("error loading spillovers", err);
+          this.isLoading = false;
+        },
+      });
+  }
+
   getAllCharges(page: number, size: number) {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
@@ -816,6 +869,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       case 'Manual':
         this.getAllManual(event.pageIndex, event.pageSize);
         break;
+      case 'Spillovers':
+        this.getAllSpillovers(event.pageIndex, event.pageSize);
+        break;
       default:
         console.warn('Unhandled tab for pagination:', this.activeTab);
     }
@@ -875,6 +931,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.pending.next([]);
     this.charges.next([]);
     this.reversal.next([]);
+    this.spillovers.next([]);
     this.manual.next([]);
 
     this.tableData = [];
