@@ -20,17 +20,17 @@ interface Card {
 }
 
 export enum ReconType {
-  MOBILE = 'MOBILE',
-  NOSTROS = 'NOSTROS',
-  CARDS = 'CARDS',
+  MOBILE = 'Mobile',
+  NOSTROS = 'Nostros',
+  CARDS = 'Cards',
   IMTS = 'IMTS',
   ATM = 'ATM',
-  CONTROLLED = 'CONTROLLED'
+  CONTROLLED = 'Controlled'
 }
 
 interface ReconStatus {
-  name: string;   // Display name (Exception, Pending, Match…)
-  key: string;    // Normalized key used in analytics
+  name: string;
+  key: string;
 }
 
 interface DynamicCard extends Card {
@@ -119,12 +119,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   currentSelectedDate!: string;
   selectedStatus: string;
 
-  // Tabs
   activeTab: string = 'All Records';
   tabs: string[] = [];
   tableData: any[] = [];
 
-  // Table data
   displayedColumns: { label: string; field: string; type?: string }[] = [];
   maxDate = new Date().toISOString().split("T")[0];
 
@@ -133,7 +131,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     'Exceptions': ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId', 'ageInDays'],
     'Pending': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId', 'ageInDays'],
     'Matches': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
-    'Charges': ['details', 'receiptNo', 'tranAmount', 'initiationTime', 'completionTime'],
+    'Charges': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
     'Auto Reversal': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
     'Debit': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
     'Paid In': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],    
@@ -160,9 +158,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     completionTime: 'Completion Time',
   };
 
-  // Column type configurations
   columnTypes: { [key: string]: string } = {
-    valueDate: 'date',
+    reconDate: 'date',
     tranAmount: 'amount',
     status: 'badge',
     select: 'checkbox'
@@ -196,7 +193,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     ]
   };
 
-  // Pagination properties
   currentPage = 0;
   pageSize = 10;
   totalElements = 0;
@@ -221,10 +217,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   private normalizeStatus(status: string): string {
     return status
-      .replace(/S$/, '')               // EXCEPTIONS → EXCEPTION
-      .replace(/_/g, ' ')              // AUTO_REVERSAL → AUTO REVERSAL
+      .replace(/S$/, '')
       .toLowerCase()
-      .replace(/\b\w/g, c => c.toUpperCase()); // Title Case
+      .replace(/\b\w/g, c => c.toUpperCase()); 
   }
 
   onTabChange(tab: string): void {
@@ -232,7 +227,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentPage = 0;
     this.updateColumns();
 
-    // ✅ Just switch data, don't refetch
     switch (tab) {
       case 'All Records':
         this.tableData = this.all.value;
@@ -297,7 +291,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    // ✅ Persist values ONCE
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
     this.selectedModuleTypeId = Number(moduleTypeId);
@@ -311,7 +304,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     this.reconService.initReconDate(body).subscribe({
       next: (response) => {
-        // ✅ Any 2xx response lands here
         this.isLoading = false;
 
         console.log('Recon initiation response:', response);
@@ -326,7 +318,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
         const message = err?.error?.message || err?.message;
 
-        // ❌ Genuine failure
         this.snackbar.alertError(message || 'Failed to initiate reconciliation');
       }
     });
@@ -352,10 +343,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.allRecords = analytics.totalCount ?? 0;
         this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
         
-        // Extract distinct statuses from analytics
         const distinctStatuses = analytics.distinctStatuses || [];
         
-        // Convert analytics statuses to ReconStatus format
         this.statuses = distinctStatuses.map((status: string) => {
           const normalized = this.normalizeStatus(status);
           return {
@@ -364,7 +353,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           };
         });
         
-        // Update counts from analytics
         this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
         this.mismatchRecords = analytics.statusBreakdown?.Exceptions?.count || analytics.statusBreakdown?.Exception?.count || 0;
         this.reversalRecords = analytics.statusBreakdown?.AUTOREVERSALS?.count || analytics.statusBreakdown?.AUTOREVERSAL?.count || analytics.statusBreakdown?.Autoreversal?.count || 0;
@@ -376,7 +364,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 }
 
-  /** Utility reset method */
   public resetAnalytics() {
     this.allRecords = 0;
     this.mismatchRecords = 0;
@@ -386,6 +373,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.chargeRecords = 0;
     this.reversalRecords = 0;
     this.spillOverRecords = 0;
+
+    this.latestStatusBreakdown = {};
+    this.statuses = [];
+    // this.cardList = [];
   }
 
   public fetchAllTabData(): void {
@@ -508,15 +499,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     let statusParam: string;
     switch(this.selectedStatus) {
-      case 'Exceptions':
+      case 'Exception':
       case 'EXCEPTIONS':
       case 'EXCEPTION':
         statusParam = this.selectedStatus;
         break;
       default:
-        // If selectedStatus doesn't match any known variation,
-        // you can set a default or check other possibilities
-        statusParam = 'Exception'; // or whichever is your preferred default
+        statusParam = 'Exceptions'; 
     }
 
     const params = new HttpParams()
@@ -597,9 +586,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         statusParam = this.selectedStatus;
         break;
       default:
-        // If selectedStatus doesn't match any known variation,
-        // you can set a default or check other possibilities
-        statusParam = 'AUTOREVERSALS'; // or whichever is your preferred default
+        statusParam = 'AUTOREVERSALS'; 
     }
 
     const params = new HttpParams()
@@ -644,9 +631,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         statusParam = this.selectedStatus;
         break;
       default:
-        // If selectedStatus doesn't match any known variation,
-        // you can set a default or check other possibilities
-        statusParam = 'Charge'; // or whichever is your preferred default
+        statusParam = 'Charge'; 
     }
 
     const params = new HttpParams()
@@ -663,7 +648,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         next: (res) => {
           console.log("Charge response:", res);
           const rows = res?.entity?.content ?? [];
-          this.reversal.next(rows);
+          this.charges.next(rows);
           this.tabTotals['Charges'] = res?.entity?.totalElements ?? 0;
           this.chargeRecords = res?.entity?.totalElements ?? 0;
 
@@ -714,101 +699,101 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   private buildCards(): void {
-  // If we have status breakdown from analytics, use that
-  if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
-    this.buildCardsFromAnalytics();
-  } else {
-    this.buildCardsFromStatuses();
+    if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
+      this.buildCardsFromAnalytics();
+    } else {
+      this.buildCardsFromStatuses();
+    }
   }
-}
 
-private buildCardsFromAnalytics(): void {
-  const totalCard = {
-    title: 'Total Transactions',
-    subTitle: 'Generate All Transactions Records Excel',
-    count: this.allRecords,
-    icon: 'accounts_icon.svg',
-    statusKey: '*'
-  };
+  private buildCardsFromAnalytics(): void {
+    const breakdown = this.latestStatusBreakdown || {};
 
-  const matchCard = {
-    title: 'Matched',
-    subTitle: 'Generate Match Transactions Records Excel',
-    count: this.matchedRecords,
-    icon: 'accounts_icon.svg',
-    statusKey: 'Match'
-  };
+    const totalCard = {
+      title: 'Total Transactions',
+      subTitle: 'Generate All Transactions Records Excel',
+      count: this.allRecords,
+      icon: 'accounts_icon.svg',
+      statusKey: '*'
+    };
 
-  const manualCard = {
-    title: 'Manual',
-    subTitle: 'Generate Manual Transactions Records Excel',
-    count: this.manualRecords,
-    icon: 'accounts_icon.svg',
-    statusKey: 'Manual'
-  };
+    const matchCard = {
+      title: 'Matched',
+      subTitle: 'Generate Match Transactions Records Excel',
+      count: this.matchedRecords,
+      icon: 'accounts_icon.svg',
+      statusKey: 'Match'
+    };
 
-  // Create cards from status breakdown
-  const statusCards = Object.keys(this.latestStatusBreakdown)
-    .filter(status => status !== 'Match' && status !== 'Manual') // These have dedicated cards
+    const manualCard = {
+      title: 'Manual',
+      subTitle: 'Generate Manual Transactions Records Excel',
+      count: this.manualRecords,
+      icon: 'accounts_icon.svg',
+      statusKey: 'Manual'
+    };
+
+    const statusCards = Object.keys(breakdown)
+    .filter(status => status !== 'Match' && status !== 'Manual')
     .map(statusKey => {
-      const statusData = this.latestStatusBreakdown[statusKey];
       const normalizedName = this.normalizeStatus(statusKey);
-      
+
       return {
         title: normalizedName,
         subTitle: `Generate ${normalizedName} Transactions Records Excel`,
-        count: statusData?.count || 0,
+        count: breakdown[statusKey]?.count ?? 0,
         icon: 'accounts_icon.svg',
-        statusKey 
+        statusKey
       };
     });
 
-  this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
-}
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+  }
 
-private buildCardsFromStatuses(): void {
-  const totalCard = {
-    title: 'Total Transactions',
-    subTitle: 'Generate All Transactions Records Excel',
-    count: this.allRecords,
-    icon: 'accounts_icon.svg',
-    statusKey: '*'
-  };
+  private buildCardsFromStatuses(): void {
+    const breakdown = this.latestStatusBreakdown || {};
 
-  const matchCard = {
-    title: 'Matched',
-    subTitle: 'Generate Match Transactions Records Excel',
-    count: this.matchedRecords,
-    icon: 'accounts_icon.svg',
-    statusKey: 'Match'
-  };
+    const totalCard = {
+      title: 'Total Transactions',
+      subTitle: 'Generate All Transactions Records Excel',
+      count: this.allRecords,
+      icon: 'accounts_icon.svg',
+      statusKey: '*'
+    };
 
-  const manualCard = {
-    title: 'Manual',
-    subTitle: 'Generate Manual Transactions Records Excel',
-    count: this.manualRecords,
-    icon: 'accounts_icon.svg',
-    statusKey: 'Manual'
-  };
+    const matchCard = {
+      title: 'Matched',
+      subTitle: 'Generate Match Transactions Records Excel',
+      count: this.matchedRecords,
+      icon: 'accounts_icon.svg',
+      statusKey: 'Match'
+    };
 
-  const statusCards = this.statuses
+    const manualCard = {
+      title: 'Manual',
+      subTitle: 'Generate Manual Transactions Records Excel',
+      count: this.manualRecords,
+      icon: 'accounts_icon.svg',
+      statusKey: 'Manual'
+    };
+
+    const statusCards = this.statuses
     .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
     .map(status => ({
       title: status.name,
       subTitle: `Generate ${status.name} Transactions Records Excel`,
-      count: this.latestStatusBreakdown?.[status.key]?.count ?? 0,
+      count: breakdown[status.key]?.count ?? 0,
       icon: 'accounts_icon.svg',
-      statusKey: status.key // 👈 FROM BACKEND
+      statusKey: status.key
     }));
 
-  this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
-}
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+  }
 
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     console.log('Page changed:', event);
     this.currentPage = event.pageIndex;
 
-    // Fetch data for the current tab with new pagination
     switch (this.activeTab) {
       case 'All Records':
         this.getAllTrans(event.pageIndex, event.pageSize);
@@ -858,7 +843,6 @@ private buildCardsFromStatuses(): void {
   }
 
   viewRecords(row: any) {
-    // Create the columns array from the displayedColumns
     const columns = this.displayedColumns
       .map(col => col.field)
       .filter(field => field !== 'action' && field !== 'select');
@@ -885,7 +869,6 @@ private buildCardsFromStatuses(): void {
   }
 
   public resetUIForNewSelection(): void {
-    // Clear table data
     this.all.next([]);
     this.matched.next([]);
     this.mismatch.next([]);
@@ -897,7 +880,6 @@ private buildCardsFromStatuses(): void {
     this.tableData = [];
     this.totalElements = 0;
 
-    // Reset analytics/cards
     this.resetAnalytics();
   }
 
@@ -928,7 +910,6 @@ private buildCardsFromStatuses(): void {
     
     if (!module) return '';
 
-    // 🔥 Normalize backend name → frontend key
     return module.name.replace(/\s+/g, '_').toUpperCase();
   }
 
@@ -957,7 +938,6 @@ private buildCardsFromStatuses(): void {
     return iconMap[tab] || 'records.svg';
   }
 
-  /** Fetch modules */
   getModules(): void {
     this.isLoading = true;
 

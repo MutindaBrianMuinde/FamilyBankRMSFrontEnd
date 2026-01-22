@@ -19,7 +19,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy" },
-    { label: "Gl Account", field: "glMaintenanceId" },
+    { label: "Gl Account", field: "glMaintenanceName" },
     {
       label: "Status",
       field: "requestStatus",

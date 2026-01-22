@@ -137,7 +137,7 @@ export class RollbackTableComponent {
     
     switch (statusLower) {
       case 'pending_approval':
-        return { text: 'Pending Approval', color: 'blue' };
+        return { text: 'Pending', color: 'blue' };
       case 'approved':
         return { text: 'Approved', color: 'green' };
       case 'pending':
