@@ -23,20 +23,19 @@
               GL Account*
             </label>
 
-            <select
+            <mat-select
               formControlName="glMaintenanceId"
-              class="w-full h-10 px-3 pr-8 text-sm border border-gray-300 rounded-md text-gray-900 
-              placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-gray-50 appearance-none"
+              placeholder="Select GL Account"
+              class="w-full h-10 px-3 pr-8 text-sm border border-gray-300 rounded-md 
+              text-gray-900 bg-gray-50 appearance-none gl-select-small-placeholder"
             >
-              <option value="" >Select GL Account</option>
-
-              <option
+              <mat-option
                 *ngFor="let gl of glAccounts"
-                [ngValue]="gl"
+                [value]="gl.id"
               >
                 {{ gl.glName }} ({{ gl.glNumber }})
-              </option>
-            </select>
+              </mat-option>
+            </mat-select>
           </div>
 
           <div *ngIf="actionType === 'ADD'">
