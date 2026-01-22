@@ -215,6 +215,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   { name: "username", label: "Email", type: "text", required: true },
   { name: "password", label: "Password", type: "password", required: true },
   { name: "localPath", label: "Local Path", type: "text", required: true },
+  { name: "reconFileConfigId",label: "Recon File Config",type: "select", required: true, options: [],},
 ],
   };
 
