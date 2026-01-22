@@ -19,7 +19,6 @@ import { SharedModule } from 'src/app/shared/shared.module';
 import { ConfigurationsRoutingModule } from './configurations-routing.module';
 import { BatchFileDownloadResponseComponent } from './dialogs/batch-file-download-response/batch-file-download-response.component';
 import { ReconFileConfigDetailsComponent } from './dialogs/recon-file-config-details/recon-file-config-details.component';
-import { ReconManagementTableComponent } from './pages/recon-management/recon-management-table/recon-management-table.component';
 import { ReconManagementComponent } from './pages/recon-management/recon-management.component';
 import { SubsidiaryComponent } from './glconfigs/subsidiary/subsidiary.component';
 import { AddSubsidiaryComponent } from './glconfigs/subsidiary/add-subsidiary/add-subsidiary.component';
@@ -53,7 +52,6 @@ import { AddMatchingConfigurationComponent } from './add-matching-configuration/
         ReconFileConfigDetailsComponent,
         BatchFileDownloadResponseComponent,
         ReconManagementComponent,
-        ReconManagementTableComponent,
         SubsidiaryComponent,
         AddSubsidiaryComponent,
         ViewSubsidiaryComponent,

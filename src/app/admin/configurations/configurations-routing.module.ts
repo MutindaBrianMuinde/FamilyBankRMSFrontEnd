@@ -21,7 +21,7 @@ import { AddMatchingConfigurationComponent } from "./add-matching-configuration/
 
 const routes: Routes = [
   {
-    path: "recon_management",
+    path: "view",
     component: ReconManagementComponent,
   },
   {

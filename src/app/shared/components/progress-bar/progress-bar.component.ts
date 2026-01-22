@@ -1,17 +1,18 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input } from "@angular/core";
+
+export interface ProgressBarData {
+  label: string; 
+  used: number; 
+  max: number; 
+  percentage: number; 
+}
 
 @Component({
-  selector: 'app-progress-bar',
+  selector: "app-progress-bar",
   standalone: false,
-  templateUrl: './progress-bar.component.html',
-  styleUrl: './progress-bar.component.scss'
+  templateUrl: "./progress-bar.component.html",
+  styleUrl: "./progress-bar.component.scss",
 })
 export class ProgressBarComponent {
-
-
-
-  @Input() progressData: any = {
-    text: 'JVM Memory',
-    value: 60
-  }
+  @Input({ required: true }) progressData!: ProgressBarData;
 }
