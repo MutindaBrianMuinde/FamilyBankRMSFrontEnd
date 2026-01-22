@@ -56,7 +56,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     this.rollbackForm = this.fb.group({
       id: [''],
-      glMaintenanceId: [''],
+      glMaintenanceId: [null],
       reconDate: [''],
       reason: [''],
       remarks: ['']
@@ -82,7 +82,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     });
 
     this.loadGLAccounts();
-    this.setupAutocomplete();
+    // this.setupAutocomplete();
 
     if (this.dialogData.data) {
       const data = this.dialogData.data;
@@ -137,51 +137,49 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       });
   }
 
-  private filterGLAccounts(value: any): LookupItem[] {
-    if (!value || typeof value !== 'string') {
-      return this.glAccounts;
-    }
+  // private filterGLAccounts(value: any): LookupItem[] {
+  //   if (!value || typeof value !== 'string') {
+  //     return this.glAccounts;
+  //   }
 
-    const filterValue = value.toLowerCase();
-    return this.glAccounts.filter(gl =>
-      gl.glName.toLowerCase().includes(filterValue) ||
-      gl.glNumber.toLowerCase().includes(filterValue)
-    );
-  }
+  //   const filterValue = value.toLowerCase();
+  //   return this.glAccounts.filter(gl =>
+  //     gl.glName.toLowerCase().includes(filterValue) ||
+  //     gl.glNumber.toLowerCase().includes(filterValue)
+  //   );
+  // }
 
-  private setupAutocomplete(): void {
-    this.filteredGLAccounts = this.rollbackForm.get('glMaintenanceId')!.valueChanges.pipe(
-      startWith(''),
-      debounceTime(200),
-      distinctUntilChanged(),
-      map(value => typeof value === 'string' ? this.filterGLAccounts(value) : this.glAccounts)
-    );
-  }
+  // private setupAutocomplete(): void {
+  //   this.filteredGLAccounts = this.rollbackForm.get('glMaintenanceId')!.valueChanges.pipe(
+  //     startWith(''),
+  //     debounceTime(200),
+  //     distinctUntilChanged(),
+  //     map(value => typeof value === 'string' ? this.filterGLAccounts(value) : this.glAccounts)
+  //   );
+  // }
 
-  displayGLAccount = (value: any): string => {
-    if (!value) return '';
+  // displayGLAccount = (value: any): string => {
+  //   if (!value) return '';
 
-    // typing
-    if (typeof value === 'string') return value;
+  //   // typing
+  //   if (typeof value === 'string') return value;
 
-    // selected object
-    if (value.glName && value.glNumber) {
-      return `${value.glName} (${value.glNumber})`;
-    }
+  //   // selected object
+  //   if (value.glName && value.glNumber) {
+  //     return `${value.glName} (${value.glNumber})`;
+  //   }
 
-    // array of ids or any other shape
-    return '';
-  };
+  //   // array of ids or any other shape
+  //   return '';
+  // };
 
-  onGLAccountSelected(event: any): void {
-    const gl = event.option.value as LookupItem;
+  // onGLAccountSelected(event: any): void {
+  //   const gl = event.option.value as LookupItem;
 
-    // show selected GL in input
-    this.rollbackForm.get('glMaintenanceId')?.setValue(gl);
+  //   this.rollbackForm.get('glMaintenanceId')?.setValue(gl);
 
-    // maintain ids separately (unchanged backend contract)
-    this.selectedGLAccounts = [gl];
-  }
+  //   this.selectedGLAccounts = [gl];
+  // }
 
   onSubmit() {
     if (this.rollbackForm.invalid) return;
@@ -193,7 +191,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     switch (this.actionType) {
       case 'ADD':
         request$ = this.rollbackservice.createRollback({
-          glMaintenanceId: this.selectedGLAccounts.map(g => g.id),
+          glMaintenanceId: [formValue.glMaintenanceId.id],
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });
