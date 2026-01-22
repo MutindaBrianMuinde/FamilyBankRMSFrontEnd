@@ -418,7 +418,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   isAllDataComplete(): boolean {
-    return this.step1Form.valid && this.step2Form.valid;
+    return this.step1Form.valid
   }
 
   // Step submission
