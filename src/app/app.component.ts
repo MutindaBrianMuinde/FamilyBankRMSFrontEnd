@@ -28,8 +28,6 @@ export class AppComponent implements OnInit, OnDestroy {
         const userAgent = window.navigator.userAgent;
 
        if (userAgent.indexOf('Edg/') > -1) {
-            // Idle timeout: 5 minutes (300 seconds)
-            // bn-ng-idle expects SECONDS, not milliseconds
             this.idleSubscription = this.bnIdle.startWatching(5 * 60).subscribe((isIdle) => {
                 if (isIdle) {
                     console.log('User has been idle for 5 minutes, logging out...');
@@ -82,7 +80,6 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
-        // Clean up subscriptions
         if (this.idleSubscription) {
             this.idleSubscription.unsubscribe();
         }

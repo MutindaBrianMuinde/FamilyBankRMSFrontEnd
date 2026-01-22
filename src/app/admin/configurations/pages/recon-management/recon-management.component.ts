@@ -17,16 +17,16 @@ export class ReconManagementComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
     { label: "ID", field: "index" },
-    { label: "reconDate", field: "reconDate" },
-    { label: "processType", field: "processType" },
-    { label: "processedTime", field: "processed_time" },
-    { label: "reconType", field: "recon_Type" },
-    { label: "matched", field: "total_matched" },
-    { label: "unMatched", field: "total_unmatched" },
-    { label: "retryCount", field: "retry_count" },
-    { label: "glAccount", field: "gl_account" },
-    { label: "startDate", field: "start_date" },
-    { label: "endDate", field: "end_date" },
+    { label: "Recon Date", field: "reconDate" },
+    { label: "Process Type", field: "processType" },
+    { label: "Processed Time", field: "processed_time" },
+    { label: "Recon Type", field: "recon_Type" },
+    { label: "Total Matched", field: "total_matched" },
+    { label: "Total Unmatched", field: "total_unmatched" },
+    { label: "Retry Count", field: "retry_count" },
+    { label: "GL Account", field: "gl_account" },
+    { label: "Start Date", field: "start_date" },
+  { label: "End Date", field: "end_date" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;

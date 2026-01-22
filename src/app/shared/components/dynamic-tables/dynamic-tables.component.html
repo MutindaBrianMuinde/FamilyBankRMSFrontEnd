@@ -50,20 +50,14 @@
     </button>
   </div>
 
- <div class="relative w-1/4 max-w-md tailwind-only" *ngIf="showModuleTypeFilter">
+ <div class="relative w-1/4 max-w-md tailwind-only"  style="width: 230px;" *ngIf="showModuleTypeFilter">
   <div class="relative flex items-center">
-   <!-- <input
-  type="text"
-  [formControl]="moduleControl"
-  [matAutocomplete]="moduleAuto"
-  (input)="onModuleInput($event)"
-  (focus)="onModuleFocus()"
-  (click)="onModuleFocus()"
-  (keydown)="onModuleKeydown($event)"
-  placeholder="Filter by module type..."
-  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]"
-/> -->
 
+      <img
+      src="assets/images/filterimage.svg"
+      alt="filter"
+      class="w-5 h-5  absolute left-3 pointer-events-none z-10"
+    />
 <input
   type="text"
   [formControl]="moduleControl"
@@ -73,7 +67,12 @@
   (click)="onModuleFocus()"
   (keydown)="onModuleKeydown($event)"
   (blur)="onModuleBlur()"
-  placeholder="Filter by module type..."
+  placeholder="Filter records"
+
+ [ngClass]="{
+        'pl-10 pr-10 text-left': isSelectedModule(),
+        'px-3 pr-10 text-center placeholder:text-center': !isSelectedModule()
+      }"
   class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]"
 />
     
