@@ -41,12 +41,12 @@ export enum EmailAccountType {
 }
 
 
-// export const EmailServerMap: Record<EmailAccountType, string> = {
-//   [EmailAccountType.IMAP]: "imap.custom.com", 
-//   [EmailAccountType.POP3]: "pop3.custom.com", 
-//   [EmailAccountType.OUTLOOK]: "outlook.office365.com",
-//   [EmailAccountType.GMAIL]: "imap.gmail.com",
-// };
+export const EmailServerMap: Record<EmailAccountType, string> = {
+  [EmailAccountType.IMAP]: "imap.custom.com", 
+  [EmailAccountType.POP3]: "pop3.custom.com", 
+  [EmailAccountType.OUTLOOK]: "outlook.office365.com",
+  [EmailAccountType.GMAIL]: "imap.gmail.com",
+};
 
 export enum AuthType {
   NONE = "NONE",
@@ -124,9 +124,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   emailAccountTypes = Object.values(EmailAccountType);
   reconFileConfigs: ReconFileConfig[] = [];
 
-  // API Specific Properties
+ 
   showApiConfiguration = false;
-  apiStep = 1; // 1 for tester, 2 for configuration
+  apiStep = 1; 
   apiTesterForm: FormGroup;
   apiConfigForm: FormGroup;
   httpMethods = ["GET", "POST", "PUT", "DELETE", "PATCH"];
@@ -209,7 +209,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     label: "Email Provider", 
     type: "select", 
     required: true,
-    options: Object.values(EmailAccountType), // This will show Gmail, Outlook, IMAP, POP3
+    options: Object.values(EmailAccountType),
   },
   { name: "port", label: "Port", type: "number", required: true },
   { name: "username", label: "Email", type: "text", required: true },
@@ -868,6 +868,19 @@ onEmailProviderChange(provider: EmailAccountType): void {
         ...fileSource,
         reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
       };
+
+
+    // Reverse map hostname for EMAIL source type when editing
+    if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
+      const reverseMap = Object.entries(EmailServerMap).find(
+        ([_, value]) => value === fileSource.hostname
+      );
+      if (reverseMap) {
+        formData.hostname = reverseMap[0]; // Set to the EmailAccountType key (e.g., "Gmail")
+      }
+    }
+
+
       console.log("Prepared form data for patching:", formData);
       this.mainForm.patchValue(formData);
 
