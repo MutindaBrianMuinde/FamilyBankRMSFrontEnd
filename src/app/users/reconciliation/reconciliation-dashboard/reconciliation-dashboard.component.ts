@@ -180,11 +180,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   private readonly moduleTabs: Record<string, string[]> = {
     default: [
       'All Records',
-      'Exceptions',
       'Matches',
-      'Auto Reversal',
+      'Exceptions',
       'Pending',
       'Manual',
+      'Auto Reversal',
       'Spillovers'
     ],
 
