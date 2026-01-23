@@ -81,8 +81,8 @@ export class AddSubsidiaryComponent implements OnInit {
   }
 
   request$.subscribe({
-    next: () => {
-      this.notificationService.alertSuccess('Subsidiary saved successfully!');
+    next: (response) => {
+      this.notificationService.alertSuccess(response.message);
       this.dialogRef.close();
     },
     error: (err) => {

@@ -49,27 +49,11 @@ export class ConfigshandlerService {
     return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
-  activateany(anyId): Observable<any> {
-    const activateSubsidiaryUrl = `${this.subsidiary_url}activate-any/${anyId}`;
 
-    return this.http.put<any>(activateSubsidiaryUrl, {});
-  }
 
-  getAllActiveanys(): Observable<any> {
-    const getAllActiveanysUrl = `${this.subsidiary_url}active-anys`;
-
-    return this.http.get<any>(getAllActiveanysUrl, {});
-  }
-
-  getAllanys(): Observable<any> {
-    const getAllanysUrl = `${this.subsidiary_url}all-anys`;
-
-    return this.http.get<any>(getAllanysUrl);
-  }
-
-  createSubsidiary(subsidiaryData: any): Observable<any> {
+  createSubsidiary(subsidiaryData: any): Observable<{message: string}> {
     const createSubsidiaryUrl = `${this.subsidiary_url}create`;
-    return this.http.post<any>(createSubsidiaryUrl, subsidiaryData);
+    return this.http.post<{message: string}>(createSubsidiaryUrl, subsidiaryData);
   }
 
 
@@ -86,10 +70,10 @@ export class ConfigshandlerService {
 
   
 
-  updateSubsidiary(id, payload): Observable<any> {
+  updateSubsidiary(id, payload): Observable<{message: string}> {
     const getAllinactiveanysUrl = `${this.subsidiary_url}update/${id}`;
 
-    return this.http.put<any>(getAllinactiveanysUrl, payload);
+    return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
   }
 
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
