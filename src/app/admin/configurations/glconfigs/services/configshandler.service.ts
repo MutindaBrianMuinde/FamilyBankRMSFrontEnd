@@ -85,9 +85,9 @@ export class ConfigshandlerService {
   }
 
   updateSubsidiary(id, payload): Observable<any> {
-    const getAllinactiveanysUrl = `${this.subsidiary_url}update-any`;
+    const getAllinactiveanysUrl = `${this.subsidiary_url}update/${id}`;
 
-    return this.http.put<any>(getAllinactiveanysUrl, id);
+    return this.http.put<any>(getAllinactiveanysUrl, payload);
   }
 
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */

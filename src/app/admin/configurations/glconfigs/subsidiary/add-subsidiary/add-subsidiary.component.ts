@@ -57,7 +57,8 @@ export class AddSubsidiaryComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError('Failed to delete subsidiary: ' + err.message);
+      const errorMessage = err.error?.message || err.statusText || 'An error occurred';
+        this.notificationService.alertError('Failed to delete subsidiary: ' + errorMessage);
       },
       complete: () => (this.loading = false)
     });
@@ -87,7 +88,8 @@ export class AddSubsidiaryComponent implements OnInit {
     },
     error: (err) => {
       this.loading = false;
-      this.notificationService.alertError('Failed to save subsidiary: ' + err.message);
+      const errorMessage = err.error?.message || err.statusText || 'An error occurred';
+      this.notificationService.alertError('Failed to save subsidiary: ' + errorMessage);
     },
     complete: () => (this.loading = false)
   });
