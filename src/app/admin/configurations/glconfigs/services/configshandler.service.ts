@@ -50,53 +50,56 @@ export class ConfigshandlerService {
     return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
-  activateany(anyId): Observable<any> {
-    const activateSubsidiaryUrl = `${this.subsidiary_url}activate-any/${anyId}`;
 
-    return this.http.put<any>(activateSubsidiaryUrl, {});
-  }
 
-  getAllActiveanys(): Observable<any> {
-    const getAllActiveanysUrl = `${this.subsidiary_url}active-anys`;
-
-    return this.http.get<any>(getAllActiveanysUrl, {});
-  }
-
-  getAllanys(): Observable<any> {
-    const getAllanysUrl = `${this.subsidiary_url}all-anys`;
-
-    return this.http.get<any>(getAllanysUrl);
-  }
-
-  createSubsidiary(subsidiaryData: any): Observable<any> {
+  createSubsidiary(subsidiaryData: any): Observable<{message: string}> {
     const createSubsidiaryUrl = `${this.subsidiary_url}create`;
-    return this.http.post<any>(createSubsidiaryUrl, subsidiaryData);
+    return this.http.post<{message: string}>(createSubsidiaryUrl, subsidiaryData);
   }
 
-  deleteSub(anyId): Observable<any> {
-    const deactivateSubsidiaryUrl = `${this.subsidiary_url}deactivate-any`;
 
-    return this.http.put<any>(deactivateSubsidiaryUrl, { id: anyId });
+
+
+  deleteSub(id: number): Observable<{message: string}> {
+    console.log('Deleting status condition ID:', id);
+  
+    return this.http.delete< {message: string}>(
+      `${this.subsidiary_url}soft-delete/${id}`,
+      // { params: { id: id.toString() } }
+    );
   }
 
-  getAllinactiveanys(anyId): Observable<any> {
-    const getAllinactiveanysUrl = `${this.subsidiary_url}inactive-anys`;
+  
 
-    return this.http.put<any>(getAllinactiveanysUrl, {});
-  }
+  updateSubsidiary(id, payload): Observable<{message: string}> {
+    const getAllinactiveanysUrl = `${this.subsidiary_url}update/${id}`;
 
-  updateSubsidiary(id, payload): Observable<any> {
-    const getAllinactiveanysUrl = `${this.subsidiary_url}update-any`;
-
-    return this.http.put<any>(getAllinactiveanysUrl, id);
+    return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
   }
 
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
   createCurrency(currencyData: {
     currencyName: string;
     status: boolean;
-  }): Observable<any> {
-    return this.http.post<any>(`${this.currency_url}`, currencyData);
+  }): Observable<{message: string}> {
+    return this.http.post<{message: string}>(`${this.currency_url}`, currencyData);
+  }
+
+
+    updateCurrency(id, payload): Observable<{message: string}> {
+    const getAllinactiveanysUrl = `${this.currency_url}/update/${id}`;
+
+    return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
+  }
+
+
+    deleteCurrency(id: number): Observable<{message: string}> {
+    console.log('Deleting Currency ID:', id);
+  
+    return this.http.delete< {message: string}>(
+      `${this.currency_url}/${id}`,
+      // { params: { id: id.toString() } }
+    );
   }
 
   getAllCurrencies(
@@ -166,10 +169,6 @@ export class ConfigshandlerService {
       }),
     });
   }
-
-  // uploadGLAccountsBulk(formData: FormData) {
-  //   throw new Error("Method not implemented.");
-  // }
 
   /**
    * Upload GL Accounts in bulk via Excel file
