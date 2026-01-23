@@ -110,7 +110,7 @@ export class CurrencyComponent implements OnInit {
     this.openCurrencyDialog("add");
   }
 
-  editCurrency(data: any): void {
+  editCurrency(data: any){
     this.openCurrencyDialog("update", data);
   }
 

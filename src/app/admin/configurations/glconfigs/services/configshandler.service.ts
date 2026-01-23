@@ -75,7 +75,7 @@ export class ConfigshandlerService {
 
     return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
   }
-
+  
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
   createCurrency(currencyData: {
     currencyName: string;
@@ -85,11 +85,7 @@ export class ConfigshandlerService {
   }
 
 
-    updateCurrency(id, payload): Observable<{message: string}> {
-    const getAllinactiveanysUrl = `${this.currency_url}/update/${id}`;
-
-    return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
-  }
+ 
 
 
     deleteCurrency(id: number): Observable<{message: string}> {
@@ -115,6 +111,13 @@ export class ConfigshandlerService {
       sortDir: sortDir,
     };
     return this.http.get<any>(`${this.currency_url}`, { params });
+  }
+
+
+     updateCurrency(id, payload): Observable<{message: string}> {
+    const updater = `${this.currency_url}/update/${id}`;
+
+    return this.http.put<{message: string}>(updater, payload);
   }
 
   /********************************************=========CONFIGURE MODULE TYPES SERVICE =============********************* */
