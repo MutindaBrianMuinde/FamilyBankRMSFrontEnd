@@ -54,6 +54,7 @@ export class ReconStatusComponent implements OnInit {
     { 
       label: "Status", 
       field: "status",
+      type: "badge",
       formatter: (row: StatusCondition) => ({
         text: row.status ? "Active" : "Inactive",
         badgeClass: row.status ? "badge-success" : "badge-warning",

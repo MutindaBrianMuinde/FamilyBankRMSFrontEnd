@@ -3,7 +3,7 @@
 >
   <!-- LEFT PANEL -->
   <div class="flex items-center justify-center px-6 lg:px-16 h-full">
-    <div class="w-full max-w-[439px]">
+    <div class="w-full max-w-[439px] scale-[1] origin-center">
       <!-- Logo -->
       <img
         src="assets/images/famlogo2.png"
@@ -65,43 +65,46 @@
         <button
           type="submit"
           [disabled]="loading || authForm.invalid"
-          class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center"
+          class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-between px-4"
         >
-          <span
-            *ngIf="loading"
-            class="spinner-border spinner-border-sm mr-2"
-          ></span>
-          {{ loading ? "Logging in..." : "Login" }}
-        </button>
+          <!-- Button text on the left -->
+          <span class="font-medium text-[14px]">
+            {{ loading ? "Logging in..." : "Login" }}
+          </span>
 
-        <!-- Remember + Forgot -->
-        <div class="flex justify-between items-center mt-2">
-          <!-- Remember Me -->
-          <label class="flex items-center gap-2 whitespace-nowrap">
-            <input
-              type="checkbox"
-              formControlName="rememberMe"
-              class="w-[23px] h-[19px] border border-[#2E3092] rounded"
+          <!-- Icons on the right -->
+          <div class="flex items-center">
+            <!-- Vector icon when not loading -->
+            <img
+              *ngIf="!loading"
+              src="assets/images/Vector.png"
+              alt="Arrow Vector"
+              class="h-5 w-5"
             />
-            <span class="font-inter text-[15px] leading-[52px] font-medium">
-              Remember Me
-            </span>
-          </label>
-        </div>
+
+            <!-- Spin icon when loading -->
+            <img
+              *ngIf="loading"
+              src="assets/images/loading.png"
+              alt="Loading..."
+              class="h-5 w-5 animate-spin"
+            />
+          </div>
+        </button>
       </form>
     </div>
   </div>
 
   <!-- RIGHT PANEL (HIDDEN ON MOBILE) -->
   <div class="hidden lg:flex items-center justify-center h-full px-6 relative">
-    <div class="relative w-full max-w-[920px] aspect-[920/878]">
+    <div class="relative w-full max-w-[920px] aspect-[940/878]">
       <img
         src="assets/images/signin.png"
         alt="Signin Illustration"
         class="absolute inset-0 w-full h-full object-cover rounded-[20px] shadow-lg"
       />
       <div
-        class="absolute bottom-[4%] left-[5%] text-white font-inter font-medium text-[clamp(28px,4.5vw,48px)] leading-[1.05] max-w-[85%]"
+        class="absolute bottom-[4%] left-[5%] text-white font-inter font-medium text-[clamp(16px,4.5vw,36px)] leading-[1.05] max-w-[85%]"
       >
         An Enterprise<br />
         Reconciliation and<br />

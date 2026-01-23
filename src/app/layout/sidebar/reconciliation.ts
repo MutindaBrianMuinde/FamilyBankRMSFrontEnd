@@ -17,7 +17,7 @@ const reconciliation = [
   {
     path: "/users/reconciliation-dashboard",
     title: "Reconciliation",
-    moduleName: "gfr-management",
+    moduleName: "reconciliation",
     iconType: "feather",
     icon: "repeat",
     class: "",
@@ -32,9 +32,9 @@ const reconciliation = [
   {
     path: "/users/manual-triggers",
     title: "Manual Reconciliation",
-    moduleName: "gfr-management",
+    moduleName: "manual-reconciliation",
     iconType: "feather",
-    icon: "repeat",
+    icon: "git-merge",
     class: "",
     groupTitle: false,
     badge: "",
