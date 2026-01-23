@@ -59,5 +59,20 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
+  {
+    path: "/users/rollback",
+    title: "Rollback",
+    moduleName: "rollback",
+    iconType: "feather",
+    icon: "rewind",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER", "All"],
+    privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
 ];
 export { reconciliation };

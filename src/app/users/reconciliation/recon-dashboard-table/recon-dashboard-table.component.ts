@@ -19,9 +19,6 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() pageTitle = "";
   @Input() pageSubtitle = "";
   @Input() TableSubtitle = "";
-  @Input() addButtonLabel = "Add";
-  @Input() showAddButton = true;
-  @Output() add = new EventEmitter<void>();
 
   searchText: string = "";
   @Output() search = new EventEmitter<string>();
@@ -32,17 +29,17 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() buttons: string[] = [];
 
   @Input() showSearch = true;
-
   @Input() searchPlaceholder = "Search";
+
   searchTerm = "";
+  selectedRows = new Set<any>();
+  pagedData: any[] = [];
 
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
   @Input() totalElements = 0;
 
   @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
-
-
   @Output() rowClick = new EventEmitter<any>();
 
   filteredData: any[] = [];
@@ -50,11 +47,8 @@ export class ReconDashboardTableComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["data"]) {
       this.applyFilter();
+      this.selectedRows.clear();
     }
-  }
-
-  onAdd(): void {
-    this.add.emit();
   }
 
   onSearch(): void {
@@ -117,6 +111,34 @@ export class ReconDashboardTableComponent implements OnChanges {
     });
   }
 
+  /* CHECKBOX SELECTION */
+  toggleRow(row: any, event?: Event): void {
+    event?.stopPropagation();
+    this.selectedRows.has(row)
+      ? this.selectedRows.delete(row)
+      : this.selectedRows.add(row);
+  }
+
+  toggleAll(event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    if (checked) {
+      this.pagedData.forEach(r => this.selectedRows.add(r));
+    } else {
+      this.selectedRows.clear();
+    }
+  }
+
+  isSelected(row: any): boolean {
+    return this.selectedRows.has(row);
+  }
+
+  isAllSelected(): boolean {
+    return (
+      this.pagedData.length > 0 &&
+      this.selectedRows.size === this.pagedData.length
+    );
+  }
+
   formatBackendDate(value: any): Date | null {
     if (!value) return null;
 
@@ -160,12 +182,6 @@ export class ReconDashboardTableComponent implements OnChanges {
   getActionLabel(icon: string): string {
     const map: any = {
       visibility: "View",
-      edit: "Edit",
-      delete: "Delete",
-      lock: "Lock",
-      lock_open: "Unlock",
-      block: "Block",
-      check_circle: "Activate",
     };
     return map[icon] || "";
   }
