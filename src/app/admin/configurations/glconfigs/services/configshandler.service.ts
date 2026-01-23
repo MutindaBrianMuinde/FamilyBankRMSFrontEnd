@@ -72,10 +72,16 @@ export class ConfigshandlerService {
     return this.http.post<any>(createSubsidiaryUrl, subsidiaryData);
   }
 
-  deleteSub(anyId): Observable<any> {
-    const deactivateSubsidiaryUrl = `${this.subsidiary_url}deactivate-any`;
 
-    return this.http.put<any>(deactivateSubsidiaryUrl, { id: anyId });
+
+
+  deleteSub(id: number): Observable<void> {
+    console.log('Deleting status condition ID:', id);
+  
+    return this.http.delete<void>(
+      `${this.subsidiary_url}/soft-delete`,
+      { params: { id: id.toString() } }
+    );
   }
 
   getAllinactiveanys(anyId): Observable<any> {
