@@ -50,7 +50,7 @@ export class AddSubsidiaryComponent implements OnInit {
 
   if (this.mode === 'delete') {
     // call delete service
-    this.configService.deleteSub(this.subsidiaryId).subscribe({
+    this.configService.deleteSub(Number(this.subsidiaryId)).subscribe({
       next: () => {
         this.notificationService.alertSuccess('Subsidiary deleted successfully!');
         this.dialogRef.close();
@@ -73,7 +73,7 @@ export class AddSubsidiaryComponent implements OnInit {
 
   let request$;
   if (this.mode === 'update') {
-    request$ = this.configService.updateSubsidiary(this.subsidiaryId, payload);
+    request$ = this.configService.updateSubsidiary(Number(this.subsidiaryId), payload);
   } else if (this.mode === 'add') {
     request$ = this.configService.createSubsidiary(payload);
   } else {

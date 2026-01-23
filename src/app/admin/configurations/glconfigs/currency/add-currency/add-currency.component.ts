@@ -2,9 +2,10 @@ import { Component, Inject } from "@angular/core";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
+import { Observable } from "rxjs";
 
-type ActionType = 'ADD' | 'UPDATE' | 'VIEW' | 'ACTIVATE' | 'DEACTIVATE';
+type ActionType = "ADD" | "UPDATE" | "VIEW" | "ACTIVATE" | "DEACTIVATE";
 
 interface CurrencyDialogData {
   actionType: ActionType;
@@ -12,13 +13,13 @@ interface CurrencyDialogData {
 }
 
 @Component({
-  selector: 'app-add-currency',
-  templateUrl: './add-currency.component.html',
-  styleUrls: ['./add-currency.component.scss'],
-   standalone: false,
+  selector: "app-add-currency",
+  templateUrl: "./add-currency.component.html",
+  styleUrls: ["./add-currency.component.scss"],
+  standalone: false,
 })
 export class AddCurrencyComponent {
-  currencyName: string = '';
+  currencyName: string = "";
   status: boolean = true;
   loading: boolean = false;
   actionType!: ActionType;
@@ -28,7 +29,7 @@ export class AddCurrencyComponent {
     private router: Router,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
-     @Inject(MAT_DIALOG_DATA) public dialogData: CurrencyDialogData
+    @Inject(MAT_DIALOG_DATA) public dialogData: CurrencyDialogData,
   ) {}
 
   ngOnInit(): void {
@@ -41,52 +42,76 @@ export class AddCurrencyComponent {
   }
 
   get dialogTitle(): string {
-    switch(this.actionType) {
-      case 'ADD': return 'Add Currency';
-      case 'UPDATE': return 'Update Currency';
-      case 'VIEW': return 'View Currency';
-      case 'ACTIVATE': return 'Activate Currency';
-      case 'DEACTIVATE': return 'Deactivate Currency';
-      default: return 'Currency';
+    switch (this.actionType) {
+      case "ADD":
+        return "Add Currency";
+      case "UPDATE":
+        return "Update Currency";
+      case "VIEW":
+        return "View Currency";
+      case "ACTIVATE":
+        return "Activate Currency";
+      case "DEACTIVATE":
+        return "Deactivate Currency";
+      default:
+        return "Currency";
     }
   }
 
   get isViewMode(): boolean {
-    return this.actionType === 'VIEW';
+    return this.actionType === "VIEW";
   }
 
- onSubmit() {
+  onSubmit() {
     if (this.isViewMode) return;
 
     this.loading = true;
-    const currencyData = { currencyName: this.currencyName, status: this.status };
+    const currencyData = {
+      currencyName: this.currencyName,
+      status: this.status,
+    };
+    let request$: Observable<any>;
 
-    let request$;
-    switch(this.actionType) {
-      case 'ADD':
+    switch (this.actionType) {
+      case "ADD":
         request$ = this.configservice.createCurrency(currencyData);
         break;
-      case 'UPDATE':
-        request$ = this.configservice.createCurrency(this.dialogData.data.id);
+
+      case "UPDATE":
+      case "ACTIVATE":
+      case "DEACTIVATE":
+        // For UPDATE/ACTIVATE/DEACTIVATE, call update with ID in URL
+        const updatedData = {
+          ...currencyData,
+          status: this.actionType === "DEACTIVATE" ? false : this.status,
+        };
+        request$ = this.configservice.updateCurrency(
+          this.dialogData.data.id,
+          updatedData,
+        );
         break;
-      case 'ACTIVATE':
-        request$ = this.configservice.createCurrency(this.dialogData.data.id);
-        break;
-      case 'DEACTIVATE':
-        request$ = this.configservice.createCurrency(this.dialogData.data.id);
-        break;
-      default: return;
+
+      default:
+        this.loading = false;
+        return;
     }
 
     request$.subscribe({
       next: () => {
-        this.notificationService.alertSuccess(`${this.dialogTitle} successful!`);
-        this.dialogRef.close('success');
+        this.notificationService.alertSuccess(
+          `${this.dialogTitle} successful!`,
+        );
+        this.dialogRef.close("success");
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError(`${this.dialogTitle} failed: ${err.message}`);
-      }
+        this.notificationService.alertError(
+          `${this.dialogTitle} failed: ${err.message}`,
+        );
+      },
+      complete: () => {
+        this.loading = false;
+      },
     });
   }
 
