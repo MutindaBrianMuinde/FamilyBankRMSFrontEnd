@@ -1,20 +1,22 @@
-<section class="h-screen w-full overflow-hidden bg-white grid grid-cols-1 lg:grid-cols-2">
-
+<section
+  class="h-screen w-full overflow-hidden bg-white grid grid-cols-1 lg:grid-cols-2"
+>
   <!-- LEFT PANEL -->
   <div class="flex items-center justify-center px-6 lg:px-16 h-full">
     <div class="w-full max-w-[439px]">
-
       <!-- Logo -->
       <img
         src="assets/images/famlogo2.png"
         alt="Reconmaster Logo"
         class="mb-8"
-        style="width:258.51px;height:60.6px;"
+        style="width: 258.51px; height: 60.6px"
       />
 
       <!-- Welcome Text -->
       <div class="mb-6">
-        <p class="font-inter font-bold text-[20px] leading-[24px] text-[#00A5E4]">
+        <p
+          class="font-inter font-bold text-[20px] leading-[24px] text-[#00A5E4]"
+        >
           Welcome to ReconMaster
         </p>
         <p class="font-inter font-normal text-[14px] leading-6 text-gray-500">
@@ -24,7 +26,6 @@
 
       <!-- FORM -->
       <form [formGroup]="authForm" (ngSubmit)="onSubmit()" class="space-y-4">
-
         <!-- Username -->
         <input
           type="email"
@@ -36,16 +37,22 @@
         <!-- Password -->
         <div class="relative">
           <input
-            [type]="hide ? 'password' : 'text'"
+            [attr.type]="hide ? 'text' : 'password'"
             formControlName="pHolder"
             placeholder="Enter password"
             class="w-full h-[52px] rounded-[5px] border border-gray-300 px-4 pr-10 mt-4 text-[14px] font-inter font-normal placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
           />
+
           <button
             type="button"
-            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-            (click)="hide = !hide">
-            <i class="bi" [class.bi-eye]="hide" [class.bi-eye-slash]="!hide"></i>
+            class="absolute right-3 top-1/2 text-gray-500"
+            (click)="hide = !hide"
+          >
+            <i
+              class="bi"
+              [class.bi-eye]="!hide"
+              [class.bi-eye-slash]="hide"
+            ></i>
           </button>
         </div>
 
@@ -58,14 +65,17 @@
         <button
           type="submit"
           [disabled]="loading || authForm.invalid"
-          class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center">
-          <span *ngIf="loading" class="spinner-border spinner-border-sm mr-2"></span>
-          {{ loading ? 'Logging in...' : 'Login' }}
+          class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center"
+        >
+          <span
+            *ngIf="loading"
+            class="spinner-border spinner-border-sm mr-2"
+          ></span>
+          {{ loading ? "Logging in..." : "Login" }}
         </button>
 
         <!-- Remember + Forgot -->
         <div class="flex justify-between items-center mt-2">
-
           <!-- Remember Me -->
           <label class="flex items-center gap-2 whitespace-nowrap">
             <input
@@ -82,24 +92,21 @@
     </div>
   </div>
 
-<!-- RIGHT PANEL (HIDDEN ON MOBILE) -->
-<div class="hidden lg:flex items-center justify-center h-full px-6 relative">
-  <div class="relative w-full max-w-[920px] aspect-[920/878]">
-    <img
-      src="assets/images/signin.png"
-      alt="Signin Illustration"
-      class="absolute inset-0 w-full h-full object-cover rounded-[20px] shadow-lg"
-    />
-    <div class="
-      absolute bottom-[4%] left-[5%]
-      text-white font-inter font-medium
-      text-[clamp(28px,4.5vw,48px)] leading-[1.05]
-      max-w-[85%]
-    ">
-      An Enterprise<br />
-      Reconciliation and<br />
-      Settlement Solution
+  <!-- RIGHT PANEL (HIDDEN ON MOBILE) -->
+  <div class="hidden lg:flex items-center justify-center h-full px-6 relative">
+    <div class="relative w-full max-w-[920px] aspect-[920/878]">
+      <img
+        src="assets/images/signin.png"
+        alt="Signin Illustration"
+        class="absolute inset-0 w-full h-full object-cover rounded-[20px] shadow-lg"
+      />
+      <div
+        class="absolute bottom-[4%] left-[5%] text-white font-inter font-medium text-[clamp(28px,4.5vw,48px)] leading-[1.05] max-w-[85%]"
+      >
+        An Enterprise<br />
+        Reconciliation and<br />
+        Settlement Solution
+      </div>
     </div>
   </div>
-</div>
 </section>

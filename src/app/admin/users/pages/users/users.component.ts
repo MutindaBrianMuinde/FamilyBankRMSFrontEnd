@@ -133,7 +133,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.disableClose = false;
     dialogConfig.autoFocus = true;
-    dialogConfig.width = "700px";
+    dialogConfig.width = "950px";
     dialogConfig.data = {
       user,
     };
@@ -177,7 +177,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
         account: account,
         action: "details",
       },
-      width: "600px",
+      width: "800px",
     });
     dialogRef.afterClosed().subscribe((res) => {
       this.getAllUsers();
@@ -191,7 +191,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
         account: account,
         action: "details",
       },
-      width: "600px",
+      width: "950px",
     });
 
     dialogRef.afterClosed().subscribe((res) => {
@@ -216,7 +216,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
         account: account,
         action: "details",
       },
-      width: "600px",
+      width: "950px",
     });
 
     dialogRef.afterClosed().subscribe((res) => {
@@ -285,7 +285,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.disableClose = false;
     dialogConfig.autoFocus = true;
-    dialogConfig.width = "600px";
+    dialogConfig.width = "950px";
     dialogConfig.data = {
       account,
     };

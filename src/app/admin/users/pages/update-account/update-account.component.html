@@ -2,7 +2,7 @@
   <!-- Modal Header -->
   <div class="flex items-center justify-between mb-8">
     <div class="flex items-center space-x-3">
-      <h2 class="text-2xl font-bold text-gray-900">Update User</h2>
+      <h2 class="text-2xl font-bold !text-[#2A5CAA]">Update User</h2>
     </div>
     <button
       (click)="dialogRef.close()"
@@ -44,7 +44,7 @@
           type="text"
           formControlName="firstName"
           required
-          class="w-full border border-gray-300 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+          class="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
         />
         <p
           *ngIf="accountForm.get('firstName').hasError('required')"
@@ -66,7 +66,7 @@
           type="text"
           formControlName="lastName"
           required
-          class="w-full border border-gray-300 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+          class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
         />
         <p
           *ngIf="accountForm.get('lastName').hasError('required')"
@@ -77,6 +77,7 @@
       </div>
     </div>
 
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
     <!-- Email (readonly) -->
     <div>
       <label for="email" class="block text-sm font-medium text-gray-700 mb-2"
@@ -88,16 +89,13 @@
         formControlName="email"
         required
         readonly
-        class="w-full border border-gray-300 bg-gray-100 rounded-lg px-4 py-3 text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition cursor-not-allowed"
+        class="w-full border border-gray-300 bg-gray-100 rounded-lg px-3 py-1.5 text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition cursor-not-allowed"
       />
       <p class="text-gray-500 text-xs mt-2">
         Email cannot be changed
       </p>
     </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <!-- Role (readonly) -->
-      <div>
+    <div>
         <label for="role" class="block text-sm font-medium text-gray-700 mb-2"
           >Role</label
         >
@@ -106,11 +104,12 @@
           type="text"
           formControlName="role"
           readonly
-          class="w-full border border-gray-300 bg-gray-100 rounded-lg px-4 py-3 text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition cursor-not-allowed"
+          class="w-full border border-gray-300 bg-gray-100 rounded-lg px-3 py-1.5 text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition cursor-not-allowed"
         />
         <p class="text-gray-500 text-xs mt-2">
           Role cannot be changed from here
         </p>
+      </div>
       </div>
 
       <!-- Status (readonly) -->
@@ -123,29 +122,28 @@
           type="text"
           formControlName="status"
           readonly
-          class="w-full border border-gray-300 bg-gray-100 rounded-lg px-4 py-3 text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition cursor-not-allowed"
+          class="w-full border border-gray-300 bg-gray-100 rounded-lg px-3 py-1.5 text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition cursor-not-allowed"
         />
         <p class="text-gray-500 text-xs mt-2">
-          Use Lock Account feature to change status
+          Use Lock User feature to change status
         </p>
       </div>
-    </div>
 
     <!-- Buttons -->
-    <div class="flex justify-end space-x-4 pt-8 border-t border-gray-200">
-      <button
-        type="submit"
-        [disabled]="loading || !accountForm.valid"
-        class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-lg shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition min-w-[120px]"
-      >
-        {{ loading ? 'Saving...' : 'Save' }}
-      </button>
+    <div class="flex justify-end !space-x-4 pt-8 border-t border-gray-200">
       <button
         type="button"
         (click)="onNoClick()"
-        class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-3 px-8 rounded-lg transition min-w-[120px]"
+        class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium !py-1.5 !px-4 rounded-lg transition min-w-[120px]"
       >
         Cancel
+      </button>
+       <button
+        type="submit"
+        [disabled]="loading || !accountForm.valid"
+        class="bg-[#00A5E4] hover:bg-[#2A5CAA] text-white font-medium py-2.5 px-6 rounded-lg shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition min-w-[120px]"
+      >
+        {{ loading ? 'Updating...' : 'Update' }}
       </button>
     </div>
   </form>
