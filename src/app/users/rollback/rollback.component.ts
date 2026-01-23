@@ -1,9 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { MatPaginator } from "@angular/material/paginator";
+import { MatSort } from "@angular/material/sort";
+import { MatTableDataSource } from "@angular/material/table";
 import { ServiceService } from '../services/service.service';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
+import { ViewRollbackComponent } from './view-rollback/view-rollback.component';
 
 @Component({
   selector: 'app-rollback',
@@ -11,28 +14,48 @@ import { HttpParams } from '@angular/common/http';
   templateUrl: './rollback.component.html',
   styleUrl: './rollback.component.sass'
 })
-export class RollbackComponent implements OnInit{
-  rollbacks: any[] = [];
+export class RollbackComponent implements OnInit, AfterViewInit{
+  pendingRollbacks: any[] = [];
+  approvedRollbacks: any[] = [];
+  rejectedRollbacks: any[] = [];
   isLoading = true;
 
-  columns = [
+  pendingColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy" },
     { label: "Gl Account", field: "glMaintenanceName" },
-    {
-      label: "Status",
-      field: "requestStatus",
-      type: "badge",
-    },
-    {
-      label: "Rollback Status",
-      field: "processingStatus",
-      type: "badge",
-    },
+    { label: "Pending Reason", field: "reason" },
+    { label: "Status", field: "requestStatus", type: "badge" },
+    { label: "Rollback Status", field: "processingStatus", type: "badge" }
   ];
 
-  actions = [
+  rejectedColumns = [
+    { label: "Recon Date", field: "reconDate", type: "date" },
+    { label: "Rollback Date", field: "createdAt", type: "date" },
+    { label: "Requested By", field: "requestedBy" },
+    { label: "Gl Account", field: "glMaintenanceName" },
+    { label: "Rejection Reason", field: "verifierRemarks" },
+    { label: "Status", field: "requestStatus", type: "badge" },
+    { label: "Rollback Status", field: "processingStatus", type: "badge" }
+  ];
+
+  approvedColumns = [
+    { label: "Recon Date", field: "reconDate", type: "date" },
+    { label: "Rollback Date", field: "createdAt", type: "date" },
+    { label: "Requested By", field: "requestedBy" },
+    { label: "Gl Account", field: "glMaintenanceName" },
+    { label: "Approval Reason", field: "verifierRemarks" },
+    { label: "Status", field: "requestStatus", type: "badge" },
+    { label: "Rollback Status", field: "processingStatus", type: "badge" }
+  ];
+
+  pendingActions = [
+    {
+      label: 'View',
+      icon: 'visibility',
+      onClick: (row: any) => this.viewRollback(row),
+    },
     {
       label: "Approve",
       icon: "check_circle",
@@ -50,17 +73,53 @@ export class RollbackComponent implements OnInit{
     },
   ];
 
+  actions = [
+    {
+      label: 'View',
+      icon: 'visibility',
+      onClick: (row: any) => this.viewRollback(row),
+    },
+  ];
+
+  dataSource: MatTableDataSource<any> = new MatTableDataSource<any>([]);
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+  currentPage: number = 0;
+  pageSize: number = 10;
+  sortDirection: string = "desc";
+  totalElements: number = 0;
+  selectedTabIndex: number = 0;
+
   constructor(
     private dialog: MatDialog,
     private rollbackService: ServiceService,
-    private snackbar: SnackbarService
   ) {}
 
   ngOnInit(): void {
-    this.loadRollbacks();
+    this.refresh();
   }
 
-  loadRollbacks(): void {
+  ngAfterViewInit(): void {
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
+  }
+
+  onTabChange(event: any): void {
+    this.selectedTabIndex = event.index;
+  }
+
+  onPageChange(event: any): void {
+    this.currentPage = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.refresh();
+  }
+
+  onSortChange(event: any): void {
+    this.sortDirection = event.direction;
+    this.refresh();
+  }
+
+  loadPendingRollbacks(): void {
     this.isLoading = true;
 
     let params = new HttpParams()
@@ -73,18 +132,69 @@ export class RollbackComponent implements OnInit{
     
     this.rollbackService.fetchRollback(params).subscribe({
       next: (res: any) => {
-        console.log("Rollbacks loaded:", res);
-        this.rollbacks = res.result?.data || [];
+        console.log("Pending rollbacks loaded:", res);
+        this.pendingRollbacks = res.result?.data || [];
         this.isLoading = false;
       },
       error: (err) => {
-        console.error("Error loading rollbacks:", err);
-        this.snackbar.alertError(
-          "Failed to load rollbacks: " + err.message
-        );
+        console.error("Error loading pending rollbacks:", err);
         this.isLoading = false;
       },
     });
+  }
+
+  loadApprovedRollbacks(): void {
+    this.isLoading = true;
+
+    let params = new HttpParams()
+      .set("page", 0)
+      .set("size", 10);
+    
+    // Append sortBy values as array items
+    params = params.append("sortBy", "id");
+    params = params.append("sortBy", "desc");
+    
+    this.rollbackService.fetchRollback(params).subscribe({
+      next: (res: any) => {
+        console.log("Approved rollbacks loaded:", res);
+        this.approvedRollbacks = res.result?.data || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error("Error loading approved rollbacks:", err);
+        this.isLoading = false;
+      },
+    });
+  }
+
+  loadRejectedRollbacks(): void {
+    this.isLoading = true;
+
+    let params = new HttpParams()
+      .set("page", 0)
+      .set("size", 10);
+    
+    // Append sortBy values as array items
+    params = params.append("sortBy", "id");
+    params = params.append("sortBy", "desc");
+    
+    this.rollbackService.fetchRollback(params).subscribe({
+      next: (res: any) => {
+        console.log("Rejected rollbacks loaded:", res);
+        this.rejectedRollbacks = res.result?.data || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error("Error loading rejected rollbacks:", err);
+        this.isLoading = false;
+      },
+    });
+  }
+
+  refresh(): void {
+    this.loadPendingRollbacks();
+    this.loadApprovedRollbacks();
+    this.loadRejectedRollbacks();
   }
 
   openRollbackDialog(
@@ -99,8 +209,22 @@ export class RollbackComponent implements OnInit{
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result === 'success') {
-        this.loadRollbacks();
+        this.refresh();
       }
+    });
+  }
+
+  viewRollback(rollback) {
+    console.log("Rollback being sent:", rollback);
+    const dialogRef = this.dialog.open(ViewRollbackComponent, {
+      data: {
+        rollback: rollback,
+        action: "details",
+      },
+      width: "600px",
+    });
+    dialogRef.afterClosed().subscribe((res) => {
+      this.refresh();
     });
   }
 
