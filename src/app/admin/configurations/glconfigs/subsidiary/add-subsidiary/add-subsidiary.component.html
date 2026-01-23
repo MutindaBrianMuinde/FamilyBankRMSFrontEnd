@@ -107,8 +107,10 @@
                  hover:bg-[#2A5CAA]
                  disabled:opacity-50 disabled:cursor-not-allowed transition"
         >
-          {{ loading ? 'Saving...' : 'Submit' }}
+  {{ loading ? 'Saving...' : (mode === 'update' ? 'Update' : 'Submit') }}
         </button>
+
+        
       </div>
     </form>
     </div>

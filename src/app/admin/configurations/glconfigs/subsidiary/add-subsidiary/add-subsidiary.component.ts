@@ -13,7 +13,7 @@ export class AddSubsidiaryComponent implements OnInit {
   mode: 'add' | 'view' | 'update' | 'delete' = 'add';
   isReadonly = false;
 
-  subsidiaryId = '';
+  subsidiaryId: number | null = null; // Updated to number type
   subsidiaryName = '';
   subsidiaryCode = '';
   shortName = '';
@@ -43,57 +43,55 @@ export class AddSubsidiaryComponent implements OnInit {
     }
   }
 
-//   onSubmit() {
-//   if (this.isReadonly) return;
+  onSubmit() {
+  if (this.isReadonly) return;
 
-//   this.loading = true;
+  this.loading = true;
 
-//   if (this.mode === 'delete') {
-//     // call delete service
-//     this.configService.deleteSub(this.subsidiaryId).subscribe({
-//       next: () => {
-//         this.notificationService.alertSuccess('Subsidiary deleted successfully!');
-//         this.dialogRef.close();
-//       },
-//       error: (err) => {
-//         this.loading = false;
-//       const errorMessage = err.error?.message || err.statusText || 'An error occurred';
-//         this.notificationService.alertError('Failed to delete subsidiary: ' + errorMessage);
-//       },
-//       complete: () => (this.loading = false)
-//     });
-//     return;
-//   }
+  if (this.mode === 'delete') {
+    // call delete service
+    this.configService.deleteSub(this.subsidiaryId).subscribe({
+      next: (response) => {
+        this.notificationService.alertSuccess(response.message);
+        this.dialogRef.close();
+      },
+      error: (err) => {
+        this.loading = false;
+        this.notificationService.alertError('Failed to delete subsidiary: ' + err.message);
+      },
+      complete: () => (this.loading = false)
+    });
+    return;
+  }
 
-//   // add/update payload
-//   const payload = {
-//     subsidiaryName: this.subsidiaryName,
-//     subsidiaryCode: this.subsidiaryCode,
-//     shortName: this.shortName
-//   };
+  // add/update payload
+  const payload = {
+    subsidiaryName: this.subsidiaryName,
+    subsidiaryCode: this.subsidiaryCode,
+    shortName: this.shortName
+  };
 
-//   let request$;
-//   if (this.mode === 'update') {
-//     request$ = this.configService.updateSubsidiary(this.subsidiaryId, payload);
-//   } else if (this.mode === 'add') {
-//     request$ = this.configService.createSubsidiary(payload);
-//   } else {
-//     return;
-//   }
+  let request$;
+  if (this.mode === 'update') {
+    request$ = this.configService.updateSubsidiary(this.subsidiaryId, payload);
+  } else if (this.mode === 'add') {
+    request$ = this.configService.createSubsidiary(payload);
+  } else {
+    return;
+  }
 
-//   request$.subscribe({
-//     next: () => {
-//       this.notificationService.alertSuccess('Subsidiary saved successfully!');
-//       this.dialogRef.close();
-//     },
-//     error: (err) => {
-//       this.loading = false;
-//       const errorMessage = err.error?.message || err.statusText || 'An error occurred';
-//       this.notificationService.alertError('Failed to save subsidiary: ' + errorMessage);
-//     },
-//     complete: () => (this.loading = false)
-//   });
-// }
+  request$.subscribe({
+    next: () => {
+      this.notificationService.alertSuccess('Subsidiary saved successfully!');
+      this.dialogRef.close();
+    },
+    error: (err) => {
+      this.loading = false;
+      this.notificationService.alertError('Failed to save subsidiary: ' + err.message);
+    },
+    complete: () => (this.loading = false)
+  });
+}
 
   onClose() {
     this.dialogRef.close();
