@@ -1,15 +1,24 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ServiceService } from '../../services/service.service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Subject, takeUntil, finalize } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
+
+interface LookupItem {
+  id: number;
+  glName: string;
+  glNumber: string;
+}
 
 type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
 
 interface RollbackDialogData {
   actionType: ActionType;
   data?: any;
-  glAccounts?: any[]; // Pass gl maintenance accounts
+  glAccounts?: any[];
 }
 
 @Component({
@@ -18,41 +27,74 @@ interface RollbackDialogData {
   templateUrl: './add-rollback.component.html',
   styleUrl: './add-rollback.component.sass'
 })
-export class AddRollbackComponent {
+export class AddRollbackComponent implements OnInit, OnDestroy {
+  rollbackForm!: FormGroup;
   actionType!: ActionType;
   loading = false;
   isReadonly = false;
+  loadingGLAccounts = false;
 
-  // Form fields
-  glMaintenanceId!: number;
-  reconDate!: string;
-  reason: string = '';
-  remarks: string = '';
-  glAccounts: any[] = []; // GL maintenance accounts for select dropdown
+  glAccounts: LookupItem[] = [];
+
+  private destroy$ = new Subject<void>();
+  maxDate = new Date().toISOString().split('T')[0];
 
   constructor(
     private dialogRef: MatDialogRef<AddRollbackComponent>,
     private notificationService: NotificationService,
+    private fb: FormBuilder,
     private configService: ConfigshandlerService,
     private rollbackservice: ServiceService,
-     @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
+    private snackBar: MatSnackBar,
+    @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
 
   ngOnInit(): void {
     this.actionType = this.dialogData.actionType;
-    this.loadGLMaintanance();
+
+    this.rollbackForm = this.fb.group({
+      id: [''],
+      glMaintenanceId: [''],
+      reconDate: [''],
+      reason: [''],
+      remarks: ['']
+    });
+
+    if (this.actionType === 'ADD') {
+      this.rollbackForm.get('glMaintenanceId')?.setValidators([Validators.required]);
+      this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
+      this.rollbackForm.get('reason')?.setValidators([Validators.required]);
+    }
+
+    if (this.actionType === 'UPDATE') {
+      this.rollbackForm.get('reason')?.setValidators([Validators.required]);
+    }
+
+    if (this.actionType === 'APPROVE' || this.actionType === 'REJECT') {
+      this.rollbackForm.get('remarks')?.setValidators([Validators.required]);
+    }
+
+    // IMPORTANT
+    Object.keys(this.rollbackForm.controls).forEach(key => {
+      this.rollbackForm.get(key)?.updateValueAndValidity();
+    });
+
+    this.loadGLAccounts();
 
     if (this.dialogData.data) {
       const data = this.dialogData.data;
-      this.glMaintenanceId = data.glMaintenanceId;
-      this.reconDate = data.reconDate;
-      this.reason = data.reason || '';
-      this.remarks = data.remarks || '';
+
+      this.rollbackForm.patchValue({
+        id: data.id,
+        reconDate: data.reconDate,
+        reason: data.reason || '',
+        remarks: data.remarks || ''
+      });
     }
   }
 
   get dialogTitle(): string {
-    switch(this.actionType) {
+    switch (this.actionType) {
       case 'ADD': return 'Add Rollback';
       case 'UPDATE': return 'Update Rollback';
       case 'APPROVE': return 'Approve Rollback';
@@ -61,63 +103,61 @@ export class AddRollbackComponent {
     }
   }
 
-  loadGLMaintanance(): void {
-    this.loading = true;
-    this.configService.getAllGLAccounts().subscribe({
-      next: (res) => {
-        // ✅ populate the SAME array used in HTML
-        this.glAccounts = res.result?.data || [];
-        this.loading = false;
-      },
-      error: (err) => {
-        console.error('Error fetching GL accounts:', err);
-        this.loading = false;
-      },
-    });
+  loadGLAccounts(): void {
+    this.loadingGLAccounts = true;
+
+    this.configService.getAllGLAccounts()
+      .pipe(
+        finalize(() => (this.loadingGLAccounts = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (res) => {
+          const data = res?.result?.data || res || [];
+          this.glAccounts = data.map((item: any) => ({
+            id: item.id,
+            glName: item.glName,
+            glNumber: item.glNumber
+          }));
+        },
+        error: () => {
+          this.snackBar.open('Failed to load GL accounts', 'Close', { duration: 2000 });
+        }
+      });
   }
 
   onSubmit() {
-    this.loading = true;
+    if (this.rollbackForm.invalid) return;
 
+    this.loading = true;
+    const formValue = this.rollbackForm.value;
     let request$;
 
-    switch(this.actionType) {
+    switch (this.actionType) {
       case 'ADD':
-        const createBody = {
-          glMaintenanceId: this.glMaintenanceId,
-          reconDate: this.reconDate,
-          reason: this.reason // assuming "reason" is actually the reason
-        };
-        request$ = this.rollbackservice.createRollback(createBody);
+        request$ = this.rollbackservice.createRollback({
+          glMaintenanceId: [formValue.glMaintenanceId],
+          reconDate: formValue.reconDate,
+          reason: formValue.reason
+        });
         break;
 
       case 'UPDATE':
-        request$ = this.rollbackservice.updateRollback(
-          this.dialogData.data.id,
-          this.reason 
-        );
+        request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
         break;
 
       case 'APPROVE':
-        request$ = this.rollbackservice.verifyRollback(
-          this.dialogData.data.id,
-          'APPROVE',
-          this.remarks 
-        );
-        break;
-
       case 'REJECT':
-        request$ = this.rollbackservice.verifyRollback(
-          this.dialogData.data.id,
-          'REJECT',
-          this.remarks 
-        );
+        request$ = this.rollbackservice.verifyRollback({
+          entityId: formValue.id,
+          action: this.actionType,
+          remarks: formValue.remarks
+        });
         break;
-
-      default: return;
     }
+    console.log('request', request$)
 
-    request$.subscribe({
+    request$?.subscribe({
       next: (res) => {
         this.notificationService.alertSuccess(res.message);
         this.dialogRef.close('success');
@@ -131,5 +171,10 @@ export class AddRollbackComponent {
 
   onClose() {
     this.dialogRef.close();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }

@@ -3,6 +3,7 @@ import { Injectable } from "@angular/core";
 import { Observable, of } from "rxjs";
 import { catchError } from "rxjs/operators";
 import { environment } from "src/environments/environment";
+import { HttpParams } from "@angular/common/http";
 
 @Injectable({
   providedIn: "root",
@@ -217,6 +218,50 @@ export class ConfigshandlerService {
    */
   deleteGLAccount(id: number): Observable<any> {
     return this.http.delete(`${this.glmaintenance_url}/${id}`);
+  }
+    /**
+   * Get GL Accounts filtered by approval status (used for tabs: APPROVED, PENDING, REJECTED)
+   */
+  getGLAccountsByApprovalStatus(
+    approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED',
+    page: number = 0,
+    size: number = 10,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<any> {
+    const params = {
+      page: page.toString(),
+      size: size.toString(),
+      sortBy: sortBy,
+      direction: direction,
+    };
+
+    return this.http.get<any>(
+      `${this.glmaintenance_url}/approval-status/${approvalStatus}`,
+      { params }
+    );
+  }
+
+  /**
+   * Approve a pending GL account (changes status to active & approvalStatus to APPROVED)
+   */
+  approveGLAccount(id: number): Observable<any> {
+    return this.http.post<any>(
+      `${this.glmaintenance_url}/approve/${id}`,
+      {}
+    );
+  }
+
+  /**
+   * Reject a pending GL account (sets approvalStatus to REJECTED with reason)
+   */
+  rejectGLAccount(id: number, reason: string): Observable<any> {
+    const params = new HttpParams().set('reason', reason);
+    return this.http.post<any>(
+      `${this.glmaintenance_url}/reject/${id}`,
+      {},
+      { params }
+    );
   }
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 

@@ -245,7 +245,6 @@
 
                   <mat-autocomplete
                     #autoModuleType="matAutocomplete"
-                    [displayWith]="displayModuleType"
                     (optionSelected)="onModuleTypeSelected($event)"
                   >
                     <mat-option
@@ -258,8 +257,8 @@
                 </div>
                 <div
                   *ngIf="
-                    step2Form.get('moduleTypeSearch')?.invalid &&
-                    step2Form.get('moduleTypeSearch')?.touched
+                    step1Form.get('moduleTypeSearch')?.invalid &&
+                    step1Form.get('moduleTypeSearch')?.touched
                   "
                   class="text-red-600 text-xs mt-1"
                 >
@@ -335,8 +334,8 @@
                 />
                 <div
                   *ngIf="
-                    step2Form.get('tolerance')?.invalid &&
-                    step2Form.get('tolerance')?.touched
+                    step1Form.get('tolerance')?.invalid &&
+                    step1Form.get('tolerance')?.touched
                   "
                   class="text-red-600 text-xs mt-1"
                 >
@@ -360,8 +359,8 @@
                 />
                 <div
                   *ngIf="
-                    step2Form.get('accessFee')?.invalid &&
-                    step2Form.get('accessFee')?.touched
+                    step1Form.get('accessFee')?.invalid &&
+                    step1Form.get('accessFee')?.touched
                   "
                   class="text-red-600 text-xs mt-1"
                 >
@@ -379,10 +378,10 @@
               </button>
               <button *ngIf="mode !== 'view'"
                 (click)="onSubmit()"
-                [disabled]="loading || !isStepValid(1) || !isAllDataComplete()"
+                [disabled]="loading  || !isAllDataComplete()"
                 class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition"
               >
-                {{ data?.mode === "edit" ? "Update" : "Submit" }}
+                {{ mode === "edit" ? "Update" : "Submit" }}
               </button>
             </div>
           </form>

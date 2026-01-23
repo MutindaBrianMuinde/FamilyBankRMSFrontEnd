@@ -51,7 +51,7 @@ interface DuplicateKeysDisplay {
   destinationColumns: string[];
   sourceColumnsDisplay?: string;
   destinationColumnsDisplay?: string;
-  Status?: boolean;
+  
 }
 
 interface ChargeIdentifierDisplay extends ChargeIdentifier {
@@ -60,7 +60,6 @@ interface ChargeIdentifierDisplay extends ChargeIdentifier {
   column?: string;
   operator?: string;
   value?: string;
-  groupByColumn?: string;
   conditions?: { [key: string]: any };
   conditionsDisplay?: string;
   status?: boolean;
@@ -209,7 +208,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Column", field: "column", formatter: (row: ChargeIdentifierDisplay) => row.column || '-' },
     { label: "Operator", field: "operator", formatter: (row: ChargeIdentifierDisplay) => row.operator || '-' },
     { label: "Value", field: "value", formatter: (row: ChargeIdentifierDisplay) => row.value || '-' },
-    { label: "Group By Column", field: "groupByColumn", formatter: (row: ChargeIdentifierDisplay) => row.groupByColumn || '-' },
     { label: "Apply On", field: "sourceType" },
     { label: "Identification Type", field: "identificationType" },
     { 
@@ -404,7 +402,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       column: [''],
       operator: [''],
       value: [''],
-      groupByColumn: [''],
     });
   }
 
@@ -611,6 +608,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         .map((dc) => this.columns.find((c) => c.columnName === dc)?.headerName || dc)
         .join(', ');
       this.duplicateKeysPreview = {
+        id: this.isEditingDuplicate ? this.editedDuplicateTemp?.id : undefined,
         sourceColumns,
         destinationColumns,
         sourceColumnsDisplay: sourceDisplay,
@@ -630,7 +628,10 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     }
   }
 
+  private editedDuplicateTemp: DuplicateKeysDisplay | null = null;
+
   editDuplicate(row: DuplicateKeysDisplay): void {
+    this.editedDuplicateTemp = row;
     this.duplicateForm.patchValue({
       sourceColumns: row.sourceColumns,
       destinationColumns: row.destinationColumns,
@@ -646,6 +647,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       destinationColumns: [],
     });
     this.isEditingDuplicate = false;
+    this.editedDuplicateTemp = null;
   }
 
   removeDuplicateFromPreview(): void {
@@ -673,9 +675,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
           return;
         }
       } else if (chargeValue.identificationType === 'GROUP_AMOUNT') {
-        if (chargeValue.groupByColumn) {
+        if (chargeValue.column) {
           conditionsObj = {
-            groupByColumn: chargeValue.groupByColumn
+            column: chargeValue.column
           };
         } else {
           this.showAlert("Please select Group By Column for GROUP_AMOUNT", "error");
@@ -693,7 +695,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         const friendlyOp = this.reverseOperatorMap[conditionsObj.operator] || conditionsObj.operator;
         conditionsDisplay = `${conditionsObj.column || ''} ${friendlyOp || ''} ${conditionsObj.value || ''}`.trim() || '[No conditions]';
       } else if (chargeValue.identificationType === 'GROUP_AMOUNT') {
-        conditionsDisplay = `GROUP_BY ${conditionsObj.groupByColumn || ''}`.trim() || '[No conditions]';
+        conditionsDisplay = `GROUP_BY ${conditionsObj.column || ''}`.trim() || '[No conditions]';
       }
 
       const chargeDisplay: ChargeIdentifierDisplay = {
@@ -702,12 +704,11 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         sourceType: chargeValue.sourceType,
         identificationType: chargeValue.identificationType,
         column: chargeValue.column,
-        operator: chargeValue.operator,           // user-friendly operator
+        operator: chargeValue.operator,           
         value: chargeValue.value,
-        groupByColumn: chargeValue.groupByColumn,
         conditions: conditionsObj,
-         status: this.isEditingPair ? this.editedPairTemp.status : true, 
-        conditionsDisplay                         // ← the new property
+         status: this.isEditingCharge ? this.editedChargeTemp.status : true, 
+        conditionsDisplay                         
       };
 
       if (this.isEditingCharge) {
@@ -741,7 +742,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       column: parsed.column,
       operator: this.reverseOperatorMap[parsed.operator || ''] || '',
       value: parsed.value,
-      groupByColumn: parsed.groupByColumn,
+
     });
     this.removeChargeFromPreview(row);
     this.isEditingCharge = true;
@@ -756,7 +757,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       column: '',
       operator: '',
       value: '',
-      groupByColumn: '',
+  
     });
     this.isEditingCharge = false;
     this.editedChargeTemp = null;
@@ -916,7 +917,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         };
     } else if (type === 'GROUP_AMOUNT') {
         return {
-        groupByColumn: parsedConditions.groupByColumn,
+        column: parsedConditions.column,
         };
     }
     return {};
@@ -1041,7 +1042,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         const friendlyOp = this.reverseOperatorMap[conditionsObj.operator] || conditionsObj.operator || '';
         conditionsDisplay = `${conditionsObj.column || ''} ${friendlyOp} ${conditionsObj.value || ''}`.trim() || '[No conditions]';
       } else if (charge.identificationType === 'GROUP_AMOUNT') {
-        conditionsDisplay = `GROUP_BY ${conditionsObj.groupByColumn || ''}`.trim() || '[No conditions]';
+        conditionsDisplay = `GROUP_BY ${conditionsObj.column || ''}`.trim() || '[No conditions]';
       }
 
       this.chargeIdentifiersPreview.push({
@@ -1050,7 +1051,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         column: parsed.column,
         operator: this.reverseOperatorMap[parsed.operator || ''] || '',
         value: parsed.value,
-        groupByColumn: parsed.groupByColumn,
         conditions: conditionsObj,
         conditionsDisplay
       });

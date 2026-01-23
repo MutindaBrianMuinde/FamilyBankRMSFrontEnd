@@ -105,6 +105,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.setMenuHeight();
     this.checkStatuForResize(false);
     this.handleResponsiveToggle();
+    this.updateSidebarClasses(); 
   }
 
   @HostListener("document:mousedown", ["$event"])
@@ -210,20 +211,31 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.updateSidebarClasses();
   }
 
+  // handleResponsiveToggle() {
+  //   const isDesktop = window.innerWidth >= 1024;
+    
+  //   if (isDesktop) {
+  //     // On desktop, maintain previous state or default to open
+  //     const sidebarStatus = localStorage.getItem('sidebar_status');
+  //     this.isSidebarCollapsed = sidebarStatus === 'close';
+  //   } else {
+  //     // On mobile/tablet, always collapse
+  //     this.isSidebarCollapsed = true;
+  //   }
+    
+  //   this.updateSidebarClasses();
+  // }
+
   handleResponsiveToggle() {
     const isDesktop = window.innerWidth >= 1024;
-    
     if (isDesktop) {
-      // On desktop, maintain previous state or default to open
-      const sidebarStatus = localStorage.getItem('sidebar_status');
-      this.isSidebarCollapsed = sidebarStatus === 'close';
+        const sidebarStatus = localStorage.getItem('sidebar_status');
+        this.isSidebarCollapsed = sidebarStatus === 'close' ? true : false;
     } else {
-      // On mobile/tablet, always collapse
-      this.isSidebarCollapsed = true;
+        this.isSidebarCollapsed = true;
     }
-    
     this.updateSidebarClasses();
-  }
+}
 
   toggleSidebar() {
     this.isSidebarCollapsed = !this.isSidebarCollapsed;

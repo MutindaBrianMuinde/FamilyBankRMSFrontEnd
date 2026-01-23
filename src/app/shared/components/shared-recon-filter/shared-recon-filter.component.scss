@@ -1,0 +1,25 @@
+
+.mat-mdc-select {
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #2a5caa;
+  border-radius: 6px;
+  padding-bottom: 0.55rem;
+  padding-top: 0.55rem;
+  padding-right: 10px;
+  background-color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  color: #6b7280;
+  width: 95%;
+}
+
+::ng-deep .mat-mdc-select-placeholder{
+  color: black;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+::ng-deep .mat-mdc-select-trigger{
+  padding-left: 10px;
+}
