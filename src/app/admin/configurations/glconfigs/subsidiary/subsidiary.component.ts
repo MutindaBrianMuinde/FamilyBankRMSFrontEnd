@@ -46,8 +46,8 @@ export class SubsidiaryComponent implements OnInit {
   subsidiaries: any[] = [];
   isLoading: boolean = true;
 
-  page: number = 0;
-  size: number = 10;
+  page: number = 0;  size: number = 10;
+
   sortBy: string = "";
   direction: string = "asc";
 

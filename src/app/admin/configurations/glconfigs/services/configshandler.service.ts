@@ -80,8 +80,25 @@ export class ConfigshandlerService {
   createCurrency(currencyData: {
     currencyName: string;
     status: boolean;
-  }): Observable<any> {
-    return this.http.post<any>(`${this.currency_url}`, currencyData);
+  }): Observable<{message: string}> {
+    return this.http.post<{message: string}>(`${this.currency_url}`, currencyData);
+  }
+
+
+    updateCurrency(id, payload): Observable<{message: string}> {
+    const getAllinactiveanysUrl = `${this.currency_url}/update/${id}`;
+
+    return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
+  }
+
+
+    deleteCurrency(id: number): Observable<{message: string}> {
+    console.log('Deleting Currency ID:', id);
+  
+    return this.http.delete< {message: string}>(
+      `${this.currency_url}/${id}`,
+      // { params: { id: id.toString() } }
+    );
   }
 
   getAllCurrencies(
@@ -151,10 +168,6 @@ export class ConfigshandlerService {
       }),
     });
   }
-
-  // uploadGLAccountsBulk(formData: FormData) {
-  //   throw new Error("Method not implemented.");
-  // }
 
   /**
    * Upload GL Accounts in bulk via Excel file
