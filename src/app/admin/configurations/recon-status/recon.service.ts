@@ -116,29 +116,48 @@ getReconStatusByModuleType(page: number, size: number, moduleTypeId: number): Ob
   );
 }
 
-  deleteStatusCondition(id: number): Observable<void> {
-    console.log('Deleting status condition ID:', id);
-    return this.http.put<void>(`${this.reconStatusUrl}/soft-delete`, { id: id });
+//soft delete
+// deleteStatusCondition(id: number): Observable<void> {
+//   console.log('Deleting status condition ID:', id);
+
+//   return this.http.put<void>(
+//     `${this.reconStatusUrl}/soft-delete`,
+//     null,
+//     { params: { id: id.toString() } }
+//   );
+// }
+
+
+deleteStatusCondition(id: number): Observable<void> {
+  console.log('Deleting status condition ID:', id);
+
+  return this.http.delete<void>(
+    `${this.reconStatusUrl}/permanent-delete`,
+    { params: { id: id.toString() } }
+  );
+}
+
+
+
+
+getReconsByModuleType(page: number, size: number, moduleTypeId: number | null): Observable<any[]> {
+  let params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString());
+
+  // Only add moduleTypeId if it's not null
+  if (moduleTypeId !== null) {
+    params = params.set('moduleTypeId', moduleTypeId.toString());
   }
 
-
-
-
-  // Module Types
-  // getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
-  //   const params = { page: page.toString(), size: size.toString(), sortBy, direction };
-  //   return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
-  //     map(response => {
-  //       const data = response.result?.data || response;
-  //       return Array.isArray(data)
-  //         ? data.map((item: any) => ({
-  //             id: item.id,
-  //             name: item.name || item.moduleName
-  //           }))
-  //         : [];
-  //     })
-  //   );
-  // }
+  return this.http.get<any>(`/api/v1/recon-management/recon-mgt-records`, { params }).pipe(
+    map(res => {
+      console.log('Get recons response:', res);
+      const data = res.entity?.data || res.data || res.result?.data || [];
+      return Array.isArray(data) ? data : [];
+    })
+  );
+}
 
 
   getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
@@ -155,7 +174,7 @@ getReconStatusByModuleType(page: number, size: number, moduleTypeId: number): Ob
       return Array.isArray(data)
         ? data.map((item: any) => ({
             id: item.id,
-            name: item.moduleName || item.name  // Note: your API uses 'moduleName'
+            name: item.moduleName || item.name 
           }))
         : [];
     })

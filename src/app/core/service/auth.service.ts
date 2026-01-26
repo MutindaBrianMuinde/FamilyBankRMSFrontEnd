@@ -26,7 +26,6 @@ export class AuthService {
     headers = new HttpHeaders().set('Content-Type', 'application/json');
 
 
-// Token refresh timer
     private tokenRefreshSubscription: Subscription | null = null;
     private readonly TOKEN_REFRESH_INTERVAL = 4 * 60 * 1000;
 
@@ -43,7 +42,6 @@ export class AuthService {
         return this.http.post<any>(AUTH_API + "login", user).pipe(
             tap((response) => {
                 if (response?.accessToken) {
-                    // Start automatic token refresh after successful login
                     this.startTokenRefresh();
                 }
             })
@@ -62,17 +60,9 @@ export class AuthService {
         return this.refreshTokenObservable;
     }
 
-
-
-/**
-     * Start automatic token refresh
-     * This ensures the token is refreshed before it expires (every 4 minutes)
-     */
     startTokenRefresh(): void {
-        // Stop any existing refresh timer
         this.stopTokenRefresh();
 
-        // Start a new timer that refreshes the token periodically
         this.tokenRefreshSubscription = timer(this.TOKEN_REFRESH_INTERVAL, this.TOKEN_REFRESH_INTERVAL)
             .pipe(
                 switchMap(() => {
@@ -112,10 +102,6 @@ export class AuthService {
 
 
 
-
-     /**
-     * Stop automatic token refresh
-     */
     stopTokenRefresh(): void {
         if (this.tokenRefreshSubscription) {
             this.tokenRefreshSubscription.unsubscribe();
@@ -132,7 +118,6 @@ export class AuthService {
         return this.http.post<any>(AUTH_API + "otp", otp).pipe(
             tap((response) => {
                 if (response?.accessToken) {
-                    // Start token refresh after OTP verification
                     this.startTokenRefresh();
                 }
             })
@@ -141,7 +126,6 @@ export class AuthService {
 
     logout() {
 
-        // Stop token refresh
         this.stopTokenRefresh();
         if (sessionStorage.length !== 0) {
             this.http.post(AUTH_API + "logout", { accessToken: this._tokenStorage.getToken() }).subscribe({

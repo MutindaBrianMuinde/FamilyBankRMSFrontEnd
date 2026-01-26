@@ -5,6 +5,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ReconService, StatusCondition, OperationType, ConditionCategory } from "../../recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
+import { ModuleTypeHandlerService } from "../../../glconfigs/services/module-type-handler.service";
 
 interface ModuleType {
   id: number;
@@ -20,8 +21,8 @@ interface ModuleType {
 export class ReconStatusComponent implements OnInit {
   statusConditions: StatusCondition[] = [];
   originalData: StatusCondition[] = [];
-  moduleTypes: ModuleType[] = [];
-  moduleTypeOptions: ModuleTypeOption[] = [];
+  // moduleTypes: ModuleType[] = [];
+  // moduleTypeOptions: ModuleTypeOption[] = [];
   selectedModuleTypeId: number | null = null;
   isLoading = true;
   
@@ -54,6 +55,7 @@ export class ReconStatusComponent implements OnInit {
     { 
       label: "Status", 
       field: "status",
+      type: "badge",
       formatter: (row: StatusCondition) => ({
         text: row.status ? "Active" : "Inactive",
         badgeClass: row.status ? "badge-success" : "badge-warning",
@@ -94,54 +96,32 @@ export class ReconStatusComponent implements OnInit {
     private route: ActivatedRoute,
     private reconService: ReconService,
     private notificationService: NotificationService,
+    public moduleTypeHandler: ModuleTypeHandlerService,
+
     private dialog: MatDialog
   ) {}
 
-  ngOnInit(): void {
-    console.log('ReconStatusComponent initialized');
-    console.log('Route path:', this.route.routeConfig?.path);
-    console.log('Route snapshot:', this.route.snapshot);
-    this.loadModuleTypes();
-  }
-
-  // private loadModuleTypes(): void {
-  //   this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
-  //     next: (moduleTypes) => {
-  //       this.moduleTypes = moduleTypes;
-  //       this.loadStatusConditions();
-  //     },
-  //     error: (err) => {
-  //       console.error('Failed to load module types', err);
-  //       this.notificationService.alertError('Failed to load module types');
-  //       this.isLoading = false;
-  //     }
-  //   });
-  // }
-
-
-
-  loadModuleTypes(): void {
-  this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
-    next: (moduleTypes) => {
-      this.moduleTypes = moduleTypes;
-      this.prepareModuleTypeOptions();
-      this.loadStatusConditions(); // initial load = all
-    },
-    error: (err) => {
-        console.error('Failed to load module types', err);
+ ngOnInit(): void {
+    this.moduleTypeHandler.loadModuleTypes(
+      () => this.loadStatusConditions(),
+      (err) => {
         this.notificationService.alertError('Failed to load module types');
         this.isLoading = false;
       }
-  });
-}
+    );
+  }
 
 
-  private prepareModuleTypeOptions() {
-  this.moduleTypeOptions = this.moduleTypes.map(m => ({
-    id: m.id,
-    name: m.name
-  }));
-}
+
+
+  get moduleTypes() {
+    return this.moduleTypeHandler.moduleTypes;
+  }
+  
+  get moduleTypeOptions() {
+    return this.moduleTypeHandler.moduleTypeOptions;
+  }
+
 // Update loadStatusConditions to accept optional param
 loadStatusConditions(moduleTypeId: number | null = null): void {
   this.isLoading = true;

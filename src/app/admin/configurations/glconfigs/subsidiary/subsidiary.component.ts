@@ -4,6 +4,7 @@ import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.component";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 @Component({
   selector: "app-subsidiary",
@@ -98,8 +99,32 @@ export class SubsidiaryComponent implements OnInit {
     this.openSubsidiaryDialog("update", data);
   }
 
-  deletesubsidiary(data: any) {
-    this.openSubsidiaryDialog("delete", data);
+  deletesubsidiary(data: any): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "520px",
+      data: {
+        title: "Delete Subsidiary",
+        message: `Are you sure you want to delete "${data.subsidiaryName}"? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed && data.id) {
+        this.configService.deleteSub(data.id).subscribe({
+          next: (response) => {
+            this.snackbar.alertSuccess(response.message);
+            this.refresh();
+          },
+          error: (err) => {
+            this.snackbar.alertError(
+              err.error?.message || "Failed to delete Subsidiary"
+            );
+          },
+        });
+      }
+    });
   }
 
   addSubsidiary() {
@@ -130,17 +155,17 @@ export class SubsidiaryComponent implements OnInit {
     );
   }
 
-  onHeaderButton(id: string) {
-    switch (id) {
-      case "refresh":
-        this.refresh();
-        break;
+  // onHeaderButton(id: string) {
+  //   switch (id) {
+  //     case "refresh":
+  //       this.refresh();
+  //       break;
 
-      case "create":
-        this.addSubsidiary();
-        break;
-      default:
-        console.warn("Unhandled header action", id);
-    }
-  }
+  //     case "create":
+  //       this.addSubsidiary();
+  //       break;
+  //     default:
+  //       console.warn("Unhandled header action", id);
+  //   }
+  // }
 }
