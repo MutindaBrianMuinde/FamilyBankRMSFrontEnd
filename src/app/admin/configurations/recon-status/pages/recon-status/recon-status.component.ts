@@ -121,32 +121,6 @@ export class ReconStatusComponent implements OnInit {
     return this.moduleTypeHandler.moduleTypeOptions;
   }
 
-
-
-
-//   loadModuleTypes(): void {
-//   this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
-//     next: (moduleTypes) => {
-//       this.moduleTypes = moduleTypes;
-//       this.prepareModuleTypeOptions();
-//       this.loadStatusConditions(); // initial load = all
-//     },
-//     error: (err) => {
-//         console.error('Failed to load module types', err);
-//         this.notificationService.alertError('Failed to load module types');
-//         this.isLoading = false;
-//       }
-//   });
-// }
-
-
-//   private prepareModuleTypeOptions() {
-//   this.moduleTypeOptions = this.moduleTypes.map(m => ({
-//     id: m.id,
-//     name: m.name
-//   }));
-// }
-
 // Update loadStatusConditions to accept optional param
 loadStatusConditions(moduleTypeId: number | null = null): void {
   this.isLoading = true;
