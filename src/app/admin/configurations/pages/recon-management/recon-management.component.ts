@@ -5,6 +5,7 @@ import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
+import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
 // import { ConfigshandlerService }
 
 @Component({
@@ -35,7 +36,6 @@ export class ReconManagementComponent implements OnInit {
   @ViewChild(MatSort) sort!: MatSort;
 
   isLoading = true;
-  moduleTypes: any[] = [];
 
   page = 0;
   size = 10;
@@ -72,52 +72,66 @@ export class ReconManagementComponent implements OnInit {
     { id: "create", label: "Add", icon: "add", variant: "gradient" },
   ];
 
+
+
+
+  
+
   constructor(
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: SnackbarService,
+    private moduleTypeHandler: ModuleTypeHandlerService
   ) {}
 
-  ngOnInit(): void {
-    // this.getModules();
-  }
 
-  // getModules(): void {
-  //   this.isLoading = true;
-  //   this.configService
-  //     .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-  //     .subscribe({
-  //       next: (res: any) => {
-  //         this.moduleTypes = res.result?.data || [];
-  //         this.dataSource = new MatTableDataSource(this.moduleTypes);
-  //         this.dataSource.paginator = this.paginator;
-  //         this.dataSource.sort = this.sort;
-  //         this.isLoading = false;
-  //       },
-  //       error: (err) => {
-  //         this.snackbar.alertError("Failed to load Module Types" + err.message);
-  //         this.isLoading = false;
-  //       },
-  //     });
-  // }
-
-  refresh(): void {
-    // this.getModules();
-  }
-
-  applyFilter(event: Event | string): void {
-    let filterValue = "";
-    if (typeof event === "string") {
-      filterValue = event;
-    } else {
-      filterValue = (event.target as HTMLInputElement).value;
-    }
-    this.moduleTypes = this.moduleTypes.filter((item) =>
-      Object.values(item).some((val) =>
-        String(val).toLowerCase().includes(filterValue.trim().toLowerCase())
-      )
+  
+  
+ngOnInit(): void {
+    this.moduleTypeHandler.loadModuleTypes(
+      () => this.isLoading = false,
+      (err) => {
+        this.snackbar.alertError('Failed to load module types');
+        this.isLoading = false;
+      }
     );
   }
+
+
+  get moduleTypes() {
+    return this.moduleTypeHandler.moduleTypes;
+  }
+  
+  get moduleTypeOptions() {
+    return this.moduleTypeHandler.moduleTypeOptions;
+  }
+
+
+
+  // Update getAllRecons to accept optional param
+getAllRecons(moduleTypeId: number | null = null): void {
+  this.isLoading = true;
+  this.selectedModuleTypeId = moduleTypeId;
+
+  if (moduleTypeId === null) {
+    this.reconService.getReconSByModuleType(0, 1000, moduleTypeId).subscribe({
+      next: (res) => this.handleStatusConditionsResponse(res),
+      error: (err) => this.handleError(err),
+    });
+  }
+}
+
+
+
+
+
+  refresh(): void {
+    this.moduleTypeHandler.loadModuleTypes()
+  }
+
+ onModuleTypeFilterChange(moduleTypeId: number | null): void {
+  // this.getAllRecons(moduleTypeId);
+}
 
   gotoRecon(): void {
     this.router.navigate([
