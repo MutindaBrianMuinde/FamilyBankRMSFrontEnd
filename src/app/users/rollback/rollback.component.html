@@ -1,21 +1,72 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
-    <!-- DYNAMIC TABLE -->
-    <app-dynamic-tables
-      [pageTitle]="'Rollbacks'"
-      [pageSubtitle]="'Manage system rollbacks'"
-      [TableSubtitle]="'List of all configured rollbacks in the system.'"
-      [addButtonLabel]="'Add Rollback'"
-      [showAddButton]="true"
-      searchPlaceholder="Search rollbacks..."
-      [columns]="columns"
-      [data]="rollbacks"
-      [actions]="actions"
-      (add)="addRollback()"
-    >
-    </app-dynamic-tables>
+    <!-- Header with title and button -->
+    <div class="flex justify-between items-start mb-4">
+      <div>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA] mb-2">
+          Rollback
+        </h4>
+        <p class="text-sm text-gray-500">Manage rollback records</p>
+      </div>
+      
+      <button
+        (click)="addRollback()"
+        class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+        style="
+          font-family: Inter, Helvetica, Arial, sans-serif;
+          background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);"
+      >
+        + Add Rollback 
+      </button>
+    </div>
 
-    <!-- LOADER -->
+    <mat-tab-group (selectedTabChange)="onTabChange($event)">
+      <!-- Pending Tab -->
+      <mat-tab label="Pending Rollbacks">
+        <ng-template matTabContent>
+          <app-rollback-table
+            [pageTitle]="'Pending Rollbacks'"
+            [TableSubtitle]="'List of pending rollbacks in the system.'"
+            searchPlaceholder="Search Pending Rollbacks..."
+            [columns]="pendingColumns"
+            [data]="pendingRollbacks"
+            [actions]="pendingActions"
+          ></app-rollback-table>
+        </ng-template>
+      </mat-tab>
+
+      <!-- Approved Tab -->
+      <mat-tab label="Approved Rollbacks">
+        <ng-template matTabContent>
+          <app-rollback-table
+            [pageTitle]="'Approved Rollbacks'"
+            [TableSubtitle]="'List of approved rollbacks in the system'"
+            [showAddButton]="false"
+            searchPlaceholder="Search Approved Rollbacks..."
+            [columns]="approvedColumns"
+            [data]="approvedRollbacks"
+            [actions]="actions"
+          ></app-rollback-table>
+        </ng-template>
+      </mat-tab>
+
+      <!-- Rejected Tab -->
+      <mat-tab label="Rejected Rollbacks">
+        <ng-template matTabContent>
+          <app-rollback-table
+            [pageTitle]="'Rejected Rollbacks'"
+            [TableSubtitle]="'List of rejected rollbacks in the system.'"
+            [showAddButton]="false"
+            searchPlaceholder="Search Rejected Rollbacks..."
+            [columns]="rejectedColumns"
+            [data]="rejectedRollbacks"
+            [actions]="actions"
+          ></app-rollback-table>
+        </ng-template>
+      </mat-tab>
+    </mat-tab-group>
+
+    <!-- LOADER (Global, but can add per tab if needed) -->
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
       <mat-progress-spinner
         color="primary"

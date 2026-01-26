@@ -1,27 +1,25 @@
-
-.filter-wrapper{
-    width: 100%;
-    height: fit-content;
-    padding: 1.5rem 0rem;
-    background-color: #edeeef;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.filter-wrapper {
+  width: 100%;
+  height: fit-content;
+  padding: 1.5rem 0rem;
+  background-color: #edeeef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.filter-content{
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 1rem;
+.filter-content {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
-.filter{
+.filter {
   flex: 1;
 }
-
 
 .mat-mdc-select {
   align-items: center;
@@ -38,18 +36,17 @@
   width: 95%;
 }
 
-::ng-deep .mat-mdc-select-placeholder{
+::ng-deep .mat-mdc-select-placeholder {
   color: black;
   font-size: 14px;
   font-weight: 400;
 }
 
-::ng-deep .mat-mdc-select-trigger{
+::ng-deep .mat-mdc-select-trigger {
   padding-left: 10px;
 }
 
-
-::ng-deep .cdk-overlay-pane{
+::ng-deep .cdk-overlay-pane {
   border-radius: 6px !important;
   margin-top: 15px !important;
 }
@@ -62,7 +59,7 @@
 
 .clickable-input {
   width: 100%;
-  padding: 0.6rem 2.5rem 0.6rem 1rem; /* space for icon */
+  padding: 0.6rem 2.5rem 0.6rem 1rem;
   font-size: 14px;
   border-radius: 6px;
   border: 1px solid var(--dark-blue);
@@ -70,7 +67,17 @@
   cursor: pointer;
 }
 
-input::placeholder{
+.subsidiary-input {
+  width: 100%;
+  padding: 0.6rem 2.5rem 0.6rem 1rem;
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid var(--dark-blue);
+  background-color: white;
+  cursor: pointer;
+}
+
+input::placeholder {
   color: black;
   font-size: 14px;
   font-weight: 400;
@@ -81,7 +88,6 @@ input::placeholder{
   border-color: #2a5caa;
 }
 
-/* Icon inside input */
 .input-icon {
   position: absolute;
   right: 12px;
@@ -89,5 +95,29 @@ input::placeholder{
   transform: translateY(-50%);
   width: 18px;
   height: 18px;
-  pointer-events: none; /* click goes to input */
+  pointer-events: none; 
+}
+
+@media (max-width: 768px) {
+  .filter-content {
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .filter {
+    width: 100%; 
+  }
+
+  .mat-mdc-select,
+  .clickable-input,
+  .subsidiary-input {
+    font-size: 14px;
+    padding: 0.5rem 2rem 0.5rem 1rem;
+  }
+
+  .input-icon {
+    width: 16px;
+    height: 16px;
+    right: 10px;
+  }
 }

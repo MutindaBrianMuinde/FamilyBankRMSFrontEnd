@@ -63,4 +63,16 @@ export class SystemMonitoringService {
       `${this.baseUrl}/metrics/http.server.requests?tag=status:500`,
     );
   }
+
+  getHttpRequests(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/metrics/http.server.requests`);
+  }
+
+  getHttpRequestsByOutcome(
+    outcome: "SUCCESS" | "CLIENT_ERROR" | "SERVER_ERROR",
+  ): Observable<any> {
+    return this.http.get(
+      `${this.baseUrl}/metrics/http.server.requests?tag=outcome:${outcome}`,
+    );
+  }
 }

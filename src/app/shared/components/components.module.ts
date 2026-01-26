@@ -14,7 +14,6 @@ import { MatIconModule } from "@angular/material/icon";
 import { VerifyHttumTransactionComponent } from "./verify-httum-transaction/verify-httum-transaction.component";
 import { ConfirmDialogComponent } from "./confirm-dialog/confirm-dialog.component";
 import { DynamicTablesComponent } from "./dynamic-tables/dynamic-tables.component";
-import { DynamicTableHeadersComponent } from "./dynamic-table-headers/dynamic-table-headers.component";
 import { CardComponent } from "./card/card.component";
 import { DashboardBannerComponent } from "./dashboard-banner/dashboard-banner.component";
 import { CommonModule } from "@angular/common";
@@ -24,8 +23,9 @@ import { MaterialModule } from "../material.module";
 import { BreakdownCardComponent } from "./breakdown-card/breakdown-card.component";
 import { DateRangePickerComponent } from "./date-range-picker/date-range-picker.component";
 import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
-import { MakerCheckerComponent } from './maker-checker/maker-checker.component';
+import { MakerCheckerComponent } from "./maker-checker/maker-checker.component";
 import { ReconDashboardCardComponent } from "./recon-dashboard-card/recon-dashboard-card.component";
+import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-ingestion-trends.component";
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -43,17 +43,34 @@ import { ReconDashboardCardComponent } from "./recon-dashboard-card/recon-dashbo
     DateRangePickerComponent,
     ProgressBarComponent,
     DynamicTablesComponent,
-    DynamicTableHeadersComponent,
     MakerCheckerComponent,
+    DataIngestionTrendsComponent,
   ],
-  imports: [CommonModule, ReactiveFormsModule, FormsModule,SharedModule, MatCardModule, MatDialogModule, MatIconModule, CardComponent, ReconDashboardCardComponent, MaterialModule, FormsModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    FormsModule,
+    SharedModule,
+    MatCardModule,
+    MatDialogModule,
+    MatIconModule,
+    CardComponent,
+    ReconDashboardCardComponent,
+    MaterialModule,
+    FormsModule,
+  ],
   exports: [
     FileUploadComponent,
     BreadcrumbComponent,
     SpinnerComponent,
     DynamicTablesComponent,
-    DynamicTableHeadersComponent,
     ReconDashboardCardComponent,
-   CardComponent, DashboardBannerComponent, DashboardFilterComponent, BreakdownCardComponent, ProgressBarComponent],
+    CardComponent,
+    DashboardBannerComponent,
+    DashboardFilterComponent,
+    BreakdownCardComponent,
+    ProgressBarComponent,
+    DataIngestionTrendsComponent,
+  ],
 })
 export class ComponentsModule {}

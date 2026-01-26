@@ -138,6 +138,7 @@ deleteStatusCondition(id: number): Observable<void> {
 }
 
 
+
   getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
   const params = new HttpParams()
     .set('page', page.toString())
