@@ -1,8 +1,5 @@
-import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatPaginator } from "@angular/material/paginator";
-import { MatSort } from "@angular/material/sort";
-import { MatTableDataSource } from "@angular/material/table";
 import { ServiceService } from '../services/service.service';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
@@ -14,7 +11,7 @@ import { ViewRollbackComponent } from './view-rollback/view-rollback.component';
   templateUrl: './rollback.component.html',
   styleUrl: './rollback.component.sass'
 })
-export class RollbackComponent implements OnInit, AfterViewInit{
+export class RollbackComponent implements OnInit{
   pendingRollbacks: any[] = [];
   approvedRollbacks: any[] = [];
   rejectedRollbacks: any[] = [];
@@ -77,12 +74,6 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     },
   ];
 
-  
-
-  dataSource: MatTableDataSource<any> = new MatTableDataSource<any>([]);
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
-
   selectedTabIndex: number = 0;
 
   constructor(
@@ -92,11 +83,6 @@ export class RollbackComponent implements OnInit, AfterViewInit{
 
   ngOnInit(): void {
     this.refresh();
-  }
-
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
   }
 
   onTabChange(event: any): void {
@@ -205,7 +191,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
         rollback: rollback,
         action: "details",
       },
-      width: "600px",
+      width: "700px",
     });
     dialogRef.afterClosed().subscribe((res) => {
       this.refresh();
