@@ -5,6 +5,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ReconService, StatusCondition, OperationType, ConditionCategory } from "../../recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
+import { ModuleTypeHandlerService } from "../../../glconfigs/services/module-type-handler.service";
 
 interface ModuleType {
   id: number;
@@ -99,11 +100,14 @@ export class ReconStatusComponent implements OnInit {
     private dialog: MatDialog
   ) {}
 
-  ngOnInit(): void {
-    console.log('ReconStatusComponent initialized');
-    console.log('Route path:', this.route.routeConfig?.path);
-    console.log('Route snapshot:', this.route.snapshot);
-    // this.loadModuleTypes();
+ ngOnInit(): void {
+    this.moduleTypeHandler.loadModuleTypes(
+      () => this.loadStatusConditions(),
+      (err) => {
+        this.notificationService.alertError('Failed to load module types');
+        this.isLoading = false;
+      }
+    );
   }
 
 
