@@ -17,15 +17,9 @@ export class ServiceService {
     return this._http.post<any>(allUrl, body);
   }
 
-  public checkExists(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
+  public checkExists(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
-
-    return this._http.get<any>(allUrl, {
-      params: {
-        moduleTypeId: body.moduleTypeId,
-        reconDate: body.reconDate
-      }
-    });
+    return this._http.get<any>(allUrl, { params });
   }
   
   public getTransactionAnalytics(params: any): Observable<any> {

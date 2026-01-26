@@ -198,6 +198,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   totalElements = 0;
   currentTabData: any[] = [];
   checkedExists: boolean = false;
+  checkExistsDate: string;
 
   constructor(
     private configService: ConfigshandlerService,
@@ -319,21 +320,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false;
 
         console.error('Recon initiation error:', err);
-
         const message = err?.error?.message || err?.message;
-
         this.snackbar.alertError(message || 'Failed to initiate reconciliation');
+        this.getCheckedExists();
       }
     });
   }
 
   getCheckedExists() {
     this.checkedExists = false; 
-    const body = {
-      moduleTypeId: this.selectedModuleTypeId,
-      reconDate: this.selectedProcessingDate
-    };
-    this.reconService.checkExists(body)
+
+    const params = new HttpParams()
+      .set('reconDate', this.selectedProcessingDate)
+      .set('moduleTypeId', this.selectedModuleTypeId);
+    console.log('params', params)
+    this.reconService.checkExists(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
