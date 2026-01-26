@@ -139,6 +139,27 @@ deleteStatusCondition(id: number): Observable<void> {
 
 
 
+
+getReconsByModuleType(page: number, size: number, moduleTypeId: number | null): Observable<any[]> {
+  let params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString());
+
+  // Only add moduleTypeId if it's not null
+  if (moduleTypeId !== null) {
+    params = params.set('moduleTypeId', moduleTypeId.toString());
+  }
+
+  return this.http.get<any>(`/api/v1/recon-management/recon-mgt-records`, { params }).pipe(
+    map(res => {
+      console.log('Get recons response:', res);
+      const data = res.entity?.data || res.data || res.result?.data || [];
+      return Array.isArray(data) ? data : [];
+    })
+  );
+}
+
+
   getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
   const params = new HttpParams()
     .set('page', page.toString())

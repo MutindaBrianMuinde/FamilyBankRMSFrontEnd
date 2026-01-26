@@ -409,7 +409,7 @@ export class ReconMainDashboardComponent implements OnInit {
   ngOnInit(): void {
     this.loadSystemMonitoringData();
     this.loadMetrics();
-    setInterval(() => this.loadMetrics(), 5000);
+    setInterval(() => this.loadMetrics());
     this.loadDashboardData();
 
     this.selectedPeriod.valueChanges.subscribe(() => {

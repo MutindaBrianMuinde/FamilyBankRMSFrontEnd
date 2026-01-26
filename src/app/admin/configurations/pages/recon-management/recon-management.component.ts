@@ -6,6 +6,8 @@ import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
+import { NotificationService } from "src/app/data/services/notification.service";
+import { ReconService } from "../../recon-status/recon.service";
 // import { ConfigshandlerService }
 
 @Component({
@@ -16,6 +18,10 @@ import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-h
 })
 export class ReconManagementComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
+
+
+    selectedModuleTypeId: number | null = null;
+
   columns = [
     { label: "ID", field: "index" },
     { label: "Recon Date", field: "reconDate" },
@@ -81,7 +87,9 @@ export class ReconManagementComponent implements OnInit {
     private router: Router,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService,
-    private moduleTypeHandler: ModuleTypeHandlerService
+    private moduleTypeHandler: ModuleTypeHandlerService,
+    private reconService: ReconService,
+    private notificationService: NotificationService,
   ) {}
 
 
@@ -122,6 +130,10 @@ getAllRecons(moduleTypeId: number | null = null): void {
 }
 
 
+private handleError(err: any) {
+  this.isLoading = false;
+  this.notificationService.alertError(err.error?.message || "Failed to load status conditions");
+}
 
 
 
