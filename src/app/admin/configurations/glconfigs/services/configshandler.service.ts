@@ -84,21 +84,21 @@ export class ConfigshandlerService {
   }
 
 
-    updateCurrency(id, payload): Observable<{message: string}> {
-    const getAllinactiveanysUrl = `${this.currency_url}/update/${id}`;
+  //   updateCurrency(id, payload): Observable<{message: string}> {
+  //   const getAllinactiveanysUrl = `${this.currency_url}/update/${id}`;
 
-    return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
-  }
+  //   return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
+  // }
 
 
-    deleteCurrency(id: number): Observable<{message: string}> {
-    console.log('Deleting Currency ID:', id);
+  //   deleteCurrency(id: number): Observable<{message: string}> {
+  //   console.log('Deleting Currency ID:', id);
   
-    return this.http.delete< {message: string}>(
-      `${this.currency_url}/${id}`,
-      // { params: { id: id.toString() } }
-    );
-  }
+  //   return this.http.delete< {message: string}>(
+  //     `${this.currency_url}/${id}`,
+  //     // { params: { id: id.toString() } }
+  //   );
+  // }
 
   getAllCurrencies(
     page: number,
