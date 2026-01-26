@@ -20,8 +20,8 @@ interface ModuleType {
 export class ReconStatusComponent implements OnInit {
   statusConditions: StatusCondition[] = [];
   originalData: StatusCondition[] = [];
-  moduleTypes: ModuleType[] = [];
-  moduleTypeOptions: ModuleTypeOption[] = [];
+  // moduleTypes: ModuleType[] = [];
+  // moduleTypeOptions: ModuleTypeOption[] = [];
   selectedModuleTypeId: number | null = null;
   isLoading = true;
   
@@ -94,6 +94,8 @@ export class ReconStatusComponent implements OnInit {
     private route: ActivatedRoute,
     private reconService: ReconService,
     private notificationService: NotificationService,
+    public moduleTypeHandler: ModuleTypeHandlerService,
+
     private dialog: MatDialog
   ) {}
 
@@ -101,47 +103,46 @@ export class ReconStatusComponent implements OnInit {
     console.log('ReconStatusComponent initialized');
     console.log('Route path:', this.route.routeConfig?.path);
     console.log('Route snapshot:', this.route.snapshot);
-    this.loadModuleTypes();
+    // this.loadModuleTypes();
   }
 
-  // private loadModuleTypes(): void {
-  //   this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
-  //     next: (moduleTypes) => {
-  //       this.moduleTypes = moduleTypes;
-  //       this.loadStatusConditions();
-  //     },
-  //     error: (err) => {
-  //       console.error('Failed to load module types', err);
-  //       this.notificationService.alertError('Failed to load module types');
-  //       this.isLoading = false;
-  //     }
-  //   });
-  // }
 
 
 
-  loadModuleTypes(): void {
-  this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
-    next: (moduleTypes) => {
-      this.moduleTypes = moduleTypes;
-      this.prepareModuleTypeOptions();
-      this.loadStatusConditions(); // initial load = all
-    },
-    error: (err) => {
-        console.error('Failed to load module types', err);
-        this.notificationService.alertError('Failed to load module types');
-        this.isLoading = false;
-      }
-  });
-}
+  get moduleTypes() {
+    return this.moduleTypeHandler.moduleTypes;
+  }
+  
+  get moduleTypeOptions() {
+    return this.moduleTypeHandler.moduleTypeOptions;
+  }
 
 
-  private prepareModuleTypeOptions() {
-  this.moduleTypeOptions = this.moduleTypes.map(m => ({
-    id: m.id,
-    name: m.name
-  }));
-}
+
+
+//   loadModuleTypes(): void {
+//   this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
+//     next: (moduleTypes) => {
+//       this.moduleTypes = moduleTypes;
+//       this.prepareModuleTypeOptions();
+//       this.loadStatusConditions(); // initial load = all
+//     },
+//     error: (err) => {
+//         console.error('Failed to load module types', err);
+//         this.notificationService.alertError('Failed to load module types');
+//         this.isLoading = false;
+//       }
+//   });
+// }
+
+
+//   private prepareModuleTypeOptions() {
+//   this.moduleTypeOptions = this.moduleTypes.map(m => ({
+//     id: m.id,
+//     name: m.name
+//   }));
+// }
+
 // Update loadStatusConditions to accept optional param
 loadStatusConditions(moduleTypeId: number | null = null): void {
   this.isLoading = true;
