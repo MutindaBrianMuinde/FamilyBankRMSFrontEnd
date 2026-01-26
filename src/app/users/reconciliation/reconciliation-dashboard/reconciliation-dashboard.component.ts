@@ -180,27 +180,25 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   private readonly moduleTabs: Record<string, string[]> = {
     default: [
       'All Records',
-      'Exceptions',
       'Matches',
-      'Auto Reversal',
+      'Exceptions',
       'Pending',
       'Manual',
+      'Auto Reversal',
       'Spillovers'
     ],
 
     B2C_IMT: [
       'All Records', 'Matches', 'Exceptions', 'Pending', 'Manual', 'Charges', 'Auto Reversal', 'Debit', 'Paid In', 'Spillovers'
     ],
-
-    C2B: [
-      'All Records', 'Matches', 'Exceptions', 'Pending', 'Manual', 'Auto Reversal', 'Spillovers'
-    ]
   };
 
   currentPage = 0;
   pageSize = 10;
   totalElements = 0;
   currentTabData: any[] = [];
+  checkedExists: boolean = false;
+  checkExistsDate: string;
 
   constructor(
     private configService: ConfigshandlerService,
@@ -265,7 +263,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-
+    this.getCheckedExists();
     this.getTransactionAnalytics();
     this.fetchAllTabData();
   }
@@ -314,7 +312,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false;
 
         console.log('Recon initiation response:', response);
-        this.isReconCompleted = true; 
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
         this.runPostReconLoad();
       },
@@ -323,54 +320,79 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false;
 
         console.error('Recon initiation error:', err);
-
         const message = err?.error?.message || err?.message;
-
         this.snackbar.alertError(message || 'Failed to initiate reconciliation');
+        this.getCheckedExists();
       }
     });
   }
 
-  getTransactionAnalytics() {
-  if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+  getCheckedExists() {
+    this.checkedExists = false; 
 
-  const params = new HttpParams()
-    .set('date', this.selectedProcessingDate)
-    .set('moduleId', this.selectedModuleTypeId);
+    const params = new HttpParams()
+      .set('reconDate', this.selectedProcessingDate)
+      .set('moduleTypeId', this.selectedModuleTypeId);
+    console.log('params', params)
+    this.reconService.checkExists(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          console.log('checkExists response:', res);
 
-  this.reconService.getTransactionAnalytics(params)
-    .pipe(takeUntil(this.subject))
-    .subscribe({
-      next: (res) => {
-        const analytics = res?.entity?.[0];
-        if (!analytics) {
-          this.resetAnalytics();
-          return;
+          if (res && res.message && res.message.toLowerCase().includes("true")) {
+            this.checkedExists = true; 
+          } else {
+            this.checkedExists = false; 
+          }
+        },
+        error: (err) => {
+          console.log("No data", err);
+          this.checkedExists = false;
         }
+      });
+  }
 
-        this.allRecords = analytics.totalCount ?? 0;
-        this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
-        
-        const distinctStatuses = analytics.distinctStatuses || [];
-        
-        this.statuses = distinctStatuses.map((status: string) => {
-          const normalized = this.normalizeStatus(status);
-          return {
-            name: normalized,
-            key: normalized
-          };
-        });
-        
-        this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
-        this.mismatchRecords = analytics.statusBreakdown?.Exceptions?.count || analytics.statusBreakdown?.Exception?.count || 0;
-        this.reversalRecords = analytics.statusBreakdown?.AUTOREVERSALS?.count || analytics.statusBreakdown?.AUTOREVERSAL?.count || analytics.statusBreakdown?.Autoreversal?.count || 0;
-        this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
-        
-        this.buildCards();
-      },
-      error: () => this.resetAnalytics()
-    });
-}
+  getTransactionAnalytics() {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId);
+
+    this.reconService.getTransactionAnalytics(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const analytics = res?.entity?.[0];
+          if (!analytics) {
+            this.resetAnalytics();
+            return;
+          }
+
+          this.allRecords = analytics.totalCount ?? 0;
+          this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
+          
+          const distinctStatuses = analytics.distinctStatuses || [];
+          
+          this.statuses = distinctStatuses.map((status: string) => {
+            const normalized = this.normalizeStatus(status);
+            return {
+              name: normalized,
+              key: normalized
+            };
+          });
+          
+          this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
+          this.mismatchRecords = analytics.statusBreakdown?.Exceptions?.count || analytics.statusBreakdown?.Exception?.count || 0;
+          this.reversalRecords = analytics.statusBreakdown?.AUTOREVERSALS?.count || analytics.statusBreakdown?.AUTOREVERSAL?.count || analytics.statusBreakdown?.Autoreversal?.count || 0;
+          this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
+          
+          this.buildCards();
+        },
+        error: () => this.resetAnalytics()
+      });
+  }
 
   public resetAnalytics() {
     this.allRecords = 0;
@@ -384,7 +406,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     this.latestStatusBreakdown = {};
     this.statuses = [];
-    // this.cardList = [];
   }
 
   public fetchAllTabData(): void {
@@ -890,14 +911,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         title: card.subTitle,
         date: requiredParams,
         status: card.statusKey,
-        moduleTypeId: this.selectedModuleTypeId
+        moduleTypeId: this.selectedModuleTypeId,
+        moduleName: this.getSelectedModuleName()
       },
     });
     console.log("Report generation dialog opened, for data:", {
       title: card.subTitle,
       date: requiredParams,
       status: card.statusKey,
-      moduleTypeId: this.selectedModuleTypeId
+      moduleTypeId: this.selectedModuleTypeId,
+      moduleName : this.getSelectedModuleName()
     });
   }
 

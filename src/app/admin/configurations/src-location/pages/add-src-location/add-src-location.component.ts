@@ -36,10 +36,17 @@ export enum SourceType {
 export enum EmailAccountType {
   IMAP = "IMAP",
   POP3 = "POP3",
-  MICROSOFT_EXCHANGE = "Microsoft Exchange",
   OUTLOOK = "Outlook",
   GMAIL = "Gmail",
 }
+
+
+export const EmailServerMap: Record<EmailAccountType, string> = {
+  [EmailAccountType.IMAP]: "imap.custom.com", 
+  [EmailAccountType.POP3]: "pop3.custom.com", 
+  [EmailAccountType.OUTLOOK]: "outlook.office365.com",
+  [EmailAccountType.GMAIL]: "imap.gmail.com",
+};
 
 export enum AuthType {
   NONE = "NONE",
@@ -117,9 +124,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   emailAccountTypes = Object.values(EmailAccountType);
   reconFileConfigs: ReconFileConfig[] = [];
 
-  // API Specific Properties
+ 
   showApiConfiguration = false;
-  apiStep = 1; // 1 for tester, 2 for configuration
+  apiStep = 1; 
   apiTesterForm: FormGroup;
   apiConfigForm: FormGroup;
   httpMethods = ["GET", "POST", "PUT", "DELETE", "PATCH"];
@@ -132,7 +139,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   statusCode: number | null = null;
 
   // Configuration sub-steps
-  configStep = 1; // 1: Basic Info, 2: Auth & Headers, 3: Body & Attributes
+  configStep = 1; 
 
   // Field configurations for each source type
   private fieldConfigs: { [key: string]: FieldConfig[] } = {
@@ -195,26 +202,21 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       },
       { name: "query", label: "Query", type: "textarea", required: false },
     ],
+
     [SourceType.EMAIL]: [
-      { name: "hostname", label: "Hostname", type: "text", required: true },
-      { name: "port", label: "Port", type: "number", required: true },
-      { name: "clientId", label: "Client ID", type: "text", required: true },
-      {
-        name: "clientSecret",
-        label: "Client Secret",
-        type: "password",
-        required: true,
-      },
-      { name: "username", label: "Username", type: "text", required: true },
-      { name: "password", label: "Password", type: "password", required: true },
-      {
-        name: "emailAccountType",
-        label: "Email Account Type",
-        type: "select",
-        required: true,
-        options: Object.values(EmailAccountType),
-      },
-    ],
+  { 
+    name: "hostname", 
+    label: "Email Provider", 
+    type: "select", 
+    required: true,
+    options: Object.values(EmailAccountType),
+  },
+  { name: "port", label: "Port", type: "number", required: true },
+  { name: "username", label: "Email", type: "text", required: true },
+  { name: "password", label: "Password", type: "password", required: true },
+  { name: "localPath", label: "Local Path", type: "text", required: true },
+  { name: "reconFileConfigId",label: "Recon File Config",type: "select", required: true, options: [],},
+],
   };
 
   private destroy$ = new Subject<void>();
@@ -324,6 +326,23 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       reconFileConfigId: ["", Validators.required],
     });
   }
+
+
+
+onEmailProviderChange(provider: EmailAccountType): void {
+  if (provider) {
+    // Optionally set default ports based on provider
+    const defaultPorts: Record<EmailAccountType, number> = {
+      [EmailAccountType.GMAIL]: 993,
+      [EmailAccountType.OUTLOOK]: 993,
+      [EmailAccountType.IMAP]: 993,
+      [EmailAccountType.POP3]: 995,
+    };
+    
+    this.mainForm.get('port')?.setValue(defaultPorts[provider]);
+  }
+}
+
 
   private createKeyValuePair(): FormGroup {
     return this.fb.group({
@@ -850,6 +869,19 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         ...fileSource,
         reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
       };
+
+
+    // Reverse map hostname for EMAIL source type when editing
+    if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
+      const reverseMap = Object.entries(EmailServerMap).find(
+        ([_, value]) => value === fileSource.hostname
+      );
+      if (reverseMap) {
+        formData.hostname = reverseMap[0]; // Set to the EmailAccountType key (e.g., "Gmail")
+      }
+    }
+
+
       console.log("Prepared form data for patching:", formData);
       this.mainForm.patchValue(formData);
 
@@ -935,6 +967,13 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
       this.loading = true;
       const fileSourceData: FileSourceData = { ...this.mainForm.value };
+
+       // Map hostname for EMAIL source type
+    if (fileSourceData.sourceType === SourceType.EMAIL && fileSourceData.hostname) {
+      const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
+      fileSourceData.hostname = EmailServerMap[emailProvider];
+    }
+
       if (!this.isEditMode) delete fileSourceData.status;
 
       const apiCall = this.isEditMode

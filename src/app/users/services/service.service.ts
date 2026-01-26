@@ -16,6 +16,11 @@ export class ServiceService {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }
+
+  public checkExists(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
+    return this._http.get<any>(allUrl, { params });
+  }
   
   public getTransactionAnalytics(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/analytics/summary`;

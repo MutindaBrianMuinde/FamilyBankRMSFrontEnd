@@ -1,8 +1,8 @@
-<div class="bg-white rounded-2xl shadow-2xl p-6 w-full">
+<div class="bg-white rounded-xl shadow-2xl p-6 w-full">
   <!-- Header -->
-  <div class="flex items-center justify-between mb-8">
-    <h3 class="text-2xl font-bold text-gray-900">
-      Lock Account Confirmation
+  <div class="flex items-center justify-between mb-4">
+    <h3 class="text-2xl font-bold !text-[#2A5CAA]">
+      Lock User
     </h3>
     <button
       (click)="dialogRef.close()"
@@ -26,14 +26,14 @@
   </div>
 
   <!-- Warning Message -->
-  <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-8 rounded">
+  <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
     <div class="flex">
       <div class="flex-shrink-0">
         <i class="fas fa-exclamation-triangle text-red-500 text-xl"></i>
       </div>
       <div class="ml-3">
         <p class="text-red-800 font-medium">
-          Are you sure you want to lock this account?
+          Are you sure you want to lock this user?
         </p>
         <p class="text-red-600 text-sm mt-1">
           The user will no longer be able to access the system until the account is unlocked.
@@ -43,7 +43,7 @@
   </div>
 
   <!-- Account Details -->
-  <div class="mb-8">
+  <div class="mb-4">
     <h4 class="text-lg font-semibold text-gray-800 mb-4">Account Information</h4>
     <div class="grid grid-cols-2 gap-y-4 gap-x-8 bg-gray-50 p-4 rounded-lg">
       <div class="font-medium text-gray-700">Username:</div>
@@ -63,7 +63,7 @@
 
       <div class="font-medium text-gray-700">Status:</div>
       <div>
-        <span class="px-3 py-1 rounded-full text-sm font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300">
+        <span class="px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-green-500 border border-yellow-300">
           {{ account.status }}
         </span>
       </div>
@@ -71,22 +71,21 @@
   </div>
 
   <!-- Actions -->
-  <div class="flex justify-end space-x-4 pt-6 border-t border-gray-200">
-    <button 
-      mat-flat-button 
-      color="primary" 
-      [class.auth-spinner]="loading"
-      class="!bg-red-600 !text-white hover:!bg-red-700 !font-medium transition px-6 py-3 min-w-[120px]"
-      (click)="confirmLock()">
-      Lock Account
-    </button>
-
+  <div class="flex justify-end !space-x-4 pt-6 border-t border-gray-200">
     <button 
       mat-flat-button 
       color="accent" 
       class="!bg-gray-200 !text-gray-800 hover:!bg-gray-300 !font-medium transition px-6 py-3 min-w-[120px]"
       (click)="onNoClick()">
       Cancel
+    </button>
+      <button 
+      mat-flat-button 
+      color="primary" 
+      [class.auth-spinner]="loading"
+      class="!bg-[#00A5E4] !text-white hover:!bg-[#2A5CAA] !font-medium transition px-6 py-3 min-w-[120px]"
+      (click)="confirmLock()">
+      Lock User
     </button>
   </div>
 </div>

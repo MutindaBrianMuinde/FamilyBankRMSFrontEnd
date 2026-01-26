@@ -14,10 +14,11 @@ import { ServiceService } from 'src/app/users/services/service.service';
   styleUrl: './b2c-excel.component.sass'
 })
 export class B2cExcelComponent extends BaseComponent implements OnInit{
-  reconName: string = 'B2C IMT';
+  reconName: string = '';
   title: any;
   error: any;
   loading: boolean;
+  moduleName: any;
   moduleTypeId: any;
   requiredParams: any;
   status: any;
@@ -38,54 +39,25 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
     this.status = data.status;
     this.requiredParams = JSON.parse(this.data.date);
     this.moduleTypeId = this.data.moduleTypeId;
+    this.moduleName = this.data.moduleName;
     console.log("TITLE:::", this.title);
     console.log("STATUS:::", this.status);
+    console.log("MODULENAME:::", this.moduleName);
     console.log("MODULETYPEID:::", this.moduleTypeId);
     console.log("DDDDD:::", this.requiredParams);
   }
 
   generateExcel() {
-
     if (this.title == "Generate Match Transactions Records Excel") {
-      // this.status = 'Match';
       this.generateReport();
     } else if (this.title == `Generate ${this.status} Transactions Records Excel`) {
-      // this.status = 'Exception';
       this.generateReport();
     } else if (this.title == "Generate Pending Transactions Records Excel") {
-      // this.status = 'Pending';
-      this.generateReport();
-    } else if (this.title == `Generate ${this.status} Transactions Records Excel`) {
-      // this.status = '*';
       this.generateReport();
     } else if (this.title == "Generate Manual Transactions Records Excel") {
-      // this.status = 'Manual';
       this.generateReport();
-    } else if (this.title == `Generate ${this.status} Transactions Records Excel`){
-      // this.status = this.status == 'AutoReversal' ? 'AUTOREVERSAL' : 'AUTOREVERSALS'
-      this.generateReport()
-    } else if (this.title == 'Generate Charge Transactions Records Excel'){
-      // this.status = 'Charge'
-      this.generateReport()
-    } else if (this.title == 'Generate Failed Transactions Records Excel'){
-      // this.status = 'Failed'
-      this.generateReport()
-    } else if (this.title == 'Generate Spillover Transactions Records Excel'){
-      // this.status = 'Spillover'
-      this.generateReport()
-    } else if (this.title == 'Generate PaidIn Transactions Records Excel'){
-      // this.status = 'PaidIn'
-      this.generateReport()
-    } else if (this.title == 'Generate Debit Transactions Records Excel'){
-      // this.status = 'Debit'
-      this.generateReport()
-    } else if (this.title == 'Generate Finacle Charges Transactions Records Excel'){
-      // this.status = 'FinCharges'
-      this.generateReport()
     }
   }
-
-
 
   generateReport() {
     this.loading = true;
@@ -109,10 +81,8 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
         });
         const url = window.URL.createObjectURL(blob);
         a.href = url;
-        const filename = response.filename || "Report";
-        // a.download = `Archived ${this.reconName} All Report.xlsx`;
-        // a.download = response.data.filename;
-        a.download = `${this.status}_Report_${dateString}.xlsx`;
+
+        a.download = `${this.moduleName}_${this.status}_Report_${dateString}.xlsx`;
         a.click();
         window.URL.revokeObjectURL(url);
 
