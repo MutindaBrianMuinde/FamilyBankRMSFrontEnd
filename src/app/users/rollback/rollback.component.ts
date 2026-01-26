@@ -24,7 +24,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy" },
-    { label: "Gl Account", field: "glMaintenanceName" },
+    { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Pending Reason", field: "reason" },
     { label: "Status", field: "requestStatus", type: "badge" },
     { label: "Rollback Status", field: "processingStatus", type: "badge" }
@@ -34,7 +34,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy" },
-    { label: "Gl Account", field: "glMaintenanceName" },
+    { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Rejection Reason", field: "verifierRemarks" },
     { label: "Status", field: "requestStatus", type: "badge" },
     { label: "Rollback Status", field: "processingStatus", type: "badge" }
@@ -44,7 +44,7 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy" },
-    { label: "Gl Account", field: "glMaintenanceName" },
+    { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Approval Reason", field: "verifierRemarks" },
     { label: "Status", field: "requestStatus", type: "badge" },
     { label: "Rollback Status", field: "processingStatus", type: "badge" }

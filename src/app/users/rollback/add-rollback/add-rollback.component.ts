@@ -113,12 +113,14 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res) => {
+          console.log('res', res)
           const data = res?.result?.data || res || [];
           this.glAccounts = data.map((item: any) => ({
             id: item.id,
             glName: item.glName,
             glNumber: item.glNumber
           }));
+          console.log('accounts', this.glAccounts);
         },
         error: () => {
           this.snackBar.open('Failed to load GL accounts', 'Close', { duration: 2000 });
@@ -159,6 +161,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     request$?.subscribe({
       next: (res) => {
+        console.log('submitted', res);
         this.notificationService.alertSuccess(res.message);
         this.dialogRef.close('success');
       },
