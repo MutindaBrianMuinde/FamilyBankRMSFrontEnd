@@ -36,6 +36,7 @@ interface ModuleTypeData {
   hasDestBalance: boolean;
   autoPosting: boolean;
   postingFile: boolean;
+  hasBridgeFile: boolean;
   processType: string;
   reconType: ReconType;
   subsidiaryId: number;
@@ -139,7 +140,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSourceBalance: [false],
       hasDestBalance: [false],
       autoPosting: [false],
-      postingFile: [false]
+      postingFile: [false],
+      hasBridgeFile: [false]
     });
 
     return form;
@@ -247,7 +249,8 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasSourceBalance: moduleType.hasSourceBalance || false,
       hasDestBalance: moduleType.hasDestBalance || false,
       autoPosting: moduleType.autoPosting || false,
-      postingFile: moduleType.postingFile || false
+      postingFile: moduleType.postingFile || false,
+      hasBridgeFile: moduleType.hasBridgeFile || false
     });
 
     // Add status field in edit mode
@@ -308,6 +311,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasDestBalance: this.moduleForm.value.hasDestBalance ?? false,
       autoPosting: this.moduleForm.value.autoPosting ?? false,
       postingFile: this.moduleForm.value.postingFile ?? false,
+      hasBridgeFile: this.moduleForm.value.hasBridgeFile ?? false,
       processType: this.moduleForm.value.processType,
       reconType: this.moduleForm.value.reconType,
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0
