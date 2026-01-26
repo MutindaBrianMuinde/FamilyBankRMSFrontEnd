@@ -111,37 +111,37 @@
                         style="font-family: Inter, Helvetica, Arial, sans-serif"
                     >
                         <ng-container [ngSwitch]="col.type">
-                        <!-- BADGE -->
-                        <span
-                            *ngSwitchCase="'badge'"
-                            class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"
-                            [ngClass]="
-                            col.badgeClass
-                                ? col.badgeClass(row)
-                                : 'border-2 border-' +
-                                getStatusBadge(row?.[col.field]).color +
-                                '-900 text-' +
-                                getStatusBadge(row?.[col.field]).color +
-                                '-600'
-                            "
-                        >
-                            {{
-                            col.badgeText
-                                ? col.badgeText(row)
-                                : getStatusBadge(row?.[col.field]).text
-                            }}
-                        </span>
-                        <span *ngSwitchCase="'date'">
-                            {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
-                        </span>
-                        <span *ngSwitchDefault>
-                            <ng-container *ngIf="col.field === 'index'; else normalField">
-                            {{ getRowNumber(i) }}
-                            </ng-container>
-                            <ng-template #normalField>
-                            {{ row?.[col.field] }}
-                            </ng-template>
-                        </span>
+                            <!-- BADGE -->
+                            <span
+                                *ngSwitchCase="'badge'"
+                                class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"
+                                [ngClass]="
+                                col.badgeClass
+                                    ? col.badgeClass(row)
+                                    : 'border-2 border-' +
+                                    getStatusBadge(row?.[col.field]).color +
+                                    '-900 text-' +
+                                    getStatusBadge(row?.[col.field]).color +
+                                    '-600'
+                                "
+                            >
+                                {{
+                                col.badgeText
+                                    ? col.badgeText(row)
+                                    : getStatusBadge(row?.[col.field]).text
+                                }}
+                            </span>
+                            <span *ngSwitchCase="'date'">
+                                {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
+                            </span>
+                            <span *ngSwitchDefault>
+                                <ng-container *ngIf="col.field === 'index'; else normalField">
+                                {{ getRowNumber(i) }}
+                                </ng-container>
+                                <ng-template #normalField>
+                                {{ row?.[col.field] }}
+                                </ng-template>
+                            </span>
                         </ng-container>
                     </td>
                     <td
