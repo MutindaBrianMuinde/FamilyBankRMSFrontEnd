@@ -4,14 +4,6 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
-type ActionType = 'ADD' | 'UPDATE' | 'VIEW' | 'ACTIVATE' | 'DEACTIVATE';
-
-
-
-// interface CurrencyDialogData {
-//   actionType: ActionType;
-//   data?: any;
-// }
 
 @Component({
   selector: 'app-add-currency',
@@ -28,7 +20,6 @@ isReadonly = false;
   currencyName: string = '';
   status: boolean = true;
   loading: boolean = false;
-  actionType!: ActionType;
 
   constructor(
     private dialogRef: MatDialogRef<AddCurrencyComponent>,
@@ -81,7 +72,7 @@ isReadonly = false;
   // add/update payload
   const payload = {
     currencyName: this.currencyName,
-    status: this.status===true
+    status: this.status
   };
 
   let request$;

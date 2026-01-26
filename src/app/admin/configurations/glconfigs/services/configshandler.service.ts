@@ -74,7 +74,7 @@ export class ConfigshandlerService {
     const url = `${this.subsidiary_url}update/${id}`;
     return this.http.put<any>(url, payload); // send the correct payload
   }
-
+  
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
   createCurrency(currencyData: {
     currencyName: string;
@@ -84,11 +84,7 @@ export class ConfigshandlerService {
   }
 
 
-  //   updateCurrency(id, payload): Observable<{message: string}> {
-  //   const getAllinactiveanysUrl = `${this.currency_url}/update/${id}`;
-
-  //   return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
-  // }
+ 
 
 
   //   deleteCurrency(id: number): Observable<{message: string}> {
@@ -116,19 +112,11 @@ export class ConfigshandlerService {
     return this.http.get<any>(`${this.currency_url}`, { params });
   }
 
-  deleteCurrency(id: number): Observable<any> {
-    return this.http.delete<any>(`${this.currency_url}/${id}`);
-  }
 
-  getCurrencyById(id: number): Observable<any> {
-    return this.http.get<any>(`${this.currency_url}/${id}`);
-  }
+     updateCurrency(id, payload): Observable<{message: string}> {
+    const updater = `${this.currency_url}/update/${id}`;
 
-  updateCurrency(
-    id: number,
-    currencyData: { currencyName: string; status: boolean },
-  ): Observable<any> {
-    return this.http.put<any>(`${this.currency_url}/${id}`, currencyData);
+    return this.http.put<{message: string}>(updater, payload);
   }
 
   /********************************************=========CONFIGURE MODULE TYPES SERVICE =============********************* */

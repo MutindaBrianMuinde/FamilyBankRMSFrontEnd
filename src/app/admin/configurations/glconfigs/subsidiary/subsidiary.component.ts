@@ -46,8 +46,8 @@ export class SubsidiaryComponent implements OnInit {
   subsidiaries: any[] = [];
   isLoading: boolean = true;
 
-  page: number = 0;  size: number = 10;
-
+  page: number = 0;
+  size: number = 10;
   sortBy: string = "";
   direction: string = "asc";
 
@@ -155,17 +155,17 @@ export class SubsidiaryComponent implements OnInit {
     );
   }
 
-  onHeaderButton(id: string) {
-    switch (id) {
-      case "refresh":
-        this.refresh();
-        break;
+  // onHeaderButton(id: string) {
+  //   switch (id) {
+  //     case "refresh":
+  //       this.refresh();
+  //       break;
 
-      case "create":
-        this.addSubsidiary();
-        break;
-      default:
-        console.warn("Unhandled header action", id);
-    }
-  }
+  //     case "create":
+  //       this.addSubsidiary();
+  //       break;
+  //     default:
+  //       console.warn("Unhandled header action", id);
+  //   }
+  // }
 }
