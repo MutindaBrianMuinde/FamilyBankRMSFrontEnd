@@ -50,12 +50,16 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     { label: "Rollback Status", field: "processingStatus", type: "badge" }
   ];
 
-  pendingActions = [
+  actions = [
     {
       label: 'View',
       icon: 'visibility',
       onClick: (row: any) => this.viewRollback(row),
     },
+  ];
+
+  pendingActions = [
+    ...this.actions,
     {
       label: "Approve",
       icon: "check_circle",
@@ -73,21 +77,12 @@ export class RollbackComponent implements OnInit, AfterViewInit{
     },
   ];
 
-  actions = [
-    {
-      label: 'View',
-      icon: 'visibility',
-      onClick: (row: any) => this.viewRollback(row),
-    },
-  ];
+  
 
   dataSource: MatTableDataSource<any> = new MatTableDataSource<any>([]);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
-  currentPage: number = 0;
-  pageSize: number = 10;
-  sortDirection: string = "desc";
-  totalElements: number = 0;
+
   selectedTabIndex: number = 0;
 
   constructor(
@@ -106,17 +101,6 @@ export class RollbackComponent implements OnInit, AfterViewInit{
 
   onTabChange(event: any): void {
     this.selectedTabIndex = event.index;
-  }
-
-  onPageChange(event: any): void {
-    this.currentPage = event.pageIndex;
-    this.pageSize = event.pageSize;
-    this.refresh();
-  }
-
-  onSortChange(event: any): void {
-    this.sortDirection = event.direction;
-    this.refresh();
   }
 
   loadPendingRollbacks(): void {
