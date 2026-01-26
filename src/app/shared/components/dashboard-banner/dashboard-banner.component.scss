@@ -64,3 +64,36 @@
     color: white;
     padding: .5rem .2rem;
 }
+
+@media (max-width: 768px) {
+  .banner-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .banner-title {
+    flex-direction: column;
+    font-size: 20px;
+  }
+
+  .banner-buttons {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 0.5rem;
+  }
+
+  .button {
+    font-size: 14px;
+    padding: 0.5rem 1rem;
+  }
+
+  .banner-description {
+    font-size: 11px;
+  }
+
+  .banner-title img {
+    width: 40px;
+    height: auto;
+  }
+}

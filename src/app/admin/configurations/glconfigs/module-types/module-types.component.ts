@@ -5,6 +5,8 @@ import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { MatDialog } from "@angular/material/dialog";
 
 @Component({
   selector: "app-module-types",
@@ -67,7 +69,8 @@ export class ModuleTypesComponent implements OnInit {
   constructor(
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: SnackbarService,
+    private dialog: MatDialog,
   ) {}
 
   ngOnInit(): void {
@@ -121,21 +124,50 @@ export class ModuleTypesComponent implements OnInit {
     if (id === "create") this.addModuleType();
   }
 
-  confirmDelete(row: any): void {
-    const confirmed = confirm(
-      `Are you sure you want to delete "${row.moduleName}"?`
-    );
+  // confirmDelete(row: any): void {
+  //   const confirmed = confirm(
+  //     `Are you sure you want to delete "${row.moduleName}"?`
+  //   );
 
-    if (!confirmed) return;
+  //   if (!confirmed) return;
 
-    // this.configService.deleteModuleType(row.id).subscribe({
-    //   next: () => {
-    //     this.snackbar.alertSuccess("Module Type deleted successfully");
-    //     this.refresh();
-    //   },
-    //   error: () => {
-    //     this.snackbar.alertError("Failed to delete Module Type");
-    //   },
-    // });
-  }
+  //   // this.configService.deleteModuleType(row.id).subscribe({
+  //   //   next: () => {
+  //   //     this.snackbar.alertSuccess("Module Type deleted successfully");
+  //   //     this.refresh();
+  //   //   },
+  //   //   error: () => {
+  //   //     this.snackbar.alertError("Failed to delete Module Type");
+  //   //   },
+  //   // });
+  // }
+
+   confirmDelete(row: any) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '600px',
+        data: {
+          title: 'Delete Module Type',
+          message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
+          confirmText: 'Delete',
+          cancelText: 'Cancel',
+          // isWarning: true   // makes the confirm button red
+        }
+      });
+    
+      dialogRef.afterClosed().subscribe(result => {
+        if (result) {
+          // User clicked "Delete"
+          this.configService.deleteModuleType(row.id).subscribe({
+            next: () => {
+              this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
+              this.refresh(); // reload table
+            },
+            error: (err) => {
+              console.error('Delete failed:', err);
+              this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
+            }
+          });
+        }
+      });
+    }
 }

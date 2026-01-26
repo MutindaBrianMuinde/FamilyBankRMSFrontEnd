@@ -1,7 +1,6 @@
 import { SelectionModel } from "@angular/cdk/collections";
 import { Component, OnInit, ViewChild, AfterViewInit } from "@angular/core";
-import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
-import { MatMenuTrigger } from "@angular/material/menu";
+import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
@@ -10,6 +9,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddGlMaintenanceComponent } from "./add-gl-maintenance/add-gl-maintenance.component";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
+import { Observable } from "rxjs";
 
 interface GLAccount {
   id?: number;
@@ -31,6 +31,10 @@ interface GLAccount {
   accessFee: number;
   reconType: string;
   status: boolean;
+  approvalStatus: string; // Added
+  reason?: string; // Added for rejection
+  createdBy: string; // Added
+  verifiedBy?: string; // Added (approved by)
 }
 
 @Component({
@@ -40,17 +44,25 @@ interface GLAccount {
   styleUrls: ["./gl-maintenance.component.scss"],
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
-  columns = [
+  baseColumns = [
     { label: "ID", field: "index" },
     { label: "GL Name", field: "glName" },
     { label: "GL Number", field: "glNumber" },
-    { label: "Statement Account Number", field: "statementAccountNumber" },
+    //{ label: "Statement Account Number", field: "statementAccountNumber" },
     { label: "Currency", field: "currencyName", extraField: "currencyCode" },
     { label: "Module Type", field: "moduleTypeName" },
     { label: "Status", field: "status", type: "badge" },
+    { label: "Approval Status", field: "approvalStatus" },
+    { label: "Created By", field: "createdBy" }, 
+    { label: "Approved By", field: "verifiedBy" }, 
   ];
 
-  actions = [
+  rejectedColumns = [
+    ...this.baseColumns,
+    { label: "Rejection Reason", field: "reason" }, // Added for rejected tab
+  ];
+
+  activeActions = [
     {
       label: 'View',
       icon: 'visibility',
@@ -61,37 +73,34 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       icon: 'edit',
       onClick: (row: GLAccount) => this.openGL('edit', row),
     },
-    {
-      label: "Deactivate",
-      icon: "lock",
-      show: (row: any) => row.status === true,
-     onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "DEACTIVATE"),
-    },
-    {
-      label: "Activate",
-      icon: "check_circle",
-      show: (row: any) => row.status === false,
-      onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "ACTIVATE"),
-    },
-    // {
-    //   label: "Delete",
-    //   icon: "delete",
-    //   onClick: (row: GLAccount) => this.openGLDialog("DEACTIVATE", row),
-    // },
   ];
 
-  dataSource: MatTableDataSource<GLAccount>;
+  pendingActions = [
+    ...this.activeActions,
+    {
+      label: "Approve",
+      icon: "check_circle",
+      onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE"),
+    },
+    {
+      label: "Reject",
+      icon: "cancel",
+      onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT"),
+    },
+  ];
+
+  rejectedActions = this.activeActions; // No approve/reject on rejected
+
+  dataSource: MatTableDataSource<GLAccount> = new MatTableDataSource<GLAccount>([]);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  contextMenu: MatMenuTrigger;
-  contextMenuPosition = { x: "0px", y: "0px" };
   selection = new SelectionModel<GLAccount>(true, []);
 
-  data: any;
-  error: any;
   isLoading: boolean = true;
-  glAccounts: GLAccount[] = [];
+  activeGLs: GLAccount[] = [];
+  pendingGLs: GLAccount[] = [];
+  rejectedGLs: GLAccount[] = [];
 
   currentPage: number = 0;
   pageSize: number = 10;
@@ -99,62 +108,87 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   sortDirection: string = "asc";
   totalElements: number = 0;
 
+  selectedTabIndex: number = 0; // For tab change
+
   constructor(
     public dialog: MatDialog,
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
-  ) {
-    this.dataSource = new MatTableDataSource<GLAccount>([]);
-  }
+  ) {}
 
   ngOnInit(): void {
-    this.loadGLAccounts();
+    this.loadActiveGLs();
+    this.loadPendingGLs();
+    this.loadRejectedGLs();
   }
 
   ngAfterViewInit(): void {
-    if (this.dataSource) {
-      setTimeout(() => {
-        this.dataSource.paginator = this.paginator;
-        this.dataSource.sort = this.sort;
-      });
-    }
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
-  loadGLAccounts(): void {
+  onTabChange(event: any): void {
+    this.selectedTabIndex = event.index;
+    // Reload if needed, but since loaded on init, optional
+  }
+
+  loadActiveGLs(): void {
     this.isLoading = true;
-
-    this.configService.getAllGLAccounts().subscribe({
+    this.configService.getGLAccountsByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection).subscribe({
       next: (res) => {
-        this.glAccounts = res.result?.data || res;
-        this.totalElements = res.totalElements || this.glAccounts.length;
-
-        this.dataSource.data = this.glAccounts;
-
-        setTimeout(() => {
-          if (this.paginator) {
-            this.dataSource.paginator = this.paginator;
-          }
-          if (this.sort) {
-            this.dataSource.sort = this.sort;
-          }
-        });
-
+        this.activeGLs = res.result?.data || res;
+        this.totalElements = res.totalElements || this.activeGLs.length;
         this.isLoading = false;
       },
       error: (err) => {
-        console.error("Error fetching GL accounts:", err);
+        console.error("Error fetching active GL accounts:", err);
         this.isLoading = false;
-        const errorMsg =
-          err.error?.message || err.message || "Failed to load GL accounts";
+        const errorMsg = err.error?.message || err.message || "Failed to load active GL accounts";
+        this.notificationService.alertError(errorMsg);
+      },
+    });
+  }
+
+  loadPendingGLs(): void {
+    this.isLoading = true;
+    this.configService.getGLAccountsByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection).subscribe({
+      next: (res) => {
+        this.pendingGLs = res.result?.data || res;
+        this.totalElements = res.totalElements || this.pendingGLs.length;
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error("Error fetching pending GL accounts:", err);
+        this.isLoading = false;
+        const errorMsg = err.error?.message || err.message || "Failed to load pending GL accounts";
+        this.notificationService.alertError(errorMsg);
+      },
+    });
+  }
+
+  loadRejectedGLs(): void {
+    this.isLoading = true;
+    this.configService.getGLAccountsByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection).subscribe({
+      next: (res) => {
+        this.rejectedGLs = res.result?.data || res;
+        this.totalElements = res.totalElements || this.rejectedGLs.length;
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error("Error fetching rejected GL accounts:", err);
+        this.isLoading = false;
+        const errorMsg = err.error?.message || err.message || "Failed to load rejected GL accounts";
         this.notificationService.alertError(errorMsg);
       },
     });
   }
 
   refresh(): void {
-    this.loadGLAccounts();
+    this.loadActiveGLs();
+    this.loadPendingGLs();
+    this.loadRejectedGLs();
   }
 
   openGL(action: 'view' | 'edit', row: GLAccount) {
@@ -167,18 +201,12 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   addGLAccount(): void {
-  this.router.navigate(['/admin/configurations/gl-maintenance/add']);
-}
+    this.router.navigate(['/admin/configurations/gl-maintenance/add']);
+  }
 
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
-
-    if (!this.dataSource) {
-      return;
-    }
-
     this.dataSource.filter = filterValue.trim().toLowerCase();
-
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
@@ -187,18 +215,17 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   onPageChange(event: any): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.loadGLAccounts();
+    this.refresh();
   }
 
   onSortChange(event: any): void {
     this.sortField = event.active;
     this.sortDirection = event.direction;
-    this.loadGLAccounts();
+    this.refresh();
   }
 
   exportToExcel(): void {
     this.notificationService.alertInfo("Exporting to Excel...");
-
     this.configService.downloadGLAccountTemplate().subscribe({
       next: (blob) => {
         const url = window.URL.createObjectURL(blob);
@@ -207,7 +234,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
         link.download = `GL_Accounts_Export_${new Date().getTime()}.xlsx`;
         link.click();
         window.URL.revokeObjectURL(url);
-
         this.notificationService.alertSuccess("Export completed successfully");
       },
       error: (err) => {
@@ -229,14 +255,9 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     return processType === "SETTLEMENT" ? "badge-primary" : "badge-info";
   }
 
-  openMakerCheckerDialog(
-    row: GLAccount,
-    actionType: "ACTIVATE" | "DEACTIVATE"
-  ) {
-    const actionLabel =
-      actionType === "ACTIVATE"
-        ? "Activate GL Account"
-        : "Deactivate GL Account";
+  openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
+    const actionLabel = actionType === "APPROVE" ? "Approve GL Account" : "Reject GL Account";
+
     const dialogRef = this.dialog.open(MakerCheckerComponent, {
       disableClose: true,
       width: "900px",
@@ -251,43 +272,68 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
         moduleTypeName: row.moduleTypeName,
         currencyName: row.currencyName,
         status: row.status,
-        actions: [
-          {
-            label: "Approve",
-            type: "primary",
-            // handler: () => this.processGLStatus(row, actionType),
-          },
-          { label: "Reject", type: "danger", handler: () => dialogRef.close() },
-          {
-            label: "Cancel",
-            type: "secondary",
-            handler: () => dialogRef.close(),
-          },
-        ],
-        contentTemplate: undefined, // optional: can inject detailed template if needed
-      },
-    });
+        preSelectedAction: actionType,
+        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+          let apiCall: Observable<any>;
 
-    dialogRef.afterClosed().subscribe(() => {
-      this.refresh(); // reload data after action
+          if (decision === 'APPROVE') {
+            apiCall = this.configService.approveGLAccount(row.id!);
+          } else {
+            if (!reason?.trim()) {
+              this.notificationService.alertError('Rejection reason is required');
+              return;
+            }
+            apiCall = this.configService.rejectGLAccount(row.id!, reason.trim());
+          }
+
+          apiCall.subscribe({
+            next: () => {
+              this.notificationService.alertSuccess(
+                `GL Account "${row.glName}" ${decision.toLowerCase()}d successfully`
+              );
+              this.refresh();
+              dialogRef.close();  
+            },
+            error: (err) => {
+              const errorMsg = err.error?.message || `Failed to ${decision.toLowerCase()} GL account`;
+              this.notificationService.alertError(errorMsg);
+            }
+          });
+        }
+      }
     });
+ 
   }
 
-  // processGLStatus(row: GLAccount, actionType: "ACTIVATE" | "DEACTIVATE") {
-  //   const newStatus = actionType === "ACTIVATE";
-  //   this.configService.updateGLStatus(row.id!, newStatus).subscribe({
-  //     next: () => {
-  //       this.notificationService.alertSuccess(
-  //         `GL Account "${row.glName}" ${
-  //           newStatus ? "activated" : "deactivated"
-  //         } successfully`
-  //       );
-  //       this.refresh();
-  //     },
-  //     error: (err) => {
-  //       const errorMsg = err.error?.message || "Failed to update GL status";
-  //       this.notificationService.alertError(errorMsg);
-  //     },
-  //   });
-  // }
+  processGLApproval(row: GLAccount, actionType: "APPROVE" | "REJECT") {
+    let apiCall: Observable<any>;
+    let reason: string | null = null;
+
+    if (actionType === "REJECT") {
+      reason = prompt('Please enter rejection reason:');
+      if (!reason) {
+        this.notificationService.alertError('Rejection reason is required');
+        return;
+      }
+    }
+
+    if (actionType === "APPROVE") {
+      apiCall = this.configService.approveGLAccount(row.id!);
+    } else {
+      apiCall = this.configService.rejectGLAccount(row.id!, reason!);
+    }
+
+    apiCall.subscribe({
+      next: () => {
+        this.notificationService.alertSuccess(
+          `GL Account "${row.glName}" ${actionType.toLowerCase()}d successfully`
+        );
+        this.refresh();
+      },
+      error: (err) => {
+        const errorMsg = err.error?.message || "Failed to process GL approval";
+        this.notificationService.alertError(errorMsg);
+      },
+    });
+  }
 }
