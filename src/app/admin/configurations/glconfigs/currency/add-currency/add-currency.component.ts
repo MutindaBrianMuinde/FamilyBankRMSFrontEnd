@@ -1,4 +1,4 @@
-import { Component, Inject } from "@angular/core";
+import { Component, Inject, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
@@ -7,10 +7,12 @@ import { Observable } from "rxjs";
 
 type ActionType = "ADD" | "UPDATE" | "VIEW" | "ACTIVATE" | "DEACTIVATE";
 
-interface CurrencyDialogData {
-  actionType: ActionType;
-  data?: any;
-}
+
+
+// interface CurrencyDialogData {
+//   actionType: ActionType;
+//   data?: any;
+// }
 
 @Component({
   selector: "app-add-currency",
@@ -33,7 +35,6 @@ export class AddCurrencyComponent {
   ) {}
 
   ngOnInit(): void {
-    this.actionType = this.dialogData.actionType;
 
     if (this.dialogData.data) {
       this.currencyName = this.dialogData.data.currencyName;
@@ -118,4 +119,5 @@ export class AddCurrencyComponent {
   onClose() {
     this.dialogRef.close();
   }
+
 }

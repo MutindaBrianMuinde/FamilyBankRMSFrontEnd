@@ -1,10 +1,5 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  SimpleChanges,
-} from "@angular/core";
+import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { Subject } from 'rxjs';
 
 @Component({
   selector: 'app-rollback-table',
@@ -12,16 +7,16 @@ import {
   templateUrl: './rollback-table.component.html',
   styleUrl: './rollback-table.component.sass',
 })
-export class RollbackTableComponent {
-  @Input() pageTitle = "";
-  @Input() pageSubtitle = "";
-  @Input() TableSubtitle = "";
-  @Input() addButtonLabel = "Add";
-  @Input() showAddButton = true;
-  @Output() add = new EventEmitter<void>();
+export class RollbackTableComponent implements OnChanges, OnDestroy {
+  @Input() showModuleTypeFilter = false;
 
-  searchText: string = "";
+  @Input() pageTitle = '';
+  @Input() pageSubtitle = '';
+  @Input() TableSubtitle = '';
+
+  searchText: string = '';
   @Output() search = new EventEmitter<string>();
+  @Output() rowClick = new EventEmitter<any>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
@@ -29,26 +24,28 @@ export class RollbackTableComponent {
   @Input() buttons: string[] = [];
 
   @Input() showSearch = true;
+  @Input() searchPlaceholder = 'Search';
+  searchTerm = '';
 
-  @Input() searchPlaceholder = "Search";
-  searchTerm = "";
+  private destroy$ = new Subject<void>();
 
   pageIndex = 0;
   pageSize = 10;
 
-  @Output() rowClick = new EventEmitter<any>();
-
   filteredData: any[] = [];
   pagedData: any[] = [];
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes["data"]) {
-      this.applyFilter();
-    }
+  constructor() { }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  onAdd(): void {
-    this.add.emit();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['data']) {
+      this.applyFilter();
+    }
   }
 
   onSearch(): void {
@@ -61,13 +58,12 @@ export class RollbackTableComponent {
       this.filteredData = [...this.data];
     } else {
       const term = this.searchTerm.toLowerCase();
-      this.filteredData = this.data.filter((row) =>
-        Object.values(row).some((value) =>
+      this.filteredData = this.data.filter(row =>
+        Object.values(row).some(value =>
           String(value).toLowerCase().includes(term)
         )
       );
     }
-
     this.updatePagedData();
   }
 
@@ -88,10 +84,7 @@ export class RollbackTableComponent {
   }
 
   get pageEnd(): number {
-    return Math.min(
-      (this.pageIndex + 1) * this.pageSize,
-      this.filteredData.length
-    );
+    return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
   }
 
   goToPage(index: number): void {
@@ -141,7 +134,7 @@ export class RollbackTableComponent {
       case 'approved':
         return { text: 'Approved', color: 'green' };
       case 'pending':
-        return { text: 'Pending', color: 'amber' };
+        return { text: 'Pending', color: 'blue' };
       case 'completed':
         return { text: 'Completed', color: 'green' };
       case 'in_progress':
@@ -158,21 +151,16 @@ export class RollbackTableComponent {
   }
 
   getActionLabel(icon: string): string {
-    const map: any = {
-      visibility: "View",
-      edit: "Edit",
-      delete: "Delete",
-      lock: "Lock",
-      lock_open: "Unlock",
-      block: "Block",
-      check_circle: "Activate",
+    const map: Record<string, string> = {
+      visibility: 'View',
+      edit: 'Edit',
     };
-    return map[icon] || "";
+    return map[icon] || '';
   }
 
   clearSearch() {
-    this.searchText = "";
-    this.search.emit("");
+    this.searchText = '';
+    this.search.emit('');
   }
 
   getRowNumber(index: number): number {

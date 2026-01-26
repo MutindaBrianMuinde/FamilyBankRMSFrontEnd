@@ -13,7 +13,7 @@ export class AddSubsidiaryComponent implements OnInit {
   mode: 'add' | 'view' | 'update' | 'delete' = 'add';
   isReadonly = false;
 
-  subsidiaryId = '';
+  subsidiaryId: number | null = null; // Updated to number type
   subsidiaryName = '';
   subsidiaryCode = '';
   shortName = '';
@@ -81,8 +81,8 @@ export class AddSubsidiaryComponent implements OnInit {
   }
 
   request$.subscribe({
-    next: () => {
-      this.notificationService.alertSuccess('Subsidiary saved successfully!');
+    next: (response) => {
+      this.notificationService.alertSuccess(response.message);
       this.dialogRef.close();
     },
     error: (err) => {

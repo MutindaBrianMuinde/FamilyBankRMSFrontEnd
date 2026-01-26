@@ -9,6 +9,20 @@ import { MatPaginatorModule } from "@angular/material/paginator";
 import { MatRadioModule } from "@angular/material/radio";
 import { MatSortModule } from "@angular/material/sort";
 import { MatTableModule } from "@angular/material/table";
+import { ReactiveFormsModule } from "@angular/forms";
+import { MatAutocompleteModule } from "@angular/material/autocomplete";
+import { MatButtonModule } from "@angular/material/button";
+import { MatCheckboxModule } from "@angular/material/checkbox";
+import { MatDividerModule } from "@angular/material/divider";
+import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatInputModule } from "@angular/material/input";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatSelectModule } from "@angular/material/select";
+import { MatSlideToggleModule } from "@angular/material/slide-toggle";
+import { MatSnackBarModule } from "@angular/material/snack-bar";
+import { MatStepperModule } from "@angular/material/stepper";
+import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatTabsModule } from "@angular/material/tabs";
 import { ComponentsModule } from "../shared/components/components.module";
 import { SharedModule } from "../shared/shared.module";
@@ -24,6 +38,7 @@ import { TransactionsLookupComponent } from "./manual-triggers/transactions-look
 import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.component";
 import { RollbackComponent } from "./rollback/rollback.component";
 import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table.component";
+import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
 
 @NgModule({
   declarations: [
@@ -35,7 +50,8 @@ import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table
     TransactionsLookupComponent,
     AddRollbackComponent,
     RollbackComponent,
-    RollbackTableComponent
+    RollbackTableComponent,
+    ViewRollbackComponent
   ],
   imports: [
     CommonModule,
@@ -53,6 +69,22 @@ import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table
     MatCardModule,
     MatDatepickerModule,
     MatNativeDateModule,
+    MatTableModule,
+    MatSlideToggleModule,
+    MatProgressBarModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatCheckboxModule,
+    MatStepperModule,
+    MatAutocompleteModule,
+    MatSelectModule,
+    MatProgressSpinnerModule,
+    MatDividerModule,
+    MatTooltipModule,
+    ReactiveFormsModule,
+    MatButtonModule, 
+    MatSnackBarModule,
   ],
   providers: [CdkColumnDef, DatePipe],
 })
