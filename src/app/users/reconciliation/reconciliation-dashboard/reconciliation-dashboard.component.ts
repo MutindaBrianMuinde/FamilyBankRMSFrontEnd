@@ -45,8 +45,8 @@ interface DynamicCard extends Card {
 })
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit{
   dateForm: FormGroup = new FormGroup({
-    processingDate: new FormControl("", Validators.required),
-    moduleTypeId: new FormControl("", Validators.required)
+    moduleTypeId: new FormControl("", Validators.required),
+    reconDate: new FormControl("", Validators.required)
   });
   
   all: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -62,14 +62,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   isDataFetched: boolean = false;
   isLoading: boolean = false;
-  isReconInitiating: boolean = false;
   dateString: string;
 
   statuses: ReconStatus[] = [];
   dynamicStatusCards: DynamicCard[] = [];
   latestStatusBreakdown: any = {};
-
-  isReconCompleted: boolean = false;
 
   allRecords = 0;
   matchedRecords = 0;
@@ -285,7 +282,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   initReconDate(): void {
     this.isLoading = true;
 
-    const rawDate = this.dateForm.get('processingDate')?.value;
+    const rawDate = this.dateForm.get('reconDate')?.value;
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
 
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
@@ -301,8 +298,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedModuleTypeId = Number(moduleTypeId);
 
     const body = {
-      processingDate: this.selectedProcessingDate,
-      moduleTypeId: this.selectedModuleTypeId
+      moduleTypeId: this.selectedModuleTypeId,
+      reconDate: this.selectedProcessingDate
     };
 
     console.log('Reconciliation initiation body:', body);
@@ -970,7 +967,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!rawDate) return;
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
-    this.isReconCompleted = false;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
     this.getStatus(0, this.pageSize);
@@ -978,7 +974,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   onModuleTypeChange(moduleTypeId: number): void {
     this.selectedModuleTypeId = +moduleTypeId;
-    this.isReconCompleted = false;
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
 
     this.setTabs(this.getSelectedModuleName());
