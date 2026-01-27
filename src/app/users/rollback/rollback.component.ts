@@ -93,6 +93,7 @@ export class RollbackComponent implements OnInit{
     this.isLoading = true;
 
     let params = new HttpParams()
+      .set("requestStatus", "PENDING_APPROVAL")
       .set("page", 0)
       .set("size", 10);
     
@@ -117,6 +118,7 @@ export class RollbackComponent implements OnInit{
     this.isLoading = true;
 
     let params = new HttpParams()
+      .set("requestStatus", "APPROVED")
       .set("page", 0)
       .set("size", 10);
     
@@ -141,6 +143,7 @@ export class RollbackComponent implements OnInit{
     this.isLoading = true;
 
     let params = new HttpParams()
+      .set("requestStatus", "REJECTED")
       .set("page", 0)
       .set("size", 10);
     
