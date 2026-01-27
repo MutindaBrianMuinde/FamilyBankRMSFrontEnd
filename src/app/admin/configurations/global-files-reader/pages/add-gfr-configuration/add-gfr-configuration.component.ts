@@ -1082,7 +1082,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       })
       .filter(col => col.index >= 0);
     
-    console.log('mappedColumnsForRRN:', result);
     return result;
   }
 

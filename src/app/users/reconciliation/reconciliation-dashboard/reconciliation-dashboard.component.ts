@@ -322,7 +322,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         console.error('Recon initiation error:', err);
         const message = err?.error?.message || err?.message;
         this.snackbar.alertError(message || 'Failed to initiate reconciliation');
-        this.getCheckedExists();
       }
     });
   }
