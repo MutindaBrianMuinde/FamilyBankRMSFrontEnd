@@ -268,7 +268,12 @@ export class ConfigshandlerService {
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
   // File Configuration Methods
   getAllFileConfigurations(): Observable<any> {
-    return this.http.get(`${this.filesconfigs_url}`);
+    const params = new HttpParams()
+    .set('page', '0')
+    .set('size', '1000')           
+    .set('sortBy', 'id')
+    .set('direction', 'asc');
+    return this.http.get<any>(this.filesconfigs_url, { params });
   }
 
   getFileConfigurationById(id: number): Observable<any> {
