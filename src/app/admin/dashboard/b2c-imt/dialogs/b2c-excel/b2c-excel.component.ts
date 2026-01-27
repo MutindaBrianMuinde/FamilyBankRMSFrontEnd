@@ -56,6 +56,8 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
       this.generateReport();
     } else if (this.title == "Generate Manual Transactions Records Excel") {
       this.generateReport();
+    } else if (this.title == "Generate All Transactions Records Excel") {
+      this.generateReport();
     }
   }
 
