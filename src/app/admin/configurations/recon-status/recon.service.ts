@@ -42,6 +42,7 @@ export interface StatusCondition {
   priority: number;
   isCarriedForward: boolean;
   hasManualMatching?: boolean;
+  isUsedToProcessOtherStatuses?: boolean;
   moduleTypeId: number;
   moduleTypeName?: string;
   conditions: Condition[];

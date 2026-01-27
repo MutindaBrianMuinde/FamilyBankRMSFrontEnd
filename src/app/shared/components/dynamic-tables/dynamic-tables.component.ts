@@ -47,6 +47,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Search';
+  @Input() filterPlaceholder = 'filter...';
   searchTerm = '';
   @Input() ModuleTypefilter = '';
   module = '';
