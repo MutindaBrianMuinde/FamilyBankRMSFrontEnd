@@ -1161,8 +1161,8 @@
                                         class="hover:bg-gray-100">
                                         <td class="px-3 py-2 text-xs text-gray-900 font-medium">{{ i + 1 }}
                                         </td>
-                                        <td *ngFor="let cell of row" class="px-3 py-2 text-sm text-gray-900">
-                                            <span class="text-xs text-dark">{{cell}}</span>
+                                        <td *ngFor="let cell of row; let j = index" class="px-3 py-2 text-sm text-gray-900">
+                                            <span class="text-xs text-dark">{{ formatCellValue(headers[j], cell) }}</span>
                                         </td>
                                     </tr>
                                 </tbody>
