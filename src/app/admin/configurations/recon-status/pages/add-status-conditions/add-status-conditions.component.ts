@@ -248,7 +248,7 @@ ngOnInit(): void {
         break;
         
       case OperationType.DATE_COMPARISON:
-        literalValueControl?.setValidators([Validators.required]);
+        literalValueControl?.setValidators([]);
         operatorControl?.setValidators([Validators.required]);
         break;
         
@@ -391,7 +391,7 @@ ngOnInit(): void {
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
+    this.reconService.getAllModuleTypes(0, 10, 'id', 'asc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -500,18 +500,44 @@ ngOnInit(): void {
     this.cdr.detectChanges();
   }
 
-  changeStep(dir: number): void {
-    const next = this.currentStep + dir;
-    if (next >= 1 && next <= 2) {
-      if (next === 2 && !this.statusConditionForm.valid) {
-        this.statusConditionForm.markAllAsTouched();
-        this.showAlert('Please complete all required fields in Step 1', 'error');
-        return;
-      }
-      this.currentStep = next;
-      window.scrollTo(0, 0);
+  // changeStep(dir: number): void {
+  //   const next = this.currentStep + dir;
+  //   if (next >= 1 && next <= 2) {
+  //     if (next === 2 && !this.statusConditionForm.valid) {
+  //       this.statusConditionForm.markAllAsTouched();
+  //       this.showAlert('Please complete all required fields in Step 1', 'error');
+  //       return;
+  //     }
+  //     this.currentStep = next;
+  //     window.scrollTo(0, 0);
+  //   }
+  // }
+
+
+
+changeStep(dir: number): void {
+  const next = this.currentStep + dir;
+
+  // Prevent going forward if already at last step
+  if (next > 2) return;
+  // Prevent going back if already at first step
+  if (next < 1) return;
+
+  // ────────────────────────────────────────────────
+  // Only validate when moving forward AND not in view mode
+  // ────────────────────────────────────────────────
+  if (next === 2 && this.mode !== 'view') {
+    if (!this.statusConditionForm.valid) {
+      this.statusConditionForm.markAllAsTouched();
+      this.showAlert('Please complete all required fields in Step 1', 'error');
+      return;
     }
   }
+
+  this.currentStep = next;
+  window.scrollTo(0, 0);
+}
+
 
   onSubmit(): void {
     if (!this.statusConditionForm.valid) {
@@ -555,7 +581,7 @@ ngOnInit(): void {
         this.showAlert(`Status Condition ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`, 'success');
         this.clearDraft();
         // Navigate back to parent
-        this.router.navigate(['../'], { relativeTo: this.route })
+        this.router.navigate(['/admin/configurations/recon-status/recon-configurations'], { relativeTo: this.route })
           .then(success => console.log('Back navigation successful:', success))
           .catch(error => console.error('Back navigation failed:', error));
       },

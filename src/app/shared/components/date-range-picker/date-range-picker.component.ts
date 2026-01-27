@@ -1,5 +1,6 @@
-import { Component, EventEmitter, Output } from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
+import { Component, EventEmitter, Output, Inject } from '@angular/core';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Data } from '@angular/router';
 
 @Component({
   selector: 'app-date-range-picker',
@@ -8,7 +9,7 @@ import { MatDialogRef } from '@angular/material/dialog';
   styleUrl: './date-range-picker.component.scss'
 })
 export class DateRangePickerComponent {
-constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
+  constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>, @Inject(MAT_DIALOG_DATA) public data: any) { }
 
   @Output() dateRangeSelected = new EventEmitter<{ start: Date; end: Date }>();
   @Output() closed = new EventEmitter<void>();
@@ -26,7 +27,7 @@ constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
 
   selectedStartDate: Date | null = null;
   selectedEndDate: Date | null = null;
-
+  selectedDate: Date
   activeDuration: string = 'Last Month';
   // months
   months = [
@@ -50,6 +51,7 @@ constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
   );
   // durations
   durations = [
+    { label: 'Today', value: 'Today' },
     { label: 'Yesterday', value: 'Yesterday' },
     { label: 'Last 7 Days', value: 'Last 7 Days' },
     { label: 'Last 30 Days', value: 'Last 30 Days' },
@@ -57,9 +59,20 @@ constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
     { label: 'Last Month', value: 'Last Month' },
     { label: 'Custom Range', value: 'Custom Range' },
   ];
+  filteredDurations: any[] = []
 
   ngOnInit() {
-    this.setLastMonthDuration();
+    this.filterDurations();
+  }
+
+  filterDurations() {
+    if (this.data && this.data.mode && this.data.mode === 'single-date') {
+      this.filteredDurations = this.durations.slice(0, 2);
+      this.setTodayDuration()
+    } else {
+      this.filteredDurations = [...this.durations];
+      this.setTodayDuration()
+    }
   }
   // setLastMonthDuration
   setLastMonthDuration() {
@@ -83,14 +96,45 @@ constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
       1
     );
   }
+
+  normalize(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+  
+  //set Today's Duration
+  setTodayDuration() {
+    const today = this.normalize(new Date());
+
+    this.selectedStartDate = today;
+    this.selectedEndDate = today;
+    this.activeDuration = 'Today';
+
+    //set calendar view to show last month in the left and current month on the right
+    this.currentMonthLeft = new Date(
+      today.getFullYear(),
+      today.getMonth() - 1,
+      1
+    );
+    this.currentMonthRight = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      1
+    );
+  }
+
   // selectDuration
   selectDuration(duration: string) {
     this.activeDuration = duration;
     const today = new Date();
 
     switch (duration) {
+      case 'Today':
+        this.selectedStartDate = today;
+        this.selectedEndDate = today;
+        break;
       case 'Yesterday':
-        const yesterday = new Date(today);
+        const yesterday = this.normalize(new Date());
         yesterday.setDate(yesterday.getDate() - 1);
         this.selectedStartDate = yesterday;
         this.selectedEndDate = yesterday;
@@ -129,20 +173,17 @@ constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
       : new Date();
     this.currentMonthRight = this.selectedStartDate
       ? new Date(
-          this.selectedStartDate.getFullYear(),
-          this.selectedStartDate.getMonth() + 1,
-          1
-        )
+        this.selectedStartDate.getFullYear(),
+        this.selectedStartDate.getMonth() + 1,
+        1
+      )
       : new Date();
   }
 
-  // selectDate
   selectDate(day: number, monthDate: Date) {
-    const selectedDate = new Date(
-      monthDate.getFullYear(),
-      monthDate.getMonth(),
-      day
-    );
+     const selectedDate = this.normalize(
+    new Date(monthDate.getFullYear(), monthDate.getMonth(), day)
+  );
 
     if (
       !this.selectedStartDate ||
@@ -158,6 +199,22 @@ constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
       this.selectedEndDate = this.selectedStartDate;
       this.selectedStartDate = selectedDate;
       this.activeDuration = 'Custom Range';
+    }
+  }
+
+  dateDisplay(): string {
+
+    //Single Date Display
+    if (this.data && this.data.mode && this.data.mode === 'single-date') {
+      if (this.selectedStartDate || this.selectedEndDate) {
+        return this.formatDate(this.selectedStartDate || this.selectedEndDate)
+      } else {
+        return "--/--/----"
+      }
+
+    //Date Range Display
+    } else {
+      return `${this.formatDateDisplay(this.selectedStartDate)} - ${this.formatDateDisplay(this.selectedEndDate)}`;
     }
   }
   // getDaysInMonth
@@ -272,14 +329,30 @@ constructor(public dialogRef: MatDialogRef<DateRangePickerComponent>) {}
     return `${year}-${month}-${day}`;
   }
 
+  formatDateDisplay(date?: Date | null): string {
+    return date
+      ? this.formatDate(date)
+      : '--/--/----';
+  }
+
   // applyDateRange
   applyDateRange() {
+    //Date Range Selected
     if (this.selectedStartDate && this.selectedEndDate) {
       this.dialogRef.close({
         start: this.formatDate(this.selectedStartDate),
         end: this.formatDate(this.selectedEndDate),
       });
+      return;
     }
+
+    //Single Date Selected
+    else if (this.selectedStartDate && this.selectedEndDate === null) {
+      this.selectedDate = this.selectedStartDate
+    } else if (this.selectedEndDate && this.selectedStartDate === null) {
+      this.selectedDate = this.selectedEndDate
+    }
+    this.dialogRef.close({ date: this.formatDate(this.selectedDate) });
   }
   // close
   close() {

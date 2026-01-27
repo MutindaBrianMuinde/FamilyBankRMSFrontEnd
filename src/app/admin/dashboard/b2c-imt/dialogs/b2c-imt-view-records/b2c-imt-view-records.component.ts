@@ -62,6 +62,10 @@ export class B2cImtViewRecordsComponent implements OnInit {
       return 'N/A';
     }
 
+    if ((key === 'createdAt' || key === 'updatedAt') && Array.isArray(value)) {
+      return this.formatDateArray(value);
+    }
+
     // Date fields (timestamps)
     if (this.isDateField(key) && typeof value === 'number') {
       return this.formatTimestamp(value);
@@ -86,7 +90,7 @@ export class B2cImtViewRecordsComponent implements OnInit {
   }
 
   private isDateField(key: string): boolean {
-    return key.toLowerCase().includes('date');
+    return key.toLowerCase().includes('date') || key.toLowerCase().includes('updatedAt');
   }
 
   private isAmountField(key: string): boolean {
@@ -105,6 +109,29 @@ export class B2cImtViewRecordsComponent implements OnInit {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
+    });
+  }
+
+  private formatDateArray(dateArr: number[]): string {
+    const [year, month, day, hour, minute, second] = dateArr;
+
+    const date = new Date(
+      year,
+      month - 1, // JS months are 0-based
+      day,
+      hour,
+      minute,
+      second
+    );
+
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
     });
   }
 

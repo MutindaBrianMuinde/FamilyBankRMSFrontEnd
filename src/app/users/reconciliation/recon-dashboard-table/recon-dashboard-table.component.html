@@ -1,39 +1,33 @@
-<!-- SEARCH (NO FILTER) -->
-<div class="mb-3 tailwind-only">
-    <div class="relative w-full max-w-md">
-        <!-- Search input -->
+<ng-content select="[page-widgets]"></ng-content>
+<div class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
+    <div class="relative w-full max-w-[650px]">
         <input
         type="text"
-        placeholder="Search..."
+        placeholder="{{ searchPlaceholder }}"
         [(ngModel)]="searchText"
         (input)="onSearch()"
-        class="w-full pl-10 pr-10 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
+        class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
         />
 
-        <!-- Left search icon -->
         <div
         class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
         >
-        <mat-icon class="text-gray-400 text-base leading-none">search</mat-icon>
+        <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
         </div>
 
-        <!-- Right clear button -->
         <button
-          *ngIf="searchText"
-          (click)="clearSearch()"
-          class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
-          aria-label="Clear search"
-          >
-          <mat-icon class="text-base leading-none">close</mat-icon>
+        *ngIf="searchText"
+        (click)="clearSearch()"
+        class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
+        aria-label="Clear search"
+        >
+        <mat-icon class="text-base leading-none">close</mat-icon>
         </button>
-                         
     </div>
 </div>
 
-<!-- TABLE -->
 <div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
     <div class="overflow-x-auto hide-scrollbar">
-        <!-- TABLE HEADER ACTIONS -->
         <div class="flex items-center justify-between px-4 pt-3 pb-2">
             <div>
                 <h4
@@ -77,183 +71,166 @@
             <thead>
                 <tr class="!border-b border-gray-400">
                 <th
-                *ngFor="let col of columns"
-                class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]"
+                    *ngFor="let col of columns"
+                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
                 >
-                <ng-container [ngSwitch]="col.type">
+                    <ng-container [ngSwitch]="col.type">
+                        <!-- SELECT ALL CHECKBOX -->
+                        <ng-container *ngSwitchCase="'checkbox'">
+                            <input
+                                type="checkbox"
+                                [checked]="isAllSelected()"
+                                (click)="toggleAll($event)"
+                                class="cursor-pointer accent-[#2A5CAA]"
+                            />
+                        </ng-container>
 
-                    <!-- SELECT ALL CHECKBOX -->
-                    <ng-container *ngSwitchCase="'checkbox'">
-                    <input
-                        type="checkbox"
-                        [checked]="isAllSelected()"
-                        (click)="toggleAll($event)"
-                        class="cursor-pointer accent-[#2A5CAA]"
-                    />
+                        <!-- NORMAL HEADER -->
+                        <ng-container *ngSwitchDefault>
+                            {{ col.label }}
+                        </ng-container>
+
                     </ng-container>
+                </th>
 
-                    <!-- NORMAL HEADER -->
-                    <ng-container *ngSwitchDefault>
-                    {{ col.label }}
-                    </ng-container>
-
-                </ng-container>
+                <th
+                    *ngIf="actions.length > 0"
+                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center"
+                >
+                    Actions
                 </th>
                 </tr>
             </thead>
 
             <tbody>
                 <tr
-                *ngFor="let row of pagedData"
-                class="!border-b border-gray-300 hover:bg-gray-50 transition"
+                *ngFor="let row of pagedData; let i = index"
+                class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100"
+                (click)="rowClick.emit(row)"
                 >
                 <td
                     *ngFor="let col of columns"
-                    class="px-3 py-2 text-sm text-gray-900 truncate"
-                    >
+                    class="px-3 py-0.5 text-sm text-gray-900 truncate"
+                    style="font-family: Inter, Helvetica, Arial, sans-serif"
+                >
                     <ng-container [ngSwitch]="col.type">
-
-                        <!-- ROW CHECKBOX -->
-                        <ng-container *ngSwitchCase="'checkbox'">
-                        <input
-                            type="checkbox"
-                            [checked]="isSelected(row)"
-                            (click)="toggleRow(row, $event)"
-                            class="cursor-pointer accent-[#2A5CAA]"
-                        />
-                        </ng-container>
-
-                        <!-- BADGE -->
                         <span
-                        *ngSwitchCase="'badge'"
-                        class="px-2 py-1 rounded-md text-xs font-medium border shadow-sm"
-                        [ngClass]="
+                            *ngSwitchCase="'badge'"
+                            class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"
+                            [ngClass]="
                             col.badgeClass
-                            ? col.badgeClass(row)
-                            : 'border-2 border-' +
+                                ? col.badgeClass(row)
+                                : 'border-2 border-' +
                                 getStatusBadge(row?.[col.field]).color +
                                 '-900 text-' +
                                 getStatusBadge(row?.[col.field]).color +
                                 '-600'
-                        "
+                            "
                         >
-                        {{
+                            {{
                             col.badgeText
-                            ? col.badgeText(row)
-                            : getStatusBadge(row?.[col.field]).text
-                        }}
+                                ? col.badgeText(row)
+                                : getStatusBadge(row?.[col.field]).text
+                            }}
                         </span>
-
-                        <!-- DATE -->
                         <span *ngSwitchCase="'date'">
-                        {{ formatTimestamp(row?.[col.field]) }}
+                            {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
                         </span>
+                        <!-- <span *ngSwitchDefault>
+                            <ng-container *ngIf="col.field === 'index'; else normalField">
+                            {{ getRowNumber(i) }}
+                            </ng-container>
+                            <ng-template #normalField>
+                            {{ row?.[col.field] }}
+                            </ng-template>
+                        </span> -->
+                        <ng-container *ngSwitchDefault>
+                            <!-- INDEX -->
+                            <ng-container *ngIf="col.field === 'index'">
+                                {{ getRowNumber(i) }}
+                            </ng-container>
 
-                        <!-- AMOUNT -->
-                        <span *ngSwitchCase="'amount'">
-                        {{ formatAmount(row?.[col.field]) }}
-                        </span>
+                            <!-- TRAN PARTICULAR (WRAP + FIXED WIDTH) -->
+                            <ng-container *ngIf="col.field === 'tranParticular'">
+                                <div
+                                    class="max-w-[320px] whitespace-normal break-words leading-snug"
+                                    >
+                                    {{ row?.[col.field] }}
+                                </div>
+                            </ng-container>
 
-                        <!-- DEFAULT -->
-                        <span *ngSwitchDefault>
-                        {{ row?.[col.field] }}
-                        </span>
+                            <!-- ALL OTHER FIELDS -->
+                            <ng-container *ngIf="col.field !== 'index' && col.field !== 'tranParticular'">
+                                <span class="truncate">
+                                    {{ row?.[col.field] }}
+                                </span>
+                            </ng-container>
 
+                        </ng-container>
                     </ng-container>
                 </td>
-
-                <!-- ACTIONS -->
                 <td
                     *ngIf="actions.length > 0"
                     class="px-2 py-2 text-center align-middle"
                 >
                     <div class="flex items-center justify-center gap-1.5">
-                    <ng-container *ngFor="let action of actions">
-                        <button
-                        *ngIf="!action.show || action.show(row)"
-                        (click)="action.onClick(row); $event.stopPropagation()"
-                        matTooltip="{{
-                            !action.label ? getActionLabel(action.icon) : ''
-                        }}"
-                        matTooltipPosition="below"
-                        [ngClass]="{
-                            'text-sky-600 border-sky-600': action.icon === 'visibility',
-                            'text-amber-600 border-amber-600': action.icon === 'edit',
-                            'text-emerald-600 border-emerald-600':
-                            action.icon === 'check_circle',
-                            'text-rose-600 border-rose-600': action.icon === 'block',
-                            'text-red-600 border-red-600': action.icon === 'delete',
-                            'text-purple-600 border-purple-600': action.icon === 'lock',
-                            'text-rose-600 border-rose-600': action.icon === 'lock_open'
-                        }"
-                        class="border flex items-center px-2 py-1 rounded hover:bg-gray-100 transition text-xs leading-none"
-                        style="font-family: Inter, Helvetica, Arial, sans-serif"
-                        >
-                        <mat-icon class="!text-[14px] leading-none">
-                            {{ action.icon }}
-                        </mat-icon>
-                        <span
-                            *ngIf="action.label"
-                            class="text-[11px] leading-none tracking-tight ml-1"
-                        >
-                            {{ action.label }}
-                        </span>
-                        </button>
-                    </ng-container>
+                        <ng-container *ngFor="let action of actions">
+                            <button
+                            *ngIf="!action.show || action.show(row)"
+                            (click)="action.onClick(row); $event.stopPropagation()"
+                            matTooltip="{{
+                                !action.label ? getActionLabel(action.icon) : ''
+                            }}"
+                            matTooltipPosition="below"
+                            class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                            style="font-family: Inter, Helvetica, Arial, sans-serif"
+                            >
+                            <mat-icon class="!text-[14px] leading-none text-black">
+                                {{ action.icon }}
+                            </mat-icon>
+
+                            <span
+                                *ngIf="action.label"
+                                class="text-[11px] leading-none tracking-tight text-black"
+                            >
+                                {{ action.label }}
+                            </span>
+                            </button>
+                        </ng-container>
                     </div>
                 </td>
-                </tr>
-                
-                <!-- EMPTY STATE -->
-                <tr *ngIf="pagedData.length === 0">
-                  <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" 
-                      class="px-3 py-8 text-center text-gray-500">
-                    No records found
-                  </td>
                 </tr>
             </tbody>
         </table>
     </div>
 
-  <!-- PAGINATION -->
-  <div
-    class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300"
-    *ngIf="filteredData.length > 0"
-  >
-    <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }} records
-    </span>
+    <div
+        class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300"
+    >
+        <span class="text-gray-500">
+            Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
+        </span>
 
-    <div class="flex items-center gap-1">
-      <button
-        (click)="prevPage()"
-        [disabled]="pageIndex === 0"
-        class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        ‹ Prev
-      </button>
+        <div class="flex items-center gap-1">
+            <button
+                (click)="prevPage()"
+                [disabled]="pageIndex === 0"
+                class="px-3 py-1 text-[#2a5caa] border rounded-md"
+            >
+                ‹
+            </button>
 
-      <div class="flex items-center gap-1">
-        <button
-          *ngFor="let pageNum of getPageNumbers()"
-          (click)="goToPage(pageNum - 1)"
-          class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 min-w-[32px]"
-          [ngClass]="{
-            'text-white bg-[#2a5caa] border-[#2a5caa]': pageNum - 1 === pageIndex,
-            'text-gray-700': pageNum - 1 !== pageIndex
-          }"
-        >
-          {{ pageNum }}
-        </button>
-      </div>
+            <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+                {{ pageIndex + 1 }}
+            </span>
 
-      <button
-        (click)="nextPage()"
-        [disabled]="pageIndex >= getTotalPages() - 1"
-        class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        Next ›
-      </button>
+            <button
+                (click)="nextPage()"
+                [disabled]="pageIndex >= totalPages - 1"
+                class="px-3 py-1 text-[#2a5caa] border rounded-md"
+            >
+                ›
+            </button>
+        </div>
     </div>
-  </div>
 </div>

@@ -9,6 +9,20 @@ import { MatPaginatorModule } from "@angular/material/paginator";
 import { MatRadioModule } from "@angular/material/radio";
 import { MatSortModule } from "@angular/material/sort";
 import { MatTableModule } from "@angular/material/table";
+import { ReactiveFormsModule } from "@angular/forms";
+import { MatAutocompleteModule } from "@angular/material/autocomplete";
+import { MatButtonModule } from "@angular/material/button";
+import { MatCheckboxModule } from "@angular/material/checkbox";
+import { MatDividerModule } from "@angular/material/divider";
+import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatInputModule } from "@angular/material/input";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatSelectModule } from "@angular/material/select";
+import { MatSlideToggleModule } from "@angular/material/slide-toggle";
+import { MatSnackBarModule } from "@angular/material/snack-bar";
+import { MatStepperModule } from "@angular/material/stepper";
+import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatTabsModule } from "@angular/material/tabs";
 import { ComponentsModule } from "../shared/components/components.module";
 import { SharedModule } from "../shared/shared.module";
@@ -16,12 +30,29 @@ import { UsersRoutingModule } from "./users-routing.module";
 import { ReconciliationDashboardComponent } from "./reconciliation/reconciliation-dashboard/reconciliation-dashboard.component";
 import { MatDatepickerModule } from "@angular/material/datepicker";
 import { MatNativeDateModule } from "@angular/material/core";
-import { ViewReconComponent } from './reconciliation/view-recon/view-recon.component';
+import { ViewReconComponent } from "./reconciliation/view-recon/view-recon.component";
 import { ReconDashboardTableComponent } from "./reconciliation/recon-dashboard-table/recon-dashboard-table.component";
+import { ManualTriggersComponent } from "./manual-triggers/manual-triggers/manual-triggers.component";
+import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiate-recon.component";
+import { TransactionsLookupComponent } from "./manual-triggers/transactions-lookup/transactions-lookup.component";
+import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.component";
+import { RollbackComponent } from "./rollback/rollback.component";
+import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table.component";
+import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
 
 @NgModule({
-  declarations: [ReconciliationDashboardComponent, ViewReconComponent, ReconDashboardTableComponent],
-
+  declarations: [
+    ReconciliationDashboardComponent,
+    ViewReconComponent,
+    ReconDashboardTableComponent,
+    ManualTriggersComponent,
+    InitiateReconComponent,
+    TransactionsLookupComponent,
+    AddRollbackComponent,
+    RollbackComponent,
+    RollbackTableComponent,
+    ViewRollbackComponent
+  ],
   imports: [
     CommonModule,
     UsersRoutingModule,
@@ -38,6 +69,22 @@ import { ReconDashboardTableComponent } from "./reconciliation/recon-dashboard-t
     MatCardModule,
     MatDatepickerModule,
     MatNativeDateModule,
+    MatTableModule,
+    MatSlideToggleModule,
+    MatProgressBarModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatCheckboxModule,
+    MatStepperModule,
+    MatAutocompleteModule,
+    MatSelectModule,
+    MatProgressSpinnerModule,
+    MatDividerModule,
+    MatTooltipModule,
+    ReactiveFormsModule,
+    MatButtonModule, 
+    MatSnackBarModule,
   ],
   providers: [CdkColumnDef, DatePipe],
 })

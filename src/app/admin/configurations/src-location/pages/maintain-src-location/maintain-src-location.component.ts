@@ -57,10 +57,10 @@ export class MaintainSrcLocationComponent implements OnInit {
       field: "hostname",
       fallback: "N/A",
     },
-    {
-      label: "Username",
-      field: "username",
-    },
+    // {
+    //   label: "Username",
+    //   field: "username",
+    // },
     {
       label: "Port",
       field: "port",
@@ -219,9 +219,9 @@ export class MaintainSrcLocationComponent implements OnInit {
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         // User clicked "Delete"
-        this.configService.deleteModuleType(row.id).subscribe({
+        this.configService.deleteFileSource(row.id).subscribe({
           next: () => {
-            this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
+            this.snackbar.alertSuccess(`source type "${row.sourceType}" deleted successfully!`);
             this.refresh(); // reload table
           },
           error: (err) => {

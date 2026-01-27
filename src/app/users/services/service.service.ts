@@ -5,15 +5,21 @@ import { environment } from 'src/environments/environment';
 @Injectable({
   providedIn: 'root'
 })
-export class ReconService {
+export class ServiceService {
 
   constructor(
     private _http: HttpClient
   ) { }
   
+  // Reconciliation Services
   public initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
+  }
+
+  public checkExists(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
+    return this._http.get<any>(allUrl, { params });
   }
   
   public getTransactionAnalytics(params: any): Observable<any> {
@@ -23,6 +29,11 @@ export class ReconService {
 
   public getByStatus(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  public fetchStatus(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/recon-status-config/fetch-by-module-type`;
     return this._http.get<any>(API_URL, { params });
   }
 
@@ -44,5 +55,25 @@ export class ReconService {
         };
       })
     );
+  }
+
+
+  
+  // Rollback Services
+  createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
+  }
+
+  updateRollback(id: number, body: { reason: string }) {
+    return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
+  }
+
+  verifyRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
+  }
+
+  fetchRollback(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-all-roolbacks`;
+    return this._http.get<any>(API_URL, { params });
   }
 }

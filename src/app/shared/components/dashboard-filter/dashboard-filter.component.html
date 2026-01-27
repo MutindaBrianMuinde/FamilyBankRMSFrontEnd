@@ -1,37 +1,76 @@
 <div class="filter-wrapper">
-    <form class="filter-content" [formGroup]="filterForm">
-        <!-- Filter by Subsidiary -->
-        <div class="filter subsidiary" *ngIf="filterConfig.filterBySubsidiary">
-            <mat-select formControlName="subsidiary" placeholder="Select Subsidiary">
-                <mat-option *ngFor="let subsidiary of subsidiaries" [value]="subsidiary.name">
-                    {{ subsidiary.name }}
-                </mat-option>
-            </mat-select>
-        </div>
+  <form class="filter-content" [formGroup]="filterForm">
+    <!-- Filter by Subsidiary -->
+    <div class="filter subsidiary" *ngIf="filterConfig.filterBySubsidiary">
+      <!-- Multiple subsidiaries: show dropdown -->
+      <mat-select
+        *ngIf="subsidiaries.length > 1"
+        formControlName="subsidiary"
+        placeholder="Select Subsidiary"
+      >
+        <mat-option
+          *ngFor="let subsidiary of subsidiaries"
+          [value]="subsidiary.name"
+        >
+          {{ subsidiary.name }}
+        </mat-option>
+      </mat-select>
 
-        <!-- Filter by Module Type -->
-        <div class="filter module-type" *ngIf="filterConfig.filterByModuleType">
-            <mat-select formControlName="moduleType" placeholder="Select Module">
-                <mat-option *ngFor="let module of moduleTypes" [value]="module.name">{{ module.name }}</mat-option>
-            </mat-select>
-        </div>
+      <!-- Single subsidiary: show input -->
+      <input
+        *ngIf="subsidiaries.length === 1"
+        type="text"
+        formControlName="subsidiary"
+        class="subsidiary-input"
+        readonly
+      />
+    </div>
 
-        <!-- Filter By Process Type -->
-        <div class="filter process-type" *ngIf="filterConfig.filterByProcessType">
-            <mat-select formControlName="moduleType" placeholder="Select Process">
-                <mat-option *ngFor="let process of processTypes" [value]="process.name">{{ process.name }}</mat-option>
-            </mat-select>
-        </div>
+    <!-- Filter by Module Type -->
+    <div class="filter module-type" *ngIf="filterConfig.filterByModuleType">
+      <mat-select formControlName="moduleType" placeholder="Select Module">
+        <mat-option
+          *ngFor="let module of moduleTypes"
+          [value]="module.moduleName"
+        >
+          {{ module.moduleName }}
+        </mat-option>
+      </mat-select>
+    </div>
 
-        <!-- Filter by Date Range -->
-        <div class="filter date" *ngIf="filterConfig.filterByDate">
-            <div class="input-wrapper" (click)="openDatePicker()">
-                <input type="text" class="clickable-input" placeholder="Select date"  />
+    <!-- Filter By GL Account -->
+    <div class="filter process-type" *ngIf="filterConfig.filterByGlAccount">
+      <mat-select formControlName="glAccount" placeholder="Select GL Account">
+        <mat-option *ngFor="let gl of glAccounts" [value]="gl.glName">
+          {{ gl.glName }}
+          <!-- display name -->
+        </mat-option>
+      </mat-select>
+    </div>
 
-                <img src="assets/images/icons/date_icon.svg" alt="calendar" class="input-icon" />
-            </div>
-        </div>
-
-
-    </form>
+    <!-- Filter by Date Range -->
+    <div class="filter date" *ngIf="filterConfig.filterByDate">
+      <div class="input-wrapper" (click)="openDatePicker()">
+        <input
+          type="text"
+          class="clickable-input"
+          placeholder="Select date"
+          [value]="
+            filterForm.get('startDate')?.value &&
+            filterForm.get('endDate')?.value
+              ? filterForm.get('startDate')?.value +
+                ' - ' +
+                filterForm.get('endDate')?.value
+              : filterForm.get('startDate')?.value || ''
+          "
+          readonly
+        />
+        <img
+          src="assets/images/icons/date_icon.svg"
+          alt="calendar"
+          class="input-icon"
+        />
+      </div>
+    </div>
+  </form>
 </div>

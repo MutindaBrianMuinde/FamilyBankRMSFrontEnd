@@ -53,15 +53,13 @@
             <input
               type="date"
               formControlName="processingDate"
-              (input)="onDateChange($event)"
+              (change)="onDateChange($event)"
+              [max]="maxDate"
               placeholder="Select reconciliation date"
               class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter"
               onfocus="(this.type='date')"
               onblur="if(!this.value)this.type='date'"
             />
-            <!-- <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
-              <img src="assets/images/calendar.svg" alt="Calendar" class="w-5 h-5" />
-            </div> -->
           </div>
 
           <!-- Recon Type -->
@@ -97,7 +95,7 @@
           <div class="md:col-span-1 flex justify-start md:justify-end">
             <button 
               type="submit" 
-              [disabled]="isLoading || dateForm.invalid"
+              [disabled]="isLoading || dateForm.invalid || checkedExists"
               class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
               style="background-color: #2a5caa"
             >
@@ -134,10 +132,11 @@
       [data]="tableData"
       [columns]="displayedColumns"
       [actions]="actions"
+      [pageIndex]="currentPage"
+      [pageSize]="pageSize"
       [totalElements]="totalElements"
       (pageChange)="onPageChange($event)"
-      (triggerAnalytics)="getTransactionAnalytics()"
-    >
+      (triggerAnalytics)="getTransactionAnalytics()">
     </app-recon-dashboard-table>
   </div>
 </section>

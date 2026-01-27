@@ -1,5 +1,5 @@
 <aside
-  class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col transition-transform duration-300 font-inter"
+  class="!sidebar fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col transition-transform duration-300 font-inter"
   [class.-translate-x-full]="isSidebarCollapsed"
 >
   <div
@@ -68,7 +68,7 @@
                 sidebarItem.submenu?.length > 0 &&
                 level1Menu === sidebarItem.moduleName
               "
-              class="mt-0.5 ml-6 space-y-0.5"
+              class="mt-0.5 ml-10 space-y-0.5"
             >
               <li *ngFor="let sidebarSubItem of sidebarItem.submenu">
                 <a
@@ -85,7 +85,7 @@
                   class="flex items-center justify-between px-4 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 transition"
                 >
                   <span
-                    class="font-medium text-[12px] tracking-wide text-gray-600"
+                    class="font-medium text-[11px] tracking-wide text-gray-600"
                   >
                     {{ sidebarSubItem.title | translate }}
                   </span>
@@ -102,7 +102,7 @@
                     sidebarSubItem.submenu?.length > 0 &&
                     level2Menu === sidebarSubItem.moduleName
                   "
-                  class="mt-0.5 ml-5 space-y-0.5"
+                  class="mt-0.5 ml-6 space-y-0.5"
                 >
                   <li *ngFor="let sidebarSubsubItem of sidebarSubItem.submenu">
                     <a

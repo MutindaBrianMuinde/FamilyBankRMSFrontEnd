@@ -4,6 +4,8 @@ import { MatDialog } from "@angular/material/dialog";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ReconService, StatusCondition, OperationType, ConditionCategory } from "../../recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
+import { ModuleTypeHandlerService } from "../../../glconfigs/services/module-type-handler.service";
 
 interface ModuleType {
   id: number;
@@ -19,10 +21,13 @@ interface ModuleType {
 export class ReconStatusComponent implements OnInit {
   statusConditions: StatusCondition[] = [];
   originalData: StatusCondition[] = [];
-  moduleTypes: ModuleType[] = [];
+  // moduleTypes: ModuleType[] = [];
+  // moduleTypeOptions: ModuleTypeOption[] = [];
+  selectedModuleTypeId: number | null = null;
   isLoading = true;
   
   columns = [
+    { label: "ID", field: "index" },
     { label: "Status Name", field: "statusName" },
     { label: "Reason", field: "reason" },
     { label: "Priority", field: "priority" },
@@ -50,6 +55,7 @@ export class ReconStatusComponent implements OnInit {
     { 
       label: "Status", 
       field: "status",
+      type: "badge",
       formatter: (row: StatusCondition) => ({
         text: row.status ? "Active" : "Inactive",
         badgeClass: row.status ? "badge-success" : "badge-warning",
@@ -90,52 +96,77 @@ export class ReconStatusComponent implements OnInit {
     private route: ActivatedRoute,
     private reconService: ReconService,
     private notificationService: NotificationService,
+    public moduleTypeHandler: ModuleTypeHandlerService,
+
     private dialog: MatDialog
   ) {}
 
-  ngOnInit(): void {
-    console.log('ReconStatusComponent initialized');
-    console.log('Route path:', this.route.routeConfig?.path);
-    console.log('Route snapshot:', this.route.snapshot);
-    this.loadModuleTypes();
-  }
-
-  private loadModuleTypes(): void {
-    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
-      next: (moduleTypes) => {
-        this.moduleTypes = moduleTypes;
-        this.loadStatusConditions();
-      },
-      error: (err) => {
-        console.error('Failed to load module types', err);
+ ngOnInit(): void {
+    this.moduleTypeHandler.loadModuleTypes(
+      () => this.loadStatusConditions(),
+      (err) => {
         this.notificationService.alertError('Failed to load module types');
         this.isLoading = false;
       }
-    });
+    );
   }
 
-  loadStatusConditions(): void {
-    this.isLoading = true;
-    this.reconService.getAllStatusConditions(0, 1000,).subscribe({
-      next: (res: StatusCondition[]) => {
-        // Enrich with moduleTypeName
-        this.statusConditions = res.map(condition => ({
-          ...condition,
-          moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
-          conditionsCount: condition.conditions?.length || 0,
-          status: condition.status ?? condition.isActive ?? true
-        }));
-        this.originalData = [...this.statusConditions];
-        this.isLoading = false;
-      },
-      error: (err) => {
-        this.isLoading = false;
-        this.notificationService.alertError(
-          err.error?.message || "Failed to load status conditions"
-        );
-      },
+
+
+
+  get moduleTypes() {
+    return this.moduleTypeHandler.moduleTypes;
+  }
+  
+  get moduleTypeOptions() {
+    return this.moduleTypeHandler.moduleTypeOptions;
+  }
+
+// Update loadStatusConditions to accept optional param
+loadStatusConditions(moduleTypeId: number | null = null): void {
+  this.isLoading = true;
+  this.selectedModuleTypeId = moduleTypeId;
+
+  // Decide which endpoint / params to use
+  if (moduleTypeId === null) {
+    // Get ALL
+    this.reconService.getAllStatusConditions(0, 1000).subscribe({
+      next: (res) => this.handleStatusConditionsResponse(res),
+      error: (err) => this.handleError(err),
+    });
+  } else {
+    // Get filtered by moduleTypeId
+    this.reconService.getReconStatusByModuleType(0, 1000, moduleTypeId).subscribe({
+      next: (res) => this.handleStatusConditionsResponse(res),
+      error: (err) => this.handleError(err),
     });
   }
+}
+
+private handleStatusConditionsResponse(res: StatusCondition[]) {
+  this.statusConditions = res.map(condition => ({
+    ...condition,
+    moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
+    conditionsCount: condition.conditions?.length || 0,
+    status: condition.status ?? condition.isActive ?? true,
+  }));
+  this.originalData = [...this.statusConditions];
+  this.isLoading = false;
+}
+
+
+private handleError(err: any) {
+  this.isLoading = false;
+  this.notificationService.alertError(err.error?.message || "Failed to load status conditions");
+}
+
+// New handler
+onModuleTypeFilterChange(moduleTypeId: number | null): void {
+  this.loadStatusConditions(moduleTypeId);
+}
+
+
+
 
   refresh(): void {
     this.loadStatusConditions();
@@ -172,7 +203,7 @@ export class ReconStatusComponent implements OnInit {
   if (row.id) {
     this.router.navigate(['view', row.id], { 
       relativeTo: this.route,
-      state: { statusCondition: row } // Pass the entire row data
+      state: { statusCondition: row }
     });
   } else {
     console.error('Row ID is undefined');
@@ -184,7 +215,7 @@ editStatusCondition(data: StatusCondition): void {
   console.log('Navigating to edit with data:', data);
   this.router.navigate(['edit', data.id], { 
     relativeTo: this.route,
-    state: { statusCondition: data } // Pass the entire row data
+    state: { statusCondition: data }
   });
 }
   deleteStatusCondition(data: StatusCondition): void {

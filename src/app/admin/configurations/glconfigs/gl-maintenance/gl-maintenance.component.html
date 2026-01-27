@@ -1,21 +1,65 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
-    <!-- DYNAMIC TABLE -->
-    <app-dynamic-tables
-      [pageTitle]="'GL Maintenance'"
-      [pageSubtitle]="'Manage system GLs'"
-      [TableSubtitle]="'List of all configured GLs in the system.'"
-      [addButtonLabel]="'Add GL'"
-      [showAddButton]="true"
-      searchPlaceholder="Search GLs..."
-      [columns]="columns"
-      [data]="glAccounts"
-      [actions]="actions"
-      (add)="addGLAccount()"
-    >
-    </app-dynamic-tables>
+    <!-- Page Title (Outside Tabs) -->
+    <h4 class="text-[15px] font-semibold !text-[#2A5CAA] mb-2">
+      GL Maintenance
+    </h4>
+    <p class="text-xs text-gray-500 mb-4">Manage system GLs</p>
 
-    <!-- LOADER -->
+    <mat-tab-group (selectedTabChange)="onTabChange($event)">
+      <!-- Active Tab -->
+      <mat-tab label="Active GLs">
+        <ng-template matTabContent>
+          <app-dynamic-tables
+            [pageSubtitle]="'Active GLs'"
+            [TableSubtitle]="'List of active configured GLs in the system.'"
+            [addButtonLabel]="'Add GL Account'"
+            [showAddButton]="true"
+            searchPlaceholder="Search Active GLs..."
+            [columns]="baseColumns"
+            [data]="activeGLs"
+            [actions]="activeActions"
+            (add)="addGLAccount()"
+          ></app-dynamic-tables>
+        </ng-template>
+      </mat-tab>
+
+      <!-- Pending Tab -->
+      <mat-tab label="Pending GLs">
+        <ng-template matTabContent>
+          <app-dynamic-tables
+            [pageSubtitle]="'Pending GLs'"
+            [TableSubtitle]="'List of GLs pending approval/activation.'"
+            [addButtonLabel]="'Add GL'"
+            [showAddButton]="true"
+            searchPlaceholder="Search Pending GLs..."
+            [columns]="baseColumns"
+            [data]="pendingGLs"
+            [actions]="pendingActions"
+            (add)="addGLAccount()"
+          ></app-dynamic-tables>
+        </ng-template>
+      </mat-tab>
+
+      <!-- Rejected Tab -->
+      <mat-tab label="Rejected GLs">
+        <ng-template matTabContent>
+          <app-dynamic-tables
+            [pageSubtitle]="'Rejected GLs'"
+            [TableSubtitle]="'List of rejected GLs in the system.'"
+            [addButtonLabel]="'Add GL'"
+            [showAddButton]="true"
+            searchPlaceholder="Search Rejected GLs..."
+            [columns]="rejectedColumns"
+            [data]="rejectedGLs"
+            [actions]="rejectedActions"
+            (add)="addGLAccount()"
+          ></app-dynamic-tables>
+        </ng-template>
+      </mat-tab>
+    </mat-tab-group>
+
+    <!-- LOADER (Global, but can add per tab if needed) -->
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
       <mat-progress-spinner
         color="primary"
@@ -25,4 +69,3 @@
     </div>
   </div>
 </section>
-
