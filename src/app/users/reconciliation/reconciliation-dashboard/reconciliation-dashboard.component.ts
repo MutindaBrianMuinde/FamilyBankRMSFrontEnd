@@ -787,7 +787,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       subTitle: 'Generate All Transactions Records Excel',
       count: this.allRecords,
       icon: 'accounts_icon.svg',
-      statusKey: '*'
+      statusKey: 'All'
     };
 
     const matchCard = {
@@ -831,7 +831,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       subTitle: 'Generate All Transactions Records Excel',
       count: this.allRecords,
       icon: 'accounts_icon.svg',
-      statusKey: '*'
+      statusKey: 'All'
     };
 
     const matchCard = {
