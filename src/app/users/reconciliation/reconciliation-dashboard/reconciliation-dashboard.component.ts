@@ -45,8 +45,8 @@ interface DynamicCard extends Card {
 })
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit{
   dateForm: FormGroup = new FormGroup({
-    reconDate: new FormControl("", Validators.required),
-    moduleTypeId: new FormControl("", Validators.required)
+    moduleTypeId: new FormControl("", Validators.required),
+    reconDate: new FormControl("", Validators.required)
   });
   
   all: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -298,8 +298,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedModuleTypeId = Number(moduleTypeId);
 
     const body = {
-      processingDate: this.selectedProcessingDate,
-      moduleTypeId: this.selectedModuleTypeId
+      moduleTypeId: this.selectedModuleTypeId,
+      reconDate: this.selectedProcessingDate
     };
 
     console.log('Reconciliation initiation body:', body);
