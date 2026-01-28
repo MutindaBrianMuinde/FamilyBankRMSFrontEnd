@@ -149,7 +149,7 @@ private handleReconsResponse(res: any[]) {
     moduleName: recon.moduleName,
     processingTimeSeconds: recon.processingTimeSeconds,
     totalRecords: recon.totalRecords,
-     moduleTypeId: recon.moduleTypeId, // Add this if available
+     moduleTypeId: recon.moduleTypeId, 
     totalMatches: recon.totalMatches || 0,
     totalNonMatched: recon.totalNonMatched || 0,
     manualMatched: recon.manualMatched || 0,

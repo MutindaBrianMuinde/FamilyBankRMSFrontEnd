@@ -47,7 +47,9 @@ interface DynamicCard extends Card {
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit{
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
-    reconDate: new FormControl("", Validators.required)
+    reconDate: new FormControl("", Validators.required),
+    reconType: new FormControl("Mobile") // Add reconType with default value
+
   });
   
   all: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -111,7 +113,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   sortBy = "id";
   direction = "asc";
 
-  selectedReconType: string = 'Mobile';
+  // selectedReconType: string = 'Mobile';
   filteredModuleTypes: string[] = [];
   moduleTypes: { id: number; name: string }[] = [];
   selectedModuleId!: number; 
@@ -216,7 +218,45 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
- ngOnInit(): void {
+//  ngOnInit(): void {
+//   this.getModules();
+//   this.setDefaultCards();
+//   this.setTabs('default');
+//   this.updateColumns();
+  
+//   const navigation = this.router.getCurrentNavigation();
+//   const state = navigation?.extras?.state || window.history.state;
+  
+//   if (state && state.reconDate && state.moduleName) {
+//     console.log('Received navigation state:', state);
+    
+//     // Set the values from state
+//     this.selectedProcessingDate = state.reconDate;
+//     this.currentSelectedDate = state.reconDate;
+//     const dateValue = new Date(state.reconDate);
+
+    
+//     // Find the moduleTypeId from the moduleName
+//     setTimeout(() => {
+//       const matchingModule = this.moduleTypes.find(
+//         m => m.name === state.moduleName
+//       );
+      
+//       if (matchingModule) {
+//         this.selectedModuleTypeId = matchingModule.id;
+//         this.dateForm.patchValue({
+//           reconDate: dateValue,
+//           moduleTypeId: matchingModule.id
+//         });
+        
+//         // Load the data
+//         this.runPostReconLoad();
+//       }
+//     }, 500); // Small delay to ensure moduleTypes are loaded
+//   }
+// }
+
+ngOnInit(): void {
   this.getModules();
   this.setDefaultCards();
   this.setTabs('default');
@@ -226,32 +266,95 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   const navigation = this.router.getCurrentNavigation();
   const state = navigation?.extras?.state || window.history.state;
   
-  if (state && state.reconDate && state.moduleName) {
-    console.log('Received navigation state:', state);
+  console.log('Navigation state received:', state);
+  
+  // Check if we have valid state data (and it's not just the default history state)
+  if (state && state.reconDate && state.moduleName && state.navigationId) {
+    console.log('Processing navigation state with date:', state.reconDate);
     
-    // Set the values from state
+    // Store state values
+    this.reconType = state.reconType;
+    this.moduleName = state.moduleName;
+    this.reconDate = state.reconDate;
+    
+    // Set the processing date from state
     this.selectedProcessingDate = state.reconDate;
     this.currentSelectedDate = state.reconDate;
     
-    // Find the moduleTypeId from the moduleName
-    setTimeout(() => {
-      const matchingModule = this.moduleTypes.find(
-        m => m.name === state.moduleName
-      );
-      
-      if (matchingModule) {
-        this.selectedModuleTypeId = matchingModule.id;
-        this.dateForm.patchValue({
-          reconDate: new Date(state.reconDate),
-          moduleTypeId: matchingModule.id
-        });
-        
-        // Load the data
-        this.runPostReconLoad();
-      }
-    }, 500); // Small delay to ensure moduleTypes are loaded
+    // Wait for modules to load, then set values
+    this.waitForModulesAndSetState(state);
   }
 }
+
+private waitForModulesAndSetState(state: any): void {
+  const maxAttempts = 50; // 5 seconds max wait
+  let attempts = 0;
+  
+  const checkModules = setInterval(() => {
+    attempts++;
+    
+    if (this.moduleTypes.length > 0) {
+      clearInterval(checkModules);
+      this.applyNavigationState(state);
+    } else if (attempts >= maxAttempts) {
+      clearInterval(checkModules);
+      console.error('Timeout waiting for module types to load');
+      this.snackbar.alertError('Failed to load module types');
+    }
+  }, 100);
+}
+
+private applyNavigationState(state: any): void {
+  console.log('Applying navigation state:', state);
+  console.log('Available module types:', this.moduleTypes);
+  
+  const matchingModule = this.moduleTypes.find(
+    m => m.name === state.moduleName
+  );
+  
+  if (!matchingModule) {
+    console.error('Module not found:', state.moduleName);
+    this.snackbar.alertError(`Module ${state.moduleName} not found`);
+    return;
+  }
+  
+  console.log('Matched module:', matchingModule);
+  
+  this.selectedModuleTypeId = matchingModule.id;
+  
+  // Set the tabs based on module name BEFORE setting form values
+  this.setTabs(this.getSelectedModuleName());
+  
+  // Use setTimeout to ensure DOM is ready
+  setTimeout(() => {
+    console.log('Setting form values - Date:', state.reconDate, 'Module ID:', matchingModule.id, 'Recon Type:', state.reconType);
+    
+    // Set all form values including reconType
+    this.dateForm.patchValue({
+      reconDate: state.reconDate,
+      moduleTypeId: matchingModule.id,
+      reconType: state.reconType || 'Mobile'
+    }, { emitEvent: false });
+    
+    // Log the form values to verify
+    console.log('Form values after setting:', this.dateForm.value);
+    
+    // Mark form as touched to ensure values are displayed
+    this.dateForm.markAllAsTouched();
+    
+    // Load the data after a small delay
+    setTimeout(() => {
+      console.log('Running post recon load with:', {
+        selectedProcessingDate: this.selectedProcessingDate,
+        selectedModuleTypeId: this.selectedModuleTypeId,
+        selectedReconType: this.dateForm.get('reconType')?.value
+      });
+      this.runPostReconLoad();
+    }, 200);
+  }, 100);
+}
+
+
 
   private normalizeStatus(status: string): string {
     return status
@@ -314,9 +417,22 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }));
   }
 
-  onReconTypeChange(value: string): void {
-    this.selectedReconType = value;
-  }
+
+  //Update selectedReconType to be a getter
+get selectedReconType(): string {
+  return this.dateForm.get('reconType')?.value || 'Mobile';
+}
+
+// Update the setter
+set selectedReconType(value: string) {
+  this.dateForm.get('reconType')?.setValue(value);
+}
+
+
+onReconTypeChange(value: string): void {
+  this.dateForm.get('reconType')?.setValue(value);
+}
+
 
   initReconDate(): void {
     this.isLoading = true;
