@@ -232,12 +232,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   if (state?.reconDate && state?.moduleName && state?.navigationId) {
     console.log('Received navigation state:', state);
     
-    // Set the values from state
     this.selectedProcessingDate = state.reconDate;
     this.currentSelectedDate = state.reconDate;
 
     
-    // Find the moduleTypeId from the moduleName
     setTimeout(() => {
       const matchingModule = this.moduleTypes.find(
         m => m.name === state.moduleName
@@ -246,123 +244,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       if (matchingModule) {
         this.selectedModuleTypeId = matchingModule.id;
 
-        //patch form with proper date format
         this.dateForm.patchValue({
           reconDate:state.reconDate,
           moduleTypeId: matchingModule.id,
           reconType: state.reconType || 'Mobile'
         }, { emitEvent: false });
         
-        // Load the data
         this.runPostReconLoad();
       }
-    }, 500); // Small delay to ensure moduleTypes are loaded
+    }, 500); 
   }
 }
-
-// ngOnInit(): void {
-//   this.getModules();
-//   this.setDefaultCards();
-//   this.setTabs('default');
-//   this.updateColumns();
-  
-//   // Get navigation state
-//   const navigation = this.router.getCurrentNavigation();
-//   const state = navigation?.extras?.state || window.history.state;
-  
-//   console.log('Navigation state received:', state);
-  
-//   // Check if we have valid state data (and it's not just the default history state)
-//   if (state && state.reconDate && state.moduleName && state.navigationId) {
-//     console.log('Processing navigation state with date:', state.reconDate);
-    
-//     // Store state values
-//     this.reconType = state.reconType;
-//     this.moduleName = state.moduleName;
-//     this.reconDate = state.reconDate;
-    
-//     // Set the processing date from state
-//     this.selectedProcessingDate = state.reconDate;
-//     this.currentSelectedDate = state.reconDate;
-    
-//     // Wait for modules to load, then set values
-//     this.waitForModulesAndSetState(state);
-//   }
-// }
-
-// private waitForModulesAndSetState(state: any): void {
-//   const maxAttempts = 50; // 5 seconds max wait
-//   let attempts = 0;
-  
-//   const checkModules = setInterval(() => {
-//     attempts++;
-    
-//     if (this.moduleTypes.length > 0) {
-//       clearInterval(checkModules);
-//       this.applyNavigationState(state);
-//     } else if (attempts >= maxAttempts) {
-//       clearInterval(checkModules);
-//       console.error('Timeout waiting for module types to load');
-//       this.snackbar.alertError('Failed to load module types');
-//     }
-//   }, 100);
-// }
-
-// private applyNavigationState(state: any): void {
-//   console.log('Applying navigation state:', state);
-//   console.log('Available module types:', this.moduleTypes);
-  
-//   // Find the matching module
-//   const matchingModule = this.moduleTypes.find(
-//     m => m.name === state.moduleName
-//   );
-  
-//   if (!matchingModule) {
-//     console.error('Module not found:', state.moduleName);
-//     this.snackbar.alertError(`Module ${state.moduleName} not found`);
-//     return;
-//   }
-  
-//   console.log('Matched module:', matchingModule);
-  
-//   this.selectedModuleTypeId = matchingModule.id;
-  
-//   // Set the reconType first
-//   if (state.reconType) {
-//     this.selectedReconType = state.reconType;
-//   }
-  
-//   // Set the tabs based on module name BEFORE setting form values
-//   this.setTabs(this.getSelectedModuleName());
-  
-//   // Use setTimeout to ensure DOM is ready
-//   setTimeout(() => {
-//     console.log('Setting form values - Date:', state.reconDate, 'Module ID:', matchingModule.id);
-    
-//     // Set values directly on individual form controls with emitEvent: false
-//     this.dateForm.get('reconDate')?.setValue(state.reconDate, { emitEvent: false });
-//     this.dateForm.get('moduleTypeId')?.setValue(matchingModule.id, { emitEvent: false });
-    
-//     // Log the form values to verify
-//     console.log('Form values after setting:', {
-//       reconDate: this.dateForm.get('reconDate')?.value,
-//       moduleTypeId: this.dateForm.get('moduleTypeId')?.value
-//     });
-    
-//     // Mark form as touched to ensure values are displayed
-//     this.dateForm.markAllAsTouched();
-    
-//     // Load the data after a small delay
-//     setTimeout(() => {
-//       console.log('Running post recon load with:', {
-//         selectedProcessingDate: this.selectedProcessingDate,
-//         selectedModuleTypeId: this.selectedModuleTypeId
-//       });
-//       this.runPostReconLoad();
-//     }, 200);
-//   }, 100);
-// }
-
 
 
   private distributeCards(): void {
