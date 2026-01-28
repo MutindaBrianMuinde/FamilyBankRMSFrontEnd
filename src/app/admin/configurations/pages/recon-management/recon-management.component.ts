@@ -43,18 +43,23 @@ export class ReconManagementComponent implements OnInit {
   sortBy = "id";
   direction = "asc";
 
-  actions = [
-    {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/module-types/view",
-          row.id,
-        ]),
-    },
-    
-  ];
+actions = [
+  {
+    label: "View",
+    icon: "visibility",
+    onClick: (row: any) => this.viewRecon(row), // Call the new method here
+  },
+];
+
+viewRecon(row: any) {
+  const stateData = {
+    reconType: row.reconType,
+    moduleName: row.moduleName,
+    reconDate: row.reconDate,
+  };
+
+  this.router.navigate(['/users/reconciliation-dashboard'], { state: stateData });
+}
 
   tableHeaderButtons = [
     { id: "create", label: "Add", icon: "add", variant: "gradient" },
@@ -132,9 +137,9 @@ private handleReconsResponse(res: any[]) {
     moduleName: recon.moduleName,
     processingTimeSeconds: recon.processingTimeSeconds,
     totalRecords: recon.totalRecords,
-    totalMatches: recon.totalMatches,
-    totalNonMatched: recon.totalNonMatched,
-    manualMatched: recon.manualMatched,
+    totalMatches: recon.totalMatches || 0,
+    totalNonMatched: recon.totalNonMatched || 0,
+    manualMatched: recon.manualMatched || 0,
     retryCount: recon.retryCount,
     startTime: recon.startTime,
     endTime: recon.endTime,
