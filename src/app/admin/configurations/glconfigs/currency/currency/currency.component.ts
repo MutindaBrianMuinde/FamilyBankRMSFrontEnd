@@ -19,7 +19,7 @@ export class CurrencyComponent implements OnInit {
   currencies: any[] = [];
   isLoading = true;
   page: number = 0;
-  size: number = 10;
+  size: number = 200;
   sortBy: string = "";
   direction: string = "asc";
 

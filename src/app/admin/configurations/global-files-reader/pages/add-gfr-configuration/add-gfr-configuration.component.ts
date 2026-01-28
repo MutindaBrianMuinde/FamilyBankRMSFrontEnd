@@ -890,6 +890,24 @@ export class AddGfrConfigurationComponent implements OnInit {
   }
 
 
+  // Format cell value based on header type (for date columns)
+  formatCellValue(headerName: string, value: any): string {
+    if (value === null || value === undefined || value === '') {
+      return '';
+    }
+
+    // Check if this is a date column
+    const isDateColumn = headerName === 'tranDate' || headerName === 'valueDate';
+    
+    if (isDateColumn && typeof value === 'number' && value > 0) {
+      // Convert timestamp (milliseconds) to readable date format
+      const date = new Date(value);
+      return this.datePipe.transform(date, 'yyyy-MM-dd HH:mm:ss') || String(value);
+    }
+
+    return String(value);
+  }
+
   toggleFirstRowAsHeaders() {
     this.firstRowAsHeaders = !this.firstRowAsHeaders;
     if (this.firstRowAsHeaders && this.rows && this.rows.length > 0) {
@@ -1082,7 +1100,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       })
       .filter(col => col.index >= 0);
     
-    console.log('mappedColumnsForRRN:', result);
     return result;
   }
 

@@ -10,24 +10,18 @@ export class ServiceService {
   constructor(
     private _http: HttpClient
   ) { }
-  
+
   // Reconciliation Services
-  public initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
+  public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }
 
-  public checkExists(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
+  public checkExists(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
-
-    return this._http.get<any>(allUrl, {
-      params: {
-        moduleTypeId: body.moduleTypeId,
-        reconDate: body.reconDate
-      }
-    });
+    return this._http.get<any>(allUrl, { params });
   }
-  
+
   public getTransactionAnalytics(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/analytics/summary`;
     return this._http.get<any>(allUrl, { params });
@@ -64,7 +58,7 @@ export class ServiceService {
   }
 
 
-  
+
   // Rollback Services
   createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
@@ -81,5 +75,90 @@ export class ServiceService {
   fetchRollback(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-all-roolbacks`;
     return this._http.get<any>(API_URL, { params });
+  }
+
+
+
+  //HTTUM Services
+  createHTTUM(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
+  }
+
+  updateHTTUM(id: number, body: { reason: string }) {
+    return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
+  }
+
+  verifyHTTUM(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
+  }
+
+  fetchHTTUM(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-all-roolbacks`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  generateHTTUMExcelReport(params: any): Observable<any> {
+    let headers = new HttpHeaders();
+    headers.append("Accept", "application/octet-stream");
+    let requestOptions: any = {
+      params: params,
+      headers: headers,
+      responseType: "blob",
+      withCredentials: false,
+    };
+
+    let API_URL = `${environment.baseUrl}/api/v1/mpesa/httm/download`;
+    return this._http.get(API_URL, requestOptions).pipe(
+      map((response) => {
+        return {
+          data: new Blob([response], { type: "octet/stream" }),
+        };
+      })
+    );
+  }
+
+  generateAutoPostingHTTUMExcelReport(params: any): Observable<any> {
+    let headers = new HttpHeaders();
+    headers.append("Accept", "application/octet-stream");
+    let requestOptions: any = {
+      params: params,
+      headers: headers,
+      responseType: "blob",
+      withCredentials: false,
+    };
+
+    let API_URL = `${environment.baseUrl}/api/v1/mpesa/httm/autoposting/download`;
+    return this._http.get(API_URL, requestOptions).pipe(
+      map((response) => {
+        return {
+          data: new Blob([response], { type: "octet/stream" }),
+        };
+      })
+    );
+  }
+
+  //Transactions
+  getTransactions(date: string, moduleId: number, status: string, sourceType: 'SOURCE' | 'DESTINATION'): Observable<any> {
+    return this._http.get(`${environment.baseUrl}/api/v1/analytics/transactions/by-source`, {
+      params: {
+        date,
+        moduleId: moduleId.toString(),
+        status,
+        sourceType,
+        page: '0',
+        size: '200'
+      }
+    });
+  }
+
+  manualMatch(body: {
+    transactionPairs: { leftTransactionId: number; rightTransactionId: number }[];
+    reason: string;
+    manualMatchAction: 'MATCH' | 'UNMATCH';
+  }) {
+    return this._http.post<any>(
+      `${environment.baseUrl}/api/v1/manual-execution/manual-match`,
+      body
+    );
   }
 }
