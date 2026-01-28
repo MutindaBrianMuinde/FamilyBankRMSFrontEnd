@@ -47,7 +47,19 @@ actions = [
   {
     label: "View",
     icon: "visibility",
-    onClick: (row: any) => this.viewRecon(row), // Call the new method here
+    onClick: (row: any) => {
+      this.router.navigate(
+        ["/users/reconciliation-dashboard"],
+        {
+          state: {
+            reconType: row.reconType,
+            moduleName: row.moduleName,
+            reconDate: row.reconDate,
+            moduleTypeId: row.moduleTypeId // if you have this in your data
+          }
+        }
+      );
+    },
   },
 ];
 
@@ -137,6 +149,7 @@ private handleReconsResponse(res: any[]) {
     moduleName: recon.moduleName,
     processingTimeSeconds: recon.processingTimeSeconds,
     totalRecords: recon.totalRecords,
+     moduleTypeId: recon.moduleTypeId, // Add this if available
     totalMatches: recon.totalMatches || 0,
     totalNonMatched: recon.totalNonMatched || 0,
     manualMatched: recon.manualMatched || 0,

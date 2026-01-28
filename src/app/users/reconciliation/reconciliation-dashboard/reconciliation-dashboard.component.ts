@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
@@ -197,8 +198,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   checkedExists: boolean = false;
   checkExistsDate: string;
 
+
+
+   // Define variables to hold data
+  reconType: string | undefined;
+  moduleName: string | undefined;
+  reconDate: string | undefined;
+
   constructor(
     private configService: ConfigshandlerService,
+    private router: Router,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
     private reconService: ServiceService,
@@ -208,6 +217,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   ngOnInit(): void {
+
+ // Check for state passed from the previous component
+    const navigation = this.router.getCurrentNavigation();
+    if (navigation?.extras.state) {
+      const { reconType, moduleName, reconDate } = navigation.extras.state;
+      this.reconType = reconType;
+      this.moduleName = moduleName;
+      this.reconDate = reconDate;
+      
+      console.log('Received state:', { reconType, moduleName, reconDate });
+    }
+
+
     this.getModules();
     this.setDefaultCards();
     this.setTabs('default');
