@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
@@ -46,7 +47,9 @@ interface DynamicCard extends Card {
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
-    reconDate: new FormControl("", Validators.required)
+    reconDate: new FormControl("", Validators.required),
+    reconType: new FormControl("Mobile") // Add reconType with default value
+
   });
 
   all: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -198,8 +201,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   checkedExists: boolean = false;
   checkExistsDate: string;
 
+
+
+   // Define variables to hold data
+  reconType: string | undefined;
+  moduleName: string | undefined;
+  reconDate: string | undefined;
+
   constructor(
     private configService: ConfigshandlerService,
+    private router: Router,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
     private reconService: ServiceService,
@@ -208,13 +219,43 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
-  ngOnInit(): void {
-    this.getModules();
+ ngOnInit(): void {
+  this.getModules();
     this.setDefaultCards();
     // this.distributeCards();
     this.setTabs('default');
     this.updateColumns();
+  
+  const navigation = this.router.getCurrentNavigation();
+  const state = navigation?.extras?.state || window.history.state;
+  
+  if (state?.reconDate && state?.moduleName && state?.navigationId) {
+    console.log('Received navigation state:', state);
+    
+    this.selectedProcessingDate = state.reconDate;
+    this.currentSelectedDate = state.reconDate;
+
+    
+    setTimeout(() => {
+      const matchingModule = this.moduleTypes.find(
+        m => m.name === state.moduleName
+      );
+      
+      if (matchingModule) {
+        this.selectedModuleTypeId = matchingModule.id;
+
+        this.dateForm.patchValue({
+          reconDate:state.reconDate,
+          moduleTypeId: matchingModule.id,
+          reconType: state.reconType || 'Mobile'
+        }, { emitEvent: false });
+        
+        this.runPostReconLoad();
+      }
+    }, 500); 
   }
+}
+
 
   private distributeCards(): void {
     // Reset
@@ -287,9 +328,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }));
   }
 
-  onReconTypeChange(value: string): void {
-    this.selectedReconType = value;
-  }
+
+//   //Update selectedReconType to be a getter
+// get selectedReconType(): string {
+//   return this.dateForm.get('reconType')?.value || 'Mobile';
+// }
+
+// // Update the setter
+// set selectedReconType(value: string) {
+//   this.dateForm.get('reconType')?.setValue(value);
+// }
+
+onReconTypeChange(value: string): void {
+  this.dateForm.get('reconType')?.setValue(value);
+}
+
 
   initReconDate(): void {
     this.isLoading = true;

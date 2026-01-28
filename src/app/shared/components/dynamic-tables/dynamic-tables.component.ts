@@ -42,6 +42,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
+  // @Input() datasource: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
