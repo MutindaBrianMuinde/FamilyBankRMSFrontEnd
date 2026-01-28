@@ -31,7 +31,7 @@ const reconciliation = [
   },
   {
     path: "/users/manual-triggers",
-    title: "Manual Reconciliation",
+    title: "Manual Matching",
     moduleName: "manual-reconciliation",
     iconType: "feather",
     icon: "git-merge",

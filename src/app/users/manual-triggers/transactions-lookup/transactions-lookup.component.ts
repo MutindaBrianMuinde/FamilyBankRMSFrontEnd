@@ -24,6 +24,10 @@ export class TransactionsLookupComponent implements OnInit {
   pageIndex = 0;
   totalPages: number = 0;
 
+  selectAllCore = false;
+selectAllThirdparty = false;
+selected = false;
+
   constructor(private router: Router) {}
 
   ngOnInit(): void {
@@ -48,6 +52,14 @@ export class TransactionsLookupComponent implements OnInit {
     this.calculatePagination();
     this.updatePagedTransactions();
   }
+
+  toggleSelectAll(type: 'core' | 'thirdparty', checked: boolean) {
+  if (type === 'core') {
+    this.transactions.forEach(tx => (tx.core.selected = checked));
+  } else {
+    this.transactions.forEach(tx => (tx.thirdparty.selected = checked));
+  }
+}
 
   calculatePagination() {
     this.totalPages = Math.ceil(
@@ -89,10 +101,21 @@ export class TransactionsLookupComponent implements OnInit {
   }
 
   selectTransactions() {
-    const selected = this.transactions.filter((tx) => tx.selected);
-    console.log("Selected transactions:", selected);
-    this.goBack();
-  }
+  const selectedCore = this.transactions
+    .filter(tx => tx.core.selected)
+    .map(tx => ({ type: 'core', transaction: tx.core }));
+
+  const selectedThirdparty = this.transactions
+    .filter(tx => tx.thirdparty.selected)
+    .map(tx => ({ type: 'thirdparty', transaction: tx.thirdparty }));
+
+  const selected = [...selectedCore, ...selectedThirdparty];
+
+  console.log("Selected transactions:", selected);
+
+  this.goBack();
+}
+
 
   onSelectRow(tx: any): void {
     // this.dialogRef.close({
@@ -108,11 +131,13 @@ export class TransactionsLookupComponent implements OnInit {
       selected: false,
 
       core: {
+        selected: false,
         rrn: "43674554745",
         type: "MT103",
         amount: 150000,
       },
       thirdparty: {
+        selected: false,
         rrn: "43674554745",
         type: "MT103",
         amount: 150000,

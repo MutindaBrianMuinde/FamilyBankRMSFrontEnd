@@ -10,13 +10,18 @@ export class ServiceService {
   constructor(
     private _http: HttpClient
   ) { }
-  
+
   // Reconciliation Services
-  public initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
+  // public initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
+  //   const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
+  //   return this._http.post<any>(allUrl, body);
+  // }
+
+  public initReconDate(body: { reconDate: string; moduleTypeId: number }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }
-  
+
   public getTransactionAnalytics(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/analytics/summary`;
     return this._http.get<any>(allUrl, { params });
@@ -53,7 +58,7 @@ export class ServiceService {
   }
 
 
-  
+
   // Rollback Services
   createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
@@ -70,5 +75,25 @@ export class ServiceService {
   fetchRollback(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-all-roolbacks`;
     return this._http.get<any>(API_URL, { params });
+  }
+
+  //manual matching
+  public fetchExceptionTransactions(params: {
+    date: string;
+    moduleId: number;
+    status: string;
+    page: number;
+    size: number;
+  }): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions`;
+
+    const httpParams = new HttpParams()
+      .set('date', params.date)
+      .set('moduleId', params.moduleId)
+      .set('status', params.status)
+      .set('page', params.page)
+      .set('size', params.size);
+
+    return this._http.get<any>(API_URL, { params: httpParams });
   }
 }

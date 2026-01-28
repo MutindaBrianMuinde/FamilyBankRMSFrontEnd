@@ -13,21 +13,16 @@
 
       <div class="flex items-center gap-3">
         <!-- Refresh -->
-        <button
-          [disabled]="isLoading"
-          (click)="runPostReconLoad()"
+        <button [disabled]="isLoading" (click)="runPostReconLoad()"
           class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
-          style="background-color: #00a5e4"
-        >
+          style="background-color: #00a5e4">
           <i-feather name="refresh-cw" class="w-4 h-4"></i-feather>
           {{ isLoading ? 'Loading...' : 'Refresh' }}
         </button>
 
         <!-- Export -->
-        <button
-          class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition"
-          style="background-color: #2a5caa"
-        >
+        <button class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition"
+          style="background-color: #2a5caa">
           <i-feather name="download" class="w-4 h-4"></i-feather>
           Export
         </button>
@@ -35,12 +30,18 @@
     </div>
 
     <!-- Summary Cards -->
-    <div class="kpi-grid">
+    <!-- <div class="kpi-grid">
       <app-recon-dashboard-card
         *ngFor="let card of cardList"
         [cardData]="card"
         (click)="generateExcelReport(card)">
       </app-recon-dashboard-card>
+    </div> -->
+    <div class="kpi-wrapper">
+      <div class="parent-container" *ngFor="let container of parentContainers">
+        <app-recon-dashboard-card *ngFor="let card of container" [cardData]="card" (click)="generateExcelReport(card)">
+        </app-recon-dashboard-card>
+      </div>
     </div>
 
     <!-- Filters -->
@@ -50,26 +51,18 @@
           <!-- Date Picker -->
           <div class="md:col-span-1 relative">
             <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-            <input
-              type="date"
-              formControlName="processingDate"
-              (change)="onDateChange($event)"
-              [max]="maxDate"
+            <input type="date" formControlName="processingDate" (change)="onDateChange($event)" [max]="maxDate"
               placeholder="Select reconciliation date"
               class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter"
-              onfocus="(this.type='date')"
-              onblur="if(!this.value)this.type='date'"
-            />
+              onfocus="(this.type='date')" onblur="if(!this.value)this.type='date'" />
           </div>
 
           <!-- Recon Type -->
           <div class="md:col-span-1">
             <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
             <select
-              class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
-              [value]="selectedReconType"
-              (change)="onReconTypeChange($event.target.value)"
-            >
+              class="w-full rounded-lg border border-gray-300 h-[40px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+              [value]="selectedReconType" (change)="onReconTypeChange($event.target.value)">
               <option value="" disabled hidden>Select recon type</option>
               <option *ngFor="let reconType of reconTypes" [value]="reconType">
                 {{ reconType }}
@@ -80,10 +73,8 @@
           <!-- Module Type -->
           <div class="md:col-span-1">
             <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
-            <select 
-              formControlName="moduleTypeId"
-              (change)="onModuleTypeChange($event.target.value)"
-              class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
+            <select formControlName="moduleTypeId" (change)="onModuleTypeChange($event.target.value)"
+              class="w-full rounded-lg border border-gray-300 h-[40px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
               <option value="" disabled hidden>Select Module Type</option>
               <option *ngFor="let module of moduleTypes" [value]="module.id">
                 {{ module.name }}
@@ -93,12 +84,9 @@
 
           <!-- Initiate Button -->
           <div class="md:col-span-1 flex justify-start md:justify-end">
-            <button 
-              type="submit" 
-              [disabled]="isLoading || dateForm.invalid || isReconCompleted"
-              class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-              style="background-color: #2a5caa"
-            >
+            <button type="submit" [disabled]="isLoading || dateForm.invalid || isReconCompleted"
+              class="w-full md:w-[140px] h-[40px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              style="background-color: #2a5caa">
               <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
               {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
             </button>
@@ -109,33 +97,19 @@
 
     <!-- Tabs -->
     <div class="flex flex-wrap gap-2 mb-4">
-      <button
-        *ngFor="let tab of tabs"
-        (click)="onTabChange(tab)"
+      <button *ngFor="let tab of tabs" (click)="onTabChange(tab)"
         [class]="activeTab === tab 
           ? 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
-          : 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'"
-      >
-        <img
-          [src]="'assets/images/' + getTabIcon(tab)"
-          [alt]="tab + ' Icon'"
-          class="w-4 h-4"
-        />
+          : 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
+        <img [src]="'assets/images/' + getTabIcon(tab)" [alt]="tab + ' Icon'" class="w-4 h-4" />
         {{ tab }}
       </button>
     </div>
 
     <!-- Table Component -->
-    <app-recon-dashboard-table
-      [pageTitle]="getPageTitle()"
-      [TableSubtitle]="getTableSubtitle()"
-      [data]="tableData"
-      [columns]="displayedColumns"
-      [actions]="actions"
-      [pageIndex]="currentPage"
-      [pageSize]="pageSize"
-      [totalElements]="totalElements"
-      (pageChange)="onPageChange($event)"
+    <app-recon-dashboard-table [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()" [data]="tableData"
+      [columns]="displayedColumns" [actions]="actions" [pageIndex]="currentPage" [pageSize]="pageSize"
+      [totalElements]="totalElements" (pageChange)="onPageChange($event)"
       (triggerAnalytics)="getTransactionAnalytics()">
     </app-recon-dashboard-table>
   </div>
