@@ -243,9 +243,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       
       if (matchingModule) {
         this.selectedModuleTypeId = matchingModule.id;
+
+        //patch form with proper date format
         this.dateForm.patchValue({
-          moduleTypeId: matchingModule.id
-        });
+          reconDate:state.reconDate,
+          moduleTypeId: matchingModule.id,
+          reconType: state.reconType || 'Mobile'
+        }, { emitEvent: false });
         
         // Load the data
         this.runPostReconLoad();
