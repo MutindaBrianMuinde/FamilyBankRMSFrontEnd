@@ -227,7 +227,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   const navigation = this.router.getCurrentNavigation();
   const state = navigation?.extras?.state || window.history.state;
   
-  if (state && state.reconDate && state.moduleName) {
+  if (state?.reconDate && state?.moduleName && state?.navigationId) {
     console.log('Received navigation state:', state);
     
     // Set the values from state
