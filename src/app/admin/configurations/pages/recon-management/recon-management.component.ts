@@ -193,21 +193,4 @@ onModuleTypeFilterChange(moduleTypeId: number | null): void {
     if (id === "create") this.gotoRecon();
   }
 
-  confirmDelete(row: any): void {
-    const confirmed = confirm(
-      `Are you sure you want to delete "${row.moduleName}"?`
-    );
-
-    if (!confirmed) return;
-
-    // this.configService.deleteModuleType(row.id).subscribe({
-    //   next: () => {
-    //     this.snackbar.alertSuccess("Module Type deleted successfully");
-    //     this.refresh();
-    //   },
-    //   error: () => {
-    //     this.snackbar.alertError("Failed to delete Module Type");
-    //   },
-    // });
-  }
 }
