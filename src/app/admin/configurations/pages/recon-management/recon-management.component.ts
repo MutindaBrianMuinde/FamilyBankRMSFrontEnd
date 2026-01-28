@@ -53,20 +53,7 @@ export class ReconManagementComponent implements OnInit {
           row.id,
         ]),
     },
-    {
-      label: "Edit",
-      icon: "edit",
-      onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/module-types/edit",
-          row.id,
-        ]),
-    },
-    {
-      label: "Delete",
-      icon: "delete",
-      onClick: (row: any) => this.confirmDelete(row),
-    },
+    
   ];
 
   tableHeaderButtons = [
