@@ -1,14 +1,10 @@
 import { Component, OnInit, ViewChild } from "@angular/core";
-import { MatPaginator } from "@angular/material/paginator";
-import { MatSort } from "@angular/material/sort";
-import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ReconService } from "../../recon-status/recon.service";
-// import { ConfigshandlerService }
 
 @Component({
     selector: 'app-recon-management',
@@ -17,7 +13,6 @@ import { ReconService } from "../../recon-status/recon.service";
     standalone: false
 })
 export class ReconManagementComponent implements OnInit {
-  displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
 
 
     selectedModuleTypeId: number | null = null;
@@ -26,20 +21,20 @@ export class ReconManagementComponent implements OnInit {
     { label: "ID", field: "index" },
     { label: "Recon Date", field: "reconDate" },
     { label: "Process Type", field: "processType" },
-    { label: "Processed Time", field: "processed_time" },
-    { label: "Recon Type", field: "recon_Type" },
-    { label: "Total Matched", field: "total_matched" },
-    { label: "Total Unmatched", field: "total_unmatched" },
-    { label: "Retry Count", field: "retry_count" },
-    { label: "GL Account", field: "gl_account" },
-    { label: "Start Date", field: "start_date" },
-  { label: "End Date", field: "end_date" },
+    { label: "Processed Time", field: "processingTimeSeconds"},
+    { label: "ReconType", field: "reconType"},
+    { label: "Module", field: "moduleName"},
+    { label: "Total Records", field: "totalRecords" },
+    { label: "Total Matched", field: "totalMatches" },
+    { label: "Total Unmatched", field: "totalNonMatched" },
+    { label: "Manual Matches", field: "manualMatched" },
+    { label: "Retry Count", field: "retryCount" },
+    { label: "Start Time", field: "startTime" },
+  { label: "End Time", field: "endTime" },
     { label: "Status", field: "status", type: "badge" },
   ];
-  dataSource!: MatTableDataSource<any>;
+  recons: any[] = [];
 
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
 
   isLoading = true;
 
@@ -94,11 +89,15 @@ export class ReconManagementComponent implements OnInit {
 
 
   
-  
 ngOnInit(): void {
   this.moduleTypeHandler.loadModuleTypes(
     () => {
-      this.getAllRecons(); 
+      if (this.moduleTypes.length > 0) {
+        this.selectedModuleTypeId = this.moduleTypes[0].id;
+        this.getAllRecons(this.moduleTypes[0].id);
+      } else {
+        this.isLoading = false;
+      }
     },
     (err) => {
       this.snackbar.alertError('Failed to load module types');
@@ -107,7 +106,11 @@ ngOnInit(): void {
   );
 }
 
-  get moduleTypes() {
+
+
+
+
+get moduleTypes() {
     return this.moduleTypeHandler.moduleTypes;
   }
   
@@ -115,14 +118,18 @@ ngOnInit(): void {
     return this.moduleTypeHandler.moduleTypeOptions;
   }
 
-
-
 // Update getAllRecons method
-getAllRecons(moduleTypeId: number | null = null): void {
+getAllRecons(moduleTypeId: number | null): void {
+  if (!moduleTypeId) {
+    this.isLoading = false;
+    this.recons = [];
+    return;
+  }
+  
   this.isLoading = true;
   this.selectedModuleTypeId = moduleTypeId;
 
-  this.reconService.getReconsByModuleType(0, 1000, moduleTypeId).subscribe({
+  this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
     next: (res) => this.handleReconsResponse(res),
     error: (err) => this.handleError(err),
   });
@@ -130,29 +137,40 @@ getAllRecons(moduleTypeId: number | null = null): void {
 
 // Add response handler
 private handleReconsResponse(res: any[]) {
-  const recons = res.map(recon => ({
-    ...recon,
-    moduleTypeName: this.moduleTypes.find(m => m.id === recon.moduleTypeId)?.name || "Unknown",
+  this.recons = res.map((recon, index) => ({
+    index: index + 1,
+    reconDate: recon.reconDate,
+    reconType: recon.reconType,
+    processType: recon.processType,
+    moduleName: recon.moduleName,
+    processingTimeSeconds: recon.processingTimeSeconds,
+    totalRecords: recon.totalRecords,
+    totalMatches: recon.totalMatches,
+    totalNonMatched: recon.totalNonMatched,
+    manualMatched: recon.manualMatched,
+    retryCount: recon.retryCount,
+    startTime: recon.startTime,
+    endTime: recon.endTime,
+    status: recon.status,
   }));
-  
-  // Update your data source
-  this.dataSource = new MatTableDataSource(recons);
-  this.dataSource.paginator = this.paginator;
-  this.dataSource.sort = this.sort;
+
   this.isLoading = false;
 }
 
 // Update handleError to use notificationService
 private handleError(err: any) {
   this.isLoading = false;
+  this.recons = [];
   this.notificationService.alertError(err.error?.message || "Failed to load recons");
 }
 
-// Uncomment and implement the filter change handler
-onModuleTypeFilterChange(moduleTypeId: number | null): void {
-  this.getAllRecons(moduleTypeId);
-}
 
+// Update filter change handler
+onModuleTypeFilterChange(moduleTypeId: number | null): void {
+  if (moduleTypeId) {
+    this.getAllRecons(moduleTypeId);
+  }
+}
 
 
   refresh(): void {

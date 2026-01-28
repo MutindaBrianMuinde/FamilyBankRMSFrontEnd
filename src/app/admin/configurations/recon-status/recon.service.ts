@@ -65,7 +65,7 @@ export class ReconService {
   constructor(private http: HttpClient) {}
 
   // Status Conditions CRUD
-  getAllStatusConditions(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<StatusCondition[]> {
+  getAllStatusConditions(page: number = 0, size: number = 10, sortBy: string = 'id', direction: string = 'asc'): Observable<StatusCondition[]> {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
@@ -141,20 +141,17 @@ deleteStatusCondition(id: number): Observable<void> {
 
 
 
-getReconsByModuleType(page: number, size: number, moduleTypeId: number | null): Observable<any[]> {
-  let params = new HttpParams()
+// In recon.service.ts
+getReconsByModuleType(page: number, size: number, moduleTypeId: number): Observable<any[]> {
+  const params = new HttpParams()
     .set('page', page.toString())
-    .set('size', size.toString());
+    .set('size', size.toString())
+    .set('moduleTypeId', moduleTypeId.toString());
 
-  // Only add moduleTypeId if it's not null
-  if (moduleTypeId !== null) {
-    params = params.set('moduleTypeId', moduleTypeId.toString());
-  }
-
-  return this.http.get<any>(`/api/v1/recon-management/recon-mgt-records`, { params }).pipe(
+  return this.http.get<any>(`${environment.apiUrl}/api/v1/recon-management/recon-mgt-records`, { params }).pipe(
     map(res => {
       console.log('Get recons response:', res);
-      const data = res.entity?.data || res.data || res.result?.data || [];
+      const data = res.payload || res.entity?.data || res.data || [];
       return Array.isArray(data) ? data : [];
     })
   );
