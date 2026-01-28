@@ -9,6 +9,8 @@ import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { RoleService } from "../../data/services/role.service";
 import { UserError } from "../../../../shared/data/error";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { NotificationService } from "src/app/data/services/notification.service";
 
 @Component({
   selector: "app-roles",
@@ -58,7 +60,9 @@ export class RolesComponent implements OnInit {
   constructor(
     private router: Router,
     private roleService: RoleService,
-    private snackbar: SnackbarService
+    private snackbar: SnackbarService,
+     private dialog: MatDialog,
+     private notificationService: NotificationService,
   ) {}
 
   ngOnInit(): void {
@@ -125,15 +129,37 @@ export class RolesComponent implements OnInit {
     });
   }
 
-  deleteRoleCall(data) {
-    this.router.navigate([`/admin/roles/add`], {
-      state: {
-        function_type: "DELETE",
-        data,
-      },
-      
-    });
-  }
+  deleteRoleCall(data: any) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: "600px",
+        data: {
+          title: "Delete Role",
+          message: `Are you sure you want to delete the role "${data.name}"? This action cannot be undone.`,
+          confirmText: "Delete",
+          cancelText: "Cancel",
+          
+        },
+      });
+  
+      dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+        if (!confirmed) return;
+  
+        // User confirmed deletion
+        this.roleService.deactivateRole(data.id!).subscribe({
+          next: () => {
+            this.notificationService.alertSuccess(
+              "Role deleted successfully",
+            );
+            this.refresh();
+          },
+          error: (err) => {
+            this.notificationService.alertError(
+              err.error?.message || "Failed to delete Role",
+            );
+          },
+        });
+      });
+    }
 
   activateRole(data) {
     if (this.hasAccess) {

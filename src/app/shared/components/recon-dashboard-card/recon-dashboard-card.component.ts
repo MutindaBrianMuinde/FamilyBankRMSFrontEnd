@@ -4,7 +4,7 @@ import { Component, Input } from '@angular/core';
   selector: 'app-recon-dashboard-card',
   imports: [],
   templateUrl: './recon-dashboard-card.component.html',
-  styleUrl: './recon-dashboard-card.component.sass'
+  styleUrl: './recon-dashboard-card.component.scss'
 })
 export class ReconDashboardCardComponent {
   //Parse input into the component via the cardData Input 

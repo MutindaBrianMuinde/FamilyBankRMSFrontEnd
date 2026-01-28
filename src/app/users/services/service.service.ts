@@ -10,7 +10,7 @@ export class ServiceService {
   constructor(
     private _http: HttpClient
   ) { }
-  
+
   // Reconciliation Services
   public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
@@ -58,7 +58,7 @@ export class ServiceService {
   }
 
 
-  
+
   // Rollback Services
   createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
