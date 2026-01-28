@@ -113,7 +113,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   sortBy = "id";
   direction = "asc";
 
-  // selectedReconType: string = 'Mobile';
+  selectedReconType: string = 'Mobile';
   filteredModuleTypes: string[] = [];
   moduleTypes: { id: number; name: string }[] = [];
   selectedModuleId!: number; 
@@ -425,15 +425,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
 
-  //Update selectedReconType to be a getter
-get selectedReconType(): string {
-  return this.dateForm.get('reconType')?.value || 'Mobile';
-}
+//   //Update selectedReconType to be a getter
+// get selectedReconType(): string {
+//   return this.dateForm.get('reconType')?.value || 'Mobile';
+// }
 
-// Update the setter
-set selectedReconType(value: string) {
-  this.dateForm.get('reconType')?.setValue(value);
-}
+// // Update the setter
+// set selectedReconType(value: string) {
+//   this.dateForm.get('reconType')?.setValue(value);
+// }
 
 onReconTypeChange(value: string): void {
   this.dateForm.get('reconType')?.setValue(value);
