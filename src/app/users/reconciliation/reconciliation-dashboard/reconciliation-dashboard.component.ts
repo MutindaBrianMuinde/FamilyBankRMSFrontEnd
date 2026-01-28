@@ -233,7 +233,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // Set the values from state
     this.selectedProcessingDate = state.reconDate;
     this.currentSelectedDate = state.reconDate;
-    const dateValue = new Date(state.reconDate);
 
     
     // Find the moduleTypeId from the moduleName
@@ -245,7 +244,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       if (matchingModule) {
         this.selectedModuleTypeId = matchingModule.id;
         this.dateForm.patchValue({
-          reconDate: dateValue,
           moduleTypeId: matchingModule.id
         });
         
