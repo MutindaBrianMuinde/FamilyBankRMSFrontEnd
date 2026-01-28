@@ -216,25 +216,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
-  ngOnInit(): void {
-
- // Check for state passed from the previous component
-    const navigation = this.router.getCurrentNavigation();
-    if (navigation?.extras.state) {
-      const { reconType, moduleName, reconDate } = navigation.extras.state;
-      this.reconType = reconType;
-      this.moduleName = moduleName;
-      this.reconDate = reconDate;
+ ngOnInit(): void {
+  this.getModules();
+  this.setDefaultCards();
+  this.setTabs('default');
+  this.updateColumns();
+  
+  // Get navigation state
+  const navigation = this.router.getCurrentNavigation();
+  const state = navigation?.extras?.state || window.history.state;
+  
+  if (state && state.reconDate && state.moduleName) {
+    console.log('Received navigation state:', state);
+    
+    // Set the values from state
+    this.selectedProcessingDate = state.reconDate;
+    this.currentSelectedDate = state.reconDate;
+    
+    // Find the moduleTypeId from the moduleName
+    setTimeout(() => {
+      const matchingModule = this.moduleTypes.find(
+        m => m.name === state.moduleName
+      );
       
-      console.log('Received state:', { reconType, moduleName, reconDate });
-    }
-
-
-    this.getModules();
-    this.setDefaultCards();
-    this.setTabs('default');
-    this.updateColumns();
+      if (matchingModule) {
+        this.selectedModuleTypeId = matchingModule.id;
+        this.dateForm.patchValue({
+          reconDate: new Date(state.reconDate),
+          moduleTypeId: matchingModule.id
+        });
+        
+        // Load the data
+        this.runPostReconLoad();
+      }
+    }, 500); // Small delay to ensure moduleTypes are loaded
   }
+}
 
   private normalizeStatus(status: string): string {
     return status
