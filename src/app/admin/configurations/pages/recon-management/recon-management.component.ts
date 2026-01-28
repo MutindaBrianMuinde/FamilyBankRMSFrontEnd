@@ -5,6 +5,9 @@ import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
+import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
+import { NotificationService } from "src/app/data/services/notification.service";
+import { ReconService } from "../../recon-status/recon.service";
 // import { ConfigshandlerService }
 
 @Component({
@@ -15,6 +18,10 @@ import { ConfigshandlerService } from "../../glconfigs/services/configshandler.s
 })
 export class ReconManagementComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
+
+
+    selectedModuleTypeId: number | null = null;
+
   columns = [
     { label: "ID", field: "index" },
     { label: "Recon Date", field: "reconDate" },
@@ -35,7 +42,6 @@ export class ReconManagementComponent implements OnInit {
   @ViewChild(MatSort) sort!: MatSort;
 
   isLoading = true;
-  moduleTypes: any[] = [];
 
   page = 0;
   size = 10;
@@ -72,52 +78,87 @@ export class ReconManagementComponent implements OnInit {
     { id: "create", label: "Add", icon: "add", variant: "gradient" },
   ];
 
+
+
+
+  
+
   constructor(
     private router: Router,
     private configService: ConfigshandlerService,
-    private snackbar: SnackbarService
+    private snackbar: SnackbarService,
+    private moduleTypeHandler: ModuleTypeHandlerService,
+    private reconService: ReconService,
+    private notificationService: NotificationService,
   ) {}
 
-  ngOnInit(): void {
-    // this.getModules();
+
+  
+  
+ngOnInit(): void {
+  this.moduleTypeHandler.loadModuleTypes(
+    () => {
+      this.getAllRecons(); 
+    },
+    (err) => {
+      this.snackbar.alertError('Failed to load module types');
+      this.isLoading = false;
+    }
+  );
+}
+
+  get moduleTypes() {
+    return this.moduleTypeHandler.moduleTypes;
+  }
+  
+  get moduleTypeOptions() {
+    return this.moduleTypeHandler.moduleTypeOptions;
   }
 
-  // getModules(): void {
-  //   this.isLoading = true;
-  //   this.configService
-  //     .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-  //     .subscribe({
-  //       next: (res: any) => {
-  //         this.moduleTypes = res.result?.data || [];
-  //         this.dataSource = new MatTableDataSource(this.moduleTypes);
-  //         this.dataSource.paginator = this.paginator;
-  //         this.dataSource.sort = this.sort;
-  //         this.isLoading = false;
-  //       },
-  //       error: (err) => {
-  //         this.snackbar.alertError("Failed to load Module Types" + err.message);
-  //         this.isLoading = false;
-  //       },
-  //     });
-  // }
+
+
+// Update getAllRecons method
+getAllRecons(moduleTypeId: number | null = null): void {
+  this.isLoading = true;
+  this.selectedModuleTypeId = moduleTypeId;
+
+  this.reconService.getReconsByModuleType(0, 1000, moduleTypeId).subscribe({
+    next: (res) => this.handleReconsResponse(res),
+    error: (err) => this.handleError(err),
+  });
+}
+
+// Add response handler
+private handleReconsResponse(res: any[]) {
+  const recons = res.map(recon => ({
+    ...recon,
+    moduleTypeName: this.moduleTypes.find(m => m.id === recon.moduleTypeId)?.name || "Unknown",
+  }));
+  
+  // Update your data source
+  this.dataSource = new MatTableDataSource(recons);
+  this.dataSource.paginator = this.paginator;
+  this.dataSource.sort = this.sort;
+  this.isLoading = false;
+}
+
+// Update handleError to use notificationService
+private handleError(err: any) {
+  this.isLoading = false;
+  this.notificationService.alertError(err.error?.message || "Failed to load recons");
+}
+
+// Uncomment and implement the filter change handler
+onModuleTypeFilterChange(moduleTypeId: number | null): void {
+  this.getAllRecons(moduleTypeId);
+}
+
+
 
   refresh(): void {
-    // this.getModules();
+    this.moduleTypeHandler.loadModuleTypes()
   }
 
-  applyFilter(event: Event | string): void {
-    let filterValue = "";
-    if (typeof event === "string") {
-      filterValue = event;
-    } else {
-      filterValue = (event.target as HTMLInputElement).value;
-    }
-    this.moduleTypes = this.moduleTypes.filter((item) =>
-      Object.values(item).some((val) =>
-        String(val).toLowerCase().includes(filterValue.trim().toLowerCase())
-      )
-    );
-  }
 
   gotoRecon(): void {
     this.router.navigate([

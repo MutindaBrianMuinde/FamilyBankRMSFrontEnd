@@ -74,7 +74,7 @@ export class ConfigshandlerService {
     const url = `${this.subsidiary_url}update/${id}`;
     return this.http.put<any>(url, payload); // send the correct payload
   }
-
+  
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
   createCurrency(currencyData: {
     currencyName: string;
@@ -84,21 +84,15 @@ export class ConfigshandlerService {
   }
 
 
-  //   updateCurrency(id, payload): Observable<{message: string}> {
-  //   const getAllinactiveanysUrl = `${this.currency_url}/update/${id}`;
 
-  //   return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
-  // }
-
-
-  //   deleteCurrency(id: number): Observable<{message: string}> {
-  //   console.log('Deleting Currency ID:', id);
+    deleteCurrency(id: number): Observable<{message: string}> {
+    console.log('Deleting Currency ID:', id);
   
-  //   return this.http.delete< {message: string}>(
-  //     `${this.currency_url}/${id}`,
-  //     // { params: { id: id.toString() } }
-  //   );
-  // }
+    return this.http.delete< {message: string}>(
+      `${this.currency_url}/${id}`,
+      // { params: { id: id.toString() } }
+    );
+  }
 
   getAllCurrencies(
     page: number,
@@ -116,15 +110,8 @@ export class ConfigshandlerService {
     return this.http.get<any>(`${this.currency_url}`, { params });
   }
 
-  deleteCurrency(id: number): Observable<any> {
-    return this.http.delete<any>(`${this.currency_url}/${id}`);
-  }
-
-  getCurrencyById(id: number): Observable<any> {
-    return this.http.get<any>(`${this.currency_url}/${id}`);
-  }
-
-  updateCurrency(
+  
+    updateCurrency(
     id: number,
     currencyData: { currencyName: string; status: boolean },
   ): Observable<any> {
@@ -275,7 +262,12 @@ export class ConfigshandlerService {
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
   // File Configuration Methods
   getAllFileConfigurations(): Observable<any> {
-    return this.http.get(`${this.filesconfigs_url}`);
+    const params = new HttpParams()
+    .set('page', '0')
+    .set('size', '1000')           
+    .set('sortBy', 'id')
+    .set('direction', 'asc');
+    return this.http.get<any>(this.filesconfigs_url, { params });
   }
 
   getFileConfigurationById(id: number): Observable<any> {

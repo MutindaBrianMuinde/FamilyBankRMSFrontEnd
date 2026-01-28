@@ -65,6 +65,12 @@ export class CurrencyComponent implements OnInit {
     this.loadCurrencies();
   }
 
+
+   refresh() {
+    // this.loadCurrencies(this.page, this.size, this.sortBy, this.direction);
+    this.loadCurrencies();
+  }
+
   loadCurrencies(): void {
     this.isLoading = true;
 
@@ -84,9 +90,6 @@ export class CurrencyComponent implements OnInit {
   }
 
 
-    refresh() {
-    this.loadCurrencies();
-  }
 
   /* DIALOG HANDLERS */
   openCurrencyDialog(
@@ -99,18 +102,14 @@ export class CurrencyComponent implements OnInit {
       data: { mode, row: data },
     });
 
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result === "success") {
-        this.loadCurrencies();
-      }
-    });
+     dialogRef.afterClosed().subscribe(() => this.refresh());
   }
 
   addCurrency(): void {
     this.openCurrencyDialog("add");
   }
 
-  editCurrency(data: any): void {
+  editCurrency(data: any){
     this.openCurrencyDialog("update", data);
   }
 

@@ -12,16 +12,16 @@ export class ServiceService {
   ) { }
 
   // Reconciliation Services
-  // public initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
-  //   const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
-  //   return this._http.post<any>(allUrl, body);
-  // }
-
-  public initReconDate(body: { reconDate: string; moduleTypeId: number }): Observable<any> {
+  public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }
 
+  public checkExists(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
+    return this._http.get<any>(allUrl, { params });
+  }
+  
   public getTransactionAnalytics(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/analytics/summary`;
     return this._http.get<any>(allUrl, { params });
@@ -77,23 +77,63 @@ export class ServiceService {
     return this._http.get<any>(API_URL, { params });
   }
 
-  //manual matching
-  public fetchExceptionTransactions(params: {
-    date: string;
-    moduleId: number;
-    status: string;
-    page: number;
-    size: number;
-  }): Observable<any> {
-    const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions`;
 
-    const httpParams = new HttpParams()
-      .set('date', params.date)
-      .set('moduleId', params.moduleId)
-      .set('status', params.status)
-      .set('page', params.page)
-      .set('size', params.size);
 
-    return this._http.get<any>(API_URL, { params: httpParams });
+  //HTTUM Services
+  createHTTUM(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
+  }
+
+  updateHTTUM(id: number, body: { reason: string }) {
+    return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
+  }
+
+  verifyHTTUM(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
+  }
+
+  fetchHTTUM(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-all-roolbacks`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  generateHTTUMExcelReport(params: any): Observable<any> {
+    let headers = new HttpHeaders();
+    headers.append("Accept", "application/octet-stream");
+    let requestOptions: any = {
+      params: params,
+      headers: headers,
+      responseType: "blob",
+      withCredentials: false,
+    };
+  
+    let API_URL = `${environment.baseUrl}/api/v1/mpesa/httm/download`;
+    return this._http.get(API_URL, requestOptions).pipe(
+      map((response) => {
+        return {
+          data: new Blob([response], { type: "octet/stream" }),
+        };
+      })
+    );
+  }
+
+  generateAutoPostingHTTUMExcelReport(params: any): Observable<any> {
+    let headers = new HttpHeaders();
+    headers.append("Accept", "application/octet-stream");
+    let requestOptions: any = {
+      params: params,
+      headers: headers,
+      responseType: "blob",
+      withCredentials: false,
+    };
+  
+    let API_URL = `${environment.baseUrl}/api/v1/mpesa/httm/autoposting/download`;
+    return this._http.get(API_URL, requestOptions).pipe(
+      map((response) => {
+        return {
+          data: new Blob([response], { type: "octet/stream" }),
+        };
+      })
+    );
   }
 }

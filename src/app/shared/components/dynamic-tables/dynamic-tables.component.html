@@ -169,11 +169,14 @@
     <span class="text-gray-500">
       Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
     </span>
+
     <div class="flex items-center gap-1">
       <button (click)="prevPage()" [disabled]="pageIndex === 0"
         class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
         ‹
       </button>
+
+      <!-- Current page number only -->
       <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
         {{ pageIndex + 1 }}
       </span>
