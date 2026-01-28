@@ -7,13 +7,22 @@ import {
   Output,
 } from "@angular/core";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
+import { ServiceService } from "../../services/service.service";
+
+interface UiTransaction {
+  rrn: string;
+  tranType: string;
+  tranParticular: string;
+  amount: number;
+  selected: boolean;
+}
 
 @Component({
   selector: "app-transactions-lookup",
   standalone: false,
   templateUrl: "./transactions-lookup.component.html",
-  styleUrl: "./transactions-lookup.component.sass",
+  styleUrl: "./transactions-lookup.component.scss",
 })
 export class TransactionsLookupComponent implements OnInit {
   filteredTransactions: any[] = [];
@@ -24,29 +33,116 @@ export class TransactionsLookupComponent implements OnInit {
   pageIndex = 0;
   totalPages: number = 0;
 
-  constructor(private router: Router) {}
+  selectAllCore = false;
+  selectAllThirdparty = false;
+  selected = false;
+
+  selectedSource: any = null;
+  selectedDestination: any = null;
+  pairPopupVisible = false;
+  disableAll = false;
+
+  sources: any[] = [];
+  destinations: any[] = [];
+
+  constructor(private router: Router, private reconService: ServiceService, private route: ActivatedRoute,) { }
 
   ngOnInit(): void {
-    this.filteredTransactions = [...this.transactions];
-    this.calculatePagination();
-    this.updatePagedTransactions();
+    this.route.queryParams.subscribe(params => {
+      const moduleTypeId = +params['moduleTypeId'] || null;
+      const transactionDate = params['transactionDate'] || null;
+      const status = params['status'] || 'Exception';
+      if (!moduleTypeId || !transactionDate) {
+        console.warn('ModuleTypeId or transactionDate not provided');
+        return;
+      }
+
+      this.fetchTransactions(moduleTypeId, transactionDate, status);
+    });
+  }
+
+  fetchTransactions(moduleId: number, date: string, status: string) {
+    this.isLoading = true;
+
+    // Fetch SOURCE
+    this.reconService.getTransactions(date, moduleId, status, 'SOURCE').subscribe({
+      next: (res) => {
+        this.sources = res.entity.content.map(tx => ({
+          id: tx.id,
+          rrn: tx.rrn,
+          tranType: tx.tranType,
+          tranParticular: tx.tranParticular,
+          amount: tx.tranAmount,
+          selected: false
+        }));
+
+        // Fetch DESTINATION
+        this.reconService.getTransactions(date, moduleId, status, 'DESTINATION').subscribe({
+          next: (res2) => {
+            this.destinations = res2.entity.content.map(tx => ({
+              id: tx.id,
+              rrn: tx.rrn,
+              tranType: tx.tranType,
+              tranParticular: tx.tranParticular,
+              amount: tx.tranAmount,
+              selected: false
+            }));
+
+            // Merge for display if needed
+            this.filteredTransactions = this.mergeTransactionsForUI();
+            this.calculatePagination();
+            this.updatePagedTransactions();
+            this.isLoading = false;
+          },
+          error: () => this.isLoading = false
+        });
+      },
+      error: () => this.isLoading = false
+    });
+  }
+
+  // Merge for UI display: show a row with source and destination, even if counts differ
+  mergeTransactionsForUI() {
+    const max = Math.max(this.sources.length, this.destinations.length);
+
+    return Array.from({ length: max }).map((_, i) => ({
+      core: this.sources[i] ?? null,
+      thirdparty: this.destinations[i] ?? null
+    }));
   }
 
   applyFilter(value: string): void {
     const search = value.toLowerCase();
 
-    this.filteredTransactions = this.transactions.filter(
-      (tx) =>
-        tx.core.rrn.toLowerCase().includes(search) ||
-        tx.core.type.toLowerCase().includes(search) ||
-        tx.core.amount.toString().includes(search) ||
-        tx.thirdparty.rrn.toLowerCase().includes(search) ||
-        tx.thirdparty.type.toLowerCase().includes(search) ||
-        tx.thirdparty.amount.toString().includes(search),
+    this.filteredTransactions = this.mergeTransactionsForUI().filter(tx =>
+      (tx.core &&
+        (tx.core.rrn?.toLowerCase().includes(search) ||
+          tx.core.tranType?.toLowerCase().includes(search) ||
+          tx.core.tranParticular?.toLowerCase().includes(search))) ||
+      (tx.thirdparty &&
+        (tx.thirdparty.rrn?.toLowerCase().includes(search) ||
+          tx.thirdparty.tranType?.toLowerCase().includes(search) ||
+          tx.thirdparty.tranParticular?.toLowerCase().includes(search)))
     );
-    this.pageIndex = 0; // reset to first page after filtering
+
+    this.pageIndex = 0;
     this.calculatePagination();
     this.updatePagedTransactions();
+  }
+
+  onTransactionCheck(tx: any, type: 'source' | 'destination') {
+    if (this.disableAll) return;
+
+    if (type === 'source') {
+      this.selectedSource = tx.core.selected ? tx.core : null;
+    } else {
+      this.selectedDestination = tx.thirdparty.selected ? tx.thirdparty : null;
+    }
+
+    if (this.selectedSource && this.selectedDestination) {
+      this.pairPopupVisible = true;
+      this.disableAll = true;
+    }
   }
 
   calculatePagination() {
@@ -89,10 +185,60 @@ export class TransactionsLookupComponent implements OnInit {
   }
 
   selectTransactions() {
-    const selected = this.transactions.filter((tx) => tx.selected);
-    console.log("Selected transactions:", selected);
-    this.goBack();
+    if (this.pairedTransactions.length === 0) return;
+
+    const moduleTypeId = +this.route.snapshot.queryParams['moduleTypeId'];
+    const transactionDate = this.route.snapshot.queryParams['transactionDate'];
+    const status = this.route.snapshot.queryParams['status'];
+
+    // Example: navigate with state
+    this.router.navigate(
+      ['users/initiate-recon'],
+      {
+        state: {
+          pairs: this.pairedTransactions, 
+          moduleTypeId,
+          transactionDate,
+          status
+        }
+      }
+    );
   }
+
+  confirmPair() {
+    console.log("Pair confirmed:", this.selectedSource, this.selectedDestination);
+    if (!this.selectedSource || !this.selectedDestination) return;
+
+    const pair = {
+      leftTransactionId: this.selectedSource.id,
+      rightTransactionId: this.selectedDestination.id
+    };
+
+    this.pairedTransactions.push(pair);
+
+    console.log('Paired:', pair);
+
+    // lock these two so they can’t be reused
+    this.selectedSource.selected = true;
+    this.selectedDestination.selected = true;
+
+    this.resetPairState();
+  }
+
+  cancelPair() {
+    // Uncheck the selected transactions
+    if (this.selectedSource) this.selectedSource.selected = false;
+    if (this.selectedDestination) this.selectedDestination.selected = false;
+    this.resetPairState();
+  }
+
+  resetPairState() {
+    this.selectedSource = null;
+    this.selectedDestination = null;
+    this.disableAll = false;
+    this.pairPopupVisible = false;
+  }
+
 
   onSelectRow(tx: any): void {
     // this.dialogRef.close({
@@ -103,37 +249,17 @@ export class TransactionsLookupComponent implements OnInit {
     // });
   }
 
-  transactions = [
-    {
-      selected: false,
-
-      core: {
-        rrn: "43674554745",
-        type: "MT103",
-        amount: 150000,
-      },
-      thirdparty: {
-        rrn: "43674554745",
-        type: "MT103",
-        amount: 150000,
-      },
-    },
-    {
-      selected: false,
-      core: {
-        rrn: "43674554745",
-        type: "MT202",
-        amount: 89000,
-      },
-      thirdparty: {
-        rrn: "43674554745",
-        type: "MT202",
-        amount: 89000,
-      },
-    },
-  ];
-
   goBack() {
     this.router.navigate(["users/initiate-recon"]);
   }
+  isAlreadyPaired(id: number): boolean {
+    return this.pairedTransactions.some(
+      p => p.leftTransactionId === id || p.rightTransactionId === id
+    );
+  }
+
+  pairedTransactions: {
+    leftTransactionId: number;
+    rightTransactionId: number;
+  }[] = [];
 }

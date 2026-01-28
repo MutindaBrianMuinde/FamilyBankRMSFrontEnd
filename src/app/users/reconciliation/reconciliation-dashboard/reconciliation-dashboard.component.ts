@@ -44,14 +44,14 @@ interface DynamicCard extends Card {
   templateUrl: './reconciliation-dashboard.component.html',
   styleUrl: './reconciliation-dashboard.component.scss'
 })
-export class ReconciliationDashboardComponent extends BaseComponent implements OnInit{
+export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
     reconType: new FormControl("Mobile") // Add reconType with default value
 
   });
-  
+
   all: BehaviorSubject<any> = new BehaviorSubject([]);
   matched: BehaviorSubject<any> = new BehaviorSubject([]);
   mismatch: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -116,11 +116,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedReconType: string = 'Mobile';
   filteredModuleTypes: string[] = [];
   moduleTypes: { id: number; name: string }[] = [];
-  selectedModuleId!: number; 
+  selectedModuleId!: number;
   selectedDate: string = '';
   selectedModuleType = '';
   currentSelectedDate!: string;
   selectedStatus: string;
+  parentContainers: DynamicCard[][] = [[], [], []];
 
   activeTab: string = 'All Records';
   tabs: string[] = [];
@@ -137,7 +138,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     'Charges': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
     'Auto Reversal': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
     'Debit': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
-    'Paid In': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],    
+    'Paid In': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
     'Spillovers': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'],
     'Manual': ['rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId']
   };
@@ -220,9 +221,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
  ngOnInit(): void {
   this.getModules();
-  this.setDefaultCards();
-  this.setTabs('default');
-  this.updateColumns();
+    this.setDefaultCards();
+    // this.distributeCards();
+    this.setTabs('default');
+    this.updateColumns();
   
   const navigation = this.router.getCurrentNavigation();
   const state = navigation?.extras?.state || window.history.state;
@@ -363,11 +365,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
 
+  private distributeCards(): void {
+    // Reset
+    this.parentContainers = [[], [], []];
+
+    this.cardList.forEach((card, index) => {
+      const columnIndex = index % 3; // round-robin
+      this.parentContainers[columnIndex].push(card);
+    });
+  }
+
   private normalizeStatus(status: string): string {
     return status
       .replace(/S$/, '')
       .toLowerCase()
-      .replace(/\b\w/g, c => c.toUpperCase()); 
+      .replace(/\b\w/g, c => c.toUpperCase());
   }
 
   onTabChange(tab: string): void {
@@ -416,7 +428,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   updateColumns(): void {
     const fields = this.tabColumns[this.activeTab] || [];
-    
+
     this.displayedColumns = fields.map(field => ({
       field,
       label: this.columnLabelMap[field] || field,
@@ -685,14 +697,14 @@ onReconTypeChange(value: string): void {
       return;
     }
     let statusParam: string;
-    switch(this.selectedStatus) {
+    switch (this.selectedStatus) {
       case 'Exception':
       case 'EXCEPTIONS':
       case 'EXCEPTION':
         statusParam = this.selectedStatus;
         break;
       default:
-        statusParam = 'Exceptions'; 
+        statusParam = 'Exceptions';
     }
 
     const params = new HttpParams()
@@ -713,7 +725,7 @@ onReconTypeChange(value: string): void {
           this.mismatch.next(rows);
           this.tabTotals['Exceptions'] = res?.entity?.totalElements ?? 0;
           this.mismatchRecords = res?.entity?.totalElements ?? 0;
-          
+
           if (this.activeTab === 'Exceptions') {
             this.tableData = rows;
             this.totalElements = res?.entity?.totalElements ?? 0;
@@ -748,7 +760,7 @@ onReconTypeChange(value: string): void {
           this.pending.next(rows);
           this.tabTotals['Pending'] = res?.entity?.totalElements ?? 0;
           this.pendingRecords = res?.entity?.totalElements ?? 0;
-          
+
           if (this.activeTab === 'Pending') {
             this.tableData = rows;
             this.totalElements = res?.entity?.totalElements ?? 0;
@@ -766,14 +778,14 @@ onReconTypeChange(value: string): void {
       return;
     }
     let statusParam: string;
-    switch(this.selectedStatus) {
+    switch (this.selectedStatus) {
       case 'AUTOREVERSALS':
       case 'AUTOREVERSAL':
       case 'AutoReversal':
         statusParam = this.selectedStatus;
         break;
       default:
-        statusParam = 'AUTOREVERSALS'; 
+        statusParam = 'AUTOREVERSALS';
     }
 
     const params = new HttpParams()
@@ -811,7 +823,7 @@ onReconTypeChange(value: string): void {
       return;
     }
     let statusParam: string;
-    switch(this.selectedStatus) {
+    switch (this.selectedStatus) {
       case 'SPILLOVER':
       case 'SPILLOVERS':
       case 'SpillOvers':
@@ -820,7 +832,7 @@ onReconTypeChange(value: string): void {
         statusParam = this.selectedStatus;
         break;
       default:
-        statusParam = 'Spillovers'; 
+        statusParam = 'Spillovers';
     }
 
     const params = new HttpParams()
@@ -858,14 +870,14 @@ onReconTypeChange(value: string): void {
       return;
     }
     let statusParam: string;
-    switch(this.selectedStatus) {
+    switch (this.selectedStatus) {
       case 'CHARGES':
       case 'Charges':
       case 'CHARGE':
         statusParam = this.selectedStatus;
         break;
       default:
-        statusParam = 'Charge'; 
+        statusParam = 'Charge';
     }
 
     const params = new HttpParams()
@@ -938,6 +950,7 @@ onReconTypeChange(value: string): void {
     } else {
       this.buildCardsFromStatuses();
     }
+    this.distributeCards();
   }
 
   private buildCardsFromAnalytics(): void {
@@ -968,18 +981,18 @@ onReconTypeChange(value: string): void {
     };
 
     const statusCards = Object.keys(breakdown)
-    .filter(status => status !== 'Match' && status !== 'Manual')
-    .map(statusKey => {
-      const normalizedName = this.normalizeStatus(statusKey);
+      .filter(status => status !== 'Match' && status !== 'Manual')
+      .map(statusKey => {
+        const normalizedName = this.normalizeStatus(statusKey);
 
-      return {
-        title: normalizedName,
-        subTitle: `Generate ${normalizedName} Transactions Records Excel`,
-        count: breakdown[statusKey]?.count ?? 0,
-        icon: 'accounts_icon.svg',
-        statusKey
-      };
-    });
+        return {
+          title: normalizedName,
+          subTitle: `Generate ${normalizedName} Transactions Records Excel`,
+          count: breakdown[statusKey]?.count ?? 0,
+          icon: 'accounts_icon.svg',
+          statusKey
+        };
+      });
 
     this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
   }
@@ -1012,14 +1025,14 @@ onReconTypeChange(value: string): void {
     };
 
     const statusCards = this.statuses
-    .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
-    .map(status => ({
-      title: status.name,
-      subTitle: `Generate ${status.name} Transactions Records Excel`,
-      count: breakdown[status.key]?.count ?? 0,
-      icon: 'accounts_icon.svg',
-      statusKey: status.key
-    }));
+      .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
+      .map(status => ({
+        title: status.name,
+        subTitle: `Generate ${status.name} Transactions Records Excel`,
+        count: breakdown[status.key]?.count ?? 0,
+        icon: 'accounts_icon.svg',
+        statusKey: status.key
+      }));
 
     this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
   }
@@ -1085,7 +1098,7 @@ onReconTypeChange(value: string): void {
     const columns = this.displayedColumns
       .map(col => col.field)
       .filter(field => field !== 'action' && field !== 'select');
-    
+
     const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
       width: '60%',
       autoFocus: false,
@@ -1099,6 +1112,7 @@ onReconTypeChange(value: string): void {
 
   setDefaultCards(): void {
     this.cardList = this.moduleCards['default']();
+    this.distributeCards();
   }
 
   setTabs(moduleType: string): void {
@@ -1146,7 +1160,7 @@ onReconTypeChange(value: string): void {
   getSelectedModuleName(): string {
     const selectedId = this.dateForm.get('moduleTypeId')?.value;
     const module = this.moduleTypes.find(m => m.id === selectedId);
-    
+
     if (!module) return '';
 
     return module.name.replace(/\s+/g, '_').toUpperCase();

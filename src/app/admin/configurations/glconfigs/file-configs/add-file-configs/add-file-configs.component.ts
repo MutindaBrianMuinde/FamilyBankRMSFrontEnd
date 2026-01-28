@@ -11,11 +11,13 @@ import { MatSnackBar } from "@angular/material/snack-bar";
 export enum FileType {
   CORE = "CORE",
   THIRD_PARTY = "THIRDPARTY",
+  BRIDGE = "BRIDGE",
 }
 
 export enum SourceType {
   source = "SOURCE",
   destination = "DESTINATION",
+  bridge = "BRIDGE",
 }
 
 interface LookupItem {

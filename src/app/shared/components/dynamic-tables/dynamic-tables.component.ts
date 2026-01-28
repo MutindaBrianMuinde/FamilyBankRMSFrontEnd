@@ -48,8 +48,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Search';
-  @Input() filterPlaceholder = 'filter...';
-  searchTerm = '';
   @Input() ModuleTypefilter = '';
   module = '';
   component = 'recon-status';
@@ -108,6 +106,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.id);
       });
+    this.applyFilter();
   }
 
   ngOnDestroy(): void {
@@ -231,16 +230,19 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   applyFilter(): void {
-    if (!this.searchTerm) {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (!term) {
       this.filteredData = [...this.data];
     } else {
-      const term = this.searchTerm.toLowerCase();
       this.filteredData = this.data.filter(row =>
         Object.values(row).some(value =>
           String(value).toLowerCase().includes(term)
         )
       );
     }
+
+    this.pageIndex = 0;
     this.updatePagedData();
   }
 
@@ -288,11 +290,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     if (status === false || status === 0) return { text: 'Inactive', color: 'rose' };
 
     switch (String(status)?.toLowerCase()) {
-      case 'active':    return { text: 'Active',   color: 'emerald' };
-      case 'inactive':  return { text: 'Inactive', color: 'rose' };
-      case 'locked':    return { text: 'Locked',   color: 'rose' };
-      case 'deleted':   return { text: 'Deleted',  color: 'slate' };
-      default:          return { text: String(status), color: 'gray' };
+      case 'active': return { text: 'Active', color: 'emerald' };
+      case 'inactive': return { text: 'Inactive', color: 'rose' };
+      case 'locked': return { text: 'Locked', color: 'rose' };
+      case 'deleted': return { text: 'Deleted', color: 'slate' };
+      default: return { text: String(status), color: 'gray' };
     }
   }
 

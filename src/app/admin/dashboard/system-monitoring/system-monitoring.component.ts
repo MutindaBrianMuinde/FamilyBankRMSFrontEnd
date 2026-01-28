@@ -152,7 +152,7 @@ export class SystemMonitoringComponent {
       }
     }, 1000);
 
-    this.startAutoRefresh();
+    // this.startAutoRefresh();
   }
 
   ngOnDestroy() {
