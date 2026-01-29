@@ -48,7 +48,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
-    reconType: new FormControl("Mobile") // Add reconType with default value
 
   });
 
@@ -186,7 +185,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Pending',
       'Manual',
       'Auto Reversal',
-      'Spillovers'
+      'Spillovers',
+      'Charges'
     ],
 
     B2C_IMT: [
@@ -247,7 +247,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.dateForm.patchValue({
           reconDate:state.reconDate,
           moduleTypeId: matchingModule.id,
-          reconType: state.reconType || 'Mobile'
         }, { emitEvent: false });
         
         this.runPostReconLoad();
@@ -340,7 +339,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 // }
 
 onReconTypeChange(value: string): void {
-  this.dateForm.get('reconType')?.setValue(value);
+  this.selectedReconType = value;
 }
 
 
@@ -590,13 +589,13 @@ onReconTypeChange(value: string): void {
     }
     let statusParam: string;
     switch (this.selectedStatus) {
-      case 'Exception':
+      case 'Exceptions':
       case 'EXCEPTIONS':
       case 'EXCEPTION':
         statusParam = this.selectedStatus;
         break;
       default:
-        statusParam = 'Exceptions';
+        statusParam = 'Exception';
     }
 
     const params = new HttpParams()
@@ -677,7 +676,7 @@ onReconTypeChange(value: string): void {
         statusParam = this.selectedStatus;
         break;
       default:
-        statusParam = 'AUTOREVERSALS';
+        statusParam = 'Auto Reversal';
     }
 
     const params = new HttpParams()
@@ -720,11 +719,11 @@ onReconTypeChange(value: string): void {
       case 'SPILLOVERS':
       case 'SpillOvers':
       case 'SpillOver':
-      case 'Spillover':
+      case 'Spillovers':
         statusParam = this.selectedStatus;
         break;
       default:
-        statusParam = 'Spillovers';
+        statusParam = 'Spillover';
     }
 
     const params = new HttpParams()

@@ -114,6 +114,14 @@
                     style="font-family: Inter, Helvetica, Arial, sans-serif"
                 >
                     <ng-container [ngSwitch]="col.type">
+                         <ng-container *ngSwitchCase="'checkbox'">
+                        <input
+                            type="checkbox"
+                            [checked]="isSelected(row)"
+                            (click)="toggleRow(row, $event)"
+                            class="cursor-pointer accent-[#2A5CAA]"
+                        />
+                        </ng-container>
                         <span
                             *ngSwitchCase="'badge'"
                             class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"
@@ -220,8 +228,8 @@
                 ‹
             </button>
 
-            <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-                {{ pageIndex + 1 }}
+            <span class="px-3 py-1 font-medium">
+                {{ pageIndex + 1 }} / {{ totalPages }}
             </span>
 
             <button

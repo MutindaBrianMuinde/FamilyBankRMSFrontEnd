@@ -129,24 +129,14 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
     const statusLower = (status || '').toLowerCase();
     
     switch (statusLower) {
-      case 'pending_approval':
-        return { text: 'Pending', color: 'blue' };
       case 'approved':
         return { text: 'Approved', color: 'green' };
       case 'pending':
         return { text: 'Pending', color: 'blue' };
-      case 'completed':
-        return { text: 'Completed', color: 'green' };
-      case 'in_progress':
-        return { text: 'In Progress', color: 'emerald' };
-      case 'rejected':
-        return { text: 'Rejected', color: 'red' };
-      case 'failed':
-        return { text: 'Failed', color: 'rose' };
-      case 'canceled':
-        return { text: 'Cancelled', color: 'rose' };
+      case 'pending_deletion':
+        return { text: 'Pending Deletion', color: 'red' };
       default:
-        return { text: status || 'Unknown', color: 'blue' };
+        return { text: status || 'Unknown', color: 'gray' };
     }
   }
 
