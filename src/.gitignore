@@ -43,3 +43,4 @@ package-lock.json
 # System Files
 .DS_Store
 Thumbs.db
+.angular/cache/19.2.19/kuber/.tsbuildinfo

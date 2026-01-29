@@ -28,7 +28,7 @@ export class AppComponent implements OnInit, OnDestroy {
         const userAgent = window.navigator.userAgent;
 
        if (userAgent.indexOf('Edg/') > -1) {
-            this.idleSubscription = this.bnIdle.startWatching(5 * 60).subscribe((isIdle) => {
+            this.idleSubscription = this.bnIdle.startWatching(60 * 60).subscribe((isIdle) => {
                 if (isIdle) {
                     console.log('User has been idle for 5 minutes, logging out...');
                     this.authService.logout();

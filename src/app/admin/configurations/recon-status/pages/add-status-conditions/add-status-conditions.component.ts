@@ -176,6 +176,7 @@ ngOnInit(): void {
       reason: ['', [Validators.required, Validators.maxLength(500)]],
       priority: [0, [Validators.required, Validators.min(0), Validators.max(10)]],
       isCarriedForward: [false],
+      isUsedToProcessOtherStatuses: [false],
       hasManualMatching: [false],
       moduleTypeId: ['', Validators.required]
     });
@@ -476,6 +477,7 @@ ngOnInit(): void {
       priority: config.priority,
       isCarriedForward: config.isCarriedForward,
       hasManualMatching: config.hasManualMatching || false,
+      isUsedToProcessOtherStatuses: config.isUsedToProcessOtherStatuses || false,
       moduleTypeId: config.moduleTypeId
     });
 
