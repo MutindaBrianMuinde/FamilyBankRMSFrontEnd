@@ -90,9 +90,9 @@ export class ServiceService {
   constructor(
     private _http: HttpClient
   ) { }
-  
+
   // Reconciliation Services
-  public initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
+  public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }
@@ -101,7 +101,7 @@ export class ServiceService {
     const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
     return this._http.get<any>(allUrl, { params });
   }
-  
+
   public getTransactionAnalytics(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/analytics/summary`;
     return this._http.get<any>(allUrl, { params });
@@ -138,7 +138,7 @@ export class ServiceService {
   }
 
 
-  
+
   // Rollback Services
   createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
@@ -211,5 +211,32 @@ export class ServiceService {
   fetchColumns(): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/httum-config/available-columns`;
     return this._http.get<any>(API_URL, { });
+  }
+
+  
+
+  //Transactions
+  getTransactions(date: string, moduleId: number, status: string, sourceType: 'SOURCE' | 'DESTINATION'): Observable<any> {
+    return this._http.get(`${environment.baseUrl}/api/v1/analytics/transactions/by-source`, {
+      params: {
+        date,
+        moduleId: moduleId.toString(),
+        status,
+        sourceType,
+        page: '0',
+        size: '200'
+      }
+    });
+  }
+
+  manualMatch(body: {
+    transactionPairs: { leftTransactionId: number; rightTransactionId: number }[];
+    reason: string;
+    manualMatchAction: 'MATCH' | 'UNMATCH';
+  }) {
+    return this._http.post<any>(
+      `${environment.baseUrl}/api/v1/manual-execution/manual-match`,
+      body
+    );
   }
 }
