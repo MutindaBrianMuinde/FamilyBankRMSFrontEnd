@@ -27,10 +27,10 @@ interface SingleSelection {
 }
 
 @Component({
-    selector: "app-add-role",
-    templateUrl: "./add-role.component.html",
-    styleUrls: ["./add-role.component.scss"],
-    standalone: false
+  selector: "app-add-role",
+  templateUrl: "./add-role.component.html",
+  styleUrls: ["./add-role.component.scss"],
+  standalone: false
 })
 export class AddRoleComponent extends BaseComponent implements OnInit {
   loading = false;
@@ -170,58 +170,88 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
     this.dataSource.data = this.rolesInTree;
   }
 
-onSubmit() {
-  this.loading = true;
-  const role: Role = {
-    name: this.roleName.toUpperCase(),
-    privileges: Array.from(this.selection.selected), // use selected string IDs directly
-  };
-  
-  if (!!this.rolesData) {
-    role.id = this.rolesData.id;
-  }
+  onSubmit() {
+    this.loading = true;
+    const role: Role = {
+      name: this.roleName.toUpperCase(),
+      privileges: Array.from(this.selection.selected), // use selected string IDs directly
+    };
 
-  if (this.function_type === "ADD") {
-    this.roleService.createRole(role).subscribe({
-      next: (res) => {
-        this.notificationAPI.alertSuccess(res.message);
-        this.loading = false;
-        this.router.navigate(["/admin/roles/view"]);
-        // this.clearAll();
-      },
-      error: (err) => {
-        this.loading = false;
-        throw new UserError(err.message);
-      },
-    });
-  } else if (this.function_type === "UPDATE") {
-    this.roleService.updateRole(role).subscribe({
-      next: (res) => {
-        this.loading = false;
-        this.notificationAPI.alertSuccess(res.message);
-        this.router.navigate(["/admin/roles/view"]);
-        // this.clearAll();
-      },
-      error: (err) => {
-        this.loading = false;
-        throw new UserError(err.message);
-      },
-    });
-  } else if (this.function_type === "DELETE") {
-    this.roleService.deactivateRole(this.rolesData.id).subscribe({
-      next: (res) => {
-        this.loading = false;
-        this.notificationAPI.alertSuccess(res.message);
-        this.router.navigate(["/admin/roles/view"]);
-        // this.clearAll();
-      },
-      error: (err) => {
-        this.loading = false;
-        throw new UserError(err.message);
-      }
-    });
+    if (!!this.rolesData) {
+      role.id = this.rolesData.id;
+    }
+
+    if (this.function_type === "ADD") {
+      this.roleService.createRole(role).subscribe({
+        next: (res) => {
+          this.notificationAPI.alertSuccess(res.message);
+          this.loading = false;
+          this.router.navigate(["/admin/roles/view"]);
+          // this.clearAll();
+        },
+        error: (err) => {
+          this.loading = false;
+
+          let message = "An unexpected error occurred";
+
+          // If the backend returns an error object with a message
+          if (err.error && err.error.message) {
+            message = err.error.message;
+          } else if (err.message) {
+            message = err.message;
+          }
+
+          this.notificationAPI.alertError(message);
+        }
+      });
+    } else if (this.function_type === "UPDATE") {
+      this.roleService.updateRole(role).subscribe({
+        next: (res) => {
+          this.loading = false;
+          this.notificationAPI.alertSuccess(res.message);
+          this.router.navigate(["/admin/roles/view"]);
+          // this.clearAll();
+        },
+        error: (err) => {
+          this.loading = false;
+
+          let message = "An unexpected error occurred";
+
+          // If the backend returns an error object with a message
+          if (err.error && err.error.message) {
+            message = err.error.message;
+          } else if (err.message) {
+            message = err.message;
+          }
+
+          this.notificationAPI.alertError(message);
+        }
+      });
+    } else if (this.function_type === "DELETE") {
+      this.roleService.deactivateRole(this.rolesData.id).subscribe({
+        next: (res) => {
+          this.loading = false;
+          this.notificationAPI.alertSuccess(res.message);
+          this.router.navigate(["/admin/roles/view"]);
+          // this.clearAll();
+        },
+        error: (err) => {
+          this.loading = false;
+
+          let message = "An unexpected error occurred";
+
+          // If the backend returns an error object with a message
+          if (err.error && err.error.message) {
+            message = err.error.message;
+          } else if (err.message) {
+            message = err.message;
+          }
+
+          this.notificationAPI.alertError(message);
+        }
+      });
+    }
   }
-}
 
   clearAll(): void {
     this.roleName = "";
@@ -277,8 +307,8 @@ onSubmit() {
       .selected.toggle(node.accessRight.accessRights);
   }
 
-    removeSelected(each: String) {
+  removeSelected(each: String) {
     //@ts-ignore
     this.childChanged(this.nodesDict[each]);
-    }
+  }
 }
