@@ -11,6 +11,8 @@ export class ServiceService {
     private _http: HttpClient
   ) { }
 
+  private draftKey = 'initiateReconDraft';
+
   // Reconciliation Services
   public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
@@ -137,7 +139,7 @@ export class ServiceService {
     );
   }
 
-  //Transactions
+  //Manual matching services
   getTransactions(date: string, moduleId: number, status: string, sourceType: 'SOURCE' | 'DESTINATION'): Observable<any> {
     return this._http.get(`${environment.baseUrl}/api/v1/analytics/transactions/by-source`, {
       params: {
@@ -160,5 +162,18 @@ export class ServiceService {
       `${environment.baseUrl}/api/v1/manual-execution/manual-match`,
       body
     );
+  }
+
+  saveDraft(moduleType: { id: number; name: string }) {
+    sessionStorage.setItem(this.draftKey, JSON.stringify(moduleType));
+  }
+
+  getDraft(): any | null {
+    const json = sessionStorage.getItem(this.draftKey);
+    return json ? JSON.parse(json) : null;
+  }
+
+  clearDraft() {
+    sessionStorage.removeItem(this.draftKey);
   }
 }

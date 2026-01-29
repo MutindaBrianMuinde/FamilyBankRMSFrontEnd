@@ -5,7 +5,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 export interface ManualReconInitPayload {
   transactions: string;
-  glId: number;
+  moduleTypeId: number;
   transactionIds: number[];
   reason: string;
   action: 'MATCH' | 'UNMATCH';
@@ -22,16 +22,15 @@ export class ManualTriggersComponent implements OnInit {
   isLoading = false;
 
   columns = [
-    { label: 'ID', field: 'id' },
-    { label: 'GL Name', field: 'glName' },
-    { label: 'GL Number', field: 'glNumber' },
+    { label: 'ID', field: 'index' },
     { label: 'Recon Date', field: 'reconDate', type: 'date' },
+    { label: 'Module Type', field: 'moduleName' },
     { label: 'Action', field: 'action' },
-    { label: 'Matching Type', field: 'matchingType' },
-    { label: 'Variance', field: 'variance' },
+    { label: 'Requested By', field: 'requestedBy' },
+    { label: 'Approved By', field: 'approvedBy' },
     {
-      label: 'Status',
-      field: 'status',
+      label: 'Approval status',
+      field: 'approvalStatus',
       type: 'badge',
     },
   ];

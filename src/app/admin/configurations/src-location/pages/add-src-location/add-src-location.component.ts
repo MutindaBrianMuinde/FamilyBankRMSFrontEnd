@@ -157,7 +157,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "password", label: "Password", type: "password", required: true },
       {
         name: "reconFileConfigId",
-        label: "Recon File Config",
+        label: "Recon File",
         type: "select",
         required: true,
         options: [],
@@ -215,7 +215,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   { name: "username", label: "Email", type: "text", required: true },
   { name: "password", label: "Password", type: "password", required: true },
   { name: "localPath", label: "Local Path", type: "text", required: true },
-  { name: "reconFileConfigId",label: "Recon File Config",type: "select", required: true, options: [],},
+  { name: "reconFileConfigId",label: "Recon File",type: "select", required: true, options: [],},
 ],
   };
 
@@ -744,8 +744,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
           this.updateReconFileConfigOptions();
         },
         error: (error: any) => {
-          console.error("Failed to load recon file configs:", error);
-          this.snackBar.open("Failed to load recon file configs", "Close", {
+          this.snackBar.open("Failed to load recon files", "Close", {
             duration: 3000,
           });
         },
