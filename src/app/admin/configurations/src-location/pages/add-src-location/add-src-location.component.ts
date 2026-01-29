@@ -40,10 +40,9 @@ export enum EmailAccountType {
   GMAIL = "Gmail",
 }
 
-
 export const EmailServerMap: Record<EmailAccountType, string> = {
-  [EmailAccountType.IMAP]: "imap.custom.com", 
-  [EmailAccountType.POP3]: "pop3.custom.com", 
+  [EmailAccountType.IMAP]: "imap.custom.com",
+  [EmailAccountType.POP3]: "pop3.custom.com",
   [EmailAccountType.OUTLOOK]: "outlook.office365.com",
   [EmailAccountType.GMAIL]: "imap.gmail.com",
 };
@@ -108,25 +107,25 @@ interface ReconFileConfig {
 export class AddSrcLocationComponent implements OnInit, OnDestroy {
   mainForm: UntypedFormGroup;
   loading = false;
-  currentStep = 1;
-  totalSteps = 1;
   isEditMode = false;
   isViewMode = false;
   fileSourceId: number | null = null;
   mode: "add" | "edit" | "view" = "add";
 
+  configurationTested = false;
+  testingConnection = false;
+  savedSourceLocationId: number | null = null;
+
   configSaved = false;
   savedApiConfig: any = null;
-
   private apiConfigCache: any = null;
 
   sourceTypes = Object.values(SourceType);
   emailAccountTypes = Object.values(EmailAccountType);
   reconFileConfigs: ReconFileConfig[] = [];
 
- 
   showApiConfiguration = false;
-  apiStep = 1; 
+  apiStep = 1;
   apiTesterForm: FormGroup;
   apiConfigForm: FormGroup;
   httpMethods = ["GET", "POST", "PUT", "DELETE", "PATCH"];
@@ -138,10 +137,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   responseTime = 0;
   statusCode: number | null = null;
 
-  // Configuration sub-steps
-  configStep = 1; 
+  configStep = 1;
 
-  // Field configurations for each source type
+  // Field configurations for each source type - removed reconFileConfigId from arrays
   private fieldConfigs: { [key: string]: FieldConfig[] } = {
     [SourceType.SFTP]: [
       { name: "localPath", label: "Local Path", type: "text", required: true },
@@ -155,13 +153,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "port", label: "Port", type: "number", required: true },
       { name: "username", label: "Username", type: "text", required: true },
       { name: "password", label: "Password", type: "password", required: true },
-      {
-        name: "reconFileConfigId",
-        label: "Recon File Config",
-        type: "select",
-        required: true,
-        options: [],
-      },
     ],
     [SourceType.DATABASE]: [
       { name: "localPath", label: "Local Path", type: "text", required: true },
@@ -175,13 +166,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       { name: "port", label: "Port", type: "number", required: true },
       { name: "username", label: "Username", type: "text", required: true },
       { name: "password", label: "Password", type: "password", required: true },
-      {
-        name: "reconFileConfigId",
-        label: "Recon File",
-        type: "select",
-        required: true,
-        options: [],
-      },
       {
         name: "databaseType",
         label: "Database Type",
@@ -202,21 +186,19 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       },
       { name: "query", label: "Query", type: "textarea", required: false },
     ],
-
     [SourceType.EMAIL]: [
-  { 
-    name: "hostname", 
-    label: "Email Provider", 
-    type: "select", 
-    required: true,
-    options: Object.values(EmailAccountType),
-  },
-  { name: "port", label: "Port", type: "number", required: true },
-  { name: "username", label: "Email", type: "text", required: true },
-  { name: "password", label: "Password", type: "password", required: true },
-  { name: "localPath", label: "Local Path", type: "text", required: true },
-  { name: "reconFileConfigId",label: "Recon File Config",type: "select", required: true, options: [],},
-],
+      {
+        name: "hostname",
+        label: "Email Provider",
+        type: "select",
+        required: true,
+        options: Object.values(EmailAccountType),
+      },
+      { name: "port", label: "Port", type: "number", required: true },
+      { name: "username", label: "Email", type: "text", required: true },
+      { name: "password", label: "Password", type: "password", required: true },
+      { name: "localPath", label: "Local Path", type: "text", required: true },
+    ],
   };
 
   private destroy$ = new Subject<void>();
@@ -230,7 +212,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
     private http: HttpClient,
     private cd: ChangeDetectorRef,
-    private dialog: MatDialog,
+    private dialog: MatDialog
   ) {
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
@@ -273,7 +255,6 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       method: ["GET"],
       url: [""],
       authType: [AuthType.NONE],
-      // Auth fields
       apiKey: [""],
       apiKeyHeader: ["X-API-Key"],
       bearerToken: [""],
@@ -281,13 +262,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       basicPassword: [""],
       jwtToken: [""],
       oauth2Token: [""],
-      // Request data
       params: this.fb.array([]),
       headers: this.fb.array([this.createKeyValuePair()]),
       bodyType: ["JSON"],
       bodyJson: [""],
       bodyXml: [""],
-      bodyFormData: [this.fb.group({})], // can be empty FormGroup
+      bodyFormData: [this.fb.group({})],
       bodyRaw: [""],
     });
   }
@@ -297,13 +277,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       localPath: ["", Validators.required],
       remotePath: ["", Validators.required],
       hostname: ["", Validators.required],
-      port: ["", Validators.required], // Added port field with default
-      protocol: ["https", Validators.required], // Added protocol field
+      port: ["", Validators.required],
+      protocol: ["https", Validators.required],
       method: ["POST", Validators.required],
       username: [""],
       password: [""],
       authType: [AuthType.NONE, Validators.required],
-      // Auth fields
       apiKey: [""],
       apiKeyHeader: [""],
       bearerToken: [""],
@@ -313,36 +292,29 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       oauth2Token: [""],
       oauth2ClientId: [""],
       oauth2ClientSecret: [""],
-      // Body
       bodyType: ["JSON", Validators.required],
       bodyJson: [""],
       bodyXml: [""],
       bodyFormData: [""],
       bodyRaw: [""],
-      // Headers
       configHeaders: this.fb.array([this.createKeyValuePair()]),
-      // API Attributes
       apiAttributes: this.fb.array([]),
       reconFileConfigId: ["", Validators.required],
     });
   }
 
+  onEmailProviderChange(provider: EmailAccountType): void {
+    if (provider) {
+      const defaultPorts: Record<EmailAccountType, number> = {
+        [EmailAccountType.GMAIL]: 993,
+        [EmailAccountType.OUTLOOK]: 993,
+        [EmailAccountType.IMAP]: 993,
+        [EmailAccountType.POP3]: 995,
+      };
 
-
-onEmailProviderChange(provider: EmailAccountType): void {
-  if (provider) {
-    // Optionally set default ports based on provider
-    const defaultPorts: Record<EmailAccountType, number> = {
-      [EmailAccountType.GMAIL]: 993,
-      [EmailAccountType.OUTLOOK]: 993,
-      [EmailAccountType.IMAP]: 993,
-      [EmailAccountType.POP3]: 995,
-    };
-    
-    this.mainForm.get('port')?.setValue(defaultPorts[provider]);
+      this.mainForm.get("port")?.setValue(defaultPorts[provider]);
+    }
   }
-}
-
 
   private createKeyValuePair(): FormGroup {
     return this.fb.group({
@@ -359,7 +331,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
     });
   }
 
-  // Getters for FormArrays
   get testerParams(): FormArray {
     return this.apiTesterForm.get("params") as FormArray;
   }
@@ -376,7 +347,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
     return this.apiConfigForm.get("apiAttributes") as FormArray;
   }
 
-  // Array manipulation methods
   addTesterParam(): void {
     this.testerParams.push(this.createKeyValuePair());
   }
@@ -421,132 +391,16 @@ onEmailProviderChange(provider: EmailAccountType): void {
     return this.apiConfigForm.get("authType")?.value || AuthType.NONE;
   }
 
-  // Navigation methods
   changeApiStep(step: number): void {
     this.apiStep = step;
     if (step === 2) {
-      this.configStep = 1; // Reset to first config step when switching to config
+      this.configStep = 1;
     }
   }
 
   changeConfigStep(step: number): void {
     this.configStep = step;
   }
-
-  // sendApiRequest(): void {
-  //   const method = this.apiTesterForm.value.method;
-  //   let url = this.apiTesterForm.value.url;
-
-  //   if (!url) {
-  //     this.snackBar.open("Please enter a URL", "Close", { duration: 2000 });
-  //     return;
-  //   }
-
-  //   // Build query params
-  //   const params = this.testerParams.value.filter((p: any) => p.key);
-  //   if (params.length > 0) {
-  //     const queryString = params
-  //       .map(
-  //         (p: any) =>
-  //           `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`
-  //       )
-  //       .join("&");
-  //     url += (url.includes("?") ? "&" : "?") + queryString;
-  //   }
-
-  //   // Build headers
-  //   let httpHeaders = new HttpHeaders();
-  //   const headers = this.testerHeaders.value.filter((h: any) => h.key);
-  //   headers.forEach((h: any) => {
-  //     httpHeaders = httpHeaders.set(h.key, h.value);
-  //   });
-
-  //   // Add auth headers
-  //   const authType = this.getTesterAuthType();
-  //   httpHeaders = this.addAuthHeaders(
-  //     httpHeaders,
-  //     authType,
-  //     this.apiTesterForm.value
-  //   );
-
-  //   this.apiLoading = true;
-  //   this.apiResponse = null;
-  //   this.statusCode = null;
-  //   const startTime = Date.now();
-
-  //   let request;
-  //   const body = this.apiTesterForm.value.body;
-
-  //   try {
-  //     switch (method) {
-  //       case "GET":
-  //         request = this.http.get(url, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       case "POST":
-  //         request = this.http.post(url, body ? JSON.parse(body) : {}, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       case "PUT":
-  //         request = this.http.put(url, body ? JSON.parse(body) : {}, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       case "DELETE":
-  //         request = this.http.delete(url, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       case "PATCH":
-  //         request = this.http.patch(url, body ? JSON.parse(body) : {}, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //         break;
-  //       default:
-  //         request = this.http.get(url, {
-  //           headers: httpHeaders,
-  //           observe: "response",
-  //         });
-  //     }
-
-  //     request.pipe(takeUntil(this.destroy$)).subscribe({
-  //       next: (response: any) => {
-  //         this.responseTime = Date.now() - startTime;
-  //         this.statusCode = response.status;
-  //         this.apiResponse = response.body;
-  //         this.apiLoading = false;
-  //         this.snackBar.open(
-  //           `Request successful - ${response.status}`,
-  //           "Close",
-  //           { duration: 2000 }
-  //         );
-  //       },
-  //       error: (error: any) => {
-  //         this.responseTime = Date.now() - startTime;
-  //         this.statusCode = error.status || 0;
-  //         this.apiResponse = error.error || { message: error.message };
-  //         this.apiLoading = false;
-  //         this.snackBar.open(
-  //           `Request failed - ${error.status || "Network Error"}`,
-  //           "Close",
-  //           { duration: 3000 }
-  //         );
-  //       },
-  //     });
-  //   } catch (e) {
-  //     this.apiLoading = false;
-  //     this.snackBar.open("Invalid JSON in request body", "Close", {
-  //       duration: 3000,
-  //     });
-  //   }
-  // }
 
   sendApiRequest(): void {
     const method = this.apiTesterForm.value.method;
@@ -557,34 +411,30 @@ onEmailProviderChange(provider: EmailAccountType): void {
       return;
     }
 
-    // Build query params
     const params = this.testerParams.value.filter((p: any) => p.key);
     if (params.length > 0) {
       const queryString = params
         .map(
           (p: any) =>
-            `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`,
+            `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`
         )
         .join("&");
       url += (url.includes("?") ? "&" : "?") + queryString;
     }
 
-    // Build headers
     let httpHeaders = new HttpHeaders();
     const headers = this.testerHeaders.value.filter((h: any) => h.key);
     headers.forEach((h: any) => {
       httpHeaders = httpHeaders.set(h.key, h.value);
     });
 
-    // Add auth headers
     const authType = this.getTesterAuthType();
     httpHeaders = this.addAuthHeaders(
       httpHeaders,
       authType,
-      this.apiTesterForm.value,
+      this.apiTesterForm.value
     );
 
-    // Determine body based on bodyType
     const bodyType = this.apiTesterForm.value.bodyType || "JSON";
     let body: any = "";
     switch (bodyType) {
@@ -677,7 +527,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
         this.snackBar.open(
           `Request failed - ${error.status || "Network Error"}`,
           "Close",
-          { duration: 3000 },
+          { duration: 3000 }
         );
       },
     });
@@ -686,7 +536,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
   private addAuthHeaders(
     headers: HttpHeaders,
     authType: string,
-    formValue: any,
+    formValue: any
   ): HttpHeaders {
     switch (authType) {
       case AuthType.API_KEY:
@@ -698,31 +548,28 @@ onEmailProviderChange(provider: EmailAccountType): void {
         if (formValue.bearerToken) {
           headers = headers.set(
             "Authorization",
-            `Bearer ${formValue.bearerToken}`,
+            `Bearer ${formValue.bearerToken}`
           );
         }
         break;
       case AuthType.BASIC:
         if (formValue.basicUsername && formValue.basicPassword) {
           const credentials = btoa(
-            `${formValue.basicUsername}:${formValue.basicPassword}`,
+            `${formValue.basicUsername}:${formValue.basicPassword}`
           );
           headers = headers.set("Authorization", `Basic ${credentials}`);
         }
         break;
       case AuthType.JWT_BEARER:
         if (formValue.jwtToken) {
-          headers = headers.set(
-            "Authorization",
-            `Bearer ${formValue.jwtToken}`,
-          );
+          headers = headers.set("Authorization", `Bearer ${formValue.jwtToken}`);
         }
         break;
       case AuthType.OAUTH_CLIENT:
         if (formValue.oauth2Token) {
           headers = headers.set(
             "Authorization",
-            `Bearer ${formValue.oauth2Token}`,
+            `Bearer ${formValue.oauth2Token}`
           );
         }
         break;
@@ -741,7 +588,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
             id: config.id,
             fileName: config.fileName,
           }));
-          this.updateReconFileConfigOptions();
         },
         error: (error: any) => {
           console.error("Failed to load recon file configs:", error);
@@ -752,22 +598,12 @@ onEmailProviderChange(provider: EmailAccountType): void {
       });
   }
 
-  private updateReconFileConfigOptions(): void {
-    Object.keys(this.fieldConfigs).forEach((sourceType) => {
-      const fields = this.fieldConfigs[sourceType];
-      const reconField = fields.find((f) => f.name === "reconFileConfigId");
-      if (reconField) {
-        reconField.options = this.reconFileConfigs;
-      }
-    });
-  }
-
   private createForm(): UntypedFormGroup {
     const formConfig: any = {
       sourceType: [SourceType.SFTP, Validators.required],
+      reconFileConfigId: ["", Validators.required],
     };
-    formConfig.status = [this.isEditMode ? true : false];
-    formConfig.status = [this.isViewMode ? true : false];
+    formConfig.status = [this.isEditMode || this.isViewMode ? true : false];
     return this.fb.group(formConfig);
   }
 
@@ -778,8 +614,9 @@ onEmailProviderChange(provider: EmailAccountType): void {
     this.showApiConfiguration = sourceType === SourceType.API;
 
     if (!this.showApiConfiguration) {
+      // Keep sourceType, reconFileConfigId, and status - remove others
       Object.keys(this.mainForm.controls).forEach((key) => {
-        if (key !== "sourceType" && key !== "status") {
+        if (key !== "sourceType" && key !== "status" && key !== "reconFileConfigId") {
           this.mainForm.removeControl(key);
         }
       });
@@ -789,150 +626,17 @@ onEmailProviderChange(provider: EmailAccountType): void {
         const validators = field.required ? [Validators.required] : [];
         this.mainForm.addControl(field.name, this.fb.control("", validators));
       });
-
-      this.calculateSteps();
-      this.currentStep = 1;
     } else {
       this.apiStep = 1;
       this.configStep = 1;
     }
   }
 
-  private calculateSteps(): void {
-    const sourceType = this.mainForm.get("sourceType")?.value;
-    if (!sourceType) {
-      this.totalSteps = 1;
-      return;
-    }
-
-    const fields = this.fieldConfigs[sourceType] || [];
-    const totalFields = 1 + fields.length;
-    this.totalSteps = Math.max(1, Math.ceil(totalFields / 6));
-  }
-
   getCurrentStepFields(): FieldConfig[] {
     const sourceType = this.mainForm.get("sourceType")?.value;
     if (!sourceType) return [];
 
-    const allFields = this.fieldConfigs[sourceType] || [];
-
-    if (this.currentStep === 1) {
-      return allFields.slice(0, 6);
-    }
-
-    const startIndex = 6 + (this.currentStep - 2) * 6;
-    const endIndex = startIndex + 6;
-    return allFields.slice(startIndex, endIndex);
-  }
-
-  getStepArray(): number[] {
-    return Array.from({ length: this.totalSteps }, (_, i) => i + 1);
-  }
-
-  isCurrentStepValid(): boolean {
-    if (this.isViewMode) return true;
-    const currentFields = this.getCurrentStepFields();
-    const sourceTypeValid = this.mainForm.get("sourceType")?.valid || false;
-
-    if (this.currentStep === 1 && !sourceTypeValid) {
-      return false;
-    }
-
-    return currentFields.every((field) => {
-      const control = this.mainForm.get(field.name);
-      return !control || control.valid;
-    });
-  }
-
-  changeStep(direction: number): void {
-    const newStep = this.currentStep + direction;
-    if (newStep >= 1 && newStep <= this.totalSteps) {
-      if (direction > 0 && !this.isCurrentStepValid()) {
-        this.snackBar.open("Please complete all required fields", "Close", {
-          duration: 2000,
-        });
-        return;
-      }
-      this.currentStep = newStep;
-    }
-  }
-
-  private populateForm(fileSource: any): void {
-    this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
-
-    const patchForm = () => {
-      console.log("Patching form with data:", fileSource);
-
-      this.onSourceTypeChange();
-
-      const formData = {
-        ...fileSource,
-        reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
-      };
-
-
-    // Reverse map hostname for EMAIL source type when editing
-    if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
-      const reverseMap = Object.entries(EmailServerMap).find(
-        ([_, value]) => value === fileSource.hostname
-      );
-      if (reverseMap) {
-        formData.hostname = reverseMap[0]; // Set to the EmailAccountType key (e.g., "Gmail")
-      }
-    }
-
-
-      console.log("Prepared form data for patching:", formData);
-      this.mainForm.patchValue(formData);
-
-      if (fileSource.sourceType === SourceType.API) {
-        this.apiConfigForm.patchValue(fileSource);
-
-        this.testerHeaders.clear();
-        (fileSource.configHeaders || []).forEach((h: any) => {
-          this.testerHeaders.push(
-            this.fb.group({ key: h.key, value: h.value }),
-          );
-        });
-
-        this.testerParams.clear();
-        (fileSource.apiAttributes || []).forEach((attr: any) => {
-          this.testerParams.push(
-            this.fb.group({
-              key: attr.attributeName,
-              value: attr.attributeValue,
-            }),
-          );
-        });
-
-        this.prefillApiTester(fileSource);
-      }
-
-      if (this.isViewMode) {
-        this.mainForm.disable();
-        this.apiConfigForm.disable();
-      }
-    };
-
-    if (this.reconFileConfigs.length === 0) {
-      this.configService
-        .getAllFileConfigurations()
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (res: any) => {
-            const configs = res.result?.data || [];
-            this.reconFileConfigs = configs.map((c: any) => ({
-              id: c.id,
-              fileName: c.fileName,
-            }));
-            this.updateReconFileConfigOptions();
-            patchForm();
-          },
-          error: () => patchForm(),
-        });
-    } else {
-      patchForm();
-    }
+    return this.fieldConfigs[sourceType] || [];
   }
 
   onSubmit(): void {
@@ -960,7 +664,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
           duration: 2000,
         });
         Object.keys(this.mainForm.controls).forEach((key) =>
-          this.mainForm.get(key)?.markAsTouched(),
+          this.mainForm.get(key)?.markAsTouched()
         );
         return;
       }
@@ -968,11 +672,15 @@ onEmailProviderChange(provider: EmailAccountType): void {
       this.loading = true;
       const fileSourceData: FileSourceData = { ...this.mainForm.value };
 
-       // Map hostname for EMAIL source type
-    if (fileSourceData.sourceType === SourceType.EMAIL && fileSourceData.hostname) {
-      const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
-      fileSourceData.hostname = EmailServerMap[emailProvider];
-    }
+      // Map hostname for EMAIL source type
+      if (
+        fileSourceData.sourceType === SourceType.EMAIL &&
+        fileSourceData.hostname
+      ) {
+        const emailProvider =
+          fileSourceData.hostname as unknown as EmailAccountType;
+        fileSourceData.hostname = EmailServerMap[emailProvider];
+      }
 
       if (!this.isEditMode) delete fileSourceData.status;
 
@@ -981,16 +689,17 @@ onEmailProviderChange(provider: EmailAccountType): void {
         : this.configService.createFileSource(fileSourceData);
 
       apiCall.pipe(takeUntil(this.destroy$)).subscribe({
-        next: () => {
+        next: (response: any) => {
           this.loading = false;
+          this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
+          this.configurationTested = true;
           this.snackBar.open(
             this.isEditMode
               ? "File Source updated successfully!"
               : "File Source created successfully!",
             "Close",
-            { duration: 2000 },
+            { duration: 2000 }
           );
-          this.router.navigate(["/admin/configurations/src-location/view"]);
         },
         error: (error: any) => {
           this.loading = false;
@@ -998,11 +707,140 @@ onEmailProviderChange(provider: EmailAccountType): void {
           this.snackBar.open(
             error.error?.message || "Failed to save File Source",
             "Close",
-            { duration: 5000 },
+            { duration: 5000 }
           );
         },
       });
     }
+  }
+
+  testConfiguration(): void {
+    const sourceType = this.mainForm.get("sourceType")?.value;
+    
+    if (!this.savedSourceLocationId) {
+      this.snackBar.open("Please save the configuration first", "Close", {
+        duration: 2000,
+      });
+      return;
+    }
+
+    this.testingConnection = true;
+
+    if (sourceType === SourceType.SFTP) {
+      const testPayload = {
+        hostname: this.mainForm.get("hostname")?.value,
+        port: Number(this.mainForm.get("port")?.value),
+        username: this.mainForm.get("username")?.value,
+        password: this.mainForm.get("password")?.value,
+        remotePath: this.mainForm.get("remotePath")?.value,
+        localPath: this.mainForm.get("localPath")?.value,
+      };
+
+      this.http
+        .post("/api/v1/sftp-files/test-connection", testPayload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response: any) => {
+            this.testingConnection = false;
+            this.snackBar.open("Connection test successful!", "Close", {
+              duration: 2000,
+            });
+            this.openMoveFilesDialog(sourceType);
+          },
+          error: (error: any) => {
+            this.testingConnection = false;
+            this.snackBar.open(
+              error.error?.message || "Connection test failed",
+              "Close",
+              { duration: 5000 }
+            );
+          },
+        });
+    } else if (sourceType === SourceType.EMAIL) {
+      // For EMAIL, you might have a different test endpoint
+      // For now, we'll just open the dialog directly
+      this.testingConnection = false;
+      this.openMoveFilesDialog(sourceType);
+    } else if (sourceType === SourceType.DATABASE) {
+      // For DATABASE, you might have a different test endpoint
+      this.testingConnection = false;
+      this.openMoveFilesDialog(sourceType);
+    }
+  }
+
+  openMoveFilesDialog(sourceType: SourceType): void {
+    const dialogData: any = {
+      title: "Move Files",
+      message: `Do you want to move files from the ${sourceType} source?`,
+      confirmText: "Move",
+      cancelText: "Cancel",
+    };
+
+    // For EMAIL source type, we need from and to dates
+    if (sourceType === SourceType.EMAIL) {
+      dialogData.requiresDates = true;
+      dialogData.message = "Enter the date range to move email files:";
+    }
+
+    const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
+      disableClose: true,
+      width: "520px",
+      maxWidth: "90vw",
+      panelClass: "app-confirm-dialog",
+      data: dialogData,
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result && result.confirmed) {
+        this.moveFiles(sourceType, result.fromDate, result.toDate);
+      }
+    });
+  }
+
+  moveFiles(sourceType: SourceType, fromDate?: string, toDate?: string): void {
+    this.loading = true;
+
+    const dateStr = fromDate || new Date().toISOString().split("T")[0];
+
+    const params: any = {
+      sourceLocationId: this.savedSourceLocationId,
+      dateStr: dateStr,
+      async: false,
+    };
+
+    let endpoint = "";
+    if (sourceType === SourceType.SFTP) {
+      endpoint = "/api/v1/sftp-files/download-folder";
+    } else if (sourceType === SourceType.EMAIL) {
+      endpoint = "/api/v1/email-files/download-folder"; // Adjust endpoint as needed
+      if (toDate) {
+        params.toDate = toDate;
+      }
+    } else if (sourceType === SourceType.DATABASE) {
+      endpoint = "/api/v1/database-files/download-folder"; // Adjust endpoint as needed
+    }
+
+    this.http
+      .post(endpoint, null, { params })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: any) => {
+          this.loading = false;
+          this.snackBar.open("Files moved successfully!", "Close", {
+            duration: 2000,
+          });
+          // Refresh and navigate back
+          this.router.navigate(["/admin/configurations/src-location/view"]);
+        },
+        error: (error: any) => {
+          this.loading = false;
+          this.snackBar.open(
+            error.error?.message || "Failed to move files",
+            "Close",
+            { duration: 5000 }
+          );
+        },
+      });
   }
 
   saveApiConfiguration(): void {
@@ -1015,24 +853,18 @@ onEmailProviderChange(provider: EmailAccountType): void {
 
     this.loading = true;
 
-    // const fileSourceData: any = {
-    //   sourceType: SourceType.API,
-    //   ...this.apiConfigForm.value,
-    //   apiAttributes: this.apiAttributes.value,
-    //   configHeaders: this.configHeaders.value,
-    // };
     const fileSourceData: any = {
       sourceType: SourceType.API,
       localPath: this.apiConfigForm.value.localPath,
       remotePath: this.apiConfigForm.value.remotePath,
       hostname: this.apiConfigForm.value.hostname,
-      port: Number(this.apiConfigForm.value.port), // make numeric
+      port: Number(this.apiConfigForm.value.port),
       username: this.apiConfigForm.value.username,
       password: this.apiConfigForm.value.password,
       clientId: this.apiConfigForm.value.oauth2ClientId || "",
       clientSecret: this.apiConfigForm.value.oauth2ClientSecret || "",
       apiKey: this.apiConfigForm.value.apiKey || "",
-      query: "", // optional, can fill if needed
+      query: "",
       status: true,
       reconFileConfigId: Number(this.apiConfigForm.value.reconFileConfigId),
       databaseType: "",
@@ -1040,7 +872,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
       collectionName: "",
       authDatabase: "",
       bodyType: this.apiConfigForm.value.bodyType || "JSON",
-      httpMethod: this.apiConfigForm.value.method, // rename method -> httpMethod
+      httpMethod: this.apiConfigForm.value.method,
       protocol: this.apiConfigForm.value.protocol,
       responseFormat: "",
       responseDataPath: "",
@@ -1078,7 +910,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
         this.snackBar.open(
           error.error?.message || "Failed to save API Source",
           "Close",
-          { duration: 5000 },
+          { duration: 5000 }
         );
       },
     });
@@ -1125,19 +957,17 @@ onEmailProviderChange(provider: EmailAccountType): void {
       bodyRaw: config.bodyRaw || "",
     });
 
-    // Headers
     this.testerHeaders.clear();
     (config.apiHeaders || []).forEach((h: any) => {
       this.testerHeaders.push(
-        this.fb.group({ key: h.headerName, value: h.headerValue }),
+        this.fb.group({ key: h.headerName, value: h.headerValue })
       );
     });
 
-    // Params from API attributes
     this.testerParams.clear();
     (config.apiAttributes || []).forEach((attr: any) => {
       this.testerParams.push(
-        this.fb.group({ key: attr.attributeName, value: attr.attributeValue }),
+        this.fb.group({ key: attr.attributeName, value: attr.attributeValue })
       );
     });
   }
@@ -1145,6 +975,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
   goToTester(): void {
     this.apiStep = 2;
   }
+
   goBackToConfiguration(): void {
     this.apiStep = 1;
 
@@ -1155,27 +986,20 @@ onEmailProviderChange(provider: EmailAccountType): void {
     this.configHeaders.clear();
     (this.apiConfigCache.configHeaders || []).forEach((h: any) =>
       this.configHeaders.push(
-        this.fb.group({ key: h.headerName, value: h.headerValue }),
-      ),
+        this.fb.group({ key: h.headerName, value: h.headerValue })
+      )
     );
 
-    // this.apiAttributes.clear();
-    // (this.apiConfigCache.apiAttributes || []).forEach((attr: any) => {
-    //   const group = this.createApiAttribute();
-    //   group.patchValue(attr);
-    //   this.apiAttributes.push(group);
-    // });
     this.apiAttributes.clear();
-(this.apiConfigCache.apiAttributes || []).forEach((attr: any) => {
-  const group = this.createApiAttribute();
-  group.patchValue({
-    attributeName: attr.attributeName,
-    attributeValue: attr.attributeValue,
-    type: attr.type || "PARAMS"
-  });
-  this.apiAttributes.push(group);
-});
-
+    (this.apiConfigCache.apiAttributes || []).forEach((attr: any) => {
+      const group = this.createApiAttribute();
+      group.patchValue({
+        attributeName: attr.attributeName,
+        attributeValue: attr.attributeValue,
+        type: attr.type || "PARAMS",
+      });
+      this.apiAttributes.push(group);
+    });
   }
 
   onApiTestSuccess(): void {
@@ -1189,7 +1013,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         disableClose: true,
         width: "520px",
-
         maxWidth: "90vw",
         panelClass: "app-confirm-dialog",
         data: {
@@ -1211,7 +1034,188 @@ onEmailProviderChange(provider: EmailAccountType): void {
     }
   }
 
+  private populateForm(fileSource: any): void {
+    this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
+
+    const patchForm = () => {
+      console.log("Patching form with data:", fileSource);
+
+      this.onSourceTypeChange();
+
+      const formData = {
+        ...fileSource,
+        reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
+      };
+
+      // Reverse map hostname for EMAIL source type when editing
+      if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
+        const reverseMap = Object.entries(EmailServerMap).find(
+          ([_, value]) => value === fileSource.hostname
+        );
+        if (reverseMap) {
+          formData.hostname = reverseMap[0];
+        }
+      }
+
+      console.log("Prepared form data for patching:", formData);
+      this.mainForm.patchValue(formData);
+
+      if (fileSource.sourceType === SourceType.API) {
+        this.apiConfigForm.patchValue(fileSource);
+
+        this.testerHeaders.clear();
+        (fileSource.configHeaders || []).forEach((h: any) => {
+          this.testerHeaders.push(
+            this.fb.group({ key: h.key, value: h.value })
+          );
+        });
+
+        this.testerParams.clear();
+        (fileSource.apiAttributes || []).forEach((attr: any) => {
+          this.testerParams.push(
+            this.fb.group({
+              key: attr.attributeName,
+              value: attr.attributeValue,
+            })
+          );
+        });
+
+        this.prefillApiTester(fileSource);
+      }
+
+      if (this.isViewMode) {
+        this.mainForm.disable();
+        this.apiConfigForm.disable();
+      }
+    };
+
+    if (this.reconFileConfigs.length === 0) {
+      this.configService
+        .getAllFileConfigurations()
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (res: any) => {
+            const configs = res.result?.data || [];
+            this.reconFileConfigs = configs.map((c: any) => ({
+              id: c.id,
+              fileName: c.fileName,
+            }));
+            patchForm();
+          },
+          error: () => patchForm(),
+        });
+    } else {
+      patchForm();
+    }
+  }
+
   trackByIndex(index: number): number {
     return index;
+  }
+}
+
+// Move Files Dialog Component
+@Component({
+  selector: "app-move-files-dialog",
+  template: `
+    <div class="dialog-container">
+      <h2 class="dialog-title">{{ data.title }}</h2>
+      <div class="dialog-content">
+        <p class="dialog-message">{{ data.message }}</p>
+        <div *ngIf="data.requiresDates" class="date-inputs">
+          <div class="form-group">
+            <label class="block text-sm font-medium text-gray-700 mb-1">From Date *</label>
+            <input
+              type="date"
+              [(ngModel)]="fromDateStr"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-2 focus:ring-blue-500"
+              placeholder="Select from date"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="block text-sm font-medium text-gray-700 mb-1">To Date *</label>
+            <input
+              type="date"
+              [(ngModel)]="toDateStr"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-2 focus:ring-blue-500"
+              placeholder="Select to date"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button
+          type="button"
+          (click)="onCancel()"
+          class="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
+        >
+          {{ data.cancelText }}
+        </button>
+        <button
+          type="button"
+          (click)="onConfirm()"
+          [disabled]="data.requiresDates && (!fromDateStr || !toDateStr)"
+          class="px-4 py-2 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-[#1e4a8a] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {{ data.confirmText }}
+        </button>
+      </div>
+    </div>
+  `,
+  styles: [
+    `
+      .dialog-container {
+        padding: 24px;
+        min-width: 400px;
+      }
+      .dialog-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #2A5CAA;
+        margin: 0 0 16px 0;
+      }
+      .dialog-content {
+        margin-bottom: 24px;
+      }
+      .dialog-message {
+        color: #4b5563;
+        margin-bottom: 16px;
+      }
+      .date-inputs {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .form-group {
+        width: 100%;
+      }
+      .dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+      }
+    `,
+  ],
+})
+export class MoveFilesDialogComponent {
+  fromDateStr: string = "";
+  toDateStr: string = "";
+
+  constructor(
+    public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) public data: any
+  ) {}
+
+  onCancel(): void {
+    this.dialogRef.close({ confirmed: false });
+  }
+
+  onConfirm(): void {
+    this.dialogRef.close({
+      confirmed: true,
+      fromDate: this.fromDateStr || null,
+      toDate: this.toDateStr || null,
+    });
   }
 }
