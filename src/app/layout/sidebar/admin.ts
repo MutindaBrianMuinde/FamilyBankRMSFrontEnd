@@ -213,6 +213,21 @@ const admin = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
+  {
+    path: "/admin/dashboard/httum-records",
+    title: "HTTUM Configurations",
+    moduleName: "httum-records",
+    iconType: "feather",
+    icon: "file",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER", "All"],
+    privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
 ];
 
 export { admin };
