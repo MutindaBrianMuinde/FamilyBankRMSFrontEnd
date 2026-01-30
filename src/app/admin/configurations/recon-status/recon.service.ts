@@ -235,5 +235,20 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
   }
 
 
+
+    downloadSftpFile(sourceLocationId: number, dateStr: string): Observable<any> {
+    const params = new HttpParams()
+      .set('sourceLocationId', sourceLocationId.toString())
+      .set('dateStr', dateStr);
+
+    console.log('Downloading SFTP file with params:', { sourceLocationId, dateStr });
+    return this.http.post<any>(`${this.sftpUrl}/download-file`, null, { params });
+  }
+
+    getSftpDownloadProgress(taskId: string): Observable<FileDownloadProgress> {
+    return this.http.get<FileDownloadProgress>(`${this.sftpUrl}/progress/${taskId}`);
+  }
+
+  
 }
 
