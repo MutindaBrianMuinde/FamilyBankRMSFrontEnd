@@ -217,6 +217,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   openSettings() {
+    if(!this.columnPreferenceData || this.columnPreferenceData === null) return
     const dialogRef = this.dialog.open(ColumnPreferenceModalComponent, {
       width: '400px',
       height: '600px',
