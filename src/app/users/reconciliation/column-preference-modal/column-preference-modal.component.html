@@ -1,0 +1,68 @@
+<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
+
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between px-8 pt-6 pb-4 border-b">
+        <div>
+            <h3 class="text-base font-semibold !text-[#2A5CAA]">Edit Columns</h3>
+            <p class="text-xs text-gray-500">Manage {{data?.statusClassificationName}} Table Columns</p>
+        </div>
+
+        <button (click)="close()" class="text-gray-400 hover:text-gray-600 transition">
+            <mat-icon class="text-xl">close</mat-icon>
+        </button>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="px-8 py-2">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Columns</label>
+
+        <div class="relative flex items-center">
+            <input type="text" matInput placeholder="Search columns..." [(ngModel)]="searchTerm" [matAutocomplete]="autoCompleteColumn" 
+                class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+
+            <img src="assets/images/down-arrow.png" alt="Dropdown Arrow"
+                class="w-3 h-3 absolute right-3 pointer-events-none" />
+
+            <mat-autocomplete #autoCompleteColumn="matAutocomplete" (optionSelected)="selectColumn($event.option.value)">
+
+                <mat-option *ngFor="let column of filterColumns(searchTerm)" [value]="column" (click)="$event.stopPropagation()"
+                    class="flex items-center justify-between p-3 border rounded-lg bg-gray-50">
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm text-gray-700">{{ column }}</span>
+                    </div>
+
+                    <img src="assets/images/icons/{{ getIcon(column) }}" class="w-6 h-6 cursor-pointer"
+                        (click)="$event.stopPropagation(); selectColumn(column)" />
+                </mat-option>
+
+            </mat-autocomplete>
+        </div>
+    </div>
+
+    <!-- Drag n Drop Zone -->
+    <div class="w-full flex-1 px-8 pb-6 overflow-y-auto">
+        <cdk-drop-list (cdkDropListDropped)="drop($event)" (cdkDropListData)="columns()" class="space-y-2">
+            <div *ngFor="let column of columns(); let i = index" cdkDrag [cdkDragDisabled]="!canDrag(column)"
+                class="w-full flex items-center justify-between px-1 py-2 border rounded-lg bg-gray-50"
+                [class.cursor-move]="canDrag(column)" [class.opacity-50]="!canDrag(column)">
+                <div class="flex items-center gap-2">
+                    <i-feather name="menu" size="10" class="menu-icon text-gray-500"></i-feather>
+                    <span class="text-sm text-gray-700">{{ column }}</span>
+                </div>
+
+                <img src="assets/images/icons/{{ getIcon(column) }}" class="w-4 h-4 cursor-pointer"
+                    (click)="selectColumn(column)" />
+            </div>
+        </cdk-drop-list>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="px-8 py-4 border-t flex justify-end gap-4">
+        <!-- <button (click)="resetToDefault()" class="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 transition">
+            Reset to Default
+        </button> -->
+        <button (click)="savePreferences()" class="px-4 py-2 bg-[#2A5CAA] text-white text-sm  rounded-lg">
+            Save Changes
+        </button>
+    </div>
+</div>

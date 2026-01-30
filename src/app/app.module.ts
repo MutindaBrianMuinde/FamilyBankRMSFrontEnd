@@ -11,7 +11,7 @@ import {
   MatNativeDateModule,
 } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-
+import { DragDropModule} from '@angular/cdk/drag-drop';
 // Register locales
 registerLocaleData(localeFr);
 registerLocaleData(localeEn);

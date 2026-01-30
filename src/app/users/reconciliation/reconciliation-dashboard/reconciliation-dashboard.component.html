@@ -38,7 +38,7 @@
     <div class="kpi-grid">
       <app-recon-dashboard-card
         *ngFor="let card of cardList"
-        [cardData]="card"
+        [cardData]="card" 
         (click)="generateExcelReport(card)">
       </app-recon-dashboard-card>
     </div>
@@ -110,7 +110,7 @@
     <!-- Tabs -->
     <div class="flex flex-wrap gap-2 mb-4">
       <button
-        *ngFor="let tab of tabs"
+        *ngFor="let tab of allStatusTabs"
         (click)="onTabChange(tab)"
         [class]="activeTab === tab 
           ? 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
@@ -131,12 +131,15 @@
       [TableSubtitle]="getTableSubtitle()"
       [data]="tableData"
       [columns]="displayedColumns"
+      [columnPreferenceData]="columnPreferenceData"
       [actions]="actions"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
       [totalElements]="totalElements"
       (pageChange)="onPageChange($event)"
-      (triggerAnalytics)="getTransactionAnalytics()">
+      (triggerAnalytics)="getTransactionAnalytics()"
+      (columnsChanged)="onColumnsChanged($event)"
+      >
     </app-recon-dashboard-table>
   </div>
 </section>

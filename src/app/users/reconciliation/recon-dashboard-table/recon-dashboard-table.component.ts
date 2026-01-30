@@ -8,6 +8,8 @@ import {
   SimpleChanges,
   OnChanges
 } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
 
 @Component({
   selector: 'app-recon-dashboard-table',
@@ -22,7 +24,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   searchText: string = "";
   @Output() search = new EventEmitter<string>();
-
+  @Input() columnPreferenceData: any;
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
@@ -41,8 +43,13 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
   @Output() rowClick = new EventEmitter<any>();
+  @Output() columnsChanged = new EventEmitter<any>();
 
   filteredData: any[] = [];
+
+  constructor(
+    private dialog: MatDialog
+  ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["data"]) {
@@ -160,7 +167,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   getStatusBadge(status: string) {
     const statusLower = (status || '').toLowerCase();
-    
+
     switch (statusLower) {
       case 'exception':
         return { text: 'Exception', color: 'red' };
@@ -193,5 +200,22 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
+  }
+
+  openSettings() {
+    const dialogRef = this.dialog.open(ColumnPreferenceModalComponent, {
+      width: '400px',
+      height: '600px',
+      data: {
+        ...this.columnPreferenceData
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (!result) return;
+
+      console.log("Dialog closed with data:", result);
+      this.columnsChanged.emit(result.columnPreference);
+    });
   }
 }
