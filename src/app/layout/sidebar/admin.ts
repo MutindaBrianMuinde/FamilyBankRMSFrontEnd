@@ -214,9 +214,9 @@ const admin = [
     submenu: [],
   },
   {
-    path: "/admin/dashboard/httum-records",
+    path: "/admin/dashboard/httum-config",
     title: "HTTUM Configurations",
-    moduleName: "httum-records",
+    moduleName: "httum-configuration",
     iconType: "feather",
     icon: "file",
     class: "",

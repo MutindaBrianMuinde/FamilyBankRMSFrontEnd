@@ -502,7 +502,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
         this.snackBar.open(successMessage, 'Close', { duration: 1000 });
         this.clearDraft();
         // Navigate back to parent
-        this.router.navigate(['/admin/dashboard/httum-records'])
+        this.router.navigate(['/admin/dashboard/httum-config'])
           .then(success => console.log('Back navigation successful:', success))
           .catch(error => console.error('Back navigation failed:', error));
       },
@@ -536,11 +536,11 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       dialogRef.afterClosed().subscribe((confirmed: boolean) => {
         if (confirmed) {
           this.clearDraft();
-          this.router.navigate(['/admin/dashboard/httum-records']);
+          this.router.navigate(['/admin/dashboard/httum-config']);
         }
       });
     } else {
-      this.router.navigate(['/admin/dashboard/httum-records']);
+      this.router.navigate(['/admin/dashboard/httum-config']);
     }
   }
 

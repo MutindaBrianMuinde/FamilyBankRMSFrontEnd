@@ -7,7 +7,7 @@ import { LandingComponent } from "src/app/layout/recon-main-dashboard/landing/la
 import { SystemMonitoringComponent } from "./system-monitoring/system-monitoring.component";
 import { AirtimeReconComponent } from "./airtime/airtime-recon/airtime-recon.component";
 import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config/add-httum-config.component";
-import { HttumRecordsComponent } from "./httum-configurations/httum-records/httum-records.component";
+import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-config.component";
 
 
 const routes: Routes = [
@@ -29,14 +29,14 @@ const routes: Routes = [
     component: AirtimeReconComponent,
   },
   {
-    path: 'httum-records', 
-    component: HttumRecordsComponent,
+    path: 'httum-config', 
+    component: HttumConfigComponent,
   },
   {
-    path: 'httum-records/add', 
+    path: 'httum-config/add', 
     component: AddHttumConfigComponent,
   },
-  { path: 'httum-records/:mode/:id', 
+  { path: 'httum-config/:mode/:id', 
     component: AddHttumConfigComponent,
     data: {
       title: 'Edit/View HTTUM Configuration'

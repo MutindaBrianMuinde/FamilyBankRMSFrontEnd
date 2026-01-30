@@ -3,12 +3,12 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 
 @Component({
-  selector: 'app-view-httum',
+  selector: 'app-view-httum-config',
   standalone: false,
-  templateUrl: './view-httum.component.html',
-  styleUrl: './view-httum.component.sass',
+  templateUrl: './view-httum-config.component.html',
+  styleUrl: './view-httum-config.component.sass',
 })
-export class ViewHttumComponent extends BaseComponent implements OnInit {
+export class ViewHttumConfigComponent extends BaseComponent implements OnInit {
   httumConfigs: any[] = [];
   glExpanded: { [key: number]: boolean } = {}; // keyed by httum id
 

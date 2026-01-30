@@ -2,12 +2,12 @@ import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleCha
 import { Subject } from 'rxjs';
 
 @Component({
-  selector: 'app-httum-records-table',
+  selector: 'app-httum-config-table',
   standalone: false,
-  templateUrl: './httum-records-table.component.html',
-  styleUrl: './httum-records-table.component.sass',
+  templateUrl: './httum-config-table.component.html',
+  styleUrl: './httum-config-table.component.sass',
 })
-export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
+export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   @Input() showModuleTypeFilter = false;
 
   @Input() pageTitle = '';

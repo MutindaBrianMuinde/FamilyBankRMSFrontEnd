@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { HttumRecordsComponent } from './httum-records.component';
+import { ViewHttumConfigComponent } from './view-httum-config.component';
 
-describe('HttumRecordsComponent', () => {
-  let component: HttumRecordsComponent;
-  let fixture: ComponentFixture<HttumRecordsComponent>;
+describe('ViewHttumConfigComponent', () => {
+  let component: ViewHttumConfigComponent;
+  let fixture: ComponentFixture<ViewHttumConfigComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [HttumRecordsComponent]
+      imports: [ViewHttumConfigComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(HttumRecordsComponent);
+    fixture = TestBed.createComponent(ViewHttumConfigComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
