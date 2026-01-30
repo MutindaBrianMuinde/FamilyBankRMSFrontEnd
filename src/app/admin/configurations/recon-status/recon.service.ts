@@ -64,7 +64,23 @@ export interface SftpTestConnectionRequest {
   remotePath: string;
   localPath: string;
 }
+export interface EmailTestConnectionRequest {
+  hostname: string;
+  port: number;
+  username: string;
+  password: string;
+  emailProvider?: string;
+}
 
+export interface DatabaseTestConnectionRequest {
+  hostname: string;
+  port: number;
+  username: string;
+  password: string;
+  databaseType: string;
+  databaseName: string;
+  authDatabase?: string;
+}
 
 @Injectable({
   providedIn: 'root'
