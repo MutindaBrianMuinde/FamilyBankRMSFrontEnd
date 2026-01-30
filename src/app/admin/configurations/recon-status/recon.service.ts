@@ -310,5 +310,22 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
     return this.http.post<any>(`${this.databaseUrl}/test-connection`, request);
   }
 
+
+   //Download data from database
+ downloadDatabaseFolder(sourceLocationId: number, dateStr: string, async: boolean = false): Observable<any> {
+    const params = new HttpParams()
+      .set('sourceLocationId', sourceLocationId.toString())
+      .set('dateStr', dateStr)
+      .set('async', async.toString());
+
+    console.log('Downloading database data with params:', { sourceLocationId, dateStr, async });
+    return this.http.post<any>(`${this.databaseUrl}/download-folder`, null, { params });
+  }
+
+
+  
+
+
+
 }
 
