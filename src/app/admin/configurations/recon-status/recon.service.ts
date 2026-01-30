@@ -249,6 +249,22 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
     return this.http.get<FileDownloadProgress>(`${this.sftpUrl}/progress/${taskId}`);
   }
 
-  
+  // Get file list from SFTP before downloading 
+
+   getSftpFileList(sourceLocationId: number, dateStr: string): Observable<any> {
+    const params = new HttpParams()
+      .set('sourceLocationId', sourceLocationId.toString())
+      .set('dateStr', dateStr);
+
+    return this.http.get<any>(`${this.sftpUrl}/list-files`, { params }).pipe(
+      map(res => {
+        const data = res.entity?.data || res.data || res.result || res;
+        return data;
+      })
+    );
+  }
+
+
+
 }
 
