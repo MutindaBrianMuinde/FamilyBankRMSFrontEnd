@@ -36,6 +36,11 @@ import { B2cImtTableComponent } from "./b2c-imt/b2c-imt-table/b2c-imt-table.comp
 import { B2cExcelComponent } from "./b2c-imt/dialogs/b2c-excel/b2c-excel.component";
 import { FormsModule } from "@angular/forms";
 import { B2cImtViewRecordsComponent } from "./b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component";
+import { AddHttumConfigComponent } from "../dashboard/httum-records/add-httum-config/add-httum-config.component";
+import { HttumRecordsTableComponent } from "../dashboard/httum-records/httum-records-table/httum-records-table.component";
+import { HttumRecordsComponent } from "../dashboard/httum-records/httum-records/httum-records.component";
+import { ViewHttumComponent } from "./httum-records/view-httum/view-httum.component";
+
 
 @NgModule({
   declarations: [
@@ -48,7 +53,11 @@ import { B2cImtViewRecordsComponent } from "./b2c-imt/dialogs/b2c-imt-view-recor
     B2cImtReconComponent,
     B2cImtTableComponent,
     B2cExcelComponent,
-    B2cImtViewRecordsComponent
+    B2cImtViewRecordsComponent,
+    HttumRecordsComponent,
+    HttumRecordsTableComponent,
+    AddHttumConfigComponent,
+    ViewHttumComponent
   ],
   imports: [
     CommonModule,

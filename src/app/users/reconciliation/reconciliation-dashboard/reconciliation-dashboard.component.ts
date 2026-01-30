@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { Component, computed, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
@@ -48,8 +49,9 @@ interface DynamicCard extends Card {
 })
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
   dateForm: FormGroup = new FormGroup({
-    processingDate: new FormControl("", Validators.required),
-    moduleTypeId: new FormControl("", Validators.required)
+    moduleTypeId: new FormControl("", Validators.required),
+    reconDate: new FormControl("", Validators.required),
+
   });
 
   all: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -65,14 +67,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   isDataFetched: boolean = false;
   isLoading: boolean = false;
-  isReconInitiating: boolean = false;
   dateString: string;
 
   statuses: ReconStatus[] = [];
   dynamicStatusCards: DynamicCard[] = [];
   latestStatusBreakdown: any = {};
-
-  isReconCompleted: boolean = false;
 
   allRecords = 0;
   matchedRecords = 0;
@@ -124,6 +123,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedModuleType = '';
   currentSelectedDate!: string;
   selectedStatus: string;
+  parentContainers: DynamicCard[][] = [[], [], []];
 
   activeTab: string = 'All Records';
   tabs: string[] = [];
@@ -189,9 +189,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleStatuses: any[] = []
   columnReference: Record<string, string[]> = {};
 
+  checkedExists: boolean = false;
+  checkExistsDate: string;
+
+
+
+  // Define variables to hold data
+  reconType: string | undefined;
+  moduleName: string | undefined;
+  reconDate: string | undefined;
 
   constructor(
     private configService: ConfigshandlerService,
+    private router: Router,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
     private reconService: ServiceService,
@@ -205,8 +215,48 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   ngOnInit(): void {
     this.getModules();
     this.setDefaultCards();
+    // this.distributeCards();
     this.setTabs('default');
     this.updateColumns();
+
+    const navigation = this.router.getCurrentNavigation();
+    const state = navigation?.extras?.state || window.history.state;
+
+    if (state?.reconDate && state?.moduleName && state?.navigationId) {
+      console.log('Received navigation state:', state);
+
+      this.selectedProcessingDate = state.reconDate;
+      this.currentSelectedDate = state.reconDate;
+
+
+      setTimeout(() => {
+        const matchingModule = this.moduleTypes.find(
+          m => m.name === state.moduleName
+        );
+
+        if (matchingModule) {
+          this.selectedModuleTypeId = matchingModule.id;
+
+          this.dateForm.patchValue({
+            reconDate: state.reconDate,
+            moduleTypeId: matchingModule.id,
+          }, { emitEvent: false });
+
+          this.runPostReconLoad();
+        }
+      }, 500);
+    }
+  }
+
+
+  private distributeCards(): void {
+    // Reset
+    this.parentContainers = [[], [], []];
+
+    this.cardList.forEach((card, index) => {
+      const columnIndex = index % 3; // round-robin
+      this.parentContainers[columnIndex].push(card);
+    });
   }
 
   private normalizeStatus(status: string): string {
@@ -244,7 +294,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-
+    this.getCheckedExists();
     this.getTransactionAnalytics();
     this.getTransactionsByStatus('All Records');
   }
@@ -272,7 +322,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .trim();
   }
 
-
   onReconTypeChange(value: string): void {
     this.selectedReconType = value;
   }
@@ -280,7 +329,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   initReconDate(): void {
     this.isLoading = true;
 
-    const rawDate = this.dateForm.get('processingDate')?.value;
+    const rawDate = this.dateForm.get('reconDate')?.value;
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
 
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
@@ -296,8 +345,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedModuleTypeId = Number(moduleTypeId);
 
     const body = {
-      processingDate: this.selectedProcessingDate,
-      moduleTypeId: this.selectedModuleTypeId
+      moduleTypeId: this.selectedModuleTypeId,
+      reconDate: this.selectedProcessingDate
     };
 
     console.log('Reconciliation initiation body:', body);
@@ -307,7 +356,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false;
 
         console.log('Recon initiation response:', response);
-        this.isReconCompleted = true;
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
         this.runPostReconLoad();
       },
@@ -316,12 +364,36 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.isLoading = false;
 
         console.error('Recon initiation error:', err);
-
         const message = err?.error?.message || err?.message;
-
         this.snackbar.alertError(message || 'Failed to initiate reconciliation');
       }
     });
+  }
+
+  getCheckedExists() {
+    this.checkedExists = false;
+
+    const params = new HttpParams()
+      .set('reconDate', this.selectedProcessingDate)
+      .set('moduleTypeId', this.selectedModuleTypeId);
+    console.log('params', params)
+    this.reconService.checkExists(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          console.log('checkExists response:', res);
+
+          if (res && res.message && res.message.toLowerCase().includes("true")) {
+            this.checkedExists = true;
+          } else {
+            this.checkedExists = false;
+          }
+        },
+        error: (err) => {
+          console.log("No data", err);
+          this.checkedExists = false;
+        }
+      });
   }
 
   getTransactionAnalytics() {
@@ -375,7 +447,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       ...this.defaultTabs,
       ...this.moduleStatuses.map((status: any) => status.statusName)
     ]
-
+    console.log("allStatusTabs", this.allStatusTabs)
     try {
       //Do HTTP Request and await response
       const response = await firstValueFrom(
@@ -421,7 +493,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.buildColumnPreferenceData()
   }
 
-  getStatus(page: number, size: number) {
+  async getStatus(page: number, size: number) {
     if (!this.selectedModuleTypeId) return;
 
     const params = new HttpParams()
@@ -429,28 +501,25 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('size', size.toString())
       .set('moduleTypeId', this.selectedModuleTypeId);
 
-    this.reconService
-      .fetchStatus(params)
-      .pipe()
-      .subscribe({
-        next: (res) => {
-          const data = res?.entity?.data || [];
-          console.log("Fetched status data:", data);
-          this.moduleStatuses = data;
-          this.statuses = data.map((item: any) => {
-            const normalized = this.normalizeStatus(item.statusName);
-            return {
-              name: normalized,
-              key: normalized
-            };
-          });
-          console.log("mmm:", this.moduleStatuses);
-          console.log("Fetched statuses:", this.statuses);
-        },
-        error: () => {
-          this.statuses = [];
-        }
+    try {
+      const response = await firstValueFrom(
+        this.reconService.fetchStatus(params)
+          .pipe()
+      )
+
+      this.moduleStatuses = response?.entity?.data || [];
+      this.statuses = response?.entity?.data.map((item: any) => {
+        const normalized = this.normalizeStatus(item.statusName);
+        return {
+          name: normalized,
+          key: normalized
+        };
       });
+      console.log("mmm:", this.moduleStatuses);
+      console.log("Fetched statuses:", this.statuses);
+    } catch (error) {
+      this.statuses = [];
+    }
   }
   //Fetch Transaction for selected status
   async getTransactionsByStatus(status: string) {
@@ -490,6 +559,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     } else {
       this.buildCardsFromStatuses();
     }
+    this.distributeCards();
   }
 
   private buildCardsFromAnalytics(): void {
@@ -500,7 +570,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       subTitle: 'Generate All Transactions Records Excel',
       count: this.allRecords,
       icon: 'accounts_icon.svg',
-      statusKey: '*'
+      statusKey: 'All'
     };
 
     const matchCard = {
@@ -544,7 +614,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       subTitle: 'Generate All Transactions Records Excel',
       count: this.allRecords,
       icon: 'accounts_icon.svg',
-      statusKey: '*'
+      statusKey: 'All'
     };
 
     const matchCard = {
@@ -593,14 +663,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         title: card.subTitle,
         date: requiredParams,
         status: card.statusKey,
-        moduleTypeId: this.selectedModuleTypeId
+        moduleTypeId: this.selectedModuleTypeId,
+        moduleName: this.getSelectedModuleName()
       },
     });
     console.log("Report generation dialog opened, for data:", {
       title: card.subTitle,
       date: requiredParams,
       status: card.statusKey,
-      moduleTypeId: this.selectedModuleTypeId
+      moduleTypeId: this.selectedModuleTypeId,
+      moduleName: this.getSelectedModuleName()
     });
   }
 
@@ -622,6 +694,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   setDefaultCards(): void {
     this.cardList = this.moduleCards['default']();
+    this.distributeCards();
   }
 
   setTabs(moduleType: string): void {
@@ -640,7 +713,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!rawDate) return;
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
-    this.isReconCompleted = false;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
     // this.getStatus(0, this.pageSize);
@@ -649,13 +721,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   async onModuleTypeChange(moduleTypeId: number) {
     console.log("Selected Module Type ID:", moduleTypeId);
     this.selectedModuleTypeId = +moduleTypeId;
-    this.isReconCompleted = false;
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
 
     // this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    this.getStatus(0, this.pageSize);   //Get status classifications for selected module
+    await this.getStatus(0, this.pageSize); 
     this.buildCards()
     await this.getTablePreferences()
     this.onTabChange(this.allStatusTabs[0]);

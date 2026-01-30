@@ -107,6 +107,11 @@
                        class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
                 <span class="text-sm text-gray-700">Has Manual Matching</span>
               </label>
+              <label class="flex items-center space-x-2 cursor-pointer">
+                <input type="checkbox" formControlName="isUsedToProcessOtherStatuses" [disabled]="mode === 'view'"
+                       class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
+                <span class="text-sm text-gray-700">Used to process other Statuses</span>
+              </label>
             </div>
           </div>
 

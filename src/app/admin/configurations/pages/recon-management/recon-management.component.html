@@ -6,9 +6,11 @@
       [pageSubtitle]="'Manage processed recon records'"
       [TableSubtitle]="'List of all processed reconciliations in the system.'"
       [addButtonLabel]="'Go to Recon'"
-      searchPlaceholder="Search recon management..."
       [showModuleTypeFilter]="true"
+      [moduleTypes]="moduleTypeOptions"               
+      (moduleTypeChanged)="onModuleTypeFilterChange($event)"
       [columns]="columns"
+      [data]="recons"
       [actions]="actions"
      (add)="gotoRecon()"
 
@@ -16,13 +18,13 @@
     </app-dynamic-tables>
 
     <!-- LOADER -->
-    <!-- <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
       <mat-progress-spinner
         color="primary"
         [diameter]="40"
         mode="indeterminate"
       ></mat-progress-spinner>
-    </div> -->
+    </div>
   </div>
 </section>
 

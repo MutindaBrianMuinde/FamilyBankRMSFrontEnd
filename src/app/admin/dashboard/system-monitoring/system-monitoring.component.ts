@@ -85,8 +85,8 @@ export class SystemMonitoringComponent {
 
   metrics: Metrics = {
     jvmMemory: { used: 0, max: 0 },
-    httpRequests: { total: 15420, success: 14980, errors: 440 },
-    responseTime: { avg: 245, p95: 890, p99: 1240 },
+    httpRequests: { total: 0, success: 0, errors: 0 },
+    responseTime: { avg: 0, p95: 0, p99: 0 },
     threadPool: { active: 0, max: 0 },
   };
 
@@ -138,23 +138,22 @@ export class SystemMonitoringComponent {
   private refreshInterval: any;
 
   ngOnInit() {
-    this.loadSystemData();
-    this.loadJvmMemory();
-    this.loadThreadPoolMetrics();
-    this.loadProcessorCount();
-    this.loadJvmUptime();
-    this.loadHttpMetrics();
+    // this.loadSystemData();
+    // this.loadJvmMemory();
+    // this.loadThreadPoolMetrics();
+    // this.loadProcessorCount();
+    // this.loadJvmUptime();
+    // this.loadHttpMetrics();
 
-    // Start uptime counter safely
-    this.uptimeInterval = setInterval(() => {
-      if (this.systemData?.uptime != null) {
-        this.systemData.uptime++;
-      }
-    }, 1000);
+    // // Start uptime counter safely
+    // this.uptimeInterval = setInterval(() => {
+    //   if (this.systemData?.uptime != null) {
+    //     this.systemData.uptime++;
+    //   }
+    // }, 1000);
 
-    this.startAutoRefresh();
+    // this.startAutoRefresh();
   }
-  
 
   ngOnDestroy() {
     if (this.refreshInterval) clearInterval(this.refreshInterval);
@@ -245,35 +244,63 @@ export class SystemMonitoringComponent {
 
   loadHttpMetrics() {
     forkJoin({
-      total: this.systemService.getHttpRequestsTotal(),
-      success: this.systemService.getHttpRequestsSuccess(),
-      errors: this.systemService.getHttpRequestsErrors(),
-    }).subscribe(({ total, success, errors }) => {
+      total: this.systemService.getHttpRequests(),
+      success: this.systemService.getHttpRequestsByOutcome("SUCCESS"),
+      clientError: this.systemService.getHttpRequestsByOutcome("CLIENT_ERROR"),
+    }).subscribe(({ total, success, clientError }) => {
       const totalCount =
-        total.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+        total.measurements.find((m) => m.statistic === "COUNT")?.value ?? 0;
+
       const totalTime =
-        total.measurements?.find((m) => m.statistic === "TOTAL_TIME")?.value ??
+        total.measurements.find((m) => m.statistic === "TOTAL_TIME")?.value ??
         0;
-      const avgMs = totalCount > 0 ? (totalTime / totalCount) * 1000 : 0; // convert s -> ms
 
       const successCount =
-        success.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
-      const errorCount =
-        errors.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+        success.measurements.find((m) => m.statistic === "COUNT")?.value ?? 0;
 
-      this.metrics = {
-        ...this.metrics,
-        httpRequests: {
-          total: totalCount,
-          success: successCount,
-          errors: errorCount,
-        },
-        responseTime: {
-          ...this.metrics.responseTime,
-          avg: Math.round(avgMs), // ms
-        },
+      const clientErrorCount =
+        clientError.measurements.find((m) => m.statistic === "COUNT")?.value ??
+        0;
+
+      this.metrics.httpRequests = {
+        total: totalCount,
+        success: successCount,
+        errors: clientErrorCount, // ← THIS WAS THE ISSUE
       };
+
+      this.metrics.responseTime.avg =
+        totalCount > 0 ? Math.round((totalTime / totalCount) * 1000) : 0;
     });
+    // forkJoin({
+    //   total: this.systemService.getHttpRequestsTotal(),
+    //   success: this.systemService.getHttpRequestsSuccess(),
+    //   errors: this.systemService.getHttpRequestsErrors(),
+    // }).subscribe(({ total, success, errors }) => {
+    //   const totalCount =
+    //     total.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+    //   const totalTime =
+    //     total.measurements?.find((m) => m.statistic === "TOTAL_TIME")?.value ??
+    //     0;
+    //   const avgMs = totalCount > 0 ? (totalTime / totalCount) * 1000 : 0; // convert s -> ms
+
+    //   const successCount =
+    //     success.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+    //   const errorCount =
+    //     errors.measurements?.find((m) => m.statistic === "COUNT")?.value ?? 0;
+
+    //   this.metrics = {
+    //     ...this.metrics,
+    //     httpRequests: {
+    //       total: totalCount,
+    //       success: successCount,
+    //       errors: errorCount,
+    //     },
+    //     responseTime: {
+    //       ...this.metrics.responseTime,
+    //       avg: Math.round(avgMs), // ms
+    //     },
+    //   };
+    // });
   }
 
   formatBytes(bytes: number, decimals = 1): string {

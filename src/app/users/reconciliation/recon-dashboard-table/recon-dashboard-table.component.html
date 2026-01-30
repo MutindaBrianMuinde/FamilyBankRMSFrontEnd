@@ -1,10 +1,18 @@
-<div class="mb-3 tailwind-only">
-    <div class="relative w-full max-w-md">
-        <input type="text" placeholder="{{ searchPlaceholder }}" [(ngModel)]="searchText" (input)="onSearch()"
-            class="w-full pl-10 pr-10 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
+<ng-content select="[page-widgets]"></ng-content>
+<div class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
+    <div class="relative w-full max-w-[650px]">
+        <input
+        type="text"
+        placeholder="{{ searchPlaceholder }}"
+        [(ngModel)]="searchText"
+        (input)="onSearch()"
+        class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
+        />
 
-        <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
-            <mat-icon class="text-gray-400 text-base leading-none">search</mat-icon>
+        <div
+        class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
+        >
+        <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
         </div>
 
         <button *ngIf="searchText" (click)="clearSearch()"
@@ -49,28 +57,35 @@
         <table class="w-full border-collapse">
             <thead>
                 <tr class="!border-b border-gray-400">
-                    <th *ngFor="let col of columns"
-                        class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left">
-                        <ng-container [ngSwitch]="col.type">
-
-                            <!-- SELECT ALL CHECKBOX -->
-                            <ng-container *ngSwitchCase="'checkbox'">
-                                <input type="checkbox" [checked]="isAllSelected()" (click)="toggleAll($event)"
-                                    class="cursor-pointer accent-[#2A5CAA]" />
-                            </ng-container>
+                <th
+                    *ngFor="let col of columns"
+                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
+                >
+                    <ng-container [ngSwitch]="col.type">
+                        <!-- SELECT ALL CHECKBOX -->
+                        <ng-container *ngSwitchCase="'checkbox'">
+                            <input
+                                type="checkbox"
+                                [checked]="isAllSelected()"
+                                (click)="toggleAll($event)"
+                                class="cursor-pointer accent-[#2A5CAA]"
+                            />
+                        </ng-container>
 
                             <!-- NORMAL HEADER -->
                             <ng-container *ngSwitchDefault>
                                 {{ col.label }}
                             </ng-container>
 
-                        </ng-container>
-                    </th>
+                    </ng-container>
+                </th>
 
-                    <th *ngIf="actions.length > 0"
-                        class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center">
-                        Action
-                    </th>
+                <th
+                    *ngIf="actions.length > 0"
+                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center"
+                >
+                    Actions
+                </th>
                 </tr>
             </thead>
 
@@ -175,8 +190,8 @@
                 ‹
             </button>
 
-            <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-                {{ pageIndex + 1 }}
+            <span class="px-3 py-1 font-medium">
+                {{ pageIndex + 1 }} / {{ totalPages }}
             </span>
 
             <button (click)="nextPage()" [disabled]="pageIndex >= totalPages - 1"

@@ -1,5 +1,5 @@
 const reconciliation = [
-     {
+  {
     path: "",
     title: "reconciliation",
     moduleName: "",
@@ -14,12 +14,27 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
-   {
+  {
     path: "/users/reconciliation-dashboard",
     title: "Reconciliation",
-    moduleName: "gfr-management",
+    moduleName: "reconciliation",
     iconType: "feather",
     icon: "repeat",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER", "All"],
+    privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
+  {
+    path: "/users/manual-triggers",
+    title: "Manual Matching",
+    moduleName: "manual-reconciliation",
+    iconType: "feather",
+    icon: "git-merge",
     class: "",
     groupTitle: false,
     badge: "",
@@ -59,5 +74,5 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
-]
+];
 export { reconciliation };

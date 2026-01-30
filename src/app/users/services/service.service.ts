@@ -2,6 +2,86 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from 'src/environments/environment';
+
+export enum AccountType {
+  CORE = 'CORE',
+  CUSTOMER = 'CUSTOMER'
+}
+
+export enum SourceType {
+  CORE = 'CORE',
+  DESTINATION = 'DESTINATION'
+}
+
+export enum EntryType {
+  DEBIT = 'DEBIT',
+  CREDIT = 'CREDIT'
+}
+
+export enum AmountSource {
+  MAIN_AMOUNT = 'MAIN_AMOUNT',
+  PERCENTAGE = 'PERCENTAGE',
+  FIXED = 'FIXED',
+  COLUMN = 'COLUMN'
+}
+
+export enum TextPosition {
+  BEGINNING = 'BEGINNING',
+  END = 'END'
+}
+
+export enum TransactionCategory {
+  MAIN = 'MAIN',
+  CHARGE = 'CHARGE'
+}
+
+export interface NarrationConfig {
+  customText: string;
+  columnName: string;
+  textPosition: TextPosition;
+  separator: string;
+  useColumn: boolean;
+  useCustomText: boolean;
+}
+
+export interface GlEntryConfig {
+  entryType: EntryType;
+  accountType: AccountType;
+  entryOrder: number;
+  amountSource: AmountSource;
+  percentageValue?: number;
+  fixedAmount?: number;
+  amountColumn?: string;
+  narrationConfig: NarrationConfig;
+}
+
+export interface HttumConfig {
+  id?: number;
+  transactionCategory: string;
+  moduleTypeId: number;
+  sourceType: string;
+  customerAccountColumn: string;
+  glEntryConfigs: GlEntryConfig[];
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  moduleTypeName?: string;
+  glEntriesCount?: number;
+}
+
+export interface ModuleType {
+  id: number;
+  name: string;
+}
+
+export interface Column {
+  id: number;
+  columnName: string;
+  headerName: string;
+  dataType: string;
+  status: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -10,13 +90,18 @@ export class ServiceService {
   constructor(
     private _http: HttpClient
   ) { }
-  
+
   // Reconciliation Services
-  public initReconDate(body: { processingDate: string; moduleTypeId: number }): Observable<any> {
+  public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
     return this._http.post<any>(allUrl, body);
   }
-  
+
+  public checkExists(params: any): Observable<any> {
+    const allUrl = `${environment.baseUrl}/api/v1/recon/check-exists`;
+    return this._http.get<any>(allUrl, { params });
+  }
+
   public getTransactionAnalytics(params: any): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/analytics/summary`;
     return this._http.get<any>(allUrl, { params });
@@ -53,7 +138,7 @@ export class ServiceService {
   }
 
 
-  
+
   // Rollback Services
   createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
@@ -71,4 +156,88 @@ export class ServiceService {
     const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-all-roolbacks`;
     return this._http.get<any>(API_URL, { params });
   }
+
+
+
+  //HTTUM Services
+  createHTTUM(postDetails: any) {
+    const API_URL = `${environment.baseUrl}/api/httum-config`;
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = postDetails;
+    return this._http.post(API_URL, requestBody, { headers }).pipe(
+    map((response) => {
+      return {
+        data: response,
+      };
+    }),
+    );
+  }
+
+  updateHTTUM(httumConfigId: Number, postDetails: any) {
+    const API_URL = `${environment.baseUrl}/api/httum-config/${httumConfigId}`;
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = postDetails;
+    return this._http.put(API_URL, requestBody, { headers }).pipe(
+    map((response) => {
+      return {
+        data: response,
+      };
+    }),
+    );
+  }
+
+  verifyHTTUM(Id: number) {
+    let API_URL = `${environment.baseUrl}/api/httum-config/${Id}/approve`
+    const params = {
+      Id
+    };
+    return this._http.put<any>(API_URL, { params });
+  }
+
+  deleteHTTUM(id: number) {
+    return this._http.delete<any>(`${environment.baseUrl}/api/httum-config/delete/${id}`);
+  }
+
+  fetchHTTUM(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  fetchModules(): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/module-types`;
+    return this._http.get<any>(API_URL, { });
+  }
+
+  fetchColumns(): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/available-columns`;
+    return this._http.get<any>(API_URL, { });
+  }
+
+  
+
+  //Transactions
+  getTransactions(date: string, moduleId: number, status: string, sourceType: 'SOURCE' | 'DESTINATION'): Observable<any> {
+    return this._http.get(`${environment.baseUrl}/api/v1/analytics/transactions/by-source`, {
+      params: {
+        date,
+        moduleId: moduleId.toString(),
+        status,
+        sourceType,
+        page: '0',
+        size: '200'
+      }
+    });
+  }
+
+  manualMatch(body: {
+    transactionPairs: { leftTransactionId: number; rightTransactionId: number }[];
+    reason: string;
+    manualMatchAction: 'MATCH' | 'UNMATCH';
+  }) {
+    return this._http.post<any>(
+      `${environment.baseUrl}/api/v1/manual-execution/manual-match`,
+      body
+    );
+  }
+
 }
