@@ -55,16 +55,29 @@ export interface StatusCondition {
   updatedBy?: string;
 }
 
+
+export interface SftpTestConnectionRequest {
+  hostname: string;
+  port: number;
+  username: string;
+  password: string;
+  remotePath: string;
+  localPath: string;
+}
+
+
 @Injectable({
   providedIn: 'root'
 })
 export class ReconService {
   private reconStatusUrl = `${environment.apiUrl}/api/v1/recon-status-config`;
   private moduleTypeUrl = `${environment.apiUrl}/api/v1/module-type`;
+  private sftpUrl = `${environment.apiUrl}/api/v1/sftp-files`;
+  private emailUrl = `${environment.apiUrl}/api/v1/email-files`;
+  private databaseUrl = `${environment.apiUrl}/api/v1/database-files`;
 
   constructor(private http: HttpClient) {}
 
-  // Status Conditions CRUD
   getAllStatusConditions(page: number = 0, size: number = 10, sortBy: string = 'id', direction: string = 'asc'): Observable<StatusCondition[]> {
     let params = new HttpParams()
       .set('page', page.toString())
@@ -139,9 +152,6 @@ deleteStatusCondition(id: number): Observable<void> {
 }
 
 
-
-
-// In recon.service.ts
 getReconsByModuleType(page: number, size: number, moduleTypeId: number): Observable<any[]> {
   const params = new HttpParams()
     .set('page', page.toString())
@@ -178,4 +188,12 @@ getReconsByModuleType(page: number, size: number, moduleTypeId: number): Observa
     })
   );
 }
+
+
+//Test SFTP Connection
+testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
+    console.log('Testing SFTP connection:', request);
+    return this.http.post<any>(`${this.sftpUrl}/test-connection`, request);
+  }
+
 }

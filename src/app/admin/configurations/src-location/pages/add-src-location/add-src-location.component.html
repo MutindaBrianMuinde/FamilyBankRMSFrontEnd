@@ -81,14 +81,14 @@
 
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
-              >Recon File Config*</label
+              >Recon File*</label
             >
             <select
               formControlName="reconFileConfigId"
               aria-label="reconFileConfigId"
               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             >
-              <option value="">Select Recon File Config</option>
+              <option value="">Select Recon File</option>
               <option
                 *ngFor="let config of reconFileConfigs"
                 [value]="config.id"
