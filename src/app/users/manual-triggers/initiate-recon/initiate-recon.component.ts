@@ -68,20 +68,12 @@ export class InitiateReconComponent {
       moduleTypeId: new FormControl(null),
       transactionDate: new FormControl(null, Validators.required)
     });
-
-    // Check if we have state from transaction lookup
     const state = history.state;
-
-    // First, load module types
     this.loadModuleTypes(state);
-
-    // Connect autocomplete filtering
     this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
       startWith(''),
       map(value => this._filterModuleTypes(value))
     );
-
-    // Restore other fields
     if (state) {
       if (state.pairs && Array.isArray(state.pairs) && state.pairs.length > 0) {
         this.model.transactionIds = [];
@@ -126,7 +118,6 @@ export class InitiateReconComponent {
       if (state?.moduleTypeId) {
         moduleToRestore = this.moduleTypes.find(m => m.id === state.moduleTypeId);
       } else {
-        // Load from draft if no state
         const draft = this.reconService.getDraft();
         if (draft?.id) {
           moduleToRestore = this.moduleTypes.find(m => m.id === draft.id);
@@ -134,16 +125,13 @@ export class InitiateReconComponent {
       }
 
       if (moduleToRestore) {
-        // Important: Set the entire object for autocomplete, not just the name string
         this.step1Form.patchValue({
           moduleTypeId: moduleToRestore.id,
-          moduleTypeSearch: moduleToRestore  // <-- Pass the entire object, not just the name
+          moduleTypeSearch: moduleToRestore 
         });
       }
-
-      // Refresh the autocomplete observable with the current value
       this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
-        startWith(this.step1Form.get('moduleTypeSearch')!.value || ''),  // <-- Start with current value
+        startWith(this.step1Form.get('moduleTypeSearch')!.value || ''),  
         map(value => this._filterModuleTypes(value))
       );
     },
@@ -155,8 +143,6 @@ export class InitiateReconComponent {
 }
 
   manualMatch(): void {
-    // if (!this.isValid()) return;
-
     if (this.model.transactionIds.length === 0) {
       this.notificationService.alertError('No transactions selected');
       return;
@@ -182,8 +168,6 @@ export class InitiateReconComponent {
         this.loading = false;
         this.reconService.clearDraft();
         this.close();
-
-        // Clear selections after success
         this.model.transactions = '';
         this.model.transactionIds = [];
         this.model.reason = '';
@@ -220,8 +204,6 @@ export class InitiateReconComponent {
   }
 
     const formattedDate = transactionDate.toISOString().split('T')[0];
-
-    // Map action for API
     const actionMap: Record<string, string> = {
       MATCH: 'Exception',
       UNMATCH: 'Match',
@@ -239,7 +221,6 @@ export class InitiateReconComponent {
   }
 
   private _filterModuleTypes(value: string | LookupItem): LookupItem[] {
-  // If value is an object (LookupItem), extract the name
   const filterValue = typeof value === 'string' 
     ? value.toLowerCase() 
     : (value?.name || '').toLowerCase();

@@ -39,6 +39,7 @@ import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.compo
 import { RollbackComponent } from "./rollback/rollback.component";
 import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table.component";
 import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
+import { ManualMatchingMakerCheckerComponent } from './manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component';
 
 @NgModule({
   declarations: [
@@ -51,7 +52,8 @@ import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.co
     AddRollbackComponent,
     RollbackComponent,
     RollbackTableComponent,
-    ViewRollbackComponent
+    ViewRollbackComponent,
+    ManualMatchingMakerCheckerComponent
   ],
   imports: [
     CommonModule,
