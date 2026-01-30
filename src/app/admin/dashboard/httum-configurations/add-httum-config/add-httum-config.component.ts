@@ -336,7 +336,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   private loadColumns(): void {
     this.loadingColumns = true;
 
-    this.httumService.fetchColumns().pipe(
+    this.httumService.fetchColumnsConfig().pipe(
       finalize(() => this.loadingColumns = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -398,7 +398,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
 
   private loadHttumConfig(id: number): void {
     this.loading = true;
-    this.httumService.fetchHTTUM(id).pipe(
+    this.httumService.fetchHTTUMConfig(id).pipe(
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -488,8 +488,8 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     console.log('payload', payload)
 
     const call = this.mode === 'edit' 
-      ? this.httumService.updateHTTUM(this.httumId!, payload)
-      : this.httumService.createHTTUM(payload);
+      ? this.httumService.updateHTTUMConfig(this.httumId!, payload)
+      : this.httumService.createHTTUMConfig(payload);
 
     call.pipe(
       finalize(() => this.loading = false),

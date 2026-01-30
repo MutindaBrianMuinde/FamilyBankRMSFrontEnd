@@ -106,7 +106,7 @@ export class HttumRecordsComponent implements OnInit {
 
     let params = new HttpParams()
       .set("status", "PENDING")
-    this.httumService.fetchHTTUM(params).subscribe({
+    this.httumService.fetchHTTUMConfig(params).subscribe({
       next: (res: any) => {
         console.log("Pending httum loaded:", res);
         const data = res || [];
@@ -125,7 +125,7 @@ export class HttumRecordsComponent implements OnInit {
 
     let params = new HttpParams()
       .set("status", "APPROVED")
-    this.httumService.fetchHTTUM(params).subscribe({
+    this.httumService.fetchHTTUMConfig(params).subscribe({
       next: (res: any) => {
         console.log("Approved httum loaded:", res);
         const data = res || [];
@@ -144,7 +144,7 @@ export class HttumRecordsComponent implements OnInit {
 
     let params = new HttpParams()
       .set("status", "PENDING_DELETE")
-    this.httumService.fetchHTTUM(params).subscribe({
+    this.httumService.fetchHTTUMConfig(params).subscribe({
       next: (res: any) => {
         console.log("Pending deletion httum loaded:", res);
         const data = res || [];
@@ -196,7 +196,7 @@ export class HttumRecordsComponent implements OnInit {
       cancelButtonText: 'Cancel',
     }).then((result) => {
       if (result.isConfirmed) {
-        this.httumService.verifyHTTUM(data.id).subscribe(
+        this.httumService.verifyHTTUMConfig(data.id).subscribe(
           (response) => {
             console.log('Response:', response.message);
             const approvedInfo = `Approved record: ${data.id}, ...`;
@@ -222,7 +222,7 @@ export class HttumRecordsComponent implements OnInit {
       cancelButtonText: 'Cancel',
     }).then((result) => {
       if (result.isConfirmed) {
-        this.httumService.deleteHTTUM(data.id).subscribe(
+        this.httumService.deleteHTTUMConfig(data.id).subscribe(
           (response) => {
             console.log('Response:', response.message);
             const deletedInfo = `Deleted record: ${data.id}, ...`;

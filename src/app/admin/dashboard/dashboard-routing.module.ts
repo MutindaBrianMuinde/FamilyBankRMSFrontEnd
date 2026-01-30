@@ -6,8 +6,8 @@ import { AuditingComponent } from "./auditing/components/auditing/auditing.compo
 import { LandingComponent } from "src/app/layout/recon-main-dashboard/landing/landing.component";
 import { SystemMonitoringComponent } from "./system-monitoring/system-monitoring.component";
 import { AirtimeReconComponent } from "./airtime/airtime-recon/airtime-recon.component";
-import { HttumRecordsComponent } from "../dashboard/httum-records/httum-records/httum-records.component";
-import { AddHttumConfigComponent } from "../dashboard/httum-records/add-httum-config/add-httum-config.component";
+import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config/add-httum-config.component";
+import { HttumRecordsComponent } from "./httum-configurations/httum-records/httum-records.component";
 
 
 const routes: Routes = [
