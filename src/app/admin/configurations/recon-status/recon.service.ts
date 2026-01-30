@@ -291,5 +291,11 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
     console.log('Downloading emails with params:', { sourceLocationId, fromDate, toDate, async });
     return this.http.post<any>(`${this.emailUrl}/download-folder`, null, { params });
   }
+
+
+  //get email download progress
+   getEmailDownloadProgress(taskId: string): Observable<FileDownloadProgress> {
+    return this.http.get<FileDownloadProgress>(`${this.emailUrl}/progress/${taskId}`);
+  }
 }
 
