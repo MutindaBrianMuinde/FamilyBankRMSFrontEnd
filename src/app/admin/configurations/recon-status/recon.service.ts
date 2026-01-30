@@ -72,6 +72,17 @@ export interface EmailTestConnectionRequest {
   emailProvider?: string;
 }
 
+
+export interface FileDownloadProgress {
+  status: string;
+  progress: number;
+  totalFiles?: number;
+  processedFiles?: number;
+  message?: string;
+  completedAt?: string;
+}
+
+
 export interface DatabaseTestConnectionRequest {
   hostname: string;
   port: number;
