@@ -25,15 +25,15 @@ interface FileConfiguration {
   styleUrl: "./file-configs.component.scss",
 })
 export class FileConfigsComponent implements OnInit, AfterViewInit {
-  displayedColumns: string[] = [
-    "fileName",
-    "fileExtension",
-    "fileType",
-    "fileDateFormat",
-    "glMaintenanceName",
-    "status",
-    "actions",
-  ];
+  // displayedColumns: string[] = [
+  //   "fileName",
+  //   "fileExtension",
+  //   "fileType",
+  //   "fileDateFormat",
+  //   "glMaintenanceName",
+  //   "status",
+  //   "actions",
+  // ];
 
   columns = [
     { label: "ID", field: "index" },

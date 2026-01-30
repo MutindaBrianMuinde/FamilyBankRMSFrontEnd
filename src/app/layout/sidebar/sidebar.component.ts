@@ -76,9 +76,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
         // Close sidebar on mobile after navigation
         if (window.innerWidth < 1024) {
           this.isSidebarCollapsed = true;
-          this.updateSidebarClasses();
         }
-        
+
         this.renderer.removeClass(this.document.body, "overlay-open");
       }
     });
@@ -100,12 +99,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener("window:resize", ["$event"])
-  windowResizecall(event) {
-    this.setMenuHeight();
-    this.checkStatuForResize(false);
-    this.handleResponsiveToggle();
-    this.updateSidebarClasses(); 
+  @HostListener('window:resize')
+  onResize() {
+    const isDesktop = window.innerWidth >= 1024;
+
+    if (isDesktop) {
+      this.isSidebarCollapsed = false;
+    } else {
+      this.isSidebarCollapsed = true;
+    }
   }
 
   @HostListener("document:mousedown", ["$event"])
@@ -119,10 +121,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
       const header = this.document.querySelector('app-header');
       if (!header?.contains(event.target)) {
         this.isSidebarCollapsed = true;
-        this.updateSidebarClasses();
       }
     }
-    
+
     if (!this.elementRef.nativeElement.contains(event.target)) {
       this.renderer.removeClass(this.document.body, "overlay-open");
     }
@@ -185,83 +186,36 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     this.bodyTag = this.document.body;
     this.initLeftSidebar();
-    
+
     // Initialize sidebar state based on screen size and localStorage
     this.initializeSidebarState();
   }
 
   initializeSidebarState() {
     const isDesktop = window.innerWidth >= 1024;
-    const sidebarStatus = localStorage.getItem('sidebar_status');
 
     if (isDesktop) {
-      // Desktop: open by default unless explicitly closed
-      if (sidebarStatus === 'close') {
-        this.isSidebarCollapsed = true;
-      } else {
-        this.isSidebarCollapsed = false;
-        localStorage.setItem('sidebar_status', 'open');
-      }
+      this.isSidebarCollapsed = false;
+      localStorage.setItem('sidebar_status', 'open');
     } else {
-      // Mobile/Tablet: closed by default
       this.isSidebarCollapsed = true;
       localStorage.setItem('sidebar_status', 'close');
     }
-    
-    this.updateSidebarClasses();
   }
 
   // handleResponsiveToggle() {
   //   const isDesktop = window.innerWidth >= 1024;
-    
+  //   const sidebarStatus = localStorage.getItem('sidebar_status');
   //   if (isDesktop) {
-  //     // On desktop, maintain previous state or default to open
-  //     const sidebarStatus = localStorage.getItem('sidebar_status');
-  //     this.isSidebarCollapsed = sidebarStatus === 'close';
+  //     this.isSidebarCollapsed = sidebarStatus === 'close' ? true : false;
   //   } else {
-  //     // On mobile/tablet, always collapse
   //     this.isSidebarCollapsed = true;
   //   }
-    
-  //   this.updateSidebarClasses();
   // }
-
-  handleResponsiveToggle() {
-    const isDesktop = window.innerWidth >= 1024;
-    if (isDesktop) {
-        const sidebarStatus = localStorage.getItem('sidebar_status');
-        this.isSidebarCollapsed = sidebarStatus === 'close' ? true : false;
-    } else {
-        this.isSidebarCollapsed = true;
-    }
-    this.updateSidebarClasses();
-}
 
   toggleSidebar() {
     this.isSidebarCollapsed = !this.isSidebarCollapsed;
-    this.updateSidebarClasses();
-    
-    // Save state to localStorage
     localStorage.setItem('sidebar_status', this.isSidebarCollapsed ? 'close' : 'open');
-  }
-
-  private updateSidebarClasses() {
-    const sidebar = this.document.querySelector("aside.sidebar") as HTMLElement;
-    if (!sidebar) return;
-
-    if (this.isSidebarCollapsed) {
-      sidebar.classList.add("-translate-x-full");
-      sidebar.classList.remove("translate-x-0");
-      this.renderer.removeClass(this.document.body, "overlay-open");
-    } else {
-      sidebar.classList.remove("-translate-x-full");
-      sidebar.classList.add("translate-x-0");
-
-      // Show overlay only on mobile/tablet
-      if (window.innerWidth < 1024) {
-        this.renderer.addClass(this.document.body, "overlay-open");
-      }
-    }
   }
 
   ngOnDestroy() {
@@ -325,4 +279,4 @@ export class SidebarComponent implements OnInit, OnDestroy {
   backToDashboard() {
     this.router.navigate(["/recon-dashboard/home"]);
   }
-}
+} 
