@@ -48,12 +48,25 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes["data"]) {
       this.applyFilter();
       this.selectedRows.clear();
+      this.updatePagedData(); // Add this line
     }
+    
+    // if (changes["pageIndex"] || changes["pageSize"]) {
+    //   this.updatePagedData(); // Add this line
+    // }
+  }
+
+  // Add this new method
+  updatePagedData(): void {
+    const startIndex = this.pageIndex * this.pageSize;
+    const endIndex = startIndex + this.pageSize;
+    this.pagedData = this.filteredData.slice(startIndex, endIndex);
   }
 
   onSearch(): void {
     this.pageIndex = 0;
     this.applyFilter();
+    this.updatePagedData();
   }
 
   applyFilter(): void {
@@ -67,6 +80,7 @@ export class ReconDashboardTableComponent implements OnChanges {
         )
       );
     }
+    this.updatePagedData();
   }
 
   get pageStart(): number {
@@ -75,15 +89,15 @@ export class ReconDashboardTableComponent implements OnChanges {
       : this.pageIndex * this.pageSize + 1;
   }
 
+  get totalPages(): number {
+    return Math.ceil(this.totalElements / this.pageSize);
+  }
+
   get pageEnd(): number {
     return Math.min(
       (this.pageIndex + 1) * this.pageSize,
       this.totalElements
     );
-  }
-
-  get totalPages(): number {
-    return Math.ceil(this.totalElements / this.pageSize);
   }
 
   prevPage(): void {
@@ -97,18 +111,18 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   nextPage(): void {
     if (this.pageIndex < this.totalPages - 1) {
-      this.pageChange.emit({
-        pageIndex: this.pageIndex + 1,
-        pageSize: this.pageSize
-      });
-    }
+        this.pageChange.emit({
+          pageIndex: this.pageIndex + 1,
+          pageSize: this.pageSize
+        });
+      }
   }
 
   goToPage(index: number): void {
     this.pageChange.emit({
-      pageIndex: index,
-      pageSize: this.pageSize
-    });
+        pageIndex: index,
+        pageSize: this.pageSize
+      });
   }
 
   /* CHECKBOX SELECTION */

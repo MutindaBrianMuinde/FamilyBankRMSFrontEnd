@@ -92,9 +92,24 @@ export class DashboardFilterComponent {
   }
 
   openDatePicker() {
-    this.dialog.open(DateRangePickerComponent, {
-      // width: '800px',
+    const dialogRef = this.dialog.open(DateRangePickerComponent, {
       maxHeight: "85vh",
+      data: { mode: "single-date" }, // or 'range' if needed
+    });
+
+    dialogRef.afterClosed().subscribe((result: any) => {
+      if (!result) return;
+
+      if (result.date) {
+        // Single-date mode
+        this.filterForm.patchValue({ startDate: result.date, endDate: "" });
+      } else if (result.start && result.end) {
+        // Range mode
+        this.filterForm.patchValue({
+          startDate: result.start,
+          endDate: result.end,
+        });
+      }
     });
   }
 

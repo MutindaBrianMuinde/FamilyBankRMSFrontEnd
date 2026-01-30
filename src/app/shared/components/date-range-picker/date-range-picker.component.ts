@@ -61,19 +61,17 @@ export class DateRangePickerComponent {
   ];
   filteredDurations: any[] = []
 
-  // For Single Date Pick, parse into the dialog data,  mode = 'single-date, else default is date range pick
   ngOnInit() {
     this.filterDurations();
   }
 
   filterDurations() {
     if (this.data && this.data.mode && this.data.mode === 'single-date') {
-      // Show only Today, Yesterday, Last 7 Days
       this.filteredDurations = this.durations.slice(0, 2);
       this.setTodayDuration()
     } else {
       this.filteredDurations = [...this.durations];
-      this.setLastMonthDuration()
+      this.setTodayDuration()
     }
   }
   // setLastMonthDuration
@@ -182,7 +180,6 @@ export class DateRangePickerComponent {
       : new Date();
   }
 
-  // selectDate
   selectDate(day: number, monthDate: Date) {
      const selectedDate = this.normalize(
     new Date(monthDate.getFullYear(), monthDate.getMonth(), day)

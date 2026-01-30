@@ -1,17 +1,18 @@
-<div class="mb-3 tailwind-only">
-    <div class="relative w-full max-w-md">
+<ng-content select="[page-widgets]"></ng-content>
+<div class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
+    <div class="relative w-full max-w-[650px]">
         <input
         type="text"
         placeholder="{{ searchPlaceholder }}"
         [(ngModel)]="searchText"
         (input)="onSearch()"
-        class="w-full pl-10 pr-10 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
+        class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
         />
 
         <div
         class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
         >
-        <mat-icon class="text-gray-400 text-base leading-none">search</mat-icon>
+        <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
         </div>
 
         <button
@@ -69,43 +70,42 @@
         <table class="w-full border-collapse">
             <thead>
                 <tr class="!border-b border-gray-400">
-                    <th
-                        *ngFor="let col of columns"
-                        class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
-                    >
-                        <ng-container [ngSwitch]="col.type">
-
-                            <!-- SELECT ALL CHECKBOX -->
-                            <ng-container *ngSwitchCase="'checkbox'">
+                <th
+                    *ngFor="let col of columns"
+                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
+                >
+                    <ng-container [ngSwitch]="col.type">
+                        <!-- SELECT ALL CHECKBOX -->
+                        <ng-container *ngSwitchCase="'checkbox'">
                             <input
                                 type="checkbox"
                                 [checked]="isAllSelected()"
                                 (click)="toggleAll($event)"
                                 class="cursor-pointer accent-[#2A5CAA]"
                             />
-                            </ng-container>
-
-                            <!-- NORMAL HEADER -->
-                            <ng-container *ngSwitchDefault>
-                            {{ col.label }}
-                            </ng-container>
-
                         </ng-container>
-                    </th>
 
-                    <th
-                        *ngIf="actions.length > 0"
-                        class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center"
-                    >
-                        Action
-                    </th>
+                        <!-- NORMAL HEADER -->
+                        <ng-container *ngSwitchDefault>
+                            {{ col.label }}
+                        </ng-container>
+
+                    </ng-container>
+                </th>
+
+                <th
+                    *ngIf="actions.length > 0"
+                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center"
+                >
+                    Actions
+                </th>
                 </tr>
             </thead>
 
             <tbody>
                 <tr
-                *ngFor="let row of data; let i = index"
-                class="!border-b border-gray-300 hover:bg-gray-50 transition"
+                *ngFor="let row of pagedData; let i = index"
+                class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100"
                 (click)="rowClick.emit(row)"
                 >
                 <td
@@ -114,8 +114,7 @@
                     style="font-family: Inter, Helvetica, Arial, sans-serif"
                 >
                     <ng-container [ngSwitch]="col.type">
-                        <!-- ROW CHECKBOX -->
-                        <ng-container *ngSwitchCase="'checkbox'">
+                         <ng-container *ngSwitchCase="'checkbox'">
                         <input
                             type="checkbox"
                             [checked]="isSelected(row)"
@@ -123,8 +122,6 @@
                             class="cursor-pointer accent-[#2A5CAA]"
                         />
                         </ng-container>
-
-                        <!-- BADGE -->
                         <span
                             *ngSwitchCase="'badge'"
                             class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"
@@ -156,7 +153,6 @@
                             </ng-template>
                         </span> -->
                         <ng-container *ngSwitchDefault>
-
                             <!-- INDEX -->
                             <ng-container *ngIf="col.field === 'index'">
                                 {{ getRowNumber(i) }}
@@ -165,16 +161,16 @@
                             <!-- TRAN PARTICULAR (WRAP + FIXED WIDTH) -->
                             <ng-container *ngIf="col.field === 'tranParticular'">
                                 <div
-                                class="max-w-[320px] whitespace-normal break-words leading-snug"
-                                >
-                                {{ row?.[col.field] }}
+                                    class="max-w-[320px] whitespace-normal break-words leading-snug"
+                                    >
+                                    {{ row?.[col.field] }}
                                 </div>
                             </ng-container>
 
                             <!-- ALL OTHER FIELDS -->
                             <ng-container *ngIf="col.field !== 'index' && col.field !== 'tranParticular'">
                                 <span class="truncate">
-                                {{ row?.[col.field] }}
+                                    {{ row?.[col.field] }}
                                 </span>
                             </ng-container>
 
@@ -186,29 +182,29 @@
                     class="px-2 py-2 text-center align-middle"
                 >
                     <div class="flex items-center justify-center gap-1.5">
-                    <ng-container *ngFor="let action of actions">
-                        <button
-                        *ngIf="!action.show || action.show(row)"
-                        (click)="action.onClick(row); $event.stopPropagation()"
-                        matTooltip="{{
-                            !action.label ? getActionLabel(action.icon) : ''
-                        }}"
-                        matTooltipPosition="below"
-                        class="border !border-[#2a5caa] flex items-center gap-0.5 px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
-                        style="font-family: Inter, Helvetica, Arial, sans-serif"
-                        >
-                        <mat-icon class="!text-[14px] leading-none text-black">
-                            {{ action.icon }}
-                        </mat-icon>
+                        <ng-container *ngFor="let action of actions">
+                            <button
+                            *ngIf="!action.show || action.show(row)"
+                            (click)="action.onClick(row); $event.stopPropagation()"
+                            matTooltip="{{
+                                !action.label ? getActionLabel(action.icon) : ''
+                            }}"
+                            matTooltipPosition="below"
+                            class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                            style="font-family: Inter, Helvetica, Arial, sans-serif"
+                            >
+                            <mat-icon class="!text-[14px] leading-none text-black">
+                                {{ action.icon }}
+                            </mat-icon>
 
-                        <span
-                            *ngIf="action.label"
-                            class="text-[11px] leading-none tracking-tight text-black"
-                        >
-                            {{ action.label }}
-                        </span>
-                        </button>
-                    </ng-container>
+                            <span
+                                *ngIf="action.label"
+                                class="text-[11px] leading-none tracking-tight text-black"
+                            >
+                                {{ action.label }}
+                            </span>
+                            </button>
+                        </ng-container>
                     </div>
                 </td>
                 </tr>
@@ -232,8 +228,8 @@
                 ‹
             </button>
 
-            <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-                {{ pageIndex + 1 }}
+            <span class="px-3 py-1 font-medium">
+                {{ pageIndex + 1 }} / {{ totalPages }}
             </span>
 
             <button

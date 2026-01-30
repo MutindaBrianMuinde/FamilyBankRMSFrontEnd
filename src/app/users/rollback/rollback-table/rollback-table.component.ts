@@ -24,7 +24,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() buttons: string[] = [];
 
   @Input() showSearch = true;
-  @Input() searchPlaceholder = 'Search';
+  @Input() searchPlaceholder = '';
   searchTerm = '';
 
   private destroy$ = new Subject<void>();

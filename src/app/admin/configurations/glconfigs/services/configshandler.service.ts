@@ -22,7 +22,7 @@ export class ConfigshandlerService {
     page: number,
     size: number,
     sortBy: string,
-    direction: string
+    direction: string,
   ): Observable<any> {
     const params = {
       page: page.toString(),
@@ -40,7 +40,7 @@ export class ConfigshandlerService {
       catchError((error) => {
         console.error("Error fetching any details", error);
         return of(null); // or handle error accordingly
-      })
+      }),
     );
   }
 
@@ -57,26 +57,24 @@ export class ConfigshandlerService {
     return this.http.post<{message: string}>(createSubsidiaryUrl, subsidiaryData);
   }
 
+  deleteSub(id: number): Observable<any> {
+    const url = `${this.subsidiary_url}soft-delete/${id}`;
+    return this.http.delete<any>(url);
+  }
 
+  getAllinactiveanys(anyId): Observable<any> {
+    const getAllinactiveanysUrl = `${this.subsidiary_url}inactive-anys`;
 
-
-  deleteSub(id: number): Observable<{message: string}> {
-    console.log('Deleting status condition ID:', id);
-  
-    return this.http.delete< {message: string}>(
-      `${this.subsidiary_url}soft-delete/${id}`,
-      // { params: { id: id.toString() } }
-    );
+    return this.http.put<any>(getAllinactiveanysUrl, {});
   }
 
   
 
-  updateSubsidiary(id, payload): Observable<{message: string}> {
-    const getAllinactiveanysUrl = `${this.subsidiary_url}update/${id}`;
-
-    return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
+  updateSubsidiary(id: number, payload: any): Observable<any> {
+    const url = `${this.subsidiary_url}update/${id}`;
+    return this.http.put<any>(url, payload); // send the correct payload
   }
-
+  
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
   createCurrency(currencyData: {
     currencyName: string;
@@ -85,12 +83,6 @@ export class ConfigshandlerService {
     return this.http.post<{message: string}>(`${this.currency_url}`, currencyData);
   }
 
-
-    updateCurrency(id, payload): Observable<{message: string}> {
-    const getAllinactiveanysUrl = `${this.currency_url}/update/${id}`;
-
-    return this.http.put<{message: string}>(getAllinactiveanysUrl, payload);
-  }
 
 
     deleteCurrency(id: number): Observable<{message: string}> {
@@ -106,7 +98,7 @@ export class ConfigshandlerService {
     page: number,
     size: number,
     sortBy: string,
-    sortDir: string
+    sortDir: string,
   ) {
     // const params = { page: page.toString(), size: size.toString(), sort: `${sortBy},${sortDir}` };
     const params = {
@@ -116,6 +108,14 @@ export class ConfigshandlerService {
       sortDir: sortDir,
     };
     return this.http.get<any>(`${this.currency_url}`, { params });
+  }
+
+  
+    updateCurrency(
+    id: number,
+    currencyData: { currencyName: string; status: boolean },
+  ): Observable<any> {
+    return this.http.put<any>(`${this.currency_url}/${id}`, currencyData);
   }
 
   /********************************************=========CONFIGURE MODULE TYPES SERVICE =============********************* */
@@ -131,7 +131,7 @@ export class ConfigshandlerService {
     page: number,
     size: number,
     sortBy: string,
-    direction: string
+    direction: string,
   ) {
     const params = {
       page: page.toString(),
@@ -216,15 +216,15 @@ export class ConfigshandlerService {
   deleteGLAccount(id: number): Observable<any> {
     return this.http.delete(`${this.glmaintenance_url}/${id}`);
   }
-    /**
+  /**
    * Get GL Accounts filtered by approval status (used for tabs: APPROVED, PENDING, REJECTED)
    */
   getGLAccountsByApprovalStatus(
-    approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED',
+    approvalStatus: "APPROVED" | "PENDING" | "REJECTED",
     page: number = 0,
     size: number = 10,
-    sortBy: string = 'id',
-    direction: string = 'asc'
+    sortBy: string = "id",
+    direction: string = "asc",
   ): Observable<any> {
     const params = {
       page: page.toString(),
@@ -235,7 +235,7 @@ export class ConfigshandlerService {
 
     return this.http.get<any>(
       `${this.glmaintenance_url}/approval-status/${approvalStatus}`,
-      { params }
+      { params },
     );
   }
 
@@ -243,21 +243,18 @@ export class ConfigshandlerService {
    * Approve a pending GL account (changes status to active & approvalStatus to APPROVED)
    */
   approveGLAccount(id: number): Observable<any> {
-    return this.http.post<any>(
-      `${this.glmaintenance_url}/approve/${id}`,
-      {}
-    );
+    return this.http.post<any>(`${this.glmaintenance_url}/approve/${id}`, {});
   }
 
   /**
    * Reject a pending GL account (sets approvalStatus to REJECTED with reason)
    */
   rejectGLAccount(id: number, reason: string): Observable<any> {
-    const params = new HttpParams().set('reason', reason);
+    const params = new HttpParams().set("reason", reason);
     return this.http.post<any>(
       `${this.glmaintenance_url}/reject/${id}`,
       {},
-      { params }
+      { params },
     );
   }
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
@@ -265,7 +262,12 @@ export class ConfigshandlerService {
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
   // File Configuration Methods
   getAllFileConfigurations(): Observable<any> {
-    return this.http.get(`${this.filesconfigs_url}`);
+    const params = new HttpParams()
+    .set('page', '0')
+    .set('size', '1000')           
+    .set('sortBy', 'id')
+    .set('direction', 'asc');
+    return this.http.get<any>(this.filesconfigs_url, { params });
   }
 
   getFileConfigurationById(id: number): Observable<any> {
@@ -315,8 +317,7 @@ export class ConfigshandlerService {
   activateFileSource(id: number): Observable<any> {
     return this.http.patch(
       `${this.srclocation_url}/file-sources/${id}/activate`,
-      {}
+      {},
     );
   }
 }
-
