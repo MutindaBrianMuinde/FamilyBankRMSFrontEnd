@@ -297,5 +297,18 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
    getEmailDownloadProgress(taskId: string): Observable<FileDownloadProgress> {
     return this.http.get<FileDownloadProgress>(`${this.emailUrl}/progress/${taskId}`);
   }
+
+
+
+
+    // ==================== DATABASE File Operations ====================
+// Test DATABASE Connection
+
+
+  testDatabaseConnection(request: DatabaseTestConnectionRequest): Observable<any> {
+    console.log('Testing DATABASE connection:', request);
+    return this.http.post<any>(`${this.databaseUrl}/test-connection`, request);
+  }
+
 }
 
