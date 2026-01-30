@@ -39,6 +39,8 @@ import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.compo
 import { RollbackComponent } from "./rollback/rollback.component";
 import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table.component";
 import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
+import { ColumnPreferenceModalComponent } from './reconciliation/column-preference-modal/column-preference-modal.component';
+import { DragDropModule } from "@angular/cdk/drag-drop";
 
 @NgModule({
   declarations: [
@@ -51,9 +53,11 @@ import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.co
     AddRollbackComponent,
     RollbackComponent,
     RollbackTableComponent,
-    ViewRollbackComponent
+    ViewRollbackComponent,
+    ColumnPreferenceModalComponent
   ],
   imports: [
+    DragDropModule,
     CommonModule,
     UsersRoutingModule,
     SharedModule,
