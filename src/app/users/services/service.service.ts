@@ -332,29 +332,4 @@ export class ServiceService {
       body
     );
   }
-
-  //Transactions
-  getTransactions(date: string, moduleId: number, status: string, sourceType: 'SOURCE' | 'DESTINATION'): Observable<any> {
-    return this._http.get(`${environment.baseUrl}/api/v1/analytics/transactions/by-source`, {
-      params: {
-        date,
-        moduleId: moduleId.toString(),
-        status,
-        sourceType,
-        page: '0',
-        size: '200'
-      }
-    });
-  }
-
-  manualMatch(body: {
-    transactionPairs: { leftTransactionId: number; rightTransactionId: number }[];
-    reason: string;
-    manualMatchAction: 'MATCH' | 'UNMATCH';
-  }) {
-    return this._http.post<any>(
-      `${environment.baseUrl}/api/v1/manual-execution/manual-match`,
-      body
-    );
-  }
 }
