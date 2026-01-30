@@ -277,5 +277,19 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
     return this.http.post<any>(`${this.emailUrl}/test-connection`, request);
   }
 
+
+  // Download emails within date range
+
+
+  downloadEmailFolder(sourceLocationId: number, fromDate: string, toDate: string, async: boolean = false): Observable<any> {
+    const params = new HttpParams()
+      .set('sourceLocationId', sourceLocationId.toString())
+      .set('dateStr', fromDate)
+      .set('toDate', toDate)
+      .set('async', async.toString());
+
+    console.log('Downloading emails with params:', { sourceLocationId, fromDate, toDate, async });
+    return this.http.post<any>(`${this.emailUrl}/download-folder`, null, { params });
+  }
 }
 
