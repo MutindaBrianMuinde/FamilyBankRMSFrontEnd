@@ -223,4 +223,17 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
     return this.http.post<any>(`${this.sftpUrl}/test-connection`, request);
   }
 
+
+  downloadSftpFolder(sourceLocationId: number, dateStr: string, async: boolean = false): Observable<any> {
+    const params = new HttpParams()
+      .set('sourceLocationId', sourceLocationId.toString())
+      .set('dateStr', dateStr)
+      .set('async', async.toString());
+
+    console.log('Downloading SFTP folder with params:', { sourceLocationId, dateStr, async });
+    return this.http.post<any>(`${this.sftpUrl}/download-folder`, null, { params });
+  }
+
+
 }
+
