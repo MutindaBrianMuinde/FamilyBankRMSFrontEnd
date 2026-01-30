@@ -10,6 +10,7 @@ import { BaseComponent } from 'src/app/shared/components/base/base.component';
 })
 export class ViewHttumComponent extends BaseComponent implements OnInit {
   httumConfigs: any[] = [];
+  glExpanded: { [key: number]: boolean } = {}; // keyed by httum id
 
   constructor(
     public dialogRef: MatDialogRef<any>,
@@ -17,15 +18,23 @@ export class ViewHttumComponent extends BaseComponent implements OnInit {
   ) {
     super();
 
-    // ✅ Ensure array always
     this.httumConfigs = Array.isArray(data.httum)
       ? data.httum
       : [data.httum];
 
-    console.log('HTTUM received in dialog:', this.httumConfigs);
+    // default → expanded
+    this.httumConfigs.forEach(cfg => {
+      this.glExpanded[cfg.id] = true;
+    });
+
+    console.log('HTTUM configs in dialog:', this.httumConfigs);
   }
 
   ngOnInit(): void {}
+
+  toggleGl(id: number): void {
+    this.glExpanded[id] = !this.glExpanded[id];
+  }
 
   toDate(dateArray: number[] | null): Date | null {
     if (!dateArray) return null;
@@ -33,14 +42,16 @@ export class ViewHttumComponent extends BaseComponent implements OnInit {
     return new Date(year, month - 1, day, hour, min, sec);
   }
 
-  isAmountSource(source: string, type: string): boolean {
-    return source === type;
-  }
-
   getNarrationArray(glEntry: any): any[] {
     if (!glEntry?.narrationConfig) return [];
     return Array.isArray(glEntry.narrationConfig)
       ? glEntry.narrationConfig
       : [glEntry.narrationConfig];
+  }
+
+  formatColumnName(column: string): string {
+    // Convert camelCase to normal text with spaces
+    return column.replace(/([A-Z])/g, ' $1')
+    .replace(/^./, str => str.toUpperCase());
   }
 }

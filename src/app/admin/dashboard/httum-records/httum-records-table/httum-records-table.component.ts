@@ -133,7 +133,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         return { text: 'Approved', color: 'green' };
       case 'pending':
         return { text: 'Pending', color: 'blue' };
-      case 'pending_deletion':
+      case 'pending_delete':
         return { text: 'Pending Deletion', color: 'red' };
       default:
         return { text: status || 'Unknown', color: 'gray' };

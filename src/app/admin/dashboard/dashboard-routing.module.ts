@@ -29,13 +29,19 @@ const routes: Routes = [
     component: AirtimeReconComponent,
   },
   {
-      path: 'httum-records',
-      children: [
-        { path: '', component: HttumRecordsComponent },
-        { path: 'add', component: AddHttumConfigComponent },
-        { path: ':mode/:id', component: AddHttumConfigComponent },
-      ]
-    },
+    path: 'httum-records', 
+    component: HttumRecordsComponent,
+  },
+  {
+    path: 'httum-records/add', 
+    component: AddHttumConfigComponent,
+  },
+  { path: 'httum-records/:mode/:id', 
+    component: AddHttumConfigComponent,
+    data: {
+      title: 'Edit/View HTTUM Configuration'
+    }
+  },
 
   { path: "**", component: Page404Component },
 ];

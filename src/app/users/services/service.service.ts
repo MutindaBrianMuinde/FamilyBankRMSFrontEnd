@@ -174,7 +174,7 @@ export class ServiceService {
   }
 
   updateHTTUM(httumConfigId: Number, postDetails: any) {
-    const API_URL = `${environment.baseUrl}/api/httum-config/${httumConfigId}`;
+    const API_URL = `${environment.baseUrl}/api/httum-config/update/${httumConfigId}`;
     const headers = new HttpHeaders().set("Accept", "application/json");
     const requestBody = postDetails;
     return this._http.put(API_URL, requestBody, { headers }).pipe(
@@ -186,12 +186,12 @@ export class ServiceService {
     );
   }
 
-  verifyHTTUM(Id: number) {
-    let API_URL = `${environment.baseUrl}/api/httum-config/${Id}/approve`
+  verifyHTTUM(id: number) {
+    let API_URL = `${environment.baseUrl}/api/httum-config/${id}/approve`
     const params = {
-      Id
+      id
     };
-    return this._http.put<any>(API_URL, { params });
+    return this._http.post<any>(API_URL, { params });
   }
 
   deleteHTTUM(id: number) {
@@ -201,6 +201,11 @@ export class ServiceService {
   fetchHTTUM(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/httum-config`;
     return this._http.get<any>(API_URL, { params });
+  }
+
+  fetchHTTUMById(id: number): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/${id}`;
+    return this._http.get<any>(API_URL, { });
   }
 
   fetchModules(): Observable<any> {
