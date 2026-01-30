@@ -75,12 +75,26 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  actions = [
+  deletingActions = [
     ...this.view,
     {
       label: "Approve",
       icon: "check_circle",
       onClick: (row: any) => this.approveHTTTUMConfig(row),
+    },
+  ];
+
+  approvedActions = [
+    ...this.view,
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: any) => this.editHTTUMConfig(row),
+    },
+    {
+      label: "Delete",
+      icon: "delete",
+      onClick: (row: any) => this.deleteHTTUMConfig(row),
     },
   ];
 
