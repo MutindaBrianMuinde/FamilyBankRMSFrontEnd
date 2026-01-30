@@ -714,8 +714,10 @@ export class AddGfrConfigurationComponent implements OnInit {
   Math = Math;
 
   headers: string[] = [];
+  headerLower: string[] = []; // Cache for lowercase headers
   rows: any[][] = [];
   headerLabels: Record<string, string> = {};
+  mappedColumnsForRRNCache: Array<{index: number, name: string, header: string, xmlPath?: string}> = []; // Cache for RRN columns
 
   currentPage = 1;
   pageSize = 10;
@@ -758,6 +760,10 @@ export class AddGfrConfigurationComponent implements OnInit {
   private applyHeaderLabels() {
     this.headerLabels = {};
     (this.headers || []).forEach(h => this.headerLabels[h] = this.toTitle(h));
+    // Populate lowercase cache for performance
+    this.headerLower = this.headers.map(h => h.toLowerCase());
+    // Rebuild mappedColumnsForRRN cache
+    this.rebuildMappedColumnsForRRN();
   }
 
   // ------------ API load (server-side paging/sort/search) -------------
@@ -1040,44 +1046,35 @@ export class AddGfrConfigurationComponent implements OnInit {
     return this.headers.map((c, i) => `${i}:${c}`).join(', ');
   }
 
-  // Get only mapped columns with their actual file column indices
-  get mappedColumnsForRRN(): Array<{index: number, name: string, header: string, xmlPath?: string}> {
-    // For RRN extraction, we need to use the ACTUAL file column indices from headers
-    // not the configured colIndex values
-    const result = this.columnMappings
-      .map((col, arrayIndex) => ({ col, arrayIndex }))  // Keep track of array index
+  // Rebuild the mappedColumnsForRRN cache
+  private rebuildMappedColumnsForRRN(): void {
+    this.mappedColumnsForRRNCache = this.columnMappings
+      .map((col, arrayIndex) => ({ col, arrayIndex }))
       .filter(({ col }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
           return col.colIndex !== null && col.colIndex !== undefined;
         } else if (this.basicConfig.parsingMethod === 'fixed_width') {
-          // For fixed_width, include columns that have positions OR are mapped
           return (col.startPosition !== null && col.endPosition !== null) || 
                  (col.colIndex !== null && col.colIndex !== undefined);
         } else if (this.basicConfig.parsingMethod === 'xml') {
-          // For XML, include columns that have xmlPath configured
           return col.xmlPath && col.xmlPath.trim() !== '';
         }
         return false;
       })
       .map(({ col, arrayIndex }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
-          // For delimited, use the colIndex value that was mapped in Step 3
-          // This is the actual file column index the user specified
           return {
             index: col.colIndex !== null && col.colIndex !== undefined ? col.colIndex : arrayIndex,
             name: col.colName,
             header: col.header || col.colName
           };
         } else if (this.basicConfig.parsingMethod === 'fixed_width') {
-          // For fixed_width, use the array index as the preview index
-          // This is the position in the columnMappings array
           return {
             index: arrayIndex,
             name: col.colName,
             header: col.header || col.colName
           };
         } else if (this.basicConfig.parsingMethod === 'xml') {
-          // For XML, use array index and include xmlPath for reference
           return {
             index: arrayIndex,
             name: col.colName,
@@ -1092,8 +1089,11 @@ export class AddGfrConfigurationComponent implements OnInit {
         };
       })
       .filter(col => col.index >= 0);
-    
-    return result;
+  }
+
+  // Get only mapped columns with their actual file column indices
+  get mappedColumnsForRRN(): Array<{index: number, name: string, header: string, xmlPath?: string}> {
+    return this.mappedColumnsForRRNCache;
   }
 
   // Get formatted string of mapped columns for display
