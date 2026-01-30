@@ -266,5 +266,16 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
 
 
 
+
+
+    // ==================== EMAIL File Operations ====================
+
+// Test EMAIL Connection
+
+  testEmailConnection(request: EmailTestConnectionRequest): Observable<any> {
+    console.log('Testing EMAIL connection:', request);
+    return this.http.post<any>(`${this.emailUrl}/test-connection`, request);
+  }
+
 }
 
