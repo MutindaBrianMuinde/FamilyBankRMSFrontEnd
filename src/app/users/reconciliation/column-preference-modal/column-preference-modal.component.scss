@@ -2,3 +2,79 @@
     width: 12px !important;
     height: 12px !important
 }
+
+::ng-deep .mat-mdc-option .mdc-list-item__primary-text{
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+::ng-deep .mat-mdc-option{
+    min-height: 40px !important;
+}
+
+/* Drag placeholder styling */
+.cdk-drop-list.cdk-drop-list-dragging .cdk-drag-placeholder {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  background-color: rgb(0, 175, 228,0.2);
+  border: 1px dashed #00AFE4 !important;
+  border-radius: 0.5rem;
+//   min-height: 2.5rem;
+//   opacity: 0.6;
+  transition: all 0.2s ease-in-out;
+  content: "";
+}
+
+/* Dragged item styling */
+.cdk-drag-preview {
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+  border-radius: 0.5rem;
+  background-color: white;
+}
+
+/* Drop zone highlight when dragging over */
+.cdk-drop-list.cdk-drop-list-dragging {
+  background-color: #fafafa;
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* Smooth transition for items moving positions */
+.cdk-drag {
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Animation for when items are selected/deselected */
+.w-full.flex.items-center {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Disabled/deselected state */
+.opacity-50 {
+  transition: opacity 0.3s ease-in-out;
+}
+
+/* Hover effect on draggable items */
+.cursor-move:hover {
+  background-color: #f0f0f0;
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* Smooth animation for appearance */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.w-full.flex.items-center {
+  animation: slideIn 0.3s ease-in-out;
+}

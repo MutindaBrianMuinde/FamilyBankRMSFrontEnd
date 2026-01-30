@@ -26,12 +26,12 @@
             <mat-autocomplete #autoCompleteColumn="matAutocomplete" (optionSelected)="selectColumn($event.option.value)">
 
                 <mat-option *ngFor="let column of filterColumns(searchTerm)" [value]="column" (click)="$event.stopPropagation()"
-                    class="flex items-center justify-between p-3 border rounded-lg bg-gray-50">
-                    <div class="flex items-center gap-3">
+                    class="flex items-center justify-between border  bg-gray-50">
+                    <div class="flex items-center gap-2">
                         <span class="text-sm text-gray-700">{{ column }}</span>
                     </div>
 
-                    <img src="assets/images/icons/{{ getIcon(column) }}" class="w-6 h-6 cursor-pointer"
+                    <img src="assets/images/icons/{{ getIcon(column) }}" class="w-4 h-4 cursor-pointer"
                         (click)="$event.stopPropagation(); selectColumn(column)" />
                 </mat-option>
 
