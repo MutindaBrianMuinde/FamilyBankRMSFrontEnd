@@ -2006,6 +2006,13 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (selectedConfig) {
       this.basicConfig.fileConfigName = `${selectedConfig.fileName}${selectedConfig.fileExtension}`;
       this.basicConfig.sourceType = selectedConfig.sourceType;
+      
+      // Auto-select appropriate delimiter for Excel files
+      const fileExtension = selectedConfig.fileExtension?.toLowerCase();
+      if (fileExtension === '.xls' || fileExtension === '.xlsx') {
+        this.basicConfig.delimiter = '\u001F'; // ASCII Unit Separator for Excel
+        this.showAlert('Excel file detected - using safe delimiter for data extraction', 'info');
+      }
     } else {
       this.basicConfig.fileConfigName = '';
       this.basicConfig.sourceType = '';
@@ -3990,6 +3997,7 @@ const DELIMITER_OPTIONS = [
   { label: 'Semicolon (;)', value: ';' },
   { label: 'Tilde (~)', value: '~' },
   { label: 'Tab (\\t)', value: '\\t' },
+  { label: 'Excel (Special)', value: '\u001F', description: 'ASCII Unit Separator - Safe for Excel files' },
   { label: 'Custom', value: 'custom' }
 ];
 
