@@ -23,9 +23,9 @@ import {
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
-import { ReconService } from "../../../recon-status/recon.service";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ReconService } from "../../../recon-status/recon.service";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -113,7 +113,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   fileSourceId: number | null = null;
   mode: "add" | "edit" | "view" = "add";
 
-  configurationTested = false;
+  configurationSaved = false;
   testingConnection = false;
   savedSourceLocationId: number | null = null;
 
@@ -209,8 +209,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private notificationService: NotificationService,
-    private reconService: ReconService,
     private configService: ConfigshandlerService,
+    private reconService: ReconService,
     private snackBar: MatSnackBar,
     private http: HttpClient,
     private cd: ChangeDetectorRef,
@@ -673,6 +673,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
       this.loading = true;
       const fileSourceData: FileSourceData = { ...this.mainForm.value };
+      const sourceType = this.mainForm.get("sourceType")?.value;
 
       // Map hostname for EMAIL source type
       if (
@@ -694,14 +695,31 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         next: (response: any) => {
           this.loading = false;
           this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
-          this.configurationTested = true;
-          this.snackBar.open(
-            this.isEditMode
-              ? "File Source updated successfully!"
-              : "File Source created successfully!",
-            "Close",
-            { duration: 2000 }
-          );
+          this.configurationSaved = true;
+
+          // For EMAIL, skip test and go directly to move files dialog
+          if (sourceType === SourceType.EMAIL) {
+            this.snackBar.open(
+              this.isEditMode
+                ? "Email Source updated successfully! Select date range to download emails."
+                : "Email Source created successfully! Select date range to download emails.",
+              "Close",
+              { duration: 3000 }
+            );
+            // Open move files dialog directly
+            setTimeout(() => {
+              this.openMoveFilesDialog(sourceType);
+            }, 500);
+          } else {
+            // For SFTP and DATABASE, show test button
+            this.snackBar.open(
+              this.isEditMode
+                ? "File Source updated successfully! You can now test the configuration."
+                : "File Source created successfully! You can now test the configuration.",
+              "Close",
+              { duration: 3000 }
+            );
+          }
         },
         error: (error: any) => {
           this.loading = false;
@@ -758,8 +776,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             );
           },
         });
-    
-    }else if (sourceType === SourceType.EMAIL) {
+    } else if (sourceType === SourceType.EMAIL) {
       const testPayload = {
         hostname: this.mainForm.get("hostname")?.value,
         port: Number(this.mainForm.get("port")?.value),
@@ -821,7 +838,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     }
   }
 
-    openMoveFilesDialog(sourceType: SourceType): void {
+  openMoveFilesDialog(sourceType: SourceType): void {
     const dialogData: any = {
       title: "Move Files",
       message: sourceType === SourceType.EMAIL 
@@ -854,7 +871,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     });
   }
 
-moveFiles(
+  moveFiles(
     sourceType: SourceType,
     fromDate?: string,
     toDate?: string,
@@ -1007,7 +1024,6 @@ moveFiles(
         });
     }
   }
-
 
   saveApiConfiguration(): void {
     if (!this.apiConfigForm.valid) {
@@ -1226,6 +1242,12 @@ moveFiles(
       console.log("Prepared form data for patching:", formData);
       this.mainForm.patchValue(formData);
 
+      // Set saved state for edit mode
+      if (this.isEditMode || this.isViewMode) {
+        this.configurationSaved = true;
+        this.savedSourceLocationId = fileSource.id;
+      }
+
       if (fileSource.sourceType === SourceType.API) {
         this.apiConfigForm.patchValue(fileSource);
 
@@ -1280,7 +1302,7 @@ moveFiles(
   }
 }
 
-//  Move Files Dialog Component
+// Move Files Dialog Component
 @Component({
   selector: "app-move-files-dialog",
   template: `
@@ -1288,7 +1310,23 @@ moveFiles(
       <h2 class="dialog-title">{{ data.title }}</h2>
       <div class="dialog-content">
         <p class="dialog-message">{{ data.message }}</p>
-        <div *ngIf="data.requiresDates" class="date-inputs">
+        
+        <!-- Date input for SFTP and DATABASE (single date) -->
+        <div *ngIf="data.sourceType === 'SFTP' || data.sourceType === 'DATABASE'" class="date-inputs">
+          <div class="form-group">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Select Date *</label>
+            <input
+              type="date"
+              [(ngModel)]="dateStr"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-2 focus:ring-blue-500"
+              placeholder="Select date"
+            />
+            <p class="text-xs text-gray-500 mt-1">Files from this date will be downloaded</p>
+          </div>
+        </div>
+
+        <!-- Date range inputs for EMAIL -->
+        <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs">
           <div class="form-group">
             <label class="block text-sm font-medium text-gray-700 mb-1">From Date *</label>
             <input
@@ -1322,7 +1360,7 @@ moveFiles(
           *ngIf="data.showFileOption"
           type="button"
           (click)="onConfirmFile()"
-          [disabled]="data.requiresDates && (!fromDateStr || !toDateStr)"
+          [disabled]="!isDateValid()"
           class="px-4 py-2 text-sm font-medium text-white bg-gray-600 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {{ data.fileButtonText || 'Move File' }}
@@ -1330,7 +1368,7 @@ moveFiles(
         <button
           type="button"
           (click)="onConfirmFolder()"
-          [disabled]="data.requiresDates && (!fromDateStr || !toDateStr)"
+          [disabled]="!isDateValid()"
           class="px-4 py-2 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-[#1e4a8a] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {{ data.confirmText }}
@@ -1342,7 +1380,7 @@ moveFiles(
     `
       .dialog-container {
         padding: 24px;
-        min-width: 400px;
+        min-width: 450px;
       }
       .dialog-title {
         font-size: 20px;
@@ -1361,6 +1399,7 @@ moveFiles(
         display: flex;
         flex-direction: column;
         gap: 16px;
+        margin-top: 16px;
       }
       .form-group {
         width: 100%;
@@ -1373,15 +1412,29 @@ moveFiles(
     `,
   ],
 })
-
 export class MoveFilesDialogComponent {
   fromDateStr: string = "";
   toDateStr: string = "";
+  dateStr: string = "";
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any
-  ) {}
+  ) {
+    // Set default date to today
+    const today = new Date().toISOString().split("T")[0];
+    this.dateStr = today;
+    this.fromDateStr = today;
+    this.toDateStr = today;
+  }
+
+  isDateValid(): boolean {
+    if (this.data.sourceType === "EMAIL") {
+      return !!(this.fromDateStr && this.toDateStr);
+    } else {
+      return !!this.dateStr;
+    }
+  }
 
   onCancel(): void {
     this.dialogRef.close({ confirmed: false });
@@ -1390,8 +1443,8 @@ export class MoveFilesDialogComponent {
   onConfirmFolder(): void {
     this.dialogRef.close({
       confirmed: true,
-      fromDate: this.fromDateStr || null,
-      toDate: this.toDateStr || null,
+      fromDate: this.data.sourceType === "EMAIL" ? this.fromDateStr : this.dateStr,
+      toDate: this.data.sourceType === "EMAIL" ? this.toDateStr : null,
       moveType: "folder",
     });
   }
@@ -1399,16 +1452,12 @@ export class MoveFilesDialogComponent {
   onConfirmFile(): void {
     this.dialogRef.close({
       confirmed: true,
-      fromDate: this.fromDateStr || null,
-      toDate: this.toDateStr || null,
+      fromDate: this.data.sourceType === "EMAIL" ? this.fromDateStr : this.dateStr,
+      toDate: this.data.sourceType === "EMAIL" ? this.toDateStr : null,
       moveType: "file",
     });
   }
 }
-
-
-
-
 
 // Progress Dialog Component
 @Component({
