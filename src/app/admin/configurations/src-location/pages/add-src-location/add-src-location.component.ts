@@ -788,9 +788,36 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           },
         });
     } else if (sourceType === SourceType.DATABASE) {
-      // For DATABASE, you might have a different test endpoint
-      this.testingConnection = false;
-      this.openMoveFilesDialog(sourceType);
+      const testPayload = {
+        hostname: this.mainForm.get("hostname")?.value,
+        port: Number(this.mainForm.get("port")?.value),
+        username: this.mainForm.get("username")?.value,
+        password: this.mainForm.get("password")?.value,
+        databaseType: this.mainForm.get("databaseType")?.value,
+        databaseName: this.mainForm.get("databaseName")?.value,
+        authDatabase: this.mainForm.get("authDatabase")?.value || "",
+      };
+
+      this.reconService
+        .testDatabaseConnection(testPayload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response: any) => {
+            this.testingConnection = false;
+            this.snackBar.open("Connection test successful!", "Close", {
+              duration: 2000,
+            });
+            this.openMoveFilesDialog(sourceType);
+          },
+          error: (error: any) => {
+            this.testingConnection = false;
+            this.snackBar.open(
+              error.error?.message || "Connection test failed",
+              "Close",
+              { duration: 5000 }
+            );
+          },
+        });
     }
   }
 
