@@ -13,8 +13,8 @@ import {
   Validators,
 } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { Subject } from "rxjs";
-import { takeUntil } from "rxjs/operators";
+import { Subject, interval } from "rxjs";
+import { takeUntil, switchMap, takeWhile } from "rxjs/operators";
 import {
   MatDialog,
   MatDialogRef,
@@ -23,6 +23,7 @@ import {
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
+import { ReconService } from "../../../recon-status/recon.service";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
@@ -208,6 +209,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private notificationService: NotificationService,
+    private reconService: ReconService,
     private configService: ConfigshandlerService,
     private snackBar: MatSnackBar,
     private http: HttpClient,
@@ -736,8 +738,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         localPath: this.mainForm.get("localPath")?.value,
       };
 
-      this.http
-        .post("/api/v1/sftp-files/test-connection", testPayload)
+      this.reconService
+        .testSftpConnection(testPayload)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (response: any) => {
@@ -756,11 +758,35 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
             );
           },
         });
-    } else if (sourceType === SourceType.EMAIL) {
-      // For EMAIL, you might have a different test endpoint
-      // For now, we'll just open the dialog directly
-      this.testingConnection = false;
-      this.openMoveFilesDialog(sourceType);
+    
+    }else if (sourceType === SourceType.EMAIL) {
+      const testPayload = {
+        hostname: this.mainForm.get("hostname")?.value,
+        port: Number(this.mainForm.get("port")?.value),
+        username: this.mainForm.get("username")?.value,
+        password: this.mainForm.get("password")?.value,
+      };
+
+      this.reconService
+        .testEmailConnection(testPayload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response: any) => {
+            this.testingConnection = false;
+            this.snackBar.open("Connection test successful!", "Close", {
+              duration: 2000,
+            });
+            this.openMoveFilesDialog(sourceType);
+          },
+          error: (error: any) => {
+            this.testingConnection = false;
+            this.snackBar.open(
+              error.error?.message || "Connection test failed",
+              "Close",
+              { duration: 5000 }
+            );
+          },
+        });
     } else if (sourceType === SourceType.DATABASE) {
       // For DATABASE, you might have a different test endpoint
       this.testingConnection = false;

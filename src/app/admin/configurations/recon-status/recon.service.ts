@@ -323,7 +323,27 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
   }
 
 
-  
+  //Get record count before downloading
+getDatabaseRecordCount(sourceLocationId: number, dateStr: string): Observable<any> {
+    const params = new HttpParams()
+      .set('sourceLocationId', sourceLocationId.toString())
+      .set('dateStr', dateStr);
+
+    return this.http.get<any>(`${this.databaseUrl}/count`, { params }).pipe(
+      map(res => {
+        const data = res.entity || res.data || res.result || res;
+        return data;
+      })
+    );
+  }
+
+
+  // Get database download progress for async operations
+  getDatabaseDownloadProgress(taskId: string): Observable<FileDownloadProgress> {
+    return this.http.get<FileDownloadProgress>(`${this.databaseUrl}/progress/${taskId}`);
+  }
+
+
 
 
 
