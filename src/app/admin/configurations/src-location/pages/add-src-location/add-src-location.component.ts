@@ -824,18 +824,15 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     openMoveFilesDialog(sourceType: SourceType): void {
     const dialogData: any = {
       title: "Move Files",
-      message: `Do you want to move files from the ${sourceType} source?`,
+      message: sourceType === SourceType.EMAIL 
+        ? "Select the date range for emails to download:"
+        : `Select the date for files to download from ${sourceType}:`,
       confirmText: "Move Folder",
       cancelText: "Cancel",
       showFileOption: true,
       fileButtonText: "Move File",
       sourceType: sourceType,
     };
-
-    if (sourceType === SourceType.EMAIL) {
-      dialogData.requiresDates = true;
-      dialogData.message = "Enter the date range to move email files:";
-    }
 
     const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
       disableClose: true,
@@ -847,7 +844,12 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result && result.confirmed) {
-        this.moveFiles(sourceType, result.fromDate, result.toDate, result.moveType);
+        this.moveFiles(
+          sourceType,
+          result.fromDate,
+          result.toDate,
+          result.moveType
+        );
       }
     });
   }
