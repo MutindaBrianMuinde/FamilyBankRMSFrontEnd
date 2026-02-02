@@ -1879,13 +1879,10 @@
                                 </button>
                                 <ng-container *ngFor="let p of visiblePages">
                                     <button *ngIf="p !== -1" (click)="goToPage(p)"
-                                        [class.bg-green-600]="p === currentPage" [class.text-white]="p === currentPage"
-                                        [class.border-green-600]="p === currentPage"
-                                        [class.shadow-md]="p === currentPage" [class.bg-white]="p !== currentPage"
-                                        [class.text-gray-700]="p !== currentPage"
-                                        [class.border-gray-300]="p !== currentPage"
-                                        [class.hover:bg-gray-50]="p !== currentPage"
-                                        [class.hover:border-gray-400]="p !== currentPage"
+                                        [ngClass]="{
+                                            'bg-green-600 !text-white border-green-600 shadow-md': p === currentPage,
+                                            'bg-white !text-gray-900 border-gray-300 hover:bg-gray-50 hover:border-gray-400': p !== currentPage
+                                        }"
                                         class="px-4 py-2 text-sm font-semibold border-2 rounded-lg transition-all">
                                         {{ p }}
                                     </button>
