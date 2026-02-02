@@ -91,6 +91,8 @@ export class ServiceService {
     private _http: HttpClient
   ) { }
 
+  private draftKey = 'initiateReconDraft';
+
   // Reconciliation Services
   public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
@@ -329,7 +331,74 @@ export class ServiceService {
       body
     );
   }
-  
 
+  saveDraft(moduleType: { id: number; name: string }) {
+    sessionStorage.setItem(this.draftKey, JSON.stringify(moduleType));
+  }
 
+  getDraft(): any | null {
+    const json = sessionStorage.getItem(this.draftKey);
+    return json ? JSON.parse(json) : null;
+  }
+
+  clearDraft() {
+    sessionStorage.removeItem(this.draftKey);
+  }
+
+  fetchPendingManualExecutions(page = 0, size = 200): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
+
+    const params = new HttpParams()
+      .set('manualMatchStatus', 'PENDING')
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  fetchActiveManualRequests(page = 0, size = 200): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
+
+    const params = new HttpParams()
+      .set('manualMatchStatus', 'APPROVED')
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  fetchRejectedManualRequests(page = 0, size = 200): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
+
+    const params = new HttpParams()
+      .set('manualMatchStatus', 'REJECTED')
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  approveManualRequest(requestId: number): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/review`;
+
+    const payload = {
+      transactionIds: [requestId],
+      decision: 'APPROVED',
+      comments: '' // optional for approval
+    };
+
+    return this._http.post<any>(API_URL, payload);
+  }
+
+  rejectManualRequest(requestId: number, reason: string): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/review`;
+
+    const payload = {
+      transactionIds: [requestId],
+      decision: 'REJECTED',
+      comments: reason // mandatory for rejection
+    };
+
+    return this._http.post<any>(API_URL, payload);
+  }
 }

@@ -229,13 +229,13 @@
               </div>
 
               <div class="form-field">
-                <label class="field-label">Recon File Config *</label>
+                <label class="field-label">Recon File *</label>
                 <select formControlName="reconFileConfigId" class="field-select">
-                  <option value="">Select Recon File Config</option>
+                  <option value="">Select Recon File</option>
                   <option *ngFor="let config of reconFileConfigs" [value]="config.id">{{ config.fileName }}</option>
                 </select>
                 <div *ngIf="apiConfigForm.get('reconFileConfigId')?.invalid && apiConfigForm.get('reconFileConfigId')?.touched" class="field-error">
-                  Recon File Config is required
+                  Recon File is required
                 </div>
               </div>
 

@@ -30,8 +30,7 @@
           <app-dynamic-tables
             [pageSubtitle]="'Pending GLs'"
             [TableSubtitle]="'List of GLs pending approval/activation.'"
-            [addButtonLabel]="'Add GL'"
-            [showAddButton]="true"
+            [showAddButton]="false"
             searchPlaceholder="Search Pending GLs..."
             [columns]="baseColumns"
             [data]="pendingGLs"
@@ -48,7 +47,7 @@
             [pageSubtitle]="'Rejected GLs'"
             [TableSubtitle]="'List of rejected GLs in the system.'"
             [addButtonLabel]="'Add GL'"
-            [showAddButton]="true"
+            [showAddButton]="false"
             searchPlaceholder="Search Rejected GLs..."
             [columns]="rejectedColumns"
             [data]="rejectedGLs"
