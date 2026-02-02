@@ -1310,66 +1310,79 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       <h2 class="dialog-title">{{ data.title }}</h2>
       <div class="dialog-content">
         <p class="dialog-message">{{ data.message }}</p>
-        
-        <!-- Date input for SFTP and DATABASE (single date) -->
-        <div *ngIf="data.sourceType === 'SFTP' || data.sourceType === 'DATABASE'" class="date-inputs">
+
+        <!-- Single Date Picker for SFTP/DATABASE -->
+        <div class="date-inputs" *ngIf="data.sourceType !== 'EMAIL'">
           <div class="form-group">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Select Date *</label>
-            <input
-              type="date"
-              [(ngModel)]="dateStr"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-2 focus:ring-blue-500"
-              placeholder="Select date"
-            />
-            <p class="text-xs text-gray-500 mt-1">Files from this date will be downloaded</p>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Select Date</mat-label>
+              <input
+                matInput
+                [matDatepicker]="picker"
+                [(ngModel)]="selectedDate"
+                placeholder="Select date"
+                required
+              />
+              <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+              <mat-datepicker #picker></mat-datepicker>
+              <mat-hint>Files from this date will be downloaded</mat-hint>
+            </mat-form-field>
           </div>
         </div>
 
-        <!-- Date range inputs for EMAIL -->
-        <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs">
+        <!-- Date Range Picker for EMAIL -->
+        <div class="date-inputs" *ngIf="data.sourceType === 'EMAIL'">
           <div class="form-group">
-            <label class="block text-sm font-medium text-gray-700 mb-1">From Date *</label>
-            <input
-              type="date"
-              [(ngModel)]="fromDateStr"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-2 focus:ring-blue-500"
-              placeholder="Select from date"
-            />
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>From Date</mat-label>
+              <input
+                matInput
+                [matDatepicker]="fromPicker"
+                [(ngModel)]="fromDate"
+                [max]="toDate"
+                placeholder="Select from date"
+                required
+              />
+              <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+              <mat-datepicker #fromPicker></mat-datepicker>
+            </mat-form-field>
           </div>
 
           <div class="form-group">
-            <label class="block text-sm font-medium text-gray-700 mb-1">To Date *</label>
-            <input
-              type="date"
-              [(ngModel)]="toDateStr"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-2 focus:ring-blue-500"
-              placeholder="Select to date"
-            />
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>To Date</mat-label>
+              <input
+                matInput
+                [matDatepicker]="toPicker"
+                [(ngModel)]="toDate"
+                [min]="fromDate"
+                placeholder="Select to date"
+                required
+              />
+              <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+              <mat-datepicker #toPicker></mat-datepicker>
+            </mat-form-field>
           </div>
         </div>
       </div>
+
       <div class="dialog-actions">
-        <button
-          type="button"
-          (click)="onCancel()"
-          class="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
-        >
+        <button mat-button (click)="onCancel()">
           {{ data.cancelText }}
         </button>
         <button
-          *ngIf="data.showFileOption"
-          type="button"
+          mat-raised-button
+          color="accent"
           (click)="onConfirmFile()"
           [disabled]="!isDateValid()"
-          class="px-4 py-2 text-sm font-medium text-white bg-gray-600 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {{ data.fileButtonText || 'Move File' }}
         </button>
         <button
-          type="button"
+          mat-raised-button
+          color="primary"
           (click)="onConfirmFolder()"
           [disabled]="!isDateValid()"
-          class="px-4 py-2 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-[#1e4a8a] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {{ data.confirmText }}
         </button>
@@ -1382,28 +1395,38 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         padding: 24px;
         min-width: 450px;
       }
+
       .dialog-title {
         font-size: 20px;
         font-weight: 600;
         color: #2A5CAA;
         margin: 0 0 16px 0;
       }
+
       .dialog-content {
         margin-bottom: 24px;
       }
+
       .dialog-message {
         color: #4b5563;
         margin-bottom: 16px;
       }
+
       .date-inputs {
         display: flex;
         flex-direction: column;
         gap: 16px;
         margin-top: 16px;
       }
+
       .form-group {
         width: 100%;
       }
+
+      .full-width {
+        width: 100%;
+      }
+
       .dialog-actions {
         display: flex;
         justify-content: flex-end;
@@ -1413,26 +1436,20 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   ],
 })
 export class MoveFilesDialogComponent {
-  fromDateStr: string = "";
-  toDateStr: string = "";
-  dateStr: string = "";
+  selectedDate: Date = new Date();
+  fromDate: Date = new Date();
+  toDate: Date = new Date();
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any
-  ) {
-    // Set default date to today
-    const today = new Date().toISOString().split("T")[0];
-    this.dateStr = today;
-    this.fromDateStr = today;
-    this.toDateStr = today;
-  }
+  ) {}
 
   isDateValid(): boolean {
     if (this.data.sourceType === "EMAIL") {
-      return !!(this.fromDateStr && this.toDateStr);
+      return !!(this.fromDate && this.toDate);
     } else {
-      return !!this.dateStr;
+      return !!this.selectedDate;
     }
   }
 
@@ -1443,8 +1460,12 @@ export class MoveFilesDialogComponent {
   onConfirmFolder(): void {
     this.dialogRef.close({
       confirmed: true,
-      fromDate: this.data.sourceType === "EMAIL" ? this.fromDateStr : this.dateStr,
-      toDate: this.data.sourceType === "EMAIL" ? this.toDateStr : null,
+      fromDate: this.data.sourceType === "EMAIL" 
+        ? this.formatDate(this.fromDate) 
+        : this.formatDate(this.selectedDate),
+      toDate: this.data.sourceType === "EMAIL" 
+        ? this.formatDate(this.toDate) 
+        : null,
       moveType: "folder",
     });
   }
@@ -1452,13 +1473,24 @@ export class MoveFilesDialogComponent {
   onConfirmFile(): void {
     this.dialogRef.close({
       confirmed: true,
-      fromDate: this.data.sourceType === "EMAIL" ? this.fromDateStr : this.dateStr,
-      toDate: this.data.sourceType === "EMAIL" ? this.toDateStr : null,
+      fromDate: this.data.sourceType === "EMAIL" 
+        ? this.formatDate(this.fromDate) 
+        : this.formatDate(this.selectedDate),
+      toDate: this.data.sourceType === "EMAIL" 
+        ? this.formatDate(this.toDate) 
+        : null,
       moveType: "file",
     });
   }
-}
 
+  private formatDate(date: Date): string {
+    if (!date) return '';
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+}
 // Progress Dialog Component
 @Component({
   selector: "app-progress-dialog",
