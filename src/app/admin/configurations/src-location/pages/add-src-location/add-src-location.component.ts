@@ -852,23 +852,19 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     });
   }
 
-  moveFiles(sourceType: SourceType, fromDate?: string, toDate?: string,     moveType: "folder" | "file" = "folder"
-): void {
+moveFiles(
+    sourceType: SourceType,
+    fromDate?: string,
+    toDate?: string,
+    moveType: "folder" | "file" = "folder"
+  ): void {
     this.loading = true;
 
     const dateStr = fromDate || new Date().toISOString().split("T")[0];
 
-        let downloadObservable;
+    let downloadObservable;
 
-
-    // const params: any = {
-    //   sourceLocationId: this.savedSourceLocationId,
-    //   dateStr: dateStr,
-    //   async: false,
-    // };
-
-  
-   if (sourceType === SourceType.SFTP) {
+    if (sourceType === SourceType.SFTP) {
       if (moveType === "folder") {
         downloadObservable = this.reconService.downloadSftpFolder(
           this.savedSourceLocationId!,
@@ -910,7 +906,107 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         );
       }
     }
+
+    if (downloadObservable) {
+      downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
+        next: (response: any) => {
+          this.loading = false;
+
+          // Check if operation is async and we need to poll for progress
+          if (response.taskId) {
+            this.pollDownloadProgress(sourceType, response.taskId);
+          } else {
+            this.snackBar.open(
+              `Files moved successfully! ${moveType === "folder" ? "Folder" : "File"} downloaded.`,
+              "Close",
+              { duration: 2000 }
+            );
+            this.router.navigate(["/admin/configurations/src-location/view"]);
+          }
+        },
+        error: (error: any) => {
+          this.loading = false;
+          this.snackBar.open(
+            error.error?.message || "Failed to move files",
+            "Close",
+            { duration: 5000 }
+          );
+        },
+      });
+    }
   }
+
+  pollDownloadProgress(sourceType: SourceType, taskId: string): void {
+    let progressObservable;
+
+    if (sourceType === SourceType.SFTP) {
+      progressObservable = this.reconService.getSftpDownloadProgress(taskId);
+    } else if (sourceType === SourceType.EMAIL) {
+      progressObservable = this.reconService.getEmailDownloadProgress(taskId);
+    } else if (sourceType === SourceType.DATABASE) {
+      progressObservable = this.reconService.getDatabaseDownloadProgress(taskId);
+    }
+
+    if (progressObservable) {
+      // Show progress dialog
+      const progressDialogRef = this.dialog.open(ProgressDialogComponent, {
+        disableClose: true,
+        width: "400px",
+        data: { taskId, sourceType },
+      });
+
+      // Poll every 2 seconds
+      interval(2000)
+        .pipe(
+          switchMap(() => progressObservable!),
+          takeWhile(
+            (progress: any) =>
+              progress.status !== "COMPLETED" &&
+              progress.status !== "FAILED",
+            true
+          ),
+          takeUntil(this.destroy$)
+        )
+        .subscribe({
+          next: (progress: any) => {
+            progressDialogRef.componentInstance.updateProgress(progress);
+
+            if (
+              progress.status === "COMPLETED" ||
+              progress.status === "FAILED"
+            ) {
+              this.loading = false;
+              progressDialogRef.close();
+
+              if (progress.status === "COMPLETED") {
+                this.snackBar.open("Files moved successfully!", "Close", {
+                  duration: 2000,
+                });
+                this.router.navigate([
+                  "/admin/configurations/src-location/view",
+                ]);
+              } else {
+                this.snackBar.open(
+                  progress.message || "Failed to move files",
+                  "Close",
+                  { duration: 5000 }
+                );
+              }
+            }
+          },
+          error: (error: any) => {
+            this.loading = false;
+            progressDialogRef.close();
+            this.snackBar.open(
+              error.error?.message || "Failed to track progress",
+              "Close",
+              { duration: 5000 }
+            );
+          },
+        });
+    }
+  }
+
 
   saveApiConfiguration(): void {
     if (!this.apiConfigForm.valid) {
@@ -1183,7 +1279,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   }
 }
 
-// Move Files Dialog Component
+//  Move Files Dialog Component
 @Component({
   selector: "app-move-files-dialog",
   template: `
@@ -1222,8 +1318,17 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
           {{ data.cancelText }}
         </button>
         <button
+          *ngIf="data.showFileOption"
           type="button"
-          (click)="onConfirm()"
+          (click)="onConfirmFile()"
+          [disabled]="data.requiresDates && (!fromDateStr || !toDateStr)"
+          class="px-4 py-2 text-sm font-medium text-white bg-gray-600 rounded-md hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {{ data.fileButtonText || 'Move File' }}
+        </button>
+        <button
+          type="button"
+          (click)="onConfirmFolder()"
           [disabled]="data.requiresDates && (!fromDateStr || !toDateStr)"
           class="px-4 py-2 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-[#1e4a8a] disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -1267,6 +1372,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     `,
   ],
 })
+
 export class MoveFilesDialogComponent {
   fromDateStr: string = "";
   toDateStr: string = "";
@@ -1280,11 +1386,21 @@ export class MoveFilesDialogComponent {
     this.dialogRef.close({ confirmed: false });
   }
 
-  onConfirm(): void {
+  onConfirmFolder(): void {
     this.dialogRef.close({
       confirmed: true,
       fromDate: this.fromDateStr || null,
       toDate: this.toDateStr || null,
+      moveType: "folder",
+    });
+  }
+
+  onConfirmFile(): void {
+    this.dialogRef.close({
+      confirmed: true,
+      fromDate: this.fromDateStr || null,
+      toDate: this.toDateStr || null,
+      moveType: "file",
     });
   }
 }

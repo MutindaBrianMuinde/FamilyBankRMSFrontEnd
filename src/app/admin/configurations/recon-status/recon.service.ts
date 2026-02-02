@@ -345,7 +345,28 @@ getDatabaseRecordCount(sourceLocationId: number, dateStr: string): Observable<an
 
 
 
+  downloadEmailFile(sourceLocationId: number, dateStr: string): Observable<any> {
+    const params = new HttpParams()
+      .set('sourceLocationId', sourceLocationId.toString())
+      .set('dateStr', dateStr);
+
+    console.log('Downloading email file with params:', { sourceLocationId, dateStr });
+    return this.http.post<any>(`${this.emailUrl}/download-file`, null, { params });
+  }
+
+  //download A SINGLE RECORD FROM DB
 
 
+
+   downloadDatabaseFile(sourceLocationId: number, dateStr: string): Observable<any> {
+    const params = new HttpParams()
+      .set('sourceLocationId', sourceLocationId.toString())
+      .set('dateStr', dateStr);
+
+    console.log('Downloading database file with params:', { sourceLocationId, dateStr });
+    return this.http.post<any>(`${this.databaseUrl}/download-file`, null, { params });
+  }
 }
+
+
 
