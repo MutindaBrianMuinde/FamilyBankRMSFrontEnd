@@ -2365,8 +2365,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       },
       error: (err: any) => {
         this.previewLoading = false;
-        this.previewLoaded = false;
-        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.message ?? err));
+        this.previewLoaded = false; 
+        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.error?.message));
       }
     });
   }
