@@ -19,11 +19,8 @@ export class ExcelHttumRecordsComponent extends BaseComponent implements OnInit 
   error: any;
   loading: boolean;
   requiredParams: any;
-  excelDate: string;
   status: any;
-  telcom: any;
   glName: any;
-  reconCount: any;
 
   constructor(
     public dialogRef: MatDialogRef<HttumRecordsComponent>,
@@ -37,12 +34,10 @@ export class ExcelHttumRecordsComponent extends BaseComponent implements OnInit 
 
   ngOnInit(): void {
     this.title = this.data.title;
-    this.glName = this.data.glName;
-    this.telcom = this.data.telcom;
+    this.glName = this.data.moduleName;
     this.requiredParams = JSON.parse(this.data.date);
     console.log("DDDDD:::", this.requiredParams);
     console.log("gllll:::", this.glName);
-    console.log("telcom:::", this.telcom);
   }
 
   generateExcel() {
@@ -69,7 +64,7 @@ export class ExcelHttumRecordsComponent extends BaseComponent implements OnInit 
     );   
     console.log("DateString::::", dateString)
     const params = new HttpParams()
-      .set("telcom", this.telcom)
+      .set("reconType", this.glName)
       .set("postStatus", this.status)
       .set("date", dateString)  
     console.log("dateString@excelreport: ", params);
@@ -82,7 +77,7 @@ export class ExcelHttumRecordsComponent extends BaseComponent implements OnInit 
         });
         const url = window.URL.createObjectURL(blob);
         a.href = url;
-        a.download = `HTTUM_FILE_${this.telcom}_${this.status}_${dateString}.xlsx`;
+        a.download = `HTTUM_FILE_${this.glName}_${this.status}_${dateString}.xlsx`;
         a.click();
         window.URL.revokeObjectURL(url);
 

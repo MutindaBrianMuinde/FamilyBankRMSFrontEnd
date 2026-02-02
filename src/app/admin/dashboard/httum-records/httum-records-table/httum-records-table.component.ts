@@ -1,6 +1,6 @@
 import { HttpParams } from '@angular/common/http';
 import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
-import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { UserError } from 'src/app/shared/data/error';
 import { SelectionModel } from '@angular/cdk/collections';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -50,6 +50,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
 
   loading: boolean = false;
   selection = new SelectionModel<any>(true, []); // true = multiple selection
+  private search$ = new Subject<string>();
 
   constructor(
     public dialog: MatDialog,
@@ -58,7 +59,13 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   ) { }
 
   ngOnInit(): void {
-    console.log('telcom', this.telcom)
+    this.search$.pipe(debounceTime(400), distinctUntilChanged()).subscribe(value => {
+      this.searchEm.emit([
+        this.pageIndex,
+        this.pageSize,
+        value
+      ]);
+    });
   }
 
   ngOnDestroy(): void {
@@ -76,50 +83,14 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
     }
   }
 
-  // onSearch(): void {
-  //   this.pageIndex = 0;
-  //   this.applyFilter($event);
-  // }
-
-  searchEvent(searchValue: string){
-    if(this.searchValue==null || this.searchValue.length==0){
-      this.update.emit([this.pageIndex,this.pageSize])
-    }else
-      this.searchEm.emit([this.pageIndex,this.pageSize,this.searchValue])
-  }
-
-  applyFilter(event: any): void {
-    if (!this.searchTerm) {
-      this.filteredData = [...this.data];
-    } else {
-      const term = this.searchTerm.toLowerCase();
-      this.filteredData = this.data.filter(row =>
-        Object.values(row).some(value =>
-          String(value).toLowerCase().includes(term)
-        )
-      );
-      if (event.keyCode == 13) {
-        this.searchEvent(term);
-      }
-      console.log("------filter",term)
-      this.searchEvent(term);
-    }
-    
-    this.updatePagedData();
+  onSearchChange(value: string) {
+    this.searchValue = value;
+    this.search$.next(value);
   }
 
   updatePagedData(): void {
     const start = this.pageIndex * this.pageSize;
     this.pagedData = this.filteredData.slice(start, start + this.pageSize);
-  }
-
-  refresh(): void {
-    const filterInputElement = document.getElementById('search-input') as HTMLInputElement;
-    // if (filterInputElement) {
-    //   filterInputElement.value = '';
-    //   this.dataSource.filter = '';
-    // }
-    this.update.emit([this.pageIndex, this.pageSize]);
   }
 
   postHTTUM() {
@@ -131,12 +102,10 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         this.loading = false;
 
         if (response.statusCode != 200) {
-          this.refresh();
           throw new UserError("Completed");
         }
         else {
           this.snackbar.showNotification(response.message, "snackbar-success");
-          this.refresh();
         }
       },
       error: (error) => {
@@ -166,7 +135,6 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
     });
     dialogRef.afterClosed().subscribe(() => {
       this.triggerAnalytics.emit();
-      this.refresh();
     });
   }
 

@@ -89,9 +89,9 @@
                     [TableSubtitle]="'List of pending httum in the system.'"
                     searchPlaceholder="Search Pending HTTUM..."
                     [columns]="pendingColumns"
-                    [data]="pendingHTTUM"
+                    [data]="httumDataMap['PENDING']"
                     [actions]="pendingActions"
-                    (search)="updateSearch(pendingHTTUM, $event,'pending')"
+                    (search)="updateSearch($event,'pending')"
                 ></app-httum-records-table>
                 </ng-template>
             </mat-tab>
@@ -104,9 +104,9 @@
                     [TableSubtitle]="'List of approved httum in the system'"
                     searchPlaceholder="Search Approved HTTUM..."
                     [columns]="approvedColumns"
-                    [data]="approvedHTTUM"
+                    [data]="httumDataMap['VERIFIED']"
                     [actions]="action"
-                    (search)="updateSearch(approvedHTTUM, $event,'verified')"
+                    (search)="updateSearch($event,'verified')"
                 ></app-httum-records-table>
                 </ng-template>
             </mat-tab>
@@ -119,9 +119,9 @@
                     [TableSubtitle]="'List of posted httum in the system.'"
                     searchPlaceholder="Search Posted HTTUM..."
                     [columns]="postedColumns"
-                    [data]="postedHTTUM"
+                    [data]="httumDataMap['POSTED']"
                     [actions]="action"
-                    (search)="updateSearch(postedHTTUM, $event,'posted')"
+                    (search)="updateSearch($event,'posted')"
                 ></app-httum-records-table>
                 </ng-template>
             </mat-tab>
@@ -134,9 +134,9 @@
                     [TableSubtitle]="'List of failed httum in the system.'"
                     searchPlaceholder="Search failed HTTUM..."
                     [columns]="failedColumns"
-                    [data]="failedHTTUM"
+                    [data]="httumDataMap['FAILED']"
                     [actions]="action"
-                    (search)="updateSearch(failedHTTUM, $event,'failed')"
+                    (search)="updateSearch($event,'failed')"
                 ></app-httum-records-table>
                 </ng-template>
             </mat-tab>

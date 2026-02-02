@@ -23,10 +23,12 @@ export class HttumRecordsComponent implements OnInit {
     date: new FormControl("", Validators.required),
   });
 
-  pendingHTTUM: any[] = [];
-  approvedHTTUM: any[] = [];
-  postedHTTUM: any[] = [];
-  failedHTTUM: any[] = [];
+  httumDataMap: Record<string, any[]> = {
+    PENDING: [],
+    VERIFIED: [],
+    POSTED: [],
+    FAILED: []
+  };
 
   pendingRecords: number = 0;
   verifiedRecords: number = 0;
@@ -143,10 +145,9 @@ export class HttumRecordsComponent implements OnInit {
   }
 
   fetchRecords(): void {
-    this.getAllPending(0, 10);
-    this.getAllVerified(0, 10);
-    this.getAllFailed(0, 10);
-    this.getAllPosted(0, 10);     
+    Object.keys(this.httumDataMap).forEach(status =>
+      this.loadHTTUMByStatus(status)
+    );    
   }
 
   getModules(): void {
@@ -171,97 +172,118 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
-  getAllPending(page, size): void {
+  loadHTTUMByStatus(status: string): void {
     this.isLoading = true;
 
-    let params = new HttpParams()
-      .set("page", page)
-      .set("size", size)
+    const params = new HttpParams()
+      .set("page", 0)
+      .set("size", 10)
       .set('moduleName', this.dateForm.value.moduleName)
       .set('date', this.dateForm.value.date)
-      .set("status", "pending")
-    this.httumService.fetchHTTUMConfig(params).subscribe({
+      .set('status', status);
+    this.httumService.fetchAllHTTUM(params).subscribe({
       next: (res: any) => {
-        console.log("Pending httum loaded:", res);
-        const data = res || [];
-        this.pendingHTTUM = data;
+        this.httumDataMap[status] = res || [];
         this.isLoading = false;
       },
       error: (err) => {
-        console.error("Error loading pending httum:", err);
+        console.error(`Error loading ${status} httum:`, err);
         this.isLoading = false;
-      },
+      }
     });
   }
 
-  getAllVerified(page, size): void {
-    this.isLoading = true;
+  // getAllPending(page, size): void {
+  //   this.isLoading = true;
 
-    let params = new HttpParams()
-      .set("page", page)
-      .set("size", size)
-      .set('moduleName', this.dateForm.value.moduleName)
-      .set('date', this.dateForm.value.date)
-      .set("status", "verified")
-    this.httumService.fetchHTTUMConfig(params).subscribe({
-      next: (res: any) => {
-        console.log("Approved httum loaded:", res);
-        const data = res || [];
-        this.approvedHTTUM = data;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading approved httum:", err);
-        this.isLoading = false;
-      },
-    });
-  }
+  //   let params = new HttpParams()
+  //     .set("page", page)
+  //     .set("size", size)
+  //     .set('moduleName', this.dateForm.value.moduleName)
+  //     .set('date', this.dateForm.value.date)
+  //     .set("status", "pending")
+  //   this.httumService.fetchAllHTTUM(params).subscribe({
+  //     next: (res: any) => {
+  //       console.log("Pending httum loaded:", res);
+  //       const data = res || [];
+  //       this.pendingHTTUM = data;
+  //       this.isLoading = false;
+  //     },
+  //     error: (err) => {
+  //       console.error("Error loading pending httum:", err);
+  //       this.isLoading = false;
+  //     },
+  //   });
+  // }
 
-  getAllPosted(page, size): void {
-    this.isLoading = true;
+  // getAllVerified(page, size): void {
+  //   this.isLoading = true;
 
-    let params = new HttpParams()
-      .set("page", page)
-      .set("size", size)
-      .set('moduleName', this.dateForm.value.moduleName)
-      .set('date', this.dateForm.value.date)
-      .set("status", "posted")
-    this.httumService.fetchHTTUMConfig(params).subscribe({
-      next: (res: any) => {
-        console.log("Approved httum loaded:", res);
-        const data = res || [];
-        this.postedHTTUM = data;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading approved httum:", err);
-        this.isLoading = false;
-      },
-    });
-  }
+  //   let params = new HttpParams()
+  //     .set("page", page)
+  //     .set("size", size)
+  //     .set('moduleName', this.dateForm.value.moduleName)
+  //     .set('date', this.dateForm.value.date)
+  //     .set("status", "verified")
+  //   this.httumService.fetchAllHTTUM(params).subscribe({
+  //     next: (res: any) => {
+  //       console.log("Approved httum loaded:", res);
+  //       const data = res || [];
+  //       this.approvedHTTUM = data;
+  //       this.isLoading = false;
+  //     },
+  //     error: (err) => {
+  //       console.error("Error loading approved httum:", err);
+  //       this.isLoading = false;
+  //     },
+  //   });
+  // }
 
-  getAllFailed(page, size): void {
-    this.isLoading = true;
+  // getAllPosted(page, size): void {
+  //   this.isLoading = true;
 
-    let params = new HttpParams()
-      .set("page", page)
-      .set("size", size)
-      .set('moduleName', this.dateForm.value.moduleName)
-      .set('date', this.dateForm.value.date)
-      .set("status", "failed")
-    this.httumService.fetchHTTUMConfig(params).subscribe({
-      next: (res: any) => {
-        console.log("Pending deletion httum loaded:", res);
-        const data = res || [];
-        this.failedHTTUM = data;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading pending deletion httum:", err);
-        this.isLoading = false;
-      },
-    });
-  }
+  //   let params = new HttpParams()
+  //     .set("page", page)
+  //     .set("size", size)
+  //     .set('moduleName', this.dateForm.value.moduleName)
+  //     .set('date', this.dateForm.value.date)
+  //     .set("status", "posted")
+  //   this.httumService.fetchAllHTTUM(params).subscribe({
+  //     next: (res: any) => {
+  //       console.log("Approved httum loaded:", res);
+  //       const data = res || [];
+  //       this.postedHTTUM = data;
+  //       this.isLoading = false;
+  //     },
+  //     error: (err) => {
+  //       console.error("Error loading approved httum:", err);
+  //       this.isLoading = false;
+  //     },
+  //   });
+  // }
+
+  // getAllFailed(page, size): void {
+  //   this.isLoading = true;
+
+  //   let params = new HttpParams()
+  //     .set("page", page)
+  //     .set("size", size)
+  //     .set('moduleName', this.dateForm.value.moduleName)
+  //     .set('date', this.dateForm.value.date)
+  //     .set("status", "failed")
+  //   this.httumService.fetchAllHTTUM(params).subscribe({
+  //     next: (res: any) => {
+  //       console.log("Pending deletion httum loaded:", res);
+  //       const data = res || [];
+  //       this.failedHTTUM = data;
+  //       this.isLoading = false;
+  //     },
+  //     error: (err) => {
+  //       console.error("Error loading pending deletion httum:", err);
+  //       this.isLoading = false;
+  //     },
+  //   });
+  // }
 
   addHTTUMConfig(): void {
     console.log('Navigating to add HTTUM config...');
@@ -284,24 +306,24 @@ export class HttumRecordsComponent implements OnInit {
     });
   }
 
-  updateSearch(target: BehaviorSubject<any>,event:any[],status){
-    this.searchGen(target, event[0], event[1], event[2], status)
+  updateSearch(event:any[],status){
+    this.searchGen(event[0], event[1], event[2], status)
   }
 
-  searchGen(target: BehaviorSubject<any>, page, size, value: string, status) {
+  searchGen(page, size, value: string, status) {
     const params = new HttpParams()
       .set("page", page)
       .set("size", size)
       .set("status", status)
-      .set("telcom", this.dateForm.value.telcom)
+      .set('reconType', this.dateForm.value.moduleName)
       .set("searchValue", value)
     this.httumService
       .globalHTTUMSearch(params)
       .subscribe({
-        next: (data) => {
-          console.log("search data", data)
+        next: (res) => {
+          console.log("search data", res)
           this.isLoading = false;
-          target.next(data)
+          this.httumDataMap[status] = res.entity.data || [];
         },
       });
   }
@@ -315,15 +337,13 @@ export class HttumRecordsComponent implements OnInit {
       data: {
         title: data,
         date: requiredParams,
-        // moduleTypeId: this.selectedModuleTypeId,
-        // moduleName: this.getSelectedModuleName()
+        moduleName: this.dateForm.value.moduleName
       },
     });
     console.log("Report generation dialog opened, for data:", {
       title: data,
       date: requiredParams,
-      // moduleTypeId: this.selectedModuleTypeId,
-      // moduleName: this.getSelectedModuleName()
+      moduleName: this.dateForm.value.moduleName
     });
   }
 
