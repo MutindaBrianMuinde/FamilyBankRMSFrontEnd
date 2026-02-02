@@ -162,7 +162,7 @@ export class ServiceService {
 
 
   //HTTUM Services
-  initHttum(params: any): Observable<any> {
+  postHttum(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/httum/post`;
     return this._http.post<any>(API_URL, {}, { params });
   }

@@ -77,6 +77,26 @@
             </mat-option>
         </mat-autocomplete>
     </div>
+
+        <!-- <ng-container>
+            <button *ngIf="pageTitle === 'Pending HTTUM'" [hidden]="!selection.hasValue()"
+                (click)="verifyHTTUM()"
+                matTooltip="{{'Verify'}}"
+                matTooltipPosition="below"
+                class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+                style="
+                font-family: Inter, Helvetica, Arial, sans-serif;
+                background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+                <mat-icon class="!text-[17px] leading-none text-white">
+                    check_circle
+                </mat-icon>
+
+                <span
+                    class="text-[14px] leading-none tracking-tight text-white">
+                    Verify
+                </span>
+            </button>
+        </ng-container> -->
 </div>
 
 <div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
@@ -126,7 +146,25 @@
                     <th
                         *ngFor="let col of columns"
                         class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left">
-                        {{ col.label }}
+                        <ng-container [ngSwitch]="col.field">
+                            <!-- SELECT ALL CHECKBOX -->
+                            <ng-container *ngSwitchCase="'select'">
+                                <input
+                                *ngIf="showSelectColumn"
+                                type="checkbox"
+                                [checked]="isAllSelected()"
+                                [indeterminate]="isIndeterminate()"
+                                (click)="masterToggle($event)"
+                                class="cursor-pointer accent-[#2A5CAA]"
+                                />
+                            </ng-container>
+
+                            <!-- NORMAL HEADER -->
+                            <ng-container *ngSwitchDefault>
+                                {{ col.label }}
+                            </ng-container>
+
+                        </ng-container>
                     </th>
 
                     <th
@@ -146,7 +184,18 @@
                         *ngFor="let col of columns"
                         class="px-3 py-0.5 text-sm text-gray-900 truncate"
                         style="font-family: Inter, Helvetica, Arial, sans-serif">
-                        <ng-container [ngSwitch]="col.type">
+                        <ng-container [ngSwitch]="col.field">
+                            <!-- ROW CHECKBOX -->
+                            <ng-container *ngSwitchCase="'select'">
+                                <input
+                                *ngIf="showSelectColumn"
+                                type="checkbox"
+                                [checked]="selection.isSelected(row)"
+                                (click)="toggleRow(row, $event)"
+                                class="cursor-pointer accent-[#2A5CAA]"
+                                />
+                            </ng-container>
+
                             <span
                                 *ngSwitchCase="'badge'"
                                 class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"

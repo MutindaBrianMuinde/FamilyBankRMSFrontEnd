@@ -40,6 +40,12 @@ import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config
 import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-config.component";
 import { HttumConfigTableComponent } from "./httum-configurations/httum-config-table/httum-config-table.component";
 import { ViewHttumConfigComponent } from "./httum-configurations/view-httum-config/view-httum-config.component";
+import { HttumRecordsTableComponent } from "./httum-records/httum-records-table/httum-records-table.component";
+import { HttumRecordsComponent } from "./httum-records/httum-records/httum-records.component";
+import { AddHttumRecordsComponent } from "./httum-records/dialogs/add-httum-records/add-httum-records.component";
+import { ViewHttumRecordsComponent } from "./httum-records/dialogs/view-httum-records/view-httum-records.component";
+import { ExcelHttumRecordsComponent } from "./httum-records/dialogs/excel-httum-records/excel-httum-records.component";
+import { VerifyHttumComponent } from "./httum-records/dialogs/verify-httum/verify-httum.component";
 
 
 @NgModule({
@@ -57,7 +63,13 @@ import { ViewHttumConfigComponent } from "./httum-configurations/view-httum-conf
     HttumConfigComponent,
     HttumConfigTableComponent,
     AddHttumConfigComponent,
-    ViewHttumConfigComponent
+    ViewHttumConfigComponent,
+    HttumRecordsTableComponent,
+    ViewHttumRecordsComponent,
+    HttumRecordsComponent,
+    AddHttumRecordsComponent,
+    ExcelHttumRecordsComponent,
+    VerifyHttumComponent
   ],
   imports: [
     CommonModule,
