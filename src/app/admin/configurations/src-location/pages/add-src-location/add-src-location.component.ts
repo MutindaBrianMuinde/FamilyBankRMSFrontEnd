@@ -821,15 +821,17 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     }
   }
 
-  openMoveFilesDialog(sourceType: SourceType): void {
+    openMoveFilesDialog(sourceType: SourceType): void {
     const dialogData: any = {
       title: "Move Files",
       message: `Do you want to move files from the ${sourceType} source?`,
-      confirmText: "Move",
+      confirmText: "Move Folder",
       cancelText: "Cancel",
+      showFileOption: true,
+      fileButtonText: "Move File",
+      sourceType: sourceType,
     };
 
-    // For EMAIL source type, we need from and to dates
     if (sourceType === SourceType.EMAIL) {
       dialogData.requiresDates = true;
       dialogData.message = "Enter the date range to move email files:";
@@ -845,55 +847,69 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result && result.confirmed) {
-        this.moveFiles(sourceType, result.fromDate, result.toDate);
+        this.moveFiles(sourceType, result.fromDate, result.toDate, result.moveType);
       }
     });
   }
 
-  moveFiles(sourceType: SourceType, fromDate?: string, toDate?: string): void {
+  moveFiles(sourceType: SourceType, fromDate?: string, toDate?: string,     moveType: "folder" | "file" = "folder"
+): void {
     this.loading = true;
 
     const dateStr = fromDate || new Date().toISOString().split("T")[0];
 
-    const params: any = {
-      sourceLocationId: this.savedSourceLocationId,
-      dateStr: dateStr,
-      async: false,
-    };
+        let downloadObservable;
 
-    let endpoint = "";
-    if (sourceType === SourceType.SFTP) {
-      endpoint = "/api/v1/sftp-files/download-folder";
+
+    // const params: any = {
+    //   sourceLocationId: this.savedSourceLocationId,
+    //   dateStr: dateStr,
+    //   async: false,
+    // };
+
+  
+   if (sourceType === SourceType.SFTP) {
+      if (moveType === "folder") {
+        downloadObservable = this.reconService.downloadSftpFolder(
+          this.savedSourceLocationId!,
+          dateStr,
+          false
+        );
+      } else {
+        downloadObservable = this.reconService.downloadSftpFile(
+          this.savedSourceLocationId!,
+          dateStr
+        );
+      }
     } else if (sourceType === SourceType.EMAIL) {
-      endpoint = "/api/v1/email-files/download-folder"; // Adjust endpoint as needed
-      if (toDate) {
-        params.toDate = toDate;
+      const toDateStr = toDate || dateStr;
+      if (moveType === "folder") {
+        downloadObservable = this.reconService.downloadEmailFolder(
+          this.savedSourceLocationId!,
+          dateStr,
+          toDateStr,
+          false
+        );
+      } else {
+        downloadObservable = this.reconService.downloadEmailFile(
+          this.savedSourceLocationId!,
+          dateStr
+        );
       }
     } else if (sourceType === SourceType.DATABASE) {
-      endpoint = "/api/v1/database-files/download-folder"; // Adjust endpoint as needed
+      if (moveType === "folder") {
+        downloadObservable = this.reconService.downloadDatabaseFolder(
+          this.savedSourceLocationId!,
+          dateStr,
+          false
+        );
+      } else {
+        downloadObservable = this.reconService.downloadDatabaseFile(
+          this.savedSourceLocationId!,
+          dateStr
+        );
+      }
     }
-
-    this.http
-      .post(endpoint, null, { params })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response: any) => {
-          this.loading = false;
-          this.snackBar.open("Files moved successfully!", "Close", {
-            duration: 2000,
-          });
-          // Refresh and navigate back
-          this.router.navigate(["/admin/configurations/src-location/view"]);
-        },
-        error: (error: any) => {
-          this.loading = false;
-          this.snackBar.open(
-            error.error?.message || "Failed to move files",
-            "Close",
-            { duration: 5000 }
-          );
-        },
-      });
   }
 
   saveApiConfiguration(): void {
