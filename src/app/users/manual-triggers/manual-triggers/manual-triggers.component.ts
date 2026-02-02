@@ -6,6 +6,7 @@ import { Observable, forkJoin } from 'rxjs';
 import { ServiceService } from '../../services/service.service';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
 import { ManualMatchingMakerCheckerComponent } from '../manual-matching-maker-checker/manual-matching-maker-checker.component';
+import { Transaction, ViewTransactionComponent } from '../view-transaction/view-transaction.component';
 
 export interface ManualReconInitPayload {
   transactions: string;
@@ -54,19 +55,19 @@ export class ManualTriggersComponent implements OnInit {
   rejectedRequests: ManualRequest[] = [];
 
   activeActions = [
-    { label: 'View', icon: 'visibility' },
+    { label: 'View', icon: 'visibility', onClick: (row: Transaction) => this.viewTransactionDialog(row) },
     // { label: 'Edit', icon: 'edit' },
   ];
 
   pendingActions = [
-    { label: 'View', icon: 'visibility' },
-    { label: 'Edit', icon: 'edit' },
+    { label: 'View', icon: 'visibility', onClick: (row: Transaction) => this.viewTransactionDialog(row) },
+    // { label: 'Edit', icon: 'edit' },
     { label: 'Approve', icon: 'check_circle', onClick: (row: ManualRequest) => this.openMakerCheckerDialog(row, 'APPROVED') },
     { label: 'Reject', icon: 'cancel', onClick: (row: ManualRequest) => this.openMakerCheckerDialog(row, 'REJECTED') },
   ];
 
   rejectedActions = [
-    { label: 'View', icon: 'visibility' },
+    { label: 'View', icon: 'visibility', onClick: (row: Transaction) => this.viewTransactionDialog(row) },
     // { label: 'Edit', icon: 'edit' },
   ];
 
@@ -135,35 +136,20 @@ export class ManualTriggersComponent implements OnInit {
       data: {
         title: actionType === 'APPROVED' ? 'Approve Request' : 'Reject Request',
         subtitle: 'Review transactions before confirming action',
-        requestId: row.id,       // already numeric
+        requestId: row.id,    
         preSelectedAction: actionType,
         onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => {
-          let apiCall;
-
-          if (decision === 'APPROVED') {
-            apiCall = this.reconService.approveManualRequest(Number(row.id));
-          } else {
-            if (!reason || !reason.trim()) {
-              this.snackBar.open('Rejection reason is required', 'Close', { duration: 2000 });
-              return;
-            }
-            // TypeScript still thinks 'reason' might be undefined, so assign to a const
-            const trimmedReason: string = reason.trim();
-            apiCall = this.reconService.rejectManualRequest(Number(row.id), trimmedReason);
-          }
-          apiCall.subscribe({
-            next: () => {
-              this.snackBar.open(`Request ${decision.toLowerCase()}d successfully`, 'Close', { duration: 2000 });
-              this.refresh();
-              dialogRef.close();
-            },
-            error: () => {
-              this.snackBar.open(`Failed to ${decision.toLowerCase()} request`, 'Close', { duration: 2000 });
-            }
-          });
-        }
+        this.refresh();
+        dialogRef.close();
+      }
       }
     });
   }
 
+  viewTransactionDialog(transaction: Transaction) {
+  this.dialog.open(ViewTransactionComponent, {
+    width: '900px',
+    data: { transaction }
+  });
+}
 }

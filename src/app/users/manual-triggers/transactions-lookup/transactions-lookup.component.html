@@ -25,109 +25,94 @@
         </svg>
       </div>
     </div>
-
-    <!-- Main Card -->
-    <div class="bg-white rounded-2xl border p-4 relative">
+    <div class="bg-white rounded-2xl border p-4 relative flex flex-col max-h-[65vh]">
       <div class="grid grid-cols-2 gap-6 mb-3">
-        <h3 class="text-sm font-semibold !text-[#2A5CAA] text-center">SOURCE</h3>
-        <h3 class="text-sm font-semibold !text-[#2A5CAA] text-center">DESTINATION</h3>
+        <h3 class="text-sm font-semibold text-[#2A5CAA] text-center">SOURCE</h3>
+        <h3 class="text-sm font-semibold text-[#2A5CAA] text-center">DESTINATION</h3>
       </div>
-      <!-- Transactions List -->
-      <div class="space-y-4 max-h-[65vh] overflow-y-auto pr-2 hide-scrollbar">
-        <!-- <div *ngFor="let tx of pagedTransactions" class="grid grid-cols-2 gap-6"> -->
+      <div *ngIf="filteredTransactions.length > 0" class="space-y-4 max-h-[65vh] overflow-y-auto pr-2 hide-scrollbar">
         <div *ngFor="let tx of filteredTransactions" class="grid grid-cols-2 gap-6">
-          <div class="flex items-center gap-2">
-            <!-- Checkbox in front of box -->
-            <input type="checkbox" [(ngModel)]="tx.core.selected" class="w-4 h-4 text-[#2A5CAA]" 
-              (change)="onTransactionCheck(tx, 'source')" [disabled]="disableAll || isAlreadyPaired(tx.core?.id)" />
+          <div class="flex items-center gap-2" *ngIf="tx.core && isMeaningful(tx.core)">
+            <input type="checkbox" [(ngModel)]="tx.core.selected" class="w-4 h-4 text-[#2A5CAA]"
+              (change)="onTransactionCheck(tx, 'source')" [disabled]="disableAll || isAlreadyPaired(tx.core.id)" />
+
             <div class="border border-gray-300 rounded-xl p-4 hover:bg-gray-50 transition flex flex-col w-full">
               <div class="space-y-1">
-                <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+                <div class="flex justify-between border-b text-xs text-gray-500">
                   <span>RRN</span>
-                  <span class="font-medium !text-[12px] text-gray-800">{{ tx.core?.rrn }}</span>
+                  <span class="font-medium text-gray-800">{{ tx.core.rrn }}</span>
                 </div>
-                <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+                <div class="flex justify-between border-b text-xs text-gray-500">
                   <span>Type</span>
-                  <span class="font-medium !text-[12px] text-gray-800">{{ tx.core?.tranType }}</span>
+                  <span class="font-medium text-gray-800">{{ tx.core.tranType }}</span>
                 </div>
-                <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
-                  <span>amount</span>
-                  <span class="font-medium !text-[12px] text-gray-800">{{ tx.core?.amount }}</span>
+                <div class="flex justify-between border-b text-xs text-gray-500">
+                  <span>Amount</span>
+                  <span class="font-medium text-gray-800">{{ tx.core.amount }}</span>
                 </div>
-                <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+                <div class="flex justify-between text-xs text-gray-500">
                   <span>Particulars</span>
-                  <span class="font-semibold !text-[12px] text-gray-900">{{ tx.core?.tranParticular }}</span>
+                  <span class="font-semibold text-gray-900">{{ tx.core.tranParticular }}</span>
                 </div>
               </div>
             </div>
           </div>
-          <!-- Thirdparty Transaction: checkbox + box -->
-          <div class="flex items-center gap-2">
-            <input type="checkbox" [(ngModel)]="tx.thirdparty.selected" class="w-4 h-4 mt-1 text-[#2A5CAA]"
-              [disabled]="disableAll || isAlreadyPaired(tx.thirdparty?.id)" (change)="onTransactionCheck(tx, 'destination')" />
+          <div class="flex items-center gap-2" *ngIf="tx.thirdparty && isMeaningful(tx.thirdparty)">
+            <input type="checkbox" [(ngModel)]="tx.thirdparty.selected" class="w-4 h-4 text-[#2A5CAA]"
+              (change)="onTransactionCheck(tx, 'destination')"
+              [disabled]="disableAll || isAlreadyPaired(tx.thirdparty.id)" />
+
             <div class="border border-gray-300 rounded-xl p-4 hover:bg-gray-50 transition flex flex-col w-full">
               <div class="space-y-1">
-                <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+                <div class="flex justify-between border-b text-xs text-gray-500">
                   <span>RRN</span>
-                  <span class="font-medium !text-[12px] text-gray-800">{{ tx.thirdparty?.rrn }}</span>
+                  <span class="font-medium text-gray-800">{{ tx.thirdparty.rrn }}</span>
                 </div>
-                <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+                <div class="flex justify-between border-b text-xs text-gray-500">
                   <span>Type</span>
-                  <span class="font-medium !text-[12px] text-gray-800">{{ tx.thirdparty?.tranType }}</span>
+                  <span class="font-medium text-gray-800">{{ tx.thirdparty.tranType }}</span>
                 </div>
-                <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
-                  <span>amount</span>
-                  <span class="font-medium !text-[12px] text-gray-800">{{ tx.core?.amount }}</span>
+                <div class="flex justify-between border-b text-xs text-gray-500">
+                  <span>Amount</span>
+                  <span class="font-medium text-gray-800">{{ tx.thirdparty.amount }}</span>
                 </div>
-                <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+                <div class="flex justify-between text-xs text-gray-500">
                   <span>Particulars</span>
-                  <span class="font-semibold !text-[12px] text-gray-900">{{ tx.thirdparty?.tranParticular
-                    }}</span>
+                  <span class="font-semibold text-gray-900">{{ tx.thirdparty.tranParticular }}</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <!-- Pagination -->
-        <!-- <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300 mt-4">
-          <span class="text-gray-500">
-            Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredTransactions.length }}
-          </span>
-          <div class="flex items-center gap-1">
-            <button (click)="prevPage()" [disabled]="pageIndex === 0"
-              class="px-3 py-1 text-[#2a5caa] border rounded-md disabled:opacity-40">‹</button>
-            <span class="px-3 py-1 border rounded-md text-[#2a5caa]">{{ pageIndex + 1 }}</span>
-            <button (click)="nextPage()" [disabled]="pageIndex === totalPages - 1"
-              class="px-3 py-1 text-[#2a5caa] border rounded-md disabled:opacity-40">›</button>
-          </div>
-        </div> -->
       </div>
-      <div class="flex justify-end">
-        <button (click)="selectTransactions()" class="px-6 py-2 rounded-lg text-white bg-[#00A5E4]">Select</button>
+      <div *ngIf="!isLoading && filteredTransactions.length === 0" class="py-10 text-center text-gray-500 text-sm">
+        No transactions found for the selected criteria.
+      </div>
+      <div class="flex justify-end mt-4">
+        <button (click)="selectTransactions()" [disabled]="filteredTransactions.length === 0"
+          class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50">
+          Select
+        </button>
       </div>
     </div>
-    <!-- Loading Overlay -->
     <div *ngIf="isLoading" class="absolute inset-0 bg-white bg-opacity-60 flex items-center justify-center rounded-2xl">
       <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
     </div>
   </div>
   <div *ngIf="pairPopupVisible" class="fixed inset-0 z-50 flex items-center justify-center">
-    <!-- Blurred overlay -->
-    <div class="absolute inset-0 bg-transparent bg-opacity-40 backdrop-blur-xs"></div>
+    <div class="absolute inset-0 bg-transparent backdrop-blur-xs"></div>
 
-    <!-- Modal content -->
     <div class="relative bg-white rounded-xl shadow-xl w-120 p-4 flex flex-col gap-4 z-10">
       <h3 class="text-md font-semibold !text-[#2A5CAA]">Confirm Pairing</h3>
       <p class="text-gray-600">
         Do you want to pair the selected SOURCE and DESTINATION transactions?
       </p>
+
       <div class="flex justify-end gap-3">
-        <button (click)="confirmPair()"
-          class="px-4 py-2 bg-[#00A5E4] text-white rounded-lg hover:bg-[#2A5CAA] transition">
+        <button (click)="confirmPair()" class="px-4 py-2 bg-[#00A5E4] text-white rounded-lg hover:bg-[#2A5CAA]">
           Pair
         </button>
-        <button (click)="cancelPair()"
-          class="px-4 py-2 bg-gray-100 text-red-500 border-[#2A5CAA] rounded-lg hover:bg-red-50 transition">
+        <button (click)="cancelPair()" class="px-4 py-2 bg-gray-100 text-red-500 rounded-lg hover:bg-red-50">
           Cancel
         </button>
       </div>

@@ -164,7 +164,7 @@ export class InitiateReconComponent {
     this.loading = true;
     this.reconService.manualMatch(payload).subscribe({
       next: (res) => {
-        this.notificationService.alertSuccess('Transactions matched successfully');
+        this.notificationService.alertSuccess('Transaction requests sent successfully');
         this.loading = false;
         this.reconService.clearDraft();
         this.close();

@@ -50,6 +50,9 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
     this.form = this.fb.group({
       reason: ['', Validators.required]
     });
+    if (this.decision === 'REJECTED') {
+      this.form.controls.reason.setValidators([Validators.required]);
+    }
   }
 
   ngOnInit(): void {
@@ -85,53 +88,47 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
     });
   }
 
- onConfirm() {
-  if (!this.pair) return;
+  onConfirm() {
+    if (!this.pair) return;
 
-  this.isLoading = true;
+    this.isLoading = true;
 
-  if (this.decision === 'APPROVED') {
-    // Call approve API
-    this.reconService.approveManualRequest(this.data.requestId).subscribe({
-      next: (res) => {
+    if (this.decision === 'APPROVED') {
+      this.reconService.approveManualRequest(this.data.requestId).subscribe({
+        next: (res) => {
+          this.isLoading = false;
+          this.notificationService.alertSuccess('Request approved successfully');
+          this.data.onConfirm('APPROVED');
+        },
+        error: (err) => {
+          this.isLoading = false;
+          const errorMsg = err.error?.message || 'Approval failed';
+          this.notificationService.alertError(errorMsg);
+        }
+      });
+    } else {
+      if (this.form.invalid) {
+        this.form.markAllAsTouched();
         this.isLoading = false;
-        this.notificationService.alertSuccess('Request approved successfully');
-        this.data.onConfirm('APPROVED');
-        this.dialogRef.close();
-      },
-      error: (err) => {
-        this.isLoading = false;
-        const errorMsg = err.error?.message || 'Approval failed';
-        this.notificationService.alertError(errorMsg);
+        return;
       }
-    });
-  } else {
-    // Ensure reason is valid
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.isLoading = false;
-      return;
+
+      const reason = this.form.value.reason;
+
+      this.reconService.rejectManualRequest(this.data.requestId, reason).subscribe({
+        next: (res) => {
+          this.isLoading = false;
+          this.notificationService.alertSuccess('Request rejected successfully');
+          this.data.onConfirm('REJECTED', reason);
+        },
+        error: (err) => {
+          this.isLoading = false;
+          const errorMsg = err.error?.message || 'Rejection failed';
+          this.notificationService.alertError(errorMsg);
+        }
+      });
     }
-
-    const reason = this.form.value.reason;
-
-    this.reconService.rejectManualRequest(this.data.requestId, reason).subscribe({
-      next: (res) => {
-        this.isLoading = false;
-        this.notificationService.alertSuccess('Request rejected successfully');
-        this.data.onConfirm('REJECTED', reason);
-        this.dialogRef.close();
-      },
-      error: (err) => {
-        this.isLoading = false;
-        const errorMsg = err.error?.message || 'Rejection failed';
-        this.notificationService.alertError(errorMsg);
-      }
-    });
   }
-}
-
-
   approve() {
     if (!this.pair) return;
     this.data.onConfirm('APPROVED');
@@ -149,6 +146,4 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
   cancel() {
     this.dialogRef.close();
   }
-
-
 }

@@ -318,6 +318,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
+     this.applyFilter(); 
   }
 
   getRowNumber(index: number): number {

@@ -1,0 +1,101 @@
+<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
+  <!-- Header -->
+  <div class="flex items-center justify-between px-6 pt-6 pb-0 border-b">
+    <div>
+      <h3 class="text-base font-semibold !text-[#2A5CAA]">Transaction Details</h3>
+    </div>
+    <button (click)="cancel()" class="text-gray-400 hover:text-gray-600 transition">
+      <mat-icon class="!text-xl">close</mat-icon>
+    </button>
+  </div>
+
+  <!-- Content -->
+  <mat-dialog-content class="px-8 pt-4 pb-4">
+    <div *ngIf="transaction">
+      <!-- Metadata First -->
+      <div class="grid grid-cols-2 gap-6 mb-6 text-xs text-gray-500">
+        <div class="space-y-2">
+          <div class="flex justify-between">
+            <span>Recon Date:</span>
+            <span class="font-bold">{{ transaction.reconDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Status:</span>
+            <span class="font-bold">{{ transaction.status }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Reason:</span>
+            <span class="font-bold">{{ transaction.reason || 'N/A' }}</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex justify-between">
+            <span>Requested By:</span>
+            <span class="font-bold">{{ transaction.requestedBy }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Reviewed By:</span>
+            <span class="font-bold">{{ transaction.reviewedBy || 'N/A' }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Requested At:</span>
+            <span class="font-bold">{{ transaction.requestedAt | date:'short' }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Reviewed At:</span>
+            <span class="font-bold">{{ transaction.reviewedAt | date:'short' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Source / Destination Info -->
+      <div class="grid grid-cols-2 gap-6 mb-1">
+        <h3 class="text-sm font-semibold text-center !text-[#2A5CAA]">SOURCE</h3>
+        <h3 class="text-sm font-semibold text-center !text-[#2A5CAA]">DESTINATION</h3>
+      </div>
+
+      <div class="grid grid-cols-2 gap-6 border border-gray-300 rounded-xl p-4 mb-4">
+        <!-- SOURCE -->
+        <div class="space-y-2">
+          <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+            <span>RRN</span><span class="font-medium">{{ transaction.leftRrn }}</span>
+          </div>
+          <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+            <span>Type</span><span class="font-medium">{{ transaction.leftTranType }}</span>
+          </div>
+          <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+            <span>Amount</span><span class="font-medium">{{ transaction.leftTranAmount }}</span>
+          </div>
+          <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+            <span>Particulars</span><span class="font-semibold">{{ transaction.leftTranParticular }}</span>
+          </div>
+        </div>
+
+        <!-- DESTINATION -->
+        <div class="space-y-2">
+          <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+            <span>RRN</span><span class="font-medium">{{ transaction.rightRrn || 'N/A' }}</span>
+          </div>
+          <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+            <span>Type</span><span class="font-medium">{{ transaction.rightTranType }}</span>
+          </div>
+          <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+            <span>Amount</span><span class="font-medium">{{ transaction.rightTranAmount }}</span>
+          </div>
+          <div class="flex justify-between border-b border-gray-200 text-xs text-gray-500">
+            <span>Particulars</span><span class="font-semibold">{{ transaction.rightTranParticular }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Close Button -->
+      <div class="flex justify-end mt-4">
+        <button type="button" (click)="cancel()"
+          class="px-6 py-2 bg-red-50 text-red-400 rounded-lg hover:bg-red-100 transition">
+          Close
+        </button>
+      </div>
+    </div>
+  </mat-dialog-content>
+</div>

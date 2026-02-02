@@ -42,6 +42,7 @@ import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.co
 import { ColumnPreferenceModalComponent } from './reconciliation/column-preference-modal/column-preference-modal.component';
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component";
+import { ViewTransactionComponent } from './manual-triggers/view-transaction/view-transaction.component';
 
 @NgModule({
   declarations: [
@@ -56,7 +57,8 @@ import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-ma
     RollbackTableComponent,
     ViewRollbackComponent,
     ColumnPreferenceModalComponent,
-    ManualMatchingMakerCheckerComponent
+    ManualMatchingMakerCheckerComponent,
+    ViewTransactionComponent
   ],
   imports: [
     DragDropModule,
