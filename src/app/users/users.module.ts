@@ -39,7 +39,9 @@ import { AddRollbackComponent } from "./rollback/add-rollback/add-rollback.compo
 import { RollbackComponent } from "./rollback/rollback.component";
 import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table.component";
 import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
-import { ManualMatchingMakerCheckerComponent } from './manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component';
+import { ColumnPreferenceModalComponent } from './reconciliation/column-preference-modal/column-preference-modal.component';
+import { DragDropModule } from "@angular/cdk/drag-drop";
+import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component";
 
 @NgModule({
   declarations: [
@@ -53,9 +55,11 @@ import { ManualMatchingMakerCheckerComponent } from './manual-triggers/manual-ma
     RollbackComponent,
     RollbackTableComponent,
     ViewRollbackComponent,
+    ColumnPreferenceModalComponent,
     ManualMatchingMakerCheckerComponent
   ],
   imports: [
+    DragDropModule,
     CommonModule,
     UsersRoutingModule,
     SharedModule,

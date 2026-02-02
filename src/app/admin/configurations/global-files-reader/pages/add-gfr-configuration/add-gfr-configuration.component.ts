@@ -120,15 +120,11 @@ export class AddGfrConfigurationComponent implements OnInit {
       //   this.setupAutoConfigName();
       // }
 
-      console.log("Routing action" ,this.action)
-
       if (this.action === 'edit' && this.currentConfigId) {
         this.isEditMode = true
         this.loadConfigForEdit(this.currentConfigId);
       }
     });
-
-    console.log("Is this edit mode? ", this.isEditMode)
 
     this.initializeColumnMappings();
 
@@ -404,7 +400,6 @@ export class AddGfrConfigurationComponent implements OnInit {
 
     this.service.previewConfig(null, params).subscribe({
       next: (res) => {
-        console.log(res)
         this.loading = false;
         this.snackBar.showNotification('Preview generated successfully', 'snackbar-success');
         this.currentStep = 4;
@@ -412,7 +407,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        console.warn(err?.message ?? err);
         this.snackBar.showNotification('Failed to generate preview', 'snackbar-error');
       }
     });
@@ -720,8 +714,10 @@ export class AddGfrConfigurationComponent implements OnInit {
   Math = Math;
 
   headers: string[] = [];
+  headerLower: string[] = []; // Cache for lowercase headers
   rows: any[][] = [];
   headerLabels: Record<string, string> = {};
+  mappedColumnsForRRNCache: Array<{index: number, name: string, header: string, xmlPath?: string}> = []; // Cache for RRN columns
 
   currentPage = 1;
   pageSize = 10;
@@ -764,6 +760,10 @@ export class AddGfrConfigurationComponent implements OnInit {
   private applyHeaderLabels() {
     this.headerLabels = {};
     (this.headers || []).forEach(h => this.headerLabels[h] = this.toTitle(h));
+    // Populate lowercase cache for performance
+    this.headerLower = this.headers.map(h => h.toLowerCase());
+    // Rebuild mappedColumnsForRRN cache
+    this.rebuildMappedColumnsForRRN();
   }
 
   // ------------ API load (server-side paging/sort/search) -------------
@@ -951,7 +951,6 @@ export class AddGfrConfigurationComponent implements OnInit {
   //searching 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    console.log(filterValue)
     this.searchTerms.next(filterValue);
   }
 
@@ -1047,44 +1046,35 @@ export class AddGfrConfigurationComponent implements OnInit {
     return this.headers.map((c, i) => `${i}:${c}`).join(', ');
   }
 
-  // Get only mapped columns with their actual file column indices
-  get mappedColumnsForRRN(): Array<{index: number, name: string, header: string, xmlPath?: string}> {
-    // For RRN extraction, we need to use the ACTUAL file column indices from headers
-    // not the configured colIndex values
-    const result = this.columnMappings
-      .map((col, arrayIndex) => ({ col, arrayIndex }))  // Keep track of array index
+  // Rebuild the mappedColumnsForRRN cache
+  private rebuildMappedColumnsForRRN(): void {
+    this.mappedColumnsForRRNCache = this.columnMappings
+      .map((col, arrayIndex) => ({ col, arrayIndex }))
       .filter(({ col }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
           return col.colIndex !== null && col.colIndex !== undefined;
         } else if (this.basicConfig.parsingMethod === 'fixed_width') {
-          // For fixed_width, include columns that have positions OR are mapped
           return (col.startPosition !== null && col.endPosition !== null) || 
                  (col.colIndex !== null && col.colIndex !== undefined);
         } else if (this.basicConfig.parsingMethod === 'xml') {
-          // For XML, include columns that have xmlPath configured
           return col.xmlPath && col.xmlPath.trim() !== '';
         }
         return false;
       })
       .map(({ col, arrayIndex }) => {
         if (this.basicConfig.parsingMethod === 'delimited') {
-          // For delimited, use the colIndex value that was mapped in Step 3
-          // This is the actual file column index the user specified
           return {
             index: col.colIndex !== null && col.colIndex !== undefined ? col.colIndex : arrayIndex,
             name: col.colName,
             header: col.header || col.colName
           };
         } else if (this.basicConfig.parsingMethod === 'fixed_width') {
-          // For fixed_width, use the array index as the preview index
-          // This is the position in the columnMappings array
           return {
             index: arrayIndex,
             name: col.colName,
             header: col.header || col.colName
           };
         } else if (this.basicConfig.parsingMethod === 'xml') {
-          // For XML, use array index and include xmlPath for reference
           return {
             index: arrayIndex,
             name: col.colName,
@@ -1099,8 +1089,11 @@ export class AddGfrConfigurationComponent implements OnInit {
         };
       })
       .filter(col => col.index >= 0);
-    
-    return result;
+  }
+
+  // Get only mapped columns with their actual file column indices
+  get mappedColumnsForRRN(): Array<{index: number, name: string, header: string, xmlPath?: string}> {
+    return this.mappedColumnsForRRNCache;
   }
 
   // Get formatted string of mapped columns for display
@@ -1340,7 +1333,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       },
       error: (err: any) => {
         this.runningPreview = false;
-        console.error('RRN preview error:', err);
         this.snackBar.showNotification('Failed to generate RRN preview: ' + (err?.error?.message || err?.message || 'Unknown error'), 'snackbar-error');
       }
     });
@@ -1354,11 +1346,9 @@ export class AddGfrConfigurationComponent implements OnInit {
     
     if (mapping && mapping.colIndex !== null && mapping.colIndex !== undefined) {
       const configuredIndex = typeof mapping.colIndex === 'string' ? parseInt(mapping.colIndex) : mapping.colIndex;
-      console.log(`Converting preview index ${previewIndex} (${headerName}) → configured index ${configuredIndex}`);
       return configuredIndex;
     }
     
-    console.warn(`No mapping found for preview index ${previewIndex}, using as-is`);
     // Fallback to preview index if no mapping found
     return previewIndex;
   }
@@ -1376,12 +1366,10 @@ export class AddGfrConfigurationComponent implements OnInit {
       const headerName = mapping.header || mapping.colName;
       const previewIndex = this.headers.findIndex(h => h === headerName);
       if (previewIndex >= 0) {
-        console.log(`Converting configured index ${configuredColIndex} → preview index ${previewIndex} (${headerName})`);
         return previewIndex;
       }
     }
     
-    console.warn(`No preview index found for configured colIndex ${configuredColIndex}, using as-is`);
     return configuredColIndex;
   }
 
@@ -1397,7 +1385,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       const headerName = mapping.header || mapping.colName;
       const previewIndex = this.headers.findIndex(h => h === headerName);
       if (previewIndex >= 0) {
-        console.log(`Converting positions ${startPos}-${endPos} → preview index ${previewIndex} (${headerName})`);
         return previewIndex;
       }
     }
@@ -1407,7 +1394,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       c.startPosition === startPos && c.endPosition === endPos
     );
     
-    console.warn(`No preview index found for positions ${startPos}-${endPos}, using array index ${arrayIndex}`);
     return arrayIndex >= 0 ? arrayIndex : 0;
   }
 
@@ -1431,17 +1417,12 @@ export class AddGfrConfigurationComponent implements OnInit {
         if (mapping) {
           startPosition = mapping.startPosition;
           endPosition = mapping.endPosition;
-          console.log(`Fixed width extraction: Column "${mapping.header}" (index ${previewIndex})`);
-          console.log(`  - startPosition: ${startPosition}`);
-          console.log(`  - endPosition: ${endPosition}`);
-          console.log(`  - Full mapping:`, mapping);
         } else {
           console.warn(`No column mapping found at index ${previewIndex} for fixed_width extraction`);
         }
       } else {
         // For delimited, use colIndex
         configuredColIndex = this.getConfiguredColIndex(previewIndex);
-        console.log(`Delimited extraction: Preview index ${previewIndex} -> Configured colIndex: ${configuredColIndex}`);
       }
     }
 
@@ -1509,8 +1490,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       }
     }
 
-    console.log('Final rule object:', rule)
-
     if (this.editingIndex !== null) {
       // Replace the rule at the editing index
       this.pipeline[this.editingIndex] = rule;
@@ -1576,16 +1555,10 @@ export class AddGfrConfigurationComponent implements OnInit {
     };
     this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
     this.editingIndex = idx;
-    
-    console.log('Editing rule:', rule);
-    console.log('Converted to preview colIndex:', previewColIndex);
-    console.log('newRule:', this.newRule);
   }
 
   remove(idx: number) {
-    console.log(`Removing rule at index ${idx}, pipeline length before: ${this.pipeline.length}`);
     this.pipeline.splice(idx, 1);
-    console.log(`Pipeline length after removal: ${this.pipeline.length}`);
     this.updatePriorities();
     this.runPreview();
   }
@@ -1701,7 +1674,6 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.snackBar.showNotification('Balance preview generated successfully', 'snackbar-success');
       },
       error: (err: any) => {
-        console.error('Balance preview error:', err);
         this.balancePreview.status = 'FAILED';
         this.balancePreview.errors = [err?.error?.message || err?.message || 'Failed to extract balance'];
         this.snackBar.showNotification('Failed to generate balance preview: ' + (err?.error?.message || err?.message || 'Unknown error'), 'snackbar-error');
@@ -1900,7 +1872,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       return null;
 
     } catch (error: any) {
-      console.error('XML balance extraction error:', error);
       return null;
     }
   }
@@ -1951,7 +1922,6 @@ export class AddGfrConfigurationComponent implements OnInit {
           }
         },
         error: (error) => {
-          console.error('Error loading GL Maintenances:', error);
           this.snackBar.showErrorNotification('Failed to load GL Maintenances');
         },
       });
@@ -2023,7 +1993,6 @@ export class AddGfrConfigurationComponent implements OnInit {
         }
       },
       error: (error) => {
-        console.error('Error loading file configurations:', error);
         this.snackBar.showErrorNotification('Failed to load file configurations');
         this.fileConfigs = [];
       }
@@ -2143,8 +2112,6 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
         if (referencePipeline) {
-          console.log('=== LOADING REFERENCE PIPELINE FROM BACKEND ===');
-          console.log('Raw referencePipeline:', referencePipeline);
           
           this.referencePipeline = {
             id: referencePipeline.id,
@@ -2192,9 +2159,6 @@ export class AddGfrConfigurationComponent implements OnInit {
             xmlPath: r.xmlPath ?? undefined,
             attributeName: r.attributeName ?? undefined
           } as Rule));
-          
-          console.log('Loaded pipeline rules:', this.pipeline);
-          console.log('First rule details:', this.pipeline[0]);
 
           // Always re-run preview so RRN column shows correct values
           // Sometimes preview rows may not yet be populated when navigating into edit mode
@@ -2309,10 +2273,7 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
-          console.log('=== LOADING COLUMNS FROM BACKEND ===');
-          console.log('Columns from backend:', fileTypeObj.columns);
           this.initializeColumnMappings(fileTypeObj.columns);
-          console.log('columnMappings after init:', this.columnMappings);
         } else {
           this.initializeColumnMappings();
         }
@@ -2327,7 +2288,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        console.error('Failed to load config for edit', err);
         this.snackBar.showErrorNotification(err.message);
       }
     });
@@ -2618,8 +2578,6 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (this.isEditMode && this.editingConfigId) {
       configData.id = this.editingConfigId;
     }
-
-    // console.log(configData)
 
     const apiCall = this.isEditMode ?
       this.service.updateConfiguration(configData) :
@@ -3174,7 +3132,6 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.showAlert('Loaded SWIFT MT940 sample XML', 'success');
       })
       .catch(error => {
-        console.error('Failed to load sample XML:', error);
         this.showAlert('Failed to load sample XML file', 'danger');
       });
   }
@@ -3353,8 +3310,6 @@ export class AddGfrConfigurationComponent implements OnInit {
         throw new Error(`No records found at path: ${this.basicConfig.recordPath}`);
       }
 
-      console.log(`Found ${records.length} records at path:`, this.basicConfig.recordPath);
-
       const extractedData: PreviewRow[] = [];
 
       for (let i = 0; i < Math.min(records.length, 100); i++) {  // Limit to 100 records for preview
@@ -3416,7 +3371,6 @@ export class AddGfrConfigurationComponent implements OnInit {
             }
 
           } catch (err: any) {
-            console.warn(`Error extracting ${mapping.colName} from ${mapping.xmlPath}:`, err.message);
             value = mapping.defaultValue || '';
           }
 
@@ -3444,7 +3398,6 @@ export class AddGfrConfigurationComponent implements OnInit {
       this.showAlert(`Extracted ${extractedData.length} transactions successfully`, 'success');
       
     } catch (error: any) {
-      console.error('Extraction error:', error);
       this.xmlValidationStatus = {
         success: false,
         message: 'Extraction failed',

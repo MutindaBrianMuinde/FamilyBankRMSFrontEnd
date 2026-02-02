@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { HttumExcelComponent } from './httum-excel.component';
+import { AddHttumConfigComponent } from './add-httum-config.component';
 
-describe('HttumExcelComponent', () => {
-  let component: HttumExcelComponent;
-  let fixture: ComponentFixture<HttumExcelComponent>;
+describe('AddHttumConfigComponent', () => {
+  let component: AddHttumConfigComponent;
+  let fixture: ComponentFixture<AddHttumConfigComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [HttumExcelComponent]
+      imports: [AddHttumConfigComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(HttumExcelComponent);
+    fixture = TestBed.createComponent(AddHttumConfigComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

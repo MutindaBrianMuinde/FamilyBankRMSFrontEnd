@@ -136,14 +136,14 @@ loadStatusConditions(moduleTypeId: number | null = null): void {
     });
   } else {
     // Get filtered by moduleTypeId
-    this.reconService.getReconStatusByModuleType(0, 1000, moduleTypeId).subscribe({
+    this.reconService.getReconStatusByModuleType(0, 10, moduleTypeId).subscribe({
       next: (res) => this.handleStatusConditionsResponse(res),
       error: (err) => this.handleError(err),
     });
   }
 }
 
-private handleStatusConditionsResponse(res: StatusCondition[]) {
+private handleStatusConditionsResponse(res: any[]) {
   this.statusConditions = res.map(condition => ({
     ...condition,
     moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",

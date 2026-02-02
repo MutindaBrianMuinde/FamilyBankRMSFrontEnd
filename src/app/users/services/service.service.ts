@@ -2,6 +2,86 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from 'src/environments/environment';
+
+export enum AccountType {
+  CORE = 'CORE',
+  CUSTOMER = 'CUSTOMER'
+}
+
+export enum SourceType {
+  CORE = 'CORE',
+  DESTINATION = 'DESTINATION'
+}
+
+export enum EntryType {
+  DEBIT = 'DEBIT',
+  CREDIT = 'CREDIT'
+}
+
+export enum AmountSource {
+  MAIN_AMOUNT = 'MAIN_AMOUNT',
+  PERCENTAGE = 'PERCENTAGE',
+  FIXED = 'FIXED',
+  COLUMN = 'COLUMN'
+}
+
+export enum TextPosition {
+  BEGINNING = 'BEGINNING',
+  END = 'END'
+}
+
+export enum TransactionCategory {
+  MAIN = 'MAIN',
+  CHARGE = 'CHARGE'
+}
+
+export interface NarrationConfig {
+  customText: string;
+  columnName: string;
+  textPosition: TextPosition;
+  separator: string;
+  useColumn: boolean;
+  useCustomText: boolean;
+}
+
+export interface GlEntryConfig {
+  entryType: EntryType;
+  accountType: AccountType;
+  entryOrder: number;
+  amountSource: AmountSource;
+  percentageValue?: number;
+  fixedAmount?: number;
+  amountColumn?: string;
+  narrationConfig: NarrationConfig;
+}
+
+export interface HttumConfig {
+  id?: number;
+  transactionCategory: string;
+  moduleTypeId: number;
+  sourceType: string;
+  customerAccountColumn: string;
+  glEntryConfigs: GlEntryConfig[];
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  moduleTypeName?: string;
+  glEntriesCount?: number;
+}
+
+export interface ModuleType {
+  id: number;
+  name: string;
+}
+
+export interface Column {
+  id: number;
+  columnName: string;
+  headerName: string;
+  dataType: string;
+  status: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -82,23 +162,69 @@ export class ServiceService {
 
 
   //HTTUM Services
-  createHTTUM(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
-    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
+  initHttum(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/post`;
+    return this._http.post<any>(API_URL, {}, { params });
   }
-
-  updateHTTUM(id: number, body: { reason: string }) {
-    return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
+  updateHTTUM(httumConfigId: Number, postDetails: any) {
+    const API_URL = `${environment.baseUrl}/api/httum/update/${httumConfigId}`;
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = postDetails;
+    return this._http.put(API_URL, requestBody, { headers }).pipe(
+    map((response) => {
+      return {
+        data: response,
+      };
+    }),
+    );
   }
-
-  verifyHTTUM(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string }) {
-    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
+  verifyHTTUM(params: any, exceptionsRrn: any) {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/verify`;
+  
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = exceptionsRrn;
+    return this._http.put(API_URL, requestBody, { params }).pipe(
+      map((response) => {
+        return {
+          data: response,
+        };
+      }),
+    );
   }
-
-  fetchHTTUM(params: any): Observable<any> {
-    const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-all-roolbacks`;
+  verifyHTTUMExceptions(params: any, exceptionsRrn: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/verify/exceptions`;
+  
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = exceptionsRrn;
+    return this._http.put(API_URL, requestBody, { params }).pipe(
+      map((response) => {
+        return {
+          data: response,
+        };
+      }),
+    );
+  }
+  markHTTUMExceptions(params: any, exceptionsRrn: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/mark/exceptions`;
+  
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = exceptionsRrn;
+    return this._http.put(API_URL, requestBody, { params }).pipe(
+      map((response) => {
+        return {
+          data: response,
+        };
+      }),
+    );
+  }
+  fetchHTTUMTransactions(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/transactions`;
     return this._http.get<any>(API_URL, { params });
   }
-
+  fetchAllHTTUM(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/all/paginated`;
+    return this._http.get<any>(API_URL, { params });
+  }
   generateHTTUMExcelReport(params: any): Observable<any> {
     let headers = new HttpHeaders();
     headers.append("Accept", "application/octet-stream");
@@ -108,8 +234,8 @@ export class ServiceService {
       responseType: "blob",
       withCredentials: false,
     };
-
-    let API_URL = `${environment.baseUrl}/api/v1/mpesa/httm/download`;
+  
+    let API_URL = `${environment.baseUrl}/api/v1/httum/download`;
     return this._http.get(API_URL, requestOptions).pipe(
       map((response) => {
         return {
@@ -118,28 +244,70 @@ export class ServiceService {
       })
     );
   }
+  public globalHTTUMSearch(params): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/search`;
+    return this._http.get<any[]>(API_URL, { params });
+  }
 
-  generateAutoPostingHTTUMExcelReport(params: any): Observable<any> {
-    let headers = new HttpHeaders();
-    headers.append("Accept", "application/octet-stream");
-    let requestOptions: any = {
-      params: params,
-      headers: headers,
-      responseType: "blob",
-      withCredentials: false,
+
+
+
+
+  //HTTUM Config Services
+  createHTTUMConfig(postDetails: any) {
+    const API_URL = `${environment.baseUrl}/api/httum-config`;
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = postDetails;
+    return this._http.post(API_URL, requestBody, { headers }).pipe(
+    map((response) => {
+      return {
+        data: response,
+      };
+    }),
+    );
+  }
+
+  updateHTTUMConfig(httumConfigId: Number, postDetails: any) {
+    const API_URL = `${environment.baseUrl}/api/httum-config/update/${httumConfigId}`;
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = postDetails;
+    return this._http.put(API_URL, requestBody, { headers }).pipe(
+    map((response) => {
+      return {
+        data: response,
+      };
+    }),
+    );
+  }
+
+  verifyHTTUMConfig(id: number) {
+    let API_URL = `${environment.baseUrl}/api/httum-config/${id}/approve`
+    const params = {
+      id
     };
-
-    let API_URL = `${environment.baseUrl}/api/v1/mpesa/httm/autoposting/download`;
-    return this._http.get(API_URL, requestOptions).pipe(
-      map((response) => {
-        return {
-          data: new Blob([response], { type: "octet/stream" }),
-        };
-      })
-    );
+    return this._http.post<any>(API_URL, { params });
   }
 
-  //Manual matching services
+  deleteHTTUMConfig(id: number) {
+    return this._http.delete<any>(`${environment.baseUrl}/api/httum-config/delete/${id}`);
+  }
+
+  fetchHTTUMConfig(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  fetchHTTUMConfigById(id: number): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/${id}`;
+    return this._http.get<any>(API_URL, { });
+  }
+
+  fetchColumnsConfig(): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/available-columns`;
+    return this._http.get<any>(API_URL, { });
+  }
+
+  //Transactions
   getTransactions(date: string, moduleId: number, status: string, sourceType: 'SOURCE' | 'DESTINATION'): Observable<any> {
     return this._http.get(`${environment.baseUrl}/api/v1/analytics/transactions/by-source`, {
       params: {

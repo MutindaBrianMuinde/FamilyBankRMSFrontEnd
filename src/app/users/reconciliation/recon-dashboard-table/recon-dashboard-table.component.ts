@@ -8,6 +8,8 @@ import {
   SimpleChanges,
   OnChanges
 } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
 
 @Component({
   selector: 'app-recon-dashboard-table',
@@ -22,7 +24,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   searchText: string = "";
   @Output() search = new EventEmitter<string>();
-
+  @Input() columnPreferenceData: any;
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
@@ -41,19 +43,37 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
   @Output() rowClick = new EventEmitter<any>();
+  @Output() columnsChanged = new EventEmitter<any>();
 
   filteredData: any[] = [];
+
+  constructor(
+    private dialog: MatDialog
+  ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["data"]) {
       this.applyFilter();
       this.selectedRows.clear();
+      this.updatePagedData(); // Add this line
     }
+    
+    // if (changes["pageIndex"] || changes["pageSize"]) {
+    //   this.updatePagedData(); // Add this line
+    // }
+  }
+
+  // Add this new method
+  updatePagedData(): void {
+    const startIndex = this.pageIndex * this.pageSize;
+    const endIndex = startIndex + this.pageSize;
+    this.pagedData = this.filteredData.slice(startIndex, endIndex);
   }
 
   onSearch(): void {
     this.pageIndex = 0;
     this.applyFilter();
+    this.updatePagedData();
   }
 
   applyFilter(): void {
@@ -67,6 +87,7 @@ export class ReconDashboardTableComponent implements OnChanges {
         )
       );
     }
+    this.updatePagedData();
   }
 
   get pageStart(): number {
@@ -75,15 +96,15 @@ export class ReconDashboardTableComponent implements OnChanges {
       : this.pageIndex * this.pageSize + 1;
   }
 
+  get totalPages(): number {
+    return Math.ceil(this.totalElements / this.pageSize);
+  }
+
   get pageEnd(): number {
     return Math.min(
       (this.pageIndex + 1) * this.pageSize,
       this.totalElements
     );
-  }
-
-  get totalPages(): number {
-    return Math.ceil(this.totalElements / this.pageSize);
   }
 
   prevPage(): void {
@@ -97,18 +118,18 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   nextPage(): void {
     if (this.pageIndex < this.totalPages - 1) {
-      this.pageChange.emit({
-        pageIndex: this.pageIndex + 1,
-        pageSize: this.pageSize
-      });
-    }
+        this.pageChange.emit({
+          pageIndex: this.pageIndex + 1,
+          pageSize: this.pageSize
+        });
+      }
   }
 
   goToPage(index: number): void {
     this.pageChange.emit({
-      pageIndex: index,
-      pageSize: this.pageSize
-    });
+        pageIndex: index,
+        pageSize: this.pageSize
+      });
   }
 
   /* CHECKBOX SELECTION */
@@ -160,7 +181,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   getStatusBadge(status: string) {
     const statusLower = (status || '').toLowerCase();
-    
+
     switch (statusLower) {
       case 'exception':
         return { text: 'Exception', color: 'red' };
@@ -193,5 +214,23 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
+  }
+
+  openSettings() {
+    if(!this.columnPreferenceData || this.columnPreferenceData === null) return
+    const dialogRef = this.dialog.open(ColumnPreferenceModalComponent, {
+      width: '400px',
+      height: '600px',
+      data: {
+        ...this.columnPreferenceData
+      }
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (!result) return;
+
+      console.log("Dialog closed with data:", result);
+      this.columnsChanged.emit(result.columnPreference);
+    });
   }
 }

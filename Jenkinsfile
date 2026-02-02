@@ -11,6 +11,9 @@ pipeline {
             steps{
                 sh 'cp /var/lib/jenkins/ci-files/recon/onprem/frontend/environment.prod.ts src/environments/'
 		sh 'cp /var/lib/jenkins/ci-files/recon/onprem/frontend/environment.ts src/environments/'
+                sh 'cp /var/lib/jenkins/ci-files/recon/onprem/frontend/angular.conf angular.conf'
+		sh 'cp /var/lib/jenkins/ci-files/recon/onprem/frontend/default.conf default.conf'
+		sh 'cp /var/lib/jenkins/ci-files/recon/onprem/frontend/nginx.conf nginx.conf'
             }
         }
 

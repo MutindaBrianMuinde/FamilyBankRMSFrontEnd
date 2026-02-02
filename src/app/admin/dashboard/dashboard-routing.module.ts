@@ -6,7 +6,8 @@ import { AuditingComponent } from "./auditing/components/auditing/auditing.compo
 import { LandingComponent } from "src/app/layout/recon-main-dashboard/landing/landing.component";
 import { SystemMonitoringComponent } from "./system-monitoring/system-monitoring.component";
 import { AirtimeReconComponent } from "./airtime/airtime-recon/airtime-recon.component";
-import { HttumRecordsComponent } from "./httum-records/httum-records/httum-records.component";
+import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config/add-httum-config.component";
+import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-config.component";
 
 
 const routes: Routes = [
@@ -28,12 +29,18 @@ const routes: Routes = [
     component: AirtimeReconComponent,
   },
   {
-    path: "httum-config",
-    component: AirtimeReconComponent,
+    path: 'httum-config', 
+    component: HttumConfigComponent,
   },
   {
-    path: "httum-records",
-    component: HttumRecordsComponent,
+    path: 'httum-config/add', 
+    component: AddHttumConfigComponent,
+  },
+  { path: 'httum-config/:mode/:id', 
+    component: AddHttumConfigComponent,
+    data: {
+      title: 'Edit/View HTTUM Configuration'
+    }
   },
 
   { path: "**", component: Page404Component },
