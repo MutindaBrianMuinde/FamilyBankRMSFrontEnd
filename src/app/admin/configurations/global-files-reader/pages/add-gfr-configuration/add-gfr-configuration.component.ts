@@ -2114,6 +2114,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           tranTypeFilterId: tranTypeFilterObj?.id ?? '',
           tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
           tranTypeIdentifierValue: tranTypeFilterObj?.tranTypeIdentifierValue ?? '',
+          staticTranType: tranTypeFilterObj?.staticTranType ?? 'D',
           debitIdentifier: tranTypeFilterObj?.debitIdentifier ?? '',
           creditIdentifier: tranTypeFilterObj?.creditIdentifier ?? '',
           colName: tranTypeFilterObj?.colName ?? ''
@@ -2424,6 +2425,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       id: this.lineConfig.tranTypeFilterId,
       tranTypeIdentifier: this.lineConfig.tranTypeIdentifier,
       tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue,
+      staticTranType: this.lineConfig.staticTranType,
       debitIdentifier: this.lineConfig.debitIdentifier,
       creditIdentifier: this.lineConfig.creditIdentifier,
       colName: this.lineConfig.colName,
@@ -2664,6 +2666,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     tranTypeFilterId: null,
     tranTypeIdentifier: 'column',
     tranTypeIdentifierValue: '',
+    staticTranType: 'D', // For static_type method
     debitIdentifier: '',
     creditIdentifier: '',
     colName: ''
@@ -2794,6 +2797,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         // Validate transaction type identifiers
         if (this.lineConfig.tranTypeIdentifier !== 'column' &&
           this.lineConfig.tranTypeIdentifier !== 'amount_columns' &&
+          this.lineConfig.tranTypeIdentifier !== 'static_type' &&
           (!this.lineConfig.debitIdentifier || !this.lineConfig.creditIdentifier)) {
           this.showAlert('Please specify debit and credit identifiers', 'danger');
           return false;
@@ -3910,6 +3914,7 @@ interface LineConfig {
   tranTypeFilterId: number;
   tranTypeIdentifier: string;
   tranTypeIdentifierValue: string;
+  staticTranType?: string; // For static_type method: 'DEBIT' or 'CREDIT'
   debitIdentifier: string;
   creditIdentifier: string;
   colName: string
@@ -4025,6 +4030,7 @@ const LINE_IDENTIFIER_TYPES = [
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
+  { value: 'static_type', label: 'Static Assignment (All Same Type)' },
   { value: 'amount_columns', label: 'From Amount Columns (Debit/Credit)' },
   { value: 'column', label: 'Column Value' },
   { value: 'contains', label: 'Line Contains' },
