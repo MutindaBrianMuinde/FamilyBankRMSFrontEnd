@@ -771,7 +771,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     const configData = this.buildConfigData();
 
     // map UI state -> API params (API expects zero-based page)
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('reconType', this.fileTypeConfigForm.value.reconType)
       .set('fileType', this.fileTypeConfigForm.value.fileType)
       .set('mgtType', this.fileTypeConfigForm.value.mgtType)
@@ -779,13 +779,15 @@ export class AddGfrConfigurationComponent implements OnInit {
       .set('page', String(Math.max(0, this.currentPage - 1)))
       .set('size', String(this.pageSize))
       .set('searchValue', this.filterText)
-      .set('previewId', this.previewId)
-      .set('sort', this.sortKey)
-      .set('direction', this.sortDir);
-
+      .set('previewId', this.previewId);
+    
+    // Only add sort params if sortKey is set
+    if (this.sortKey) {
+      params = params.set('sort', this.sortKey).set('direction', this.sortDir); 
+    } 
     this.loading = true;
     this.service.previewConfig(configData, params).subscribe({
-      next: (res: any) => {
+      next: (res: any) => { 
         this.loading = false;
         this.previewLoaded = true;
 
@@ -833,7 +835,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     } else {
       this.sortKey = headerKey;
       this.sortDir = 'asc';
-    }
+    } 
     this.currentPage = 1;
     this.loadPreview();
   }

@@ -1836,12 +1836,27 @@
                             <thead class="bg-gradient-to-r from-gray-50 to-blue-50">
                                 <tr>
                                     <th *ngFor="let name of headers; let hIdx = index"
-                                        class="px-4 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider border-r border-gray-200 last:border-r-0"
+                                        (click)="toggleSort(name)"
+                                        class="px-4 py-3.5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider border-r border-gray-200 last:border-r-0 cursor-pointer hover:bg-gray-100 transition-colors select-none"
                                         [class.bg-green-100]="name.toLowerCase() === 'rrn'"
                                         [class.bg-blue-100]="name.toLowerCase() === 'rule'"
                                         [class.text-green-800]="name.toLowerCase() === 'rrn'"
                                         [class.text-blue-800]="name.toLowerCase() === 'rule'">
-                                        {{name}}
+                                        <div class="flex items-center gap-2 justify-between">
+                                            <span>{{name}}</span>
+                                            <span class="flex flex-col">
+                                                <svg *ngIf="sortKey === name && sortDir === 'asc'" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-600">
+                                                    <polyline points="18 15 12 9 6 15"></polyline>
+                                                </svg>
+                                                <svg *ngIf="sortKey === name && sortDir === 'desc'" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-600">
+                                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                                </svg>
+                                                <svg *ngIf="sortKey !== name" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
+                                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                                    <polyline points="17 14 12 9 7 14"></polyline>
+                                                </svg>
+                                            </span>
+                                        </div>
                                     </th>
                                 </tr>
                             </thead>
