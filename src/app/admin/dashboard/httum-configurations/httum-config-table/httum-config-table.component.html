@@ -15,26 +15,15 @@
     <div class="relative w-full max-w-[650px]">
         <input
         type="text"
+        [(ngModel)]="searchValue"
+        (ngModelChange)="onSearchChange($event)"
         placeholder="{{ searchPlaceholder }}"
-        [(ngModel)]="searchText"
-        (input)="onSearch()"
         class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
         />
 
-        <div
-        class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
-        >
-        <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
+        <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
+            <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
         </div>
-
-        <button
-            *ngIf="searchText"
-            (click)="clearSearch()"
-            class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
-            aria-label="Clear search"
-            >
-            <mat-icon class="text-base leading-none">close</mat-icon>
-        </button>
     </div>
 
     <div

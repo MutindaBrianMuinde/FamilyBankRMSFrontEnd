@@ -305,6 +305,13 @@ export class ServiceService {
     return this._http.get<any>(API_URL, { });
   }
 
+  public globalHTTUMConfigSearch(params): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/search/config`;
+    return this._http.get<any[]>(API_URL, { params });
+  }
+
+
+
   //Transactions
   getTransactions(date: string, moduleId: number, status: string, sourceType: 'SOURCE' | 'DESTINATION'): Observable<any> {
     return this._http.get(`${environment.baseUrl}/api/v1/analytics/transactions/by-source`, {
