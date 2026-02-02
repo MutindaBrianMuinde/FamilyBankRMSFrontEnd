@@ -224,8 +224,22 @@ export class HttumConfigComponent implements OnInit {
                 Swal.fire('Deleted!', verifiedInfo, 'success');
                 this.refresh();
               } else {
-                Swal.fire('Error!', 'Error verifying deletion of record', 'error');
+                Swal.fire('Error!', response.error, 'error');
               }
+            },
+            (error) => {
+              console.error('Approval error:', error);
+
+              const errorMessage =
+                error?.error?.error ||   // backend sends { error: "..." }
+                error?.error?.message ||
+                'Approval failed';
+
+              Swal.fire(
+                'Error!',
+                errorMessage,
+                'error'
+              );
             }
           );
         } else if (result.isDenied) {
@@ -255,8 +269,22 @@ export class HttumConfigComponent implements OnInit {
                 Swal.fire('Approved!', verifiedInfo, 'success');              
                 this.refresh();
               } else {
-                Swal.fire('Error!', 'Error approving record', 'error');
+                Swal.fire('Error!', response.error, 'error');
               }
+            },
+            (error) => {
+              console.error('Approval error:', error);
+
+              const errorMessage =
+                error?.error?.error ||   // backend sends { error: "..." }
+                error?.error?.message ||
+                'Approval failed';
+
+              Swal.fire(
+                'Error!',
+                errorMessage,
+                'error'
+              );
             }
           )
         } else if (result.isDenied) {

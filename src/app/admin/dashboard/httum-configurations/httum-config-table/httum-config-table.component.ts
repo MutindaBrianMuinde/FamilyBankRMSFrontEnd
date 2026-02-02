@@ -1,3 +1,4 @@
+import { SelectionModel } from '@angular/cdk/collections';
 import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { Subject } from 'rxjs';
 
@@ -28,6 +29,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   searchTerm = '';
 
   private destroy$ = new Subject<void>();
+  selection = new SelectionModel<any>(true, []); // true = multiple selection
 
   pageIndex = 0;
   pageSize = 10;
@@ -46,6 +48,10 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     if (changes['data']) {
       this.applyFilter();
     }
+  }
+
+  get showSelectColumn(): boolean {
+    return this.pageTitle === 'Pending HTTUM';
   }
 
   onSearch(): void {
@@ -155,5 +161,32 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
 
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
+  }
+
+  isAllSelected(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected === numRows && numRows > 0;
+  }
+
+  isIndeterminate(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected > 0 && numSelected < numRows;
+  }
+
+  masterToggle(event: Event): void {
+    event.stopPropagation();
+
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      this.filteredData.forEach(row => this.selection.select(row));
+    }
+  }
+
+  toggleRow(row: any, event: Event): void {
+    event.stopPropagation();
+    this.selection.toggle(row);
   }
 }

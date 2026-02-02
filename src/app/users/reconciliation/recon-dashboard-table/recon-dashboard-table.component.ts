@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
+import { VerifyHttumComponent } from 'src/app/admin/dashboard/httum-records/dialogs/verify-httum/verify-httum.component';
 
 @Component({
   selector: 'app-recon-dashboard-table',
@@ -46,6 +47,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Output() columnsChanged = new EventEmitter<any>();
 
   filteredData: any[] = [];
+  selection = new SelectionModel<any>(true, []); // true = multiple selection
 
   constructor(
     private dialog: MatDialog
@@ -90,6 +92,50 @@ export class ReconDashboardTableComponent implements OnChanges {
     this.updatePagedData();
   }
 
+  get showSelectColumn(): boolean {
+    return ['Validate HTTUM', 'Verify HTTUM'].includes(this.pageTitle);
+  }
+
+  validateHTTUM() {
+    let exceptionId = this.selection.selected.map((selected) => {
+      return (selected.id);
+    })
+    console.log('id', exceptionId)
+  
+    const dialogRef = this.dialog.open(VerifyHttumComponent, {
+      width: "400px",
+      data: {
+        data: exceptionId,
+        action: "Delete",
+        title: "Validate HTTUM",
+      }
+    });
+    dialogRef.afterClosed().subscribe(() => {
+      // this.triggerAnalytics.emit();
+      // this.refresh();
+    });
+  }
+
+  verifyHTTUM() {
+    let exceptionId = this.selection.selected.map((selected) => {
+      return (selected.id);
+    })
+    console.log('id', exceptionId)
+  
+    const dialogRef = this.dialog.open(VerifyHttumComponent, {
+      width: "400px",
+      data: {
+        data: exceptionId,
+        action: "Delete",
+        title: "Verify HTTUM",
+      }
+    });
+    dialogRef.afterClosed().subscribe(() => {
+      // this.triggerAnalytics.emit();
+      // this.refresh();
+    });
+  }
+  
   get pageStart(): number {
     return this.totalElements === 0
       ? 0
