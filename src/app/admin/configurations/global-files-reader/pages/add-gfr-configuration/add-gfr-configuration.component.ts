@@ -149,7 +149,10 @@ export class AddGfrConfigurationComponent implements OnInit {
       .subscribe(term => {
         this.currentPage = 1;
         this.filterText = term;
-        this.loadPreview();
+        // Only load preview if preview has already been loaded (previewLoaded flag is true)
+        if (this.previewLoaded) {
+          this.loadPreview();
+        }
       });
 
 
@@ -419,7 +422,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   showStep(step: number) {
     this.currentStep = step;
     if (step === 3) this.renderPreview();
-    if (step === 4) this.loadPreview();
+    // Don't auto-load preview - user must click Test Preview button
   }
 
   // Basic config validation
@@ -768,6 +771,11 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   // ------------ API load (server-side paging/sort/search) -------------
   loadPreview() {
+    // Check if preview date is available, silently return if not
+    if (!this.previewDate && !this.previewConfig.previewDate) {
+      return;
+    }
+
     const configData = this.buildConfigData();
 
     // map UI state -> API params (API expects zero-based page)
@@ -2291,10 +2299,8 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.loading = false;
         this.renderPreview();
 
-        // Load preview data in edit mode so RRN preview can run automatically
-        if (this.isEditMode) {
-          this.testPreview();
-        }
+        // Don't auto-load preview - let user click the preview button manually
+        // Preview data will be loaded when user clicks "Test Preview" button in Step 4
       },
       error: (err) => {
         this.loading = false;
