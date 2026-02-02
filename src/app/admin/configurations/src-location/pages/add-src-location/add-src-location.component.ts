@@ -869,7 +869,6 @@ moveFiles(
         downloadObservable = this.reconService.downloadSftpFolder(
           this.savedSourceLocationId!,
           dateStr,
-          false
         );
       } else {
         downloadObservable = this.reconService.downloadSftpFile(

@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
+import { truncate } from 'fs/promises';
 
 export enum OperationType {
   AMOUNT_DIFF = 'AMOUNT_DIFF',
@@ -224,13 +225,12 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
   }
 
 
-  downloadSftpFolder(sourceLocationId: number, dateStr: string, async: boolean = false): Observable<any> {
+  downloadSftpFolder(sourceLocationId: number, dateStr: string): Observable<any> {
     const params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
       .set('dateStr', dateStr)
-      .set('async', async.toString());
 
-    console.log('Downloading SFTP folder with params:', { sourceLocationId, dateStr, async });
+    console.log('Downloading SFTP folder with params:', { sourceLocationId, dateStr});
     return this.http.post<any>(`${this.sftpUrl}/download-folder`, null, { params });
   }
 
@@ -281,14 +281,14 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
   // Download emails within date range
 
 
-  downloadEmailFolder(sourceLocationId: number, fromDate: string, toDate: string, async: boolean = false): Observable<any> {
+  downloadEmailFolder(sourceLocationId: number, fromDate: string, toDate: string, async: boolean = true): Observable<any> {
     const params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
       .set('dateStr', fromDate)
       .set('toDate', toDate)
       .set('async', async.toString());
 
-    console.log('Downloading emails with params:', { sourceLocationId, fromDate, toDate, async });
+    console.log('Downloading emails with params:', { sourceLocationId, fromDate, toDate});
     return this.http.post<any>(`${this.emailUrl}/download-folder`, null, { params });
   }
 
@@ -318,7 +318,7 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
       .set('dateStr', dateStr)
       .set('async', async.toString());
 
-    console.log('Downloading database data with params:', { sourceLocationId, dateStr, async });
+    console.log('Downloading database data with params:', { sourceLocationId, dateStr});
     return this.http.post<any>(`${this.databaseUrl}/download-folder`, null, { params });
   }
 
