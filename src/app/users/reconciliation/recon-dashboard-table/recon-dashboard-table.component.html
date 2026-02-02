@@ -101,7 +101,7 @@
                     *ngFor="let col of columns"
                     class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
                 >
-                    <ng-container [ngSwitch]="col.field">
+                    <ng-container [ngSwitch]="col.type">
                         <!-- SELECT ALL CHECKBOX -->
                         <ng-container *ngSwitchCase="'checkbox'">
                             <input
@@ -134,7 +134,7 @@
                     class="!border-b border-gray-300 hover:bg-gray-50 transition" (click)="rowClick.emit(row)">
                     <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900 truncate"
                         style="font-family: Inter, Helvetica, Arial, sans-serif">
-                        <ng-container [ngSwitch]="col.field">
+                        <ng-container [ngSwitch]="col.type">
                             <!-- ROW CHECKBOX -->
                             <ng-container *ngSwitchCase="'checkbox'">
                                 <input 
