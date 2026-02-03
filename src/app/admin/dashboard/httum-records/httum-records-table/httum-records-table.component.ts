@@ -66,6 +66,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         value
       ]);
     });
+    this.updatePagedData();
   }
 
   ngOnDestroy(): void {
@@ -78,8 +79,10 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['data']) {
-      // this.applyFilter();
+    if (changes['data'] && this.data) {
+      this.filteredData = [...this.data]; // <-- assign input data to filteredData
+      this.pageIndex = 0; // reset to first page
+      this.updatePagedData();
     }
   }
 
@@ -121,7 +124,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
 
   verifyHTTUM() {
     let exceptionId = this.selection.selected.map((selected) => {
-      return (selected.id);
+      return (selected.rrn);
     })
     console.log('id', exceptionId)
 

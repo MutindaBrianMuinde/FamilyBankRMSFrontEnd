@@ -1,1 +1,99 @@
-<p>add-httum-records works!</p>
+<div class="addContainer" appDragable>
+  <div>
+    <div class="modalHeader">
+      <div class="contact-details-name mb-1">Update HTTUM Records</div>
+      <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div mat-dialog-content>
+      <form [formGroup]="genForm" *ngIf="formReady" (ngSubmit)="onSubmit()">
+        <div formArrayName="particulars">
+          <div *ngFor="let particular of particularsArray.controls; let i = index" [formGroupName]="i">
+            <div class="particular-header">Particular Record {{i + 1}}</div>
+
+            <div class="row">
+              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                  <mat-label>Account No</mat-label>
+                  <input formControlName="forAcid" matInput />
+                  <mat-error *ngIf="particular.get('forAcid')?.hasError('required')">
+                    Account No is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                  <mat-label>Currency</mat-label>
+                  <input formControlName="accCurrency" matInput />
+                  <mat-error *ngIf="particular.get('accCurrency')?.hasError('required')">
+                    Currency is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                  <mat-label>TranType</mat-label>
+                  <input formControlName="tranType" matInput />
+                  <mat-error *ngIf="particular.get('tranType')?.hasError('required')">
+                    TranType is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                  <mat-label>Amount</mat-label>
+                  <input formControlName="amount" matInput />
+                  <mat-error *ngIf="particular.get('amount')?.hasError('required')">
+                    Amount is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                  <mat-label>Narration</mat-label>
+                  <input formControlName="narration" matInput />
+                  <mat-error *ngIf="particular.get('narration')?.hasError('required')">
+                    Narration is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+                <mat-form-field class="example-full-width mb-1" appearance="outline">
+                  <mat-label>Sol Id</mat-label>
+                  <input formControlName="solId" matInput />
+                  <mat-error *ngIf="particular.get('solId')?.hasError('required')">
+                    Sol Id is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <!-- Hidden ID Field -->
+            <input formControlName="id" type="hidden" />
+
+            <mat-divider *ngIf="i < particularsArray.length - 1"></mat-divider>
+          </div>
+        </div>
+
+        <div class="row mt-4 justify-end">
+          <div class="col-6">
+            <button mat-raised-button color="primary" type="submit" [disabled]="genForm.invalid || isLoading">
+              {{ isLoading ? 'Updating...' : 'Update All Records' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

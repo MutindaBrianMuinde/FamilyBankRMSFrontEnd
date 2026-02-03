@@ -68,10 +68,8 @@ export class VerifyHttumComponent implements OnInit {
   }
 
   verifyPendingHTTUM() {
-    const params = new HttpParams()
-      .set("telcom", this.telcom);
     this.httumService
-      .verifyHTTUM(params, this.exceptions)
+      .verifyHTTUM(this.exceptions)
       .subscribe(
         {
           next: (res: VerifyResponse) => {
@@ -96,10 +94,8 @@ export class VerifyHttumComponent implements OnInit {
   }
 
   verifyPendingHTTUMTrans() {
-    const params = new HttpParams()
-      .set("telcom", this.telcom);
     this.httumService
-      .verifyHTTUM(params, this.exceptions)
+      .verifyHTTUMExceptions(this.exceptions)
       .subscribe(
         {
           next: (res: VerifyResponse) => {
@@ -124,10 +120,8 @@ export class VerifyHttumComponent implements OnInit {
   }
 
   markPendingHTTUMTrans() {
-    const params = new HttpParams()
-      .set("telcom", this.telcom);
     this.httumService
-      .verifyHTTUM(params, this.exceptions)
+      .markHTTUMExceptions(this.exceptions)
       .subscribe(
         {
           next: (res: VerifyResponse) => {

@@ -176,12 +176,12 @@ export class ServiceService {
     }),
     );
   }
-  verifyHTTUM(params: any, exceptionsRrn: any) {
+  verifyHTTUM(exceptionsRrn: any) {
     const API_URL = `${environment.baseUrl}/api/v1/httum/verify`;
   
     const headers = new HttpHeaders().set("Accept", "application/json");
     const requestBody = exceptionsRrn;
-    return this._http.put(API_URL, requestBody, { params }).pipe(
+    return this._http.put(API_URL, requestBody, {  }).pipe(
       map((response) => {
         return {
           data: response,
@@ -189,12 +189,12 @@ export class ServiceService {
       }),
     );
   }
-  verifyHTTUMExceptions(params: any, exceptionsRrn: any): Observable<any> {
+  verifyHTTUMExceptions(exceptionsRrn: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/httum/verify/exceptions`;
   
     const headers = new HttpHeaders().set("Accept", "application/json");
     const requestBody = exceptionsRrn;
-    return this._http.put(API_URL, requestBody, { params }).pipe(
+    return this._http.put(API_URL, requestBody, {  }).pipe(
       map((response) => {
         return {
           data: response,
@@ -202,12 +202,12 @@ export class ServiceService {
       }),
     );
   }
-  markHTTUMExceptions(params: any, exceptionsRrn: any): Observable<any> {
+  markHTTUMExceptions(exceptionsRrn: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/httum/mark/exceptions`;
   
     const headers = new HttpHeaders().set("Accept", "application/json");
     const requestBody = exceptionsRrn;
-    return this._http.put(API_URL, requestBody, { params }).pipe(
+    return this._http.put(API_URL, requestBody, { }).pipe(
       map((response) => {
         return {
           data: response,

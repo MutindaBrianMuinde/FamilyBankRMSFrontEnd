@@ -184,7 +184,17 @@ export class HttumRecordsComponent implements OnInit {
     this.httumService.fetchAllHTTUM(params).subscribe({
       next: (res: any) => {
         console.log('response', res);
-        this.httumDataMap[status] = res.data || [];
+        this.httumDataMap[status] = (res.data || []).map(record => {
+        const firstParticular = record.particulars?.[0] || {};
+
+        return {
+          ...record,
+          narration: firstParticular.narration || '',
+          forAcid: firstParticular.tranType === 'C' ? firstParticular.forAcid : '',
+          forDebit: firstParticular.tranType === 'D' ? firstParticular.forAcid : '',
+          amount: record.amount
+        };
+      });
         this.isLoading = false;
       },
       error: (err) => {
@@ -293,8 +303,8 @@ export class HttumRecordsComponent implements OnInit {
 
   viewHTTUMConfig(row: any) {
     this.dialog.open(ViewHttumRecordsComponent, {
-      width: '700px',
-      data: { httum: row }
+      width: '69%',
+      data: { httum: row, title: "Pending HTTUM" }
     });
     console.log('dialog', this.dialog)
   }
