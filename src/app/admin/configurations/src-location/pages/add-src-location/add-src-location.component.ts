@@ -655,103 +655,200 @@ onEmailProviderChange(provider: EmailAccountType): void {
     return this.fieldConfigs[sourceType] || [];
   }
 
+  // onSubmit(): void {
+  //   if (this.showApiConfiguration) {
+  //     if (!this.apiConfigForm.valid) {
+  //       this.snackBar.open("Please complete all required fields", "Close", {
+  //         duration: 2000,
+  //       });
+  //       this.apiConfigForm.markAllAsTouched();
+  //       return;
+  //     }
+
+  //     this.apiConfigCache = {
+  //       ...this.apiConfigForm.value,
+  //       apiAttributes: this.apiAttributes.value,
+  //       configHeaders: this.configHeaders.value,
+  //     };
+
+  //     this.goToTester();
+
+  //     Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
+  //   } else {
+  //     if (!this.mainForm.valid) {
+  //       this.snackBar.open("Please complete all required fields", "Close", {
+  //         duration: 2000,
+  //       });
+  //       Object.keys(this.mainForm.controls).forEach((key) =>
+  //         this.mainForm.get(key)?.markAsTouched()
+  //       );
+  //       return;
+  //     }
+
+  //     this.loading = true;
+  //     const fileSourceData: FileSourceData = { ...this.mainForm.value };
+  //     const sourceType = this.mainForm.get("sourceType")?.value;
+
+  //     // Map hostname for EMAIL source type
+  //     if (
+  //       fileSourceData.sourceType === SourceType.EMAIL &&
+  //       fileSourceData.hostname
+  //     ) {
+  //       // If "Others" is selected, use the custom hostname value
+  //       if (this.showCustomHostname) {  // ← NEW CONDITION
+  //         // hostname is already the custom value entered by user
+  //         // no mapping needed
+  //       } else {  // ← NEW ELSE BLOCK
+  //         const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
+  //         fileSourceData.hostname = EmailServerMap[emailProvider];
+  //       }
+  //     }
+
+  //     if (!this.isEditMode) delete fileSourceData.status;
+
+  //     const apiCall = this.isEditMode
+  //       ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
+  //       : this.configService.createFileSource(fileSourceData);
+
+  //     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+  //       next: (response: any) => {
+  //         this.loading = false;
+  //         this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
+  //         this.configurationSaved = true;
+
+  //         // For EMAIL, skip test and go directly to move files dialog
+  //         if (sourceType === SourceType.EMAIL) {
+  //           this.snackBar.open(
+  //             this.isEditMode
+  //               ? "Email Source updated successfully! Select date range to download emails."
+  //               : "Email Source created successfully! Select date range to download emails.",
+  //             "Close",
+  //             { duration: 3000 }
+  //           );
+  //           // Open move files dialog directly
+  //           setTimeout(() => {
+  //             this.openMoveFilesDialog(sourceType);
+  //           }, 500);
+  //         } else {
+  //           // For SFTP and DATABASE, show test button
+  //           this.snackBar.open(
+  //             this.isEditMode
+  //               ? "File Source updated successfully! You can now test the configuration."
+  //               : "File Source created successfully! You can now test the configuration.",
+  //             "Close",
+  //             { duration: 3000 }
+  //           );
+  //         }
+  //       },
+  //       error: (error: any) => {
+  //         this.loading = false;
+  //         console.error("Failed to save File Source:", error);
+  //         this.snackBar.open(
+  //           error.error?.message || "Failed to save File Source",
+  //           "Close",
+  //           { duration: 5000 }
+  //         );
+  //       },
+  //     });
+  //   }
+  // }
+
+
+
   onSubmit(): void {
-    if (this.showApiConfiguration) {
-      if (!this.apiConfigForm.valid) {
-        this.snackBar.open("Please complete all required fields", "Close", {
-          duration: 2000,
-        });
-        this.apiConfigForm.markAllAsTouched();
-        return;
-      }
-
-      this.apiConfigCache = {
-        ...this.apiConfigForm.value,
-        apiAttributes: this.apiAttributes.value,
-        configHeaders: this.configHeaders.value,
-      };
-
-      this.goToTester();
-
-      Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
-    } else {
-      if (!this.mainForm.valid) {
-        this.snackBar.open("Please complete all required fields", "Close", {
-          duration: 2000,
-        });
-        Object.keys(this.mainForm.controls).forEach((key) =>
-          this.mainForm.get(key)?.markAsTouched()
-        );
-        return;
-      }
-
-      this.loading = true;
-      const fileSourceData: FileSourceData = { ...this.mainForm.value };
-      const sourceType = this.mainForm.get("sourceType")?.value;
-
-      // Map hostname for EMAIL source type
-      if (
-        fileSourceData.sourceType === SourceType.EMAIL &&
-        fileSourceData.hostname
-      ) {
-        // If "Others" is selected, use the custom hostname value
-        if (this.showCustomHostname) {  // ← NEW CONDITION
-          // hostname is already the custom value entered by user
-          // no mapping needed
-        } else {  // ← NEW ELSE BLOCK
-          const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
-          fileSourceData.hostname = EmailServerMap[emailProvider];
-        }
-      }
-
-      if (!this.isEditMode) delete fileSourceData.status;
-
-      const apiCall = this.isEditMode
-        ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
-        : this.configService.createFileSource(fileSourceData);
-
-      apiCall.pipe(takeUntil(this.destroy$)).subscribe({
-        next: (response: any) => {
-          this.loading = false;
-          this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
-          this.configurationSaved = true;
-
-          // For EMAIL, skip test and go directly to move files dialog
-          if (sourceType === SourceType.EMAIL) {
-            this.snackBar.open(
-              this.isEditMode
-                ? "Email Source updated successfully! Select date range to download emails."
-                : "Email Source created successfully! Select date range to download emails.",
-              "Close",
-              { duration: 3000 }
-            );
-            // Open move files dialog directly
-            setTimeout(() => {
-              this.openMoveFilesDialog(sourceType);
-            }, 500);
-          } else {
-            // For SFTP and DATABASE, show test button
-            this.snackBar.open(
-              this.isEditMode
-                ? "File Source updated successfully! You can now test the configuration."
-                : "File Source created successfully! You can now test the configuration.",
-              "Close",
-              { duration: 3000 }
-            );
-          }
-        },
-        error: (error: any) => {
-          this.loading = false;
-          console.error("Failed to save File Source:", error);
-          this.snackBar.open(
-            error.error?.message || "Failed to save File Source",
-            "Close",
-            { duration: 5000 }
-          );
-        },
+  if (this.showApiConfiguration) {
+    // API configuration logic...
+    if (!this.apiConfigForm.valid) {
+      this.snackBar.open("Please complete all required fields", "Close", {
+        duration: 2000,
       });
+      this.apiConfigForm.markAllAsTouched();
+      return;
     }
+
+    this.apiConfigCache = {
+      ...this.apiConfigForm.value,
+      apiAttributes: this.apiAttributes.value,
+      configHeaders: this.configHeaders.value,
+    };
+
+    this.goToTester();
+    Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
+  } else {
+    if (!this.mainForm.valid) {
+      this.snackBar.open("Please complete all required fields", "Close", {
+        duration: 2000,
+      });
+      Object.keys(this.mainForm.controls).forEach((key) =>
+        this.mainForm.get(key)?.markAsTouched()
+      );
+      return;
+    }
+
+    this.loading = true;
+    const fileSourceData: FileSourceData = { ...this.mainForm.value };
+    const sourceType = this.mainForm.get("sourceType")?.value;
+
+    // Map hostname for EMAIL source type
+    if (fileSourceData.sourceType === SourceType.EMAIL && fileSourceData.hostname) {
+      // If "Others" is selected, use the custom hostname value
+      if (this.showCustomHostname) {
+        // hostname is already the custom value entered by user - no mapping needed
+      } else {
+        const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
+        fileSourceData.hostname = EmailServerMap[emailProvider];
+      }
+    }
+
+    if (!this.isEditMode) delete fileSourceData.status;
+
+    const apiCall = this.isEditMode
+      ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
+      : this.configService.createFileSource(fileSourceData);
+
+    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (response: any) => {
+        this.loading = false;
+        this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
+        this.configurationSaved = true;
+
+        // WORKFLOW: For EMAIL, skip test and go directly to move files dialog
+        if (sourceType === SourceType.EMAIL) {
+          this.snackBar.open(
+            this.isEditMode
+              ? "Email Source updated successfully! Select date range to download emails."
+              : "Email Source created successfully! Select date range to download emails.",
+            "Close",
+            { duration: 3000 }
+          );
+          // Open move files dialog directly after short delay
+          setTimeout(() => {
+            this.openMoveFilesDialog(sourceType);
+          }, 500);
+        } else {
+          // WORKFLOW: For SFTP and DATABASE, show test button first
+          this.snackBar.open(
+            this.isEditMode
+              ? "File Source updated successfully! You can now test the configuration."
+              : "File Source created successfully! You can now test the configuration.",
+            "Close",
+            { duration: 3000 }
+          );
+          // configurationSaved is already set to true, which will show the Test button
+        }
+      },
+      error: (error: any) => {
+        this.loading = false;
+        console.error("Failed to save File Source:", error);
+        this.snackBar.open(
+          error.error?.message || "Failed to save File Source",
+          "Close",
+          { duration: 5000 }
+        );
+      },
+    });
   }
+}
 
   testConfiguration(): void {
     const sourceType = this.mainForm.get("sourceType")?.value;
@@ -1255,7 +1352,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
           ([_, value]) => value === fileSource.hostname
         );
         
-        if (reverseMap) {  // ← Modified condition
+        if (reverseMap) { 
           formData.hostname = reverseMap[0];
           this.showCustomHostname = false;  
         } else {  
