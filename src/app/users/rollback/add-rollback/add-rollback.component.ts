@@ -4,13 +4,19 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { ServiceService } from '../../services/service.service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject, takeUntil, finalize } from 'rxjs';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subject } from 'rxjs';
 
-interface LookupItem {
+interface GLMaintenance {
   id: number;
   glName: string;
   glNumber: string;
+  currencyName: string;
+}
+
+interface Module {
+  id: number;
+  moduleName: string;
+  glMaintenances: GLMaintenance[];
 }
 
 type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
@@ -34,7 +40,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   isReadonly = false;
   loadingGLAccounts = false;
 
-  moduleTypes: LookupItem[] = [];
+  modules: Module [] = [];
 
   private destroy$ = new Subject<void>();
   maxDate = new Date().toISOString().split('T')[0];
@@ -45,7 +51,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private configService: ConfigshandlerService,
     private rollbackservice: ServiceService,
-    private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
 
@@ -107,22 +112,36 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     this.loading = true;
 
     this.configService
-      .getAllModuleTypes(0, 10, "id", "desc")
+      .getAllModuleTypes(0, 10, 'id', 'asc')
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
+          this.modules = res.result?.data as Module[];
 
-          console.log('Fetched module types:', this.moduleTypes);
+          console.log('Fetched modules:', this.modules);
           this.loading = false;
         },
         error: (err) => {
-          console.log("error loading auto reversal", err);
+          console.error('Error loading modules', err);
           this.loading = false;
         }
       });
+  }
+
+  onModuleChange(moduleId: number): void {
+    const selectedModule = this.modules.find(m => m.id === moduleId);
+
+    if (!selectedModule) {
+      this.rollbackForm.patchValue({ glMaintenanceId: [] });
+      return;
+    }
+
+    const glIds = selectedModule.glMaintenances.map(gl => gl.id);
+
+    this.rollbackForm.patchValue({
+      glMaintenanceId: glIds
+    });
+
+    console.log('GL Maintenance IDs:', glIds);
   }
 
   onSubmit() {
@@ -135,7 +154,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     switch (this.actionType) {
       case 'ADD':
         request$ = this.rollbackservice.createRollback({
-          glMaintenanceId: [formValue.glMaintenanceId],
+          glMaintenanceId: formValue.glMaintenanceId,
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });
