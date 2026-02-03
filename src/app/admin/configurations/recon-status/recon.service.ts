@@ -101,7 +101,7 @@ export class ReconService {
   private reconStatusUrl = `${environment.apiUrl}/api/v1/recon-status-config`;
   private moduleTypeUrl = `${environment.apiUrl}/api/v1/module-type`;
   private sftpUrl = `${environment.apiUrl}/api/v1/sftp-files`;
-  private emailUrl = `${environment.apiUrl}/api/v1/email-files`;
+  private emailUrl = `${environment.apiUrl}/api/v1/mail`;
   private databaseUrl = `${environment.apiUrl}/api/v1/database-files`;
 
   constructor(private http: HttpClient) {}
@@ -281,17 +281,16 @@ testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
   // Download emails within date range
 
 
-  downloadEmailFolder(sourceLocationId: number, fromDate: string, toDate: string, async: boolean = true): Observable<any> {
-    const params = new HttpParams()
-      .set('sourceLocationId', sourceLocationId.toString())
-      .set('dateStr', fromDate)
-      .set('toDate', toDate)
-      .set('async', async.toString());
+downloadEmailFolder(email: string, dateFrom: string, dateTo: string): Observable<any> {
+    const body = {
+        email: email.toString(), 
+        dateFrom: dateFrom,      
+        dateTo: dateTo            
+    };
 
-    console.log('Downloading emails with params:', { sourceLocationId, fromDate, toDate});
-    return this.http.post<any>(`${this.emailUrl}/download-folder`, null, { params });
-  }
-
+    console.log('Downloading emails with body:', body);
+    return this.http.post<any>(`${this.emailUrl}/download`, body);
+}
 
   //get email download progress
    getEmailDownloadProgress(taskId: string): Observable<FileDownloadProgress> {

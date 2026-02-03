@@ -863,8 +863,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       if (result && result.confirmed) {
         this.moveFiles(
           sourceType,
-          result.fromDate,
-          result.toDate,
+          result.dateFrom,
+          result.dateTo,
           result.moveType
         );
       }
@@ -873,13 +873,13 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   moveFiles(
     sourceType: SourceType,
-    fromDate?: string,
-    toDate?: string,
+    dateFrom?: string,
+    dateTo?: string,
     moveType: "folder" | "file" = "folder"
   ): void {
     this.loading = true;
 
-    const dateStr = fromDate || new Date().toISOString().split("T")[0];
+    const dateStr = dateFrom || new Date().toISOString().split("T")[0];
 
     let downloadObservable;
 
@@ -896,13 +896,14 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
         );
       }
     } else if (sourceType === SourceType.EMAIL) {
-      const toDateStr = toDate || dateStr;
+      const dateToStr = dateTo || dateStr;
+          const configuredEmail = this.mainForm.get("username")?.value;
+
       if (moveType === "folder") {
         downloadObservable = this.reconService.downloadEmailFolder(
-          this.savedSourceLocationId!,
+          configuredEmail,    
           dateStr,
-          toDateStr,
-          false
+          dateToStr,
         );
       } else {
         downloadObservable = this.reconService.downloadEmailFile(
@@ -1338,8 +1339,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
               <input
                 matInput
                 [matDatepicker]="fromPicker"
-                [(ngModel)]="fromDate"
-                [max]="toDate"
+                [(ngModel)]="dateFrom"
+                [max]="dateTo"
                 placeholder="Select from date"
                 required
               />
@@ -1354,8 +1355,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
               <input
                 matInput
                 [matDatepicker]="toPicker"
-                [(ngModel)]="toDate"
-                [min]="fromDate"
+                [(ngModel)]="dateTo"
+                [min]="dateFrom"
                 placeholder="Select to date"
                 required
               />
@@ -1437,8 +1438,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 })
 export class MoveFilesDialogComponent {
   selectedDate: Date = new Date();
-  fromDate: Date = new Date();
-  toDate: Date = new Date();
+  dateFrom: Date = new Date();
+  dateTo: Date = new Date();
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
@@ -1447,7 +1448,7 @@ export class MoveFilesDialogComponent {
 
   isDateValid(): boolean {
     if (this.data.sourceType === "EMAIL") {
-      return !!(this.fromDate && this.toDate);
+      return !!(this.dateFrom && this.dateTo);
     } else {
       return !!this.selectedDate;
     }
@@ -1460,11 +1461,11 @@ export class MoveFilesDialogComponent {
   onConfirmFolder(): void {
     this.dialogRef.close({
       confirmed: true,
-      fromDate: this.data.sourceType === "EMAIL" 
-        ? this.formatDate(this.fromDate) 
+      dateFrom: this.data.sourceType === "EMAIL" 
+        ? this.formatDate(this.dateFrom) 
         : this.formatDate(this.selectedDate),
-      toDate: this.data.sourceType === "EMAIL" 
-        ? this.formatDate(this.toDate) 
+      dateTo: this.data.sourceType === "EMAIL" 
+        ? this.formatDate(this.dateTo) 
         : null,
       moveType: "folder",
     });
@@ -1473,11 +1474,11 @@ export class MoveFilesDialogComponent {
   onConfirmFile(): void {
     this.dialogRef.close({
       confirmed: true,
-      fromDate: this.data.sourceType === "EMAIL" 
-        ? this.formatDate(this.fromDate) 
+      dateFrom: this.data.sourceType === "EMAIL" 
+        ? this.formatDate(this.dateFrom) 
         : this.formatDate(this.selectedDate),
-      toDate: this.data.sourceType === "EMAIL" 
-        ? this.formatDate(this.toDate) 
+      dateTo: this.data.sourceType === "EMAIL" 
+        ? this.formatDate(this.dateTo) 
         : null,
       moveType: "file",
     });
