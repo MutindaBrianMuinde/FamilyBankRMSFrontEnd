@@ -1249,13 +1249,19 @@ onEmailProviderChange(provider: EmailAccountType): void {
         reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
       };
 
-      // Reverse map hostname for EMAIL source type when editing
+     // Reverse map hostname for EMAIL source type when editing
       if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
         const reverseMap = Object.entries(EmailServerMap).find(
           ([_, value]) => value === fileSource.hostname
         );
-        if (reverseMap) {
+        
+        if (reverseMap) {  // ← Modified condition
           formData.hostname = reverseMap[0];
+          this.showCustomHostname = false;  
+        } else {  
+          // Custom hostname - set to "Others" and show input
+          formData.hostname = fileSource.hostname;  
+          this.showCustomHostname = true;  
         }
       }
 
