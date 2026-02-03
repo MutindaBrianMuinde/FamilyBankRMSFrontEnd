@@ -1,0 +1,208 @@
+/* ═══════════════════════════════════════════════
+   user-profile.component.scss
+   Only scopes: profile card + tab chrome.
+   Table / search / pagination → app-dynamic-tables
+   ═══════════════════════════════════════════════ */
+
+/* ── tokens (align with your global theme if it already defines these) ── */
+:host {
+  --clr-primary:    #1a56db;
+  --clr-primary-h:  #1746b0;
+  --clr-primary-lt: #eef2ff;
+  --clr-danger:     #dc2626;
+  --clr-border:     #e2e8f0;
+  --clr-bg:         #f8fafc;
+  --clr-text:       #475569;
+  --clr-text-dark:  #1e293b;
+  --clr-muted:      #94a3b8;
+
+  display: block;
+}
+
+/* ═══ PROFILE CARD ═══════════════════════════════════════════ */
+.profile-card {
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid var(--clr-border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 20px 22px;
+  margin-bottom: 20px;
+
+  /* ── header ── */
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+
+    button {
+      mat-icon { font-size: 16px; margin-right: 4px; vertical-align: middle; }
+    }
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--clr-primary);
+    margin: 0;
+  }
+
+  &__subtitle {
+    font-size: 12px;
+    color: var(--clr-muted);
+    margin: 3px 0 0;
+  }
+}
+
+/* ═══ PROFILE ROW ════════════════════════════════════════════ */
+.profile-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  background: var(--clr-bg);
+  border: 1px solid var(--clr-border);
+  border-radius: 9px;
+  padding: 16px 18px;
+
+  /* ── avatar ── */
+  &__avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 3px solid var(--clr-primary);
+    background: #dbeafe;
+    color: var(--clr-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    mat-icon {
+      font-size: 28px;
+      line-height: 1;
+    }
+  }
+
+  /* ── details ── */
+  &__details { flex: 1; min-width: 0; }
+
+  &__name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__name {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--clr-text-dark);
+    margin: 0;
+  }
+
+  /* ── 2-col meta grid ── */
+  &__meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 5px;
+    margin-top: 10px;
+  }
+
+  &__meta-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  &__meta-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--clr-muted);
+    min-width: 72px;
+  }
+
+  &__meta-value {
+    font-size: 13px;
+    color: var(--clr-text);
+
+    &--bold {
+      font-weight: 700;
+      color: var(--clr-text-dark);
+    }
+
+    &--link {
+      color: var(--clr-primary);
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+
+      mat-icon {
+        font-size: 14px;
+        line-height: 1;
+        vertical-align: middle;
+      }
+
+      &:hover { text-decoration: underline; }
+    }
+  }
+
+  /* ── edit button sits at the end ── */
+  > button { flex-shrink: 0; align-self: center; }
+}
+
+/* ═══ LOCKED BADGE ═══════════════════════════════════════════ */
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+
+  &--locked {
+    background: #fef2f2;
+    color: var(--clr-danger);
+  }
+}
+
+/* ═══ TABS ═══════════════════════════════════════════════════ */
+.profile-tabs {
+  /* mat-tab-group chrome tweaks */
+  mat-tab-header {
+    border-bottom: 1px solid var(--clr-border);
+  }
+
+  /* icon + label together in the tab label */
+  mat-icon {
+    font-size: 18px;
+    margin-right: 6px;
+    vertical-align: middle;
+    color: inherit;
+  }
+}
+
+/* ── content area beneath each tab ── */
+.tab-content {
+  padding-top: 16px;
+}
+
+/* ═══ RESPONSIVE ═════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  .profile-row {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+
+    &__meta {
+      grid-template-columns: 1fr;
+      column-gap: 0;
+    }
+
+    &__meta-item {
+      justify-content: center;
+    }
+
+    > button { width: 100%; justify-content: center; }
+  }
+}

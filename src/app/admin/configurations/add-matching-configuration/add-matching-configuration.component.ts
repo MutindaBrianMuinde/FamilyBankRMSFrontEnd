@@ -128,6 +128,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   isEditingDuplicate = false;
   isEditingCharge = false;
   ruleColumns = [
+    { label: "ID", field: "index" },
     { label: "Rule Name", field: "matchingRuleName" },
     {
       label: "Source Column",
@@ -146,16 +147,17 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       field: "operatorDisplay",
       formatter: (row: RuleDisplay) => row.operatorDisplay || row.operator,
     },
-    {
-      label: "Value",
-      field: "value",
-      formatter: (row: RuleDisplay) => row.value || "-",
-    },
+    // {
+    //   label: "Value",
+    //   field: "value",
+    //   formatter: (row: RuleDisplay) => row.value || "-",
+    // },
     { label: "Group", field: "group" },
     { label: "Tolerance", field: "tolerance" },
     { label: "Priority", field: "priority" },
   ];
   pairColumns = [
+    { label: "ID", field: "index" },
     {
       label: "Source Column",
       field: "sourceColumnDisplay",
@@ -174,15 +176,15 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       formatter: (row: PairIdentifierDisplay) =>
         row.operatorDisplay || row.operator,
     },
-    {
-      label: "Value",
-      field: "value",
-      formatter: (row: PairIdentifierDisplay) => row.value || "-",
-    },
+    // {
+    //   label: "Value",
+    //   field: "value",
+    //   formatter: (row: PairIdentifierDisplay) => row.value || "-",
+    // },
     { label: "Group", field: "group" },
   ];
   duplicateColumns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     {
       label: "Source Columns",
       field: "sourceColumnsDisplay",
@@ -195,12 +197,13 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     },
   ];
   chargeColumns = [
-    { label: "Charge ID", field: "id"},
-    { label: "GL Maintenance ID", field: "glMaintenanceId" },
-    { label: "GL Name", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
+    { label: "ID", field: "index" },
+    // { label: "Charge ID", field: "id"},
+    // { label: "GL Maintenance ID", field: "glMaintenanceId" },
+    { label: "GL Account", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
     { label: "Column", field: "column", formatter: (row: ChargeIdentifierDisplay) => row.column || '-' },
-    { label: "Operator", field: "operator", formatter: (row: ChargeIdentifierDisplay) => row.operator || '-' },
-    { label: "Value", field: "value", formatter: (row: ChargeIdentifierDisplay) => row.value || '-' },
+    // { label: "Operator", field: "operator", formatter: (row: ChargeIdentifierDisplay) => row.operator || '-' },
+    // { label: "Value", field: "value", formatter: (row: ChargeIdentifierDisplay) => row.value || '-' },
     { label: "Apply On", field: "sourceType" },
     { label: "Identification Type", field: "identificationType" },
     {
