@@ -8,6 +8,8 @@ import { SystemMonitoringComponent } from "./system-monitoring/system-monitoring
 import { AirtimeReconComponent } from "./airtime/airtime-recon/airtime-recon.component";
 import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config/add-httum-config.component";
 import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-config.component";
+import { HttumRecordsComponent } from "./httum-records/httum-records/httum-records.component";
+import { AddHttumRecordsComponent } from "./httum-records/dialogs/add-httum-records/add-httum-records.component";
 
 
 const routes: Routes = [
@@ -40,6 +42,16 @@ const routes: Routes = [
     component: AddHttumConfigComponent,
     data: {
       title: 'Edit/View HTTUM Configuration'
+    }
+  },
+  {
+    path: 'httum-records', 
+    component: HttumRecordsComponent,
+  },
+  { path: 'httum-records/:mode/:id', 
+    component: AddHttumRecordsComponent,
+    data: {
+      title: 'Edit/View HTTUM Records'
     }
   },
 

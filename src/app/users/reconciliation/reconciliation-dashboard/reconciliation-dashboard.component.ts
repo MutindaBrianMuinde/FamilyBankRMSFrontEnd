@@ -133,7 +133,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   maxDate = new Date().toISOString().split("T")[0];
 
   defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
-  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual'];
+  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
   allStatusTabs: string[] = [...this.defaultTabs]
 
   defaultTabsStatus(defaultTabName: string): string {
@@ -142,6 +142,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       case 'Matches': return 'Match';
       case 'Pending': return 'Pending';
       case 'Manual': return 'Manual';
+      case 'Validate HTTUM': return 'n';
+      case 'Verify HTTUM': return 'y';
       default: return defaultTabName;
     }
   }
@@ -297,6 +299,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.getCheckedExists();
     this.getTransactionAnalytics();
     this.getTransactionsByStatus('All Records');
+    this.getHTTUMByFlag('Validate HTTUM');
+    this.getHTTUMByFlag('Verify HTTUM');
   }
 
   selectedModuleFields: string[] = [];
@@ -553,6 +557,34 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   }
 
+  async getHTTUMByFlag(status: string) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('verifiedFlag', this.defaultTabsStatus(status))
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.fetchHTTUMTransactions(params)
+          .pipe(takeUntil(this.subject))
+      )
+      const rows = response?.entity?.content ?? [];
+      console.log('httum', rows)      
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
+
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    }
+  }
+
   private buildCards(): void {
     if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
       this.buildCardsFromAnalytics();
@@ -763,7 +795,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Auto Reversal': 'reversals.svg',
       'Pending': 'transaction.svg',
     };
-    return iconMap[tab] || 'records.svg';
+    return iconMap[tab] || 'reversals.svg';
   }
 
   getModules(): void {

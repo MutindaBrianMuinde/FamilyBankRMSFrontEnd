@@ -21,6 +21,45 @@
             <mat-icon class="text-base leading-none">close</mat-icon>
         </button>
     </div>
+
+    <ng-container>
+        <button *ngIf="pageTitle === 'Validate HTTUM'" [hidden]="!selection.hasValue()"
+            (click)="validateHTTUM()"
+            matTooltip="{{'Verify'}}"
+            matTooltipPosition="below"
+            class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+            style="font-family: Inter, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+            <mat-icon class="!text-[17px] leading-none text-white">
+                check_circle
+            </mat-icon>
+
+            <span
+                class="text-[14px] leading-none tracking-tight text-white">
+                Validate
+            </span>
+        </button>
+    </ng-container>
+
+    <ng-container>
+        <button *ngIf="pageTitle === 'Verify HTTUM'" [hidden]="!selection.hasValue()"
+            (click)="verifyHTTUM()"
+            matTooltip="{{'Verify'}}"
+            matTooltipPosition="below"
+            class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+            style="font-family: Inter, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+            <mat-icon class="!text-[17px] leading-none text-white">
+                check_circle
+            </mat-icon>
+
+            <span
+                class="text-[14px] leading-none tracking-tight text-white">
+                Verify
+            </span>
+        </button>
+    </ng-container>
+
 </div>
 
 <div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
@@ -98,8 +137,9 @@
                         <ng-container [ngSwitch]="col.type">
                             <!-- ROW CHECKBOX -->
                             <ng-container *ngSwitchCase="'checkbox'">
-                                <input type="checkbox" [checked]="isSelected(row)" (click)="toggleRow(row, $event)"
-                                    class="cursor-pointer accent-[#2A5CAA]" />
+                                <input 
+                                type="checkbox" [checked]="isSelected(row)" (click)="toggleRow(row, $event)"
+                                *ngIf="showSelectColumn" class="cursor-pointer accent-[#2A5CAA]" />
                             </ng-container>
 
                             <!-- BADGE -->

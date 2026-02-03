@@ -149,7 +149,10 @@ export class AddGfrConfigurationComponent implements OnInit {
       .subscribe(term => {
         this.currentPage = 1;
         this.filterText = term;
-        this.loadPreview();
+        // Only load preview if preview has already been loaded (previewLoaded flag is true)
+        if (this.previewLoaded) {
+          this.loadPreview();
+        }
       });
 
 
@@ -419,7 +422,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   showStep(step: number) {
     this.currentStep = step;
     if (step === 3) this.renderPreview();
-    if (step === 4) this.loadPreview();
+    // Don't auto-load preview - user must click Test Preview button
   }
 
   // Basic config validation
@@ -768,10 +771,15 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   // ------------ API load (server-side paging/sort/search) -------------
   loadPreview() {
+    // Check if preview date is available, silently return if not
+    if (!this.previewDate && !this.previewConfig.previewDate) {
+      return;
+    }
+
     const configData = this.buildConfigData();
 
     // map UI state -> API params (API expects zero-based page)
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('reconType', this.fileTypeConfigForm.value.reconType)
       .set('fileType', this.fileTypeConfigForm.value.fileType)
       .set('mgtType', this.fileTypeConfigForm.value.mgtType)
@@ -779,13 +787,15 @@ export class AddGfrConfigurationComponent implements OnInit {
       .set('page', String(Math.max(0, this.currentPage - 1)))
       .set('size', String(this.pageSize))
       .set('searchValue', this.filterText)
-      .set('previewId', this.previewId)
-      .set('sort', this.sortKey)
-      .set('direction', this.sortDir);
-
+      .set('previewId', this.previewId);
+    
+    // Only add sort params if sortKey is set
+    if (this.sortKey) {
+      params = params.set('sort', this.sortKey).set('direction', this.sortDir); 
+    } 
     this.loading = true;
     this.service.previewConfig(configData, params).subscribe({
-      next: (res: any) => {
+      next: (res: any) => { 
         this.loading = false;
         this.previewLoaded = true;
 
@@ -833,7 +843,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     } else {
       this.sortKey = headerKey;
       this.sortDir = 'asc';
-    }
+    } 
     this.currentPage = 1;
     this.loadPreview();
   }
@@ -2004,6 +2014,13 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (selectedConfig) {
       this.basicConfig.fileConfigName = `${selectedConfig.fileName}${selectedConfig.fileExtension}`;
       this.basicConfig.sourceType = selectedConfig.sourceType;
+      
+      // Auto-select appropriate delimiter for Excel files
+      const fileExtension = selectedConfig.fileExtension?.toLowerCase();
+      if (fileExtension === '.xls' || fileExtension === '.xlsx') {
+        this.basicConfig.delimiter = '\u001F'; // ASCII Unit Separator for Excel
+        this.showAlert('Excel file detected - using safe delimiter for data extraction', 'info');
+      }
     } else {
       this.basicConfig.fileConfigName = '';
       this.basicConfig.sourceType = '';
@@ -2105,6 +2122,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           tranTypeFilterId: tranTypeFilterObj?.id ?? '',
           tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
           tranTypeIdentifierValue: tranTypeFilterObj?.tranTypeIdentifierValue ?? '',
+          staticTranType: tranTypeFilterObj?.staticTranType ?? 'D',
           debitIdentifier: tranTypeFilterObj?.debitIdentifier ?? '',
           creditIdentifier: tranTypeFilterObj?.creditIdentifier ?? '',
           colName: tranTypeFilterObj?.colName ?? ''
@@ -2281,10 +2299,8 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.loading = false;
         this.renderPreview();
 
-        // Load preview data in edit mode so RRN preview can run automatically
-        if (this.isEditMode) {
-          this.testPreview();
-        }
+        // Don't auto-load preview - let user click the preview button manually
+        // Preview data will be loaded when user clicks "Test Preview" button in Step 4
       },
       error: (err) => {
         this.loading = false;
@@ -2355,8 +2371,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       },
       error: (err: any) => {
         this.previewLoading = false;
-        this.previewLoaded = false;
-        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.message ?? err));
+        this.previewLoaded = false; 
+        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.error?.message));
       }
     });
   }
@@ -2415,6 +2431,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       id: this.lineConfig.tranTypeFilterId,
       tranTypeIdentifier: this.lineConfig.tranTypeIdentifier,
       tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue,
+      staticTranType: this.lineConfig.staticTranType,
       debitIdentifier: this.lineConfig.debitIdentifier,
       creditIdentifier: this.lineConfig.creditIdentifier,
       colName: this.lineConfig.colName,
@@ -2655,6 +2672,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     tranTypeFilterId: null,
     tranTypeIdentifier: 'column',
     tranTypeIdentifierValue: '',
+    staticTranType: 'D', // For static_type method
     debitIdentifier: '',
     creditIdentifier: '',
     colName: ''
@@ -2785,6 +2803,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         // Validate transaction type identifiers
         if (this.lineConfig.tranTypeIdentifier !== 'column' &&
           this.lineConfig.tranTypeIdentifier !== 'amount_columns' &&
+          this.lineConfig.tranTypeIdentifier !== 'static_type' &&
           (!this.lineConfig.debitIdentifier || !this.lineConfig.creditIdentifier)) {
           this.showAlert('Please specify debit and credit identifiers', 'danger');
           return false;
@@ -3901,6 +3920,7 @@ interface LineConfig {
   tranTypeFilterId: number;
   tranTypeIdentifier: string;
   tranTypeIdentifierValue: string;
+  staticTranType?: string; // For static_type method: 'DEBIT' or 'CREDIT'
   debitIdentifier: string;
   creditIdentifier: string;
   colName: string
@@ -3988,6 +4008,7 @@ const DELIMITER_OPTIONS = [
   { label: 'Semicolon (;)', value: ';' },
   { label: 'Tilde (~)', value: '~' },
   { label: 'Tab (\\t)', value: '\\t' },
+  { label: 'Excel (Special)', value: '\u001F', description: 'ASCII Unit Separator - Safe for Excel files' },
   { label: 'Custom', value: 'custom' }
 ];
 
@@ -4015,6 +4036,7 @@ const LINE_IDENTIFIER_TYPES = [
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
+  { value: 'static_type', label: 'Static Assignment (All Same Type)' },
   { value: 'amount_columns', label: 'From Amount Columns (Debit/Credit)' },
   { value: 'column', label: 'Column Value' },
   { value: 'contains', label: 'Line Contains' },

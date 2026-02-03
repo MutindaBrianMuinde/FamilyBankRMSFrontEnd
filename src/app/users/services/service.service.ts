@@ -162,7 +162,7 @@ export class ServiceService {
 
 
   //HTTUM Services
-  initHttum(params: any): Observable<any> {
+  postHttum(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/httum/post`;
     return this._http.post<any>(API_URL, {}, { params });
   }
@@ -306,6 +306,13 @@ export class ServiceService {
     const API_URL = `${environment.baseUrl}/api/httum-config/available-columns`;
     return this._http.get<any>(API_URL, { });
   }
+
+  public globalHTTUMConfigSearch(params): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/search/config`;
+    return this._http.get<any[]>(API_URL, { params });
+  }
+
+
 
   //Transactions
   getTransactions(date: string, moduleId: number, status: string, sourceType: 'SOURCE' | 'DESTINATION'): Observable<any> {
