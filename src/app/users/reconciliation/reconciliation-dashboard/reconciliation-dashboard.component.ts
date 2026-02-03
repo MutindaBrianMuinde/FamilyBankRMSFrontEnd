@@ -292,13 +292,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  public runPostReconLoad(): void {
+  public async runPostReconLoad() {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
     this.getCheckedExists();
     this.getTransactionAnalytics();
-    this.getTransactionsByStatus('All Records');
+    // this.getTransactionsByStatus('All Records');
+    await this.getStatus(0, this.pageSize); 
+    this.buildCards()
+    await this.getTablePreferences()
+    this.onTabChange(this.allStatusTabs[0]);
     this.getHTTUMByFlag('Validate HTTUM');
     this.getHTTUMByFlag('Verify HTTUM');
   }
@@ -433,7 +437,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
           this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
 
-          this.buildCards();
+          // this.buildCards();
         },
         error: () => this.resetAnalytics()
       });
@@ -758,10 +762,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    await this.getStatus(0, this.pageSize); 
-    this.buildCards()
-    await this.getTablePreferences()
-    this.onTabChange(this.allStatusTabs[0]);
+    // await this.getStatus(0, this.pageSize); 
+    // this.buildCards()
+    // await this.getTablePreferences()
+    // this.onTabChange(this.allStatusTabs[0]);
   }
 
   getCreatedStatusClassificationId(statusName: string): number | null {
@@ -795,7 +799,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Auto Reversal': 'reversals.svg',
       'Pending': 'transaction.svg',
     };
-    return iconMap[tab] || 'reversals.svg';
+    return iconMap[tab] || 'exceptions.svg';
   }
 
   getModules(): void {

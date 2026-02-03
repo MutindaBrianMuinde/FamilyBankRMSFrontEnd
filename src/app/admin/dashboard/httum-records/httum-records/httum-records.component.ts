@@ -183,7 +183,8 @@ export class HttumRecordsComponent implements OnInit {
       .set('status', status);
     this.httumService.fetchAllHTTUM(params).subscribe({
       next: (res: any) => {
-        this.httumDataMap[status] = res || [];
+        console.log('response', res);
+        this.httumDataMap[status] = res.data || [];
         this.isLoading = false;
       },
       error: (err) => {
