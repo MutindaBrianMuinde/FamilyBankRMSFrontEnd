@@ -7,19 +7,12 @@ import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfig, ModuleType, ServiceService,
   SourceType, TextPosition, TransactionCategory } from "src/app/users/services/service.service";
+import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
+import { MatSnackBar } from "@angular/material/snack-bar";
 
 interface GlEntryDisplay extends GlEntryConfig {
   valueDisplay?: string;
   narrationDisplay?: string;
-}
-
-interface ApiResponse<T = any> {
-  data: T;
-}
-
-interface HttumResponseData {
-  message: string;
-  // include any other fields your API returns
 }
 
 @Component({
@@ -50,7 +43,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   glEntriesPreview: GlEntryDisplay[] = [];
   draftSaved = false;
   currentStep = 1;
-  mode: 'create' | 'edit' | 'view' = 'create';
+  mode: 'create' | 'edit' = 'create';
   private httumId: number | null = null;
   private destroy$ = new Subject<void>();
   private DRAFT_KEY = 'httum_config_draft';
@@ -76,8 +69,10 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private snackBar: MatSnackBar,
     private route: ActivatedRoute,
     private httumService: ServiceService,
+    private configService: ConfigshandlerService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog
   ) {
@@ -116,20 +111,6 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
         // Fallback to API call if state is lost
         this.loadHttumConfig(this.httumId);
       }
-    } else if (modeParam === 'view' && idParam) {
-      this.mode = 'view';
-      this.httumId = +idParam;
-      console.log('Loading view mode with ID:', this.httumId);
-      
-      if (httumData) {
-        // Use data from navigation state
-        this.populateForm(httumData);
-        this.disableForms();
-      } else {
-        // Fallback to API call if state is lost
-        this.loadHttumConfig(this.httumId);
-        this.disableForms();
-      }
     } else if (this.router.url.includes('/add')) {
       this.mode = 'create';
       console.log('Create mode detected');
@@ -141,12 +122,10 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     }
 
     // Set up actions
-    if (this.mode !== 'view') {
-      this.glEntryActions = [
-        { label: "Edit", icon: "edit", onClick: (row: GlEntryDisplay) => this.editGlEntry(row) },
-        { label: "Delete", icon: "delete", color: "warn", onClick: (row: GlEntryDisplay) => this.removeGlEntryFromPreview(row) }
-      ];
-    }
+    this.glEntryActions = [
+      { label: "Edit", icon: "edit", onClick: (row: GlEntryDisplay) => this.editGlEntry(row) },
+      { label: "Delete", icon: "delete", color: "warn", onClick: (row: GlEntryDisplay) => this.removeGlEntryFromPreview(row) }
+    ];
 
     // Auto-save draft
     this.httumForm.valueChanges.pipe(
@@ -232,11 +211,6 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     percentageControl?.updateValueAndValidity();
     fixedControl?.updateValueAndValidity();
     columnControl?.updateValueAndValidity();
-  }
-
-  private disableForms(): void {
-    this.httumForm.disable();
-    this.glEntryForm.disable();
   }
 
   private saveDraftIfNotView(): void {
@@ -337,26 +311,32 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.saveDraftIfNotView();
   }
 
-  private loadModuleTypes(): void {
+  loadModuleTypes(): void {
     this.loadingModuleTypes = true;
 
-    this.httumService.fetchModules().pipe(
-      finalize(() => this.loadingModuleTypes = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (res: any) => {
-        // Handle both array and wrapped response
-        this.moduleTypes = Array.isArray(res) ? res : res?.data || [];
-        console.log('Loaded modules:', this.moduleTypes);
-      },
-      error: () => this.showAlert('Failed to load module types', 'error')
-    });
+    this.configService
+      .getAllModuleTypes(0, 10, "id", "desc")
+      .subscribe({
+        next: (res: any) => {
+          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
+            id: item.id,
+            name: item.moduleName
+          }));
+
+          console.log('Fetched module types:', this.moduleTypes);
+          this.loadingModuleTypes = false;
+        },
+        error: (err) => {
+          console.log("error loading auto reversal", err);
+          this.loadingModuleTypes = false;
+        }
+      });
   }
 
   private loadColumns(): void {
     this.loadingColumns = true;
 
-    this.httumService.fetchColumns().pipe(
+    this.httumService.fetchColumnsConfig().pipe(
       finalize(() => this.loadingColumns = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -418,7 +398,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
 
   private loadHttumConfig(id: number): void {
     this.loading = true;
-    this.httumService.fetchHTTUM(id).pipe(
+    this.httumService.fetchHTTUMConfig(id).pipe(
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({
@@ -468,7 +448,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     if (next > 2) return;
     if (next < 1) return;
 
-    if (next === 2 && this.mode !== 'view') {
+    if (next === 2) {
       if (!this.httumForm.valid) {
         this.httumForm.markAllAsTouched();
         this.showAlert('Please complete all required fields in Step 1', 'error');
@@ -508,24 +488,26 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     console.log('payload', payload)
 
     const call = this.mode === 'edit' 
-      ? this.httumService.updateHTTUM(this.httumId!, payload)
-      : this.httumService.createHTTUM(payload);
+      ? this.httumService.updateHTTUMConfig(this.httumId!, payload)
+      : this.httumService.createHTTUMConfig(payload);
 
     call.pipe(
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (res: ApiResponse<HttumResponseData>) => {
-        const message = res.data.message || `HTTUM Config ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`;
-        this.showAlert(message, 'success');
+      next: () => {
+        const successMessage = this.mode === 'edit' 
+          ? 'GL Account updated successfully!' 
+          : 'GL Account added successfully!';
+        this.snackBar.open(successMessage, 'Close', { duration: 1000 });
         this.clearDraft();
         // Navigate back to parent
-        this.router.navigate(['/admin/dashboard/httum-records'])
+        this.router.navigate(['/admin/dashboard/httum-config'])
           .then(success => console.log('Back navigation successful:', success))
           .catch(error => console.error('Back navigation failed:', error));
       },
       error: (err: any) => {
-        const msg = (err.error?.data as HttumResponseData)?.message || 'Failed to save HTTUM config';
+        const msg = err.error?.message || 'Failed to save HTTUM config';
         this.showAlert(msg, 'error');
       }
     });
@@ -554,11 +536,11 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       dialogRef.afterClosed().subscribe((confirmed: boolean) => {
         if (confirmed) {
           this.clearDraft();
-          this.router.navigate(['/admin/dashboard/httum-records']);
+          this.router.navigate(['/admin/dashboard/httum-config']);
         }
       });
     } else {
-      this.router.navigate(['/admin/dashboard/httum-records']);
+      this.router.navigate(['/admin/dashboard/httum-config']);
     }
   }
 

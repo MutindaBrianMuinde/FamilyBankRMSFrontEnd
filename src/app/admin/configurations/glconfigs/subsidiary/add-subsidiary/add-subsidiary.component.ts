@@ -46,6 +46,16 @@ export class AddSubsidiaryComponent implements OnInit {
   onSubmit() {
   if (this.isReadonly) return;
 
+  if (this.subsidiaryCode.length > 2) {
+    this.notificationService.alertError('Subsidiary Code cannot exceed 2 characters.');
+    return;
+  }
+
+  if (this.shortName.length > 3) {
+    this.notificationService.alertError('Short Name cannot exceed 3 characters.');
+    return;
+  }
+
   this.loading = true;
 
   if (this.mode === 'delete') {

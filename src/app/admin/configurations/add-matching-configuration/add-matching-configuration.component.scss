@@ -23,3 +23,12 @@
 .transition-all {
   transition-property: all;
 }
+.wide-autocomplete-panel {
+  min-width: 600px !important;      
+  max-width: 900px !important;     
+}
+
+.cdk-overlay-pane:has(.wide-autocomplete-panel) {
+  width: 700px !important;
+  max-width: none !important;
+}

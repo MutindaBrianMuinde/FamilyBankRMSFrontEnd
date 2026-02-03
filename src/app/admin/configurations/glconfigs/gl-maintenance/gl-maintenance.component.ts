@@ -52,7 +52,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     { label: "Currency", field: "currencyName", extraField: "currencyCode" },
     { label: "Module Type", field: "moduleTypeName" },
     { label: "Status", field: "status", type: "badge" },
-    { label: "Approval Status", field: "approvalStatus" },
+    // { label: "Approval Status", field: "approvalStatus", type: 'badge' },
     { label: "Created By", field: "createdBy" }, 
     { label: "Approved By", field: "verifiedBy" }, 
   ];
@@ -260,7 +260,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
     const dialogRef = this.dialog.open(MakerCheckerComponent, {
       disableClose: true,
-      width: "900px",
+      width: "1000px",
       maxWidth: "90vw",
       panelClass: "app-maker-checker-dialog",
       data: {

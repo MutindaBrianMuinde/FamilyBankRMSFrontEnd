@@ -61,10 +61,19 @@ export class TransactionsLookupComponent implements OnInit {
     });
   }
 
+  isMeaningful(tx: any): boolean {
+    if (!tx) return false;
+
+    return Boolean(
+      tx.rrn ||
+      tx.tranParticular ||
+      tx.tranType && tx.tranType !== 'N/A' ||
+      (tx.amount && tx.amount !== 0)
+    );
+  }
+
   fetchTransactions(moduleId: number, date: string, status: string) {
     this.isLoading = true;
-
-    // Fetch SOURCE
     this.reconService.getTransactions(date, moduleId, status, 'SOURCE').subscribe({
       next: (res) => {
         this.sources = res.entity.content.map(tx => ({
@@ -74,7 +83,7 @@ export class TransactionsLookupComponent implements OnInit {
           tranParticular: tx.tranParticular,
           amount: tx.tranAmount,
           selected: false
-        }));
+        })).filter(tx => this.isMeaningful(tx));
 
         // Fetch DESTINATION
         this.reconService.getTransactions(date, moduleId, status, 'DESTINATION').subscribe({
@@ -86,9 +95,8 @@ export class TransactionsLookupComponent implements OnInit {
               tranParticular: tx.tranParticular,
               amount: tx.tranAmount,
               selected: false
-            }));
+            })).filter(tx => this.isMeaningful(tx));
 
-            // Merge for display if needed
             this.filteredTransactions = this.mergeTransactionsForUI();
             this.calculatePagination();
             this.updatePagedTransactions();
@@ -101,14 +109,19 @@ export class TransactionsLookupComponent implements OnInit {
     });
   }
 
-  // Merge for UI display: show a row with source and destination, even if counts differ
   mergeTransactionsForUI() {
+    const rows = [];
+
     const max = Math.max(this.sources.length, this.destinations.length);
 
-    return Array.from({ length: max }).map((_, i) => ({
-      core: this.sources[i] ?? null,
-      thirdparty: this.destinations[i] ?? null
-    }));
+    for (let i = 0; i < max; i++) {
+      rows.push({
+        core: this.sources[i] || null,
+        thirdparty: this.destinations[i] || null
+      });
+    }
+
+    return rows.slice(0, Math.min(this.sources.length, this.destinations.length));
   }
 
   applyFilter(value: string): void {
@@ -196,7 +209,7 @@ export class TransactionsLookupComponent implements OnInit {
       ['users/initiate-recon'],
       {
         state: {
-          pairs: this.pairedTransactions, 
+          pairs: this.pairedTransactions,
           moduleTypeId,
           transactionDate,
           status

@@ -285,18 +285,22 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-  getStatusBadge(status: any) {
-    if (status === true || status === 1) return { text: 'Active', color: 'emerald' };
-    if (status === false || status === 0) return { text: 'Inactive', color: 'rose' };
+ getStatusBadge(status: any) {
+  if (status === true || status === 1) return { text: 'Active', color: 'emerald', shade: 600 };
+  if (status === false || status === 0) return { text: 'Inactive', color: 'rose', shade: 600 };
 
-    switch (String(status)?.toLowerCase()) {
-      case 'active': return { text: 'Active', color: 'emerald' };
-      case 'inactive': return { text: 'Inactive', color: 'rose' };
-      case 'locked': return { text: 'Locked', color: 'rose' };
-      case 'deleted': return { text: 'Deleted', color: 'slate' };
-      default: return { text: String(status), color: 'gray' };
-    }
+  switch (String(status)?.toLowerCase()) {
+    case 'active': return { text: 'Active', color: 'emerald', shade: 600 };
+    case 'inactive': return { text: 'Inactive', color: 'rose', shade: 600 };
+    case 'locked': return { text: 'Locked', color: 'rose', shade: 600 };
+    case 'deleted': return { text: 'Deleted', color: 'slate', shade: 600 };
+    case 'pending': return { text: 'Pending', color: 'yellow', shade: 400 };  // ✅ brighter
+    case 'approved': return { text: 'Approved', color: 'green', shade: 500 };  // slightly brighter
+    case 'rejected': return { text: 'Rejected', color: 'red', shade: 500 };    // slightly brighter
+    default: return { text: String(status), color: 'gray', shade: 500 };
   }
+}
+
 
   getActionLabel(icon: string): string {
     const map: Record<string, string> = {
@@ -314,6 +318,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
+     this.applyFilter(); 
   }
 
   getRowNumber(index: number): number {
