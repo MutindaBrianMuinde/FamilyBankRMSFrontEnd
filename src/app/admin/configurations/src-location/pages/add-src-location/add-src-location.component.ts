@@ -142,6 +142,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 
   configStep = 1;
 
+    showCustomHostname = false; 
+
+
   // Field configurations for each source type - removed reconFileConfigId from arrays
   private fieldConfigs: { [key: string]: FieldConfig[] } = {
     [SourceType.SFTP]: [
@@ -205,7 +208,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   };
 
   private destroy$ = new Subject<void>();
-  showCustomHostname: boolean;
+  // showCustomHostname: boolean;
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -311,9 +314,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
 onEmailProviderChange(provider: EmailAccountType): void {
     if (provider === EmailAccountType.OTHERS) {  
       // Show custom hostname input
-      this.showCustomHostname = true;  // ← NEW LINE
-      this.mainForm.get("hostname")?.setValue("");  // ← NEW LINE
-      this.mainForm.get("port")?.setValue("");  // ← NEW LINE
+      this.showCustomHostname = true;  
+      this.mainForm.get("hostname")?.setValue("");  
+      this.mainForm.get("port")?.setValue("");  
     } else if (provider) {
       
       this.showCustomHostname = false;  
@@ -691,9 +694,14 @@ onEmailProviderChange(provider: EmailAccountType): void {
         fileSourceData.sourceType === SourceType.EMAIL &&
         fileSourceData.hostname
       ) {
-        const emailProvider =
-          fileSourceData.hostname as unknown as EmailAccountType;
-        fileSourceData.hostname = EmailServerMap[emailProvider];
+        // If "Others" is selected, use the custom hostname value
+        if (this.showCustomHostname) {  // ← NEW CONDITION
+          // hostname is already the custom value entered by user
+          // no mapping needed
+        } else {  // ← NEW ELSE BLOCK
+          const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
+          fileSourceData.hostname = EmailServerMap[emailProvider];
+        }
       }
 
       if (!this.isEditMode) delete fileSourceData.status;
