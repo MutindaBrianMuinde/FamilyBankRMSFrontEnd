@@ -767,7 +767,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Auto Reversal': 'reversals.svg',
       'Pending': 'transaction.svg',
     };
-    return iconMap[tab] || 'records.svg';
+    return iconMap[tab] || 'exceptions.svg';
   }
 
   getModules(): void {
