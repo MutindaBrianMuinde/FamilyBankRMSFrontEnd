@@ -56,7 +56,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   ReconType = ReconType;
   
   // Process Types
-  processTypes = ['SETTLEMENT', 'RECONCILIATION'];
+  processTypes = ['RECONCILIATION', 'SETTLEMENT'];
   
   // Loading States
   loading = false;
@@ -184,25 +184,32 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   }
 
   private loadSubsidiaries(): void {
-    this.loadingSubsidiaries = true;
-    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
-      finalize(() => this.loadingSubsidiaries = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (response) => {
-        const data = response.result?.data || response;
-        this.subsidiaries = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.subsidiaryId || item.id,
-          name: item.subsidiaryName || item.name,
-          code: item.subsidiaryCode || item.code
-        })) : [];
-      },
-      error: (error) => {
-        console.error('Error loading subsidiaries:', error);
-        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
-      }
-    });
-  }
+  this.loadingSubsidiaries = true;
+  this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+    finalize(() => this.loadingSubsidiaries = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: (response) => {
+      const data = response.result?.data || response;
+
+      // Filter only active subsidiaries
+      const activeSubsidiaries = Array.isArray(data)
+        ? data.filter((item: any) => item.status === true)
+        : [];
+
+      // Map to required format
+      this.subsidiaries = activeSubsidiaries.map((item: any) => ({
+        id: item.subsidiaryId || item.id,
+        name: item.subsidiaryName || item.name,
+        code: item.subsidiaryCode || item.code
+      }));
+    },
+    error: (error) => {
+      console.error('Error loading subsidiaries:', error);
+      this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
+    }
+  });
+}
 
   // private loadModuleType(id: number): void {
   //   this.loading = true;
@@ -342,7 +349,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
     onCancel(): void {
       if (this.moduleForm.dirty || this.moduleForm.dirty) {
-      console.log("Form is dirty, showing confirmation dialog.");
         const dialogRef = this.dialog.open(ConfirmDialogComponent, {
           disableClose: true,
           width: "520px",

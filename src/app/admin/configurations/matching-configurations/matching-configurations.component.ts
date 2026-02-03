@@ -29,26 +29,26 @@ export class MatchingConfigurationsComponent implements OnInit {
     { label: "ID", field: "index" },
     { label: "Rule Name", field: "matchingConfigName" },
     {
-      label: "Module Name",
+      label: "Module Type",
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A",
     },
-    {
-      label: "Rules Count",
-      field: "rulesCount",
-    },
-    {
-      label: "Pair Identifiers Count",
-      field: "pairIdentifiersCount",
-    },
-    {
-      label: "Duplicate Keys Count",
-      field: "duplicateKeysCount",
-    },
-    {
-      label: "Charge Identifiers Count",
-      field: "chargeIdentifiersCount",
-    },
+    // {
+    //   label: "Rules",
+    //   field: "rulesCount",
+    // },
+    // {
+    //   label: "Pair Identifiers",
+    //   field: "pairIdentifiersCount",
+    // },
+    // {
+    //   label: "Duplicate Keys",
+    //   field: "duplicateKeysCount",
+    // },
+    // {
+    //   label: "Charge Identifiers",
+    //   field: "chargeIdentifiersCount",
+    // },
     {
       label: "Status",
       field: "status",
