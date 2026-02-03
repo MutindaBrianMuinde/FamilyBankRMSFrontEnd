@@ -5,7 +5,6 @@ import Swal from 'sweetalert2';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ViewHttumConfigComponent } from '../view-httum-config/view-httum-config.component';
-import { BehaviorSubject } from 'rxjs';
 
 @Component({
   selector: 'app-httum-config',
@@ -135,62 +134,9 @@ export class HttumConfigComponent implements OnInit {
     });
   }
 
-  // loadPendingHTTUM(): void {
-  //   this.isLoading = true;
-
-  //   let params = new HttpParams()
-  //     .set("status", "PENDING")
-  //   this.httumService.fetchHTTUMConfig(params).subscribe({
-  //     next: (res: any) => {
-  //       console.log("Pending httum loaded:", res);
-  //       const data = res || [];
-  //       this.pendingHTTUM = data;
-  //       this.isLoading = false;
-  //     },
-  //     error: (err) => {
-  //       console.error("Error loading pending httum:", err);
-  //       this.isLoading = false;
-  //     },
-  //   });
-  // }
-
-  // loadApprovedHTTUM(): void {
-  //   this.isLoading = true;
-
-  //   let params = new HttpParams()
-  //     .set("status", "APPROVED")
-  //   this.httumService.fetchHTTUMConfig(params).subscribe({
-  //     next: (res: any) => {
-  //       console.log("Approved httum loaded:", res);
-  //       const data = res || [];
-  //       this.approvedHTTUM = data;
-  //       this.isLoading = false;
-  //     },
-  //     error: (err) => {
-  //       console.error("Error loading approved httum:", err);
-  //       this.isLoading = false;
-  //     },
-  //   });
-  // }
-
-  // loadPendingDeletionHTTUM(): void {
-  //   this.isLoading = true;
-
-  //   let params = new HttpParams()
-  //     .set("status", "PENDING_DELETE")
-  //   this.httumService.fetchHTTUMConfig(params).subscribe({
-  //     next: (res: any) => {
-  //       console.log("Pending deletion httum loaded:", res);
-  //       const data = res || [];
-  //       this.pendingDeletionHTTUM = data;
-  //       this.isLoading = false;
-  //     },
-  //     error: (err) => {
-  //       console.error("Error loading pending deletion httum:", err);
-  //       this.isLoading = false;
-  //     },
-  //   });
-  // }
+  updateTable(event: number) {
+    this.refresh();
+  }
 
   refresh(): void {
     Object.keys(this.httumDataMap).forEach(status =>

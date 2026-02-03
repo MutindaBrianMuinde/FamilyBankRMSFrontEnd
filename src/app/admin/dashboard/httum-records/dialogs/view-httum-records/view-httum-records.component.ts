@@ -13,7 +13,7 @@ export class ViewHttumRecordsComponent implements OnInit {
   columns: string[] = [];
   dataSource: MatTableDataSource<any>;
   @Output() refreshTrigger: EventEmitter<void> = new EventEmitter<void>();
-  particularsHeaders: string[] = ['ID', 'Account', 'Currency', 'SOL ID', 'Type', 'Amount', 'Narration'];
+  particularsHeaders: string[] = ['ID', 'Account', 'Currency', 'SOL ID', 'Type', 'Amount', 'Narration', 'valueDate', 'headerFK'];
   dateColumns = ['valueDate', 'postedOn', 'settlementDate', 'reconDate', 'enteredDate', 'postedDate', 'verifiedDate', 'tranDate'];
   showActionColumn: boolean = false;
 
@@ -46,9 +46,9 @@ export class ViewHttumRecordsComponent implements OnInit {
       });
     }
 
-    // Show action column if required
+    // Show action column ONLY for 'Pending HTTUM' title
     if (this.data.title === 'Pending HTTUM') {
-      this.particularsHeaders.push('Action');
+      this.particularsHeaders = [...this.particularsHeaders, 'Action']; // Add Action to the end
       this.showActionColumn = true;
     }
   }

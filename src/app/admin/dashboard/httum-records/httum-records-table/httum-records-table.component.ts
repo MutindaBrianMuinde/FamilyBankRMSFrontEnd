@@ -136,8 +136,14 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         title: "Pending HTTUM",
       }
     });
-    dialogRef.afterClosed().subscribe(() => {
-      this.triggerAnalytics.emit();
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result === 'success') {
+        console.log('result', result);
+        this.selection.clear();          // ✅ clear selected rows
+        this.triggerAnalytics.emit();    // ✅ parent refetches data
+        this.pageIndex = 0;              // optional: reset pagination
+        this.updatePagedData();          // ✅ redraw table
+      }
     });
   }
 

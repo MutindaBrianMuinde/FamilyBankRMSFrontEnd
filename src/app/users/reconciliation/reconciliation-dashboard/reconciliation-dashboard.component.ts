@@ -590,6 +590,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
+  updateTable(event: number) {
+    this.getTransactionsByStatus(this.activeTab);
+    this.getHTTUMByFlag(this.activeTab);
+  }
+
   private buildCards(): void {
     if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
       this.buildCardsFromAnalytics();
