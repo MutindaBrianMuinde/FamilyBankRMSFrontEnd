@@ -34,7 +34,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   isReadonly = false;
   loadingGLAccounts = false;
 
-  glAccounts: LookupItem[] = [];
+  moduleTypes: LookupItem[] = [];
 
   private destroy$ = new Subject<void>();
   maxDate = new Date().toISOString().split('T')[0];
@@ -104,26 +104,23 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   }
 
   loadGLAccounts(): void {
-    this.loadingGLAccounts = true;
+    this.loading = true;
 
-    this.configService.getAllGLAccounts()
-      .pipe(
-        finalize(() => (this.loadingGLAccounts = false)),
-        takeUntil(this.destroy$)
-      )
+    this.configService
+      .getAllModuleTypes(0, 10, "id", "desc")
       .subscribe({
-        next: (res) => {
-          console.log('res', res)
-          const data = res?.result?.data || res || [];
-          this.glAccounts = data.map((item: any) => ({
+        next: (res: any) => {
+          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
             id: item.id,
-            glName: item.glName,
-            glNumber: item.glNumber
+            name: item.moduleName
           }));
-          console.log('accounts', this.glAccounts);
+
+          console.log('Fetched module types:', this.moduleTypes);
+          this.loading = false;
         },
-        error: () => {
-          this.snackBar.open('Failed to load GL accounts', 'Close', { duration: 2000 });
+        error: (err) => {
+          console.log("error loading auto reversal", err);
+          this.loading = false;
         }
       });
   }
