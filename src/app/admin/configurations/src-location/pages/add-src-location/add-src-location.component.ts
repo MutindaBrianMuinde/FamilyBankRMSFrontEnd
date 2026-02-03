@@ -39,6 +39,7 @@ export enum EmailAccountType {
   POP3 = "POP3",
   OUTLOOK = "Outlook",
   GMAIL = "Gmail",
+  OTHERS = "Others",
 }
 
 export const EmailServerMap: Record<EmailAccountType, string> = {
@@ -46,6 +47,7 @@ export const EmailServerMap: Record<EmailAccountType, string> = {
   [EmailAccountType.POP3]: "pop3.custom.com",
   [EmailAccountType.OUTLOOK]: "outlook.office365.com",
   [EmailAccountType.GMAIL]: "imap.gmail.com",
+  [EmailAccountType.OTHERS]: "", 
 };
 
 export enum AuthType {
@@ -203,6 +205,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   };
 
   private destroy$ = new Subject<void>();
+  showCustomHostname: boolean;
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -305,9 +308,17 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     });
   }
 
-  onEmailProviderChange(provider: EmailAccountType): void {
-    if (provider) {
-      const defaultPorts: Record<EmailAccountType, number> = {
+onEmailProviderChange(provider: EmailAccountType): void {
+    if (provider === EmailAccountType.OTHERS) {  
+      // Show custom hostname input
+      this.showCustomHostname = true;  // ← NEW LINE
+      this.mainForm.get("hostname")?.setValue("");  // ← NEW LINE
+      this.mainForm.get("port")?.setValue("");  // ← NEW LINE
+    } else if (provider) {
+      
+      this.showCustomHostname = false;  
+      
+      const defaultPorts: Record<string, number> = {  
         [EmailAccountType.GMAIL]: 993,
         [EmailAccountType.OUTLOOK]: 993,
         [EmailAccountType.IMAP]: 993,

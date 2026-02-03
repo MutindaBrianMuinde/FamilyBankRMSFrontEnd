@@ -316,30 +316,7 @@
               Hostname is required
             </div>
           </div> -->
-          <div>
-  <label class="block text-xs font-medium text-gray-600 mb-1">Email Provider*</label>
-  <select
-    formControlName="hostname"
-    aria-label="hostname"
-    (change)="onHostnameChange($event)"
-    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-  >
-    <option value="">Select Email Provider</option>
-    <option *ngFor="let type of emailAccountTypes" [value]="type">{{ type }}</option>
-    <option value="OTHER">Others</option> <!-- New option for others -->
-  </select>
-  <div *ngIf="mainForm.get('hostname').value === 'OTHER'" class="mt-2">
-    <input
-      type="text"
-      formControlName="customHostname"
-      placeholder="Enter custom hostname (e.g., zmail.emtechhouse.co.ke)"
-      class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 focus:ring-1 focus:ring-blue-500"
-    />
-  </div>
-  <div *ngIf="mainForm.get('hostname').invalid && mainForm.get('hostname').touched" class="text-xs text-red-600 mt-1">
-    Hostname is required
-  </div>
-</div>
+
 
           <div class="form-field">
             <label class="block text-xs font-medium text-gray-600 mb-1"
