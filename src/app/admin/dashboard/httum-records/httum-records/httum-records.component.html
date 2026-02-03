@@ -8,15 +8,6 @@
                 </h4>
                 <p class="text-sm text-gray-500">Manage system httum records</p>
             </div>
-            
-            <!-- <button
-                (click)="addHTTUMConfig()"
-                class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-                style="
-                font-family: Inter, Helvetica, Arial, sans-serif;
-                background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-                + Fetch HTTUM Records 
-            </button> -->
         </div>
 
         <div class="kpi-grid">
@@ -92,6 +83,7 @@
                     [data]="httumDataMap['PENDING']"
                     [actions]="pendingActions"
                     (search)="updateSearch($event,'pending')"
+                    (triggerAnalytics)="fetchRecords()"
                 ></app-httum-records-table>
                 </ng-template>
             </mat-tab>

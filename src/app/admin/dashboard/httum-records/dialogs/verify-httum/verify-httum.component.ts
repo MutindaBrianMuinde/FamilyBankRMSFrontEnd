@@ -78,7 +78,7 @@ export class VerifyHttumComponent implements OnInit {
 
             if (res.data.statusCode == 200) {
               this.snackbar.showNotification("Pending HTTUM verified sucessfully", "snackbar-success");
-              this.dialogRef.close();
+              this.dialogRef.close('success');
             } else if (res.data.statusCode != 200) {
               this.dialogRef.close();
               throw new UserError(res.data.message);
@@ -104,7 +104,7 @@ export class VerifyHttumComponent implements OnInit {
 
             if (res.data.statusCode == 200) {
               this.snackbar.showNotification("Pending HTTUM verified sucessfully", "snackbar-success");
-              this.dialogRef.close();
+              this.dialogRef.close('success');
             } else if (res.data.statusCode != 200) {
               this.dialogRef.close();
               throw new UserError(res.data.message);
@@ -130,7 +130,7 @@ export class VerifyHttumComponent implements OnInit {
 
             if (res.data.statusCode == 200) {
               this.snackbar.showNotification("Pending HTTUM verified sucessfully", "snackbar-success");
-              this.dialogRef.close();
+              this.dialogRef.close('success');
             } else if (res.data.statusCode != 200) {
               this.dialogRef.close();
               throw new UserError(res.data.message);

@@ -31,6 +31,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
+  @Input() activeTab: string;
 
   @Input() showSearch = true;
   @Input() searchPlaceholder = "Search";
@@ -46,6 +47,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
   @Output() rowClick = new EventEmitter<any>();
   @Output() columnsChanged = new EventEmitter<any>();
+  @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
 
   filteredData: any[] = [];
   selection = new SelectionModel<any>(true, []); // true = multiple selection
@@ -56,6 +58,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
+    console.log('tab', this.activeTab);
     if (changes['columns'] && this.showSelectColumn) {
       const hasSelect = this.columns.some(c => c.field === 'select');
       if (!hasSelect) {
@@ -69,9 +72,9 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes["data"]) {
       this.applyFilter();
       this.updatePagedData();
-      // Clear selection when data changes
-      this.selection.clear();
-      this.cdr.detectChanges();
+      // // Clear selection when data changes
+      // this.selection.clear();
+      // this.cdr.detectChanges();
     }
   }
 
@@ -117,12 +120,17 @@ export class ReconDashboardTableComponent implements OnChanges {
       data: {
         data: exceptionId,
         action: "Delete",
-        title: "Validate HTTUM",
+        title: this.activeTab,
       }
     });
-    dialogRef.afterClosed().subscribe(() => {
-      // this.triggerAnalytics.emit();
-      // this.refresh();
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result === 'success') {
+        console.log('result', result);
+        this.selection.clear();          // ✅ clear selected rows
+        this.triggerAnalytics.emit();    // ✅ parent refetches data
+        this.pageIndex = 0;              // optional: reset pagination
+        this.updatePagedData();          // ✅ redraw table
+      }
     });
   }
 
@@ -140,9 +148,14 @@ export class ReconDashboardTableComponent implements OnChanges {
         title: "Verify HTTUM",
       }
     });
-    dialogRef.afterClosed().subscribe(() => {
-      // this.triggerAnalytics.emit();
-      // this.refresh();
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result === 'success') {
+        console.log('result', result);
+        this.selection.clear();          // ✅ clear selected rows
+        this.triggerAnalytics.emit();    // ✅ parent refetches data
+        this.pageIndex = 0;              // optional: reset pagination
+        this.updatePagedData();          // ✅ redraw table
+      }
     });
   }
   
@@ -188,16 +201,25 @@ export class ReconDashboardTableComponent implements OnChanges {
       });
   }
 
+  get canShowActionButton(): boolean {
+    return (this.TableSubtitle === 'Validate HTTUM' || this.TableSubtitle === 'Verify HTTUM') 
+    && this.selection.hasValue();
+  }
+
   isAllSelected() {
     const numSelected = this.selection.selected.length;
-    const numRows = this.pagedData.length;
+    const numRows = this.filteredData.length;
     return numSelected === numRows;
   }
 
-  masterToggle() {
-    this.isAllSelected()
-      ? this.selection.clear()
-      : this.pagedData.forEach(row => this.selection.select(row));
+  masterToggle(event: Event): void {
+    event.stopPropagation();
+
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      this.filteredData.forEach(row => this.selection.select(row));
+    }
     this.cdr.detectChanges();
   }
 

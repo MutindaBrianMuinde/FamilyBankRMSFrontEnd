@@ -164,16 +164,14 @@ export class ServiceService {
     const API_URL = `${environment.baseUrl}/api/v1/httum/post`;
     return this._http.post<any>(API_URL, {}, { params });
   }
-  updateHTTUM(httumConfigId: Number, postDetails: any) {
-    const API_URL = `${environment.baseUrl}/api/httum/update/${httumConfigId}`;
-    const headers = new HttpHeaders().set("Accept", "application/json");
-    const requestBody = postDetails;
-    return this._http.put(API_URL, requestBody, { headers }).pipe(
-    map((response) => {
-      return {
-        data: response,
-      };
-    }),
+  updateHTTUM(particularId: number, postDetails: any) {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/update/${particularId}`;
+    const headers = new HttpHeaders().set('Accept', 'application/json');
+
+    return this._http.put(API_URL, postDetails, { headers }).pipe(
+      map(response => ({
+        data: response
+      }))
     );
   }
   verifyHTTUM(exceptionsRrn: any) {

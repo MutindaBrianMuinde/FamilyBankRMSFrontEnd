@@ -1,99 +1,186 @@
-<div class="addContainer" appDragable>
-  <div>
-    <div class="modalHeader">
-      <div class="contact-details-name mb-1">Update HTTUM Records</div>
-      <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
-
-    <div mat-dialog-content>
-      <form [formGroup]="genForm" *ngIf="formReady" (ngSubmit)="onSubmit()">
-        <div formArrayName="particulars">
-          <div *ngFor="let particular of particularsArray.controls; let i = index" [formGroupName]="i">
-            <div class="particular-header">Particular Record {{i + 1}}</div>
-
-            <div class="row">
-              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                <mat-form-field class="example-full-width mb-1" appearance="outline">
-                  <mat-label>Account No</mat-label>
-                  <input formControlName="forAcid" matInput />
-                  <mat-error *ngIf="particular.get('forAcid')?.hasError('required')">
-                    Account No is required
-                  </mat-error>
-                </mat-form-field>
-              </div>
-
-              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                <mat-form-field class="example-full-width mb-1" appearance="outline">
-                  <mat-label>Currency</mat-label>
-                  <input formControlName="accCurrency" matInput />
-                  <mat-error *ngIf="particular.get('accCurrency')?.hasError('required')">
-                    Currency is required
-                  </mat-error>
-                </mat-form-field>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                <mat-form-field class="example-full-width mb-1" appearance="outline">
-                  <mat-label>TranType</mat-label>
-                  <input formControlName="tranType" matInput />
-                  <mat-error *ngIf="particular.get('tranType')?.hasError('required')">
-                    TranType is required
-                  </mat-error>
-                </mat-form-field>
-              </div>
-
-              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                <mat-form-field class="example-full-width mb-1" appearance="outline">
-                  <mat-label>Amount</mat-label>
-                  <input formControlName="amount" matInput />
-                  <mat-error *ngIf="particular.get('amount')?.hasError('required')">
-                    Amount is required
-                  </mat-error>
-                </mat-form-field>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                <mat-form-field class="example-full-width mb-1" appearance="outline">
-                  <mat-label>Narration</mat-label>
-                  <input formControlName="narration" matInput />
-                  <mat-error *ngIf="particular.get('narration')?.hasError('required')">
-                    Narration is required
-                  </mat-error>
-                </mat-form-field>
-              </div>
-
-              <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
-                <mat-form-field class="example-full-width mb-1" appearance="outline">
-                  <mat-label>Sol Id</mat-label>
-                  <input formControlName="solId" matInput />
-                  <mat-error *ngIf="particular.get('solId')?.hasError('required')">
-                    Sol Id is required
-                  </mat-error>
-                </mat-form-field>
-              </div>
-            </div>
-
-            <!-- Hidden ID Field -->
-            <input formControlName="id" type="hidden" />
-
-            <mat-divider *ngIf="i < particularsArray.length - 1"></mat-divider>
-          </div>
+<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
+    <!-- Dialog Header -->
+    <div class="flex items-center justify-between px-8 pt-6 pb-4 border-b">
+        <div>
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">
+            Update HTTUM Records
+        </h3>
+        <p class="text-xs text-gray-500">
+            Update the records below
+        </p>
         </div>
 
-        <div class="row mt-4 justify-end">
-          <div class="col-6">
-            <button mat-raised-button color="primary" type="submit" [disabled]="genForm.invalid || isLoading">
-              {{ isLoading ? 'Updating...' : 'Update All Records' }}
-            </button>
-          </div>
-        </div>
-      </form>
+        <button
+        (click)="dialogRef.close()"
+        class="text-gray-400 hover:text-gray-600 transition"
+        aria-label="Close dialog"
+        >
+        <mat-icon class="text-xl">close</mat-icon>
+        </button>
     </div>
-  </div>
+
+    <!-- Dialog Content -->
+    <mat-dialog-content class="overflow-visible">
+        <div class="px-8 py-6">
+            <form [formGroup]="genForm" *ngIf="formReady" (ngSubmit)="onSubmit()" class="space-y-8">
+                <div formArrayName="particulars">
+                    <div *ngFor="let particular of particularsArray.controls; let i = index" [formGroupName]="i" class="space-y-6">
+
+                        <!-- Hidden ID Field -->
+                        <input formControlName="id" type="hidden" />
+
+                        <!-- First Row: Account No and Currency -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Account No -->
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">
+                                Account No*
+                                </label>
+                                <input
+                                type="text"
+                                formControlName="forAcid"
+                                placeholder="Enter Account No"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                                        text-gray-900 placeholder-gray-400
+                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <div *ngIf="particular.get('forAcid')?.hasError('required') && particular.get('forAcid')?.touched" 
+                                    class="text-xs text-red-500 mt-1">
+                                Account No is required
+                                </div>
+                            </div>
+
+                            <!-- Currency -->
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">
+                                Currency*
+                                </label>
+                                <input
+                                type="text"
+                                formControlName="accCurrency"
+                                placeholder="Enter Currency"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                                        text-gray-900 placeholder-gray-400
+                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <div *ngIf="particular.get('accCurrency')?.hasError('required') && particular.get('accCurrency')?.touched" 
+                                    class="text-xs text-red-500 mt-1">
+                                Currency is required
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Second Row: TranType and Amount -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- TranType -->
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">
+                                TranType*
+                                </label>
+                                <input
+                                type="text"
+                                formControlName="tranType"
+                                placeholder="Enter TranType"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                                        text-gray-900 placeholder-gray-400
+                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <div *ngIf="particular.get('tranType')?.hasError('required') && particular.get('tranType')?.touched" 
+                                    class="text-xs text-red-500 mt-1">
+                                TranType is required
+                                </div>
+                            </div>
+
+                            <!-- Amount -->
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">
+                                Amount*
+                                </label>
+                                <input
+                                type="text"
+                                formControlName="amount"
+                                placeholder="Enter Amount"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                                        text-gray-900 placeholder-gray-400
+                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <div *ngIf="particular.get('amount')?.hasError('required') && particular.get('amount')?.touched" 
+                                    class="text-xs text-red-500 mt-1">
+                                Amount is required
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Third Row: Narration and Sol Id -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Narration -->
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">
+                                Narration*
+                                </label>
+                                <input
+                                type="text"
+                                formControlName="narration"
+                                placeholder="Enter Narration"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                                        text-gray-900 placeholder-gray-400
+                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <div *ngIf="particular.get('narration')?.hasError('required') && particular.get('narration')?.touched" 
+                                    class="text-xs text-red-500 mt-1">
+                                Narration is required
+                                </div>
+                            </div>
+
+                            <!-- Sol Id -->
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">
+                                Sol Id*
+                                </label>
+                                <input
+                                type="text"
+                                formControlName="solId"
+                                placeholder="Enter Sol Id"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                                        text-gray-900 placeholder-gray-400
+                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <div *ngIf="particular.get('solId')?.hasError('required') && particular.get('solId')?.touched" 
+                                    class="text-xs text-red-500 mt-1">
+                                Sol Id is required
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Divider between records (except last one) -->
+                        <div *ngIf="i < particularsArray.length - 1" class="border-t pt-6 mt-6"></div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex justify-end gap-4 pt-6">
+                    <button
+                        type="button"
+                        (click)="dialogRef.close()"
+                        class="w-32 h-10 text-sm font-medium text-red-400
+                            border border-red-600 rounded-md
+                            hover:bg-red-50 transition"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        [disabled]="genForm.invalid || isLoading"
+                        class="w-32 h-10 text-sm font-medium text-white
+                            bg-[#00A5E4] rounded-md
+                            hover:bg-[#2A5CAA]
+                            disabled:opacity-50 disabled:cursor-not-allowed transition"
+                    >
+                        {{ isLoading ? 'Updating...' : 'Update' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </mat-dialog-content>
 </div>

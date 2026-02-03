@@ -1,78 +1,111 @@
-<div class="addContainer">
-  <div class="contact-details">
-    <div class="modalHeader">
-      <div class="contact-details-name mb-1"><strong>{{ 'Transaction Details' }}</strong></div>
-      <button mat-icon-button (click)="dialogRef.close()" aria-label="Close dialog">
-        <mat-icon>close</mat-icon>
-      </button>
+<div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-h-[80vh] flex flex-col">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6 flex-shrink-0">
+        <h2 class="text-2xl font-semibold !text-[#2A5CAA]">Transaction Details</h2>
+        <button
+        (click)="dialogRef.close()"
+        class="text-gray-500 hover:text-gray-800 transition-colors"
+        >
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+        >
+            <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+            />
+        </svg>
+        </button>
     </div>
 
-    <br>
-
-    <div mat-dialog-content>
-      <mat-card-content>
-        <div class="row mt-1" style="width: 98%; margin-left: 20px;">
-          <div class="col-12">
-            <div class="row">
-              <div class="col">
-                <div class="row">
-                  <div class="col-5 m-b-10">
-                    <u><b>Transaction Details</b></u>
-                  </div>
-                  <div class="col-7 pro-left m-b-10"></div>
-
-                  <ul>
-                    <li *ngFor="let column of columns; let i=index" class="row">
-                      <div class="col-5 m-b-10" *ngIf="data.httum[column] != null"> {{ formatColumnName(column) }} </div>
-                      <div class="col-7 pro-left m-b-10" *ngIf="data.httum[column] != null">
+    <!-- Scrollable Content -->
+    <div class="overflow-y-auto pr-2 flex-grow">
+        <!-- Transaction Details Section -->
+        <div class="mb-8">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4 pb-2 border-b">Transaction Details</h3>
+            <div class="grid grid-cols-2 gap-y-4 gap-x-8">
+                <ng-container *ngFor="let column of columns">
+                <div *ngIf="data.httum[column] != null" class="contents">
+                    <div class="text-gray-600 font-medium">{{ formatColumnName(column) }}:</div>
+                    <div class="text-gray-900 font-medium">
                         <ng-container *ngIf="isDateColumn(column)">
-                          {{ data.httum[column] | date:'dd-MM-yyyy' }}
+                            {{ data.httum[column] | date:'dd-MM-yyyy' }}
                         </ng-container>
                         <ng-container *ngIf="!isDateColumn(column)">
-                          {{ data.httum[column] }}
+                            {{ data.httum[column] }}
                         </ng-container>
-                      </div>
-                    </li>
-                  </ul>
-                </div>
-
-                <!-- Particulars Section -->
-                <div class="row" *ngIf="data.httum.particulars && data.httum.particulars.length > 0">
-                  <div class="col-12">
-                    <div class="col-5 m-b-10">
-                      <u><b>Particulars Details</b></u>
                     </div>
-                    <table class="table table-bordered mt-2">
-                      <thead>
-                        <tr>
-                          <th *ngFor="let header of particularsHeaders">{{ header }}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr *ngFor="let item of data.httum.particulars">
-                          <td>{{ item.id }}</td>
-                          <td>{{ item.forAcid }}</td>
-                          <td>{{ item.accCurrency }}</td>
-                          <td>{{ item.solId }}</td>
-                          <td>{{ item.tranType }}</td>
-                          <td>{{ item.amount }}</td>
-                          <td>{{ item.narration }}</td>
-                          <td *ngIf="showActionColumn">
-                            <button mat-icon-button color="primary" (click)="updateConfig(item)">
-                              <mat-icon>edit</mat-icon>
-                            </button>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
                 </div>
+                </ng-container>
 
-              </div>
             </div>
-          </div>
         </div>
-      </mat-card-content>
+
+        <!-- Particulars Section -->
+        <div *ngIf="data.httum.particulars && data.httum.particulars.length > 0" class="mt-8">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4 pb-2 border-b">Particulars Details</h3>
+        
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                        <th *ngFor="let header of particularsHeaders" 
+                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            {{ header }}
+                        </th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr *ngFor="let item of data.httum.particulars" class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.id }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.forAcid }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.accCurrency }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.solId }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.tranType }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.amount | currency }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-900">{{ item.narration }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ item.valueDate | date:'dd-MM-yyyy' }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ item.headerFK }}</td>
+                        <td *ngIf="showActionColumn" class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            <button 
+                            mat-icon-button 
+                            color="primary" 
+                            (click)="updateConfig(item)"
+                            class="text-blue-600 hover:text-blue-800 transition-colors"
+                            title="Edit"
+                            >
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                            </svg>
+                            </button>
+                        </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        
+            <!-- Summary -->
+            <div class="mt-4 text-sm text-gray-600">
+                Total: {{ data.httum.particulars.length }} record(s)
+            </div>
+        </div>
+
+        <!-- No Particulars Message -->
+        <div *ngIf="!data.httum.particulars || data.httum.particulars.length === 0" class="mt-8">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4 pb-2 border-b">Particulars Details</h3>
+            <div class="text-center py-8 border border-gray-200 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-400 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <p class="text-gray-500">No particulars found for this transaction</p>
+            </div>
+        </div>
     </div>
-  </div>
 </div>

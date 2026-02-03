@@ -72,13 +72,15 @@ export class AddHttumRecordsComponent implements OnInit {
 
   createParticularFormGroup(particular: any): FormGroup {
     return this.fb.group({
+      id: [particular.id || null],
       forAcid: [particular.forAcid || '', Validators.required],
       accCurrency: [particular.accCurrency || '', Validators.required],
+      solId: [particular.solId || '', Validators.required],
       tranType: [particular.tranType || '', Validators.required],
       amount: [particular.amount || '', Validators.required],
       narration: [particular.narration || '', Validators.required],
-      solId: [particular.solId || '', Validators.required],
-      id: [particular.id || null]
+      valueDate: [particular.valueDate || '', Validators.required],
+      headerFK: [particular.headerFK || '', Validators.required],
     });
   }
 
@@ -88,7 +90,10 @@ export class AddHttumRecordsComponent implements OnInit {
     }
 
     const updates = this.particularsArray.value.map(particular => {
-      return this.httumService.updateHTTUM(particular, particular.id).toPromise();
+      // body INCLUDES id
+      return this.httumService
+        .updateHTTUM(particular.id, particular)
+        .toPromise();
     });
 
     Promise.all(updates)
