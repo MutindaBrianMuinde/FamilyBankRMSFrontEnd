@@ -987,89 +987,270 @@ onEmailProviderChange(provider: EmailAccountType): void {
     });
   }
 
+  // moveFiles(
+  //   sourceType: SourceType,
+  //   dateFrom?: string,
+  //   dateTo?: string,
+  //   moveType: "folder" | "file" = "folder"
+  // ): void {
+  //   this.loading = true;
+
+  //   const dateStr = dateFrom || new Date().toISOString().split("T")[0];
+
+  //   let downloadObservable;
+
+  //   if (sourceType === SourceType.SFTP) {
+  //     if (moveType === "folder") {
+  //       downloadObservable = this.reconService.downloadSftpFolder(
+  //         this.savedSourceLocationId!,
+  //         dateStr,
+  //       );
+  //     } else {
+  //       downloadObservable = this.reconService.downloadSftpFile(
+  //         this.savedSourceLocationId!,
+  //         dateStr
+  //       );
+  //     }
+  //   } else if (sourceType === SourceType.EMAIL) {
+  //     const dateToStr = dateTo || dateStr;
+  //         const configuredEmail = this.mainForm.get("username")?.value;
+
+  //     if (moveType === "folder") {
+  //       downloadObservable = this.reconService.downloadEmailFolder(
+  //         configuredEmail,    
+  //         dateStr,
+  //         dateToStr,
+  //       );
+  //     } else {
+  //       downloadObservable = this.reconService.downloadEmailFile(
+  //         this.savedSourceLocationId!,
+  //         dateStr
+  //       );
+  //     }
+  //   } else if (sourceType === SourceType.DATABASE) {
+  //     if (moveType === "folder") {
+  //       downloadObservable = this.reconService.downloadDatabaseFolder(
+  //         this.savedSourceLocationId!,
+  //         dateStr,
+  //         false
+  //       );
+  //     } else {
+  //       downloadObservable = this.reconService.downloadDatabaseFile(
+  //         this.savedSourceLocationId!,
+  //         dateStr
+  //       );
+  //     }
+  //   }
+
+  //   if (downloadObservable) {
+  //     downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
+  //       next: (response: any) => {
+  //         this.loading = false;
+
+  //         // Check if operation is async and we need to poll for progress
+  //         if (response.taskId) {
+  //           this.pollDownloadProgress(sourceType, response.taskId);
+  //         } else {
+  //           this.snackBar.open(
+  //             `Files moved successfully! ${moveType === "folder" ? "Folder" : "File"} downloaded.`,
+  //             "Close",
+  //             { duration: 2000 }
+  //           );
+  //           this.router.navigate(["/admin/configurations/src-location/view"]);
+  //         }
+  //       },
+  //       error: (error: any) => {
+  //         this.loading = false;
+  //         this.snackBar.open(
+  //           error.error?.message || "Failed to move files",
+  //           "Close",
+  //           { duration: 5000 }
+  //         );
+  //       },
+  //     });
+  //   }
+  // }
+
+
   moveFiles(
-    sourceType: SourceType,
-    dateFrom?: string,
-    dateTo?: string,
-    moveType: "folder" | "file" = "folder"
-  ): void {
-    this.loading = true;
+  sourceType: SourceType,
+  dateFrom?: string,
+  dateTo?: string,
+  moveType: "folder" | "file" = "folder"
+): void {
+  this.loading = true;
 
-    const dateStr = dateFrom || new Date().toISOString().split("T")[0];
+  const dateStr = dateFrom || new Date().toISOString().split("T")[0];
 
-    let downloadObservable;
+  let downloadObservable;
 
-    if (sourceType === SourceType.SFTP) {
-      if (moveType === "folder") {
-        downloadObservable = this.reconService.downloadSftpFolder(
-          this.savedSourceLocationId!,
-          dateStr,
-        );
-      } else {
-        downloadObservable = this.reconService.downloadSftpFile(
-          this.savedSourceLocationId!,
-          dateStr
-        );
-      }
-    } else if (sourceType === SourceType.EMAIL) {
-      const dateToStr = dateTo || dateStr;
-          const configuredEmail = this.mainForm.get("username")?.value;
-
-      if (moveType === "folder") {
-        downloadObservable = this.reconService.downloadEmailFolder(
-          configuredEmail,    
-          dateStr,
-          dateToStr,
-        );
-      } else {
-        downloadObservable = this.reconService.downloadEmailFile(
-          this.savedSourceLocationId!,
-          dateStr
-        );
-      }
-    } else if (sourceType === SourceType.DATABASE) {
-      if (moveType === "folder") {
-        downloadObservable = this.reconService.downloadDatabaseFolder(
-          this.savedSourceLocationId!,
-          dateStr,
-          false
-        );
-      } else {
-        downloadObservable = this.reconService.downloadDatabaseFile(
-          this.savedSourceLocationId!,
-          dateStr
-        );
-      }
+  if (sourceType === SourceType.SFTP) {
+    if (moveType === "folder") {
+      downloadObservable = this.reconService.downloadSftpFolder(
+        this.savedSourceLocationId!,
+        dateStr
+      );
+    } else {
+      downloadObservable = this.reconService.downloadSftpFile(
+        this.savedSourceLocationId!,
+        dateStr
+      );
     }
+  } else if (sourceType === SourceType.EMAIL) {
+    const dateToStr = dateTo || dateStr;
+    // Get the configured email username from the form
+    const configuredEmail = this.mainForm.get("username")?.value;
 
-    if (downloadObservable) {
-      downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
-        next: (response: any) => {
-          this.loading = false;
-
-          // Check if operation is async and we need to poll for progress
-          if (response.taskId) {
-            this.pollDownloadProgress(sourceType, response.taskId);
-          } else {
-            this.snackBar.open(
-              `Files moved successfully! ${moveType === "folder" ? "Folder" : "File"} downloaded.`,
-              "Close",
-              { duration: 2000 }
-            );
-            this.router.navigate(["/admin/configurations/src-location/view"]);
-          }
-        },
-        error: (error: any) => {
-          this.loading = false;
-          this.snackBar.open(
-            error.error?.message || "Failed to move files",
-            "Close",
-            { duration: 5000 }
-          );
-        },
-      });
+    if (moveType === "folder") {
+      // Pass configured email address instead of source ID
+      downloadObservable = this.reconService.downloadEmailFolder(
+        configuredEmail,
+        dateStr,
+        dateToStr
+      );
+    } else {
+      downloadObservable = this.reconService.downloadEmailFile(
+        configuredEmail,
+        dateStr
+      );
+    }
+  } else if (sourceType === SourceType.DATABASE) {
+    if (moveType === "folder") {
+      downloadObservable = this.reconService.downloadDatabaseFolder(
+        this.savedSourceLocationId!,
+        dateStr,
+        false
+      );
+    } else {
+      downloadObservable = this.reconService.downloadDatabaseFile(
+        this.savedSourceLocationId!,
+        dateStr
+      );
     }
   }
+
+  if (downloadObservable) {
+    downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (response: any) => {
+        this.loading = false;
+
+        // Check if operation is async and we need to poll for progress
+        if (response.taskId) {
+          this.pollDownloadProgress(sourceType, response.taskId);
+        } else {
+          this.snackBar.open(
+            `Files moved successfully! ${moveType === "folder" ? "Folder" : "File"} downloaded.`,
+            "Close",
+            { duration: 2000 }
+          );
+          this.router.navigate(["/admin/configurations/src-location/view"]);
+        }
+      },
+      error: (error: any) => {
+        this.loading = false;
+        this.snackBar.open(
+          error.error?.message || "Failed to move files",
+          "Close",
+          { duration: 5000 }
+        );
+      },
+    });
+  }
+}
+
+// 4. Fix the populateForm method to handle "Others" option
+private populateForm(fileSource: any): void {
+  this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
+
+  const patchForm = () => {
+    console.log("Patching form with data:", fileSource);
+
+    this.onSourceTypeChange();
+
+    const formData = {
+      ...fileSource,
+      reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
+    };
+
+    // Reverse map hostname for EMAIL source type when editing
+    if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
+      const reverseMap = Object.entries(EmailServerMap).find(
+        ([_, value]) => value === fileSource.hostname
+      );
+      
+      if (reverseMap) {
+        // Known provider - use the mapped value
+        formData.hostname = reverseMap[0];
+        this.showCustomHostname = false;
+      } else {
+        // Custom hostname - set to "Others" in select and show custom input
+        // First, set the dropdown to "Others"
+        this.mainForm.get("hostname")?.setValue(EmailAccountType.OTHERS);
+        this.showCustomHostname = true;
+        // Then set the actual custom hostname value
+        setTimeout(() => {
+          this.mainForm.get("hostname")?.setValue(fileSource.hostname);
+        }, 100);
+      }
+    }
+
+    console.log("Prepared form data for patching:", formData);
+    this.mainForm.patchValue(formData);
+
+    // Set saved state for edit mode
+    if (this.isEditMode || this.isViewMode) {
+      this.configurationSaved = true;
+      this.savedSourceLocationId = fileSource.id;
+    }
+
+    if (fileSource.sourceType === SourceType.API) {
+      this.apiConfigForm.patchValue(fileSource);
+
+      this.testerHeaders.clear();
+      (fileSource.configHeaders || []).forEach((h: any) => {
+        this.testerHeaders.push(
+          this.fb.group({ key: h.key, value: h.value })
+        );
+      });
+
+      this.testerParams.clear();
+      (fileSource.apiAttributes || []).forEach((attr: any) => {
+        this.testerParams.push(
+          this.fb.group({
+            key: attr.attributeName,
+            value: attr.attributeValue,
+          })
+        );
+      });
+
+      this.prefillApiTester(fileSource);
+    }
+
+    if (this.isViewMode) {
+      this.mainForm.disable();
+      this.apiConfigForm.disable();
+    }
+  };
+
+  if (this.reconFileConfigs.length === 0) {
+    this.configService
+      .getAllFileConfigurations()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const configs = res.result?.data || [];
+          this.reconFileConfigs = configs.map((c: any) => ({
+            id: c.id,
+            fileName: c.fileName,
+          }));
+          patchForm();
+        },
+        error: () => patchForm(),
+      });
+  } else {
+    patchForm();
+  }
+}
 
   pollDownloadProgress(sourceType: SourceType, taskId: string): void {
     let progressObservable;
@@ -1333,92 +1514,92 @@ onEmailProviderChange(provider: EmailAccountType): void {
     }
   }
 
-  private populateForm(fileSource: any): void {
-    this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
+  // private populateForm(fileSource: any): void {
+  //   this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
 
-    const patchForm = () => {
-      console.log("Patching form with data:", fileSource);
+  //   const patchForm = () => {
+  //     console.log("Patching form with data:", fileSource);
 
-      this.onSourceTypeChange();
+  //     this.onSourceTypeChange();
 
-      const formData = {
-        ...fileSource,
-        reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
-      };
+  //     const formData = {
+  //       ...fileSource,
+  //       reconFileConfigId: fileSource.reconFileConfig?.id ?? null,
+  //     };
 
-     // Reverse map hostname for EMAIL source type when editing
-      if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
-        const reverseMap = Object.entries(EmailServerMap).find(
-          ([_, value]) => value === fileSource.hostname
-        );
+  //    // Reverse map hostname for EMAIL source type when editing
+  //     if (fileSource.sourceType === SourceType.EMAIL && fileSource.hostname) {
+  //       const reverseMap = Object.entries(EmailServerMap).find(
+  //         ([_, value]) => value === fileSource.hostname
+  //       );
         
-        if (reverseMap) { 
-          formData.hostname = reverseMap[0];
-          this.showCustomHostname = false;  
-        } else {  
-          // Custom hostname - set to "Others" and show input
-          formData.hostname = fileSource.hostname;  
-          this.showCustomHostname = true;  
-        }
-      }
+  //       if (reverseMap) { 
+  //         formData.hostname = reverseMap[0];
+  //         this.showCustomHostname = false;  
+  //       } else {  
+  //         // Custom hostname - set to "Others" and show input
+  //         formData.hostname = fileSource.hostname;  
+  //         this.showCustomHostname = true;  
+  //       }
+  //     }
 
-      console.log("Prepared form data for patching:", formData);
-      this.mainForm.patchValue(formData);
+  //     console.log("Prepared form data for patching:", formData);
+  //     this.mainForm.patchValue(formData);
 
-      // Set saved state for edit mode
-      if (this.isEditMode || this.isViewMode) {
-        this.configurationSaved = true;
-        this.savedSourceLocationId = fileSource.id;
-      }
+  //     // Set saved state for edit mode
+  //     if (this.isEditMode || this.isViewMode) {
+  //       this.configurationSaved = true;
+  //       this.savedSourceLocationId = fileSource.id;
+  //     }
 
-      if (fileSource.sourceType === SourceType.API) {
-        this.apiConfigForm.patchValue(fileSource);
+  //     if (fileSource.sourceType === SourceType.API) {
+  //       this.apiConfigForm.patchValue(fileSource);
 
-        this.testerHeaders.clear();
-        (fileSource.configHeaders || []).forEach((h: any) => {
-          this.testerHeaders.push(
-            this.fb.group({ key: h.key, value: h.value })
-          );
-        });
+  //       this.testerHeaders.clear();
+  //       (fileSource.configHeaders || []).forEach((h: any) => {
+  //         this.testerHeaders.push(
+  //           this.fb.group({ key: h.key, value: h.value })
+  //         );
+  //       });
 
-        this.testerParams.clear();
-        (fileSource.apiAttributes || []).forEach((attr: any) => {
-          this.testerParams.push(
-            this.fb.group({
-              key: attr.attributeName,
-              value: attr.attributeValue,
-            })
-          );
-        });
+  //       this.testerParams.clear();
+  //       (fileSource.apiAttributes || []).forEach((attr: any) => {
+  //         this.testerParams.push(
+  //           this.fb.group({
+  //             key: attr.attributeName,
+  //             value: attr.attributeValue,
+  //           })
+  //         );
+  //       });
 
-        this.prefillApiTester(fileSource);
-      }
+  //       this.prefillApiTester(fileSource);
+  //     }
 
-      if (this.isViewMode) {
-        this.mainForm.disable();
-        this.apiConfigForm.disable();
-      }
-    };
+  //     if (this.isViewMode) {
+  //       this.mainForm.disable();
+  //       this.apiConfigForm.disable();
+  //     }
+  //   };
 
-    if (this.reconFileConfigs.length === 0) {
-      this.configService
-        .getAllFileConfigurations()
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (res: any) => {
-            const configs = res.result?.data || [];
-            this.reconFileConfigs = configs.map((c: any) => ({
-              id: c.id,
-              fileName: c.fileName,
-            }));
-            patchForm();
-          },
-          error: () => patchForm(),
-        });
-    } else {
-      patchForm();
-    }
-  }
+  //   if (this.reconFileConfigs.length === 0) {
+  //     this.configService
+  //       .getAllFileConfigurations()
+  //       .pipe(takeUntil(this.destroy$))
+  //       .subscribe({
+  //         next: (res: any) => {
+  //           const configs = res.result?.data || [];
+  //           this.reconFileConfigs = configs.map((c: any) => ({
+  //             id: c.id,
+  //             fileName: c.fileName,
+  //           }));
+  //           patchForm();
+  //         },
+  //         error: () => patchForm(),
+  //       });
+  //   } else {
+  //     patchForm();
+  //   }
+  // }
 
   trackByIndex(index: number): number {
     return index;
