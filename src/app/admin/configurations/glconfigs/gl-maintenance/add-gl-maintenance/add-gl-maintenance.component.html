@@ -199,29 +199,7 @@
 
             <!-- GL Statement & Recon Type -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1"
-                  >Statement Account Number </label
-                >
-                <input
-                  type="text"
-                  [readonly]="mode === 'view'"
-                  formControlName="statementAccountNumber"
-                  placeholder="Enter Statement Account Number"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                />
-                <div
-                  *ngIf="
-                    step1Form.get('statementAccountNumber')?.invalid &&
-                    step1Form.get('statementAccountNumber')?.touched
-                  "
-                  class="text-red-600 text-xs mt-1"
-                >
-                  Statement Account Number is required
-                </div>
-              </div>
-
-              <div class="mb-1">
+               <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">
                   Module Type *
                 </label>
@@ -263,6 +241,27 @@
                   class="text-red-600 text-xs mt-1"
                 >
                   Module Type is required
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1"
+                  >Statement Account Number </label
+                >
+                <input
+                  type="text"
+                  [readonly]="mode === 'view'"
+                  formControlName="statementAccountNumber"
+                  placeholder="Enter Statement Account Number"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+                <div
+                  *ngIf="
+                    step1Form.get('statementAccountNumber')?.invalid &&
+                    step1Form.get('statementAccountNumber')?.touched
+                  "
+                  class="text-red-600 text-xs mt-1"
+                >
+                  Statement Account Number is required
                 </div>
               </div>
             </div>

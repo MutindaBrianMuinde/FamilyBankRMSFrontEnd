@@ -29,10 +29,10 @@
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">
-              Subsidiary Code*
+              Subsidiary Code (Subsidiary code should include 2 Characters(e.g KE, US))*
             </label>
             <input type="text" required [(ngModel)]="subsidiaryCode" name="subsidiaryCode"
-              placeholder="Enter Subsidiary Code" [disabled]="isReadonly" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+              placeholder="Enter Subsidiary Code" [disabled]="isReadonly" maxlength="2" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
                    text-gray-900 placeholder-gray-400
                    focus:ring-1 focus:ring-blue-500 focus:border-blue-500
                    disabled:bg-gray-100 disabled:text-gray-600" />
@@ -40,10 +40,10 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-gray-600 mb-1">
-            Short Name*
+            Short Name (Short name should include 3 characters(e.g KEN, USA))*
           </label>
           <input type="text" required [(ngModel)]="shortName" name="shortName" placeholder="Enter Short Name"
-            [disabled]="isReadonly" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+            [disabled]="isReadonly" maxlength="3" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
                  text-gray-900 placeholder-gray-400
                  focus:ring-1 focus:ring-blue-500 focus:border-blue-500
                  disabled:bg-gray-100 disabled:text-gray-600" />
