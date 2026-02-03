@@ -1,18 +1,11 @@
 <ng-content select="[page-widgets]"></ng-content>
 <div class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
     <div class="relative w-full max-w-[650px]">
-        <input
-        type="text"
-        placeholder="{{ searchPlaceholder }}"
-        [(ngModel)]="searchText"
-        (input)="onSearch()"
-        class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans"
-        />
+        <input type="text" placeholder="{{ searchPlaceholder }}" [(ngModel)]="searchText" (input)="onSearch()"
+            class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-800 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
 
-        <div
-        class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center"
-        >
-        <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
+        <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
+            <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
         </div>
 
         <button *ngIf="searchText" (click)="clearSearch()"
@@ -20,6 +13,19 @@
             aria-label="Clear search">
             <mat-icon class="text-base leading-none">close</mat-icon>
         </button>
+    </div>
+    <div class="filter date">
+        <div class="input-wrapper border border-gray-800 rounded-xl" (click)="openDatePicker()">
+            <input type="text" class="clickable-input" placeholder="Select date" [value]="
+            filterForm.get('startDate')?.value &&
+            filterForm.get('endDate')?.value
+              ? filterForm.get('startDate')?.value +
+                ' - ' +
+                filterForm.get('endDate')?.value
+              : filterForm.get('startDate')?.value || ''
+          " readonly />
+            <img src="assets/images/icons/date_icon.svg" alt="calendar" class="input-icon" />
+        </div>
     </div>
 </div>
 
@@ -32,15 +38,22 @@
                         style="font-family: Inter, Helvetica, Arial, sans-serif">
                         {{ pageTitle }}
                     </h4>
-                    <div class="icon-container  rounded flex items-center justify-center w-6 h-6 cursor-pointer" (click)="openSettings()">
+                    <div class="icon-container  rounded flex items-center justify-center w-6 h-6 cursor-pointer"
+                        (click)="openSettings()">
                         <!-- <img src="assets/images/icons/columns.png" alt="Table Settings" class="w-[20px] h-[20px] object-contain" /> -->
-                         <span class="icon-settings material-symbols-outlined !text-[16px]">view_column</span>
+                        <span class="icon-settings material-symbols-outlined !text-[16px]">view_column</span>
                     </div>
                 </div>
 
-                <p class="text-sm text-gray-500">
+                <!-- Display Normal Subtitle -->
+                <p *ngIf="moduleMode && moduleMode === 'single-gl'" class="text-sm text-gray-500">
                     {{ TableSubtitle }}
                 </p>
+
+                <!-- Display Total Variance -->
+                <div *ngIf="moduleMode && moduleMode === 'multi-gl'" class="text-sm text-gray-500">
+
+                </div>
             </div>
 
             <div class="flex items-center gap-3">
@@ -58,35 +71,27 @@
         <table class="w-full border-collapse">
             <thead>
                 <tr class="!border-b border-gray-400">
-                <th
-                    *ngFor="let col of columns"
-                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
-                >
-                    <ng-container [ngSwitch]="col.type">
-                        <!-- SELECT ALL CHECKBOX -->
-                        <ng-container *ngSwitchCase="'checkbox'">
-                            <input
-                                type="checkbox"
-                                [checked]="isAllSelected()"
-                                (click)="toggleAll($event)"
-                                class="cursor-pointer accent-[#2A5CAA]"
-                            />
-                        </ng-container>
+                    <th *ngFor="let col of columns"
+                        class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left">
+                        <ng-container [ngSwitch]="col.type">
+                            <!-- SELECT ALL CHECKBOX -->
+                            <ng-container *ngSwitchCase="'checkbox'">
+                                <input type="checkbox" [checked]="isAllSelected()" (click)="toggleAll($event)"
+                                    class="cursor-pointer accent-[#2A5CAA]" />
+                            </ng-container>
 
                             <!-- NORMAL HEADER -->
                             <ng-container *ngSwitchDefault>
                                 {{ col.label }}
                             </ng-container>
 
-                    </ng-container>
-                </th>
+                        </ng-container>
+                    </th>
 
-                <th
-                    *ngIf="actions.length > 0"
-                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center"
-                >
-                    Actions
-                </th>
+                    <th *ngIf="actions.length > 0"
+                        class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center">
+                        Actions
+                    </th>
                 </tr>
             </thead>
 

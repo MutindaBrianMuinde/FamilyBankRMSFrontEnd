@@ -6,6 +6,7 @@ import { ManualTriggersComponent } from "./manual-triggers/manual-triggers/manua
 import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiate-recon.component";
 import { RollbackComponent } from "./rollback/rollback.component";
 import { TransactionsLookupComponent } from "./manual-triggers/transactions-lookup/transactions-lookup.component";
+import { GlReconAnalyticsComponent } from "./reconciliation/gl-recon-analytics/gl-recon-analytics.component";
 
 const routes: Routes = [
   {
@@ -32,6 +33,10 @@ const routes: Routes = [
     path: "transactions-lookup",
     component: TransactionsLookupComponent,
   },
+  {
+    path: 'gl-analytics',
+    component: GlReconAnalyticsComponent
+  }
 ];
 
 @NgModule({

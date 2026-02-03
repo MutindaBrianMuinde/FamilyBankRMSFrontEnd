@@ -1,4 +1,5 @@
 import { SelectionModel } from '@angular/cdk/collections';
+import { DateRangePickerComponent } from 'src/app/shared/components/date-range-picker/date-range-picker.component';
 import {
   Component,
   EventEmitter,
@@ -10,6 +11,8 @@ import {
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
+import { FormBuilder, FormGroup } from '@angular/forms';
+import { filter } from 'rxjs';
 
 @Component({
   selector: 'app-recon-dashboard-table',
@@ -18,6 +21,7 @@ import { ColumnPreferenceModalComponent } from '../column-preference-modal/colum
   styleUrl: './recon-dashboard-table.component.sass'
 })
 export class ReconDashboardTableComponent implements OnChanges {
+  @Input() moduleMode = "";
   @Input() pageTitle = "";
   @Input() pageSubtitle = "";
   @Input() TableSubtitle = "";
@@ -48,8 +52,13 @@ export class ReconDashboardTableComponent implements OnChanges {
   filteredData: any[] = [];
 
   constructor(
-    private dialog: MatDialog
-  ) { }
+    private dialog: MatDialog, private formbuilder: FormBuilder
+  ) { 
+    this.filterForm = this.formbuilder.group({
+      startDate: [''],
+      endDate: ['']
+    })
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["data"]) {
@@ -233,4 +242,27 @@ export class ReconDashboardTableComponent implements OnChanges {
       this.columnsChanged.emit(result.columnPreference);
     });
   }
+
+  filterForm: FormGroup;
+  openDatePicker() {
+      const dialogRef = this.dialog.open(DateRangePickerComponent, {
+        maxHeight: "85vh",
+        data: { mode: "single-date" }, // or 'range' if needed
+      });
+  
+      dialogRef.afterClosed().subscribe((result: any) => {
+        if (!result) return;
+  
+        if (result.date) {
+          // Single-date mode
+          this.filterForm.patchValue({ startDate: result.date, endDate: "" });
+        } else if (result.start && result.end) {
+          // Range mode
+          this.filterForm.patchValue({
+            startDate: result.start,
+            endDate: result.end,
+          });
+        }
+      });
+    }
 }

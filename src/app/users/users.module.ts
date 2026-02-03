@@ -41,6 +41,7 @@ import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table
 import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
 import { ColumnPreferenceModalComponent } from './reconciliation/column-preference-modal/column-preference-modal.component';
 import { DragDropModule } from "@angular/cdk/drag-drop";
+import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/gl-recon-analytics.component';
 
 @NgModule({
   declarations: [
@@ -54,7 +55,8 @@ import { DragDropModule } from "@angular/cdk/drag-drop";
     RollbackComponent,
     RollbackTableComponent,
     ViewRollbackComponent,
-    ColumnPreferenceModalComponent
+    ColumnPreferenceModalComponent,
+    GlReconAnalyticsComponent
   ],
   imports: [
     DragDropModule,
