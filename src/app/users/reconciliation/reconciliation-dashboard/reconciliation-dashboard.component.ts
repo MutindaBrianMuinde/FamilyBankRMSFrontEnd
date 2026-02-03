@@ -290,13 +290,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  public runPostReconLoad(): void {
+  public async runPostReconLoad() {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
     this.getCheckedExists();
     this.getTransactionAnalytics();
-    this.getTransactionsByStatus('All Records');
+    // this.getTransactionsByStatus('All Records');
+    await this.getStatus(0, this.pageSize); 
+    this.buildCards()
+    await this.getTablePreferences()
+    this.onTabChange(this.allStatusTabs[0]);
   }
 
   selectedModuleFields: string[] = [];
@@ -429,7 +433,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
           this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
 
-          this.buildCards();
+          // this.buildCards();
         },
         error: () => this.resetAnalytics()
       });
@@ -726,10 +730,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    await this.getStatus(0, this.pageSize); 
-    this.buildCards()
-    await this.getTablePreferences()
-    this.onTabChange(this.allStatusTabs[0]);
+    // await this.getStatus(0, this.pageSize); 
+    // this.buildCards()
+    // await this.getTablePreferences()
+    // this.onTabChange(this.allStatusTabs[0]);
   }
 
   getCreatedStatusClassificationId(statusName: string): number | null {
