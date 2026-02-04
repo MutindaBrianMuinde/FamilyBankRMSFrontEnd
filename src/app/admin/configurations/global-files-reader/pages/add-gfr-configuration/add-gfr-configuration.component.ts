@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { GfrService } from '../../gfr.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -23,7 +23,7 @@ interface LookupItem {
   standalone: false,
   styleUrls: ['./add-gfr-configuration.component.scss']
 })
-export class AddGfrConfigurationComponent implements OnInit {
+export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   action: string;
   currentConfigId: number | null = null;
@@ -123,10 +123,11 @@ export class AddGfrConfigurationComponent implements OnInit {
       if (this.action === 'edit' && this.currentConfigId) {
         this.isEditMode = true
         this.loadConfigForEdit(this.currentConfigId);
+      } else if (this.action !== 'edit') {
+        // Load draft from localStorage if available (only for new configs)
+        this.loadDraftFromLocalStorage();
       }
     });
-
-    this.initializeColumnMappings();
 
     this.columnsFormArray.valueChanges.subscribe(values => {
       this.columnMappings = values.map(v => ({
@@ -175,7 +176,24 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
-    this.initializeColumnMappings();
+    // Only initialize default column mappings if NOT loading draft and NOT in edit mode
+    // (Draft loading and edit mode handle their own column mapping initialization)
+    if (!this.isEditMode && !this.hasDraft()) {
+      this.initializeColumnMappings();
+    }
+    
+    // Setup autosave on value changes (debounced)
+    this.setupAutosave();
+  }
+
+  ngOnDestroy(): void {
+    console.log('🔴 ngOnDestroy called - saving draft before component destruction');
+    // Save draft immediately when component is destroyed (user navigates away)
+    // This ensures data is saved even if debounce timer hasn't completed
+    this.saveDraftToLocalStorage();
+    
+    // Clean up autosave subscription
+    this.autosaveSubject.complete();
   }
 
   togglePreviewInstructions() {
@@ -251,6 +269,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       }
     })
     dialogRef.afterClosed().subscribe(() => {
+      // Clear draft from localStorage on successful save
+      this.clearDraftFromLocalStorage();
       this.action = null
       this.ngOnInit();
     })
@@ -291,12 +311,16 @@ export class AddGfrConfigurationComponent implements OnInit {
         if (this.validateCurrentStep()) {
           this.currentStep++;
           this.showStep(this.currentStep);
+          // Save draft when moving forward through steps
+          this.saveDraftToLocalStorage();
         }
       }
     } else if (direction === -1) {
       if (this.currentStep > 1) {
         this.currentStep--;
         this.showStep(this.currentStep);
+        // Save draft when moving backward through steps
+        this.saveDraftToLocalStorage();
       }
     }
   }
@@ -2706,14 +2730,27 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   onBasicConfigChange(): void {
     // Config name is no longer needed - using config ID as reference
+    this.triggerAutosave();
   }
 
   onParsingMethodChange(): void {
-    this.initializeColumnMappings();
+    // Only reinitialize if we have data in basicConfig (not during initial load)
+    if (this.basicConfig.glMaintenanceId || this.basicConfig.fileConfigId) {
+      this.initializeColumnMappings();
+    }
+    this.triggerAutosave();
+  }
+
+  // Generic change handler for any config field
+  onConfigChange(): void {
+    this.triggerAutosave();
   }
 
   initializeColumnMappings(columnsFromBackend?: ColumnMapping[]): void {
+    console.log('🔧 initializeColumnMappings called with:', columnsFromBackend ? `${columnsFromBackend.length} columns` : 'no data (will use defaults)');
+    
     if (columnsFromBackend && columnsFromBackend.length) {
+      console.log('📊 Sample column from backend:', columnsFromBackend[0]);
       this.columnMappings = columnsFromBackend.map(col => {
         // Combine xmlPath and attributeName for UI display (Tag@attribute format)
         let xmlPathDisplay = col.xmlPath ?? '';
@@ -2739,8 +2776,10 @@ export class AddGfrConfigurationComponent implements OnInit {
           defaultValue: col.defaultValue ?? ''
         };
       });
+      console.log('✅ Column mappings initialized:', this.columnMappings.length, 'columns');
     }
     else {
+      console.log('⚠️ No columns provided, using default COLUMN_FIELDS');
       this.columnMappings = COLUMN_FIELDS.map(field => ({
         ...field,
         colIndex: null,
@@ -2754,6 +2793,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         attributeName: '',
         defaultValue: ''
       }));
+      console.log('✅ Default column mappings initialized:', this.columnMappings.length, 'columns');
     }
 
   }
@@ -3630,6 +3670,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       ...this.columnMappings[index],
       [field]: value
     };
+    this.triggerAutosave();
   }
 
   get filteredColumns(): ColumnMapping[] {
@@ -3730,6 +3771,246 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   trackByAlertId(index: number, alert: Alert): number {
     return alert.id;
+  }
+
+  // ======= DRAFT MANAGEMENT (localStorage) =======
+  private readonly DRAFT_KEY = 'gfr_config_draft';
+  private autosaveSubject = new Subject<void>();
+
+  /**
+   * Setup autosave mechanism - saves draft to localStorage on changes (debounced)
+   */
+  private setupAutosave(): void {
+    // Don't autosave in edit mode - only for new configs
+    if (this.isEditMode) {
+      return;
+    }
+
+    this.autosaveSubject
+      .pipe(debounceTime(1000)) // Wait 1 second after last change
+      .subscribe(() => {
+        this.saveDraftToLocalStorage();
+      });
+  }
+
+  /**
+   * Trigger autosave (call this when form values change)
+   */
+  triggerAutosave(): void {
+    console.log('⏱️ Autosave triggered (will save in 1 second)');
+    this.autosaveSubject.next();
+  }
+
+  /**
+   * Save current configuration state to localStorage
+   */
+  saveDraftToLocalStorage(): void {
+    // Don't save draft in edit mode
+    if (this.isEditMode) {
+      console.log('Skipping draft save - in edit mode');
+      return;
+    }
+
+    try {
+      const draft = {
+        currentStep: this.currentStep,
+        basicConfig: this.basicConfig,
+        lineConfig: this.lineConfig,
+        columnMappings: this.columnMappings,
+        balanceConfig: this.balanceConfig,
+        pipeline: this.pipeline,
+        referencePipeline: this.referencePipeline,
+        previewConfig: this.previewConfig,
+        timestamp: new Date().toISOString()
+      };
+
+      localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
+      console.log('✅ Draft saved to localStorage:', {
+        key: this.DRAFT_KEY,
+        timestamp: draft.timestamp,
+        columnMappingsCount: this.columnMappings.length,
+        step: this.currentStep
+      });
+    } catch (error) {
+      console.error('❌ Error saving draft to localStorage:', error);
+      // Silently fail - don't interrupt user experience
+    }
+  }
+
+  /**
+   * Load draft configuration from localStorage
+   */
+  loadDraftFromLocalStorage(): void {
+    try {
+      console.log('🔍 Checking for draft in localStorage with key:', this.DRAFT_KEY);
+      const draftJson = localStorage.getItem(this.DRAFT_KEY);
+      
+      if (!draftJson) {
+        console.log('ℹ️ No draft found in localStorage');
+        return; // No draft found
+      }
+
+      console.log('📦 Draft found, parsing...');
+      const draft = JSON.parse(draftJson);
+      
+      // Check if draft is not too old (optional - 7 days)
+      const draftAge = new Date().getTime() - new Date(draft.timestamp).getTime();
+      const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
+      
+      if (draftAge > maxAge) {
+        console.log('Draft expired, clearing...');
+        this.clearDraftFromLocalStorage();
+        return;
+      }
+
+      // Restore configuration state
+      if (draft.currentStep) {
+        this.currentStep = draft.currentStep;
+      }
+      if (draft.basicConfig) {
+        this.basicConfig = { ...this.basicConfig, ...draft.basicConfig };
+        
+        // Re-fetch file configs if GL maintenance is selected
+        if (this.basicConfig.glMaintenanceId) {
+          this.fetchFileConfigs(this.basicConfig.glMaintenanceId);
+        }
+      }
+      if (draft.lineConfig) {
+        this.lineConfig = { ...this.lineConfig, ...draft.lineConfig };
+      }
+      
+      // IMPORTANT: Initialize column mappings just like edit mode does
+      if (draft.columnMappings && Array.isArray(draft.columnMappings) && draft.columnMappings.length > 0) {
+        console.log('📋 Restoring column mappings:', draft.columnMappings.length, 'columns');
+        this.initializeColumnMappings(draft.columnMappings);
+      } else {
+        console.log('⚠️ No column mappings in draft, initializing defaults');
+        this.initializeColumnMappings();
+      }
+      
+      if (draft.balanceConfig) {
+        this.balanceConfig = draft.balanceConfig;
+      }
+      if (draft.pipeline && Array.isArray(draft.pipeline)) {
+        this.pipeline = draft.pipeline;
+      }
+      if (draft.referencePipeline) {
+        this.referencePipeline = draft.referencePipeline;
+      }
+      if (draft.previewConfig) {
+        this.previewConfig = { ...this.previewConfig, ...draft.previewConfig };
+      }
+
+      console.log('✅ Draft loaded successfully from localStorage');
+      this.snackBar.showNotification('Draft configuration restored', 'snackbar-info');
+      
+      // Show the current step
+      this.showStep(this.currentStep);
+    } catch (error) {
+      console.error('Error loading draft from localStorage:', error);
+      // Clear corrupted draft
+      this.clearDraftFromLocalStorage();
+    }
+  }
+
+  /**
+   * Clear draft from localStorage
+   */
+  clearDraftFromLocalStorage(): void {
+    try {
+      localStorage.removeItem(this.DRAFT_KEY);
+      console.log('Draft cleared from localStorage');
+    } catch (error) {
+      console.error('Error clearing draft from localStorage:', error);
+    }
+  }
+
+  /**
+   * Check if a draft exists in localStorage
+   */
+  hasDraft(): boolean {
+    try {
+      const draftJson = localStorage.getItem(this.DRAFT_KEY);
+      return !!draftJson;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Manually clear draft and reset form (triggered by user button)
+   */
+  clearDraftAndReset(): void {
+    if (confirm('Are you sure you want to clear the draft and start fresh? This action cannot be undone.')) {
+      console.log('🗑️ Clearing draft and resetting form');
+      
+      // Clear from localStorage
+      this.clearDraftFromLocalStorage();
+      
+      // Reset all config objects to initial state
+      this.currentStep = 1;
+      
+      this.basicConfig = {
+        glMaintenanceId: null,
+        glMaintenanceName: '',
+        fileConfigId: null,
+        fileConfigName: '',
+        sourceType: '',
+        mgtType: '',
+        parsingMethod: 'delimited',
+        delimiter: '|',
+        customDelimiter: '',
+        amountFormat: 'split_columns',
+        totalColumns: 0,
+        recordPath: '',
+        namespace: '',
+        useNamespace: false
+      };
+      
+      this.lineConfig = {
+        lineFilterId: null,
+        lineFilters: [],
+        skipHeaderLines: 0,
+        skipFooterLines: 0,
+        tranTypeFilterId: null,
+        tranTypeIdentifier: 'column',
+        tranTypeIdentifierValue: '',
+        staticTranType: 'D',
+        debitIdentifier: '',
+        creditIdentifier: '',
+        colName: ''
+      };
+      
+      this.previewConfig = {
+        previewDate: ''
+      };
+      
+      this.balanceConfig = {
+        enabled: false,
+        openingBalanceRule: undefined,
+        closingBalanceRule: undefined
+      };
+      
+      this.pipeline = [];
+      this.referencePipeline = undefined;
+      
+      // Reinitialize column mappings with defaults
+      this.initializeColumnMappings();
+      
+      // Clear preview data
+      this.rows = [];
+      this.headers = [];
+      this.previewLoaded = false;
+      this.previewId = '';
+      
+      // Reset alerts
+      this.alerts = [];
+      
+      // Show step 1
+      this.showStep(1);
+      
+      this.snackBar.showNotification('Draft cleared successfully - Starting fresh', 'snackbar-success');
+    }
   }
 
 }
