@@ -86,22 +86,6 @@
                     </tbody>
                 </table>
             </div>
-        
-            <!-- Summary -->
-            <div class="mt-4 text-sm text-gray-600">
-                Total: {{ data.httum.particulars.length }} record(s)
-            </div>
-        </div>
-
-        <!-- No Particulars Message -->
-        <div *ngIf="!data.httum.particulars || data.httum.particulars.length === 0" class="mt-8">
-            <h3 class="text-lg font-semibold text-gray-700 mb-4 pb-2 border-b">Particulars Details</h3>
-            <div class="text-center py-8 border border-gray-200 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-400 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <p class="text-gray-500">No particulars found for this transaction</p>
-            </div>
         </div>
     </div>
 </div>

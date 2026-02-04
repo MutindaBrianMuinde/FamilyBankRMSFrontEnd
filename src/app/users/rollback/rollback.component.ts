@@ -209,7 +209,7 @@ export class RollbackComponent implements OnInit{
         rollback: rollback,
         action: "details",
       },
-      width: "700px",
+      width: "1000px",
     });
     dialogRef.afterClosed().subscribe((res) => {
       this.refresh();

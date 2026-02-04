@@ -173,7 +173,7 @@ export class HttumConfigComponent implements OnInit {
 
   viewHTTUMConfig(row: any) {
     this.dialog.open(ViewHttumConfigComponent, {
-      width: '700px',
+      width: '1000px',
       data: { httum: row }
     });
     console.log('dialog', this.dialog)
