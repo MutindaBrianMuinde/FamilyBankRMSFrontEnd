@@ -47,8 +47,9 @@
         </p>
       </div>
       <form [formGroup]="mainForm" class="space-y-6">
-        <div *ngIf="currentStep === 1">
-          <div class="mb-4">
+        <!-- Source Type and Recon File Config in same row -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
             <label class="block text-xs font-medium text-gray-600 mb-1"
               >Source Type*</label
             >
@@ -74,88 +75,42 @@
             </div>
           </div>
 
-          <div
-            class="grid grid-cols-1 md:grid-cols-2 gap-6"
-            *ngIf="
-              mainForm.get('sourceType')?.value &&
-              getCurrentStepFields().length > 0
-            "
-          >
-            <ng-container *ngFor="let field of getCurrentStepFields()">
-              <div *ngIf="field.type !== 'select'">
-                <label class="block text-xs font-medium !text-gray-600 mb-1">
-                  {{ field.label }} <span *ngIf="field.required">*</span>
-                </label>
-                <ng-container
-                  *ngIf="field.type === 'textarea'; else normalInput"
-                >
-                  <textarea
-                    [formControlName]="field.name"
-                    rows="6"
-                    class="w-full px-3 py-2 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                    [placeholder]="'Enter ' + field.label"
-                  ></textarea>
-                </ng-container>
-                <ng-template #normalInput>
-                  <input
-                    [type]="field.type"
-                    [formControlName]="field.name"
-                    class="w-full h-10 px-3 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                    [placeholder]="'Enter ' + field.label"
-                  />
-                </ng-template>
-
-                <div
-                  *ngIf="
-                    mainForm.get(field.name)?.invalid &&
-                    mainForm.get(field.name)?.touched
-                  "
-                  class="text-xs text-red-600 mt-1"
-                >
-                  {{ field.label }} is required
-                </div>
-              </div>
-
-              <div *ngIf="field.type === 'select'">
-                <label class="block text-xs font-medium !text-gray-600 mb-1">
-                  {{ field.label }} <span *ngIf="field.required">*</span>
-                </label>
-                <select
-                  [formControlName]="field.name"
-                  aria-label="reconFileConfigId"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="">Select {{ field.label }}</option>
-                  <option
-                    *ngFor="let option of field.options || reconFileConfigs"
-                    [value]="
-                      field.name === 'reconFileConfigId' ? option.id : option
-                    "
-                  >
-                    {{
-                      field.name === "reconFileConfigId"
-                        ? option.fileName
-                        : option
-                    }}
-                  </option>
-                </select>
-                <div
-                  *ngIf="
-                    mainForm.get(field.name)?.invalid &&
-                    mainForm.get(field.name)?.touched
-                  "
-                  class="text-xs text-red-600 mt-1"
-                >
-                  {{ field.label }} is required
-                </div>
-              </div>
-            </ng-container>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1"
+              >Recon File*</label
+            >
+            <select
+              formControlName="reconFileConfigId"
+              aria-label="reconFileConfigId"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="">Select Recon File</option>
+              <option
+                *ngFor="let config of reconFileConfigs"
+                [value]="config.id"
+              >
+                {{ config.fileName }}
+              </option>
+            </select>
+            <div
+              *ngIf="
+                mainForm.get('reconFileConfigId')?.invalid &&
+                mainForm.get('reconFileConfigId')?.touched
+              "
+              class="text-xs text-red-600 mt-1"
+            >
+              Recon File Config is required
+            </div>
           </div>
         </div>
 
-        <div
-          *ngIf="currentStep > 1"
+        <!-- All other fields -->
+        <!-- <div
           class="grid grid-cols-1 md:grid-cols-2 gap-6"
+          *ngIf="
+            mainForm.get('sourceType')?.value &&
+            getCurrentStepFields().length > 0
+          "
         >
           <ng-container *ngFor="let field of getCurrentStepFields()">
             <div
@@ -165,17 +120,16 @@
               <label class="block text-xs font-medium !text-gray-600 mb-1">
                 {{ field.label }} <span *ngIf="field.required">*</span>
               </label>
-
-              <ng-container *ngIf="field.type === 'textarea'; else normalInput">
+              <ng-container
+                *ngIf="field.type === 'textarea'; else normalInput"
+              >
                 <textarea
                   [formControlName]="field.name"
-                  aria-label="{{ field.name }}"
-                  rows="4"
+                  rows="6"
                   class="w-full px-3 py-2 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                   [placeholder]="'Enter ' + field.label"
                 ></textarea>
               </ng-container>
-
               <ng-template #normalInput>
                 <input
                   [type]="field.type"
@@ -201,13 +155,13 @@
                 field.type === 'select' && field.name !== 'reconFileConfigId'
               "
             >
-              <label class="block text-sm font-medium text-gray-700 mb-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1">
                 {{ field.label }} <span *ngIf="field.required">*</span>
               </label>
               <select
                 [formControlName]="field.name"
                 aria-label="{{ field.name }}"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">Select {{ field.label }}</option>
                 <option *ngFor="let option of field.options" [value]="option">
@@ -224,26 +178,131 @@
                 {{ field.label }} is required
               </div>
             </div>
+          </ng-container>
+        </div> -->
 
+
+        <!-- All other fields -->
+        <div
+          class="grid grid-cols-1 md:grid-cols-2 gap-6"
+          *ngIf="
+            mainForm.get('sourceType')?.value &&
+            getCurrentStepFields().length > 0
+          "
+        >
+          <ng-container *ngFor="let field of getCurrentStepFields()">
+            <!-- Regular text/number/password/textarea fields -->
+            <div
+              *ngIf="field.type !== 'select'"
+              [ngClass]="{ 'col-span-2': field.type === 'textarea' }"
+            >
+              <label class="block text-xs font-medium !text-gray-600 mb-1">
+                {{ field.label }} <span *ngIf="field.required">*</span>
+              </label>
+              <ng-container
+                *ngIf="field.type === 'textarea'; else normalInput"
+              >
+                <textarea
+                  [formControlName]="field.name"
+                  rows="6"
+                  class="w-full px-3 py-2 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  [placeholder]="'Enter ' + field.label"
+                ></textarea>
+              </ng-container>
+              <ng-template #normalInput>
+                <input
+                  [type]="field.type"
+                  [formControlName]="field.name"
+                  class="w-full h-10 px-3 text-sm !text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  [placeholder]="'Enter ' + field.label"
+                />
+              </ng-template>
+
+              <div
+                *ngIf="
+                  mainForm.get(field.name)?.invalid &&
+                  mainForm.get(field.name)?.touched
+                "
+                class="text-xs text-red-600 mt-1"
+              >
+                {{ field.label }} is required
+              </div>
+            </div>
+
+            <!-- Email Provider Selection with Custom Hostname Option -->
             <div
               *ngIf="
-                field.type === 'select' && field.name === 'reconFileConfigId'
+                field.type === 'select' && 
+                field.name === 'hostname' && 
+                mainForm.get('sourceType')?.value === 'EMAIL'
               "
             >
-              <label class="block text-sm font-medium text-gray-700 mb-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1">
+                {{ field.label }} <span *ngIf="field.required">*</span>
+              </label>
+              
+              <!-- Email Provider Dropdown -->
+              <select
+                *ngIf="!showCustomHostname"
+                [formControlName]="field.name"
+                (change)="onEmailProviderChange($any($event.target).value)"
+                aria-label="{{ field.name }}"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="">Select {{ field.label }}</option>
+                <option *ngFor="let option of field.options" [value]="option">
+                  {{ option }}
+                </option>
+              </select>
+              
+              <!-- Custom Hostname Input (shown when "Others" is selected) -->
+              <div *ngIf="showCustomHostname">
+                <div class="flex gap-2 items-center mb-2">
+                  <button
+                    type="button"
+                    (click)="showCustomHostname = false; mainForm.get('hostname')?.setValue('')"
+                    class="text-xs text-blue-600 hover:underline"
+                  >
+                    ← Back to providers
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  [formControlName]="field.name"
+                  placeholder="e.g., zmail.emtechhouse.co.ke"
+                  class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              
+              <div
+                *ngIf="
+                  mainForm.get(field.name)?.invalid &&
+                  mainForm.get(field.name)?.touched
+                "
+                class="text-red-600 text-xs mt-1"
+              >
+                {{ field.label }} is required
+              </div>
+            </div>
+
+            <!-- Other Select Fields (not hostname for EMAIL) -->
+            <div
+              *ngIf="
+                field.type === 'select' && 
+                !(field.name === 'hostname' && mainForm.get('sourceType')?.value === 'EMAIL')
+              "
+            >
+              <label class="block text-xs font-medium text-gray-700 mb-1">
                 {{ field.label }} <span *ngIf="field.required">*</span>
               </label>
               <select
                 [formControlName]="field.name"
                 aria-label="{{ field.name }}"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">Select {{ field.label }}</option>
-                <option
-                  *ngFor="let config of reconFileConfigs"
-                  [value]="config.id"
-                >
-                  {{ config.fileName }}
+                <option *ngFor="let option of field.options" [value]="option">
+                  {{ option }}
                 </option>
               </select>
               <div
@@ -258,9 +317,10 @@
             </div>
           </ng-container>
         </div>
+        <!-- Active Status Checkbox in Edit Mode -->
 
         <div
-          *ngIf="isEditMode && currentStep === totalSteps"
+          *ngIf="isEditMode"
           class="bg-gray-50 rounded-md p-4"
         >
           <label class="flex items-center gap-2 text-sm text-gray-700">
@@ -272,48 +332,57 @@
             Active Status
           </label>
         </div>
+<!-- Replace the button section with this updated version -->
+<div class="flex justify-end mt-6 gap-4">
+  <button
+    (click)="onCancel()"
+    type="button"
+    class="w-32 h-10 text-sm font-medium text-red-500 border border-red-600 rounded-md hover:bg-red-50"
+  >
+    Cancel
+  </button>
 
-        <div class="flex justify-between mt-6">
-          <div>
-            <button
-              *ngIf="currentStep > 1"
-              (click)="changeStep(-1)"
-              type="button"
-              class="w-32 h-10 text-sm font-medium text-gray-700 border !border-[#2A5CAA] rounded-md hover:bg-gray-50"
-            >
-              ← Back
-            </button>
-          </div>
-          <div class="flex gap-4">
-            <button
-              (click)="onCancel()"
-              type="button"
-              class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50"
-            >
-              Cancel
-            </button>
+ 
+  
+  <button
+    *ngIf="
+      !configurationSaved && 
+      (mainForm.get('sourceType')?.value === 'SFTP' || mainForm.get('sourceType')?.value === 'DATABASE')
+    "
+    (click)="connectionTested ? onSubmit() : testConfiguration()"
+    type="button"
+    [disabled]="(connectionTested ? loading : testingConnection) || !mainForm.valid"
+    [ngClass]="{
+      'bg-blue-600 hover:bg-blue-700': !connectionTested,
+      'bg-[#00A5E4] hover:bg-[#2A5CAA]': connectionTested
+    }"
+    class="w-40 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50"
+  >
+    <ng-container *ngIf="!connectionTested">
+      {{ testingConnection ? "Testing..." : "Test Connection" }}
+    </ng-container>
+    <ng-container *ngIf="connectionTested">
+      {{ loading ? (isEditMode ? "Updating..." : "Submitting...") : (isEditMode ? "Update" : "Submit") }}
+    </ng-container>
+  </button>
 
-            <button
-              *ngIf="currentStep < totalSteps"
-              (click)="changeStep(1)"
-              type="button"
-              [disabled]="!isCurrentStepValid()"
-              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
-            >
-              Next
-            </button>
-
-            <button
-              *ngIf="currentStep === totalSteps"
-              (click)="onSubmit()"
-              type="button"
-              [disabled]="loading || !mainForm.valid"
-              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
-            >
-              {{ isEditMode ? "Update" : "Submit" }}
-            </button>
-          </div>
-        </div>
+  <!-- 
+    EMAIL: 
+    - Shows "Submit"/"Update" button by default (no test required)
+  -->
+  <button
+    *ngIf="
+      !configurationSaved && 
+      mainForm.get('sourceType')?.value === 'EMAIL'
+    "
+    (click)="onSubmit()"
+    type="button"
+    [disabled]="loading || !mainForm.valid"
+    class="w-40 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
+  >
+    {{ loading ? (isEditMode ? "Updating..." : "Submitting...") : (isEditMode ? "Update" : "Submit") }}
+  </button>
+</div>
       </form>
     </div>
 
@@ -779,21 +848,6 @@
             >
               Next
             </button>
-            <!-- <button
-              *ngIf="configStep === 3"
-              type="button"
-              (click)="configSaved ? goToTester() : onSubmit()"
-              [disabled]="loading || (!configSaved && !apiConfigForm.valid)"
-              class="w-52 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 bg-[#00A5E4] hover:bg-[#2A5CAA]"
-            >
-              {{
-                loading
-                  ? "Saving..."
-                  : configSaved
-                  ? "Proceed to Test API"
-                  : "Save Configuration"
-              }}
-            </button> -->
             <button
               *ngIf="configStep === 3"
               type="button"
@@ -1030,7 +1084,6 @@
         </div>
 
        <div class="flex justify-between mt-4">
-  <!-- Left side: Back button -->
   <div>
     <button
       type="button"
@@ -1041,7 +1094,6 @@
     </button>
   </div>
 
-  <!-- Right side: Cancel and Save buttons -->
   <div class="flex gap-2">
     <button
       type="button"
