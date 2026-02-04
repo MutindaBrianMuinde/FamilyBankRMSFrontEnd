@@ -66,31 +66,35 @@
   </div>
   
   <!-- Action Buttons -->
-  <div class="dialog-actions">
-    <button 
-      mat-stroked-button 
-      class="cancel-button"
-      (click)="onCancel()">
-      {{ data.cancelText }}
-    </button>
-    
-    <button 
-      *ngIf="data.showFileOption"
-      mat-raised-button 
-      color="accent"
-      class="action-button"
-      [disabled]="!isDateValid()"
-      (click)="onConfirmFile()">
-      {{ data.fileButtonText || 'Move File' }}
-    </button>
-    
-    <button 
-      mat-raised-button 
-      color="primary"
-      class="action-button"
-      [disabled]="!isDateValid()"
-      (click)="onConfirmFolder()">
-      {{ data.confirmText }}
-    </button>
-  </div>
+ <div class="flex justify-end mt-6 gap-4">
+  <button 
+    mat-stroked-button 
+    class="w-32 h-10 text-sm font-medium text-red-500 border border-red-600 rounded-md hover:bg-red-50 cancel-button"
+    (click)="onCancel()">
+    {{ data.cancelText }}
+  </button>
+  
+  <button 
+    *ngIf="data.showFileOption"
+    mat-raised-button 
+    color="accent"
+    class="w-40 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button"
+    [ngClass]="{
+      'bg-blue-600 hover:bg-blue-700': !connectionTested,
+      'bg-[#00A5E4] hover:bg-[#2A5CAA]': connectionTested
+    }"
+    [disabled]="!isDateValid()"
+    (click)="onConfirmFile()">
+    {{ data.fileButtonText || 'Move File' }}
+  </button>
+  
+  <button 
+    mat-raised-button 
+    color="primary"
+    class="w-40 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 action-button"
+    [disabled]="!isDateValid()"
+    (click)="onConfirmFolder()">
+    {{ data.confirmText }}
+  </button>
+</div>
 </div>

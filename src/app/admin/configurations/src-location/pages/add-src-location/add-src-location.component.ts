@@ -633,6 +633,9 @@ onEmailProviderChange(provider: EmailAccountType): void {
     const sourceType = this.mainForm.get("sourceType")?.value;
     if (!sourceType) return;
 
+
+      this.connectionTested = false; 
+
     this.showApiConfiguration = sourceType === SourceType.API;
 
     if (!this.showApiConfiguration) {
@@ -1140,6 +1143,8 @@ testConfiguration(): void {
 // 4. Fix the populateForm method to handle "Others" option
 private populateForm(fileSource: any): void {
   this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
+    this.connectionTested = false; 
+
 
   const patchForm = () => {
     console.log("Patching form with data:", fileSource);
@@ -1178,7 +1183,7 @@ private populateForm(fileSource: any): void {
 
     // Set saved state for edit mode
     if (this.isEditMode || this.isViewMode) {
-      this.configurationSaved = true;
+      // this.configurationSaved = true;
       this.savedSourceLocationId = fileSource.id;
     }
 
