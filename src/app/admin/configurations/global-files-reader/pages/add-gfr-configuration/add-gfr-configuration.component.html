@@ -1882,7 +1882,22 @@
                     </div>
 
                     <!-- Table -->
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto relative">
+                        <!-- Loading Overlay -->
+                        <div *ngIf="runningPreview" 
+                            class="absolute inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
+                            <div class="flex flex-col items-center gap-4 p-8">
+                                <div class="relative">
+                                    <div class="w-16 h-16 border-4 border-blue-200 rounded-full"></div>
+                                    <div class="w-16 h-16 border-4 border-blue-600 rounded-full animate-spin border-t-transparent absolute top-0 left-0"></div>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-lg font-semibold text-gray-900">Processing RRN Preview...</p>
+                                    <p class="text-sm text-gray-600 mt-1">Please wait while we compute the reference numbers</p>
+                                </div>
+                            </div>
+                        </div>
+                        
                         <table class="min-w-full divide-y-2 divide-gray-300">
                             <thead class="bg-gradient-to-r from-gray-50 to-blue-50">
                                 <tr>
