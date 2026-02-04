@@ -187,7 +187,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    console.log('🔴 ngOnDestroy called - saving draft before component destruction');
     // Save draft immediately when component is destroyed (user navigates away)
     // This ensures data is saved even if debounce timer hasn't completed
     this.saveDraftToLocalStorage();
@@ -2747,10 +2746,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   initializeColumnMappings(columnsFromBackend?: ColumnMapping[]): void {
-    console.log('🔧 initializeColumnMappings called with:', columnsFromBackend ? `${columnsFromBackend.length} columns` : 'no data (will use defaults)');
-    
     if (columnsFromBackend && columnsFromBackend.length) {
-      console.log('📊 Sample column from backend:', columnsFromBackend[0]);
       this.columnMappings = columnsFromBackend.map(col => {
         // Combine xmlPath and attributeName for UI display (Tag@attribute format)
         let xmlPathDisplay = col.xmlPath ?? '';
@@ -2776,10 +2772,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           defaultValue: col.defaultValue ?? ''
         };
       });
-      console.log('✅ Column mappings initialized:', this.columnMappings.length, 'columns');
     }
     else {
-      console.log('⚠️ No columns provided, using default COLUMN_FIELDS');
       this.columnMappings = COLUMN_FIELDS.map(field => ({
         ...field,
         colIndex: null,
@@ -2793,7 +2787,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         attributeName: '',
         defaultValue: ''
       }));
-      console.log('✅ Default column mappings initialized:', this.columnMappings.length, 'columns');
     }
 
   }
@@ -3797,7 +3790,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    * Trigger autosave (call this when form values change)
    */
   triggerAutosave(): void {
-    console.log('⏱️ Autosave triggered (will save in 1 second)');
     this.autosaveSubject.next();
   }
 
@@ -3807,7 +3799,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   saveDraftToLocalStorage(): void {
     // Don't save draft in edit mode
     if (this.isEditMode) {
-      console.log('Skipping draft save - in edit mode');
       return;
     }
 
@@ -3825,14 +3816,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       };
 
       localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
-      console.log('✅ Draft saved to localStorage:', {
-        key: this.DRAFT_KEY,
-        timestamp: draft.timestamp,
-        columnMappingsCount: this.columnMappings.length,
-        step: this.currentStep
-      });
     } catch (error) {
-      console.error('❌ Error saving draft to localStorage:', error);
+      console.error('Error saving draft to localStorage:', error);
       // Silently fail - don't interrupt user experience
     }
   }
@@ -3842,15 +3827,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   loadDraftFromLocalStorage(): void {
     try {
-      console.log('🔍 Checking for draft in localStorage with key:', this.DRAFT_KEY);
       const draftJson = localStorage.getItem(this.DRAFT_KEY);
       
       if (!draftJson) {
-        console.log('ℹ️ No draft found in localStorage');
         return; // No draft found
       }
 
-      console.log('📦 Draft found, parsing...');
       const draft = JSON.parse(draftJson);
       
       // Check if draft is not too old (optional - 7 days)
@@ -3858,7 +3840,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
       
       if (draftAge > maxAge) {
-        console.log('Draft expired, clearing...');
         this.clearDraftFromLocalStorage();
         return;
       }
@@ -3881,10 +3862,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       
       // IMPORTANT: Initialize column mappings just like edit mode does
       if (draft.columnMappings && Array.isArray(draft.columnMappings) && draft.columnMappings.length > 0) {
-        console.log('📋 Restoring column mappings:', draft.columnMappings.length, 'columns');
         this.initializeColumnMappings(draft.columnMappings);
       } else {
-        console.log('⚠️ No column mappings in draft, initializing defaults');
         this.initializeColumnMappings();
       }
       
@@ -3901,7 +3880,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.previewConfig = { ...this.previewConfig, ...draft.previewConfig };
       }
 
-      console.log('✅ Draft loaded successfully from localStorage');
       this.snackBar.showNotification('Draft configuration restored', 'snackbar-info');
       
       // Show the current step
@@ -3919,7 +3897,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   clearDraftFromLocalStorage(): void {
     try {
       localStorage.removeItem(this.DRAFT_KEY);
-      console.log('Draft cleared from localStorage');
     } catch (error) {
       console.error('Error clearing draft from localStorage:', error);
     }
@@ -3942,8 +3919,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   clearDraftAndReset(): void {
     if (confirm('Are you sure you want to clear the draft and start fresh? This action cannot be undone.')) {
-      console.log('🗑️ Clearing draft and resetting form');
-      
       // Clear from localStorage
       this.clearDraftFromLocalStorage();
       
