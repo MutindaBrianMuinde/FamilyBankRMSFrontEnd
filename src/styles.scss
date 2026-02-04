@@ -39,7 +39,6 @@ $MaterialIcons_FontPath: "material-icons-font/fonts";
   color: #381714;
 }
 
-/* Dark mode text color overrides */
 body.dark-mode-text .static-text,
 body.dark-mode-text .welcome-text {
   color: white !important;
@@ -50,7 +49,7 @@ body.dark-mode-text .typewriter-text {
 }
 
 html {
-  font-size: 18px; /* change the value as needed */
+  font-size: 18px; 
 }
 
 .odd-row {
@@ -104,10 +103,6 @@ body {
     Roboto,
     sans-serif !important;
 }
-
-/* =========================
-   Material Icons Alignment Fix
-   ========================= */
 
 mat-icon,
 .material-icons {

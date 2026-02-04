@@ -4,19 +4,71 @@
         <div class="flex justify-between items-start mb-4">
             <div>
                 <h4 class="text-[15px] font-semibold !text-[#2A5CAA] mb-2">
-                HTTUM Configurations
+                HTTUM Records
                 </h4>
-                <p class="text-sm text-gray-500">Manage system httum configurations</p>
+                <p class="text-sm text-gray-500">Manage system httum records</p>
             </div>
-            
-            <button
-                (click)="addHTTUMConfig()"
-                class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-                style="
-                font-family: Inter, Helvetica, Arial, sans-serif;
-                background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-                + Add HTTUM Config 
-            </button>
+        </div>
+
+        <div class="kpi-grid">
+            <app-card (click)="generateExcelReport('Generate Pending HTTUM Records Excel')"
+            [cardData]="{
+                title: 'Pending',
+                count: this.pendingRecords,
+                icon: 'accounts_icon.svg',
+            }" 
+            ></app-card>
+
+            <app-card (click)="generateExcelReport('Generate Verified HTTUM Records Excel')"
+            [cardData]="{
+                title: 'Verified',
+                count: this.verifiedRecords,
+                icon: 'check_icon.svg',
+            }"
+            ></app-card>
+
+            <app-card (click)="generateExcelReport('Generate Posted HTTUM Records Excel')"
+            [cardData]="{
+                title: 'Posted',
+                count: this.postedRecords,
+                icon: 'undo_icon.svg',
+            }"
+            ></app-card>
+
+            <app-card (click)="generateExcelReport('Generate Failed HTTUM Records Excel')"
+            [cardData]="{
+                title: 'Failed',
+                count: this.failedRecords,
+                icon: 'alert_icon.svg',
+            }"
+            ></app-card>
+        </div>
+
+        <div class="bg-white rounded-xl border p-4 mb-6">
+            <form [formGroup]="dateForm">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <!-- Date Picker -->
+                    <div class="md:col-span-1 relative">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                        <input type="date" formControlName="date" (change)="onDateChange($event)" [max]="maxDate"
+                        placeholder="Select reconciliation date"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+                    </div>
+
+                    <!-- Recon Type -->
+                    <div class="md:col-span-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
+                        <select formControlName="moduleName" (change)="onModuleTypeChange($event.target.value)"
+                        class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
+                        <option value="" disabled hidden>Select Module Type</option>
+                        <option *ngFor="let module of moduleTypes" [value]="module.name">
+                            {{ module.name }}
+                        </option>
+                        </select>
+                    </div>
+
+                </div>
+            </form>
         </div>
 
         <mat-tab-group (selectedTabChange)="onTabChange($event)">
@@ -28,8 +80,10 @@
                     [TableSubtitle]="'List of pending httum in the system.'"
                     searchPlaceholder="Search Pending HTTUM..."
                     [columns]="pendingColumns"
-                    [data]="pendingHTTUM"
-                    [actions]="pendingActions"
+                    [data]="httumDataMap['PENDING']"
+                    [actions]="action"
+                    (search)="updateSearch($event,'pending')"
+                    (triggerAnalytics)="fetchRecords()"
                 ></app-httum-records-table>
                 </ng-template>
             </mat-tab>
@@ -42,22 +96,39 @@
                     [TableSubtitle]="'List of approved httum in the system'"
                     searchPlaceholder="Search Approved HTTUM..."
                     [columns]="approvedColumns"
-                    [data]="approvedHTTUM"
-                    [actions]="view"
+                    [data]="httumDataMap['VERIFIED']"
+                    [actions]="action"
+                    (search)="updateSearch($event,'verified')"
                 ></app-httum-records-table>
                 </ng-template>
             </mat-tab>
 
-            <!-- Pending Deletion Tab -->
-            <mat-tab label="Pending Deletion HTTUM">
+            <!-- Posted Tab -->
+            <mat-tab label="Posted HTTUM">
                 <ng-template matTabContent>
                 <app-httum-records-table
-                    [pageTitle]="'Pending Deletion HTTUM'"
-                    [TableSubtitle]="'List of pending deletion httum in the system.'"
-                    searchPlaceholder="Search Pending Deletion HTTUM..."
-                    [columns]="pendingDeletionColumns"
-                    [data]="pendingDeletionHTTUM"
-                    [actions]="view"
+                    [pageTitle]="'Posted HTTUM'"
+                    [TableSubtitle]="'List of posted httum in the system.'"
+                    searchPlaceholder="Search Posted HTTUM..."
+                    [columns]="postedColumns"
+                    [data]="httumDataMap['POSTED']"
+                    [actions]="action"
+                    (search)="updateSearch($event,'posted')"
+                ></app-httum-records-table>
+                </ng-template>
+            </mat-tab>
+
+            <!-- Failed Tab -->
+            <mat-tab label="Failed HTTUM">
+                <ng-template matTabContent>
+                <app-httum-records-table
+                    [pageTitle]="'Failed HTTUM'"
+                    [TableSubtitle]="'List of failed httum in the system.'"
+                    searchPlaceholder="Search failed HTTUM..."
+                    [columns]="failedColumns"
+                    [data]="httumDataMap['FAILED']"
+                    [actions]="action"
+                    (search)="updateSearch($event,'failed')"
                 ></app-httum-records-table>
                 </ng-template>
             </mat-tab>

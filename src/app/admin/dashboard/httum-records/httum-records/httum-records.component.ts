@@ -2,9 +2,14 @@ import { Component, OnInit } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
 import Swal from 'sweetalert2';
-import { Router } from '@angular/router';
-import { ViewHttumComponent } from '../view-httum/view-httum.component';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { Subject, takeUntil } from 'rxjs';
+import { FormGroup, FormControl, Validators } from '@angular/forms';
+import { ViewHttumRecordsComponent } from '../dialogs/view-httum-records/view-httum-records.component';
+import { ExcelHttumRecordsComponent } from '../dialogs/excel-httum-records/excel-httum-records.component';
+import { DatePipe } from '@angular/common';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 @Component({
   selector: 'app-httum-records',
@@ -13,51 +18,69 @@ import { MatDialog } from '@angular/material/dialog';
   styleUrl: './httum-records.component.sass',
 })
 export class HttumRecordsComponent implements OnInit {
-  pendingHTTUM: any[] = [];
-  approvedHTTUM: any[] = [];
-  pendingDeletionHTTUM: any[] = [];
+  dateForm: FormGroup = new FormGroup({
+    moduleName: new FormControl("", Validators.required),
+    date: new FormControl("", Validators.required),
+  });
+
+  httumDataMap: Record<string, any[]> = {
+    PENDING: [],
+    VERIFIED: [],
+    POSTED: [],
+    FAILED: []
+  };
+
+  pendingRecords: number = 0;
+  verifiedRecords: number = 0;
+  postedRecords: number = 0;
+  failedRecords: number = 0;
+
   isLoading = true;
+  selectedModuleTypeId!: number;
+  destroy$: Subject<boolean> = new Subject<boolean>();
+  moduleTypes: { id: number; name: string }[] = [];
 
   pendingColumns = [
-    { label: "ID", field: "id" },
-    { label: "Module Name", field: "moduleName" },
-    { label: "Transaction Category", field: "transactionCategory"},
-    { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
-    { label: "Entry Type", field: "entryType" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
-    { label: "Account Type", field: "accountType" },
-    { label: "Column", field: "columnName" }
+    { label: "Select", field: "select" },
+    { label: "RRN", field: "rrn" },
+    { label: "Narration", field: "narration"},
+    { label: "Credit", field: "forAcid" },
+    { label: "Debit", field: "forDebit" },
+    { label: "Amount", field: "amount" },
+    { label: "Entered By", field: "enteredBy" },
   ];
 
   approvedColumns = [
     { label: "ID", field: "id" },
-    { label: "Module Name", field: "moduleName" },
-    { label: "Transaction Category", field: "transactionCategory"},
-    { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
-    { label: "Entry Type", field: "entryType" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
-    { label: "Account Type", field: "accountType" },
-    { label: "Column", field: "columnName" }
+    { label: "RRN", field: "rrn" },
+    { label: "Narration", field: "narration"},
+    { label: "Credit", field: "forAcid" },
+    { label: "Debit", field: "forDebit" },
+    { label: "Amount", field: "amount" },
+    { label: "Entered By", field: "enteredBy" },
   ];
 
-  pendingDeletionColumns = [
+  postedColumns = [
     { label: "ID", field: "id" },
-    { label: "Module Name", field: "moduleName" },
-    { label: "Transaction Category", field: "transactionCategory"},
-    { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
-    { label: "Entry Type", field: "entryType" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
-    { label: "Account Type", field: "accountType" },
-    { label: "Column", field: "columnName" }
+    { label: "RRN", field: "rrn" },
+    { label: "Narration", field: "narration"},
+    { label: "Credit", field: "forAcid" },
+    { label: "Debit", field: "forDebit" },
+    { label: "Amount", field: "amount" },
+    { label: "Entered By", field: "enteredBy" },
   ];
 
-  view = [
+  failedColumns = [
+    { label: "ID", field: "id" },
+    { label: "RRN", field: "rrn" },
+    { label: "Narration", field: "narration"},
+    { label: "Credit", field: "forAcid" },
+    { label: "Error Descr", field: "errorDescription" },
+    { label: "Amount", field: "amount" },
+    { label: "Entered By", field: "enteredBy" },
+  ];
+
+  action = [
     {
       label: "View",
       icon: "visibility",
@@ -65,226 +88,195 @@ export class HttumRecordsComponent implements OnInit {
     },
   ];
 
-  pendingActions = [
-    ...this.view,
-    {
-      label: "Edit",
-      icon: "edit",
-      onClick: (row: any) => this.editHTTUMConfig(row),
-    },
-    {
-      label: "Approve",
-      icon: "check_circle",
-      onClick: (row: any) => this.approveHTTTUMConfig(row),
-    },
-    {
-      label: "Delete",
-      icon: "delete",
-      onClick: (row: any) => this.deleteHTTUMConfig(row),
-    },
-  ];
-
   selectedTabIndex: number = 0;
+  maxDate = new Date().toISOString().split("T")[0];
 
   constructor(
-    private router: Router,
+    private _datePipe: DatePipe,
     private dialog: MatDialog,
     private httumService: ServiceService,
+    private configService: ConfigshandlerService,
   ) {}
 
   ngOnInit(): void {
-    this.refresh();
+    this.getModules();
+
+    // Watch for form changes
+    this.dateForm.valueChanges.pipe(
+      takeUntil(this.destroy$)
+    ).subscribe(() => {
+      if (this.dateForm.valid) {
+        this.fetchRecords();
+      }
+    });
   }
 
   onTabChange(event: any): void {
     this.selectedTabIndex = event.index;
   }
 
-  private flattenHTTUM(records: any[]): any[] {
-    return records.map(record => {
-      const firstEntry = record.glEntryConfigs?.[0];
-
-      return {
-        parentId: record.id,
-        moduleTypeId: record.moduleTypeId,
-        moduleName: record.moduleName,
-        sourceType: record.sourceType,
-        transactionCategory: record.transactionCategory,
-        status: record.status,
-        approvalStatus: record.approvalStatus,
-
-        // GL entry (single representative row)
-        entryType: firstEntry?.entryType || '',
-        accountType: firstEntry?.accountType || '',
-        amountSource: firstEntry?.amountSource || '',
-        percentageValue: firstEntry?.percentageValue ?? null,
-        fixedAmount: firstEntry?.fixedAmount ?? null,
-        separator: firstEntry?.narrationConfig?.separator || '',
-        columnName: firstEntry?.narrationConfig?.columnName || '',
-        customText: firstEntry?.narrationConfig?.customText || ''
-      };
-    });
+  selectedDate: string = "";
+  onDateChange(event) {
+    const date = event.value;
+    this.selectedDate = this._datePipe.transform(date, "MM/dd/yyyy")
   }
 
-  loadPendingHTTUM(): void {
+  async onModuleTypeChange(moduleTypeId: number) {
+    console.log("Selected Module Type ID:", moduleTypeId);
+    this.selectedModuleTypeId = +moduleTypeId;
+    this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
+
+    this.fetchRecords();
+  }
+
+  fetchRecords(): void {
+    Object.keys(this.httumDataMap).forEach(status =>
+      this.loadHTTUMByStatus(status)
+    );    
+  }
+
+  getModules(): void {
     this.isLoading = true;
 
-    let params = new HttpParams()
-      .set("status", "PENDING")
-    this.httumService.fetchHTTUM(params).subscribe({
+    this.configService
+      .getAllModuleTypes(0, 10, "id", 'desc')
+      .subscribe({
+        next: (res: any) => {
+          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
+            id: item.id,
+            name: item.moduleName
+          }));
+
+          console.log('Fetched module types:', this.moduleTypes);
+          this.isLoading = false;
+        },
+        error: (err) => {
+          console.log("error loading auto reversal", err);
+          this.isLoading = false;
+        }
+      });
+  }
+
+  loadHTTUMByStatus(status: string): void {
+    this.isLoading = true;
+
+    const params = new HttpParams()
+      .set("page", 0)
+      .set("size", 10)
+      .set('moduleName', this.dateForm.value.moduleName)
+      .set('date', this.dateForm.value.date)
+      .set('status', status);
+    this.httumService.fetchAllHTTUM(params).subscribe({
       next: (res: any) => {
-        console.log("Pending httum loaded:", res);
-        const data = res || [];
-        this.pendingHTTUM = this.flattenHTTUM(data);
+        console.log('response', res);
+        this.httumDataMap[status] = (res.data || []).map(record => {
+          const debitParticular = record.particulars?.find(p => p.tranType === 'D');
+          const creditParticular = record.particulars?.find(p => p.tranType === 'C');
+
+          return {
+            ...record,
+            narration: debitParticular?.narration || creditParticular?.narration || '',
+            forDebit: debitParticular?.forAcid || '',
+            forAcid: creditParticular?.forAcid || '',
+            amount: record.amount
+          };
+        });
+
+        // Update totals
+        switch (status) {
+          case 'PENDING':
+            this.pendingRecords = res.totalItems || this.httumDataMap[status].length;
+            break;
+          case 'VERIFIED':
+            this.verifiedRecords = res.totalItems || this.httumDataMap[status].length;
+            break;
+          case 'POSTED':
+            this.postedRecords = res.totalItems || this.httumDataMap[status].length;
+            break;
+          case 'FAILED':
+            this.failedRecords = res.totalItems || this.httumDataMap[status].length;
+            break;
+        }
         this.isLoading = false;
       },
       error: (err) => {
-        console.error("Error loading pending httum:", err);
+        console.error(`Error loading ${status} httum:`, err);
         this.isLoading = false;
-      },
+      }
     });
   }
 
-  loadApprovedHTTUM(): void {
-    this.isLoading = true;
-
-    let params = new HttpParams()
-      .set("status", "APPROVED")
-    this.httumService.fetchHTTUM(params).subscribe({
-      next: (res: any) => {
-        console.log("Approved httum loaded:", res);
-        const data = res || [];
-        this.approvedHTTUM = this.flattenHTTUM(data);
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading approved httum:", err);
-        this.isLoading = false;
-      },
-    });
-  }
-
-  loadPendingDeletionHTTUM(): void {
-    this.isLoading = true;
-
-    let params = new HttpParams()
-      .set("status", "PENDING_DELETE")
-    this.httumService.fetchHTTUM(params).subscribe({
-      next: (res: any) => {
-        console.log("Pending deletion httum loaded:", res);
-        const data = res || [];
-        this.pendingDeletionHTTUM = this.flattenHTTUM(data);
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading pending deletion httum:", err);
-        this.isLoading = false;
-      },
-    });
-  }
-
-  refresh(): void {
-    this.loadPendingHTTUM();
-    this.loadApprovedHTTUM();
-    this.loadPendingDeletionHTTUM();
-  }
-
-  addHTTUMConfig(): void {
-    console.log('Navigating to add HTTUM config...');
-    this.router.navigate(['/admin/dashboard/httum-records/add']);
+  updateTable(event: number) {
+    this.fetchRecords();
   }
 
   viewHTTUMConfig(row: any) {
-    // Transform flat object into the format your template expects
-    const transformed = {
-      ...row,
-      glEntryConfigs: [
-        {
-          entryOrder: row.entryOrder,
-          entryType: row.entryType,
-          accountType: row.accountType,
-          amountSource: row.amountSource,
-          percentageValue: row.percentageValue,
-          fixedAmount: row.fixedAmount,
-          amountColumn: row.amountColumn, 
-          narrationConfig: {
-            customText: row.customText,
-            columnName: row.columnName,
-            separator: row.separator,
-            textPosition: row.textPosition,
-            useColumn: row.useColumn,
-            useCustomText: row.useCustomText
-          }
-        }
-      ]
-    };
-
-    this.dialog.open(ViewHttumComponent, {
-      width: '700px',
-      data: { httum: transformed }
-    });
-  }
-
-  editHTTUMConfig(row: any): void {
-    console.log('Edit clicked for row:', row);
-    if (row.id) {
-      this.router.navigate(['/admin/dashboard/httum-records/edit', row.id], {
-        state: { httumConfig: row }
-      });
-    } else {
-      console.error('Row ID is undefined');
+    let title = "";
+  
+    // Determine title based on selected tab
+    switch (this.selectedTabIndex) {
+      case 0:
+        title = "Pending HTTUM";
+        break;
+      case 1:
+        title = "Approved HTTUM";
+        break;
+      case 2:
+        title = "Posted HTTUM";
+        break;
+      case 3:
+        title = "Failed HTTUM";
+        break;
+      default:
+        title = "HTTUM Details";
     }
-  }
 
-  approveHTTTUMConfig(data) {
-    console.log('data', data);
-    Swal.fire({
-      title: 'Approve HTTUM Config',
-      text: `Are you sure you want to approve this configuration with id: ${data.parentId}?`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Approve',
-      cancelButtonText: 'Cancel',
-    }).then((result) => {
-      if (result.isConfirmed) {
-        this.httumService.verifyHTTUM(data.parentId).subscribe(
-          (response) => {
-            console.log('Response:', response.message);
-            const approvedInfo = `Approved record: ${data.parentId}, ...`;
-            Swal.fire('Approved!', approvedInfo, 'success');
-            this.refresh();
-          },
-          (error) => {
-            Swal.fire('Error!', 'Error approving record', 'error');
-          }
-        );
-      }
+    this.dialog.open(ViewHttumRecordsComponent, {
+      width: '69%',
+      data: { httum: row, title: title}
     });
+    console.log('dialog', this.dialog)
+    this.fetchRecords();
   }
 
-  deleteHTTUMConfig(data) {
-    console.log('data', data);
-    Swal.fire({
-      title: 'Delete HTTUM Config',
-      text: `Are you sure you want to delete this configuration with id: ${data.parentId}?`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
-    }).then((result) => {
-      if (result.isConfirmed) {
-        this.httumService.deleteHTTUM(data.parentId).subscribe(
-          (response) => {
-            console.log('Response:', response.message);
-            const deletedInfo = `Deleted record: ${data.parentId}, ...`;
-            Swal.fire('Deleted!', deletedInfo, 'success');
-            this.refresh();
-          },
-          (error) => {
-            Swal.fire('Error!', 'Error deleting record', 'error');
-          }
-        );
-      }
+  updateSearch(event:any[],status){
+    this.searchGen(event[0], event[1], event[2], status)
+  }
+
+  searchGen(page, size, value: string, status) {
+    const params = new HttpParams()
+      .set("page", page)
+      .set("size", size)
+      .set("status", status)
+      .set('reconType', this.dateForm.value.moduleName)
+      .set("searchValue", value)
+    this.httumService
+      .globalHTTUMSearch(params)
+      .subscribe({
+        next: (res) => {
+          console.log("search data", res)
+          this.isLoading = false;
+          this.httumDataMap[status] = res.entity.data || [];
+        },
+      });
+  }
+
+  generateExcelReport(data): void {
+    const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
+    const requiredParams = JSON.stringify(date);
+    this.dialog.open(ExcelHttumRecordsComponent, {
+      width: '650px',
+      disableClose: true,
+      data: {
+        title: data,
+        date: requiredParams,
+        moduleName: this.dateForm.value.moduleName
+      },
+    });
+    console.log("Report generation dialog opened, for data:", {
+      title: data,
+      date: requiredParams,
+      moduleName: this.dateForm.value.moduleName
     });
   }
 }

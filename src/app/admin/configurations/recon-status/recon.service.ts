@@ -218,6 +218,7 @@ getReconsByModuleType(page: number, size: number, moduleTypeId: number): Observa
 }
 
 
+
 //Test SFTP Connection
 testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
     console.log('Testing SFTP connection:', request);
@@ -368,4 +369,14 @@ getDatabaseRecordCount(sourceLocationId: number, dateStr: string): Observable<an
 }
 
 
+  //Save Users Table Preference on difference status classifications
+  saveTablePreference(data: any): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/api/v1/recon/create-preference-table`, data);
+  }
+
+  //Search User's Table Preference via email, moduleId, statusClassificationName
+  searchTablePreference(data: any): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/api/v1/recon/search-preference-table`, { params: data });
+  }
+}
 

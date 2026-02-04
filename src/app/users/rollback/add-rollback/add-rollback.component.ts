@@ -4,13 +4,19 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { ServiceService } from '../../services/service.service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject, takeUntil, finalize } from 'rxjs';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subject } from 'rxjs';
 
-interface LookupItem {
+interface GLMaintenance {
   id: number;
   glName: string;
   glNumber: string;
+  currencyName: string;
+}
+
+interface Module {
+  id: number;
+  moduleName: string;
+  glMaintenances: GLMaintenance[];
 }
 
 type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
@@ -34,7 +40,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   isReadonly = false;
   loadingGLAccounts = false;
 
-  glAccounts: LookupItem[] = [];
+  modules: Module [] = [];
 
   private destroy$ = new Subject<void>();
   maxDate = new Date().toISOString().split('T')[0];
@@ -45,7 +51,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private configService: ConfigshandlerService,
     private rollbackservice: ServiceService,
-    private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
 
@@ -104,28 +109,39 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   }
 
   loadGLAccounts(): void {
-    this.loadingGLAccounts = true;
+    this.loading = true;
 
-    this.configService.getAllGLAccounts()
-      .pipe(
-        finalize(() => (this.loadingGLAccounts = false)),
-        takeUntil(this.destroy$)
-      )
+    this.configService
+      .getAllModuleTypes(0, 10, 'id', 'asc')
       .subscribe({
-        next: (res) => {
-          console.log('res', res)
-          const data = res?.result?.data || res || [];
-          this.glAccounts = data.map((item: any) => ({
-            id: item.id,
-            glName: item.glName,
-            glNumber: item.glNumber
-          }));
-          console.log('accounts', this.glAccounts);
+        next: (res: any) => {
+          this.modules = res.result?.data as Module[];
+
+          console.log('Fetched modules:', this.modules);
+          this.loading = false;
         },
-        error: () => {
-          this.snackBar.open('Failed to load GL accounts', 'Close', { duration: 2000 });
+        error: (err) => {
+          console.error('Error loading modules', err);
+          this.loading = false;
         }
       });
+  }
+
+  onModuleChange(moduleId: number): void {
+    const selectedModule = this.modules.find(m => m.id === moduleId);
+
+    if (!selectedModule) {
+      this.rollbackForm.patchValue({ glMaintenanceId: [] });
+      return;
+    }
+
+    const glIds = selectedModule.glMaintenances.map(gl => gl.id);
+
+    this.rollbackForm.patchValue({
+      glMaintenanceId: glIds
+    });
+
+    console.log('GL Maintenance IDs:', glIds);
   }
 
   onSubmit() {
@@ -138,7 +154,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     switch (this.actionType) {
       case 'ADD':
         request$ = this.rollbackservice.createRollback({
-          glMaintenanceId: [formValue.glMaintenanceId],
+          glMaintenanceId: formValue.glMaintenanceId,
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });

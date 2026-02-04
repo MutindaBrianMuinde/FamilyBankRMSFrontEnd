@@ -33,18 +33,14 @@
       <div class="px-0.1 pt-1 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
           {{
-            mode === "view"
-              ? "View File Source"
-              : mode === "edit"
+            mode === "edit"
               ? "Edit File Source"
               : "Add File Source"
           }}
         </h3>
         <p class="text-xs text-gray-500">
           {{
-            mode === "view"
-              ? "Viewing the file source details"
-              : mode === "edit"
+            mode === "edit"
               ? "Update the file source configuration"
               : "Fill in the form below to add a new file source"
           }}
@@ -569,7 +565,7 @@
               "
               class="text-xs text-red-600 mt-1"
             >
-              Recon File Config is required
+              Recon File is required
             </div>
           </div>
         </div>

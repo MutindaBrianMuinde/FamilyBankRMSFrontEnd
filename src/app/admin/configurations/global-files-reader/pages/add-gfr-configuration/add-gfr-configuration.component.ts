@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { GfrService } from '../../gfr.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -23,7 +23,7 @@ interface LookupItem {
   standalone: false,
   styleUrls: ['./add-gfr-configuration.component.scss']
 })
-export class AddGfrConfigurationComponent implements OnInit {
+export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   action: string;
   currentConfigId: number | null = null;
@@ -123,10 +123,11 @@ export class AddGfrConfigurationComponent implements OnInit {
       if (this.action === 'edit' && this.currentConfigId) {
         this.isEditMode = true
         this.loadConfigForEdit(this.currentConfigId);
+      } else if (this.action !== 'edit') {
+        // Load draft from localStorage if available (only for new configs)
+        this.loadDraftFromLocalStorage();
       }
     });
-
-    this.initializeColumnMappings();
 
     this.columnsFormArray.valueChanges.subscribe(values => {
       this.columnMappings = values.map(v => ({
@@ -149,7 +150,10 @@ export class AddGfrConfigurationComponent implements OnInit {
       .subscribe(term => {
         this.currentPage = 1;
         this.filterText = term;
-        this.loadPreview();
+        // Only load preview if preview has already been loaded (previewLoaded flag is true)
+        if (this.previewLoaded) {
+          this.loadPreview();
+        }
       });
 
 
@@ -172,7 +176,23 @@ export class AddGfrConfigurationComponent implements OnInit {
 
 
 
-    this.initializeColumnMappings();
+    // Only initialize default column mappings if NOT loading draft and NOT in edit mode
+    // (Draft loading and edit mode handle their own column mapping initialization)
+    if (!this.isEditMode && !this.hasDraft()) {
+      this.initializeColumnMappings();
+    }
+    
+    // Setup autosave on value changes (debounced)
+    this.setupAutosave();
+  }
+
+  ngOnDestroy(): void {
+    // Save draft immediately when component is destroyed (user navigates away)
+    // This ensures data is saved even if debounce timer hasn't completed
+    this.saveDraftToLocalStorage();
+    
+    // Clean up autosave subscription
+    this.autosaveSubject.complete();
   }
 
   togglePreviewInstructions() {
@@ -248,6 +268,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       }
     })
     dialogRef.afterClosed().subscribe(() => {
+      // Clear draft from localStorage on successful save
+      this.clearDraftFromLocalStorage();
       this.action = null
       this.ngOnInit();
     })
@@ -288,12 +310,16 @@ export class AddGfrConfigurationComponent implements OnInit {
         if (this.validateCurrentStep()) {
           this.currentStep++;
           this.showStep(this.currentStep);
+          // Save draft when moving forward through steps
+          this.saveDraftToLocalStorage();
         }
       }
     } else if (direction === -1) {
       if (this.currentStep > 1) {
         this.currentStep--;
         this.showStep(this.currentStep);
+        // Save draft when moving backward through steps
+        this.saveDraftToLocalStorage();
       }
     }
   }
@@ -419,7 +445,7 @@ export class AddGfrConfigurationComponent implements OnInit {
   showStep(step: number) {
     this.currentStep = step;
     if (step === 3) this.renderPreview();
-    if (step === 4) this.loadPreview();
+    // Don't auto-load preview - user must click Test Preview button
   }
 
   // Basic config validation
@@ -768,10 +794,15 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   // ------------ API load (server-side paging/sort/search) -------------
   loadPreview() {
+    // Check if preview date is available, silently return if not
+    if (!this.previewDate && !this.previewConfig.previewDate) {
+      return;
+    }
+
     const configData = this.buildConfigData();
 
     // map UI state -> API params (API expects zero-based page)
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('reconType', this.fileTypeConfigForm.value.reconType)
       .set('fileType', this.fileTypeConfigForm.value.fileType)
       .set('mgtType', this.fileTypeConfigForm.value.mgtType)
@@ -779,13 +810,15 @@ export class AddGfrConfigurationComponent implements OnInit {
       .set('page', String(Math.max(0, this.currentPage - 1)))
       .set('size', String(this.pageSize))
       .set('searchValue', this.filterText)
-      .set('previewId', this.previewId)
-      .set('sort', this.sortKey)
-      .set('direction', this.sortDir);
-
+      .set('previewId', this.previewId);
+    
+    // Only add sort params if sortKey is set
+    if (this.sortKey) {
+      params = params.set('sort', this.sortKey).set('direction', this.sortDir); 
+    } 
     this.loading = true;
     this.service.previewConfig(configData, params).subscribe({
-      next: (res: any) => {
+      next: (res: any) => { 
         this.loading = false;
         this.previewLoaded = true;
 
@@ -833,7 +866,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     } else {
       this.sortKey = headerKey;
       this.sortDir = 'asc';
-    }
+    } 
     this.currentPage = 1;
     this.loadPreview();
   }
@@ -2004,6 +2037,13 @@ export class AddGfrConfigurationComponent implements OnInit {
     if (selectedConfig) {
       this.basicConfig.fileConfigName = `${selectedConfig.fileName}${selectedConfig.fileExtension}`;
       this.basicConfig.sourceType = selectedConfig.sourceType;
+      
+      // Auto-select appropriate delimiter for Excel files
+      const fileExtension = selectedConfig.fileExtension?.toLowerCase();
+      if (fileExtension === '.xls' || fileExtension === '.xlsx') {
+        this.basicConfig.delimiter = '\u001F'; // ASCII Unit Separator for Excel
+        this.showAlert('Excel file detected - using safe delimiter for data extraction', 'info');
+      }
     } else {
       this.basicConfig.fileConfigName = '';
       this.basicConfig.sourceType = '';
@@ -2105,6 +2145,7 @@ export class AddGfrConfigurationComponent implements OnInit {
           tranTypeFilterId: tranTypeFilterObj?.id ?? '',
           tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
           tranTypeIdentifierValue: tranTypeFilterObj?.tranTypeIdentifierValue ?? '',
+          staticTranType: tranTypeFilterObj?.staticTranType ?? 'D',
           debitIdentifier: tranTypeFilterObj?.debitIdentifier ?? '',
           creditIdentifier: tranTypeFilterObj?.creditIdentifier ?? '',
           colName: tranTypeFilterObj?.colName ?? ''
@@ -2281,10 +2322,8 @@ export class AddGfrConfigurationComponent implements OnInit {
         this.loading = false;
         this.renderPreview();
 
-        // Load preview data in edit mode so RRN preview can run automatically
-        if (this.isEditMode) {
-          this.testPreview();
-        }
+        // Don't auto-load preview - let user click the preview button manually
+        // Preview data will be loaded when user clicks "Test Preview" button in Step 4
       },
       error: (err) => {
         this.loading = false;
@@ -2355,8 +2394,8 @@ export class AddGfrConfigurationComponent implements OnInit {
       },
       error: (err: any) => {
         this.previewLoading = false;
-        this.previewLoaded = false;
-        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.message ?? err));
+        this.previewLoaded = false; 
+        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.error?.message));
       }
     });
   }
@@ -2415,6 +2454,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       id: this.lineConfig.tranTypeFilterId,
       tranTypeIdentifier: this.lineConfig.tranTypeIdentifier,
       tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue,
+      staticTranType: this.lineConfig.staticTranType,
       debitIdentifier: this.lineConfig.debitIdentifier,
       creditIdentifier: this.lineConfig.creditIdentifier,
       colName: this.lineConfig.colName,
@@ -2655,6 +2695,7 @@ export class AddGfrConfigurationComponent implements OnInit {
     tranTypeFilterId: null,
     tranTypeIdentifier: 'column',
     tranTypeIdentifierValue: '',
+    staticTranType: 'D', // For static_type method
     debitIdentifier: '',
     creditIdentifier: '',
     colName: ''
@@ -2688,10 +2729,20 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   onBasicConfigChange(): void {
     // Config name is no longer needed - using config ID as reference
+    this.triggerAutosave();
   }
 
   onParsingMethodChange(): void {
-    this.initializeColumnMappings();
+    // Only reinitialize if we have data in basicConfig (not during initial load)
+    if (this.basicConfig.glMaintenanceId || this.basicConfig.fileConfigId) {
+      this.initializeColumnMappings();
+    }
+    this.triggerAutosave();
+  }
+
+  // Generic change handler for any config field
+  onConfigChange(): void {
+    this.triggerAutosave();
   }
 
   initializeColumnMappings(columnsFromBackend?: ColumnMapping[]): void {
@@ -2785,6 +2836,7 @@ export class AddGfrConfigurationComponent implements OnInit {
         // Validate transaction type identifiers
         if (this.lineConfig.tranTypeIdentifier !== 'column' &&
           this.lineConfig.tranTypeIdentifier !== 'amount_columns' &&
+          this.lineConfig.tranTypeIdentifier !== 'static_type' &&
           (!this.lineConfig.debitIdentifier || !this.lineConfig.creditIdentifier)) {
           this.showAlert('Please specify debit and credit identifiers', 'danger');
           return false;
@@ -3611,6 +3663,7 @@ export class AddGfrConfigurationComponent implements OnInit {
       ...this.columnMappings[index],
       [field]: value
     };
+    this.triggerAutosave();
   }
 
   get filteredColumns(): ColumnMapping[] {
@@ -3711,6 +3764,228 @@ export class AddGfrConfigurationComponent implements OnInit {
 
   trackByAlertId(index: number, alert: Alert): number {
     return alert.id;
+  }
+
+  // ======= DRAFT MANAGEMENT (localStorage) =======
+  private readonly DRAFT_KEY = 'gfr_config_draft';
+  private autosaveSubject = new Subject<void>();
+
+  /**
+   * Setup autosave mechanism - saves draft to localStorage on changes (debounced)
+   */
+  private setupAutosave(): void {
+    // Don't autosave in edit mode - only for new configs
+    if (this.isEditMode) {
+      return;
+    }
+
+    this.autosaveSubject
+      .pipe(debounceTime(1000)) // Wait 1 second after last change
+      .subscribe(() => {
+        this.saveDraftToLocalStorage();
+      });
+  }
+
+  /**
+   * Trigger autosave (call this when form values change)
+   */
+  triggerAutosave(): void {
+    this.autosaveSubject.next();
+  }
+
+  /**
+   * Save current configuration state to localStorage
+   */
+  saveDraftToLocalStorage(): void {
+    // Don't save draft in edit mode
+    if (this.isEditMode) {
+      return;
+    }
+
+    try {
+      const draft = {
+        currentStep: this.currentStep,
+        basicConfig: this.basicConfig,
+        lineConfig: this.lineConfig,
+        columnMappings: this.columnMappings,
+        balanceConfig: this.balanceConfig,
+        pipeline: this.pipeline,
+        referencePipeline: this.referencePipeline,
+        previewConfig: this.previewConfig,
+        timestamp: new Date().toISOString()
+      };
+
+      localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
+    } catch (error) {
+      console.error('Error saving draft to localStorage:', error);
+      // Silently fail - don't interrupt user experience
+    }
+  }
+
+  /**
+   * Load draft configuration from localStorage
+   */
+  loadDraftFromLocalStorage(): void {
+    try {
+      const draftJson = localStorage.getItem(this.DRAFT_KEY);
+      
+      if (!draftJson) {
+        return; // No draft found
+      }
+
+      const draft = JSON.parse(draftJson);
+      
+      // Check if draft is not too old (optional - 7 days)
+      const draftAge = new Date().getTime() - new Date(draft.timestamp).getTime();
+      const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
+      
+      if (draftAge > maxAge) {
+        this.clearDraftFromLocalStorage();
+        return;
+      }
+
+      // Restore configuration state
+      if (draft.currentStep) {
+        this.currentStep = draft.currentStep;
+      }
+      if (draft.basicConfig) {
+        this.basicConfig = { ...this.basicConfig, ...draft.basicConfig };
+        
+        // Re-fetch file configs if GL maintenance is selected
+        if (this.basicConfig.glMaintenanceId) {
+          this.fetchFileConfigs(this.basicConfig.glMaintenanceId);
+        }
+      }
+      if (draft.lineConfig) {
+        this.lineConfig = { ...this.lineConfig, ...draft.lineConfig };
+      }
+      
+      // IMPORTANT: Initialize column mappings just like edit mode does
+      if (draft.columnMappings && Array.isArray(draft.columnMappings) && draft.columnMappings.length > 0) {
+        this.initializeColumnMappings(draft.columnMappings);
+      } else {
+        this.initializeColumnMappings();
+      }
+      
+      if (draft.balanceConfig) {
+        this.balanceConfig = draft.balanceConfig;
+      }
+      if (draft.pipeline && Array.isArray(draft.pipeline)) {
+        this.pipeline = draft.pipeline;
+      }
+      if (draft.referencePipeline) {
+        this.referencePipeline = draft.referencePipeline;
+      }
+      if (draft.previewConfig) {
+        this.previewConfig = { ...this.previewConfig, ...draft.previewConfig };
+      }
+
+      this.snackBar.showNotification('Draft configuration restored', 'snackbar-info');
+      
+      // Show the current step
+      this.showStep(this.currentStep);
+    } catch (error) {
+      console.error('Error loading draft from localStorage:', error);
+      // Clear corrupted draft
+      this.clearDraftFromLocalStorage();
+    }
+  }
+
+  /**
+   * Clear draft from localStorage
+   */
+  clearDraftFromLocalStorage(): void {
+    try {
+      localStorage.removeItem(this.DRAFT_KEY);
+    } catch (error) {
+      console.error('Error clearing draft from localStorage:', error);
+    }
+  }
+
+  /**
+   * Check if a draft exists in localStorage
+   */
+  hasDraft(): boolean {
+    try {
+      const draftJson = localStorage.getItem(this.DRAFT_KEY);
+      return !!draftJson;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Manually clear draft and reset form (triggered by user button)
+   */
+  clearDraftAndReset(): void {
+    if (confirm('Are you sure you want to clear the draft and start fresh? This action cannot be undone.')) {
+      // Clear from localStorage
+      this.clearDraftFromLocalStorage();
+      
+      // Reset all config objects to initial state
+      this.currentStep = 1;
+      
+      this.basicConfig = {
+        glMaintenanceId: null,
+        glMaintenanceName: '',
+        fileConfigId: null,
+        fileConfigName: '',
+        sourceType: '',
+        mgtType: '',
+        parsingMethod: 'delimited',
+        delimiter: '|',
+        customDelimiter: '',
+        amountFormat: 'split_columns',
+        totalColumns: 0,
+        recordPath: '',
+        namespace: '',
+        useNamespace: false
+      };
+      
+      this.lineConfig = {
+        lineFilterId: null,
+        lineFilters: [],
+        skipHeaderLines: 0,
+        skipFooterLines: 0,
+        tranTypeFilterId: null,
+        tranTypeIdentifier: 'column',
+        tranTypeIdentifierValue: '',
+        staticTranType: 'D',
+        debitIdentifier: '',
+        creditIdentifier: '',
+        colName: ''
+      };
+      
+      this.previewConfig = {
+        previewDate: ''
+      };
+      
+      this.balanceConfig = {
+        enabled: false,
+        openingBalanceRule: undefined,
+        closingBalanceRule: undefined
+      };
+      
+      this.pipeline = [];
+      this.referencePipeline = undefined;
+      
+      // Reinitialize column mappings with defaults
+      this.initializeColumnMappings();
+      
+      // Clear preview data
+      this.rows = [];
+      this.headers = [];
+      this.previewLoaded = false;
+      this.previewId = '';
+      
+      // Reset alerts
+      this.alerts = [];
+      
+      // Show step 1
+      this.showStep(1);
+      
+      this.snackBar.showNotification('Draft cleared successfully - Starting fresh', 'snackbar-success');
+    }
   }
 
 }
@@ -3901,6 +4176,7 @@ interface LineConfig {
   tranTypeFilterId: number;
   tranTypeIdentifier: string;
   tranTypeIdentifierValue: string;
+  staticTranType?: string; // For static_type method: 'DEBIT' or 'CREDIT'
   debitIdentifier: string;
   creditIdentifier: string;
   colName: string
@@ -3988,6 +4264,7 @@ const DELIMITER_OPTIONS = [
   { label: 'Semicolon (;)', value: ';' },
   { label: 'Tilde (~)', value: '~' },
   { label: 'Tab (\\t)', value: '\\t' },
+  { label: 'Excel (Special)', value: '\u001F', description: 'ASCII Unit Separator - Safe for Excel files' },
   { label: 'Custom', value: 'custom' }
 ];
 
@@ -4015,6 +4292,7 @@ const LINE_IDENTIFIER_TYPES = [
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
+  { value: 'static_type', label: 'Static Assignment (All Same Type)' },
   { value: 'amount_columns', label: 'From Amount Columns (Debit/Credit)' },
   { value: 'column', label: 'Column Value' },
   { value: 'contains', label: 'Line Contains' },

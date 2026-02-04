@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ConfirmPairComponent } from './confirm-pair.component';
+import { ViewHttumConfigComponent } from './view-httum-config.component';
 
-describe('ConfirmPairComponent', () => {
-  let component: ConfirmPairComponent;
-  let fixture: ComponentFixture<ConfirmPairComponent>;
+describe('ViewHttumConfigComponent', () => {
+  let component: ViewHttumConfigComponent;
+  let fixture: ComponentFixture<ViewHttumConfigComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ConfirmPairComponent]
+      imports: [ViewHttumConfigComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ConfirmPairComponent);
+    fixture = TestBed.createComponent(ViewHttumConfigComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

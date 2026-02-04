@@ -91,6 +91,8 @@ export class ServiceService {
     private _http: HttpClient
   ) { }
 
+  private draftKey = 'initiateReconDraft';
+
   // Reconciliation Services
   public initReconDate(body: { moduleTypeId: number; reconDate: string }): Observable<any> {
     const allUrl = `${environment.baseUrl}/api/v1/recon/init`;
@@ -160,7 +162,97 @@ export class ServiceService {
 
 
   //HTTUM Services
-  createHTTUM(postDetails: any) {
+  postHttum(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/post`;
+    return this._http.post<any>(API_URL, {}, { params });
+  }
+  updateHTTUM(particularId: number, postDetails: any) {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/update/${particularId}`;
+    const headers = new HttpHeaders().set('Accept', 'application/json');
+
+    return this._http.put(API_URL, postDetails, { headers }).pipe(
+      map(response => ({
+        data: response
+      }))
+    );
+  }
+  verifyHTTUM(exceptionsRrn: any) {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/verify`;
+  
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = exceptionsRrn;
+    return this._http.put(API_URL, requestBody, {  }).pipe(
+      map((response) => {
+        return {
+          data: response,
+        };
+      }),
+    );
+  }
+  verifyHTTUMExceptions(exceptionsRrn: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/verify/exceptions`;
+  
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = exceptionsRrn;
+    return this._http.put(API_URL, requestBody, {  }).pipe(
+      map((response) => {
+        return {
+          data: response,
+        };
+      }),
+    );
+  }
+  markHTTUMExceptions(exceptionsRrn: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/mark/exceptions`;
+  
+    const headers = new HttpHeaders().set("Accept", "application/json");
+    const requestBody = exceptionsRrn;
+    return this._http.put(API_URL, requestBody, { }).pipe(
+      map((response) => {
+        return {
+          data: response,
+        };
+      }),
+    );
+  }
+  fetchHTTUMTransactions(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/transactions`;
+    return this._http.get<any>(API_URL, { params });
+  }
+  fetchAllHTTUM(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/all/paginated`;
+    return this._http.get<any>(API_URL, { params });
+  }
+  generateHTTUMExcelReport(params: any): Observable<any> {
+    let headers = new HttpHeaders();
+    headers.append("Accept", "application/octet-stream");
+    let requestOptions: any = {
+      params: params,
+      headers: headers,
+      responseType: "blob",
+      withCredentials: false,
+    };
+  
+    let API_URL = `${environment.baseUrl}/api/v1/httum/download`;
+    return this._http.get(API_URL, requestOptions).pipe(
+      map((response) => {
+        return {
+          data: new Blob([response], { type: "octet/stream" }),
+        };
+      })
+    );
+  }
+  public globalHTTUMSearch(params): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/httum/search`;
+    return this._http.get<any[]>(API_URL, { params });
+  }
+
+
+
+
+
+  //HTTUM Config Services
+  createHTTUMConfig(postDetails: any) {
     const API_URL = `${environment.baseUrl}/api/httum-config`;
     const headers = new HttpHeaders().set("Accept", "application/json");
     const requestBody = postDetails;
@@ -173,8 +265,8 @@ export class ServiceService {
     );
   }
 
-  updateHTTUM(httumConfigId: Number, postDetails: any) {
-    const API_URL = `${environment.baseUrl}/api/httum-config/${httumConfigId}`;
+  updateHTTUMConfig(httumConfigId: Number, postDetails: any) {
+    const API_URL = `${environment.baseUrl}/api/httum-config/update/${httumConfigId}`;
     const headers = new HttpHeaders().set("Accept", "application/json");
     const requestBody = postDetails;
     return this._http.put(API_URL, requestBody, { headers }).pipe(
@@ -186,34 +278,38 @@ export class ServiceService {
     );
   }
 
-  verifyHTTUM(Id: number) {
-    let API_URL = `${environment.baseUrl}/api/httum-config/${Id}/approve`
+  verifyHTTUMConfig(id: number) {
+    let API_URL = `${environment.baseUrl}/api/httum-config/${id}/approve`
     const params = {
-      Id
+      id
     };
-    return this._http.put<any>(API_URL, { params });
+    return this._http.post<any>(API_URL, { params });
   }
 
-  deleteHTTUM(id: number) {
+  deleteHTTUMConfig(id: number) {
     return this._http.delete<any>(`${environment.baseUrl}/api/httum-config/delete/${id}`);
   }
 
-  fetchHTTUM(params: any): Observable<any> {
+  fetchHTTUMConfig(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/httum-config`;
     return this._http.get<any>(API_URL, { params });
   }
 
-  fetchModules(): Observable<any> {
-    const API_URL = `${environment.baseUrl}/api/httum-config/module-types`;
+  fetchHTTUMConfigById(id: number): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/${id}`;
     return this._http.get<any>(API_URL, { });
   }
 
-  fetchColumns(): Observable<any> {
+  fetchColumnsConfig(): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/httum-config/available-columns`;
     return this._http.get<any>(API_URL, { });
   }
 
-  
+  public globalHTTUMConfigSearch(params): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/httum-config/search/config`;
+    return this._http.get<any[]>(API_URL, { params });
+  }
+
 
 
   //Transactions
@@ -239,5 +335,75 @@ export class ServiceService {
       `${environment.baseUrl}/api/v1/manual-execution/manual-match`,
       body
     );
+  }
+
+  saveDraft(moduleType: { id: number; name: string }) {
+    sessionStorage.setItem(this.draftKey, JSON.stringify(moduleType));
+  }
+
+  getDraft(): any | null {
+    const json = sessionStorage.getItem(this.draftKey);
+    return json ? JSON.parse(json) : null;
+  }
+
+  clearDraft() {
+    sessionStorage.removeItem(this.draftKey);
+  }
+
+  fetchPendingManualExecutions(page = 0, size = 200): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
+
+    const params = new HttpParams()
+      .set('manualMatchStatus', 'PENDING')
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  fetchActiveManualRequests(page = 0, size = 200): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
+
+    const params = new HttpParams()
+      .set('manualMatchStatus', 'APPROVED')
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  fetchRejectedManualRequests(page = 0, size = 200): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
+
+    const params = new HttpParams()
+      .set('manualMatchStatus', 'REJECTED')
+      .set('page', page.toString())
+      .set('size', size.toString());
+
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  approveManualRequest(requestId: number): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/review`;
+
+    const payload = {
+      transactionIds: [requestId],
+      decision: 'APPROVED',
+      comments: '' // optional for approval
+    };
+
+    return this._http.post<any>(API_URL, payload);
+  }
+
+  rejectManualRequest(requestId: number, reason: string): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/review`;
+
+    const payload = {
+      transactionIds: [requestId],
+      decision: 'REJECTED',
+      comments: reason // mandatory for rejection
+    };
+
+    return this._http.post<any>(API_URL, payload);
   }
 }

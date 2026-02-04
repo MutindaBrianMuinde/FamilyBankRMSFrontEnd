@@ -1,0 +1,50 @@
+<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
+    <div class="px-8 pt-6 pb-2 border-b">
+        <div class="flex flex-col items-center justify-center gap-2 text-center">
+            <div class="text-[#2A5CAA] text-lg md:text-xl font-semibold">
+            {{ title }}
+            </div>
+
+            <img
+                src="assets/images/cloud-arrow-down.svg"
+                alt="Cloud Download"
+                class="w-7 h-7"
+            />
+
+        </div>
+    </div>
+
+    <mat-dialog-content class="overflow-visible">
+        <div class="px-6 py-3">
+
+            <div class="flex justify-center gap-4 pt-2">
+                <button
+                type="button"
+                (click)="onCancel()"
+                class="w-32 h-10 text-sm font-medium text-red-400
+                        border border-red-600 rounded-md
+                        hover:bg-red-50 transition"
+                >
+                Cancel
+                </button>
+
+                <button
+                type="submit"
+                [disabled]="loading"
+                (click)="verify()"
+                class="w-32 h-10 text-sm font-medium text-white
+                        bg-[#00A5E4] rounded-md
+                        hover:bg-[#2A5CAA]
+                        disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                {{ loading ? 'Saving...' : title === 'Validate HTTUM' ? 'Validate' : 
+                    (title === 'Verify HTTUM' ? 'Verify' : 
+                    (title === 'All Charges Records' ? 'Mark' :
+                    (title === 'Approved HTTUM' ? 'Post' : 'Verify')))  
+                }}
+                </button>
+            </div>
+
+        </div>
+    </mat-dialog-content>
+</div>

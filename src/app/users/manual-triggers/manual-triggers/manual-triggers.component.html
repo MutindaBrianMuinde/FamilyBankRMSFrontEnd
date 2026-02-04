@@ -1,26 +1,75 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
-    <app-dynamic-tables
-      [pageTitle]="'Manual Matching'"
-      [pageSubtitle]="'Trigger reconciliation manually'"
-      [TableSubtitle]="'List of all manual reconciliation requests.'"
-      [addButtonLabel]="'Initiate Reconciliation'"
-      [showAddButton]="true"
-      searchPlaceholder="Search by GL name / number..."
-      [columns]="columns"
-      [data]="manualRequests"
-      [actions]="actions"
-      (add)="initiateRecon()"
-    >
-    </app-dynamic-tables>
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="text-[15px] font-semibold !text-[#2A5CAA] mb-2">
+          Manual Matching
+        </h2>
+        <p class="text-xs text-gray-500 mb-4">
+          Trigger reconciliation manually
+        </p>
+      </div>
+
+      <button (click)="initiateRecon()"
+        class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+        style="
+      font-family: Inter, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);
+    ">
+        + Initiate Recon
+      </button>
+    </div>
+
+    <mat-tab-group (selectedTabChange)="onTabChange($event)">
+      <!-- Active Requests -->
+      <mat-tab label="Active">
+        <ng-template mat-tab-label>
+          <div class="tab-pill">
+            <span class="tab-title">Approved Requests</span>
+            <span class="tab-count">
+              {{ activeRequests?.length || 0 }}
+            </span>
+          </div>
+        </ng-template>
+        <app-dynamic-tables [TableSubtitle]="'List of all approved/executed manual requests.'" [showAddButton]="false"
+          searchPlaceholder="Search Active Requests..." [columns]="baseColumns" [data]="activeRequests"
+          [actions]="activeActions" (add)="initiateRecon()"></app-dynamic-tables>
+      </mat-tab>
+
+      <!-- Pending Requests -->
+      <mat-tab label="Pending">
+        <ng-template mat-tab-label>
+          <div class="tab-pill">
+            <span class="tab-title">Pending Approval</span>
+            <span class="tab-count">
+              {{ pendingRequests?.length || 0 }}
+            </span>
+          </div>
+        </ng-template>
+        <app-dynamic-tables [TableSubtitle]="'List of requests awaiting approval.'" [showAddButton]="false"
+          searchPlaceholder="Search Pending Requests..." [columns]="baseColumns" [data]="pendingRequests"
+          [actions]="pendingActions" (add)="initiateRecon()"></app-dynamic-tables>
+      </mat-tab>
+
+      <!-- Rejected Requests -->
+      <mat-tab label="Rejected">
+        <ng-template mat-tab-label>
+          <div class="tab-pill">
+            <span class="tab-title">Rejected Requests</span>
+            <span class="tab-count">
+              {{ rejectedRequests?.length || 0 }}
+            </span>
+          </div>
+        </ng-template>
+        <app-dynamic-tables [TableSubtitle]="'List of rejected manual requests.'" [showAddButton]="false"
+          searchPlaceholder="Search Rejected Requests..." [columns]="rejectedColumns" [data]="rejectedRequests"
+          [actions]="rejectedActions"></app-dynamic-tables>
+      </mat-tab>
+    </mat-tab-group>
 
     <!-- LOADER -->
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner
-        color="primary"
-        [diameter]="40"
-        mode="indeterminate"
-      ></mat-progress-spinner>
+      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
     </div>
   </div>
 </section>

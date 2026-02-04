@@ -18,7 +18,7 @@
   </button>
 </div>
 <ng-content select="[page-widgets]"></ng-content>
-<div class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
+<div *ngIf="showSearch" class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
   <div class="relative w-full max-w-[650px]">
     <input type="text" placeholder="{{ searchPlaceholder }}" [(ngModel)]="searchText" (input)="onSearch()"
       class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
@@ -34,7 +34,7 @@
     </button>
   </div>
 
-  <div class="relative w-1/2 max-w-md tailwind-only" *ngIf="showModuleTypeFilter">
+  <div class="relative w-1/3 max-w-md tailwind-only" *ngIf="showModuleTypeFilter">
     <div class="relative flex items-center">
       <!-- <input
   type="text"
@@ -119,7 +119,7 @@
                       getStatusBadge(row?.[col.field]).color +
                       '-900 text-' +
                       getStatusBadge(row?.[col.field]).color +
-                      '-600'
+                      '-500'
                 ">
                 {{
                 col.badgeText
@@ -175,8 +175,6 @@
         class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
         ‹
       </button>
-
-      <!-- Current page number only -->
       <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
         {{ pageIndex + 1 }}
       </span>
