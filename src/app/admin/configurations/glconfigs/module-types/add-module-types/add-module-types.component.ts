@@ -67,7 +67,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   filteredSubsidiaries!: Observable<LookupItem[]>;
   
   // Mode
-  mode: 'create' | 'edit' | 'view' = 'create';
+  mode: 'create' | 'edit' = 'create';
   isViewMode = false;
   private moduleTypeId: number | null = null;
   
@@ -108,13 +108,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
     if (url.includes('/edit/')) {
       this.mode = 'edit';
-      this.moduleTypeId = +idParam!;
-      this.fetchModuleType();
-    }
-
-    if (url.includes('/view/')) {
-      this.mode = 'view';
-      this.isViewMode = true;
       this.moduleTypeId = +idParam!;
       this.fetchModuleType();
     }
@@ -230,9 +223,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
     next: (moduleType) => {
       this.populateForm(moduleType);
-      if (this.mode === 'view') {
-        this.moduleForm.disable(); // make entire form read-only
-      }
       this.loading = false;
     },
     error: (err) => {
