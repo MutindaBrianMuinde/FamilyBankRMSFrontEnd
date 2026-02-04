@@ -119,7 +119,7 @@ export class ModuleTypesComponent implements OnInit {
 
   viewModules(row: any) {
     this.dialog.open(ViewModuleTypesComponent, {
-      width: '700px',
+      width: '1000px',
       data: { module: row }
     });
   }
