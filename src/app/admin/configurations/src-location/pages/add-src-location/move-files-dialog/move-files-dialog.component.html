@@ -6,14 +6,10 @@
     
     <!-- Date Selection Section -->
     <div class="date-section">
-      <h3 class="date-section-title">Select Date</h3>
       <p class="date-section-subtitle">
-        {{ data.sourceType === 'EMAIL' 
-           ? 'Files from this date range will be downloaded' 
-           : 'Files from this date will be downloaded' }}
+      
       </p>
       
-      <!-- Single Date Picker for SFTP/DATABASE -->
       <div *ngIf="data.sourceType !== 'EMAIL'" class="date-inputs">
         <div class="form-field">
           <label class="block text-sm font-medium text-gray-700 mb-1">Select Date</label>
@@ -77,12 +73,13 @@
   <button 
     *ngIf="data.showFileOption"
     mat-raised-button 
-    color="accent"
+    color="primary"
     class="w-40 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button"
     [ngClass]="{
       'bg-blue-600 hover:bg-blue-700': !connectionTested,
       'bg-[#00A5E4] hover:bg-[#2A5CAA]': connectionTested
     }"
+    style="background-color: #00a5e4"
     [disabled]="!isDateValid()"
     (click)="onConfirmFile()">
     {{ data.fileButtonText || 'Move File' }}
@@ -92,6 +89,7 @@
     mat-raised-button 
     color="primary"
     class="w-40 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 action-button"
+     style="background-color: #2a5caa"  
     [disabled]="!isDateValid()"
     (click)="onConfirmFolder()">
     {{ data.confirmText }}
