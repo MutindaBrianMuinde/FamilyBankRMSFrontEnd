@@ -111,9 +111,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   currentStep = 1;
   totalSteps = 1;
   isEditMode = false;
-  isViewMode = false;
   fileSourceId: number | null = null;
-  mode: "add" | "edit" | "view" = "add";
+  mode: "add" | "edit" = "add";
 
   configSaved = false;
   savedApiConfig: any = null;
@@ -250,9 +249,8 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
       const data = navState.data;
 
       this.mode =
-        funcType === "VIEW" ? "view" : funcType === "EDIT" ? "edit" : "add";
+        funcType === "EDIT" ? "edit" : "add";
       this.isEditMode = funcType === "EDIT";
-      this.isViewMode = funcType === "VIEW";
       this.fileSourceId = data?.id ?? null;
 
       this.populateForm(data);
@@ -766,7 +764,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
       sourceType: [SourceType.SFTP, Validators.required],
     };
     formConfig.status = [this.isEditMode ? true : false];
-    formConfig.status = [this.isViewMode ? true : false];
     return this.fb.group(formConfig);
   }
 
@@ -829,7 +826,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
   }
 
   isCurrentStepValid(): boolean {
-    if (this.isViewMode) return true;
     const currentFields = this.getCurrentStepFields();
     const sourceTypeValid = this.mainForm.get("sourceType")?.valid || false;
 
@@ -905,11 +901,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
         });
 
         this.prefillApiTester(fileSource);
-      }
-
-      if (this.isViewMode) {
-        this.mainForm.disable();
-        this.apiConfigForm.disable();
       }
     };
 

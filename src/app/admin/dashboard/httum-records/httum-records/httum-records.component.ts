@@ -4,7 +4,7 @@ import { ServiceService } from 'src/app/users/services/service.service';
 import Swal from 'sweetalert2';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { BehaviorSubject, Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { ViewHttumRecordsComponent } from '../dialogs/view-httum-records/view-httum-records.component';
 import { ExcelHttumRecordsComponent } from '../dialogs/excel-httum-records/excel-httum-records.component';
@@ -80,14 +80,6 @@ export class HttumRecordsComponent implements OnInit {
     { label: "Entered By", field: "enteredBy" },
   ];
 
-  pendingActions = [
-    {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: any) => this.viewHTTUMConfig(row)
-    },
-  ];
-
   action = [
     {
       label: "View",
@@ -101,9 +93,7 @@ export class HttumRecordsComponent implements OnInit {
 
   constructor(
     private _datePipe: DatePipe,
-    private router: Router,
     private dialog: MatDialog,
-    private route: ActivatedRoute,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
   ) {}
@@ -220,7 +210,6 @@ export class HttumRecordsComponent implements OnInit {
     this.fetchRecords();
   }
 
-
   viewHTTUMConfig(row: any) {
     let title = "";
   
@@ -288,100 +277,6 @@ export class HttumRecordsComponent implements OnInit {
       title: data,
       date: requiredParams,
       moduleName: this.dateForm.value.moduleName
-    });
-  }
-
-  approveHTTTUMConfig(data) {
-    console.log('data', data);
-    if (data.approvalStatus === 'PENDING_DELETE') {
-      Swal.fire({
-        title: "Delete HTTUM Configuration",
-        text: "Are you sure you want to verify the deletion of the configuration with id: " + data.id + "?",
-        icon: 'warning',
-        width: '580px',
-        showCancelButton: true,
-        confirmButtonText: "Verify",
-        customClass: {
-          title: 'swal-custom-title',
-          popup: 'swal-custom-popup',
-          confirmButton: 'swal-custom-confirm-button'
-        }
-      }).then((result) => {
-        if (result.isConfirmed) {
-          this.httumService.verifyHTTUMConfig(data.id).subscribe(
-            (response) => {
-              console.log('Response:', response.message);
-              if (response.statusCode === 200) {
-                const verifiedInfo = `Verified deletion of record: ${data.id}, ...`;
-                Swal.fire('Deleted!', verifiedInfo, 'success');
-                this.fetchRecords();
-              } else {
-                Swal.fire('Error!', 'Error verifying deletion of record', 'error');
-              }
-            }
-          );
-        } else if (result.isDenied) {
-          Swal.fire("Not Verified", "", "info");
-        }
-      });
-    } else if (data.approvalStatus === 'PENDING') {
-      Swal.fire({
-        title: 'Approve HTTUM Configuration',
-        text: `Are you sure you want to approve this configuration with id: ${data.id}?`,
-        icon: 'warning',
-        width: '580px',
-        showCancelButton: true,
-        confirmButtonText: "Verify",
-        customClass: {
-          title: 'swal-custom-title',
-          popup: 'swal-custom-popup',
-          confirmButton: 'swal-custom-confirm-button'
-        }
-      }).then((result) => {
-        if (result.isConfirmed) {
-          this.httumService.verifyHTTUMConfig(data.id).subscribe(
-            (response) => {
-              console.log('Response:', response.message);
-              if (response.statusCode === 200) {
-                const verifiedInfo = `Approved record: ${data.id}, ...`;
-                Swal.fire('Approved!', verifiedInfo, 'success');              
-                this.fetchRecords();
-              } else {
-                Swal.fire('Error!', 'Error approving record', 'error');
-              }
-            }
-          )
-        } else if (result.isDenied) {
-          Swal.fire("Not Verified", "", "info");
-        }
-      });
-    }
-  }
-
-  deleteHTTUMConfig(data) {
-    console.log('data', data);
-    Swal.fire({
-      title: 'Delete HTTUM Configuration',
-      text: `Are you sure you want to delete this configuration with id: ${data.id}?`,
-      icon: 'warning',
-      width: '580px',
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
-    }).then((result) => {
-      if (result.isConfirmed) {
-        this.httumService.deleteHTTUMConfig(data.id).subscribe(
-          (response) => {
-            console.log('Response:', response.message);
-            const deletedInfo = `Deleted record: ${data.id}, ...`;
-            Swal.fire('Deleted!', deletedInfo, 'success');
-            this.fetchRecords();
-          },
-          (error) => {
-            Swal.fire('Error!', 'Error deleting record', 'error');
-          }
-        );
-      }
     });
   }
 }

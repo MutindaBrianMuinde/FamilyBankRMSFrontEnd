@@ -7,6 +7,7 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
+import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
 
 @Component({
   selector: "app-module-types",
@@ -40,11 +41,7 @@ export class ModuleTypesComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/module-types/view",
-          row.id,
-        ]),
+      onClick: (row: any) => this.viewModules(row),
     },
     {
       label: "Edit",
@@ -118,6 +115,13 @@ export class ModuleTypesComponent implements OnInit {
     this.router.navigate([
       "/admin/configurations/module-types/add",
     ]);
+  }
+
+  viewModules(row: any) {
+    this.dialog.open(ViewModuleTypesComponent, {
+      width: '700px',
+      data: { module: row }
+    });
   }
 
   onHeaderButton(id: string) {

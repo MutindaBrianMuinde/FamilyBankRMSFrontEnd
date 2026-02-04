@@ -81,7 +81,7 @@
                     searchPlaceholder="Search Pending HTTUM..."
                     [columns]="pendingColumns"
                     [data]="httumDataMap['PENDING']"
-                    [actions]="pendingActions"
+                    [actions]="action"
                     (search)="updateSearch($event,'pending')"
                     (triggerAnalytics)="fetchRecords()"
                 ></app-httum-records-table>

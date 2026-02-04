@@ -10,6 +10,7 @@ import { ConfigshandlerService } from "../../../glconfigs/services/configshandle
 import { AddSrcLocationComponent } from "../add-src-location/add-src-location.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { ReusableSrcLocationComponent } from "../reusable-src-location/reusable-src-location.component";
 
 interface FileSource {
   id?: number;
@@ -184,17 +185,14 @@ export class MaintainSrcLocationComponent implements OnInit {
       .then(() => {});
   }
 
-  viewFileSource(data: FileSource): void {
-    console.log("Viewing file source:", data);
-    this.router.navigate(["/admin/configurations/src-location/add"], {
-      state: {
-        function_type: "VIEW",
-        data: data,
-      },
+  viewFileSource(row: any) {
+    this.dialog.open(ReusableSrcLocationComponent, {
+      width: '1000px',
+      data: { src: row }
     });
   }
 
-   editFileSource(data: FileSource): void {
+  editFileSource(data: FileSource): void {
     console.log("Editing file source:", data);
     this.router.navigate(["/admin/configurations/src-location/add"], {
       state: {

@@ -78,7 +78,7 @@ export class ViewHttumRecordsComponent implements OnInit {
         rowData: {
           particulars: row.particulars || [row]
         },
-        title: "All Pending HTTUM Records",
+        title: "Pending HTTUM",
         action: "UPDATE"
       },
       disableClose: true
