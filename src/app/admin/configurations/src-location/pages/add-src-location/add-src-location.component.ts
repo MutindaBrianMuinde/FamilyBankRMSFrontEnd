@@ -760,10 +760,12 @@ onEmailProviderChange(provider: EmailAccountType): void {
   // }
 
 
+connectionTested = false; 
 
-  onSubmit(): void {
+// Update onSubmit method - Auto-opens dialog after successful submission
+onSubmit(): void {
   if (this.showApiConfiguration) {
-    // API configuration logic...
+    // API configuration logic remains the same
     if (!this.apiConfigForm.valid) {
       this.snackBar.open("Please complete all required fields", "Close", {
         duration: 2000,
@@ -781,6 +783,8 @@ onEmailProviderChange(provider: EmailAccountType): void {
     this.goToTester();
     Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
   } else {
+    const sourceType = this.mainForm.get("sourceType")?.value;
+    
     if (!this.mainForm.valid) {
       this.snackBar.open("Please complete all required fields", "Close", {
         duration: 2000,
@@ -791,15 +795,21 @@ onEmailProviderChange(provider: EmailAccountType): void {
       return;
     }
 
+    // SFTP/DATABASE: Check if connection tested
+    if ((sourceType === SourceType.SFTP || sourceType === SourceType.DATABASE) && !this.connectionTested) {
+      this.snackBar.open("Please test the connection first before submitting", "Close", {
+        duration: 3000,
+      });
+      return;
+    }
+
     this.loading = true;
     const fileSourceData: FileSourceData = { ...this.mainForm.value };
-    const sourceType = this.mainForm.get("sourceType")?.value;
 
     // Map hostname for EMAIL source type
     if (fileSourceData.sourceType === SourceType.EMAIL && fileSourceData.hostname) {
-      // If "Others" is selected, use the custom hostname value
       if (this.showCustomHostname) {
-        // hostname is already the custom value entered by user - no mapping needed
+        // hostname is already the custom value - no mapping needed
       } else {
         const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
         fileSourceData.hostname = EmailServerMap[emailProvider];
@@ -818,30 +828,16 @@ onEmailProviderChange(provider: EmailAccountType): void {
         this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
         this.configurationSaved = true;
 
-        // WORKFLOW: For EMAIL, skip test and go directly to move files dialog
-        if (sourceType === SourceType.EMAIL) {
-          this.snackBar.open(
-            this.isEditMode
-              ? "Email Source updated successfully! Select date range to download emails."
-              : "Email Source created successfully! Select date range to download emails.",
-            "Close",
-            { duration: 3000 }
-          );
-          // Open move files dialog directly after short delay
-          setTimeout(() => {
-            this.openMoveFilesDialog(sourceType);
-          }, 500);
-        } else {
-          // WORKFLOW: For SFTP and DATABASE, show test button first
-          this.snackBar.open(
-            this.isEditMode
-              ? "File Source updated successfully! You can now test the configuration."
-              : "File Source created successfully! You can now test the configuration.",
-            "Close",
-            { duration: 3000 }
-          );
-          // configurationSaved is already set to true, which will show the Test button
-        }
+        const successMessage = this.isEditMode 
+          ? `${sourceType} Source updated successfully!`
+          : `${sourceType} Source created successfully!`;
+
+        this.snackBar.open(successMessage, "Close", { duration: 2000 });
+
+        // AUTO-OPEN MOVE FILES DIALOG for all source types
+        setTimeout(() => {
+          this.openMoveFilesDialog(sourceType);
+        }, 500);
       },
       error: (error: any) => {
         this.loading = false;
@@ -856,109 +852,87 @@ onEmailProviderChange(provider: EmailAccountType): void {
   }
 }
 
-  testConfiguration(): void {
-    const sourceType = this.mainForm.get("sourceType")?.value;
-    
-    if (!this.savedSourceLocationId) {
-      this.snackBar.open("Please save the configuration first", "Close", {
-        duration: 2000,
-      });
-      return;
-    }
-
-    this.testingConnection = true;
-
-    if (sourceType === SourceType.SFTP) {
-      const testPayload = {
-        hostname: this.mainForm.get("hostname")?.value,
-        port: Number(this.mainForm.get("port")?.value),
-        username: this.mainForm.get("username")?.value,
-        password: this.mainForm.get("password")?.value,
-        remotePath: this.mainForm.get("remotePath")?.value,
-        localPath: this.mainForm.get("localPath")?.value,
-      };
-
-      this.reconService
-        .testSftpConnection(testPayload)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (response: any) => {
-            this.testingConnection = false;
-            this.snackBar.open("Connection test successful!", "Close", {
-              duration: 2000,
-            });
-            this.openMoveFilesDialog(sourceType);
-          },
-          error: (error: any) => {
-            this.testingConnection = false;
-            this.snackBar.open(
-              error.error?.message || "Connection test failed",
-              "Close",
-              { duration: 5000 }
-            );
-          },
-        });
-    } else if (sourceType === SourceType.EMAIL) {
-      const testPayload = {
-        hostname: this.mainForm.get("hostname")?.value,
-        port: Number(this.mainForm.get("port")?.value),
-        username: this.mainForm.get("username")?.value,
-        password: this.mainForm.get("password")?.value,
-      };
-
-      this.reconService
-        .testEmailConnection(testPayload)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (response: any) => {
-            this.testingConnection = false;
-            this.snackBar.open("Connection test successful!", "Close", {
-              duration: 2000,
-            });
-            this.openMoveFilesDialog(sourceType);
-          },
-          error: (error: any) => {
-            this.testingConnection = false;
-            this.snackBar.open(
-              error.error?.message || "Connection test failed",
-              "Close",
-              { duration: 5000 }
-            );
-          },
-        });
-    } else if (sourceType === SourceType.DATABASE) {
-      const testPayload = {
-        hostname: this.mainForm.get("hostname")?.value,
-        port: Number(this.mainForm.get("port")?.value),
-        username: this.mainForm.get("username")?.value,
-        password: this.mainForm.get("password")?.value,
-        databaseType: this.mainForm.get("databaseType")?.value,
-        databaseName: this.mainForm.get("databaseName")?.value,
-        authDatabase: this.mainForm.get("authDatabase")?.value || "",
-      };
-
-      this.reconService
-        .testDatabaseConnection(testPayload)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (response: any) => {
-            this.testingConnection = false;
-            this.snackBar.open("Connection test successful!", "Close", {
-              duration: 2000,
-            });
-            this.openMoveFilesDialog(sourceType);
-          },
-          error: (error: any) => {
-            this.testingConnection = false;
-            this.snackBar.open(
-              error.error?.message || "Connection test failed",
-              "Close",
-              { duration: 5000 }
-            );
-          },
-        });
-    }
+// Update testConfiguration method - Only for SFTP/DATABASE
+testConfiguration(): void {
+  const sourceType = this.mainForm.get("sourceType")?.value;
+  
+  if (!this.mainForm.valid) {
+    this.snackBar.open("Please fill in all required fields before testing", "Close", {
+      duration: 2000,
+    });
+    Object.keys(this.mainForm.controls).forEach((key) =>
+      this.mainForm.get(key)?.markAsTouched()
+    );
+    return;
   }
+
+  this.testingConnection = true;
+
+  if (sourceType === SourceType.SFTP) {
+    const testPayload = {
+      hostname: this.mainForm.get("hostname")?.value,
+      port: Number(this.mainForm.get("port")?.value),
+      username: this.mainForm.get("username")?.value,
+      password: this.mainForm.get("password")?.value,
+      remotePath: this.mainForm.get("remotePath")?.value,
+      localPath: this.mainForm.get("localPath")?.value,
+    };
+
+    this.reconService
+      .testSftpConnection(testPayload)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: any) => {
+          this.testingConnection = false;
+          this.connectionTested = true;
+          this.snackBar.open("Connection test successful! You can now submit the configuration.", "Close", {
+            duration: 3000,
+          });
+        },
+        error: (error: any) => {
+          this.testingConnection = false;
+          this.connectionTested = false;
+          this.snackBar.open(
+            error.error?.message || "Connection test failed",
+            "Close",
+            { duration: 5000 }
+          );
+        },
+      });
+  } else if (sourceType === SourceType.DATABASE) {
+    const testPayload = {
+      hostname: this.mainForm.get("hostname")?.value,
+      port: Number(this.mainForm.get("port")?.value),
+      username: this.mainForm.get("username")?.value,
+      password: this.mainForm.get("password")?.value,
+      databaseType: this.mainForm.get("databaseType")?.value,
+      databaseName: this.mainForm.get("databaseName")?.value,
+      authDatabase: this.mainForm.get("authDatabase")?.value || "",
+    };
+
+    this.reconService
+      .testDatabaseConnection(testPayload)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: any) => {
+          this.testingConnection = false;
+          this.connectionTested = true;
+          this.snackBar.open("Connection test successful! You can now submit the configuration.", "Close", {
+            duration: 3000,
+          });
+        },
+        error: (error: any) => {
+          this.testingConnection = false;
+          this.connectionTested = false;
+          this.snackBar.open(
+            error.error?.message || "Connection test failed",
+            "Close",
+            { duration: 5000 }
+          );
+        },
+      });
+  }
+}
 
  openMoveFilesDialog(sourceType: SourceType): void {
   const dialogData: MoveFilesDialogData = {
