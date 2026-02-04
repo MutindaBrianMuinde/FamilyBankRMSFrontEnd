@@ -26,6 +26,7 @@ import { ConfigshandlerService } from "../../../glconfigs/services/configshandle
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ReconService } from "../../../recon-status/recon.service";
+// import {Share}
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -1740,6 +1741,8 @@ private populateForm(fileSource: any): void {
   ],
 })
 export class MoveFilesDialogComponent {
+
+  
   selectedDate: Date = new Date();
   dateFrom: Date = new Date();
   dateTo: Date = new Date();
