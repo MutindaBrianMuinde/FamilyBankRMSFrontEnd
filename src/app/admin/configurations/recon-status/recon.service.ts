@@ -366,17 +366,18 @@ getDatabaseRecordCount(sourceLocationId: number, dateStr: string): Observable<an
     console.log('Downloading database file with params:', { sourceLocationId, dateStr });
     return this.http.post<any>(`${this.databaseUrl}/download-file`, null, { params });
   }
+    //Save Users Table Preference on difference status classifications
+  saveTablePreference(data: any): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/api/v1/recon/create-preference-table`, data);
+  }
+
+  //Search User's Table Preference via email, moduleId, statusClassificationName
+  searchTablePreference(data: any): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/api/v1/recon/search-preference-table`, { params: data });
+  }
 }
 
 
-  // //Save Users Table Preference on difference status classifications
-  // saveTablePreference(data: any): Observable<any> {
-  //   return this.http.post<any>(`${environment.apiUrl}/api/v1/recon/create-preference-table`, data);
-  // }
 
-  // //Search User's Table Preference via email, moduleId, statusClassificationName
-  // searchTablePreference(data: any): Observable<any> {
-  //   return this.http.get<any>(`${environment.apiUrl}/api/v1/recon/search-preference-table`, { params: data });
-  // }
-// }
+
 

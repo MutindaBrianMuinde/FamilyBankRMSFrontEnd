@@ -12,8 +12,8 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle'; 
-import { MatProgressBarModule } from '@angular/material/progress-bar'; 
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { ConfigurationsRoutingModule } from './configurations-routing.module';
@@ -47,6 +47,7 @@ import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-con
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
 import { MatchingConfigurationsComponent } from './matching-configurations/matching-configurations.component';
 import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
+import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
@@ -68,9 +69,10 @@ import { AddMatchingConfigurationComponent } from './add-matching-configuration/
         EditGlMaintenanceComponent,
         FileConfigsComponent,
         AddFileConfigsComponent,
-        ViewFileConfigsComponent, 
+        ViewFileConfigsComponent,
         MatchingConfigurationsComponent,
         AddMatchingConfigurationComponent,
+        ViewMatchingConfigDialogComponent,
 
 
     ],
@@ -92,12 +94,12 @@ import { AddMatchingConfigurationComponent } from './add-matching-configuration/
         MatCheckboxModule,
         MatStepperModule,
         MatAutocompleteModule,
-         MatSelectModule,
-         MatProgressSpinnerModule,
+        MatSelectModule,
+        MatProgressSpinnerModule,
         MatDividerModule,
         MatTooltipModule,
         ReactiveFormsModule,
-        MatButtonModule, 
+        MatButtonModule,
         MatSnackBarModule,
         MatDialogModule
     ]
