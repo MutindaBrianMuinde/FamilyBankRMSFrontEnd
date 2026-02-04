@@ -1,0 +1,102 @@
+<div class="dialog-container">
+  <h2 class="dialog-title">{{ data.title }}</h2>
+  
+  <div class="dialog-content">
+    <p class="dialog-message">{{ data.message }}</p>
+    
+    <!-- Date Selection Section -->
+    <div class="date-section">
+      <h3 class="date-section-title">Select Date</h3>
+      <p class="date-section-subtitle">
+        {{ data.sourceType === 'EMAIL' 
+           ? 'Files from this date range will be downloaded' 
+           : 'Files from this date will be downloaded' }}
+      </p>
+      
+      <!-- Single Date Picker for SFTP/DATABASE -->
+      <div *ngIf="data.sourceType !== 'EMAIL'" class="date-inputs">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Select Date</mat-label>
+          <input 
+            matInput 
+            [matDatepicker]="singlePicker"
+            [(ngModel)]="selectedDate"
+            [max]="new Date()"
+            required>
+          <mat-datepicker-toggle matSuffix [for]="singlePicker"></mat-datepicker-toggle>
+          <mat-datepicker #singlePicker></mat-datepicker>
+          <mat-hint>Choose the date for file download</mat-hint>
+        </mat-form-field>
+      </div>
+      
+      <!-- Date Range Pickers for EMAIL -->
+      <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>From Date</mat-label>
+          <input 
+            matInput 
+            [matDatepicker]="fromPicker"
+            [(ngModel)]="dateFrom"
+            [max]="dateTo || new Date()"
+            required>
+          <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+          <mat-datepicker #fromPicker></mat-datepicker>
+          <mat-hint>Start date for email download</mat-hint>
+        </mat-form-field>
+        
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>To Date</mat-label>
+          <input 
+            matInput 
+            [matDatepicker]="toPicker"
+            [(ngModel)]="dateTo"
+            [min]="dateFrom"
+            [max]="new Date()"
+            required>
+          <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+          <mat-datepicker #toPicker></mat-datepicker>
+          <mat-hint>End date for email download</mat-hint>
+        </mat-form-field>
+      </div>
+      
+      <!-- Validation Message -->
+      <div *ngIf="!isDateValid()" class="validation-message">
+        <mat-icon class="warning-icon">warning</mat-icon>
+        <span>
+          {{ data.sourceType === 'EMAIL' 
+             ? 'Please select valid date range (From Date must be before To Date)' 
+             : 'Please select a date' }}
+        </span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Action Buttons -->
+  <div class="dialog-actions">
+    <button 
+      mat-stroked-button 
+      class="cancel-button"
+      (click)="onCancel()">
+      {{ data.cancelText }}
+    </button>
+    
+    <button 
+      *ngIf="data.showFileOption"
+      mat-raised-button 
+      color="accent"
+      class="action-button"
+      [disabled]="!isDateValid()"
+      (click)="onConfirmFile()">
+      {{ data.fileButtonText || 'Move File' }}
+    </button>
+    
+    <button 
+      mat-raised-button 
+      color="primary"
+      class="action-button"
+      [disabled]="!isDateValid()"
+      (click)="onConfirmFolder()">
+      {{ data.confirmText }}
+    </button>
+  </div>
+</div>
