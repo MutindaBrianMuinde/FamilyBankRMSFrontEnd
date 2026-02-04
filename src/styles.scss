@@ -182,3 +182,37 @@ section.content .content-block {
   --mdc-snackbar-supporting-text-color: #ffffff;
   --mdc-snackbar-action-label-text-color: #ffffff;
 }
+
+
+// RIGHT SIDE DIALOG STYLING
+.right-side-dialog {
+  animation: slideInFromRight 500ms ease;
+}
+
+@keyframes slideInFromRight {
+  from{
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+
+/* CLOSE */
+.right-side-dialog.closing {
+  animation: slideOutToRight 500ms ease;
+}
+
+@keyframes slideOutToRight {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}

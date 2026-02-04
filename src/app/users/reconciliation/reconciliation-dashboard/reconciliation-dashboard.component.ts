@@ -14,6 +14,7 @@ import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { tap, throwError, catchError } from 'rxjs';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 
 interface Card {
   title: string;
@@ -342,11 +343,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
 
-    if (!rawDate || !moduleTypeId) {
-      this.isLoading = false;
-      this.snackbar.alertError('Please select module type and processing date');
-      return;
-    }
+    // if (!rawDate || !moduleTypeId) {
+    //   this.isLoading = false;
+    //   this.snackbar.alertError('Please select module type and processing date');
+    //   return;
+    // }
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
@@ -713,19 +714,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   viewRecords(row: any) {
-    const columns = this.displayedColumns
-      .map(col => col.field)
-      .filter(field => field !== 'action' && field !== 'select');
+    // const columns = this.displayedColumns
+    //   .map(col => col.field)
+    //   .filter(field => field !== 'action' && field !== 'select');
 
-    const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-      width: '60%',
-      autoFocus: false,
-      disableClose: false,
+    // const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
+    //   width: '60%',
+    //   autoFocus: false,
+    //   disableClose: false,
+    //   data: {
+    //     rowData: row,
+    //     columns: columns
+    //   }
+    // });
+
+    const dialogRef = this.dialog.open(TransactionProfileComponent, {
+      width: '30%',
+      height: '100vh',
+      position: {
+        top: '0',
+        right: '0',
+      },
+      panelClass: 'right-side-dialog',
       data: {
-        rowData: row,
-        columns: columns
+        ...row
       }
-    });
+    })
   }
 
   setDefaultCards(): void {
