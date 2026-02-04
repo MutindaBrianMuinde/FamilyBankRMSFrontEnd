@@ -26,6 +26,11 @@ import { ConfigshandlerService } from "../../../glconfigs/services/configshandle
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ReconService } from "../../../recon-status/recon.service";
+import { 
+  MoveFilesDialogComponent, 
+  MoveFilesDialogData, 
+  MoveFilesDialogResult 
+} from './move-files-dialog/move-files-dialog.component';
 // import {Share}
 
 export enum SourceType {
@@ -955,38 +960,38 @@ onEmailProviderChange(provider: EmailAccountType): void {
     }
   }
 
-  openMoveFilesDialog(sourceType: SourceType): void {
-    const dialogData: any = {
-      title: "Move Files",
-      message: sourceType === SourceType.EMAIL 
-        ? "Select the date range for emails to download:"
-        : `Select the date for files to download from ${sourceType}:`,
-      confirmText: "Move Folder",
-      cancelText: "Cancel",
-      showFileOption: true,
-      fileButtonText: "Move File",
-      sourceType: sourceType,
-    };
+ openMoveFilesDialog(sourceType: SourceType): void {
+  const dialogData: MoveFilesDialogData = {
+    title: 'Move Files',
+    message: sourceType === SourceType.EMAIL 
+      ? 'Select the date range for emails to download:' 
+      : `Select the date for files to download from ${sourceType}:`,
+    confirmText: 'Move Folder',
+    cancelText: 'Cancel',
+    showFileOption: true,
+    fileButtonText: 'Move File',
+    sourceType: sourceType
+  };
 
-    const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
-      disableClose: true,
-      width: "520px",
-      maxWidth: "90vw",
-      panelClass: "app-confirm-dialog",
-      data: dialogData,
-    });
+  const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
+    disableClose: true,
+    width: '560px',
+    maxWidth: '90vw',
+    panelClass: 'move-files-dialog',
+    data: dialogData
+  });
 
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result && result.confirmed) {
-        this.moveFiles(
-          sourceType,
-          result.dateFrom,
-          result.dateTo,
-          result.moveType
-        );
-      }
-    });
-  }
+  dialogRef.afterClosed().subscribe((result: MoveFilesDialogResult) => {
+    if (result && result.confirmed) {
+      this.moveFiles(
+        sourceType,
+        result.dateFrom,
+        result.dateTo,
+        result.moveType
+      );
+    }
+  });
+}
 
   // moveFiles(
   //   sourceType: SourceType,
@@ -1607,197 +1612,197 @@ private populateForm(fileSource: any): void {
   }
 }
 
-// Move Files Dialog Component
-@Component({
-  selector: "app-move-files-dialog",
-  template: `
-    <div class="dialog-container">
-      <h2 class="dialog-title">{{ data.title }}</h2>
-      <div class="dialog-content">
-        <p class="dialog-message">{{ data.message }}</p>
+// // Move Files Dialog Component
+// @Component({
+//   selector: "app-move-files-dialog",
+//   template: `
+//     <div class="dialog-container">
+//       <h2 class="dialog-title">{{ data.title }}</h2>
+//       <div class="dialog-content">
+//         <p class="dialog-message">{{ data.message }}</p>
 
-        <!-- Single Date Picker for SFTP/DATABASE -->
-        <div class="date-inputs" *ngIf="data.sourceType !== 'EMAIL'">
-          <div class="form-group">
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Select Date</mat-label>
-              <input
-                matInput
-                [matDatepicker]="picker"
-                [(ngModel)]="selectedDate"
-                placeholder="Select date"
-                required
-              />
-              <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-              <mat-datepicker #picker></mat-datepicker>
-              <mat-hint>Files from this date will be downloaded</mat-hint>
-            </mat-form-field>
-          </div>
-        </div>
+//         <!-- Single Date Picker for SFTP/DATABASE -->
+//         <div class="date-inputs" *ngIf="data.sourceType !== 'EMAIL'">
+//           <div class="form-group">
+//             <mat-form-field appearance="outline" class="full-width">
+//               <mat-label>Select Date</mat-label>
+//               <input
+//                 matInput
+//                 [matDatepicker]="picker"
+//                 [(ngModel)]="selectedDate"
+//                 placeholder="Select date"
+//                 required
+//               />
+//               <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+//               <mat-datepicker #picker></mat-datepicker>
+//               <mat-hint>Files from this date will be downloaded</mat-hint>
+//             </mat-form-field>
+//           </div>
+//         </div>
 
-        <!-- Date Range Picker for EMAIL -->
-        <div class="date-inputs" *ngIf="data.sourceType === 'EMAIL'">
-          <div class="form-group">
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>From Date</mat-label>
-              <input
-                matInput
-                [matDatepicker]="fromPicker"
-                [(ngModel)]="dateFrom"
-                [max]="dateTo"
-                placeholder="Select from date"
-                required
-              />
-              <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
-              <mat-datepicker #fromPicker></mat-datepicker>
-            </mat-form-field>
-          </div>
+//         <!-- Date Range Picker for EMAIL -->
+//         <div class="date-inputs" *ngIf="data.sourceType === 'EMAIL'">
+//           <div class="form-group">
+//             <mat-form-field appearance="outline" class="full-width">
+//               <mat-label>From Date</mat-label>
+//               <input
+//                 matInput
+//                 [matDatepicker]="fromPicker"
+//                 [(ngModel)]="dateFrom"
+//                 [max]="dateTo"
+//                 placeholder="Select from date"
+//                 required
+//               />
+//               <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+//               <mat-datepicker #fromPicker></mat-datepicker>
+//             </mat-form-field>
+//           </div>
 
-          <div class="form-group">
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>To Date</mat-label>
-              <input
-                matInput
-                [matDatepicker]="toPicker"
-                [(ngModel)]="dateTo"
-                [min]="dateFrom"
-                placeholder="Select to date"
-                required
-              />
-              <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
-              <mat-datepicker #toPicker></mat-datepicker>
-            </mat-form-field>
-          </div>
-        </div>
-      </div>
+//           <div class="form-group">
+//             <mat-form-field appearance="outline" class="full-width">
+//               <mat-label>To Date</mat-label>
+//               <input
+//                 matInput
+//                 [matDatepicker]="toPicker"
+//                 [(ngModel)]="dateTo"
+//                 [min]="dateFrom"
+//                 placeholder="Select to date"
+//                 required
+//               />
+//               <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+//               <mat-datepicker #toPicker></mat-datepicker>
+//             </mat-form-field>
+//           </div>
+//         </div>
+//       </div>
 
-      <div class="dialog-actions">
-        <button mat-button (click)="onCancel()">
-          {{ data.cancelText }}
-        </button>
-        <button
-          mat-raised-button
-          color="accent"
-          (click)="onConfirmFile()"
-          [disabled]="!isDateValid()"
-        >
-          {{ data.fileButtonText || 'Move File' }}
-        </button>
-        <button
-          mat-raised-button
-          color="primary"
-          (click)="onConfirmFolder()"
-          [disabled]="!isDateValid()"
-        >
-          {{ data.confirmText }}
-        </button>
-      </div>
-    </div>
-  `,
-  styles: [
-    `
-      .dialog-container {
-        padding: 24px;
-        min-width: 450px;
-      }
+//       <div class="dialog-actions">
+//         <button mat-button (click)="onCancel()">
+//           {{ data.cancelText }}
+//         </button>
+//         <button
+//           mat-raised-button
+//           color="accent"
+//           (click)="onConfirmFile()"
+//           [disabled]="!isDateValid()"
+//         >
+//           {{ data.fileButtonText || 'Move File' }}
+//         </button>
+//         <button
+//           mat-raised-button
+//           color="primary"
+//           (click)="onConfirmFolder()"
+//           [disabled]="!isDateValid()"
+//         >
+//           {{ data.confirmText }}
+//         </button>
+//       </div>
+//     </div>
+//   `,
+//   styles: [
+//     `
+//       .dialog-container {
+//         padding: 24px;
+//         min-width: 450px;
+//       }
 
-      .dialog-title {
-        font-size: 20px;
-        font-weight: 600;
-        color: #2A5CAA;
-        margin: 0 0 16px 0;
-      }
+//       .dialog-title {
+//         font-size: 20px;
+//         font-weight: 600;
+//         color: #2A5CAA;
+//         margin: 0 0 16px 0;
+//       }
 
-      .dialog-content {
-        margin-bottom: 24px;
-      }
+//       .dialog-content {
+//         margin-bottom: 24px;
+//       }
 
-      .dialog-message {
-        color: #4b5563;
-        margin-bottom: 16px;
-      }
+//       .dialog-message {
+//         color: #4b5563;
+//         margin-bottom: 16px;
+//       }
 
-      .date-inputs {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        margin-top: 16px;
-      }
+//       .date-inputs {
+//         display: flex;
+//         flex-direction: column;
+//         gap: 16px;
+//         margin-top: 16px;
+//       }
 
-      .form-group {
-        width: 100%;
-      }
+//       .form-group {
+//         width: 100%;
+//       }
 
-      .full-width {
-        width: 100%;
-      }
+//       .full-width {
+//         width: 100%;
+//       }
 
-      .dialog-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-      }
-    `,
-  ],
-})
-export class MoveFilesDialogComponent {
+//       .dialog-actions {
+//         display: flex;
+//         justify-content: flex-end;
+//         gap: 12px;
+// //       }
+// //     `,
+// //   ],
+// // })
+// // export class MoveFilesDialogComponent {
 
   
-  selectedDate: Date = new Date();
-  dateFrom: Date = new Date();
-  dateTo: Date = new Date();
+// //   selectedDate: Date = new Date();
+// //   dateFrom: Date = new Date();
+// //   dateTo: Date = new Date();
 
-  constructor(
-    public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any
-  ) {}
+// //   constructor(
+// //     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
+// //     @Inject(MAT_DIALOG_DATA) public data: any
+// //   ) {}
 
-  isDateValid(): boolean {
-    if (this.data.sourceType === "EMAIL") {
-      return !!(this.dateFrom && this.dateTo);
-    } else {
-      return !!this.selectedDate;
-    }
-  }
+//   isDateValid(): boolean {
+//     if (this.data.sourceType === "EMAIL") {
+//       return !!(this.dateFrom && this.dateTo);
+//     } else {
+//       return !!this.selectedDate;
+//     }
+//   }
 
-  onCancel(): void {
-    this.dialogRef.close({ confirmed: false });
-  }
+//   onCancel(): void {
+//     this.dialogRef.close({ confirmed: false });
+//   }
 
-  onConfirmFolder(): void {
-    this.dialogRef.close({
-      confirmed: true,
-      dateFrom: this.data.sourceType === "EMAIL" 
-        ? this.formatDate(this.dateFrom) 
-        : this.formatDate(this.selectedDate),
-      dateTo: this.data.sourceType === "EMAIL" 
-        ? this.formatDate(this.dateTo) 
-        : null,
-      moveType: "folder",
-    });
-  }
+//   onConfirmFolder(): void {
+//     this.dialogRef.close({
+//       confirmed: true,
+//       dateFrom: this.data.sourceType === "EMAIL" 
+//         ? this.formatDate(this.dateFrom) 
+//         : this.formatDate(this.selectedDate),
+//       dateTo: this.data.sourceType === "EMAIL" 
+//         ? this.formatDate(this.dateTo) 
+//         : null,
+//       moveType: "folder",
+//     });
+//   }
 
-  onConfirmFile(): void {
-    this.dialogRef.close({
-      confirmed: true,
-      dateFrom: this.data.sourceType === "EMAIL" 
-        ? this.formatDate(this.dateFrom) 
-        : this.formatDate(this.selectedDate),
-      dateTo: this.data.sourceType === "EMAIL" 
-        ? this.formatDate(this.dateTo) 
-        : null,
-      moveType: "file",
-    });
-  }
+//   onConfirmFile(): void {
+//     this.dialogRef.close({
+//       confirmed: true,
+//       dateFrom: this.data.sourceType === "EMAIL" 
+//         ? this.formatDate(this.dateFrom) 
+//         : this.formatDate(this.selectedDate),
+//       dateTo: this.data.sourceType === "EMAIL" 
+//         ? this.formatDate(this.dateTo) 
+//         : null,
+//       moveType: "file",
+//     });
+//   }
 
-  private formatDate(date: Date): string {
-    if (!date) return '';
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-}
+//   private formatDate(date: Date): string {
+//     if (!date) return '';
+//     const year = date.getFullYear();
+//     const month = String(date.getMonth() + 1).padStart(2, '0');
+//     const day = String(date.getDate()).padStart(2, '0');
+//     return `${year}-${month}-${day}`;
+//   }
+// }
 // Progress Dialog Component
 @Component({
   selector: "app-progress-dialog",
