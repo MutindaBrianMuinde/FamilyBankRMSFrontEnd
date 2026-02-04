@@ -8,6 +8,7 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddGlMaintenanceComponent } from "./add-gl-maintenance/add-gl-maintenance.component";
+import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component"; // Added import
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
 
@@ -111,7 +112,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   selectedTabIndex: number = 0; // For tab change
 
   constructor(
-    public dialog: MatDialog,
+    public dialog: MatDialog, // Already there
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
@@ -193,8 +194,13 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   openGL(action: 'view' | 'edit', row: GLAccount) {
     if (action === 'view') {
-      console.log('Viewing GL Account:', row);
-      this.router.navigate(['/admin/configurations/gl-maintenance/view', row.id]);
+      // Open dialog for view
+      this.dialog.open(ViewGlMaintenanceComponent, {
+        width: '1000px',
+        maxWidth: '90vw',
+        panelClass: "app-maker-checker-dialog", // Reuse style if needed
+        data: { glAccount: row } // Pass the row data
+      });
     } else {
       this.router.navigate(['/admin/configurations/gl-maintenance/edit', row.id]);
     }
