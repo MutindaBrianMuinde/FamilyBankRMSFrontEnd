@@ -56,10 +56,10 @@ export class MoveFilesDialogComponent {
     this.dialogRef.close({
       confirmed: true,
       dateFrom: this.data.sourceType === 'EMAIL' 
-        ? this.formatDateForInput(this.dateFrom) 
-        : this.formatDateForInput(this.selectedDate),
+        ? this.formatDate(this.dateFrom) 
+        : this.formatDate(this.selectedDate),
       dateTo: this.data.sourceType === 'EMAIL' 
-        ? this.formatDateForInput(this.dateTo) 
+        ? this.formatDate(this.dateTo) 
         : null,
       moveType: 'folder'
     });
@@ -73,29 +73,29 @@ export class MoveFilesDialogComponent {
     this.dialogRef.close({
       confirmed: true,
       dateFrom: this.data.sourceType === 'EMAIL' 
-        ? this.formatDateForInput(this.dateFrom) 
-        : this.formatDateForInput(this.selectedDate),
+        ? this.formatDate(this.dateFrom) 
+        : this.formatDate(this.selectedDate),
       dateTo: this.data.sourceType === 'EMAIL' 
-        ? this.formatDateForInput(this.dateTo) 
+        ? this.formatDate(this.dateTo) 
         : null,
       moveType: 'file'
     });
   }
 
-  // private formatDate(date: Date): string {
-  //   if (!date) return '';
-  //   const year = date.getFullYear();
-  //   const month = String(date.getMonth() + 1).padStart(2, '0');
-  //   const day = String(date.getDate()).padStart(2, '0');
-  //   return `${year}-${month}-${day}`;
-  // }
+  private formatDate(date: Date): string {
+    if (!date) return '';
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
 
 
-  formatDateForInput(date: Date | null): string {
-  if (!date) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+//   formatDateForInput(date: Date | null): string {
+//   if (!date) return '';
+//   const year = date.getFullYear();
+//   const month = String(date.getMonth() + 1).padStart(2, '0');
+//   const day = String(date.getDate()).padStart(2, '0');
+//   return `${year}-${month}-${day}`;
+// }
 }
