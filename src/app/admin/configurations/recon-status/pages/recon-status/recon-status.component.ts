@@ -6,6 +6,7 @@ import { ReconService, StatusCondition, OperationType, ConditionCategory } from 
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
 import { ModuleTypeHandlerService } from "../../../glconfigs/services/module-type-handler.service";
+import { ViewReconStatusComponent } from "../view-recon-status/view-recon-status.component";
 
 interface ModuleType {
   id: number;
@@ -200,15 +201,10 @@ export class ReconStatusComponent implements OnInit {
 
   viewStatusCondition(row: StatusCondition): void {
     console.log('View clicked for row:', row);
-    if (row.id) {
-      this.router.navigate(['view', row.id], {
-        relativeTo: this.route,
-        state: { statusCondition: row }
-      });
-    } else {
-      console.error('Row ID is undefined');
-      this.notificationService.alertError('Cannot view: Status condition ID is missing');
-    }
+    this.dialog.open(ViewReconStatusComponent, {
+      width: '1000px',
+      data: { status: row }
+    });
   }
 
   editStatusCondition(data: StatusCondition): void {
