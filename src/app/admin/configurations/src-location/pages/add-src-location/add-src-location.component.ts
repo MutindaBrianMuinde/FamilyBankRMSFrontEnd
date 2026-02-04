@@ -765,7 +765,6 @@ connectionTested = false;
 // Update onSubmit method - Auto-opens dialog after successful submission
 onSubmit(): void {
   if (this.showApiConfiguration) {
-    // API configuration logic remains the same
     if (!this.apiConfigForm.valid) {
       this.snackBar.open("Please complete all required fields", "Close", {
         duration: 2000,
