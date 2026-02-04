@@ -15,48 +15,42 @@
       
       <!-- Single Date Picker for SFTP/DATABASE -->
       <div *ngIf="data.sourceType !== 'EMAIL'" class="date-inputs">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Select Date</mat-label>
+        <div class="form-field">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Select Date</label>
           <input 
-            matInput 
-            [matDatepicker]="singlePicker"
+            type="date" 
             [(ngModel)]="selectedDate"
-            [max]="new Date()"
-            required>
-          <mat-datepicker-toggle matSuffix [for]="singlePicker"></mat-datepicker-toggle>
-          <mat-datepicker #singlePicker></mat-datepicker>
-          <mat-hint>Choose the date for file download</mat-hint>
-        </mat-form-field>
+            [max]="formatDateForInput(maxDate)"
+            required
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            placeholder="Select date" />
+        </div>
       </div>
       
       <!-- Date Range Pickers for EMAIL -->
       <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>From Date</mat-label>
+        <div class="form-field">
+          <label class="block text-sm font-medium text-gray-700 mb-1">From Date</label>
           <input 
-            matInput 
-            [matDatepicker]="fromPicker"
+            type="date" 
             [(ngModel)]="dateFrom"
-            [max]="dateTo || new Date()"
-            required>
-          <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
-          <mat-datepicker #fromPicker></mat-datepicker>
-          <mat-hint>Start date for email download</mat-hint>
-        </mat-form-field>
+            [max]="formatDateForInput(dateTo || maxDate)"
+            required
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            placeholder="Start date" />
+        </div>
         
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>To Date</mat-label>
+        <div class="form-field">
+          <label class="block text-sm font-medium text-gray-700 mb-1">To Date</label>
           <input 
-            matInput 
-            [matDatepicker]="toPicker"
+            type="date" 
             [(ngModel)]="dateTo"
-            [min]="dateFrom"
-            [max]="new Date()"
-            required>
-          <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
-          <mat-datepicker #toPicker></mat-datepicker>
-          <mat-hint>End date for email download</mat-hint>
-        </mat-form-field>
+            [min]="formatDateForInput(dateFrom)"
+            [max]="formatDateForInput(maxDate)"
+            required
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            placeholder="End date" />
+        </div>
       </div>
       
       <!-- Validation Message -->

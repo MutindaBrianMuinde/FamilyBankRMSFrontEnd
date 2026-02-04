@@ -28,6 +28,8 @@ export class MoveFilesDialogComponent {
   selectedDate: Date = new Date();
   dateFrom: Date = new Date();
   dateTo: Date = new Date();
+  maxDate: Date = new Date();
+
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
