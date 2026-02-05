@@ -68,30 +68,32 @@ export class SubsidiaryComponent implements OnInit {
     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
   }
 
-  getSubsidiaries(
-    page: number,
-    size: number,
-    sortBy: string,
-    direction: string
-  ) {
-    this.isLoading = true;
+ getSubsidiaries(
+  page: number,
+  size: number,
+  sortBy: string,
+  direction: string
+) {
+  this.isLoading = true;
 
-    this.configService
-      .getAllSubsidiaries(page, size, sortBy, direction)
-      .subscribe(
-        (res) => {
-          this.subsidiaries = res.result?.data || res;
-          this.isLoading = false;
-        },
-        (err) => {
-          console.error("Error fetching subsidiaries:", err);
-          this.isLoading = false;
-          this.snackbar.alertError(
-            "Failed to load subsidiaries: " + err.message
-          );
-        }
-      );
-  }
+  this.configService
+    .getAllSubsidiaries(page, size, sortBy, direction)
+    .subscribe(
+      (res) => {
+        const allSubs = res.result?.data || res;
+        this.subsidiaries = allSubs.filter(sub => sub.status === true);
+
+        this.isLoading = false;
+      },
+      (err) => {
+        console.error("Error fetching subsidiaries:", err);
+        this.isLoading = false;
+        this.snackbar.alertError(
+          "Failed to load subsidiaries: " + err.message
+        );
+      }
+    );
+}
 
   viewsubsidiary(data: any) {
     this.router.navigate([

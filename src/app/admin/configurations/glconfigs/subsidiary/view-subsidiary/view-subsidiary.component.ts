@@ -152,7 +152,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
 
     this.rightColumnFields = [
       { label: 'Subsidiary shortname', value: data.shortName },
-      { label: 'Created At', value: this.formatDotNetDate(data.createdAt) },
+      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
     ];
 
     this.entityActions = [

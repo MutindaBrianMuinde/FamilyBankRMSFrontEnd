@@ -74,7 +74,8 @@ export class CurrencyComponent implements OnInit {
 
     this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction).subscribe({
       next: (res: any) => {
-        this.currencies = res.result?.data || [];
+        const allCurr =  res.result?.data || [];
+        this.currencies = allCurr.filter(sub => sub.status === true);
         this.isLoading = false;
       },
       error: (err) => {
