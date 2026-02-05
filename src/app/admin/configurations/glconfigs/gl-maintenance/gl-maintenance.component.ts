@@ -8,9 +8,9 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddGlMaintenanceComponent } from "./add-gl-maintenance/add-gl-maintenance.component";
-import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component"; // Added import
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
+import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
 
 interface GLAccount {
   id?: number;
@@ -47,15 +47,15 @@ interface GLAccount {
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   baseColumns = [
     { label: "ID", field: "index" },
-    { label: "GL Name", field: "glName" },
-    { label: "GL Number", field: "glNumber" },
+    { label: "GL Account", field: "glName" },
+    // { label: "GL Number", field: "glNumber" },
     //{ label: "Statement Account Number", field: "statementAccountNumber" },
     { label: "Currency", field: "currencyName", extraField: "currencyCode" },
     { label: "Module Type", field: "moduleTypeName" },
     { label: "Status", field: "status", type: "badge" },
     // { label: "Approval Status", field: "approvalStatus", type: 'badge' },
     { label: "Created By", field: "createdBy" }, 
-    { label: "Approved By", field: "verifiedBy" }, 
+    // { label: "Approved By", field: "verifiedBy" }, 
   ];
 
   rejectedColumns = [
@@ -67,7 +67,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     {
       label: 'View',
       icon: 'visibility',
-      onClick: (row: GLAccount) => this.openGL('view', row),
+      onClick: (row: any) => this.viewGl(row),
     },
     {
       label: 'Edit',
@@ -205,6 +205,16 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       this.router.navigate(['/admin/configurations/gl-maintenance/edit', row.id]);
     }
   }
+
+   viewGl(data: any): void {
+      this.dialog.open(ViewGlMaintenanceComponent, {
+        width: '30%',
+        height: '100vh',
+        position: { top: '0', right: '0' },
+        data: { id: data.id },
+        panelClass: 'right-side-dialog'
+      });
+    }
 
   addGLAccount(): void {
     this.router.navigate(['/admin/configurations/gl-maintenance/add']);

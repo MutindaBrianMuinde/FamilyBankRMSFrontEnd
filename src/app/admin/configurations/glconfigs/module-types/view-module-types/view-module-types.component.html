@@ -1,113 +1,15 @@
-<div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-h-[80vh] flex flex-col">
-    <!-- Header -->
-    <div class="flex items-center justify-between mb-6 flex-shrink-0">
-        <h2 class="text-2xl font-semibold !text-[#2A5CAA]">Module Type Details</h2>
-        <button
-            (click)="dialogRef.close()"
-            class="text-gray-500 hover:text-gray-800 transition-colors">
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor">
-                <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M6 18L18 6M6 6l12 12"
-                />
-            </svg>
-        </button>
-    </div>
+<app-view-details
+  *ngIf="!loading"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="router.navigate.bind(router, ['/admin/configurations/module-types'])"
+  [entityName]="module.moduleName"
+  [entityStatus]="module.status"
+  entityImage="assets/images/icons/gl_icon.svg"
 
-    <!-- Scrollable Content -->
-    <div class="overflow-y-auto pr-2 flex-grow">
-        <!-- Transaction Details Section -->
-        <div class="mb-8">
-            <div class="grid grid-cols-2 gap-y-4 gap-x-8">
-                <ng-container *ngFor="let column of modules">
-                    <div
-                        *ngIf="!isArray(data.module[column]) &&
-                        data.module[column] !== null &&
-                        data.module[column] !== undefined" class="contents">
-                        <div class="text-gray-600 font-medium">
-                            {{ formatColumnName(column) }}:
-                        </div>
-
-                        <div class="text-gray-900 font-medium">
-                            <ng-container *ngIf="isDateColumn(column); else normalValue">
-                            {{ data.module[column] | date: 'dd-MM-yyyy' }}
-                            </ng-container>
-
-                            <ng-template #normalValue>
-                            {{ data.module[column] }}
-                            </ng-template>
-                        </div>
-                    </div>
-                </ng-container>
-            </div>
-
-            <!-- GL Maintenances Table -->
-            <div *ngIf="data.module.glMaintenances?.length" class="mt-8">
-                <h3 class="text-sm font-semibold mb-2" style="color: #2A5CAA">
-                    GL Maintenances
-                </h3>
-
-                <div class="border-b border-gray-200 mb-4"></div>
-
-                <div class="overflow-x-auto">
-                    <table class="min-w-full border border-gray-200 rounded-lg">
-                        <thead class="bg-gray-100 text-gray-700">
-                            <tr>
-                                <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">GL Name</th>
-                                <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">GL Number</th>
-                                <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Currency</th>
-                                <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Tolerance</th>
-                                <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Approval Status</th>
-                                <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Status</th>
-                            </tr>
-                        </thead>
-
-                        <tbody class="bg-white">
-                            <tr
-                                *ngFor="let gl of data.module.glMaintenances"
-                                class="border-t hover:bg-gray-50 text-gray-800">
-                                <td class="px-4 py-2 text-sm text-gray-800">
-                                {{ gl.glName }}
-                                </td>
-
-                                <td class="px-4 py-2 text-sm text-gray-800">
-                                {{ gl.glNumber }}
-                                </td>
-
-                                <td class="px-4 py-2 text-sm text-gray-800">
-                                {{ gl.currencyName }}
-                                </td>
-
-                                <td class="px-4 py-2 text-sm text-gray-800">
-                                {{ gl.tolerance }}
-                                </td>
-
-                                <td class="px-4 py-2 text-sm text-gray-800">
-                                {{ gl.approvalStatus }}
-                                </td>
-
-                                <td class="px-4 py-2 text-sm">
-                                    <span
-                                        class="px-2 py-1 rounded-full text-xs font-semibold"
-                                        [ngClass]="
-                                        gl.status
-                                            ? 'bg-green-100 text-green-700'
-                                            : 'bg-red-100 text-red-700'">
-                                        {{ gl.status ? 'Active' : 'Inactive' }}
-                                    </span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs">
+</app-view-details>

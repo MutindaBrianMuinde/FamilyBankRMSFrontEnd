@@ -1,6 +1,14 @@
-import { Component, Inject, OnInit } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { BaseComponent } from 'src/app/shared/components/base/base.component';
+import { Component, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { ConfigshandlerService } from '../../services/configshandler.service';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
+import { MatchingConfigurationsService } from '../../../matching-configurations.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ReconService } from '../../../recon-status/recon.service';
+import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 
 @Component({
   selector: 'app-view-module-types',
@@ -8,28 +16,188 @@ import { BaseComponent } from 'src/app/shared/components/base/base.component';
   styleUrl: './view-module-types.component.sass',
   standalone: false,
 })
-export class ViewModuleTypesComponent extends BaseComponent implements OnInit {
-  modules: string[] = [];
+export class ViewModuleTypesComponent {
+  private subject = new Subject<void>();
+  loading = true;
+
+  page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "asc";
+
+  module!: any;
+  isLoading = true;
+  moduleTypes: any[] = [];
+  dataSource!: MatTableDataSource<any>;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+
+  glAccounts: any[] = [];
+  matchingRules: any[] = [];
+  statusConditions: any[] = [];
+
+  tabs: ViewTab<any>[] = [];
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+
+  headerTitle = 'Module Details';
+  headerSubtitle = 'View module configuration';
 
   constructor(
-    public dialogRef: MatDialogRef<ViewModuleTypesComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any,
-  ) {
-    super();
-    this.modules = Object.keys(data.module || {});
+    private route: ActivatedRoute,
+    private router: Router,
+    private configService: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
+    private statusService: ReconService,
+    private snackbar: SnackbarService
+  ) { }
+
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    if (idParam) {
+      const id = Number(idParam);
+      this.loadModuleDetails(id);
+    }
   }
 
-  formatColumnName(column: string): string {
-    return column
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase());
+  loadModuleDetails(id: number): void {
+    this.loading = true;
+
+    forkJoin({
+      module: this.configService.getModuleTypeById(id),
+      gls: this.configService.getAllGLAccounts(),
+      matching: this.matchingService.getAll(),
+      statuses: this.statusService.getAllStatusConditions(0, 100, 'id', 'asc')
+    }).pipe(takeUntil(this.subject))
+      .subscribe({
+       next: ({ module, gls, matching, statuses }) => {
+  this.module = module;
+
+  this.glAccounts = (gls?.result?.data ?? []).filter(
+    (gl: any) => gl.moduleTypeId === module.id
+  );
+
+  this.matchingRules = (matching || [])
+  .filter(config => config.moduleTypeId === module.id)
+  .flatMap(config => config.rules ?? [])
+  .map(rule => ({
+    ...rule,
+    matchingConfigName: matching
+      .find(cfg => (cfg.rules ?? []).includes(rule))
+      ?.matchingConfigName
+  }));
+
+  this.statusConditions = statuses;
+
+  this.buildColumns(module);
+  this.buildTabs(this.glAccounts, this.matchingRules, statuses);
+
+  this.loading = false;
+},
+        error: (err) => {
+          this.snackbar.alertError('Failed to load module data: ' + err.message);
+          this.loading = false;
+        }
+      });
   }
 
-  isDateColumn(column: string): boolean {
-    return column.toLowerCase().includes('date');
+  buildColumns(module: any): void {
+    this.leftColumnFields = [
+      { label: 'Module Name', value: module.moduleName },
+      { label: 'Recon Type', value: module.reconType },
+    ];
+
+    this.rightColumnFields = [
+      { label: 'Process Type', value: module.processType },
+      { label: 'Subsidiary', value: module.subsidiaryName },
+    ];
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editModuleType()
+      }
+    ];
   }
 
-  isArray(value: any): boolean {
-    return Array.isArray(value);
+  buildTabs(gls: any[], matching: any[], statuses: any[]): void {
+    this.tabs = [
+      {
+        label: 'GL Accounts',
+        icon: 'gl_icon.svg',
+        data: gls,
+        columns: [
+          { label: 'Gl Account', field: 'glName' },
+          { label: 'Gl Number', field: 'glNumber' },
+          { label: 'Statement Account Number', field: 'statementAccountNumber' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+          actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.viewModuleType()
+          }
+        ]
+      },
+      {
+        label: 'Matching Rules',
+        icon: 'matching_icon.svg',
+        data: this.matchingRules,
+        columns: [
+          { label: 'Rule Name', field: 'matchingRuleName' },
+          { label: 'Source Column', field: 'sourceColumn' },
+          { label: 'Destination Column', field: 'destinationColumn' },
+          { label: 'Operator', field: 'operator' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+          actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.viewModuleType()
+          }
+        ]
+      },
+      {
+        label: 'Status Classifications',
+        icon: 'status_icon.svg',
+        data: statuses,
+        columns: [
+          { label: 'Status Name', field: 'statusName' },
+          { label: 'Priority', field: 'priority' },
+          { label: 'Description', field: 'reason' },
+          { label: 'Status', field: 'isActive', type: 'badge' }
+        ],
+          actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.viewModuleType()
+          }
+        ]
+      }
+    ];
+  }
+
+  ngOnDestroy(): void {
+    this.subject.next();
+    this.subject.complete();
+  }
+
+
+
+  editModuleType(): void {
+    this.router.navigate([
+      '/admin/configurations/module-types',
+    ]);
+  }
+
+    viewModuleType(): void {
+    this.router.navigate([
+      '/admin/configurations/module-types',
+    ]);
   }
 }

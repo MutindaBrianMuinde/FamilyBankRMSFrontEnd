@@ -1,4 +1,14 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { ConfigshandlerService } from '../../services/configshandler.service';
+import { UserService } from 'src/app/data/services/user.service';
+import { User } from 'src/app/core/models/user';
+import { Subject, takeUntil } from 'rxjs';
+import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 @Component({
   selector: 'app-view-subsidiary',
@@ -6,6 +16,217 @@ import { Component } from '@angular/core';
   templateUrl: './view-subsidiary.component.html',
   styleUrl: './view-subsidiary.component.sass'
 })
-export class ViewSubsidiaryComponent {
+export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
+  private subject = new Subject<void>();
+  subsidiary!: any;
+  loading = true;
 
+  users: User[] = [];
+  isLoading = true;
+  dataSource!: MatTableDataSource<any>;
+  @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
+  @ViewChild(MatSort, { static: true }) sort: MatSort;
+  @ViewChild("filter", { static: true }) filter: ElementRef;
+
+  moduleTypes: any[] = [];
+  page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "asc";
+
+  headerTitle = 'Subsidiary Details';
+  headerSubtitle = 'View subsidiary configuration';
+
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+  tabs: ViewTab<any>[] = [];
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private subsidiaryService: ConfigshandlerService,
+    private userService: UserService,
+    private snackbar: SnackbarService,
+  ) { }
+  @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
+
+
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+
+    if (idParam) {
+      const id = Number(idParam);
+      this.loadSubsidiary(id);
+      this.userService.fetchAllUserAccounts()
+        .pipe(takeUntil(this.subject))
+        .subscribe({
+          next: (res) => {
+            const users = res.users ?? [];
+            if (this.subsidiary) {
+              this.buildView(this.subsidiary, users);
+            }
+          },
+          error: (err) => console.error(err)
+        });
+    }
+  }
+
+  loadSubsidiary(id: number): void {
+    this.subsidiaryService.getSubsidiaryById(id).subscribe({
+      next: (res) => {
+        this.subsidiary = res;
+        this.buildView(res);
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+      }
+    });
+  }
+
+  getAllUsers() {
+    this.userService
+      .fetchAllUserAccounts()
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          this.users = res.users;
+
+          console.log("Users ", this.users);
+
+          if (this.users.length > 0) {
+            this.isLoading = false;
+
+            this.dataSource = new MatTableDataSource<any>(this.users);
+            this.dataSource.paginator = this.paginator;
+            this.dataSource.sort = this.sort;
+          }
+        },
+        error: (err) => {
+          this.isLoading = false;
+          throw err;
+        },
+      });
+  }
+
+  getModules(): void {
+    this.isLoading = true;
+    this.subsidiaryService
+      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .subscribe({
+        next: (res: any) => {
+          this.moduleTypes = res.result?.data || [];
+          const moduleTab = this.tabs.find(tab => tab.label === 'Modules');
+          if (moduleTab) {
+            moduleTab.data = this.moduleTypes;
+            if (this.viewDetailsComponent.activeTabIndex === this.tabs.indexOf(moduleTab)) {
+              this.viewDetailsComponent.applyFilter();
+            }
+          }
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError("Failed to load Module Types: " + err.message);
+          this.isLoading = false;
+        },
+      });
+  }
+
+  formatDotNetDate(dateArray: number[]): string {
+    if (!dateArray || dateArray.length < 3) return '';
+    const [year, month, day] = dateArray;
+    const jsDate = new Date(year, month - 1, day);
+    const dayStr = jsDate.getDate().toString().padStart(2, '0');
+    const monthStr = (jsDate.getMonth() + 1).toString().padStart(2, '0');
+    const yearStr = jsDate.getFullYear();
+
+    return `${dayStr}/${monthStr}/${yearStr}`;
+  }
+
+  buildView(data: any, users: any[] = []): void {
+    this.leftColumnFields = [
+      { label: 'Subsidiary Name', value: data.subsidiaryName },
+      { label: 'Subsidiary Code', value: data.subsidiaryCode },
+    ];
+
+    this.rightColumnFields = [
+      { label: 'Subsidiary shortname', value: data.shortName },
+      { label: 'Created At', value: this.formatDotNetDate(data.createdAt) },
+    ];
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editSubsidiary()
+      }
+    ];
+
+    const formattedUsers = users.map(u => ({
+      ...u,
+      roles: u.roles.map((r: any) => r.name).join(', ')
+    }));
+
+    this.tabs = [
+      {
+        label: 'Modules',
+        icon: 'modules_icon.svg',
+        data: this.moduleTypes ?? [],
+        columns: [
+          { label: 'Module Name', field: 'moduleName' },
+          { label: 'Process Type', field: 'processType' },
+          { label: 'recon type', field: 'reconType' },
+          { label: 'Status', field: 'status', type: 'badge' },
+        ],
+        actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.viewUser(row)
+          }
+        ]
+      },
+      {
+        label: 'Users',
+        icon: 'accounts_icon.svg',
+        data: formattedUsers || [],
+        columns: [
+          { label: 'First Name', field: 'firstName' },
+          { label: 'Last Name', field: 'lastName' },
+          { label: 'Email', field: 'email' },
+          { label: 'Role', field: 'roles' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+        actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.viewUser(row)
+          }
+        ]
+      },
+    ];
+    this.getModules();
+  }
+
+  back(): void {
+    this.router.navigate(['/admin/configurations/subsidiary']);
+  }
+
+  editSubsidiary(): void {
+    this.router.navigate([
+      '/admin/subsidiary/edit',
+      this.subsidiary.id
+    ]);
+  }
+
+  viewUser(user: any): void {
+    this.router.navigate(['/admin/users/view', user.id]);
+  }
+
+  ngOnDestroy(): void {
+    this.subject.next();
+    this.subject.complete();
+  }
 }
