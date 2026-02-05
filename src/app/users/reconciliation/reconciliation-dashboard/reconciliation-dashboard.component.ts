@@ -83,17 +83,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   reversalRecords: number = 0;
   chargeRecords: number = 0;
   finChargesRecords: number = 0;
-
-  tabTotals: Record<string, number> = {
-    'All Records': 0,
-    'Matches': 0,
-    'Exceptions': 0,
-    'Pending': 0,
-    'Manual': 0,
-    'Auto Reversal': 0,
-    'Charges': 0,
-    'Spillovers': 0
-  };
+  summary: any;
 
   selectedProcessingDate!: string;
   selectedModuleTypeId!: number;
@@ -178,7 +168,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
       { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' }
+      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' },
+      { title: 'Summary', subTitle: 'Generate Summary Transactions Records Excel', count: this.summary, icon: 'accounts_icon.svg' }
     ],
   };
 
@@ -423,6 +414,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             return;
           }
 
+          const distinctStatuses = analytics.distinctStatuses || [];
+
+          this.statuses = distinctStatuses.map((status: string) => {
+            const normalized = this.normalizeStatus(status);
+            return {
+              name: normalized,
+              key: normalized
+            };
+          });
+
           this.allRecords = analytics.totalCount ?? 0;
           this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
 
@@ -445,7 +446,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.allRecords = 0;
     this.matchedRecords = 0;
     this.manualRecords = 0;
-    this.parentContainers = [[], [], []];
+    // this.parentContainers = [[], [], []];
     // this.cardList = [];
   }
 
@@ -630,6 +631,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       statusKey: 'Manual'
     };
 
+    const summary = {
+      title: 'Summary',
+      subTitle: 'Generate Summary Transactions Records Excel',
+      count: this.summary,
+      icon: 'accounts_icon.svg',
+    };
+
     const statusCards = Object.keys(breakdown)
       .filter(status => status !== 'Match' && status !== 'Manual')
       .map(statusKey => {
@@ -644,7 +652,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         };
       });
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
   }
 
   private buildCardsFromStatuses(): void {
@@ -674,6 +682,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       statusKey: 'Manual'
     };
 
+    const summary = {
+      title: 'Summary',
+      subTitle: 'Generate Summary Transactions Records Excel',
+      count: this.summary,
+      icon: 'accounts_icon.svg',
+    };
+
     const statusCards = this.statuses
       .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
       .map(status => ({
@@ -684,7 +699,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         statusKey: status.key
       }));
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
   }
 
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
