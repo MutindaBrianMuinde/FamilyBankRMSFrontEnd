@@ -133,12 +133,12 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   }
 
   getStatusBadge(status: string) {
-    const statusLower = (status || '')
+    const statusLower = (status || '').toLowerCase();
     
     switch (statusLower) {
       case 'approved':
         return { text: 'Approved', color: 'green' };
-      case 'PENDING':
+      case 'pending':
         return { text: 'Pending', color: 'blue' };
       case 'pending_delete':
         return { text: 'Pending Deletion', color: 'red' };

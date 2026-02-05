@@ -761,7 +761,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // this.getStatus(0, this.pageSize);
   }
 
-  async onModuleTypeChange(moduleTypeId: number) {
+  onModuleTypeChange(moduleTypeId: number) {
     console.log("Selected Module Type ID:", moduleTypeId);
     this.selectedModuleTypeId = +moduleTypeId;
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
