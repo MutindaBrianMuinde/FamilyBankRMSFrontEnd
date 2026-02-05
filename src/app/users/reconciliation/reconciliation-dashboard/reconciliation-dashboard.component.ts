@@ -276,6 +276,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentPage = 0;
     this.updateColumns();
     await this.getTransactionsByStatus(this.activeTab);
+    await this.getHTTUMByFlag(this.activeTab);
     this.buildColumnPreferenceData();
     console.log("columnPreferenceData", this.columnPreferenceData)
   }
@@ -590,6 +591,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
+  updateTable(event: number) {
+    this.getTransactionsByStatus(this.activeTab);
+    this.getHTTUMByFlag(this.activeTab);
+  }
+
   private buildCards(): void {
     if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
       this.buildCardsFromAnalytics();
@@ -688,6 +694,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
     this.getTransactionsByStatus(this.activeTab);
+    this.getHTTUMByFlag(this.activeTab);
   }
 
   generateExcelReport(card: Card): void {

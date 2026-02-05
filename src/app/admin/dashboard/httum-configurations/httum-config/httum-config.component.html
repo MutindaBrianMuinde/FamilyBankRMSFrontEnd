@@ -30,6 +30,7 @@
                     [columns]="pendingColumns"
                     [data]="httumDataMap['PENDING']"
                     [actions]="pendingActions"
+                    (update)="updateTable($event)"
                     (search)="updateSearch($event,'PENDING')"
                 ></app-httum-config-table>
                 </ng-template>
@@ -45,6 +46,7 @@
                     [columns]="approvedColumns"
                     [data]="httumDataMap['APPROVED']"
                     [actions]="approvedActions"
+                    (update)="updateTable($event)"
                     (search)="updateSearch($event,'APPROVED')"
                 ></app-httum-config-table>
                 </ng-template>
@@ -60,6 +62,7 @@
                     [columns]="pendingDeletionColumns"
                     [data]="httumDataMap['PENDING_DELETE']"
                     [actions]="deletingActions"
+                    (update)="updateTable($event)"
                     (search)="updateSearch($event,'PENDING_DELETE')"
                 ></app-httum-config-table>
                 </ng-template>

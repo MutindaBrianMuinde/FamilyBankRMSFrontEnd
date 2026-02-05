@@ -23,9 +23,9 @@
     </div>
 
     <ng-container>
-        <button *ngIf="pageTitle === 'Validate HTTUM'" [hidden]="!selection.hasValue()"
-            (click)="validateHTTUM()"
-            matTooltip="{{'Verify'}}"
+        <button *ngIf="activeTab === 'Validate HTTUM'"
+            (click)="validateHTTUM()" 
+            matTooltip="{{'Validate'}}"
             matTooltipPosition="below"
             class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
@@ -42,8 +42,8 @@
     </ng-container>
 
     <ng-container>
-        <button *ngIf="pageTitle === 'Verify HTTUM'" [hidden]="!selection.hasValue()"
-            (click)="verifyHTTUM()"
+        <button 
+            (click)="verifyHTTUM()" *ngIf="activeTab === 'Verify HTTUM'"
             matTooltip="{{'Verify'}}"
             matTooltipPosition="below"
             class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
@@ -107,7 +107,8 @@
                             <input
                                 type="checkbox"
                                 [checked]="isAllSelected()"
-                                (click)="toggleAll($event)"
+                                [indeterminate]="isIndeterminate()"
+                                (click)="masterToggle($event)"
                                 class="cursor-pointer accent-[#2A5CAA]"
                             />
                         </ng-container>
@@ -138,8 +139,8 @@
                             <!-- ROW CHECKBOX -->
                             <ng-container *ngSwitchCase="'checkbox'">
                                 <input 
-                                type="checkbox" [checked]="isSelected(row)" (click)="toggleRow(row, $event)"
-                                *ngIf="showSelectColumn" class="cursor-pointer accent-[#2A5CAA]" />
+                                type="checkbox" [checked]="selection.isSelected(row)" (click)="toggleRow(row, $event)"
+                                class="cursor-pointer accent-[#2A5CAA]" />
                             </ng-container>
 
                             <!-- BADGE -->

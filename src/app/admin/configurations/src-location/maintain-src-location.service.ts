@@ -1,30 +1,30 @@
-import { Injectable } from '@angular/core';
+// import { Injectable } from '@angular/core';
 
-@Injectable({
-  providedIn: 'root'
-})
-export class MaintainSrcLocationService {
+// @Injectable({
+//   providedIn: 'root'
+// })
+// export class MaintainSrcLocationService {
 
-  constructor() { }
+//   constructor() { }
 
 
-  getAllFileSources(): Observable<any> {
-  return this.http.get(`${this.apiUrl}/file-sources`);
-}
+//   getAllFileSources(): Observable<any> {
+//   return this.http.get(`${this.apiUrl}/file-sources`);
+// }
 
-createFileSource(data: any): Observable<any> {
-  return this.http.post(`${this.apiUrl}/file-sources`, data);
-}
+// createFileSource(data: any): Observable<any> {
+//   return this.http.post(`${this.apiUrl}/file-sources`, data);
+// }
 
-updateFileSource(id: number, data: any): Observable<any> {
-  return this.http.put(`${this.apiUrl}/file-sources/${id}`, data);
-}
+// updateFileSource(id: number, data: any): Observable<any> {
+//   return this.http.put(`${this.apiUrl}/file-sources/${id}`, data);
+// }
 
-deleteFileSource(id: number): Observable<any> {
-  return this.http.delete(`${this.apiUrl}/file-sources/${id}`);
-}
+// deleteFileSource(id: number): Observable<any> {
+//   return this.http.delete(`${this.apiUrl}/file-sources/${id}`);
+// }
 
-activateFileSource(id: number): Observable<any> {
-  return this.http.patch(`${this.apiUrl}/file-sources/${id}/activate`, {});
-}
-}
+// activateFileSource(id: number): Observable<any> {
+//   return this.http.patch(`${this.apiUrl}/file-sources/${id}/activate`, {});
+// }
+// }
