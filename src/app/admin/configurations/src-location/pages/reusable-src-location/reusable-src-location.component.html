@@ -1,1 +1,100 @@
-<p>reusable-src-location works!</p>
+<div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-h-[80vh] flex flex-col">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6 flex-shrink-0">
+        <h2 class="text-2xl font-semibold !text-[#2A5CAA]">File Source Details</h2>
+        <button
+            (click)="dialogRef.close()"
+            class="text-gray-500 hover:text-gray-800 transition-colors">
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+                />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Scrollable Content -->
+    <div class="overflow-y-auto pr-2 flex-grow">
+        <!-- Transaction Details Section -->
+        <div class="mb-8">
+            <div class="grid grid-cols-2 gap-y-4 gap-x-8">
+                <ng-container *ngFor="let column of srcLocations">
+                    <div
+                        *ngIf="!isArray(data.src[column]) &&
+                        !isObject(data.src[column]) &&
+                        data.src[column] !== null &&
+                        data.src[column] !== undefined" class="contents">
+                        <div class="text-gray-600 font-medium">
+                            {{ formatColumnName(column) }}:
+                        </div>
+
+                        <div class="text-gray-900 font-medium">
+                            <ng-container *ngIf="isDateColumn(column); else normalValue">
+                            {{ data.src[column] | date: 'dd-MM-yyyy' }}
+                            </ng-container>
+
+                            <ng-template #normalValue>
+                            {{ data.src[column] }}
+                            </ng-template>
+                        </div>
+                    </div>
+                </ng-container>
+
+                <!-- Recon File Configuration -->
+                <ng-container *ngIf="data.src.reconFileConfig">
+                    <div class="contents">
+                        <div class="text-gray-600 font-medium">Recon File Type:</div>
+                        <div class="text-gray-900 font-medium">
+                        {{ data.src.reconFileConfig.fileType }}
+                        </div>
+                    </div>
+
+                    <div class="contents">
+                        <div class="text-gray-600 font-medium">Recon Source Type:</div>
+                        <div class="text-gray-900 font-medium">
+                        {{ data.src.reconFileConfig.sourceType }}
+                        </div>
+                    </div>
+                </ng-container>
+
+                <!-- GL Maintenance -->
+                <ng-container *ngIf="data.src.reconFileConfig?.glMaintenance">
+                    <div class="contents">
+                        <div class="text-gray-600 font-medium">GL Name:</div>
+                        <div class="text-gray-900 font-medium">
+                        {{ data.src.reconFileConfig.glMaintenance.glName }}
+                        </div>
+                    </div>
+
+                    <div class="contents">
+                        <div class="text-gray-600 font-medium">GL Number:</div>
+                        <div class="text-gray-900 font-medium">
+                        {{ data.src.reconFileConfig.glMaintenance.glNumber }}
+                        </div>
+                    </div>
+
+                    <div class="contents">
+                        <div class="text-gray-600 font-medium">GL Status:</div>
+                        <div class="flex items-center">
+                            <span
+                                class="px-3 py-1 rounded-full text-sm font-semibold inline-block border"
+                                [ngClass]="data.src.reconFileConfig.glMaintenance.status ?
+                                'bg-emerald-100 text-emerald-800 border-emerald-300' :
+                                'bg-rose-100 text-rose-800 border-rose-300'">
+                                {{ data.src.reconFileConfig.glMaintenance.status ? 'Active' : 'Inactive' }}
+                            </span>
+                        </div>
+                    </div>
+                </ng-container>
+            </div>
+        </div>
+    </div>
+</div>

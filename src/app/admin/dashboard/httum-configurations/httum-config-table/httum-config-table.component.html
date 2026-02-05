@@ -173,7 +173,7 @@
                         *ngFor="let col of columns"
                         class="px-3 py-0.5 text-sm text-gray-900 truncate"
                         style="font-family: Inter, Helvetica, Arial, sans-serif">
-                        <ng-container [ngSwitch]="col.field">
+                        <ng-container [ngSwitch]="col.type">
                             <!-- ROW CHECKBOX -->
                             <ng-container *ngSwitchCase="'select'">
                                 <input

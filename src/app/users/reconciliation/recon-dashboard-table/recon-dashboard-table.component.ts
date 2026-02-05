@@ -6,7 +6,8 @@ import {
   Output,
   OnInit,
   SimpleChanges,
-  OnChanges
+  OnChanges,
+  ChangeDetectorRef
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
@@ -30,6 +31,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
+  @Input() activeTab: string;
 
   @Input() showSearch = true;
   @Input() searchPlaceholder = "Search";
@@ -45,24 +47,35 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
   @Output() rowClick = new EventEmitter<any>();
   @Output() columnsChanged = new EventEmitter<any>();
+  @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
 
   filteredData: any[] = [];
   selection = new SelectionModel<any>(true, []); // true = multiple selection
 
   constructor(
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private cdr: ChangeDetectorRef 
   ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
+    console.log('tab', this.activeTab);
+    if (changes['columns'] && this.showSelectColumn) {
+      const hasSelect = this.columns.some(c => c.field === 'select');
+      if (!hasSelect) {
+        this.columns = [
+          { field: 'select', label: '', type: 'checkbox' }, // Changed from 'select' to 'checkbox'
+          ...this.columns
+        ];
+      }
+    }
+
     if (changes["data"]) {
       this.applyFilter();
-      this.selectedRows.clear();
-      this.updatePagedData(); // Add this line
+      this.updatePagedData();
+      // // Clear selection when data changes
+      // this.selection.clear();
+      // this.cdr.detectChanges();
     }
-    
-    // if (changes["pageIndex"] || changes["pageSize"]) {
-    //   this.updatePagedData(); // Add this line
-    // }
   }
 
   // Add this new method
@@ -93,7 +106,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   get showSelectColumn(): boolean {
-    return ['Validate HTTUM', 'Verify HTTUM'].includes(this.pageTitle);
+    return ['Validate HTTUM', 'Verify HTTUM'].includes(this.TableSubtitle);
   }
 
   validateHTTUM() {
@@ -107,12 +120,17 @@ export class ReconDashboardTableComponent implements OnChanges {
       data: {
         data: exceptionId,
         action: "Delete",
-        title: "Validate HTTUM",
+        title: this.activeTab,
       }
     });
-    dialogRef.afterClosed().subscribe(() => {
-      // this.triggerAnalytics.emit();
-      // this.refresh();
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result === 'success') {
+        console.log('result', result);
+        this.selection.clear();          // ✅ clear selected rows
+        this.triggerAnalytics.emit();    // ✅ parent refetches data
+        this.pageIndex = 0;              // optional: reset pagination
+        this.updatePagedData();          // ✅ redraw table
+      }
     });
   }
 
@@ -130,9 +148,14 @@ export class ReconDashboardTableComponent implements OnChanges {
         title: "Verify HTTUM",
       }
     });
-    dialogRef.afterClosed().subscribe(() => {
-      // this.triggerAnalytics.emit();
-      // this.refresh();
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result === 'success') {
+        console.log('result', result);
+        this.selection.clear();          // ✅ clear selected rows
+        this.triggerAnalytics.emit();    // ✅ parent refetches data
+        this.pageIndex = 0;              // optional: reset pagination
+        this.updatePagedData();          // ✅ redraw table
+      }
     });
   }
   
@@ -178,32 +201,38 @@ export class ReconDashboardTableComponent implements OnChanges {
       });
   }
 
-  /* CHECKBOX SELECTION */
-  toggleRow(row: any, event?: Event): void {
-    event?.stopPropagation();
-    this.selectedRows.has(row)
-      ? this.selectedRows.delete(row)
-      : this.selectedRows.add(row);
+  get canShowActionButton(): boolean {
+    return (this.TableSubtitle === 'Validate HTTUM' || this.TableSubtitle === 'Verify HTTUM') 
+    && this.selection.hasValue();
   }
 
-  toggleAll(event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
-    if (checked) {
-      this.pagedData.forEach(r => this.selectedRows.add(r));
+  isAllSelected() {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected === numRows;
+  }
+
+  masterToggle(event: Event): void {
+    event.stopPropagation();
+
+    if (this.isAllSelected()) {
+      this.selection.clear();
     } else {
-      this.selectedRows.clear();
+      this.filteredData.forEach(row => this.selection.select(row));
     }
+    this.cdr.detectChanges();
   }
 
-  isSelected(row: any): boolean {
-    return this.selectedRows.has(row);
+  isIndeterminate(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.pagedData.length;
+    return numSelected > 0 && numSelected < numRows;
   }
 
-  isAllSelected(): boolean {
-    return (
-      this.pagedData.length > 0 &&
-      this.selectedRows.size === this.pagedData.length
-    );
+  toggleRow(row: any, event: Event): void {
+    event.stopPropagation();
+    this.selection.toggle(row);
+    this.cdr.detectChanges();
   }
 
   formatBackendDate(value: any): Date | null {

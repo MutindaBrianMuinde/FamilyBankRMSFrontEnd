@@ -132,7 +132,8 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   private createForm(): FormGroup {
     return this.fb.group({
       fileName: ["", [Validators.required, Validators.maxLength(100)]],
-      fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
+      fileExtension: [""],
+      // fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
       fileType: ["", Validators.required],
       sourceType: ["", Validators.required],
       glMaintenanceId: [null, Validators.required],

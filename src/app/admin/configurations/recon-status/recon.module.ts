@@ -17,13 +17,15 @@ import {MatAutocompleteModule} from '@angular/material/autocomplete';
 import { ReconStatusComponent } from './pages/recon-status/recon-status.component';
 import { AddStatusConditionsComponent } from './pages/add-status-conditions/add-status-conditions.component';
 import { ReconRoutingModule } from './recon-routing.module';
+import { ViewReconStatusComponent } from './pages/view-recon-status/view-recon-status.component';
 
 
 
 @NgModule({
   declarations: [
     ReconStatusComponent,
-    AddStatusConditionsComponent
+    AddStatusConditionsComponent,
+    ViewReconStatusComponent
   ],
   imports: [
     CommonModule,

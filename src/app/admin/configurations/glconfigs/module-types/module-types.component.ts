@@ -41,11 +41,7 @@ export class ModuleTypesComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/module-types/view",
-          row.id,
-        ]),
+      onClick: (row: any) => this.viewModules(row),
     },
     {
       label: "Edit",
@@ -128,6 +124,13 @@ export class ModuleTypesComponent implements OnInit {
     this.router.navigate([
       "/admin/configurations/module-types/add",
     ]);
+  }
+
+  viewModules(row: any) {
+    this.dialog.open(ViewModuleTypesComponent, {
+      width: '1000px',
+      data: { module: row }
+    });
   }
 
   onHeaderButton(id: string) {
