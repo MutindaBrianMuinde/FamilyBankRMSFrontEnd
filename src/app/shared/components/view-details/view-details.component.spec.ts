@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { DynamicViewComponent } from './dynamic-view.component';
+import { ViewDetailsComponent } from './view-details.component';
 
-describe('DynamicViewComponent', () => {
-  let component: DynamicViewComponent;
-  let fixture: ComponentFixture<DynamicViewComponent>;
+describe('ViewDetailsComponent', () => {
+  let component: ViewDetailsComponent;
+  let fixture: ComponentFixture<ViewDetailsComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [DynamicViewComponent]
+      declarations: [ViewDetailsComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(DynamicViewComponent);
+    fixture = TestBed.createComponent(ViewDetailsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

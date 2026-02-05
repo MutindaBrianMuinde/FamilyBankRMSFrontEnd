@@ -28,7 +28,6 @@
   padding: 20px 22px;
   margin-bottom: 20px;
 
-  /* ── header ── */
   &__header {
     display: flex;
     align-items: flex-start;
@@ -54,7 +53,6 @@
   }
 }
 
-/* ═══ PROFILE ROW ════════════════════════════════════════════ */
 .profile-row {
   display: flex;
   align-items: flex-start;
@@ -64,54 +62,51 @@
   border-radius: 9px;
   padding: 16px 18px;
 
-  /* ── avatar ── */
   &__avatar {
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    border: 3px solid var(--clr-primary);
-    background: #dbeafe;
-    color: var(--clr-primary);
+    border: 2px solid #2A5CAA;
+    background: transparent;
+    color: #2A5CAA;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 
-    mat-icon {
-      font-size: 28px;
-      line-height: 1;
-    }
+    mat-icon { font-size: 28px; line-height: 1; }
   }
 
-  /* ── details ── */
   &__details { flex: 1; min-width: 0; }
 
   &__name-wrap {
     display: flex;
     align-items: center;
     gap: 8px;
+    margin-bottom: 10px;
   }
 
-  &__name {
-    font-size: 17px;
-    font-weight: 700;
-    color: var(--clr-text-dark);
-    margin: 0;
-  }
+  &__name { font-size: 17px; font-weight: 700; color: var(--clr-text-dark); margin: 0; }
 
-  /* ── 2-col meta grid ── */
+  /* ── 3-column meta grid ── */
   &__meta {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 36px;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 24px;
     row-gap: 5px;
-    margin-top: 10px;
+    margin-top: 0;
   }
 
+  /* Assign specific grid positions */
   &__meta-item {
     display: flex;
     align-items: baseline;
     gap: 8px;
+
+    &:nth-child(1) { grid-column: 1; } /* Email */
+    &:nth-child(2) { grid-column: 2; } /* Role */
+    &:nth-child(3) { grid-column: 1; grid-row: 2; } /* Username */
+    &:nth-child(4) { grid-column: 3; grid-row: 2; } /* Subsidiary */
   }
 
   &__meta-label {
@@ -125,10 +120,7 @@
     font-size: 13px;
     color: var(--clr-text);
 
-    &--bold {
-      font-weight: 700;
-      color: var(--clr-text-dark);
-    }
+    &--bold { font-weight: 700; color: var(--clr-text-dark); }
 
     &--link {
       color: var(--clr-primary);
@@ -138,21 +130,15 @@
       align-items: center;
       gap: 3px;
 
-      mat-icon {
-        font-size: 14px;
-        line-height: 1;
-        vertical-align: middle;
-      }
-
+      mat-icon { font-size: 14px; line-height: 1; vertical-align: middle; }
       &:hover { text-decoration: underline; }
     }
   }
 
-  /* ── edit button sits at the end ── */
   > button { flex-shrink: 0; align-self: center; }
 }
 
-/* ═══ LOCKED BADGE ═══════════════════════════════════════════ */
+
 .badge {
   display: inline-block;
   font-size: 10px;
@@ -166,14 +152,11 @@
   }
 }
 
-/* ═══ TABS ═══════════════════════════════════════════════════ */
 .profile-tabs {
-  /* mat-tab-group chrome tweaks */
   mat-tab-header {
     border-bottom: 1px solid var(--clr-border);
   }
 
-  /* icon + label together in the tab label */
   mat-icon {
     font-size: 18px;
     margin-right: 6px;
@@ -182,12 +165,10 @@
   }
 }
 
-/* ── content area beneath each tab ── */
 .tab-content {
   padding-top: 16px;
 }
 
-/* ═══ RESPONSIVE ═════════════════════════════════════════════ */
 @media (max-width: 640px) {
   .profile-row {
     flex-direction: column;

@@ -7,6 +7,8 @@ import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
+import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component";
+import { MatDialog } from "@angular/material/dialog";
 
 interface FileConfiguration {
   id?: number;
@@ -91,7 +93,8 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+     private dialog: MatDialog,
   ) {
     this.dataSource = new MatTableDataSource<FileConfiguration>([]);
   }
@@ -147,66 +150,17 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     console.log(this.route);
   this.router.navigate(['/admin/configurations/file-configs/create-config']);
 }
-  // addFileConfiguration(): void {
-  //   const dialogConfig = new MatDialogConfig();
-  //   dialogConfig.disableClose = false;
-  //   dialogConfig.autoFocus = true;
-  //   dialogConfig.width = "95vw";
-  //   dialogConfig.maxWidth = "1000px";
-  //   dialogConfig.maxHeight = "90vh";
-  //   dialogConfig.panelClass = "file-configuration-dialog";
 
-  //   const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
 
-  //   dialogRef.afterClosed().subscribe((result) => {
-  //     if (result) {
-  //       this.refresh();
-  //     }
-  //   });
-  // }
-  // viewFileConfiguration(data: FileConfiguration): void {
-  //   this.router.navigate(
-  //     [`/admin/configurations/file-configuration/view-file-configuration`],
-  //     {
-  //       state: {
-  //         function_type: "VIEW",
-  //         data,
-  //       },
-  //     }
-  //   );
-  // }
-  // editFileConfiguration(data: FileConfiguration): void {
-  //   const dialogConfig = new MatDialogConfig();
-  //   dialogConfig.disableClose = false;
-  //   dialogConfig.autoFocus = true;
-  //   dialogConfig.width = "95vw";
-  //   dialogConfig.maxWidth = "1000px";
-  //   dialogConfig.maxHeight = "90vh";
-  //   dialogConfig.panelClass = "file-configuration-dialog";
-  //   dialogConfig.data = {
-  //     mode: "edit",
-  //     fileConfiguration: data,
-  //   };
-
-  //   const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
-
-  //   dialogRef.afterClosed().subscribe((result) => {
-  //     if (result) {
-  //       this.notificationService.alertSuccess(
-  //         "File Configuration updated successfully"
-  //       );
-  //       this.refresh();
-  //     }
-  //   });
-  // }
-  viewFileConfiguration(data: FileConfiguration): void {
-    this.router.navigate(
-      ['/admin/configurations/file-configs/create-config'],
-      {
-        queryParams: { id: data.id, mode: 'view' }
-      }
-    );
-  }
+   viewFileConfiguration(data: any): void {
+      this.dialog.open(ViewFileConfigsComponent, {
+        width: '30%',
+        height: '100vh',
+        position: { top: '0', right: '0' },
+        data: { id: data.id },
+        panelClass: 'right-side-dialog'
+      });
+    }
 
   editFileConfiguration(data: FileConfiguration): void {
     this.router.navigate(

@@ -42,8 +42,6 @@ export class AuditingComponent implements OnInit {
   dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>(
     [],
   );
-
-  // pages: number[] = [];
   totalRows = 0;
   pageSize = 7;
   currentPage = 0;
@@ -73,7 +71,7 @@ export class AuditingComponent implements OnInit {
   prevPage() {
     if (this.page > 1) {
       this.page--;
-      this.currentPage = this.page - 1; // API is 0-indexed
+      this.currentPage = this.page - 1;
       this.fetchByDate();
     }
   }

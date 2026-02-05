@@ -7,6 +7,7 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
+import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
 
 @Component({
   selector: "app-module-types",
@@ -96,6 +97,15 @@ export class ModuleTypesComponent implements OnInit {
       });
   }
 
+    viewModuleType(data: any): void {
+      this.dialog.open(ViewModuleTypesComponent, {
+        width: '30%',
+        height: '100vh',
+        position: { top: '0', right: '0' },
+        data: { id: data.id },
+        panelClass: 'right-side-dialog'
+      });
+    }
   refresh(): void {
     this.getModules();
   }
@@ -124,24 +134,6 @@ export class ModuleTypesComponent implements OnInit {
     if (id === "create") this.addModuleType();
   }
 
-  // confirmDelete(row: any): void {
-  //   const confirmed = confirm(
-  //     `Are you sure you want to delete "${row.moduleName}"?`
-  //   );
-
-  //   if (!confirmed) return;
-
-  //   // this.configService.deleteModuleType(row.id).subscribe({
-  //   //   next: () => {
-  //   //     this.snackbar.alertSuccess("Module Type deleted successfully");
-  //   //     this.refresh();
-  //   //   },
-  //   //   error: () => {
-  //   //     this.snackbar.alertError("Failed to delete Module Type");
-  //   //   },
-  //   // });
-  // }
-
    confirmDelete(row: any) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '600px',
@@ -150,17 +142,15 @@ export class ModuleTypesComponent implements OnInit {
           message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
           confirmText: 'Delete',
           cancelText: 'Cancel',
-          // isWarning: true   // makes the confirm button red
         }
       });
     
       dialogRef.afterClosed().subscribe(result => {
         if (result) {
-          // User clicked "Delete"
           this.configService.deleteModuleType(row.id).subscribe({
             next: () => {
               this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
-              this.refresh(); // reload table
+              this.refresh(); 
             },
             error: (err) => {
               console.error('Delete failed:', err);

@@ -1,1 +1,88 @@
-<p>view-gl-maintenance works!</p>
+<div class="w-full h-full !bg-[#ecf0f4] shadow-xl p-4 flex flex-col overflow-y-auto">
+  <!-- Header -->
+  <div class="flex items-center justify-start w-full pb-2 mb-10 gap-24">
+    <button (click)="close()"
+      class="flex items-start gap-2 px-3 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+      ←
+    </button>
+    <h5 class="text-lg font-semibold pt-2 !text-[#2A5CAA]">GL Maintenance Details</h5>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="text-gray-500">Loading...</div>
+
+  <!-- GL Card -->
+  <div *ngIf="!isLoading && glMaintenance" class="space-y-3 w-full border !border-[#2A5CAA] bg-white p-4 rounded-lg text-gray-600">
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">ID:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.id }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">GL Name:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.glName }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">GL Number:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.glNumber }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">Statement Account:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.statementAccountNumber }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">Module Type:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.moduleTypeName }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">Currency:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.currencyName }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">Tolerance:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.tolerance }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">Access Fee:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.accessFee }}</span>
+    </div>
+
+    <div class="flex justify-between items-center">
+      <span class="font-semibold text-xs text-[#000]">Status:</span>
+      <span [ngClass]="{
+        'text-[#2A5CAA] bg-[#2A5CAA]/10': glMaintenance.status === true,
+        'text-white bg-[#2A5CAA]': glMaintenance.status === false
+      }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
+        {{ glMaintenance.status ? 'Active' : 'Inactive' }}
+      </span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">Approval Status:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.approvalStatus }}</span>
+    </div>
+
+    <div class="flex justify-between" *ngIf="glMaintenance.reason">
+      <span class="font-semibold text-xs text-[#000]">Reason:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.reason }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">Created By:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.createdBy }}</span>
+    </div>
+
+    <div class="flex justify-between" *ngIf="glMaintenance.verifiedBy">
+      <span class="font-semibold text-xs text-[#000]">Verified By:</span>
+      <span class="font-normal text-xs text-[#000]">{{ glMaintenance.verifiedBy }}</span>
+    </div>
+
+  </div>
+</div>

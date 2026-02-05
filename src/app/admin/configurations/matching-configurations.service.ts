@@ -82,7 +82,6 @@ export class MatchingConfigurationsService {
   private glMaintenanceUrl = `${environment.apiUrl}/api/v1/gl-maintenance`;  
   constructor(private http: HttpClient) {}
 
-  // Matching Config CRUD
   getAll(): Observable<MatchingConfig[]> {
     let params = new HttpParams()
       .set('page', '0')
@@ -93,7 +92,6 @@ export class MatchingConfigurationsService {
     return this.http.get<any>(this.matchingApiUrl, { params }).pipe(
       map(res => {
         const rawData = res.result?.data || res.result?.content || [];
-        // Map each item to rename duplicateKeyResponseDTO to duplicateKeys
         return rawData.map((item: any) => ({
           ...item,
           duplicateKeys: item.duplicateKeyResponseDTO || undefined
@@ -105,8 +103,7 @@ export class MatchingConfigurationsService {
   getById(id: number): Observable<MatchingConfig> {
     return this.http.get<any>(`${this.matchingApiUrl}/${id}`).pipe(
       map(res => {
-        const config = res; // Assuming direct object, adjust if wrapped (e.g., res.result)
-        // Rename duplicateKeyResponseDTO to duplicateKeys
+        const config = res; 
         return {
           ...config,
           duplicateKeys: config.duplicateKeyResponseDTO || undefined

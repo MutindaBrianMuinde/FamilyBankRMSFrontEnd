@@ -5,6 +5,8 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ViewSubsidiaryComponent } from "./view-subsidiary/view-subsidiary.component";
+import { Rows } from "lucide-angular";
 
 @Component({
   selector: "app-subsidiary",
@@ -56,7 +58,7 @@ export class SubsidiaryComponent implements OnInit {
     private router: Router,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
@@ -92,7 +94,10 @@ export class SubsidiaryComponent implements OnInit {
   }
 
   viewsubsidiary(data: any) {
-    this.openSubsidiaryDialog("view", data);
+    this.router.navigate([
+      '/admin/configurations/view-subsidiary',
+      data.id
+    ]);
   }
 
   editsubsidiary(data: any) {
@@ -154,18 +159,4 @@ export class SubsidiaryComponent implements OnInit {
       Object.values(sub).some((v) => String(v).toLowerCase().includes(query))
     );
   }
-
-  // onHeaderButton(id: string) {
-  //   switch (id) {
-  //     case "refresh":
-  //       this.refresh();
-  //       break;
-
-  //     case "create":
-  //       this.addSubsidiary();
-  //       break;
-  //     default:
-  //       console.warn("Unhandled header action", id);
-  //   }
-  // }
 }

@@ -1,1 +1,67 @@
-<p>view-file-configs works!</p>
+<div class="w-full h-full !bg-[#ecf0f4] shadow-xl p-4 flex flex-col overflow-y-auto">
+  <!-- Header -->
+  <div class="flex items-center justify-start w-full pb-2 mb-10 gap-24">
+    <button (click)="close()"
+      class="flex items-start gap-2 px-3 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+      ←
+    </button>
+    <h5 class="text-lg font-semibold pt-2 !text-[#2A5CAA]">File Config Details</h5>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="text-gray-500">Loading...</div>
+
+  <!-- File Config Card -->
+  <div *ngIf="!isLoading && fileConfig" class="space-y-3 w-full border !border-[#2A5CAA] bg-white p-4 rounded-lg text-gray-600">
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">ID:</span>
+      <span class="font-normal text-xs text-[#000]">{{ fileConfig.id }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">GL Maintenance:</span>
+      <span class="font-normal text-xs text-[#000]">{{ fileConfig.glMaintenanceName }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">GL Number:</span>
+      <span class="font-normal text-xs text-[#000]">{{ fileConfig.glMaintenanceNumber }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">File Type:</span>
+      <span class="font-normal text-xs text-[#000]">{{ fileConfig.fileType }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">Source Type:</span>
+      <span class="font-normal text-xs text-[#000]">{{ fileConfig.sourceType }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">File Name:</span>
+      <span class="font-normal text-xs text-[#000]">{{ fileConfig.fileName }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">File Extension:</span>
+      <span class="font-normal text-xs text-[#000]">{{ fileConfig.fileExtension }}</span>
+    </div>
+
+    <div class="flex justify-between">
+      <span class="font-semibold text-xs text-[#000]">File Date Format:</span>
+      <span class="font-normal text-xs text-[#000]">{{ fileConfig.fileDateFormat }}</span>
+    </div>
+
+    <div class="flex justify-between items-center">
+      <span class="font-semibold text-xs text-[#000]">Status:</span>
+      <span [ngClass]="{
+        'text-[#2A5CAA] bg-[#2A5CAA]/10': fileConfig.status === true,
+        'text-white bg-[#2A5CAA]': fileConfig.status === false
+      }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
+        {{ fileConfig.status ? 'Active' : 'Inactive' }}
+      </span>
+    </div>
+  </div>
+</div>

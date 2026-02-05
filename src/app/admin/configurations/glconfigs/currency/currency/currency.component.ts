@@ -8,6 +8,7 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { AddCurrencyComponent } from "../add-currency/add-currency.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ViewCurrencyComponent } from "../view-currency/view-currency.component";
 
 @Component({
   selector: "app-currency",
@@ -24,7 +25,6 @@ export class CurrencyComponent implements OnInit {
   direction: string = "asc";
 
 
-  /* TABLE COLUMNS */
   columns = [
     { label: "ID", field: "index" },
     { label: "Currency Name", field: "currencyName" },
@@ -35,7 +35,6 @@ export class CurrencyComponent implements OnInit {
     },
   ];
 
-  /* ACTIONS (UNCHANGED LOGIC) */
   actions = [
     {
       label: "View",
@@ -59,15 +58,14 @@ export class CurrencyComponent implements OnInit {
     private router: Router,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadCurrencies();
   }
 
 
-   refresh() {
-    // this.loadCurrencies(this.page, this.size, this.sortBy, this.direction);
+  refresh() {
     this.loadCurrencies();
   }
 
@@ -89,9 +87,6 @@ export class CurrencyComponent implements OnInit {
     });
   }
 
-
-
-  /* DIALOG HANDLERS */
   openCurrencyDialog(
     mode: "add" | "view" | "update" | "delete",
     data?: any
@@ -102,48 +97,53 @@ export class CurrencyComponent implements OnInit {
       data: { mode, row: data },
     });
 
-     dialogRef.afterClosed().subscribe(() => this.refresh());
+    dialogRef.afterClosed().subscribe(() => this.refresh());
   }
 
   addCurrency(): void {
     this.openCurrencyDialog("add");
   }
 
-  editCurrency(data: any){
+  editCurrency(data: any) {
     this.openCurrencyDialog("update", data);
   }
 
   viewCurrency(data: any): void {
-    this.openCurrencyDialog("view", data);
+    this.dialog.open(ViewCurrencyComponent, {
+      width: '30%',
+      height: '100vh',
+      position: { top: '0', right: '0' },
+      data: { id: data.id },
+      panelClass: 'right-side-dialog'
+    });
   }
 
 
-    deleteCurrency(data: any): void {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: "520px",
-        data: {
-          title: "Delete Currency",
-          message: `Are you sure you want to delete "${data.currencyName}"? This action cannot be undone.`,
-          confirmText: "Delete",
-          cancelText: "Cancel",
-        },
-      });
-  
-      dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-        if (confirmed && data.id) {
-          this.configService.deleteCurrency(data.id).subscribe({
-            next: (response) => {
-              this.snackbar.alertSuccess(response.message);
-              this.refresh();
-            },
-            error: (err) => {
-              this.snackbar.alertError(
-                err.error?.message || "Failed to delete Subsidiary"
-              );
-            },
-          });
-        }
-      });
-    }
-  
+  deleteCurrency(data: any): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "520px",
+      data: {
+        title: "Delete Currency",
+        message: `Are you sure you want to delete "${data.currencyName}"? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed && data.id) {
+        this.configService.deleteCurrency(data.id).subscribe({
+          next: (response) => {
+            this.snackbar.alertSuccess(response.message);
+            this.refresh();
+          },
+          error: (err) => {
+            this.snackbar.alertError(
+              err.error?.message || "Failed to delete Subsidiary"
+            );
+          },
+        });
+      }
+    });
+  }
 }

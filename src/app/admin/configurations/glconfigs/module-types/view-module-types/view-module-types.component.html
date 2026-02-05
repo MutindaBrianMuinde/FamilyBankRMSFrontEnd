@@ -1,1 +1,15 @@
-<p>view-module-types works!</p>
+<app-view-details
+  *ngIf="!loading"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="router.navigate.bind(router, ['/admin/configurations/module-types'])"
+  [entityName]="module.moduleName"
+  [entityStatus]="module.status"
+  entityImage="assets/images/icons/gl_icon.svg"
+
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs">
+</app-view-details>

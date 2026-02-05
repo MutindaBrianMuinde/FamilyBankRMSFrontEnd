@@ -15,7 +15,7 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 
 export interface ModuleTypeOption {
-  id: number | null; // null = All
+  id: number | null; 
   name: string;
 }
 
@@ -28,7 +28,7 @@ export interface ModuleTypeOption {
 export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() showModuleTypeFilter = false;
-  @Input() moduleTypes: ModuleTypeOption[] = []; // pass from parent
+  @Input() moduleTypes: ModuleTypeOption[] = []; 
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
@@ -42,9 +42,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
-  // @Input() datasource: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
+
+   @Input() showExcel: boolean = true;
+  @Input() showPdf: boolean = true;
 
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Search';
@@ -52,7 +54,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   module = '';
   component = 'recon-status';
 
-  // ── Module filter ───────────────────────────────────────────────
   @Output() moduleTypeChanged = new EventEmitter<number | null>();
   @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
 
@@ -64,7 +65,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
-  // ── Pagination ──────────────────────────────────────────────────
   pageIndex = 0;
   pageSize = 10;
 
@@ -79,10 +79,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Debounced handling of module filter changes
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
-        debounceTime(350),                // wait 350ms after last keystroke
+        debounceTime(350),               
         distinctUntilChanged((prev, curr) => {
           const prevId = prev && typeof prev === 'object' ? prev.id : prev;
           const currId = curr && typeof curr === 'object' ? curr.id : curr;
@@ -91,18 +90,13 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         takeUntil(this.destroy$)
       )
       .subscribe(value => {
-        // Skip if still typing (string) — wait for selection or blur
         if (typeof value === 'string') {
           return;
         }
-
-        // null / undefined / allOption → emit null
         if (!value || (value && typeof value === 'object' && value.id === null)) {
           this.moduleTypeChanged.emit(null);
           return;
         }
-
-        // Valid selected option
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.id);
       });
@@ -164,7 +158,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       event.preventDefault();
     }
 
-    // Optional: start fresh typing if printable char & current is object
     const val = this.moduleControl.value;
     if (
       typeof val === 'object' &&
@@ -182,8 +175,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   onModuleSelected(event: any): void {
     const selected = event.option.value as ModuleTypeOption | null;
     this.moduleControl.setValue(selected, { emitEvent: false });
-
-    // Immediate emit on selection (better UX)
     this.moduleTypeChanged.emit(selected?.id ?? null);
   }
 
@@ -191,7 +182,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     const value = this.moduleControl.value;
 
     if (typeof value === 'string' && value.trim()) {
-      // Try to match typed string exactly (case-insensitive)
       const matched = this.moduleTypes.find(
         m => m.name.toLowerCase() === value.trim().toLowerCase()
       );
@@ -200,12 +190,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         this.moduleControl.setValue(matched, { emitEvent: false });
         this.moduleTypeChanged.emit(matched.id);
       } else {
-        // No exact match → reset to All
         this.moduleControl.setValue(this.allOption, { emitEvent: false });
         this.moduleTypeChanged.emit(null);
       }
     }
-    // If already object → keep it (no action needed)
   }
 
   isSelectedModule(): boolean {
@@ -218,7 +206,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.moduleTypeChanged.emit(null);
   }
 
-  // ── Rest of your methods (unchanged) ─────────────────────────────
 
   onAdd(): void {
     this.add.emit();
@@ -285,21 +272,29 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
- getStatusBadge(status: any) {
-  if (status === true || status === 1) return { text: 'Active', color: 'emerald', shade: 600 };
-  if (status === false || status === 0) return { text: 'Inactive', color: 'rose', shade: 600 };
+getStatusBadgeClass(status: any): { text: string; class: string } {
+  const value = String(status)?.toLowerCase();
 
-  switch (String(status)?.toLowerCase()) {
-    case 'active': return { text: 'Active', color: 'emerald', shade: 600 };
-    case 'inactive': return { text: 'Inactive', color: 'rose', shade: 600 };
-    case 'locked': return { text: 'Locked', color: 'rose', shade: 600 };
-    case 'deleted': return { text: 'Deleted', color: 'slate', shade: 600 };
-    case 'pending': return { text: 'Pending', color: 'yellow', shade: 400 };  // ✅ brighter
-    case 'approved': return { text: 'Approved', color: 'green', shade: 500 };  // slightly brighter
-    case 'rejected': return { text: 'Rejected', color: 'red', shade: 500 };    // slightly brighter
-    default: return { text: String(status), color: 'gray', shade: 500 };
+  if (status === true || value === 'active') {
+    return {
+      text: 'Active',
+      class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+    };
   }
+
+  if (status === false || value === 'inactive') {
+    return {
+      text: 'Inactive',
+      class: 'text-white bg-[#2A5CAA]'
+    };
+  }
+
+  return {
+    text: String(status),
+    class: 'text-gray-600 bg-gray-200'
+  };
 }
+
 
 
   getActionLabel(icon: string): string {

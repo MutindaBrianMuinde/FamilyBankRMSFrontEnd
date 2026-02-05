@@ -33,7 +33,7 @@ const routes: Routes = [
     component: AddSubsidiaryComponent,
   },
   {
-    path: "view-subsidiary",
+    path: "view-subsidiary/:id",
     component: ViewSubsidiaryComponent,
   },
   {
@@ -45,7 +45,7 @@ const routes: Routes = [
     component: AddCurrencyComponent,
   },
   {
-    path: "view-currency",
+    path: "view-currency/:id",
     component: ViewCurrencyComponent,
   },
   {
@@ -54,7 +54,7 @@ const routes: Routes = [
       { path: '', component: ModuleTypesComponent },
       { path: 'add', component: AddModuleTypesComponent },
       { path: 'edit/:id', component: AddModuleTypesComponent },
-      { path: 'view/:id', component: AddModuleTypesComponent },
+      { path: 'view/:id', component: ViewModuleTypesComponent },
     ]
   },
   {

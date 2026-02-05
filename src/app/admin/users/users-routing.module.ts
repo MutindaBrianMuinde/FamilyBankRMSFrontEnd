@@ -9,6 +9,7 @@ import { InactiveAccountsComponent } from "./pages/inactive-accounts/inactive-ac
 import { LockedAccountsComponent } from "./pages/locked-accounts/locked-accounts.component";
 import { ModifyAccountComponent } from "./pages/modify-account/modify-account.component";
 import { UsersComponent } from "./pages/users/users.component";
+import { AccountDetailsComponent } from "./pages/account-details/account-details.component";
 
 const routes: Routes = [
   {
@@ -18,6 +19,10 @@ const routes: Routes = [
   {
     path: "active-accounts",
     component: ActiveAccountsComponent,
+  },
+  {
+    path: "view-account/:id",
+    component: AccountDetailsComponent,
   },
   {
     path: "inactive-accounts",
