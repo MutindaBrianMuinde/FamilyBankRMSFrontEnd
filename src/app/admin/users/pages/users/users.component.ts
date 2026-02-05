@@ -171,19 +171,11 @@ export class UsersComponent extends BaseComponent implements OnInit {
   }
 
   detailsCall(account) {
-     console.log("Account being sent:", account);
-    const dialogRef = this.dialog.open(AccountDetailsComponent, {
-      data: {
-        account: account,
-        action: "details",
-      },
-      width: "800px",
-    });
-    dialogRef.afterClosed().subscribe((res) => {
-      this.getAllUsers();
-      this.getUserAnalytics();
-    });
-  }
+  this.router.navigate([
+    "/admin/user-accounts/view-account",
+    account,
+  ]);
+}
 
   lockAccountCall(account) {
     const dialogRef = this.dialog.open(LockAccountComponent, {

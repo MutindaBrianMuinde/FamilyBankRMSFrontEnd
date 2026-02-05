@@ -50,8 +50,6 @@ export class ConfigshandlerService {
     return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
-
-
   createSubsidiary(subsidiaryData: any): Observable<{message: string}> {
     const createSubsidiaryUrl = `${this.subsidiary_url}create`;
     return this.http.post<{message: string}>(createSubsidiaryUrl, subsidiaryData);
@@ -68,11 +66,14 @@ export class ConfigshandlerService {
     return this.http.put<any>(getAllinactiveanysUrl, {});
   }
 
-  
-
   updateSubsidiary(id: number, payload: any): Observable<any> {
     const url = `${this.subsidiary_url}update/${id}`;
-    return this.http.put<any>(url, payload); // send the correct payload
+    return this.http.put<any>(url, payload); 
+  }
+
+  getSubsidiaryById(id: number): Observable<any> {
+    const url = `${this.subsidiary_url}${id}`;
+    return this.http.get<any>(url); 
   }
   
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
@@ -85,10 +86,15 @@ export class ConfigshandlerService {
 
 
 
-    deleteCurrency(id: number): Observable<{message: string}> {
-    console.log('Deleting Currency ID:', id);
-  
+    deleteCurrency(id: number): Observable<{message: string}> {  
     return this.http.delete< {message: string}>(
+      `${this.currency_url}/${id}`,
+      // { params: { id: id.toString() } }
+    );
+  }
+
+  getCurrencyById(id: number | string): Observable<{message: string}> {  
+    return this.http.get< {message: string}>(
       `${this.currency_url}/${id}`,
       // { params: { id: id.toString() } }
     );

@@ -9,7 +9,6 @@
           Trigger reconciliation manually
         </p>
       </div>
-
       <button (click)="initiateRecon()"
         class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
         style="
@@ -19,9 +18,7 @@
         + Initiate Recon
       </button>
     </div>
-
     <mat-tab-group (selectedTabChange)="onTabChange($event)">
-      <!-- Active Requests -->
       <mat-tab label="Active">
         <ng-template mat-tab-label>
           <div class="tab-pill">
@@ -35,8 +32,6 @@
           searchPlaceholder="Search Active Requests..." [columns]="baseColumns" [data]="activeRequests"
           [actions]="activeActions" (add)="initiateRecon()"></app-dynamic-tables>
       </mat-tab>
-
-      <!-- Pending Requests -->
       <mat-tab label="Pending">
         <ng-template mat-tab-label>
           <div class="tab-pill">
@@ -50,8 +45,6 @@
           searchPlaceholder="Search Pending Requests..." [columns]="baseColumns" [data]="pendingRequests"
           [actions]="pendingActions" (add)="initiateRecon()"></app-dynamic-tables>
       </mat-tab>
-
-      <!-- Rejected Requests -->
       <mat-tab label="Rejected">
         <ng-template mat-tab-label>
           <div class="tab-pill">
@@ -66,8 +59,6 @@
           [actions]="rejectedActions"></app-dynamic-tables>
       </mat-tab>
     </mat-tab-group>
-
-    <!-- LOADER -->
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
       <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
     </div>

@@ -17,9 +17,11 @@
     + {{ addButtonLabel }}
   </button>
 </div>
+
 <ng-content select="[page-widgets]"></ng-content>
-<div *ngIf="showSearch" class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
-  <div class="relative w-full max-w-[650px]">
+
+<div *ngIf="showSearch" class="bg-white rounded-xl p-3 mb-3 gap-4 tailwind-only flex justify-between">
+  <div class="relative w-full max-w-[600px]">
     <input type="text" placeholder="{{ searchPlaceholder }}" [(ngModel)]="searchText" (input)="onSearch()"
       class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
 
@@ -36,17 +38,6 @@
 
   <div class="relative w-1/3 max-w-md tailwind-only" *ngIf="showModuleTypeFilter">
     <div class="relative flex items-center">
-      <!-- <input
-  type="text"
-  [formControl]="moduleControl"
-  [matAutocomplete]="moduleAuto"
-  (input)="onModuleInput($event)"
-  (focus)="onModuleFocus()"
-  (click)="onModuleFocus()"
-  (keydown)="onModuleKeydown($event)"
-  placeholder="Filter by module type..."
-  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]"
-/> -->
       <input type="text" [formControl]="moduleControl" [matAutocomplete]="moduleAuto" (input)="onModuleInput($event)"
         (focus)="onModuleFocus()" (click)="onModuleFocus()" (keydown)="onModuleKeydown($event)" (blur)="onModuleBlur()"
         placeholder="Filter by module type..."
@@ -81,72 +72,68 @@
       </div>
 
       <div class="flex items-center gap-3">
-        <button type="button" class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
-          matTooltip="Export to Excel">
+        <button *ngIf="showExcel" type="button"
+          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel">
           <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
         </button>
 
-        <button type="button" class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
-          matTooltip="Export to PDF">
+        <button *ngIf="showPdf" type="button"
+          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to PDF">
           <img src="assets/images/pdf.png" alt="Pdf" class="w-9 h-9 object-contain" />
         </button>
       </div>
     </div>
+
     <table class="w-full border-collapse">
       <thead>
         <tr class="!border-b border-gray-400">
-          <th *ngFor="let col of columns" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left">
-            {{ col.label }}
+          <th *ngFor="let col of columns" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
+            <div class="text-center inline-block w-full">
+              {{ col.label }}
+            </div>
           </th>
 
-          <th *ngIf="actions.length > 0" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center">
-            Actions
+          <th *ngIf="actions.length > 0" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
+            <div class="text-center inline-block w-full">
+              Actions
+            </div>
           </th>
         </tr>
       </thead>
 
       <tbody>
         <tr *ngFor="let row of pagedData; let i = index"
-          class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100" (click)="rowClick.emit(row)">
+          class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
           <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900 truncate"
             style="font-family: Inter, Helvetica, Arial, sans-serif">
-            <ng-container [ngSwitch]="col.type">
-              <span *ngSwitchCase="'badge'" class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm"
-                [ngClass]="
-                  col.badgeClass
-                    ? col.badgeClass(row)
-                    : 'border-2 border-' +
-                      getStatusBadge(row?.[col.field]).color +
-                      '-900 text-' +
-                      getStatusBadge(row?.[col.field]).color +
-                      '-500'
-                ">
-                {{
-                col.badgeText
-                ? col.badgeText(row)
-                : getStatusBadge(row?.[col.field]).text
-                }}
-              </span>
-              <span *ngSwitchCase="'date'">
-                {{ row?.[col.field] | date: "medium" }}
-              </span>
-              <span *ngSwitchDefault>
-                <ng-container *ngIf="col.field === 'index'; else normalField">
-                  {{ getRowNumber(i) }}
-                </ng-container>
-                <ng-template #normalField>
-                  {{ row?.[col.field] }}
-                </ng-template>
-              </span>
-            </ng-container>
+            <div class="text-center inline-block w-full">
+              <ng-container [ngSwitch]="col.type">
+                <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
+                  [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
+                  {{ getStatusBadgeClass(row?.[col.field]).text }}
+                </span>
+
+                <span *ngSwitchCase="'date'">
+                  {{ row?.[col.field] | date: "medium" }}
+                </span>
+
+                <span *ngSwitchDefault>
+                  <ng-container *ngIf="col.field === 'index'; else normalField">
+                    {{ getRowNumber(i) }}
+                  </ng-container>
+                  <ng-template #normalField>
+                    {{ row?.[col.field] }}
+                  </ng-template>
+                </span>
+              </ng-container>
+            </div>
           </td>
-          <td *ngIf="actions.length > 0" class="px-2 py-2 text-center align-middle">
+
+          <td *ngIf="actions.length > 0" class="px-2 py-2 align-middle">
             <div class="flex items-center justify-center gap-1.5">
               <ng-container *ngFor="let action of actions">
                 <button *ngIf="!action.show || action.show(row)" (click)="action.onClick(row); $event.stopPropagation()"
-                  matTooltip="{{
-                    !action.label ? getActionLabel(action.icon) : ''
-                  }}" matTooltipPosition="below"
+                  matTooltip="{{ !action.label ? getActionLabel(action.icon) : '' }}" matTooltipPosition="below"
                   class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
                   style="font-family: Inter, Helvetica, Arial, sans-serif">
                   <mat-icon class="!text-[14px] leading-none text-black">
@@ -163,6 +150,7 @@
         </tr>
       </tbody>
     </table>
+
   </div>
 
   <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">

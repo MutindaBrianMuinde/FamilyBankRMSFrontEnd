@@ -5,6 +5,8 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ViewSubsidiaryComponent } from "./view-subsidiary/view-subsidiary.component";
+import { Rows } from "lucide-angular";
 
 @Component({
   selector: "app-subsidiary",
@@ -56,7 +58,7 @@ export class SubsidiaryComponent implements OnInit {
     private router: Router,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
@@ -66,33 +68,38 @@ export class SubsidiaryComponent implements OnInit {
     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
   }
 
-  getSubsidiaries(
-    page: number,
-    size: number,
-    sortBy: string,
-    direction: string
-  ) {
-    this.isLoading = true;
+ getSubsidiaries(
+  page: number,
+  size: number,
+  sortBy: string,
+  direction: string
+) {
+  this.isLoading = true;
 
-    this.configService
-      .getAllSubsidiaries(page, size, sortBy, direction)
-      .subscribe(
-        (res) => {
-          this.subsidiaries = res.result?.data || res;
-          this.isLoading = false;
-        },
-        (err) => {
-          console.error("Error fetching subsidiaries:", err);
-          this.isLoading = false;
-          this.snackbar.alertError(
-            "Failed to load subsidiaries: " + err.message
-          );
-        }
-      );
-  }
+  this.configService
+    .getAllSubsidiaries(page, size, sortBy, direction)
+    .subscribe(
+      (res) => {
+        const allSubs = res.result?.data || res;
+        this.subsidiaries = allSubs.filter(sub => sub.status === true);
+
+        this.isLoading = false;
+      },
+      (err) => {
+        console.error("Error fetching subsidiaries:", err);
+        this.isLoading = false;
+        this.snackbar.alertError(
+          "Failed to load subsidiaries: " + err.message
+        );
+      }
+    );
+}
 
   viewsubsidiary(data: any) {
-    this.openSubsidiaryDialog("view", data);
+    this.router.navigate([
+      '/admin/configurations/view-subsidiary',
+      data.id
+    ]);
   }
 
   editsubsidiary(data: any) {
@@ -136,7 +143,7 @@ export class SubsidiaryComponent implements OnInit {
     data?: any
   ) {
     const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
-      width: "960px",
+      width: "860px",
       maxWidth: "95vw",
       minHeight: "50vh",
       panelClass: ["clean-dialog", "top-aligned-dialog"],
@@ -154,18 +161,4 @@ export class SubsidiaryComponent implements OnInit {
       Object.values(sub).some((v) => String(v).toLowerCase().includes(query))
     );
   }
-
-  // onHeaderButton(id: string) {
-  //   switch (id) {
-  //     case "refresh":
-  //       this.refresh();
-  //       break;
-
-  //     case "create":
-  //       this.addSubsidiary();
-  //       break;
-  //     default:
-  //       console.warn("Unhandled header action", id);
-  //   }
-  // }
 }

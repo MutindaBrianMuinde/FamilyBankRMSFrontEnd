@@ -77,7 +77,7 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
   ) {
     this.dataSource = new MatTableDataSource<FileConfiguration>([]);
   }

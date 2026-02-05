@@ -112,9 +112,6 @@ export class ReconStatusComponent implements OnInit {
     );
   }
 
-
-
-
   get moduleTypes() {
     return this.moduleTypeHandler.moduleTypes;
   }
