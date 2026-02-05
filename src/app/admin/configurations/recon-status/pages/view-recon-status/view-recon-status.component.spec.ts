@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ApiSrcLocationComponent } from './api-src-location.component';
+import { ViewReconStatusComponent } from './view-recon-status.component';
 
-describe('ApiSrcLocationComponent', () => {
-  let component: ApiSrcLocationComponent;
-  let fixture: ComponentFixture<ApiSrcLocationComponent>;
+describe('ViewReconStatusComponent', () => {
+  let component: ViewReconStatusComponent;
+  let fixture: ComponentFixture<ViewReconStatusComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ApiSrcLocationComponent]
+      imports: [ViewReconStatusComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ApiSrcLocationComponent);
+    fixture = TestBed.createComponent(ViewReconStatusComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

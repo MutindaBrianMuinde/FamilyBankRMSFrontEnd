@@ -18,7 +18,7 @@
       <form (ngSubmit)="onSubmit()" #currencyForm="ngForm" class="space-y-2">
         <div>
           <label class="block text-xs font-medium text-gray-600 mb-1">
-            Currency Code (Currency code must be exactly 3 characters (e.g. KES, USD))*
+            Currency Code (Currency code should include 3 characters (e.g. KES, USD))*
           </label>
           <input type="text" id="currencyName" name="currencyName" required maxlength="3" minlength="3"
             [(ngModel)]="currencyName" [disabled]="isReadonly" placeholder="Enter Currency Code"

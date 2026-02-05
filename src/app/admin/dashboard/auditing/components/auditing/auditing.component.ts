@@ -28,7 +28,6 @@ export class AuditingComponent implements OnInit {
 
   columns = [
     { label: "ID", field: "index" },
-
     { label: "Module", field: "moduleType" },
     { label: "Event Type", field: "eventType" },
     { label: "User", field: "userEmail" },
@@ -43,10 +42,8 @@ export class AuditingComponent implements OnInit {
   dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>(
     [],
   );
-
-  // pages: number[] = [];
   totalRows = 0;
-  pageSize = 10;
+  pageSize = 7;
   currentPage = 0;
   pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
 
@@ -74,7 +71,7 @@ export class AuditingComponent implements OnInit {
   prevPage() {
     if (this.page > 1) {
       this.page--;
-      this.currentPage = this.page - 1; // API is 0-indexed
+      this.currentPage = this.page - 1;
       this.fetchByDate();
     }
   }

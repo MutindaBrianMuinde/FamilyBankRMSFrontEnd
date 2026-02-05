@@ -1,5 +1,6 @@
+import { SelectionModel } from '@angular/cdk/collections';
 import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
-import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 
 @Component({
   selector: 'app-httum-config-table',
@@ -15,8 +16,10 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   @Input() TableSubtitle = '';
 
   searchText: string = '';
-  @Output() search = new EventEmitter<string>();
+  @Output() searchIn = new EventEmitter<string>();
   @Output() rowClick = new EventEmitter<any>();
+  @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
+  @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
@@ -28,14 +31,27 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   searchTerm = '';
 
   private destroy$ = new Subject<void>();
+  selection = new SelectionModel<any>(true, []); // true = multiple selection
 
   pageIndex = 0;
   pageSize = 10;
 
   filteredData: any[] = [];
   pagedData: any[] = [];
+  searchValue: string;
+  private search$ = new Subject<string>();
 
   constructor() { }
+
+  ngOnInit(): void {
+    this.search$.pipe(debounceTime(400), distinctUntilChanged()).subscribe(value => {
+      this.searchEm.emit([
+        this.pageIndex,
+        this.pageSize,
+        value
+      ]);
+    });
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -44,27 +60,18 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['data']) {
-      this.applyFilter();
-    }
-  }
-
-  onSearch(): void {
-    this.pageIndex = 0;
-    this.applyFilter();
-  }
-
-  applyFilter(): void {
-    if (!this.searchTerm) {
       this.filteredData = [...this.data];
-    } else {
-      const term = this.searchTerm.toLowerCase();
-      this.filteredData = this.data.filter(row =>
-        Object.values(row).some(value =>
-          String(value).toLowerCase().includes(term)
-        )
-      );
+      this.updatePagedData();
     }
-    this.updatePagedData();
+  }
+
+  onSearchChange(value: string) {
+    this.searchValue = value;
+    this.search$.next(value);
+  }
+
+  get showSelectColumn(): boolean {
+    return this.pageTitle === 'Pending HTTUM';
   }
 
   updatePagedData(): void {
@@ -148,12 +155,34 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     return map[icon] || '';
   }
 
-  clearSearch() {
-    this.searchText = '';
-    this.search.emit('');
-  }
-
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
+  }
+
+  isAllSelected(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected === numRows && numRows > 0;
+  }
+
+  isIndeterminate(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected > 0 && numSelected < numRows;
+  }
+
+  masterToggle(event: Event): void {
+    event.stopPropagation();
+
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      this.filteredData.forEach(row => this.selection.select(row));
+    }
+  }
+
+  toggleRow(row: any, event: Event): void {
+    event.stopPropagation();
+    this.selection.toggle(row);
   }
 }

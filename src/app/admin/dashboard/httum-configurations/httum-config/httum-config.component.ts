@@ -13,9 +13,11 @@ import { ViewHttumConfigComponent } from '../view-httum-config/view-httum-config
   styleUrl: './httum-config.component.sass',
 })
 export class HttumConfigComponent implements OnInit {
-  pendingHTTUM: any[] = [];
-  approvedHTTUM: any[] = [];
-  pendingDeletionHTTUM: any[] = [];
+  httumDataMap: Record<string, any[]> = {
+    PENDING: [],
+    APPROVED: [],
+    PENDING_DELETE: []
+  };
   isLoading = true;
 
   pendingColumns = [
@@ -115,67 +117,53 @@ export class HttumConfigComponent implements OnInit {
     this.selectedTabIndex = event.index;
   }
 
-  loadPendingHTTUM(): void {
+  loadHTTUMByStatus(status: string): void {
     this.isLoading = true;
 
-    let params = new HttpParams()
-      .set("status", "PENDING")
+    const params = new HttpParams().set('status', status);
+
     this.httumService.fetchHTTUMConfig(params).subscribe({
       next: (res: any) => {
-        console.log("Pending httum loaded:", res);
-        const data = res || [];
-        this.pendingHTTUM = data;
+        this.httumDataMap[status] = res || [];
         this.isLoading = false;
       },
       error: (err) => {
-        console.error("Error loading pending httum:", err);
+        console.error(`Error loading ${status} httum:`, err);
         this.isLoading = false;
-      },
+      }
     });
   }
 
-  loadApprovedHTTUM(): void {
-    this.isLoading = true;
-
-    let params = new HttpParams()
-      .set("status", "APPROVED")
-    this.httumService.fetchHTTUMConfig(params).subscribe({
-      next: (res: any) => {
-        console.log("Approved httum loaded:", res);
-        const data = res || [];
-        this.approvedHTTUM = data;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading approved httum:", err);
-        this.isLoading = false;
-      },
-    });
-  }
-
-  loadPendingDeletionHTTUM(): void {
-    this.isLoading = true;
-
-    let params = new HttpParams()
-      .set("status", "PENDING_DELETE")
-    this.httumService.fetchHTTUMConfig(params).subscribe({
-      next: (res: any) => {
-        console.log("Pending deletion httum loaded:", res);
-        const data = res || [];
-        this.pendingDeletionHTTUM = data;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading pending deletion httum:", err);
-        this.isLoading = false;
-      },
-    });
+  updateTable(event: number) {
+    this.refresh();
   }
 
   refresh(): void {
-    this.loadPendingHTTUM();
-    this.loadApprovedHTTUM();
-    this.loadPendingDeletionHTTUM();
+    Object.keys(this.httumDataMap).forEach(status =>
+      this.loadHTTUMByStatus(status)
+    );
+  }
+
+  updateSearch(event:any[],status){
+    console.log('SEARCH EVENT HIT', event, status);
+    this.searchGen(event[0], event[1], event[2], status)
+  }
+
+  searchGen(page, size, value: string, status) {
+    const params = new HttpParams()
+      .set("page", page)
+      .set("size", size)
+      .set("status", status)
+      .set("searchValue", value)
+    this.httumService
+      .globalHTTUMConfigSearch(params)
+      .subscribe({
+        next: (res) => {
+          console.log("search data", res.entity.data)
+          this.isLoading = false;
+          this.httumDataMap[status] = res.entity.data || [];
+        },
+      });
   }
 
   addHTTUMConfig(): void {
@@ -185,7 +173,7 @@ export class HttumConfigComponent implements OnInit {
 
   viewHTTUMConfig(row: any) {
     this.dialog.open(ViewHttumConfigComponent, {
-      width: '700px',
+      width: '1000px',
       data: { httum: row }
     });
     console.log('dialog', this.dialog)
@@ -219,13 +207,23 @@ export class HttumConfigComponent implements OnInit {
           this.httumService.verifyHTTUMConfig(data.id).subscribe(
             (response) => {
               console.log('Response:', response.message);
-              if (response.statusCode === 200) {
-                const verifiedInfo = `Verified deletion of record: ${data.id}, ...`;
-                Swal.fire('Deleted!', verifiedInfo, 'success');
-                this.refresh();
-              } else {
-                Swal.fire('Error!', 'Error verifying deletion of record', 'error');
-              }
+              const verifiedInfo = `Verified deletion of record: ${data.id}, ...`;
+              Swal.fire('Deleted!', verifiedInfo, 'success');
+              this.refresh();
+            },
+            (error) => {
+              console.error('Approval error:', error);
+
+              const errorMessage =
+                error?.error?.error ||   // backend sends { error: "..." }
+                error?.error?.message ||
+                'Approval failed';
+
+              Swal.fire(
+                'Error!',
+                errorMessage,
+                'error'
+              );
             }
           );
         } else if (result.isDenied) {
@@ -250,13 +248,23 @@ export class HttumConfigComponent implements OnInit {
           this.httumService.verifyHTTUMConfig(data.id).subscribe(
             (response) => {
               console.log('Response:', response.message);
-              if (response.statusCode === 200) {
                 const verifiedInfo = `Approved record: ${data.id}, ...`;
                 Swal.fire('Approved!', verifiedInfo, 'success');              
                 this.refresh();
-              } else {
-                Swal.fire('Error!', 'Error approving record', 'error');
-              }
+            },
+            (error) => {
+              console.error('Approval error:', error);
+
+              const errorMessage =
+                error?.error?.error ||   // backend sends { error: "..." }
+                error?.error?.message ||
+                'Approval failed';
+
+              Swal.fire(
+                'Error!',
+                errorMessage,
+                'error'
+              );
             }
           )
         } else if (result.isDenied) {
@@ -286,7 +294,18 @@ export class HttumConfigComponent implements OnInit {
             this.refresh();
           },
           (error) => {
-            Swal.fire('Error!', 'Error deleting record', 'error');
+            console.error('Approval error:', error);
+
+              const errorMessage =
+                error?.error?.error ||   // backend sends { error: "..." }
+                error?.error?.message ||
+                'Approval failed';
+
+              Swal.fire(
+                'Error!',
+                errorMessage,
+                'error'
+              );
           }
         );
       }

@@ -28,8 +28,10 @@
                     [TableSubtitle]="'List of pending httum in the system.'"
                     searchPlaceholder="Search Pending HTTUM..."
                     [columns]="pendingColumns"
-                    [data]="pendingHTTUM"
+                    [data]="httumDataMap['PENDING']"
                     [actions]="pendingActions"
+                    (update)="updateTable($event)"
+                    (search)="updateSearch($event,'PENDING')"
                 ></app-httum-config-table>
                 </ng-template>
             </mat-tab>
@@ -42,8 +44,10 @@
                     [TableSubtitle]="'List of approved httum in the system'"
                     searchPlaceholder="Search Approved HTTUM..."
                     [columns]="approvedColumns"
-                    [data]="approvedHTTUM"
+                    [data]="httumDataMap['APPROVED']"
                     [actions]="approvedActions"
+                    (update)="updateTable($event)"
+                    (search)="updateSearch($event,'APPROVED')"
                 ></app-httum-config-table>
                 </ng-template>
             </mat-tab>
@@ -56,8 +60,10 @@
                     [TableSubtitle]="'List of pending deletion httum in the system.'"
                     searchPlaceholder="Search Pending Deletion HTTUM..."
                     [columns]="pendingDeletionColumns"
-                    [data]="pendingDeletionHTTUM"
+                    [data]="httumDataMap['PENDING_DELETE']"
                     [actions]="deletingActions"
+                    (update)="updateTable($event)"
+                    (search)="updateSearch($event,'PENDING_DELETE')"
                 ></app-httum-config-table>
                 </ng-template>
             </mat-tab>

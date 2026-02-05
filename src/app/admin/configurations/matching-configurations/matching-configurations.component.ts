@@ -8,6 +8,7 @@ import {
 import { MatDialog } from "@angular/material/dialog";
 import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ViewMatchingConfigDialogComponent } from "../add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component";
 
 interface ModuleType {
   id: number;
@@ -29,26 +30,26 @@ export class MatchingConfigurationsComponent implements OnInit {
     { label: "ID", field: "index" },
     { label: "Rule Name", field: "matchingConfigName" },
     {
-      label: "Module Name",
+      label: "Module Type",
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A",
     },
-    {
-      label: "Rules Count",
-      field: "rulesCount",
-    },
-    {
-      label: "Pair Identifiers Count",
-      field: "pairIdentifiersCount",
-    },
-    {
-      label: "Duplicate Keys Count",
-      field: "duplicateKeysCount",
-    },
-    {
-      label: "Charge Identifiers Count",
-      field: "chargeIdentifiersCount",
-    },
+    // {
+    //   label: "Rules",
+    //   field: "rulesCount",
+    // },
+    // {
+    //   label: "Pair Identifiers",
+    //   field: "pairIdentifiersCount",
+    // },
+    // {
+    //   label: "Duplicate Keys",
+    //   field: "duplicateKeysCount",
+    // },
+    // {
+    //   label: "Charge Identifiers",
+    //   field: "chargeIdentifiersCount",
+    // },
     {
       label: "Status",
       field: "status",
@@ -88,7 +89,7 @@ export class MatchingConfigurationsComponent implements OnInit {
     private matchingService: MatchingConfigurationsService,
     private notificationService: NotificationService,
     private dialog: MatDialog,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadModuleTypes();
@@ -163,7 +164,12 @@ export class MatchingConfigurationsComponent implements OnInit {
   }
 
   viewMatchingConfig(data: MatchingConfig): void {
-    this.router.navigate(["view", data.id], { relativeTo: this.route });
+    this.dialog.open(ViewMatchingConfigDialogComponent, {
+      width: '1100px',
+      maxWidth: '95vw',
+      panelClass: 'app-maker-checker-dialog',
+      data: { config: data }
+    });
   }
 
   editMatchingConfig(data: MatchingConfig): void {
@@ -178,7 +184,7 @@ export class MatchingConfigurationsComponent implements OnInit {
         message: `Are you sure you want to delete the matching rule "${data.matchingConfigName}"? This action cannot be undone.`,
         confirmText: "Delete",
         cancelText: "Cancel",
-        
+
       },
     });
 

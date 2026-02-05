@@ -1,5 +1,5 @@
 <div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
-  <div class="flex items-center justify-between px-8 pt-6 pb-4 border-b">
+  <div class="flex items-center justify-between px-8 pt-6 border-b">
     <div>
       <h3 class="text-base font-semibold !text-[#2A5CAA]">
         {{ getDialogTitle() }}
@@ -14,7 +14,7 @@
     </button>
   </div>
   <mat-dialog-content class="overflow-visible">
-    <div class="px-8 py-6">
+    <div class="px-4 py-2">
       <form (ngSubmit)="onSubmit()" #subsidiaryForm="ngForm" class="space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
@@ -29,10 +29,10 @@
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-600 mb-1">
-              Subsidiary Code*
+              Subsidiary Code (Subsidiary code should include 2 Characters(e.g 54, 55))*
             </label>
             <input type="text" required [(ngModel)]="subsidiaryCode" name="subsidiaryCode"
-              placeholder="Enter Subsidiary Code" [disabled]="isReadonly" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+              placeholder="Enter Subsidiary Code" [disabled]="isReadonly" maxlength="2" minlength="2" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
                    text-gray-900 placeholder-gray-400
                    focus:ring-1 focus:ring-blue-500 focus:border-blue-500
                    disabled:bg-gray-100 disabled:text-gray-600" />
@@ -40,10 +40,10 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-gray-600 mb-1">
-            Short Name*
+            Short Name (Short name should include 3 characters(e.g KEN, USA))*
           </label>
           <input type="text" required [(ngModel)]="shortName" name="shortName" placeholder="Enter Short Name"
-            [disabled]="isReadonly" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+            [disabled]="isReadonly" maxlength="3" minlength="3" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
                  text-gray-900 placeholder-gray-400
                  focus:ring-1 focus:ring-blue-500 focus:border-blue-500
                  disabled:bg-gray-100 disabled:text-gray-600" />

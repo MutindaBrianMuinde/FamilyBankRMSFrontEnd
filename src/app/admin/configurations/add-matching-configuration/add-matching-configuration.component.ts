@@ -1,9 +1,9 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { Subject } from "rxjs";
+import { Observable, Subject } from "rxjs";
 import { HttpErrorResponse } from "@angular/common/http";
-import { takeUntil, finalize, debounceTime } from "rxjs/operators";
+import { takeUntil, finalize, debounceTime, startWith, map } from "rxjs/operators";
 import { MatDialog } from "@angular/material/dialog";
 import {
   MatchingConfigurationsService,
@@ -65,6 +65,7 @@ interface ChargeIdentifierDisplay extends ChargeIdentifier {
   selector: "app-add-matching-configuration",
   templateUrl: "./add-matching-configuration.component.html",
   standalone: false,
+   styleUrls: ['./add-matching-configuration.component.scss']
 })
 export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   step1Form: FormGroup;
@@ -127,6 +128,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   isEditingDuplicate = false;
   isEditingCharge = false;
   ruleColumns = [
+    { label: "ID", field: "index" },
     { label: "Rule Name", field: "matchingRuleName" },
     {
       label: "Source Column",
@@ -145,16 +147,17 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       field: "operatorDisplay",
       formatter: (row: RuleDisplay) => row.operatorDisplay || row.operator,
     },
-    {
-      label: "Value",
-      field: "value",
-      formatter: (row: RuleDisplay) => row.value || "-",
-    },
+    // {
+    //   label: "Value",
+    //   field: "value",
+    //   formatter: (row: RuleDisplay) => row.value || "-",
+    // },
     { label: "Group", field: "group" },
     { label: "Tolerance", field: "tolerance" },
     { label: "Priority", field: "priority" },
   ];
   pairColumns = [
+    { label: "ID", field: "index" },
     {
       label: "Source Column",
       field: "sourceColumnDisplay",
@@ -173,15 +176,15 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       formatter: (row: PairIdentifierDisplay) =>
         row.operatorDisplay || row.operator,
     },
-    {
-      label: "Value",
-      field: "value",
-      formatter: (row: PairIdentifierDisplay) => row.value || "-",
-    },
+    // {
+    //   label: "Value",
+    //   field: "value",
+    //   formatter: (row: PairIdentifierDisplay) => row.value || "-",
+    // },
     { label: "Group", field: "group" },
   ];
   duplicateColumns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     {
       label: "Source Columns",
       field: "sourceColumnsDisplay",
@@ -194,12 +197,13 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     },
   ];
   chargeColumns = [
-    { label: "Charge ID", field: "id"},
-    { label: "GL Maintenance ID", field: "glMaintenanceId" },
-    { label: "GL Name", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
+    { label: "ID", field: "index" },
+    // { label: "Charge ID", field: "id"},
+    // { label: "GL Maintenance ID", field: "glMaintenanceId" },
+    { label: "GL Account", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
     { label: "Column", field: "column", formatter: (row: ChargeIdentifierDisplay) => row.column || '-' },
-    { label: "Operator", field: "operator", formatter: (row: ChargeIdentifierDisplay) => row.operator || '-' },
-    { label: "Value", field: "value", formatter: (row: ChargeIdentifierDisplay) => row.value || '-' },
+    // { label: "Operator", field: "operator", formatter: (row: ChargeIdentifierDisplay) => row.operator || '-' },
+    // { label: "Value", field: "value", formatter: (row: ChargeIdentifierDisplay) => row.value || '-' },
     { label: "Apply On", field: "sourceType" },
     { label: "Identification Type", field: "identificationType" },
     {
@@ -213,6 +217,12 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   duplicateActions: any[] = [];
   chargeActions: any[] = [];
   private editedChargeTemp: any = null;
+
+  filteredRuleSourceColumns$!: Observable<Column[]>;
+filteredRuleDestinationColumns$!: Observable<Column[]>;
+filteredPairSourceColumns$!: Observable<Column[]>;
+filteredPairDestinationColumns$!: Observable<Column[]>;
+
 
   // New variables for select all and search (reusable pattern: duplicate for other controls if needed)
   sourceFilter: string = '';
@@ -235,7 +245,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadModuleTypes();
     this.loadColumns();
-    this.loadGlMaintenances(); // New: Load GL Maintenances
+    this.loadGlMaintenances(); 
     this.loadDraft();
     const modeParam = this.route.snapshot.paramMap.get("mode");
     const idParam = this.route.snapshot.paramMap.get("id");
@@ -338,12 +348,20 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       moduleTypeId: ["", Validators.required],
     });
   }
+
+  displayColumn = (col: Column | string): string => {
+  if (!col) return '';
+  if (typeof col === 'string') return col;
+  return `${col.headerName} (${col.columnName})`;
+};
   private createRuleForm(rule?: Rule): FormGroup {
     const defaultOperatorDisplay = this.operators[0];
     return this.fb.group({
       matchingRuleName: [rule?.matchingRuleName || "", Validators.required],
       sourceColumn: [rule?.sourceColumn || "", Validators.required],
+      sourceColumnSearch: ['', Validators.required],
       destinationColumn: [rule?.destinationColumn || "", Validators.required],
+      destinationColumnSearch: ['', Validators.required],
       operator: [
         rule
           ? this.reverseOperatorMap[rule.operator] || defaultOperatorDisplay
@@ -360,20 +378,58 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     });
   }
   private createPairIdentifierForm(pair?: PairIdentifier): FormGroup {
-    const defaultOperatorDisplay = this.operators[0];
-    return this.fb.group({
-      sourceColumn: [pair?.sourceColumn || "", Validators.required],
-      destinationColumn: [pair?.destinationColumn || "", Validators.required],
-      operator: [
-        pair
-          ? this.reverseOperatorMap[pair.operator] || defaultOperatorDisplay
-          : defaultOperatorDisplay,
-        Validators.required,
-      ],
-      value: [pair?.value || ""],
-      group: [pair?.group || 0, [Validators.required, Validators.min(0)]],
-    });
-  }
+  return this.fb.group({
+    sourceColumn: [pair?.sourceColumn || '', Validators.required],
+    sourceColumnSearch: ['', Validators.required],
+
+    destinationColumn: [pair?.destinationColumn || '', Validators.required],
+    destinationColumnSearch: ['', Validators.required],
+
+    operator: [this.operators[0], Validators.required],
+    value: [pair?.value || ''],
+    group: [pair?.group || 0, [Validators.required, Validators.min(0)]],
+  });
+}
+
+private initColumnAutocomplete(): void {
+  // Rule form
+  this.filteredRuleSourceColumns$ =
+    this.ruleForm.get('sourceColumnSearch')!.valueChanges.pipe(
+      startWith(''),
+      map(value => this.filterColumns(value))
+    );
+
+  this.filteredRuleDestinationColumns$ =
+    this.ruleForm.get('destinationColumnSearch')!.valueChanges.pipe(
+      startWith(''),
+      map(value => this.filterColumns(value))
+    );
+
+  // Pair identifier form
+  this.filteredPairSourceColumns$ =
+    this.pairIdentifierForm.get('sourceColumnSearch')!.valueChanges.pipe(
+      startWith(''),
+      map(value => this.filterColumns(value))
+    );
+
+  this.filteredPairDestinationColumns$ =
+    this.pairIdentifierForm.get('destinationColumnSearch')!.valueChanges.pipe(
+      startWith(''),
+      map(value => this.filterColumns(value))
+    );
+}
+
+private filterColumns(value: string | Column): Column[] {
+  const filterValue =
+    typeof value === 'string'
+      ? value.toLowerCase()
+      : (value?.headerName || '').toLowerCase();
+
+  return this.columns.filter(col =>
+    col.headerName.toLowerCase().includes(filterValue) ||
+    col.columnName.toLowerCase().includes(filterValue)
+  );
+}
   private createDuplicateForm(duplicate?: DuplicateKeysDisplay): FormGroup {
     return this.fb.group({
       sourceColumns: [duplicate?.sourceColumns || [], Validators.minLength(1)],
@@ -402,6 +458,23 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.saveDraft();
     }
   }
+  onSourceColumnSelected(event: any): void {
+  const col: Column = event.option.value;
+
+  this.ruleForm.patchValue({
+    sourceColumn: col.columnName,              // backend value
+    sourceColumnSearch: this.displayColumn(col) // UI display
+  });
+}
+
+onDestinationColumnSelected(event: any): void {
+  const col: Column = event.option.value;
+
+  this.ruleForm.patchValue({
+    destinationColumn: col.columnName,
+    destinationColumnSearch: this.displayColumn(col)
+  });
+}
   addRuleToPreview(): void {
     if (this.ruleForm.valid) {
       const ruleValue = this.ruleForm.value;
@@ -482,6 +555,21 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.showAlert("Rule removed successfully", "success");
     this.saveDraft();
   }
+
+  onPairSourceSelected(col: Column) {
+  this.pairIdentifierForm.patchValue({ 
+    sourceColumn: col.columnName, // store string
+    sourceColumnSearch: this.displayColumn(col) // optional, to update input
+  });
+}
+
+onPairDestinationSelected(col: Column) {
+  this.pairIdentifierForm.patchValue({ 
+    destinationColumn: col.columnName, 
+    destinationColumnSearch: this.displayColumn(col)
+  });
+}
+
   addPairIdentifierToPreview(): void {
     if (this.pairIdentifierForm.valid) {
       const pairValue = this.pairIdentifierForm.value;
@@ -535,7 +623,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.editedPairTemp = row;
     this.pairIdentifierForm.patchValue({
       sourceColumn: row.sourceColumn,
+       sourceColumnSearch: row.sourceColumnDisplay,
       destinationColumn: row.destinationColumn,
+      destinationColumnSearch: row.destinationColumnDisplay,
       operator: row.operatorDisplay,
       value: row.value,
       group: row.group,
@@ -808,19 +898,22 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         error: () => this.showAlert("Failed to load module types", "error"),
       });
   }
-  private loadColumns(): void {
-    this.loadingColumns = true;
-    this.matchingService
-      .getAllColumns()
-      .pipe(
-        finalize(() => (this.loadingColumns = false)),
-        takeUntil(this.destroy$),
-      )
-      .subscribe({
-        next: (columns) => (this.columns = columns),
-        error: () => this.showAlert("Failed to load columns", "error"),
-      });
-  }
+ private loadColumns(): void {
+  this.loadingColumns = true;
+  this.matchingService
+    .getAllColumns()
+    .pipe(
+      finalize(() => (this.loadingColumns = false)),
+      takeUntil(this.destroy$),
+    )
+    .subscribe({
+      next: (columns) => {
+        this.columns = columns;
+        this.initColumnAutocomplete();
+      },
+      error: () => this.showAlert("Failed to load columns", "error"),
+    });
+}
     private loadGlMaintenances(): void {
     this.loadingGlMaintenances = true;
     this.matchingService

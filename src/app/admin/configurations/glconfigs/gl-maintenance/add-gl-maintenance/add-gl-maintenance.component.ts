@@ -3,11 +3,12 @@ import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatDialogRef, MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
 
 
@@ -16,6 +17,7 @@ interface LookupItem {
   id: number;
   name: string;
   code?: string;
+  glNumberMatchWithStatementAccount?: boolean;
 }
 
 interface GLAccountData {
@@ -41,9 +43,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   step1Form: FormGroup;
   step2Form: FormGroup;
 
-
-
-
   // Loading States
   loading = false;
   currentStep = 1;
@@ -54,7 +53,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   // Lookup Data
   currencies: LookupItem[] = [];
   moduleTypes: LookupItem[] = [];
-  
+
   // Loading states for lookups
   loadingCurrencies = false;
   loadingModuleTypes = false;
@@ -81,18 +80,18 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private snackBar: MatSnackBar,
+    private dialog: MatDialog
   ) {
     this.step1Form = this.createStep1Form();
     this.step2Form = this.createStep2Form();
   }
-
 
   ngOnInit(): void {
     this.setupAutocomplete();
     this.loadLookupData();
     this.loadDraftFromSession();
     this.setupFormSubscriptions();
-    
+
     // Close dropdown when clicking outside
     // document.addEventListener('click', this.handleClickOutside.bind(this));
 
@@ -121,9 +120,9 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
 
-   // Remove event listener
+    // Remove event listener
     // document.removeEventListener('click', this.handleClickOutside.bind(this))
-    
+
   }
 
 
@@ -133,7 +132,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   //   const target = event.target as HTMLElement;
   //   const dropdownElement = document.querySelector('[aria-labelledby="reconTypeDropdown"]');
   //   const buttonElement = document.querySelector('button[aria-label="Select Recon Type"]');
-    
+
   //   if (dropdownElement && 
   //       !dropdownElement.contains(target) && 
   //       !target.closest('button[aria-label="Select Recon Type"]')) {
@@ -181,7 +180,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
 
     // Add status field only in edit mode using setControl
-     if (this.mode === 'edit') {
+    if (this.mode === 'edit') {
       (form as any).setControl('status', this.fb.control(true));
     }
 
@@ -197,7 +196,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
-   private loadGlAccount(id: number): void {
+  private loadGlAccount(id: number): void {
     this.loading = true;
     this.configservice.getGLAccountById(id).pipe(takeUntil(this.destroy$)).subscribe({
       next: (glAccount) => {
@@ -212,39 +211,55 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   private populateForm(gl: any): void {
-    this.step1Form.patchValue({
-      glName: gl.glName,
-      glNumber: gl.glNumber,
-      statementAccountNumber: gl.statementAccountNumber,
-      currencyId: gl.currencyId,
-      moduleTypeId: gl.moduleTypeId,
-      tolerance: gl.tolerance,
-      accessFee: gl.accessFee,
-    });
+  this.step1Form.patchValue({
+    glName: gl.glName,
+    glNumber: gl.glNumber,
+    statementAccountNumber: gl.statementAccountNumber,
+    currencyId: gl.currencyId,
+    moduleTypeId: gl.moduleTypeId,
+    tolerance: gl.tolerance,
+    accessFee: gl.accessFee,
+  });
 
-    this.step2Form.patchValue({
-      moduleTypeId: gl.moduleTypeId,
-      tolerance: gl.tolerance,
-      accessFee: gl.accessFee,
-    });
-
-    setTimeout(() => {
-      const currency = this.currencies.find(c => c.id === gl.currencyId);
-      const moduleType = this.moduleTypes.find(m => m.id === gl.moduleTypeId);
-
-      if (currency) {
-        this.step1Form.patchValue({
-          currencySearch: this.displayCurrency(currency)
-        });
+  // Wait until module types are loaded
+  if (this.moduleTypes.length > 0) {
+    this.toggleStatementField(gl.moduleTypeId);
+  } else {
+    const sub = this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(takeUntil(this.destroy$)).subscribe({
+      next: (response) => {
+        const data = response.result?.data || response;
+        this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
+          id: item.id,
+          name: item.moduleName || item.name,
+          glNumberMatchWithStatementAccount: !!item.glNumberMatchWithStatementAccount
+        })) : [];
+        this.toggleStatementField(gl.moduleTypeId);
       }
-
-      if (moduleType) {
-        this.step1Form.patchValue({
-          moduleTypeSearch: this.displayModuleType(moduleType)
-        });
-      }
-    }, 300);
+    });
   }
+
+  setTimeout(() => {
+    const currency = this.currencies.find(c => c.id === gl.currencyId);
+    const moduleType = this.moduleTypes.find(m => m.id === gl.moduleTypeId);
+
+    if (currency) {
+      this.step1Form.patchValue({ currencySearch: this.displayCurrency(currency) });
+    }
+
+    if (moduleType) {
+      this.step1Form.patchValue({ moduleTypeSearch: this.displayModuleType(moduleType) });
+    }
+  }, 300);
+}
+
+private toggleStatementField(moduleTypeId: number) {
+  const moduleType = this.moduleTypes.find(m => m.id === moduleTypeId);
+  if (moduleType?.glNumberMatchWithStatementAccount) {
+    this.step1Form.get('statementAccountNumber')?.enable();
+  } else {
+    this.step1Form.get('statementAccountNumber')?.disable();
+  }
+}
 
   private setupAutocomplete(): void {
 
@@ -288,15 +303,15 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (response) => {
         console.log('Full currency response:', response);
-        
+
         // const data = response.data?.content || response.content || response;
         const data = response.result?.data || response;
-        
+
         this.currencies = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
           name: item.currencyName,
         })) : [];
-        
+
         console.log('Mapped currencies:', this.currencies);
       },
       error: (error) => {
@@ -316,7 +331,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         const data = response.result?.data || response;
         this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
           id: item.id,
-          name: item.moduleName || item.name
+          name: item.moduleName || item.name,
+          glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount
         })) : [];
       },
       error: (error) => {
@@ -351,7 +367,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   }
 
   displayModuleType = (item: LookupItem): string => {
-    return  item?.name || '';
+    return item?.name || '';
   }
 
 
@@ -365,15 +381,31 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
+  // onModuleTypeSelected(event: any): void {
+  //   const moduleType = event.option.value as LookupItem;
+  //   this.step1Form.patchValue({
+  //     moduleTypeId: moduleType.id,
+  //     moduleTypeSearch: this.displayModuleType(moduleType)
+  //   });
+  // }
+
   onModuleTypeSelected(event: any): void {
-    const moduleType = event.option.value as LookupItem;
+    const moduleType = event.option.value as LookupItem & { glNumberMatchWithStatementAccount?: boolean };
+
+    // Patch the selected module type
     this.step1Form.patchValue({
       moduleTypeId: moduleType.id,
       moduleTypeSearch: this.displayModuleType(moduleType)
     });
+
+    // Enable or disable Statement Account Number based on module type
+    if (moduleType.glNumberMatchWithStatementAccount) {
+      this.step1Form.get('statementAccountNumber')?.enable();
+    } else {
+      this.step1Form.get('statementAccountNumber')?.disable();
+    }
   }
 
- 
 
   // Session storage
   private saveDraftToSession(): void {
@@ -387,7 +419,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
 
   private loadDraftFromSession(): void {
     if (this.mode === 'edit') return; // Don't load draft in edit mode
-    
+
     const draftJson = sessionStorage.getItem(this.DRAFT_KEY);
     if (draftJson) {
       try {
@@ -488,11 +520,11 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
       return;
     }
-    
+
     this.uploadingFile = true;
     const formData = new FormData();
     formData.append('file', this.selectedFile);
-    
+
     this.configservice.uploadGLAccountsBulk(formData).pipe(
       takeUntil(this.destroy$)
     ).subscribe({
@@ -500,14 +532,14 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
         this.uploadingFile = false;
         console.log('Bulk upload response:', res);
         this.snackBar.open(res.message, 'Close', { duration: 5000 });
-        
+
         this.clearDraft();
         this.router.navigate(['/admin/configurations/gl-maintenance']);
       },
       error: (error: any) => {
         console.error('Bulk upload failed:', error);
         this.uploadingFile = false;
-        
+
         const errorMessage = error?.error?.message || error?.message || 'Bulk upload failed';
         this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
       }
@@ -536,12 +568,12 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       tolerance: this.step1Form.value.tolerance!,
       accessFee: this.step1Form.value.accessFee!
     };
-    
+
     if (this.mode === 'edit' && this.step1Form.get('status')) {
       glAccountData.status = this.step1Form.value.status;
     }
 
-    const apiCall = this.mode === 'edit' 
+    const apiCall = this.mode === 'edit'
       ? this.configservice.updateGLAccount(this.glAccountId, glAccountData)
       : this.configservice.createGLAccount(glAccountData);
 
@@ -549,8 +581,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       next: () => {
         this.loading = false;
         this.clearDraft();
-        const successMessage = this.mode === 'edit' 
-          ? 'GL Account updated successfully!' 
+        const successMessage = this.mode === 'edit'
+          ? 'GL Account updated successfully!'
           : 'GL Account added successfully!';
         this.snackBar.open(successMessage, 'Close', { duration: 2000 });
         this.router.navigate(['/admin/configurations/gl-maintenance']);
@@ -575,18 +607,6 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     // this.dialogRef.close();
   }
 
-  onCancel(): void {
-    if (this.step1Form.dirty || this.step2Form.dirty) {
-      if (confirm('You have unsaved changes. Your draft will be saved. Continue?')) {
-        this.saveDraftToSession();
-        // this.dialogRef.close();
-      }
-    } else {
-      this.router.navigate(['/admin/configurations/gl-maintenance']);
-      // this.dialogRef.close();
-    }
-  }
-
   clearForm(): void {
     if (confirm('Are you sure you want to clear all fields and the saved draft?')) {
       // this.step1Form.reset();
@@ -596,6 +616,33 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       });
       this.clearDraft();
       this.snackBar.open('Form cleared', 'Close', { duration: 2000 });
+    }
+  }
+
+  onCancel(): void {
+    if (this.step1Form.dirty || this.step2Form.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: "520px",
+
+        maxWidth: "90vw",
+        panelClass: "app-confirm-dialog",
+        data: {
+          title: "Unsaved Changes",
+          message:
+            "You have unsaved changes. If you leave now, your changes will be lost.",
+          confirmText: "Leave",
+          cancelText: "Stay",
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(["/admin/configurations/gl-maintenance"]);
+        }
+      });
+    } else {
+      this.router.navigate(["/admin/configurations/gl-maintenance"]);
     }
   }
 }

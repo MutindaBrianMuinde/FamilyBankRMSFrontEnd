@@ -89,6 +89,15 @@ export class RollbackComponent implements OnInit{
     this.selectedTabIndex = event.index;
   }
 
+  private normalizeRollback(row: any): any {
+    return {
+      ...row,
+      glMaintenanceName: Array.isArray(row.glMaintenanceName)
+        ? row.glMaintenanceName[0]
+        : row.glMaintenanceName
+    };
+  }
+
   loadPendingRollbacks(): void {
     this.isLoading = true;
 
@@ -104,7 +113,9 @@ export class RollbackComponent implements OnInit{
     this.rollbackService.fetchRollback(params).subscribe({
       next: (res: any) => {
         console.log("Pending rollbacks loaded:", res);
-        this.pendingRollbacks = res.result?.data || [];
+        this.pendingRollbacks = (res.result?.data || []).map(r =>
+          this.normalizeRollback(r)
+        );
         this.isLoading = false;
       },
       error: (err) => {
@@ -129,7 +140,9 @@ export class RollbackComponent implements OnInit{
     this.rollbackService.fetchRollback(params).subscribe({
       next: (res: any) => {
         console.log("Approved rollbacks loaded:", res);
-        this.approvedRollbacks = res.result?.data || [];
+        this.approvedRollbacks = (res.result?.data || []).map(r =>
+          this.normalizeRollback(r)
+        );
         this.isLoading = false;
       },
       error: (err) => {
@@ -154,7 +167,9 @@ export class RollbackComponent implements OnInit{
     this.rollbackService.fetchRollback(params).subscribe({
       next: (res: any) => {
         console.log("Rejected rollbacks loaded:", res);
-        this.rejectedRollbacks = res.result?.data || [];
+        this.rejectedRollbacks = (res.result?.data || []).map(r =>
+          this.normalizeRollback(r)
+        );
         this.isLoading = false;
       },
       error: (err) => {
@@ -194,7 +209,7 @@ export class RollbackComponent implements OnInit{
         rollback: rollback,
         action: "details",
       },
-      width: "700px",
+      width: "1000px",
     });
     dialogRef.afterClosed().subscribe((res) => {
       this.refresh();

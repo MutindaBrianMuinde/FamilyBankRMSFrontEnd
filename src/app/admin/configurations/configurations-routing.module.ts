@@ -11,7 +11,6 @@ import { ModuleTypesComponent } from "./glconfigs/module-types/module-types.comp
 import { AddModuleTypesComponent } from "./glconfigs/module-types/add-module-types/add-module-types.component";
 import { ViewModuleTypesComponent } from "./glconfigs/module-types/view-module-types/view-module-types.component";
 import { AddGlMaintenanceComponent } from "./glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component";
-import { ViewGlMaintenanceComponent } from "./glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component";
 import { GlMaintenanceComponent } from "./glconfigs/gl-maintenance/gl-maintenance.component";
 import { ViewFileConfigsComponent } from "./glconfigs/file-configs/view-file-configs/view-file-configs.component";
 import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-configs/add-file-configs.component";
@@ -33,7 +32,7 @@ const routes: Routes = [
     component: AddSubsidiaryComponent,
   },
   {
-    path: "view-subsidiary",
+    path: "view-subsidiary/:id",
     component: ViewSubsidiaryComponent,
   },
   {
@@ -45,7 +44,7 @@ const routes: Routes = [
     component: AddCurrencyComponent,
   },
   {
-    path: "view-currency",
+    path: "view-currency/:id",
     component: ViewCurrencyComponent,
   },
   {
@@ -54,7 +53,7 @@ const routes: Routes = [
       { path: '', component: ModuleTypesComponent },
       { path: 'add', component: AddModuleTypesComponent },
       { path: 'edit/:id', component: AddModuleTypesComponent },
-      { path: 'view/:id', component: AddModuleTypesComponent },
+      { path: 'view/:id', component: ViewModuleTypesComponent },
     ]
   },
   {
@@ -63,7 +62,7 @@ const routes: Routes = [
       { path: '', component: GlMaintenanceComponent },
       { path: 'add', component: AddGlMaintenanceComponent },
       { path: 'edit/:id', component: AddGlMaintenanceComponent },
-      { path: 'view/:id', component: AddGlMaintenanceComponent },
+      
     ]
   },
   {
@@ -72,7 +71,7 @@ const routes: Routes = [
       { path: '', component: FileConfigsComponent },
       { path: 'create-config', component: AddFileConfigsComponent },
       { path: 'edit-config/:id', component: AddFileConfigsComponent },
-      { path: 'view-config/:id', component: AddFileConfigsComponent },
+      
     ]
   },
   {
