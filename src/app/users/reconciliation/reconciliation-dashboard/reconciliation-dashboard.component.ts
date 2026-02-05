@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
-import { Component, computed, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { BehaviorSubject, finalize, firstValueFrom, take, takeUntil } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -12,7 +12,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
 import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
-import { tap, throwError, catchError } from 'rxjs';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 
 interface Card {
@@ -301,11 +300,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.getTransactionAnalytics();
     // this.getTransactionsByStatus('All Records');
     await this.getStatus(0, this.pageSize); 
-    this.buildCards()
+    // this.buildCards()
     await this.getTablePreferences()
     this.onTabChange(this.allStatusTabs[0]);
-    this.getHTTUMByFlag('Validate HTTUM');
-    this.getHTTUMByFlag('Verify HTTUM');
+    // this.getHTTUMByFlag('Validate HTTUM');
+    // this.getHTTUMByFlag('Verify HTTUM');
   }
 
   selectedModuleFields: string[] = [];
@@ -417,36 +416,36 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .subscribe({
         next: (res) => {
           const analytics = res?.entity?.[0];
+
           if (!analytics) {
             this.resetAnalytics();
+            // this.buildCards(); // fallback cards
             return;
           }
 
           this.allRecords = analytics.totalCount ?? 0;
           this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
 
-          const distinctStatuses = analytics.distinctStatuses || [];
-
-          this.statuses = distinctStatuses.map((status: string) => {
-            const normalized = this.normalizeStatus(status);
-            return {
-              name: normalized,
-              key: normalized
-            };
-          });
-
           this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
           this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
 
-          // this.buildCards();
+          // ✅ ALWAYS rebuild cards AFTER analytics arrives
+          this.buildCards();
         },
-        error: () => this.resetAnalytics()
+        error: () => {
+          this.resetAnalytics();
+          this.buildCards();
+        }
       });
   }
 
   public resetAnalytics() {
     this.latestStatusBreakdown = {};
     this.statuses = [];
+    this.allRecords = 0;
+    this.matchedRecords = 0;
+    this.manualRecords = 0;
+    this.parentContainers = [[], [], []];
     // this.cardList = [];
   }
 
@@ -795,7 +794,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   getTableSubtitle(): string {
-    return `${this.activeTab} (${this.tabTotals[this.activeTab] || 0})`;
+    return `${this.activeTab} (${this.totalElements[this.activeTab] || 0})`;
   }
 
   getTabIcon(tab: string): string {
