@@ -141,7 +141,7 @@ export class SubsidiaryComponent implements OnInit {
     data?: any
   ) {
     const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
-      width: "960px",
+      width: "860px",
       maxWidth: "95vw",
       minHeight: "50vh",
       panelClass: ["clean-dialog", "top-aligned-dialog"],
