@@ -55,7 +55,7 @@
                         class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
                     </div>
 
-                    <!-- Recon Type -->
+                    <!-- Module Type -->
                     <div class="md:col-span-1">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
                         <select formControlName="moduleName" (change)="onModuleTypeChange($event.target.value)"
@@ -67,72 +67,32 @@
                         </select>
                     </div>
 
+                    <!-- Status -->
+                    <div class="md:col-span-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                        <select formControlName="status" (change)="onStatusChange($event.target.value)"
+                        class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
+                        <option value="" disabled hidden>Select Status</option>
+                        <option *ngFor="let statusOption of statusOptions" [value]="statusOption.value">
+                            {{ statusOption.value }}
+                        </option>
+                        </select>
+                    </div>
+
                 </div>
             </form>
         </div>
 
-        <mat-tab-group (selectedTabChange)="onTabChange($event)">
-            <!-- Pending Tab -->
-            <mat-tab label="Pending HTTUM">
-                <ng-template matTabContent>
-                <app-httum-records-table
-                    [pageTitle]="'Pending HTTUM'"
-                    [TableSubtitle]="'List of pending httum in the system.'"
-                    searchPlaceholder="Search Pending HTTUM..."
-                    [columns]="pendingColumns"
-                    [data]="httumDataMap['PENDING']"
-                    [actions]="action"
-                    (search)="updateSearch($event,'pending')"
-                    (triggerAnalytics)="fetchRecords()"
-                ></app-httum-records-table>
-                </ng-template>
-            </mat-tab>
-
-            <!-- Approved Tab -->
-            <mat-tab label="Approved HTTUM">
-                <ng-template matTabContent>
-                <app-httum-records-table
-                    [pageTitle]="'Approved HTTUM'"
-                    [TableSubtitle]="'List of approved httum in the system'"
-                    searchPlaceholder="Search Approved HTTUM..."
-                    [columns]="approvedColumns"
-                    [data]="httumDataMap['VERIFIED']"
-                    [actions]="action"
-                    (search)="updateSearch($event,'verified')"
-                ></app-httum-records-table>
-                </ng-template>
-            </mat-tab>
-
-            <!-- Posted Tab -->
-            <mat-tab label="Posted HTTUM">
-                <ng-template matTabContent>
-                <app-httum-records-table
-                    [pageTitle]="'Posted HTTUM'"
-                    [TableSubtitle]="'List of posted httum in the system.'"
-                    searchPlaceholder="Search Posted HTTUM..."
-                    [columns]="postedColumns"
-                    [data]="httumDataMap['POSTED']"
-                    [actions]="action"
-                    (search)="updateSearch($event,'posted')"
-                ></app-httum-records-table>
-                </ng-template>
-            </mat-tab>
-
-            <!-- Failed Tab -->
-            <mat-tab label="Failed HTTUM">
-                <ng-template matTabContent>
-                <app-httum-records-table
-                    [pageTitle]="'Failed HTTUM'"
-                    [TableSubtitle]="'List of failed httum in the system.'"
-                    searchPlaceholder="Search failed HTTUM..."
-                    [columns]="failedColumns"
-                    [data]="httumDataMap['FAILED']"
-                    [actions]="action"
-                    (search)="updateSearch($event,'failed')"
-                ></app-httum-records-table>
-                </ng-template>
-            </mat-tab>
-        </mat-tab-group>
+        <app-httum-records-table
+            [pageTitle]="currentStatusLabel"
+            [TableSubtitle]="currentTableSubtitle"
+            searchPlaceholder="Search HTTUM..."
+            [columns]="currentColumns"
+            [data]="currentData"
+            [actions]="action"
+            (statusChanged)="onStatusChange($event)"
+            (search)="updateSearch($event, selectedStatus)">
+        </app-httum-records-table>
 
         <!-- LOADER (Global, but can add per tab if needed) -->
         <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">

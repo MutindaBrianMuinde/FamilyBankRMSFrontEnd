@@ -139,6 +139,26 @@ export class ServiceService {
     );
   }
 
+   public generateSummaryExcelReport(params: any): Observable<any> {
+    let headers = new HttpHeaders();
+    headers.append("Accept", "application/octet-stream");
+    let requestOptions: any = {
+      params: params,
+      headers: headers,
+      responseType: "blob",
+      withCredentials: false,
+    };
+
+    let API_URL = `${environment.baseUrl}/api/v1/summary/get-summary-file`;
+    return this._http.get(API_URL, requestOptions).pipe(
+      map((response) => {
+        return {
+          data: new Blob([response], { type: "octet/stream" }),
+        };
+      })
+    );
+  }
+
 
 
   // Rollback Services

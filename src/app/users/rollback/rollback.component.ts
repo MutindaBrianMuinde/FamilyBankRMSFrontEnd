@@ -24,7 +24,7 @@ export class RollbackComponent implements OnInit{
     { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Pending Reason", field: "reason" },
     { label: "Status", field: "requestStatus", type: "badge" },
-    { label: "Rollback Status", field: "processingStatus", type: "badge" }
+    // { label: "Rollback Status", field: "processingStatus", type: "badge" }
   ];
 
   rejectedColumns = [
@@ -34,7 +34,7 @@ export class RollbackComponent implements OnInit{
     { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Rejection Reason", field: "verifierRemarks" },
     { label: "Status", field: "requestStatus", type: "badge" },
-    { label: "Rollback Status", field: "processingStatus", type: "badge" }
+    // { label: "Rollback Status", field: "processingStatus", type: "badge" }
   ];
 
   approvedColumns = [
@@ -44,7 +44,7 @@ export class RollbackComponent implements OnInit{
     { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Approval Reason", field: "verifierRemarks" },
     { label: "Status", field: "requestStatus", type: "badge" },
-    { label: "Rollback Status", field: "processingStatus", type: "badge" }
+    // { label: "Rollback Status", field: "processingStatus", type: "badge" }
   ];
 
   actions = [

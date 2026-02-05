@@ -1,8 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
-import Swal from 'sweetalert2';
-import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
@@ -10,6 +8,8 @@ import { ViewHttumRecordsComponent } from '../dialogs/view-httum-records/view-ht
 import { ExcelHttumRecordsComponent } from '../dialogs/excel-httum-records/excel-httum-records.component';
 import { DatePipe } from '@angular/common';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+
+export type HttumStatus = 'PENDING' | 'VERIFIED' | 'POSTED' | 'FAILED';
 
 @Component({
   selector: 'app-httum-records',
@@ -21,13 +21,23 @@ export class HttumRecordsComponent implements OnInit {
   dateForm: FormGroup = new FormGroup({
     moduleName: new FormControl("", Validators.required),
     date: new FormControl("", Validators.required),
+    status: new FormControl("", Validators.required)
   });
 
-  httumDataMap: Record<string, any[]> = {
+  statusOptions = [
+    { label: 'Pending HTTUM', value: 'PENDING' },
+    { label: 'Verified HTTUM', value: 'VERIFIED' },
+    { label: 'Posted HTTUM', value: 'POSTED' },
+    { label: 'Failed HTTUM', value: 'FAILED' },
+  ];
+
+  selectedStatus: string = '';
+
+  httumDataMap: Record<HttumStatus, any[]> = {
     PENDING: [],
     VERIFIED: [],
     POSTED: [],
-    FAILED: []
+    FAILED: [],
   };
 
   pendingRecords: number = 0;
@@ -91,6 +101,13 @@ export class HttumRecordsComponent implements OnInit {
   selectedTabIndex: number = 0;
   maxDate = new Date().toISOString().split("T")[0];
 
+  columnsByStatus = {
+    PENDING: this.pendingColumns,
+    VERIFIED: this.approvedColumns,
+    POSTED: this.approvedColumns,
+    FAILED: this.approvedColumns,
+  };
+
   constructor(
     private _datePipe: DatePipe,
     private dialog: MatDialog,
@@ -111,8 +128,28 @@ export class HttumRecordsComponent implements OnInit {
     });
   }
 
-  onTabChange(event: any): void {
-    this.selectedTabIndex = event.index;
+  get currentStatusLabel(): string {
+    return (
+      this.statusOptions.find(s => s.value === this.selectedStatus)?.label || ''
+    );
+  }
+
+  get currentTableSubtitle(): string {
+    switch (this.selectedStatus) {
+      case 'PENDING': return 'List of pending httum in the system.';
+      case 'VERIFIED': return 'List of approved httum in the system.';
+      case 'POSTED': return 'List of posted httum in the system.';
+      case 'FAILED': return 'List of failed httum in the system.';
+      default: return '';
+    }
+  }
+
+  get currentColumns() {
+    return this.columnsByStatus[this.selectedStatus];
+  }
+
+  get currentData() {
+    return this.httumDataMap[this.selectedStatus];
   }
 
   selectedDate: string = "";
@@ -125,15 +162,93 @@ export class HttumRecordsComponent implements OnInit {
     console.log("Selected Module Type ID:", moduleTypeId);
     this.selectedModuleTypeId = +moduleTypeId;
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
-
-    this.fetchRecords();
   }
 
+  onStatusChange(status: HttumStatus): void {
+    this.selectedStatus = status;
+    this.dateForm.get('status')?.setValue(this.selectedStatus);
+  }
+
+  // Also update fetchRecords to handle status-specific fetch
   fetchRecords(): void {
-    Object.keys(this.httumDataMap).forEach(status =>
-      this.loadHTTUMByStatus(status)
-    );    
+    if (this.dateForm.valid) {
+      // Instead of loading all statuses, load only the current one
+      this.loadHTTUMByStatus(this.selectedStatus);
+    }
   }
+
+  // Update loadHTTUMByStatus to be more efficient
+  loadHTTUMByStatus(status: string): void {
+    // Check if required fields are filled
+    if (!this.dateForm.value.date || !this.dateForm.value.moduleName) {
+      console.warn('Date and Module Type are required to fetch data');
+      this.httumDataMap[status as HttumStatus] = [];
+      return;
+    }
+    
+    this.isLoading = true;
+
+    const params = new HttpParams()
+      .set("page", 0)
+      .set("size", 10)
+      .set('moduleName', this.dateForm.value.moduleName)
+      .set('date', this.dateForm.value.date)
+      .set('status', status);
+      
+    this.httumService.fetchAllHTTUM(params).subscribe({
+      next: (res: any) => {
+        console.log(`Loaded ${status} records:`, res);
+        
+        // Process and map the data
+        this.httumDataMap[status as HttumStatus] = (res.data || []).map(record => {
+          const debitParticular = record.particulars?.find(p => p.tranType === 'D');
+          const creditParticular = record.particulars?.find(p => p.tranType === 'C');
+
+          return {
+            ...record,
+            narration: debitParticular?.narration || creditParticular?.narration || '',
+            forDebit: debitParticular?.forAcid || '',
+            forAcid: creditParticular?.forAcid || '',
+            amount: record.amount
+          };
+        });
+
+        // Update the count for this specific status
+        this.updateCountForStatus(status as HttumStatus, res.totalItems || 0);
+        
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error(`Error loading ${status} httum:`, err);
+        this.httumDataMap[status as HttumStatus] = [];
+        this.isLoading = false;
+      }
+    });
+  }
+
+  // Helper method to update specific status count
+  private updateCountForStatus(status: HttumStatus, count: number): void {
+    switch (status) {
+      case 'PENDING':
+        this.pendingRecords = count;
+        break;
+      case 'VERIFIED':
+        this.verifiedRecords = count;
+        break;
+      case 'POSTED':
+        this.postedRecords = count;
+        break;
+      case 'FAILED':
+        this.failedRecords = count;
+        break;
+    }
+  }
+
+  // fetchRecords(): void {
+  //   Object.keys(this.httumDataMap).forEach(status =>
+  //     this.loadHTTUMByStatus(status)
+  //   );    
+  // }
 
   getModules(): void {
     this.isLoading = true;
@@ -157,54 +272,54 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
-  loadHTTUMByStatus(status: string): void {
-    this.isLoading = true;
+  // loadHTTUMByStatus(status: string): void {
+  //   this.isLoading = true;
 
-    const params = new HttpParams()
-      .set("page", 0)
-      .set("size", 10)
-      .set('moduleName', this.dateForm.value.moduleName)
-      .set('date', this.dateForm.value.date)
-      .set('status', status);
-    this.httumService.fetchAllHTTUM(params).subscribe({
-      next: (res: any) => {
-        console.log('response', res);
-        this.httumDataMap[status] = (res.data || []).map(record => {
-          const debitParticular = record.particulars?.find(p => p.tranType === 'D');
-          const creditParticular = record.particulars?.find(p => p.tranType === 'C');
+  //   const params = new HttpParams()
+  //     .set("page", 0)
+  //     .set("size", 10)
+  //     .set('moduleName', this.dateForm.value.moduleName)
+  //     .set('date', this.dateForm.value.date)
+  //     .set('status', status);
+  //   this.httumService.fetchAllHTTUM(params).subscribe({
+  //     next: (res: any) => {
+  //       console.log('response', res);
+  //       this.httumDataMap[status as HttumStatus] = (res.data || []).map(record => {
+  //         const debitParticular = record.particulars?.find(p => p.tranType === 'D');
+  //         const creditParticular = record.particulars?.find(p => p.tranType === 'C');
 
-          return {
-            ...record,
-            narration: debitParticular?.narration || creditParticular?.narration || '',
-            forDebit: debitParticular?.forAcid || '',
-            forAcid: creditParticular?.forAcid || '',
-            amount: record.amount
-          };
-        });
+  //         return {
+  //           ...record,
+  //           narration: debitParticular?.narration || creditParticular?.narration || '',
+  //           forDebit: debitParticular?.forAcid || '',
+  //           forAcid: creditParticular?.forAcid || '',
+  //           amount: record.amount
+  //         };
+  //       });
 
-        // Update totals
-        switch (status) {
-          case 'PENDING':
-            this.pendingRecords = res.totalItems || this.httumDataMap[status].length;
-            break;
-          case 'VERIFIED':
-            this.verifiedRecords = res.totalItems || this.httumDataMap[status].length;
-            break;
-          case 'POSTED':
-            this.postedRecords = res.totalItems || this.httumDataMap[status].length;
-            break;
-          case 'FAILED':
-            this.failedRecords = res.totalItems || this.httumDataMap[status].length;
-            break;
-        }
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error(`Error loading ${status} httum:`, err);
-        this.isLoading = false;
-      }
-    });
-  }
+  //       // Update totals
+  //       switch (status) {
+  //         case 'PENDING':
+  //           this.pendingRecords = res.totalItems || this.httumDataMap[status].length;
+  //           break;
+  //         case 'VERIFIED':
+  //           this.verifiedRecords = res.totalItems || this.httumDataMap[status].length;
+  //           break;
+  //         case 'POSTED':
+  //           this.postedRecords = res.totalItems || this.httumDataMap[status].length;
+  //           break;
+  //         case 'FAILED':
+  //           this.failedRecords = res.totalItems || this.httumDataMap[status].length;
+  //           break;
+  //       }
+  //       this.isLoading = false;
+  //     },
+  //     error: (err) => {
+  //       console.error(`Error loading ${status} httum:`, err);
+  //       this.isLoading = false;
+  //     }
+  //   });
+  // }
 
   updateTable(event: number) {
     this.fetchRecords();
