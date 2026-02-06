@@ -27,12 +27,13 @@ export class MatchingConfigurationsComponent implements OnInit {
   moduleTypes: ModuleType[] = [];
   isLoading = true;
   columns = [
-    { label: "ID", field: "index" },
-    { label: "Rule Name", field: "matchingConfigName" },
+    { label: "ID", field: "index", width: "5ch" },
+    { label: "Rule Name", field: "matchingConfigName", width: "10ch" },
     {
       label: "Module Type",
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A",
+      width: "10ch"
     },
     // {
     //   label: "Rules",
