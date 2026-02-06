@@ -42,6 +42,12 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   @Input() entityImage?: string; 
   @Input() entityActions?: { label: string; icon: string; onClick: () => void }[] = [];
 
+  @Input() moduleFeatures?: {
+    leftColumn: { label: string; value: string; clickable?: boolean; onClick?: () => void }[];
+    rightColumn: { label: string; value: string; clickable?: boolean; onClick?: () => void }[];
+  };
+  @Input() moduleFeaturesTitle?: string;
+
   @Input() tabs: ViewTab<T>[] = [];
 
   activeTabIndex = 0;
@@ -56,7 +62,11 @@ pagedData: any[] = [];
   constructor() { 
   }
 
-  ngOnInit(): void { }
+  ngOnInit(): void { 
+    if (this.tabs.length > 0) {
+    this.applyFilter();
+  }
+  }
 
   updatePagedData() {
   const start = this.pageIndex * this.pageSize;

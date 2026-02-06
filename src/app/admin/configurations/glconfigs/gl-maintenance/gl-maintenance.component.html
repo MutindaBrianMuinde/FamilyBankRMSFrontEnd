@@ -1,79 +1,22 @@
-<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-7xl mx-auto px-6 py-6">
-    <!-- Page Header -->
-    <div class="flex items-center justify-between mb-4">
-      <div>
-        <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
-          GL Maintenance
-        </h2>
-        <p class="text-sm text-gray-500 mb-4">Manage system GL accounts</p>
-      </div>
-
-      <button (click)="addGLAccount()"
-        class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-        style="font-family: Inter, Helvetica, Arial, sans-serif; background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-        + Add GL Account
-      </button>
-    </div>
-
-    <!-- Tabs -->
-    <mat-tab-group (selectedTabChange)="onTabChange($event)">
-      <!-- Active GLs -->
-      <mat-tab label="Active">
-        <ng-template mat-tab-label>
-          <div class="tab-pill">
-            <span class="tab-title">Active GLs</span>
-            <span class="tab-count">{{ activeGLs?.length || 0 }}</span>
-          </div>
-        </ng-template>
-        <app-dynamic-tables
-          [TableSubtitle]="'List of active configured GLs in the system.'"
-          [showAddButton]="false"
-          searchPlaceholder="Search Active GLs..."
-          [columns]="baseColumns"
-          [data]="activeGLs"
-          [actions]="activeActions"
-        ></app-dynamic-tables>
-      </mat-tab>
-
-      <!-- Pending GLs -->
-      <mat-tab label="Pending">
-        <ng-template mat-tab-label>
-          <div class="tab-pill">
-            <span class="tab-title">Pending Approval</span>
-            <span class="tab-count">{{ pendingGLs?.length || 0 }}</span>
-          </div>
-        </ng-template>
-        <app-dynamic-tables
-          [TableSubtitle]="'List of GLs pending approval/activation.'"
-          [showAddButton]="false"
-          searchPlaceholder="Search Pending GLs..."
-          [columns]="baseColumns"
-          [data]="pendingGLs"
-          [actions]="pendingActions"
-        ></app-dynamic-tables>
-      </mat-tab>
-
-      <!-- Rejected GLs -->
-      <mat-tab label="Rejected">
-        <ng-template mat-tab-label>
-          <div class="tab-pill">
-            <span class="tab-title">Rejected GLs</span>
-            <span class="tab-count">{{ rejectedGLs?.length || 0 }}</span>
-          </div>
-        </ng-template>
-        <app-dynamic-tables
-          [TableSubtitle]="'List of rejected GLs in the system.'"
-          [showAddButton]="false"
-          searchPlaceholder="Search Rejected GLs..."
-          [columns]="rejectedColumns"
-          [data]="rejectedGLs"
-          [actions]="rejectedActions"
-        ></app-dynamic-tables>
-      </mat-tab>
-    </mat-tab-group>
-
-    <!-- Loader -->
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <app-dynamic-tables
+      [pageTitle]="'GL Maintenance'"
+      [pageSubtitle]="'Manage GL Accounts in the system'"
+      [TableSubtitle]="'List of all configured GL Accounts.'"
+      [addButtonLabel]="'Add GL Account'"
+      [showAddButton]="true"
+      searchPlaceholder="Search GL Accounts..."
+      filterPlaceholder="Filter by Approval Status..."
+      [showModuleTypeFilter]="true"
+      [moduleTypes]="approvalStatusOptions"
+      (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
+      [columns]="baseColumns"
+      [data]="filteredGLs"
+      [actions]="activeActions"
+      (add)="addGLAccount()"
+    >
+    </app-dynamic-tables>
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
       <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
     </div>

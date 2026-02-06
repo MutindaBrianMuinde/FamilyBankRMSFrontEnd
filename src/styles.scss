@@ -182,3 +182,11 @@ section.content .content-block {
   --mdc-snackbar-supporting-text-color: #ffffff;
   --mdc-snackbar-action-label-text-color: #ffffff;
 }
+
+.truncate-cell {
+  max-width: 140px;       
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-block;
+}
