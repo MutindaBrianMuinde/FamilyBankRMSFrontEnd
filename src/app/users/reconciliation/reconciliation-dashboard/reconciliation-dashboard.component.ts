@@ -213,42 +213,51 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
-  ngOnInit(): void {
-    this.getModules();
-    this.setDefaultCards();
-    // this.distributeCards();
-    this.setTabs('default');
-    this.updateColumns();
+// Add this property at the top of your component class
+isViewOnlyMode: boolean = false;
 
-    const navigation = this.router.getCurrentNavigation();
-    const state = navigation?.extras?.state || window.history.state;
+ngOnInit(): void {
+  this.getModules();
+  this.setDefaultCards();
+  this.setTabs('default');
+  this.updateColumns();
 
-    if (state?.reconDate && state?.moduleName && state?.navigationId) {
-      console.log('Received navigation state:', state);
+  const navigation = this.router.getCurrentNavigation();
+  const state = navigation?.extras?.state || window.history.state;
 
-      this.selectedProcessingDate = state.reconDate;
-      this.currentSelectedDate = state.reconDate;
+  // Check if navigated from recon management with state data
+  if (state?.reconDate && state?.moduleName && state?.navigationId) {
+    console.log('Received navigation state:', state);
+    
+    // Enable view-only mode
+    this.isViewOnlyMode = true;
 
+    this.selectedProcessingDate = state.reconDate;
+    this.currentSelectedDate = state.reconDate;
 
-      setTimeout(() => {
-        const matchingModule = this.moduleTypes.find(
-          m => m.name === state.moduleName
-        );
+    setTimeout(() => {
+      const matchingModule = this.moduleTypes.find(
+        m => m.name === state.moduleName
+      );
 
-        if (matchingModule) {
-          this.selectedModuleTypeId = matchingModule.id;
+      if (matchingModule) {
+        this.selectedModuleTypeId = matchingModule.id;
 
-          this.dateForm.patchValue({
-            reconDate: state.reconDate,
-            moduleTypeId: matchingModule.id,
-          }, { emitEvent: false });
+        this.dateForm.patchValue({
+          reconDate: state.reconDate,
+          moduleTypeId: matchingModule.id,
+        }, { emitEvent: false });
 
-          this.runPostReconLoad();
+        // Disable form controls in view-only mode
+        if (this.isViewOnlyMode) {
+          this.dateForm.disable();
         }
-      }, 500);
-    }
-  }
 
+        this.runPostReconLoad();
+      }
+    }, 500);
+  }
+}
 
   private distributeCards(): void {
     // Reset
