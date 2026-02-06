@@ -263,7 +263,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     const moduleTypeId = this.onboardForm.value.moduleTypeId;
     const glMaintenanceId = this.onboardForm.value.glMaintenanceId;
 
-    this.exceptionshandler.onboardExceptions(formData)
+    this.exceptionshandler.onboardExceptions(moduleTypeId, glMaintenanceId, false, formData)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
@@ -303,7 +303,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     const moduleTypeId = this.onboardForm.value.moduleTypeId;
     const glMaintenanceId = this.onboardForm.value.glMaintenanceId;
 
-    this.exceptionshandler.onboardExceptions(formData)
+    this.exceptionshandler.onboardExceptions(moduleTypeId, glMaintenanceId, false, formData)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
