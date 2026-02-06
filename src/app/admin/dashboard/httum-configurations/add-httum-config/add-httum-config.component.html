@@ -1,5 +1,5 @@
-<section class="min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-6xl mx-auto px-6">
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
 
     <!-- Page Header -->
     <div class="mb-6 flex items-start justify-between">
@@ -7,7 +7,7 @@
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
           {{ mode ==='edit' ? 'Edit HTTUM Config' : 'Add HTTUM Config' }}
         </h4>
-        <p class="text-xs text-gray-500">Configure HTTUM Configurations</p>
+        <p class="text-sm text-gray-500">Configure HTTUM Configurations</p>
       </div>
 
       <button
@@ -252,6 +252,7 @@
                     </svg>
                     Narration Configurations
                   </span>
+                  <p class="text-xs text-gray-500 mt-1">Configure Narration entries for httum transactions</p>
                 </div>
                 
                 <div formGroupName="narrationConfig" class="space-y-4">
@@ -345,19 +346,19 @@
             ></app-dynamic-tables>
           </div>
           
-          <div *ngIf="glEntriesPreview.length === 0" class="text-center text-gray-500 py-8 border border-gray-200 rounded-md bg-gray-50">
+          <div *ngIf="glEntriesPreview.length === 0" class="text-center text-gray-500 py-8">
             No GL entries configured.
           </div>
 
           <!-- Navigation -->
-          <div class="flex justify-between mt-8 pt-6 border-t border-gray-200">
+          <div class="flex justify-between mt-6">
             <button (click)="changeStep(-1)" 
-              class="px-6 py-2 border border-cyan-600 text-cyan-600 rounded-md hover:bg-cyan-50 font-medium">
-              ← Previous
+              class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+              Prev
             </button>
             <div class="flex gap-3">
               <button (click)="onCancel()" 
-                class="px-6 py-2 border border-gray-400 text-gray-600 rounded-md hover:bg-gray-50 font-medium">
+                class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
                 Cancel
               </button>
               <button (click)="onSubmit()" [disabled]="loading || glEntriesPreview.length === 0"
