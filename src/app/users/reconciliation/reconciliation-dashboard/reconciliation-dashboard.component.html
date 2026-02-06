@@ -44,55 +44,67 @@
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="bg-white rounded-xl border p-4 mb-6">
-      <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-          <!-- Date Picker -->
-          <div class="md:col-span-1 relative">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-            <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-              placeholder="Select reconciliation date"
-              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
-          </div>
+ <!-- Filters -->
+<div class="bg-white rounded-xl border p-4 mb-6">
+  <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+      <!-- Date Picker -->
+      <div class="md:col-span-1 relative">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+        <input 
+          type="date" 
+          formControlName="reconDate" 
+          (change)="onDateChange($event)" 
+          [max]="maxDate"
+          [disabled]="isViewOnlyMode"
+          placeholder="Select reconciliation date"
+          class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+      </div>
 
-          <!-- Recon Type -->
-          <div class="md:col-span-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
-            <select
-              class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
-              [value]="selectedReconType" (change)="onReconTypeChange($event.target.value)">
-              <option value="" disabled hidden>Select recon type</option>
-              <option *ngFor="let reconType of reconTypes" [value]="reconType">
-                {{ reconType }}
-              </option>
-            </select>
-          </div>
+      <!-- Recon Type -->
+      <div class="md:col-span-1">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
+        <select
+          class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+          [value]="selectedReconType" 
+          (change)="onReconTypeChange($event.target.value)"
+          [disabled]="isViewOnlyMode">
+          <option value="" disabled hidden>Select recon type</option>
+          <option *ngFor="let reconType of reconTypes" [value]="reconType">
+            {{ reconType }}
+          </option>
+        </select>
+      </div>
 
-          <!-- Module Type -->
-          <div class="md:col-span-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
-            <select formControlName="moduleTypeId" (change)="onModuleTypeChange($event.target.value)"
-              class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
-              <option value="" disabled hidden>Select Module Type</option>
-              <option *ngFor="let module of moduleTypes" [value]="module.id">
-                {{ module.name }}
-              </option>
-            </select>
-          </div>
+      <!-- Module Type -->
+      <div class="md:col-span-1">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
+        <select 
+          formControlName="moduleTypeId" 
+          (change)="onModuleTypeChange($event.target.value)"
+          [disabled]="isViewOnlyMode"
+          class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
+          <option value="" disabled hidden>Select Module Type</option>
+          <option *ngFor="let module of moduleTypes" [value]="module.id">
+            {{ module.name }}
+          </option>
+        </select>
+      </div>
 
-          <!-- Initiate Button -->
-          <div class="md:col-span-1 flex justify-start md:justify-end">
-            <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
-              class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-              style="background-color: #2a5caa">
-              <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
-              {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
-            </button>
-          </div>
-        </div>
-      </form>
+      <!-- Initiate Button - Hidden in view-only mode -->
+      <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
+        <button 
+          type="submit" 
+          [disabled]="isLoading || dateForm.invalid || checkedExists"
+          class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          style="background-color: #2a5caa">
+          <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
+          {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
+        </button>
+      </div>
     </div>
+  </form>
+</div>
 
     <!-- Tabs -->
     <div class="flex flex-wrap gap-2 mb-4">
