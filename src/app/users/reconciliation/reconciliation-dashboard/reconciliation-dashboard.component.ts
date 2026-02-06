@@ -51,7 +51,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
-
+    reconType: new FormControl("", Validators.required)
   });
 
   all: BehaviorSubject<any> = new BehaviorSubject([]);
