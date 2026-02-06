@@ -6,6 +6,7 @@ import { takeUntil, finalize } from "rxjs/operators";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
+import { ReconService } from "../../recon-status/recon.service";
 
 @Component({
   standalone: false,
@@ -24,7 +25,7 @@ export class FileConfigsOnboardExceptionsComponent implements OnInit, OnDestroy 
     private fb: FormBuilder,
     private router: Router,
     private notificationService: NotificationService,
-    private configService: ConfigshandlerService,
+    private exceptionshandler: ReconService,
     private snackBar: MatSnackBar
   ) {
     this.configForm = this.createForm();
@@ -62,7 +63,7 @@ export class FileConfigsOnboardExceptionsComponent implements OnInit, OnDestroy 
     formData.append("saveToDb", "false"); // Set as false for testing
     
     // Make the service call for testing
-    this.configService.uploadFileConfigurations(formData).subscribe(
+    this.exceptionshandler.uploadFileConfigurations(formData).subscribe(
       response => {
         this.snackBar.open("Test submitted successfully!", "Close", { duration: 3000 });
       },
@@ -79,7 +80,7 @@ export class FileConfigsOnboardExceptionsComponent implements OnInit, OnDestroy 
     formData.append("glMaintenanceId", this.configForm.value.glMaintenanceId);
     formData.append("saveToDb", "true"); // Final submission with true
     
-    this.configService.uploadFileConfigurations(formData).subscribe(
+    this.exceptionshandler.uploadFileConfigurations(formData).subscribe(
       response => {
         this.snackBar.open("File configurations submitted successfully!", "Close", { duration: 3000 });
       },
