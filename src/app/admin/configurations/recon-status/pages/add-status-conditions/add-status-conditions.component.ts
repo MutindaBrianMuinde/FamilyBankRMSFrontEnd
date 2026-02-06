@@ -382,10 +382,7 @@ ngOnInit(): void {
 
   removeConditionFromPreview(row: ConditionDisplay): void {
     this.conditionsPreview = this.conditionsPreview.filter(c => c !== row);
-    // Update sequence orders
-    this.conditionsPreview.forEach((cond, index) => {
-      cond.sequenceOrder = index;
-    });
+ 
     this.cdr.detectChanges();
     this.showAlert('Condition removed successfully', 'success');
     this.saveDraftIfNotView();
