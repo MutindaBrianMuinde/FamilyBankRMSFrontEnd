@@ -2030,7 +2030,9 @@
                     <!-- Enable/Disable Balance Extraction -->
                     <div class="mb-6 flex items-center space-x-3 bg-gray-50 p-4 rounded-lg">
                         <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" [(ngModel)]="balanceConfig.enabled" class="sr-only peer">
+                            <input type="checkbox" [(ngModel)]="balanceConfig.enabled"
+                                (ngModelChange)="onBalanceExtractionToggle($event)"
+                                class="sr-only peer">
                             <div
                                 class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-red-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-800">
                             </div>
@@ -2053,6 +2055,7 @@
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" [(ngModel)]="balanceConfig.closingBalanceRule.enabled"
+                                        (ngModelChange)="onClosingBalanceRuleToggle($event)"
                                         class="sr-only peer">
                                     <div
                                         class="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600">
@@ -2066,6 +2069,7 @@
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Extraction
                                         Method</label>
                                     <select [(ngModel)]="balanceConfig.closingBalanceRule.extractionMethod"
+                                        (ngModelChange)="onClosingBalanceExtractionMethodChange()"
                                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
                                         <option value="RUNNING_BALANCE">Running Balance (First/Last in
                                             Column)</option>
@@ -2095,6 +2099,7 @@
                                     <div class="border-t border-gray-300 pt-4">
                                         <label class="flex items-center space-x-3 cursor-pointer">
                                             <input type="checkbox" [(ngModel)]="balanceConfig.closingBalanceRule.useConditionalFiltering"
+                                                (ngModelChange)="onClosingBalanceConditionalFilteringToggle($event)"
                                                 class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                                             <div>
                                                 <span class="text-sm font-medium text-gray-900">Enable Conditional Filtering</span>
@@ -2424,6 +2429,7 @@
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" [(ngModel)]="balanceConfig.openingBalanceRule.enabled"
+                                        (ngModelChange)="onOpeningBalanceRuleToggle($event)"
                                         class="sr-only peer">
                                     <div
                                         class="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600">
@@ -2437,6 +2443,7 @@
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Extraction
                                         Method</label>
                                     <select [(ngModel)]="balanceConfig.openingBalanceRule.extractionMethod"
+                                        (ngModelChange)="onOpeningBalanceExtractionMethodChange()"
                                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100">
                                         <option value="RUNNING_BALANCE">Running Balance (First/Last in
                                             Column)</option>
@@ -2466,6 +2473,7 @@
                                     <div class="border-t border-gray-300 pt-4">
                                         <label class="flex items-center space-x-3 cursor-pointer">
                                             <input type="checkbox" [(ngModel)]="balanceConfig.openingBalanceRule.useConditionalFiltering"
+                                                (ngModelChange)="onOpeningBalanceConditionalFilteringToggle($event)"
                                                 class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                                             <div>
                                                 <span class="text-sm font-medium text-gray-900">Enable Conditional Filtering</span>
@@ -2531,6 +2539,7 @@
                                                     <div>
                                                         <label class="block text-xs font-medium text-gray-700 mb-1">Match Type</label>
                                                         <select [(ngModel)]="condition.matchType"
+                                                            (ngModelChange)="onOpeningBalanceConditionMatchTypeChange(condition)"
                                                             class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900">
                                                             <option value="CONTAINS">Contains</option>
                                                             <option value="EQUALS">Equals</option>

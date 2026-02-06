@@ -1885,6 +1885,166 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Handle match type change for closing balance conditions
+   * Clear irrelevant fields when switching between match types
+   */
+  onClosingBalanceConditionMatchTypeChange(condition: BalanceCondition): void {
+    // Clear value field for types that don't need it
+    if (condition.matchType === 'IS_EMPTY' || condition.matchType === 'IS_NOT_EMPTY') {
+      condition.value = undefined;
+      condition.regexPattern = undefined;
+      condition.regexFlags = undefined;
+    }
+    // Clear regex fields for non-regex types
+    else if (condition.matchType !== 'REGEX') {
+      condition.regexPattern = undefined;
+      condition.regexFlags = undefined;
+      // Ensure value field exists for other types
+      if (!condition.value) {
+        condition.value = '';
+      }
+    }
+    // Clear value field for regex type
+    else if (condition.matchType === 'REGEX') {
+      condition.value = undefined;
+      // Ensure regex fields exist
+      if (!condition.regexPattern) {
+        condition.regexPattern = '';
+      }
+    }
+  }
+
+  /**
+   * Handle match type change for opening balance conditions
+   * Clear irrelevant fields when switching between match types
+   */
+  onOpeningBalanceConditionMatchTypeChange(condition: BalanceCondition): void {
+    // Clear value field for types that don't need it
+    if (condition.matchType === 'IS_EMPTY' || condition.matchType === 'IS_NOT_EMPTY') {
+      condition.value = undefined;
+      condition.regexPattern = undefined;
+      condition.regexFlags = undefined;
+    }
+    // Clear regex fields for non-regex types
+    else if (condition.matchType !== 'REGEX') {
+      condition.regexPattern = undefined;
+      condition.regexFlags = undefined;
+      // Ensure value field exists for other types
+      if (!condition.value) {
+        condition.value = '';
+      }
+    }
+    // Clear value field for regex type
+    else if (condition.matchType === 'REGEX') {
+      condition.value = undefined;
+      // Ensure regex fields exist
+      if (!condition.regexPattern) {
+        condition.regexPattern = '';
+      }
+    }
+  }
+
+  /**
+   * Handle extraction method change for closing balance
+   * Clear method-specific fields when switching extraction methods
+   */
+  onClosingBalanceExtractionMethodChange(): void {
+    const rule = this.balanceConfig.closingBalanceRule;
+    
+    // Clear all method-specific fields first
+    // RUNNING_BALANCE fields
+    if (rule.extractionMethod !== 'RUNNING_BALANCE') {
+      rule.useConditionalFiltering = false;
+      rule.conditions = [];
+    }
+    
+    // STATIC_VALUE fields
+    if (rule.extractionMethod !== 'STATIC_VALUE') {
+      rule.staticColumnIndex = undefined;
+      rule.staticRowNumber = undefined;
+    }
+    
+    // ROW_IDENTIFIER fields
+    if (rule.extractionMethod !== 'ROW_IDENTIFIER') {
+      rule.identifierColumnIndex = undefined;
+      rule.identifierValue = undefined;
+      rule.valueColumnIndex = undefined;
+    }
+    
+    // REGEX_EXTRACTION fields
+    if (rule.extractionMethod !== 'REGEX_EXTRACTION') {
+      rule.regexPattern = undefined;
+      rule.regexFlags = undefined;
+      rule.regexColumnIndex = undefined;
+      rule.regexCaptureGroup = undefined;
+    }
+    
+    // CALCULATION fields
+    if (rule.extractionMethod !== 'CALCULATION') {
+      rule.calculationExpression = undefined;
+      rule.calculationColumns = undefined;
+    }
+    
+    // XML_EXTRACTION fields
+    if (rule.extractionMethod !== 'XML_EXTRACTION') {
+      rule.xmlRecordPath = undefined;
+      rule.xmlValuePath = undefined;
+      rule.xmlConditionPath = undefined;
+      rule.xmlConditionValue = undefined;
+    }
+  }
+
+  /**
+   * Handle extraction method change for opening balance
+   * Clear method-specific fields when switching extraction methods
+   */
+  onOpeningBalanceExtractionMethodChange(): void {
+    const rule = this.balanceConfig.openingBalanceRule;
+    
+    // Clear all method-specific fields first
+    // RUNNING_BALANCE fields
+    if (rule.extractionMethod !== 'RUNNING_BALANCE') {
+      rule.useConditionalFiltering = false;
+      rule.conditions = [];
+    }
+    
+    // STATIC_VALUE fields
+    if (rule.extractionMethod !== 'STATIC_VALUE') {
+      rule.staticColumnIndex = undefined;
+      rule.staticRowNumber = undefined;
+    }
+    
+    // ROW_IDENTIFIER fields
+    if (rule.extractionMethod !== 'ROW_IDENTIFIER') {
+      rule.identifierColumnIndex = undefined;
+      rule.identifierValue = undefined;
+      rule.valueColumnIndex = undefined;
+    }
+    
+    // REGEX_EXTRACTION fields
+    if (rule.extractionMethod !== 'REGEX_EXTRACTION') {
+      rule.regexPattern = undefined;
+      rule.regexFlags = undefined;
+      rule.regexColumnIndex = undefined;
+      rule.regexCaptureGroup = undefined;
+    }
+    
+    // CALCULATION fields
+    if (rule.extractionMethod !== 'CALCULATION') {
+      rule.calculationExpression = undefined;
+      rule.calculationColumns = undefined;
+    }
+    
+    // XML_EXTRACTION fields
+    if (rule.extractionMethod !== 'XML_EXTRACTION') {
+      rule.xmlRecordPath = undefined;
+      rule.xmlValuePath = undefined;
+      rule.xmlConditionPath = undefined;
+      rule.xmlConditionValue = undefined;
+    }
+  }
+
+  /**
    * Extract balance from XML for preview
    */
   private extractXMLBalance(rule: BalanceRule): number | null {
