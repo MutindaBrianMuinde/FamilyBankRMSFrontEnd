@@ -9,6 +9,8 @@ import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { AddSubsidiaryComponent } from '../add-subsidiary/add-subsidiary.component';
+import { MatDialog } from '@angular/material/dialog';
 
 @Component({
   selector: 'app-view-subsidiary',
@@ -48,6 +50,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
     private subsidiaryService: ConfigshandlerService,
     private userService: UserService,
     private snackbar: SnackbarService,
+    private dialog: MatDialog 
   ) { }
   @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
 
@@ -183,7 +186,11 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewUser(row)
+            onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/module-types/view",
+          row.id,
+        ]),
           }
         ]
       },
@@ -215,11 +222,23 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   }
 
   editSubsidiary(): void {
-    this.router.navigate([
-      '/admin/subsidiary/edit',
-      this.subsidiary.id
-    ]);
-  }
+  if (!this.subsidiary) return;
+
+  const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
+    width: "860px",
+    maxWidth: "95vw",
+    minHeight: "50vh",
+    panelClass: ["clean-dialog", "top-aligned-dialog"],
+    autoFocus: false,
+    disableClose: false,
+    data: { mode: 'update', row: this.subsidiary },
+  });
+
+  dialogRef.afterClosed().subscribe(() => {
+    // reload the subsidiary after edit
+    this.loadSubsidiary(this.subsidiary.id);
+  });
+}
 
   viewUser(user: any): void {
     this.router.navigate(['/admin/users/view', user.id]);
