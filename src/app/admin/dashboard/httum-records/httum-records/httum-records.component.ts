@@ -121,11 +121,12 @@ export class HttumRecordsComponent implements OnInit {
     this.getModules();
 
     // Watch for form changes
-    this.dateForm.valueChanges.pipe(
-      takeUntil(this.destroy$)
-    ).subscribe(() => {
-      if (this.dateForm.valid) {
-        this.fetchRecords();
+    this.dateForm.valueChanges
+    .pipe(takeUntil(this.destroy$))
+    .subscribe(values => {
+      if (values.date && values.moduleName && values.status) {
+        this.selectedStatus = values.status;
+        this.loadHTTUMByStatus(values.status);
       }
     });
   }
@@ -176,15 +177,20 @@ export class HttumRecordsComponent implements OnInit {
 
   onStatusChange(status: HttumStatus): void {
     this.selectedStatus = status;
-    this.dateForm.get('status')?.setValue(this.selectedStatus);
+    this.dateForm.get('status')?.setValue(status, { emitEvent: false });
+
+    if (this.dateForm.valid) {
+      this.loadHTTUMByStatus(status);
+    }
   }
 
   // Also update fetchRecords to handle status-specific fetch
   fetchRecords(): void {
-    if (this.dateForm.valid) {
-      // Instead of loading all statuses, load only the current one
-      this.loadHTTUMByStatus(this.selectedStatus);
+    if (!this.dateForm.valid || !this.selectedStatus) {
+      return;
     }
+
+    this.loadHTTUMByStatus(this.selectedStatus);
   }
 
   // Update loadHTTUMByStatus to be more efficient
