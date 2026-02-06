@@ -2,7 +2,7 @@
     width: 100%;
     height: fit-content;
     padding: 1.5rem 0rem;
-    background-color: #edeeef;
+    // background-color: #edeeef;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -28,7 +28,8 @@
 .banner-description{
     font-size: 12px;
     font-family: 'Inter';
-    font-weight: 400;
+    font-weight: 500;
+    color: gray;
 }
 
 .banner-buttons{

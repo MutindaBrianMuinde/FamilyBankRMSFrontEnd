@@ -83,17 +83,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   reversalRecords: number = 0;
   chargeRecords: number = 0;
   finChargesRecords: number = 0;
-
-  tabTotals: Record<string, number> = {
-    'All Records': 0,
-    'Matches': 0,
-    'Exceptions': 0,
-    'Pending': 0,
-    'Manual': 0,
-    'Auto Reversal': 0,
-    'Charges': 0,
-    'Spillovers': 0
-  };
+  summary: any;
 
   selectedProcessingDate!: string;
   selectedModuleTypeId!: number;
@@ -178,7 +168,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
       { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' }
+      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' },
+      { title: 'Summary', subTitle: 'Generate Summary Transactions Records Excel', count: this.summary, icon: 'accounts_icon.svg' }
     ],
   };
 
@@ -213,42 +204,51 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
-  ngOnInit(): void {
-    this.getModules();
-    this.setDefaultCards();
-    // this.distributeCards();
-    this.setTabs('default');
-    this.updateColumns();
+// Add this property at the top of your component class
+isViewOnlyMode: boolean = false;
 
-    const navigation = this.router.getCurrentNavigation();
-    const state = navigation?.extras?.state || window.history.state;
+ngOnInit(): void {
+  this.getModules();
+  this.setDefaultCards();
+  this.setTabs('default');
+  this.updateColumns();
 
-    if (state?.reconDate && state?.moduleName && state?.navigationId) {
-      console.log('Received navigation state:', state);
+  const navigation = this.router.getCurrentNavigation();
+  const state = navigation?.extras?.state || window.history.state;
 
-      this.selectedProcessingDate = state.reconDate;
-      this.currentSelectedDate = state.reconDate;
+  // Check if navigated from recon management with state data
+  if (state?.reconDate && state?.moduleName && state?.navigationId) {
+    console.log('Received navigation state:', state);
+    
+    // Enable view-only mode
+    this.isViewOnlyMode = true;
 
+    this.selectedProcessingDate = state.reconDate;
+    this.currentSelectedDate = state.reconDate;
 
-      setTimeout(() => {
-        const matchingModule = this.moduleTypes.find(
-          m => m.name === state.moduleName
-        );
+    setTimeout(() => {
+      const matchingModule = this.moduleTypes.find(
+        m => m.name === state.moduleName
+      );
 
-        if (matchingModule) {
-          this.selectedModuleTypeId = matchingModule.id;
+      if (matchingModule) {
+        this.selectedModuleTypeId = matchingModule.id;
 
-          this.dateForm.patchValue({
-            reconDate: state.reconDate,
-            moduleTypeId: matchingModule.id,
-          }, { emitEvent: false });
+        this.dateForm.patchValue({
+          reconDate: state.reconDate,
+          moduleTypeId: matchingModule.id,
+        }, { emitEvent: false });
 
-          this.runPostReconLoad();
+        // Disable form controls in view-only mode
+        if (this.isViewOnlyMode) {
+          this.dateForm.disable();
         }
-      }, 500);
-    }
-  }
 
+        this.runPostReconLoad();
+      }
+    }, 500);
+  }
+}
 
   private distributeCards(): void {
     // Reset
@@ -308,25 +308,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   selectedModuleFields: string[] = [];
-  updateColumns() {
-    this.selectedModuleFields = this.columnReference[this.activeTab] || [];
+updateColumns() {
+  this.selectedModuleFields = this.columnReference[this.activeTab] || [];
 
-    if (this.selectedModuleFields.length === 0) { this.selectedModuleFields = this.defaultColumns }
-
-    console.log('Fields:', this.selectedModuleFields);
-    this.displayedColumns = this.selectedModuleFields.map(field => ({
-      field,
-      label: this.columnLabelMap[field] || this.toTitleCase(field),
-      type: this.columnTypes[field] || 'text'
-    }));
-
-    console.log('Displayed columns:', this.displayedColumns);
+  if (this.selectedModuleFields.length === 0) { 
+    this.selectedModuleFields = this.defaultColumns;
   }
+
+  // Remove 'select' column in view-only mode
+  if (this.isViewOnlyMode) {
+    this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
+  }
+
+  console.log('Fields:', this.selectedModuleFields);
+  this.displayedColumns = this.selectedModuleFields.map(field => ({
+    field,
+    label: this.columnLabelMap[field] || this.toTitleCase(field),
+    type: this.columnTypes[field] || 'text'
+  }));
+
+  console.log('Displayed columns:', this.displayedColumns);
+}
 
   toTitleCase(value: string): string {
     return value
-      .replace(/([A-Z])/g, ' $1')      // split camelCase
-      .replace(/^./, str => str.toUpperCase()) // capitalize first letter
+      .replace(/([A-Z])/g, ' $1')   
+      .replace(/^./, str => str.toUpperCase()) 
       .trim();
   }
 
@@ -423,6 +430,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             return;
           }
 
+          const distinctStatuses = analytics.distinctStatuses || [];
+
+          this.statuses = distinctStatuses.map((status: string) => {
+            const normalized = this.normalizeStatus(status);
+            return {
+              name: normalized,
+              key: normalized
+            };
+          });
+
           this.allRecords = analytics.totalCount ?? 0;
           this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
 
@@ -445,7 +462,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.allRecords = 0;
     this.matchedRecords = 0;
     this.manualRecords = 0;
-    this.parentContainers = [[], [], []];
+    // this.parentContainers = [[], [], []];
     // this.cardList = [];
   }
 
@@ -630,6 +647,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       statusKey: 'Manual'
     };
 
+    const summary = {
+      title: 'Summary',
+      subTitle: 'Generate Summary Transactions Records Excel',
+      count: this.summary,
+      icon: 'accounts_icon.svg',
+    };
+
     const statusCards = Object.keys(breakdown)
       .filter(status => status !== 'Match' && status !== 'Manual')
       .map(statusKey => {
@@ -644,7 +668,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         };
       });
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
   }
 
   private buildCardsFromStatuses(): void {
@@ -674,6 +698,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       statusKey: 'Manual'
     };
 
+    const summary = {
+      title: 'Summary',
+      subTitle: 'Generate Summary Transactions Records Excel',
+      count: this.summary,
+      icon: 'accounts_icon.svg',
+    };
+
     const statusCards = this.statuses
       .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
       .map(status => ({
@@ -684,7 +715,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         statusKey: status.key
       }));
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
   }
 
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
