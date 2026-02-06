@@ -10,7 +10,7 @@ import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
 import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component"; // Added import
 
-interface FileConfiguration {
+export interface FileConfiguration {
   id?: number;
   glMaintenanceId: number;
   glName?: string;
@@ -50,7 +50,11 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: FileConfiguration) => this.viewFileConfiguration(row),
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/file-configs/view",
+          row.id,
+        ]),
     },
     {
       label: "Edit",

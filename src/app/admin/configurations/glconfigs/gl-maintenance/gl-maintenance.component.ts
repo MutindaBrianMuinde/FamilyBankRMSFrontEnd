@@ -69,7 +69,15 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   ];
 
   activeActions = [
-    { label: 'View', icon: 'visibility', onClick: (row: GLAccount) => this.viewGl(row) },
+     {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/gl-maintenance/view",
+          row.id,
+        ]),
+    },
     { label: 'Edit', icon: 'edit', onClick: (row: GLAccount) => this.openGL('edit', row) },
   ];
 
@@ -173,16 +181,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     } else {
       this.router.navigate(['/admin/configurations/gl-maintenance/edit', row.id]);
     }
-  }
-
-  viewGl(data: GLAccount): void {
-    this.dialog.open(ViewGlMaintenanceComponent, {
-      width: '30%',
-      height: '100vh',
-      position: { top: '0', right: '0' },
-      data: { id: data.id },
-      panelClass: 'right-side-dialog'
-    });
   }
 
   addGLAccount(): void {
