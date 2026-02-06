@@ -439,6 +439,7 @@
                                         <!-- Filter Type Selector -->
                                         <div class="flex-1">
                                             <select [(ngModel)]="filter.type"
+                                                (ngModelChange)="onLineFilterTypeChange(filter)"
                                                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors">
                                                 <option *ngFor="let type of LINE_IDENTIFIER_TYPES" [value]="type.value">
                                                     {{type.label}}
@@ -461,42 +462,112 @@
                                         </button>
                                     </div>
 
-                                    <!-- Value Input Row (for non-regex filters) -->
-                                    <div *ngIf="needsValue(filter.type) && !isRegexFilter(filter.type)" class="ml-11">
-                                        <input type="text" [(ngModel)]="filter.value"
-                                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                                            placeholder="Enter filter value">
-                                    </div>
+                                    <!-- Enhanced Filter Controls Row -->
+                                    <div class="ml-11 space-y-3">
+                                        <!-- Apply To + Action + Toggles Row -->
+                                        <div class="flex items-center gap-3 flex-wrap">
+                                            <!-- Apply To Selector (hide for skip_header/skip_footer) -->
+                                            <div *ngIf="filter.type !== 'skip_header' && filter.type !== 'skip_footer'" class="flex items-center gap-2">
+                                                <label class="text-xs font-medium text-gray-600">Apply To:</label>
+                                                <select [(ngModel)]="filter.applyTo"
+                                                    (ngModelChange)="onLineFilterApplyToChange(filter)"
+                                                    class="border border-gray-300 rounded px-2 py-1 text-xs text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                                    <option value="entire_line">Entire Line</option>
+                                                    <option value="column">Specific Column</option>
+                                                </select>
+                                            </div>
 
-                                    <!-- Regex Configuration (for regex filters) -->
-                                    <div *ngIf="isRegexFilter(filter.type)" class="ml-11 space-y-2">
-                                        <div class="flex items-center gap-2">
-                                            <div class="flex-1">
-                                                <input type="text" [(ngModel)]="filter.value"
-                                                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono"
-                                                    placeholder="Regular expression pattern">
+                                            <!-- Column Index (only when applyTo = column) -->
+                                            <div *ngIf="filter.applyTo === 'column'" class="flex items-center gap-2">
+                                                <label class="text-xs font-medium text-gray-600">Column #:</label>
+                                                <input type="number" [(ngModel)]="filter.columnIndex" min="0"
+                                                    class="w-20 border border-gray-300 rounded px-2 py-1 text-xs text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                    placeholder="0">
                                             </div>
-                                            <div class="w-24">
-                                                <input type="text" [(ngModel)]="filter.regexFlags"
-                                                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono text-center"
-                                                    placeholder="Flags">
+
+                                            <!-- Action Selector -->
+                                            <div class="flex items-center gap-2">
+                                                <label class="text-xs font-medium text-gray-600">Action:</label>
+                                                <select [(ngModel)]="filter.action"
+                                                    (ngModelChange)="onLineFilterActionChange(filter)"
+                                                    class="border border-gray-300 rounded px-2 py-1 text-xs text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                                    <option value="INCLUDE">Include</option>
+                                                    <option value="EXCLUDE">Exclude</option>
+                                                </select>
                                             </div>
-                                            <div *ngIf="filter.type === 'matches'" class="w-32">
-                                                <input type="number" [(ngModel)]="filter.captureGroup" min="0"
-                                                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors text-center"
-                                                    placeholder="Group">
+
+                                            <!-- Negate Toggle -->
+                                            <label class="flex items-center gap-2 cursor-pointer">
+                                                <input type="checkbox" [(ngModel)]="filter.negate"
+                                                    (ngModelChange)="onLineFilterNegateChange(filter)"
+                                                    class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500">
+                                                <span class="text-xs font-medium text-gray-600">Negate (NOT)</span>
+                                            </label>
+
+                                            <!-- Case Sensitive Toggle (hide for regex and numeric filters) -->
+                                            <label *ngIf="!isRegexFilter(filter.type) && !['length_greater', 'length_less', 'length_equals'].includes(filter.type)" 
+                                                class="flex items-center gap-2 cursor-pointer">
+                                                <input type="checkbox" [(ngModel)]="filter.caseSensitive"
+                                                    class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500">
+                                                <span class="text-xs font-medium text-gray-600">Case Sensitive</span>
+                                            </label>
+
+                                            <!-- Logic Operator (hide for last filter) -->
+                                            <div *ngIf="filter.priority !== lineConfig.lineFilters.length" class="flex items-center gap-2">
+                                                <label class="text-xs font-medium text-gray-600">Then:</label>
+                                                <select [(ngModel)]="filter.logicOperator"
+                                                    class="border border-gray-300 rounded px-2 py-1 text-xs font-semibold bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                    [ngClass]="{'text-purple-700': filter.logicOperator === 'OR', 'text-blue-700': filter.logicOperator === 'AND'}">
+                                                    <option value="AND">AND</option>
+                                                    <option value="OR">OR</option>
+                                                </select>
                                             </div>
                                         </div>
-                                        <div class="flex gap-2 text-xs text-gray-500">
-                                            <span class="px-2 py-1 bg-gray-100 rounded">Pattern: Regex expression</span>
-                                            <span class="px-2 py-1 bg-gray-100 rounded">Flags: i, g, m</span>
-                                            <span *ngIf="filter.type === 'matches'" class="px-2 py-1 bg-gray-100 rounded">Group: 0=full, 1+=group #</span>
+
+                                        <!-- Value Input Row (for non-regex filters that need values) -->
+                                        <div *ngIf="needsValue(filter.type) && !isRegexFilter(filter.type)">
+                                            <input type="text" [(ngModel)]="filter.value"
+                                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                                                [placeholder]="'Enter ' + getLineFilterDescription(filter.type).toLowerCase()">
+                                        </div>
+
+                                        <!-- Regex Configuration (for regex filters) -->
+                                        <div *ngIf="isRegexFilter(filter.type)" class="space-y-2">
+                                            <div class="flex items-center gap-2">
+                                                <div class="flex-1">
+                                                    <input type="text" [(ngModel)]="filter.value"
+                                                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono"
+                                                        placeholder="Regular expression pattern">
+                                                </div>
+                                                <div class="w-24">
+                                                    <input type="text" [(ngModel)]="filter.regexFlags"
+                                                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors font-mono text-center"
+                                                        placeholder="Flags">
+                                                </div>
+                                                <div *ngIf="filter.type === 'matches'" class="w-32">
+                                                    <input type="number" [(ngModel)]="filter.captureGroup" min="0"
+                                                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors text-center"
+                                                        placeholder="Group">
+                                                </div>
+                                            </div>
+                                            <div class="flex gap-2 text-xs text-gray-500">
+                                                <span class="px-2 py-1 bg-gray-100 rounded">Pattern: Regex expression</span>
+                                                <span class="px-2 py-1 bg-gray-100 rounded">Flags: i, g, m</span>
+                                                <span *ngIf="filter.type === 'matches'" class="px-2 py-1 bg-gray-100 rounded">Group: 0=full, 1+=group #</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Optional Description -->
+                                        <div class="pt-2 border-t border-gray-100">
+                                            <input type="text" [(ngModel)]="filter.description"
+                                                class="w-full border-0 border-b border-gray-200 px-0 py-1 text-xs text-gray-600 bg-transparent focus:border-blue-400 focus:ring-0 placeholder-gray-400"
+                                                placeholder="Optional: Add a note to describe this filter...">
                                         </div>
                                     </div>
 
-                                    <!-- Description -->
+                                    <!-- Filter Description Helper Text -->
                                     <div *ngIf="getLineFilterDescription(filter.type)" 
-                                        class="ml-11 mt-2 flex items-start gap-2 text-xs text-gray-500">
+                                        class="ml-11 mt-2 flex items-start gap-2 text-xs text-gray-500 bg-blue-50 px-3 py-2 rounded">
                                         <svg class="flex-shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" width="12" height="12"
                                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                             <circle cx="12" cy="12" r="10"></circle>

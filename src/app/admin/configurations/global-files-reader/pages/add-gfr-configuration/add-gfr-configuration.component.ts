@@ -1228,8 +1228,23 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       value: '',
       enabled: true,
       priority: newPriority,
+      
+      // New fields with sensible defaults
+      applyTo: 'entire_line',
+      columnIndex: undefined,
+      negate: false,
+      logicOperator: 'AND',
+      groupId: undefined,
+      groupLogic: undefined,
+      action: 'INCLUDE',
+      caseSensitive: true,
+      
+      // Regex fields
       regexFlags: '',
-      captureGroup: 0
+      captureGroup: 0,
+      
+      // Documentation
+      description: undefined
     });
 
     // Sort by priority
@@ -1279,6 +1294,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   getLineFilterDescription(type: string): string {
     return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.description || '';
+  }
+
+  supportsColumnFiltering(type: string): boolean {
+    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.supportsColumn ?? false;
   }
 
   needsValue(type: string): boolean {
@@ -2159,6 +2178,75 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Handle line filter type change
+   * Clear type-specific fields when switching filter types
+   */
+  onLineFilterTypeChange(filter: LineFilter): void {
+    const filterType = LINE_IDENTIFIER_TYPES.find(t => t.value === filter.type);
+    
+    // Clear value if new type doesn't need it
+    if (!filterType?.needsValue) {
+      filter.value = '';
+    }
+    
+    // Clear regex fields if not a regex type
+    if (!filterType?.isRegex) {
+      filter.regexFlags = '';
+      filter.captureGroup = 0;
+    }
+    
+    // Reset column settings if type doesn't support column filtering
+    if (!filterType?.supportsColumn && filter.applyTo === 'column') {
+      filter.applyTo = 'entire_line';
+      filter.columnIndex = undefined;
+    }
+    
+    // Set default action for skip types
+    if (filter.type === 'skip_header' || filter.type === 'skip_footer') {
+      filter.action = 'EXCLUDE';
+    }
+  }
+
+  /**
+   * Handle applyTo toggle change (entire_line vs column)
+   * Clear column index when switching to entire_line
+   */
+  onLineFilterApplyToChange(filter: LineFilter): void {
+    if (filter.applyTo === 'entire_line') {
+      filter.columnIndex = undefined;
+    } else if (filter.applyTo === 'column') {
+      // Validate that current filter type supports column filtering
+      const filterType = LINE_IDENTIFIER_TYPES.find(t => t.value === filter.type);
+      if (!filterType?.supportsColumn) {
+        // Revert to entire_line if type doesn't support columns
+        filter.applyTo = 'entire_line';
+        filter.columnIndex = undefined;
+      } else if (filter.columnIndex === undefined) {
+        // Set default column index if not set
+        filter.columnIndex = 0;
+      }
+    }
+  }
+
+  /**
+   * Handle filter action change (INCLUDE vs EXCLUDE)
+   * No cleanup needed, just for consistency
+   */
+  onLineFilterActionChange(filter: LineFilter): void {
+    // Action change doesn't require field cleanup
+    // This method exists for potential future validation
+  }
+
+  /**
+   * Handle negate toggle change
+   * No cleanup needed, just inverts the logic
+   */
+  onLineFilterNegateChange(filter: LineFilter): void {
+    // Negate toggle doesn't require field cleanup
+    // This method exists for potential future validation
+  }
+
+  /**
    * Extract balance from XML for preview
    */
   private extractXMLBalance(rule: BalanceRule): number | null {
@@ -2459,16 +2547,40 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         this.lineConfig = {
           lineFilterId: null,
-          // Use lineFilters directly from response, or initialize with empty array
-          lineFilters: lineFiltersArray.length > 0 ? lineFiltersArray.map((filter: any) => ({
-            id: filter.id ?? null,
-            type: filter.type,
-            value: filter.value,
-            enabled: filter.enabled ?? true,
-            priority: filter.priority,
-            regexFlags: filter.regexFlags || '',
-            captureGroup: filter.captureGroup ?? 0
-          })) : [],
+          // Use lineFilters directly from response with migration for backward compatibility
+          lineFilters: lineFiltersArray.length > 0 ? lineFiltersArray.map((filter: any) => {
+            // Detect if it's a legacy negated type (not_contains, not_equals, etc.)
+            const isLegacyNegated = filter.type && filter.type.startsWith('not_');
+            const baseType = isLegacyNegated ? filter.type.replace('not_', '') : filter.type;
+            
+            // Determine default action based on filter type
+            const defaultAction = ['skip_header', 'skip_footer'].includes(filter.type) ? 'EXCLUDE' : 'INCLUDE';
+            
+            return {
+              id: filter.id ?? null,
+              type: baseType, // Remove 'not_' prefix if present
+              value: filter.value || '',
+              enabled: filter.enabled ?? true,
+              priority: filter.priority,
+              
+              // New fields with backward-compatible defaults
+              applyTo: filter.applyTo || 'entire_line',
+              columnIndex: filter.columnIndex,
+              negate: filter.negate ?? isLegacyNegated, // Migrate from type name
+              logicOperator: filter.logicOperator || 'AND',
+              groupId: filter.groupId,
+              groupLogic: filter.groupLogic,
+              action: filter.action || defaultAction,
+              caseSensitive: filter.caseSensitive ?? true,
+              
+              // Regex fields (backward compatible)
+              regexFlags: filter.regexFlags || '',
+              captureGroup: filter.captureGroup ?? 0,
+              
+              // Documentation
+              description: filter.description
+            };
+          }) : [],
           skipHeaderLines: 0, // Deprecated - kept for backward compatibility
           skipFooterLines: 0, // Deprecated - kept for backward compatibility
 
@@ -2769,15 +2881,30 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       };
     });
 
-    // Send only lineFilters array (no legacy fields)
+    // Build lineFilters array with all new fields
     const lineFilters = this.lineConfig.lineFilters.map(filter => ({
       id: filter.id ?? null,
       type: filter.type,
-      value: filter.value,
+      value: filter.value || '',
       enabled: filter.enabled,
       priority: filter.priority,
+      
+      // New enhanced filtering fields
+      applyTo: filter.applyTo,
+      columnIndex: filter.columnIndex,
+      negate: filter.negate,
+      logicOperator: filter.logicOperator,
+      groupId: filter.groupId,
+      groupLogic: filter.groupLogic,
+      action: filter.action,
+      caseSensitive: filter.caseSensitive,
+      
+      // Regex fields
       regexFlags: filter.regexFlags || '',
-      captureGroup: filter.captureGroup ?? 0
+      captureGroup: filter.captureGroup ?? 0,
+      
+      // Documentation
+      description: filter.description
     }));
 
     const trantypeFilter = {
@@ -4556,9 +4683,33 @@ interface LineFilter {
   value: string;
   enabled: boolean;
   priority: number;
+  
+  // Column-specific filtering
+  applyTo: 'entire_line' | 'column';
+  columnIndex?: number;            // 0-based column index when applyTo = 'column'
+  
+  // Negation toggle (replaces not_* filter types)
+  negate: boolean;                 // Invert the match result
+  
+  // Logical operators
+  logicOperator: 'AND' | 'OR';     // How this filter combines with the next filter
+  
+  // Grouping support
+  groupId?: string;                // Filters with same groupId are grouped together
+  groupLogic?: 'AND' | 'OR';       // Logic operator within the group
+  
+  // Action on match
+  action: 'INCLUDE' | 'EXCLUDE';   // What to do when filter matches
+  
+  // Case sensitivity
+  caseSensitive: boolean;          // Case-sensitive matching (for text filters)
+  
   // Regex-specific fields
-  regexFlags?: string;      // e.g., 'i' for case-insensitive, 'g' for global
-  captureGroup?: number;    // Which capture group to extract (0 = full match, 1+ = groups)
+  regexFlags?: string;             // e.g., 'i', 'g', 'm' (deprecated in favor of caseSensitive)
+  captureGroup?: number;           // Which capture group to extract (0 = full match, 1+ = groups)
+  
+  // Documentation
+  description?: string;            // Optional user notes for this filter
 }
 
 interface ColumnField {
@@ -4643,20 +4794,26 @@ const PARSING_METHODS = [
 ];
 
 const LINE_IDENTIFIER_TYPES = [
-  { value: 'skip_header', label: 'Skip Header Lines', needsValue: true, isRegex: false, description: 'Skip N lines from top' },
-  { value: 'skip_footer', label: 'Skip Footer Lines', needsValue: true, isRegex: false, description: 'Skip N lines from bottom' },
-  { value: 'starts_with', label: 'Starts With', needsValue: true, isRegex: false, description: 'Line starts with value' },
-  { value: 'ends_with', label: 'Ends With', needsValue: true, isRegex: false, description: 'Line ends with value' },
-  { value: 'contains', label: 'Contains', needsValue: true, isRegex: false, description: 'Line contains value' },
-  { value: 'not_contains', label: 'Not Contains', needsValue: true, isRegex: false, description: 'Line does not contain value' },
-  { value: 'equals', label: 'Equals', needsValue: true, isRegex: false, description: 'Line equals value exactly' },
-  { value: 'not_equals', label: 'Not Equals', needsValue: true, isRegex: false, description: 'Line does not equal value' },
-  { value: 'matches', label: 'Matches Regex', needsValue: true, isRegex: true, description: 'Line matches regex pattern with optional capture group' },
-  { value: 'not_matches', label: 'Not Matches Regex', needsValue: true, isRegex: true, description: 'Line does not match regex pattern' },
-  { value: 'is_empty', label: 'Is Empty', needsValue: false, isRegex: false, description: 'Line is empty or whitespace only' },
-  { value: 'not_empty', label: 'Not Empty', needsValue: false, isRegex: false, description: 'Line has content' },
-  { value: 'length_greater', label: 'Length Greater Than', needsValue: true, isRegex: false, description: 'Line length > N characters' },
-  { value: 'length_less', label: 'Length Less Than', needsValue: true, isRegex: false, description: 'Line length < N characters' }
+  // Special filters (entire line only)
+  { value: 'skip_header', label: 'Skip Header Lines', needsValue: true, isRegex: false, supportsColumn: false, description: 'Skip N lines from the top of the file' },
+  { value: 'skip_footer', label: 'Skip Footer Lines', needsValue: true, isRegex: false, supportsColumn: false, description: 'Skip N lines from the bottom of the file' },
+  
+  // Text matching filters (support both line and column)
+  { value: 'starts_with', label: 'Starts With', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text starts with the specified value' },
+  { value: 'ends_with', label: 'Ends With', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text ends with the specified value' },
+  { value: 'contains', label: 'Contains', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text contains the specified value' },
+  { value: 'equals', label: 'Equals', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text matches the value exactly' },
+  
+  // Regex matching (support both line and column)
+  { value: 'matches', label: 'Matches Regex', needsValue: true, isRegex: true, supportsColumn: true, description: 'Text matches the regular expression pattern' },
+  
+  // Empty checks (support both line and column)
+  { value: 'is_empty', label: 'Is Empty', needsValue: false, isRegex: false, supportsColumn: true, description: 'Text is empty or contains only whitespace' },
+  
+  // Length checks (support both line and column)
+  { value: 'length_greater', label: 'Length Greater Than', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length is greater than N characters' },
+  { value: 'length_less', label: 'Length Less Than', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length is less than N characters' },
+  { value: 'length_equals', label: 'Length Equals', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length equals exactly N characters' }
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
