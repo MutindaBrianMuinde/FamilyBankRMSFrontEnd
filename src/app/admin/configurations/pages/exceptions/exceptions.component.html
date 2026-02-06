@@ -1,0 +1,73 @@
+<section class="content pt-4">
+  <div class="content-block mt-4">
+    <div class="max-w-6xl mx-auto px-6">
+      <!-- PAGE HEADER -->
+      <div class="mb-4 flex items-start justify-between">
+        <div>
+          <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">File Configuration</h4>
+          <p class="text-xs text-gray-500">Add or upload new file configurations</p>
+        </div>
+        <button type="button" (click)="onCancel()" class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+          ← Back
+        </button>
+      </div>
+
+      <!-- BULK UPLOAD CARD -->
+      <div class="bg-white rounded-lg border border-blue-200 mb-6">
+        <div class="px-6 pb-6">
+          <h3 class="text-base font-semibold !text-[#2A5CAA]">Bulk Upload</h3>
+          <p class="text-xs text-gray-500">Upload multiple file configurations at once</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="text-center">
+              <input type="file" #fileInput accept=".xls,.xlsx" (change)="onFileSelected($event)" hidden />
+              <button type="button" (click)="fileInput.click()" class="w-full h-10 text-sm font-medium text-[#2A5CAA] border border-blue-600 rounded-md hover:bg-blue-50">
+                Select File
+              </button>
+              <p *ngIf="selectedFile" class="text-xs text-gray-600 mt-2 truncate">{{ selectedFile.name }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INPUT FIELDS -->
+      <div class="bg-white rounded-lg border border-blue-200 mb-6">
+        <form [formGroup]="configForm" (ngSubmit)="onSubmit()" class="px-6 pt-2 pb-6 space-y-0.5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type ID*</label>
+              <input formControlName="moduleTypeId" type="number" placeholder="Enter Module Type ID" class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance ID*</label>
+              <input formControlName="glMaintenanceId" type="number" placeholder="Enter GL Maintenance ID" class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" required />
+            </div>
+          </div>
+          <div class="flex justify-end gap-4">
+            <button type="button" (click)="testSubmit()" class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">Test Submit</button>
+            <button type="submit" *ngIf="isTestSubmitted" class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">Submit</button>
+          </div>
+        </form>
+      </div>
+      
+      <!-- DYNAMIC TABLE -->
+      <app-dynamic-tables
+        [pageTitle]="'File Configurations'"
+        [pageSubtitle]="'Manage system file configurations'"
+        [TableSubtitle]="'List of all file configurations in the system.'"
+        [addButtonLabel]="'Add File Configuration'"
+        [showAddButton]="true"
+        searchPlaceholder="Search file configurations..."
+        [columns]="columns"
+        [data]="fileConfigurations"
+        [actions]="actions"
+        (add)="addFileConfiguration()"
+      >
+      </app-dynamic-tables>
+
+      <!-- LOADER -->
+      <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+        <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
+      </div>
+    </div>
+  </div>
+</section>
