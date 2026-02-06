@@ -317,25 +317,32 @@ ngOnInit(): void {
   }
 
   selectedModuleFields: string[] = [];
-  updateColumns() {
-    this.selectedModuleFields = this.columnReference[this.activeTab] || [];
+updateColumns() {
+  this.selectedModuleFields = this.columnReference[this.activeTab] || [];
 
-    if (this.selectedModuleFields.length === 0) { this.selectedModuleFields = this.defaultColumns }
-
-    console.log('Fields:', this.selectedModuleFields);
-    this.displayedColumns = this.selectedModuleFields.map(field => ({
-      field,
-      label: this.columnLabelMap[field] || this.toTitleCase(field),
-      type: this.columnTypes[field] || 'text'
-    }));
-
-    console.log('Displayed columns:', this.displayedColumns);
+  if (this.selectedModuleFields.length === 0) { 
+    this.selectedModuleFields = this.defaultColumns;
   }
+
+  // Remove 'select' column in view-only mode
+  if (this.isViewOnlyMode) {
+    this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
+  }
+
+  console.log('Fields:', this.selectedModuleFields);
+  this.displayedColumns = this.selectedModuleFields.map(field => ({
+    field,
+    label: this.columnLabelMap[field] || this.toTitleCase(field),
+    type: this.columnTypes[field] || 'text'
+  }));
+
+  console.log('Displayed columns:', this.displayedColumns);
+}
 
   toTitleCase(value: string): string {
     return value
-      .replace(/([A-Z])/g, ' $1')      // split camelCase
-      .replace(/^./, str => str.toUpperCase()) // capitalize first letter
+      .replace(/([A-Z])/g, ' $1')   
+      .replace(/^./, str => str.toUpperCase()) 
       .trim();
   }
 
