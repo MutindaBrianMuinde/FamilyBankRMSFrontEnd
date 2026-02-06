@@ -1038,6 +1038,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       staticRowPosition: 'FIRST',
       identifierMatchType: 'CONTAINS',
       regexCaptureGroup: 1,
+      // NEW: Conditional filtering defaults
+      useConditionalFiltering: false,
+      searchDirection: 'FIRST',
+      conditionLogic: 'AND',
+      conditions: [],
       // XML defaults
       xmlRecordPath: '',
       xmlValuePath: 'Amt',
@@ -1051,6 +1056,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       staticRowPosition: 'LAST',
       identifierMatchType: 'CONTAINS',
       regexCaptureGroup: 1,
+      // NEW: Conditional filtering defaults
+      useConditionalFiltering: false,
+      searchDirection: 'LAST',
+      conditionLogic: 'AND',
+      conditions: [],
       // XML defaults
       xmlRecordPath: '',
       xmlValuePath: 'Amt',
@@ -1829,6 +1839,52 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Add a new condition to closing balance conditional filtering
+   */
+  addClosingBalanceCondition(): void {
+    if (!this.balanceConfig.closingBalanceRule.conditions) {
+      this.balanceConfig.closingBalanceRule.conditions = [];
+    }
+    this.balanceConfig.closingBalanceRule.conditions.push({
+      columnIndex: 0,
+      matchType: 'EQUALS',
+      value: ''
+    });
+  }
+
+  /**
+   * Remove a condition from closing balance conditional filtering
+   */
+  removeClosingBalanceCondition(index: number): void {
+    if (this.balanceConfig.closingBalanceRule.conditions) {
+      this.balanceConfig.closingBalanceRule.conditions.splice(index, 1);
+    }
+  }
+
+  /**
+   * Add a new condition to opening balance conditional filtering
+   */
+  addOpeningBalanceCondition(): void {
+    if (!this.balanceConfig.openingBalanceRule.conditions) {
+      this.balanceConfig.openingBalanceRule.conditions = [];
+    }
+    this.balanceConfig.openingBalanceRule.conditions.push({
+      columnIndex: 0,
+      matchType: 'EQUALS',
+      value: ''
+    });
+  }
+
+  /**
+   * Remove a condition from opening balance conditional filtering
+   */
+  removeOpeningBalanceCondition(index: number): void {
+    if (this.balanceConfig.openingBalanceRule.conditions) {
+      this.balanceConfig.openingBalanceRule.conditions.splice(index, 1);
+    }
+  }
+
+  /**
    * Extract balance from XML for preview
    */
   private extractXMLBalance(rule: BalanceRule): number | null {
@@ -2535,6 +2591,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         enabled: this.balanceConfig.openingBalanceRule.enabled,
         extractionMethod: this.balanceConfig.openingBalanceRule.extractionMethod,
         balanceColumnIndex: this.balanceConfig.openingBalanceRule.balanceColumnIndex,
+        // NEW: Conditional filtering fields for RUNNING_BALANCE
+        useConditionalFiltering: this.balanceConfig.openingBalanceRule.useConditionalFiltering ?? false,
+        searchDirection: this.balanceConfig.openingBalanceRule.searchDirection ?? 'FIRST',
+        conditionLogic: this.balanceConfig.openingBalanceRule.conditionLogic ?? 'AND',
+        conditions: this.balanceConfig.openingBalanceRule.conditions?.map(cond => ({
+          columnIndex: cond.columnIndex,
+          matchType: cond.matchType,
+          value: cond.value ?? null,
+          regexPattern: cond.regexPattern ?? null,
+          regexFlags: cond.regexFlags ?? null
+        })) ?? [],
+        // Existing fields
         staticColumnIndex: this.balanceConfig.openingBalanceRule.staticColumnIndex,
         staticRowPosition: this.balanceConfig.openingBalanceRule.staticRowPosition,
         staticRowNumber: this.balanceConfig.openingBalanceRule.staticRowNumber,
@@ -2561,6 +2629,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         enabled: this.balanceConfig.closingBalanceRule.enabled,
         extractionMethod: this.balanceConfig.closingBalanceRule.extractionMethod,
         balanceColumnIndex: this.balanceConfig.closingBalanceRule.balanceColumnIndex,
+        // NEW: Conditional filtering fields for RUNNING_BALANCE
+        useConditionalFiltering: this.balanceConfig.closingBalanceRule.useConditionalFiltering ?? false,
+        searchDirection: this.balanceConfig.closingBalanceRule.searchDirection ?? 'LAST',
+        conditionLogic: this.balanceConfig.closingBalanceRule.conditionLogic ?? 'AND',
+        conditions: this.balanceConfig.closingBalanceRule.conditions?.map(cond => ({
+          columnIndex: cond.columnIndex,
+          matchType: cond.matchType,
+          value: cond.value ?? null,
+          regexPattern: cond.regexPattern ?? null,
+          regexFlags: cond.regexFlags ?? null
+        })) ?? [],
+        // Existing fields
         staticColumnIndex: this.balanceConfig.closingBalanceRule.staticColumnIndex,
         staticRowPosition: this.balanceConfig.closingBalanceRule.staticRowPosition,
         staticRowNumber: this.balanceConfig.closingBalanceRule.staticRowNumber,
@@ -4034,6 +4114,12 @@ interface BalanceRule {
 
   // For RUNNING_BALANCE
   balanceColumnIndex?: number;
+  
+  // NEW: Conditional filtering for RUNNING_BALANCE
+  useConditionalFiltering?: boolean;
+  searchDirection?: 'FIRST' | 'LAST';
+  conditionLogic?: 'AND' | 'OR';
+  conditions?: BalanceCondition[];
 
   // For STATIC_VALUE
   staticColumnIndex?: number;
@@ -4065,6 +4151,14 @@ interface BalanceRule {
   // Common
   fallbackValue?: number;
   description?: string;
+}
+
+interface BalanceCondition {
+  columnIndex: number;
+  matchType: 'CONTAINS' | 'EQUALS' | 'STARTS_WITH' | 'ENDS_WITH' | 'REGEX' | 'IS_EMPTY' | 'IS_NOT_EMPTY';
+  value?: string;           // For non-regex matches
+  regexPattern?: string;    // For regex matches
+  regexFlags?: string;      // For regex flags
 }
 
 interface BalanceConfig {
