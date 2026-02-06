@@ -17,11 +17,16 @@ import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-confi
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
 import { MatchingConfigurationsComponent } from "./matching-configurations/matching-configurations.component";
 import { AddMatchingConfigurationComponent } from "./add-matching-configuration/add-matching-configuration.component";
+import { ExceptionsComponent } from "./pages/exceptions/exceptions.component";
 
 const routes: Routes = [
   {
     path: "view",
     component: ReconManagementComponent,
+  },
+  {
+    path: "onboard-exceptions",
+    component: ExceptionsComponent,
   },
   {
     path: "subsidiary",
