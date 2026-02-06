@@ -55,13 +55,11 @@
             <!-- Module Type -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <select formControlName="moduleTypeId" [disabled]="mode === 'view'"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <option value="">Select Module Type</option>
-                <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
-                  {{ moduleType.name }}
-                </option>
-              </select>
+              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type" [disabled]="mode === 'view'">
+                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+                  {{ moduleType.name}}
+                </mat-option>
+              </mat-select>
               <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
               <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
@@ -111,7 +109,7 @@
                       class="w-3 h-3 absolute right-3 pointer-events-none" />
 
                     <mat-autocomplete #autoSource="matAutocomplete" [displayWith]="displayColumn"
-                      (optionSelected)="onPairSourceSelected($event.option.value)" [panelWidth]="'350px'">
+                      (optionSelected)="onPairSourceSelected($event.option.value)">
                       <mat-option *ngFor="let col of filteredPairSourceColumns$ | async" [value]="col">
                         {{ col.headerName }} ({{ col.columnName }})
                       </mat-option>
@@ -139,8 +137,7 @@
                       class="w-3 h-3 absolute right-3 pointer-events-none" />
 
                     <mat-autocomplete #autoDestination="matAutocomplete"
-                      (optionSelected)="onPairDestinationSelected($event.option.value)" [displayWith]="displayColumn"
-                      [panelWidth]="'350px'">
+                      (optionSelected)="onPairDestinationSelected($event.option.value)" [displayWith]="displayColumn">
                       <mat-option *ngFor="let col of filteredPairDestinationColumns$ | async" [value]="col">
                         {{ col.headerName }} ({{ col.columnName }})
                       </mat-option>
@@ -156,13 +153,12 @@
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                  <select formControlName="operator"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Operator</option>
-                    <option *ngFor="let op of operators" [value]="op">
+
+                  <mat-select formControlName="operator" placeholder="Select Operator">
+                    <mat-option *ngFor="let op of operators" [value]="op">
                       {{ op }}
-                    </option>
-                  </select>
+                    </mat-option>
+                  </mat-select>
                   <div
                     *ngIf="pairIdentifierForm.get('operator')?.invalid && pairIdentifierForm.get('operator')?.touched"
                     class="text-red-600 text-xs mt-1">
@@ -257,7 +253,7 @@
                     <img src="assets/images/down-arrow.png" alt="dropdown icon"
                       class="w-3 h-3 absolute right-3 pointer-events-none" />
 
-                    <mat-autocomplete #autoSource="matAutocomplete" [displayWith]="displayColumn" [panelWidth]="'350px'"
+                    <mat-autocomplete #autoSource="matAutocomplete" [displayWith]="displayColumn"
                       (optionSelected)="onSourceColumnSelected($event)">
                       <mat-option *ngFor="let col of filteredRuleSourceColumns$ | async" [value]="col">
                         {{ col.headerName }} ({{ col.columnName }})
@@ -286,7 +282,7 @@
                       class="w-3 h-3 absolute right-3 pointer-events-none" />
 
                     <mat-autocomplete #autoDestination="matAutocomplete" [displayWith]="displayColumn"
-                      [panelWidth]="'350px'" (optionSelected)="onDestinationColumnSelected($event)">
+                       (optionSelected)="onDestinationColumnSelected($event)">
                       <mat-option *ngFor="let col of filteredRuleDestinationColumns$ | async" [value]="col">
                         {{ col.headerName }} ({{ col.columnName }})
                       </mat-option>
@@ -302,13 +298,13 @@
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                  <select formControlName="operator"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Operator</option>
-                    <option *ngFor="let op of operators" [value]="op">
+
+                  <mat-select formControlName="operator" placeholder="Select Operator">
+                    <mat-option *ngFor="let op of operators" [value]="op">
                       {{ op }}
-                    </option>
-                  </select>
+                    </mat-option>
+                  </mat-select>
+
                   <div *ngIf="ruleForm.get('operator')?.invalid && ruleForm.get('operator')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Operator is required
@@ -432,12 +428,14 @@
                   <mat-select multiple formControlName="destinationColumns" placeholder="Select destination columns"
                     class="w-full px-3 !text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
                     <!-- Select All -->
-                    <mat-option (click)="toggleAllDestination(); $event.stopPropagation()" class="text-cyan-600 flex items-center !text-sm p-2 px-2 py-1.5">
+                    <mat-option (click)="toggleAllDestination(); $event.stopPropagation()"
+                      class="text-cyan-600 flex items-center !text-sm p-2 px-2 py-1.5">
                       <mat-pseudo-checkbox [state]="getDestinationAllState()" color="primary"></mat-pseudo-checkbox>
                       <span class="text-gray-900">Select All</span>
                     </mat-option>
                     <mat-option *ngFor="let col of getFilteredDestinationColumns()" [value]="col.columnName"
-                      class="px-2 py-1.5 !text-sm text-gray-900 hover:bg-cyan-50" [ngStyle]="{'border-radius': '0.375rem'}">
+                      class="px-2 py-1.5 !text-sm text-gray-900 hover:bg-cyan-50"
+                      [ngStyle]="{'border-radius': '0.375rem'}">
                       {{ col.headerName }} ({{ col.columnName }})
                     </mat-option>
                   </mat-select>
@@ -508,13 +506,12 @@
                   <!-- GL Maintenance -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">GL Account *</label>
-                    <select formControlName="glMaintenanceId"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                      <option value="">Select GL Account</option>
-                      <option *ngFor="let gl of glMaintenances" [value]="gl.id">
+
+                    <mat-select formControlName="glMaintenanceId" placeholder="Select GL Account">
+                      <mat-option *ngFor="let gl of glMaintenances" [value]="gl.id">
                         {{ gl.glName }} ({{ gl.glNumber }})
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                     <div
                       *ngIf="chargeForm.get('glMaintenanceId')?.invalid && chargeForm.get('glMaintenanceId')?.touched"
                       class="text-red-600 text-xs mt-1">
@@ -527,12 +524,11 @@
                   <!-- Apply On -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Apply On *</label>
-                    <select formControlName="sourceType"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select...</option>
-                      <option value="SOURCE">Source</option>
-                      <option value="DESTINATION">Destination</option>
-                    </select>
+                    <mat-select formControlName="sourceType" placeholder="Select...">
+                      <mat-option *ngFor="let source of sourceTypes" [value]="source.value">
+                        {{ source.label }}
+                      </mat-option>
+                    </mat-select>
                     <div *ngIf="chargeForm.get('sourceType')?.invalid && chargeForm.get('sourceType')?.touched"
                       class="text-red-600 text-xs mt-1">
                       Apply On is required
@@ -542,12 +538,11 @@
                   <!-- Identification Method -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Identification Method *</label>
-                    <select formControlName="identificationType"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select...</option>
-                      <option value="COLUMN_MATCH">Check column value</option>
-                      <option value="GROUP_AMOUNT">Group & least amount</option>
-                    </select>
+                    <mat-select formControlName="identificationType" placeholder="Select...">
+                      <mat-option *ngFor="let identification of identificationTypes" [value]="identification.label">
+                        {{ identification.value }}
+                      </mat-option>
+                    </mat-select>
                     <div
                       *ngIf="chargeForm.get('identificationType')?.invalid && chargeForm.get('identificationType')?.touched"
                       class="text-red-600 text-xs mt-1">
@@ -573,13 +568,12 @@
                   <!-- Operator -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                    <select formControlName="operator"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select Operator</option>
-                      <option *ngFor="let op of operators" [value]="op">
+
+                    <mat-select formControlName="operator" placeholder="Select Operator">
+                      <mat-option *ngFor="let op of operators" [value]="op">
                         {{ op }}
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                   </div>
                   <!-- Value -->
                   <div>

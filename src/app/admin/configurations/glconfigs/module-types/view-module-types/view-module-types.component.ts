@@ -44,6 +44,11 @@ export class ViewModuleTypesComponent {
   headerTitle = 'Module Details';
   headerSubtitle = 'View module configuration';
 
+  moduleFeatures?: {
+  leftColumn: { label: string; value: string; clickable?: boolean }[];
+  rightColumn: { label: string; value: string; clickable?: boolean }[];
+};
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -73,6 +78,23 @@ export class ViewModuleTypesComponent {
       .subscribe({
        next: ({ module, gls, matching, statuses }) => {
   this.module = module;
+
+  this.moduleFeatures = {
+  leftColumn: [
+    { label: 'Third Party Combined Files', value: module.isThirdPartyCombinedFiles ? 'True' : 'False' },
+    { label: 'Core Combined Files', value: module.isCoreCombinedFiles ? 'True' : 'False' },
+    { label: 'Many-to-Many Matching', value: module.hasManyToManyMatching ? 'True' : 'False' },
+    { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
+    { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'}
+  ],
+  rightColumn: [
+    { label: 'Variance Check', value: module.varianceCheck ? 'True' : 'False' },
+    { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
+    { label: 'Has Destination Balance', value: module.hasDestBalance ? 'True' : 'False' },
+    { label: 'Auto Posting', value: module.autoPosting ? 'True' : 'False' },
+    { label: 'Posting File', value: module.postingFile ? 'True' : 'False' }
+  ]
+};
 
   this.glAccounts = (gls?.result?.data ?? []).filter(
     (gl: any) => gl.moduleTypeId === module.id
@@ -117,7 +139,7 @@ export class ViewModuleTypesComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
-        onClick: () => this.editModuleType()
+        onClick: () => this.editModuleType(this.module.id)
       }
     ];
   }
@@ -189,11 +211,13 @@ export class ViewModuleTypesComponent {
 
 
 
-  editModuleType(): void {
-    this.router.navigate([
-      '/admin/configurations/module-types',
-    ]);
-  }
+ editModuleType(moduleTypeId: number): void {
+  // Navigate to the existing edit route for module types
+  this.router.navigate([
+    '/admin/configurations/module-types/edit',
+    moduleTypeId
+  ]);
+}
 
     viewModuleType(): void {
     this.router.navigate([

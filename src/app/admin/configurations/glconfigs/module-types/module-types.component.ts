@@ -9,6 +9,15 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { MatDialog } from "@angular/material/dialog";
 import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
 
+export interface TableColumn {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date';
+  extraField?: string;
+  width?: string;    
+  maxChars?: number;  
+}
+
 @Component({
   selector: "app-module-types",
   standalone: false,
@@ -18,10 +27,10 @@ import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.
 export class ModuleTypesComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
-    { label: "ID", field: "index" },
-    { label: "Process Type", field: "processType" },
-    { label: "Recon Type", field: "reconType" },
-    { label: "Module Name", field: "moduleName" },
+    { label: "ID", field: "index", width: "5ch" },
+    { label: "Process Type", field: "processType", width: "10ch" },
+    { label: "Recon Type", field: "reconType", width: "7ch" },
+    { label: "Module Name", field: "moduleName", width: "7ch" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;

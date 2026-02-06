@@ -173,7 +173,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
   detailsCall(account) {
   this.router.navigate([
     "/admin/user-accounts/view-account",
-    account,
+    account.id,
   ]);
 }
 

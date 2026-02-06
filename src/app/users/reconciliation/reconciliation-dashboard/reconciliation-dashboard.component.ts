@@ -13,6 +13,7 @@ import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dial
 import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 
 interface Card {
   title: string;
@@ -50,7 +51,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
-
+    reconType: new FormControl("", Validators.required)
   });
 
   all: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -204,42 +205,51 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
-  ngOnInit(): void {
-    this.getModules();
-    this.setDefaultCards();
-    // this.distributeCards();
-    this.setTabs('default');
-    this.updateColumns();
+// Add this property at the top of your component class
+isViewOnlyMode: boolean = false;
 
-    const navigation = this.router.getCurrentNavigation();
-    const state = navigation?.extras?.state || window.history.state;
+ngOnInit(): void {
+  this.getModules();
+  this.setDefaultCards();
+  this.setTabs('default');
+  this.updateColumns();
 
-    if (state?.reconDate && state?.moduleName && state?.navigationId) {
-      console.log('Received navigation state:', state);
+  const navigation = this.router.getCurrentNavigation();
+  const state = navigation?.extras?.state || window.history.state;
 
-      this.selectedProcessingDate = state.reconDate;
-      this.currentSelectedDate = state.reconDate;
+  // Check if navigated from recon management with state data
+  if (state?.reconDate && state?.moduleName && state?.navigationId) {
+    console.log('Received navigation state:', state);
+    
+    // Enable view-only mode
+    this.isViewOnlyMode = true;
 
+    this.selectedProcessingDate = state.reconDate;
+    this.currentSelectedDate = state.reconDate;
 
-      setTimeout(() => {
-        const matchingModule = this.moduleTypes.find(
-          m => m.name === state.moduleName
-        );
+    setTimeout(() => {
+      const matchingModule = this.moduleTypes.find(
+        m => m.name === state.moduleName
+      );
 
-        if (matchingModule) {
-          this.selectedModuleTypeId = matchingModule.id;
+      if (matchingModule) {
+        this.selectedModuleTypeId = matchingModule.id;
 
-          this.dateForm.patchValue({
-            reconDate: state.reconDate,
-            moduleTypeId: matchingModule.id,
-          }, { emitEvent: false });
+        this.dateForm.patchValue({
+          reconDate: state.reconDate,
+          moduleTypeId: matchingModule.id,
+        }, { emitEvent: false });
 
-          this.runPostReconLoad();
+        // Disable form controls in view-only mode
+        if (this.isViewOnlyMode) {
+          this.dateForm.disable();
         }
-      }, 500);
-    }
-  }
 
+        this.runPostReconLoad();
+      }
+    }, 500);
+  }
+}
 
   private distributeCards(): void {
     // Reset
@@ -278,7 +288,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       email: this.tokenStorageService.getUser().email,
       moduleTypeId: this.selectedModuleTypeId,
       statusClassificationName: this.activeTab,
-      allColumns: Object.keys(this.tableData[0]),  //From tableData[0], extract the keys into an array... A list of all columns
+      allColumns: ['select',...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
       columnPreference: this.columnReference[this.activeTab]  // A list of configured columns... mark this ones as checked
     }
   }
@@ -299,25 +309,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   selectedModuleFields: string[] = [];
-  updateColumns() {
-    this.selectedModuleFields = this.columnReference[this.activeTab] || [];
+updateColumns() {
+  this.selectedModuleFields = this.columnReference[this.activeTab] || [];
 
-    if (this.selectedModuleFields.length === 0) { this.selectedModuleFields = this.defaultColumns }
-
-    console.log('Fields:', this.selectedModuleFields);
-    this.displayedColumns = this.selectedModuleFields.map(field => ({
-      field,
-      label: this.columnLabelMap[field] || this.toTitleCase(field),
-      type: this.columnTypes[field] || 'text'
-    }));
-
-    console.log('Displayed columns:', this.displayedColumns);
+  if (this.selectedModuleFields.length === 0) { 
+    this.selectedModuleFields = this.defaultColumns;
   }
+
+  // Remove 'select' column in view-only mode
+  if (this.isViewOnlyMode) {
+    this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
+  }
+
+  console.log('Fields:', this.selectedModuleFields);
+  this.displayedColumns = this.selectedModuleFields.map(field => ({
+    field,
+    label: this.columnLabelMap[field] || this.toTitleCase(field),
+    type: this.columnTypes[field] || 'text'
+  }));
+
+  console.log('Displayed columns:', this.displayedColumns);
+}
 
   toTitleCase(value: string): string {
     return value
-      .replace(/([A-Z])/g, ' $1')      // split camelCase
-      .replace(/^./, str => str.toUpperCase()) // capitalize first letter
+      .replace(/([A-Z])/g, ' $1')   
+      .replace(/^./, str => str.toUpperCase()) 
       .trim();
   }
 
@@ -333,11 +350,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
 
-    if (!rawDate || !moduleTypeId) {
-      this.isLoading = false;
-      this.snackbar.alertError('Please select module type and processing date');
-      return;
-    }
+    // if (!rawDate || !moduleTypeId) {
+    //   this.isLoading = false;
+    //   this.snackbar.alertError('Please select module type and processing date');
+    //   return;
+    // }
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
@@ -734,19 +751,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   viewRecords(row: any) {
-    const columns = this.displayedColumns
-      .map(col => col.field)
-      .filter(field => field !== 'action' && field !== 'select');
+    // const columns = this.displayedColumns
+    //   .map(col => col.field)
+    //   .filter(field => field !== 'action' && field !== 'select');
 
-    const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-      width: '60%',
-      autoFocus: false,
-      disableClose: false,
+    // const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
+    //   width: '60%',
+    //   autoFocus: false,
+    //   disableClose: false,
+    //   data: {
+    //     rowData: row,
+    //     columns: columns
+    //   }
+    // });
+
+    const dialogRef = this.dialog.open(TransactionProfileComponent, {
+      width: '30%',
+      height: '100vh',
+      position: {
+        top: '0',
+        right: '0',
+      },
+      panelClass: 'right-side-dialog',
       data: {
-        rowData: row,
-        columns: columns
+        ...row
       }
-    });
+    })
   }
 
   setDefaultCards(): void {

@@ -43,6 +43,7 @@ import { ColumnPreferenceModalComponent } from './reconciliation/column-preferen
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component";
 import { ViewTransactionComponent } from './manual-triggers/view-transaction/view-transaction.component';
+import { TransactionProfileComponent } from './reconciliation/transaction-profile/transaction-profile.component';
 
 @NgModule({
   declarations: [
@@ -58,7 +59,8 @@ import { ViewTransactionComponent } from './manual-triggers/view-transaction/vie
     ViewRollbackComponent,
     ColumnPreferenceModalComponent,
     ManualMatchingMakerCheckerComponent,
-    ViewTransactionComponent
+    ViewTransactionComponent,
+    TransactionProfileComponent
   ],
   imports: [
     DragDropModule,

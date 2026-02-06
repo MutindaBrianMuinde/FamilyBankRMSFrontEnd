@@ -84,11 +84,11 @@ html {
   width: 95%;
 }
 
-::ng-deep .mat-mdc-select-trigger {
+ .mat-mdc-select-trigger {
   padding-left: 10px;
 }
 
-::ng-deep .cdk-overlay-pane {
+ .cdk-overlay-pane {
   border-radius: 6px !important;
   margin-top: 15px !important;
 }
@@ -181,4 +181,176 @@ section.content .content-block {
   --mdc-snackbar-container-color: rgba(255, 0, 0, 0.85);
   --mdc-snackbar-supporting-text-color: #ffffff;
   --mdc-snackbar-action-label-text-color: #ffffff;
+}
+
+
+.truncate-cell {
+  max-width: 140px;       
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-block;
+}
+
+// RIGHT SIDE DIALOG STYLING
+.right-side-dialog {
+  animation: slideInFromRight 500ms ease;
+}
+
+@keyframes slideInFromRight {
+  from{
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+
+/* CLOSE */
+.right-side-dialog.closing {
+  animation: slideOutToRight 500ms ease;
+}
+
+@keyframes slideOutToRight {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+
+/* ===== Autocomplete Container ===== */
+.mat-mdc-autocomplete-panel, .mat-mdc-select-panel{
+  padding: 6px !important;                    /* space between panel & options */
+  background-color: #ffffff;
+  border-radius: 0.5em !important;
+}
+
+.mat-mdc-option.mdc-list-item{
+  border-radius: 0.5em !important;
+  margin-bottom: 0.25em !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  font-size: 12px !important;
+  font-family: 'Inter';
+}
+
+.mat-mdc-option .mdc-list-item__primary-text{
+  font-size: 12px !important;
+  font-family: 'Inter';
+}
+/* ===== Individual Options ===== */
+.mat-mdc-select-panel .mat-option {
+  border-radius: 0.5em !important;
+  padding: 10px 12px;
+  font-size: 12px !important;
+  color: #374151;                  /* gray-700 */
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Hover state */
+.mat-mdc-select-panel .mat-option:hover {
+  background-color: #f3f4f6;       /* gray-100 */
+  border-radius: 0.5em !important;
+  
+}
+.mat-mdc-option.mdc-list-item.mat-mdc-option-active{
+  color: var(--dark-blue);
+  background-color: #eff6ff !important;
+  font-weight: 600 !important;
+}
+
+/* Reduce checkmark size in mat-select options */
+.mat-mdc-option .mdc-list-item__end {
+  transform: scale(0.7) !important; /* tweak: 0.5 – 0.8 */
+}
+
+
+
+/* Active / keyboard focused */
+.mat-mdc-select-panel .mat-option.mat-active {
+  background-color: #e0ecff ;       /* subtle blue */
+  border-radius: 0.5em !important;
+   font-size: 12px !important;
+  font-family: 'Inter';
+  font-weight: 500;
+}
+
+/* ===== Selected Option Tick ===== */
+.mat-mdc-select-panel .mat-option .mat-pseudo-checkbox-checked {
+  width: 12px !important;
+  height: 12px !important; 
+  background-color: var(--dark-blue) !important; /* blue-600 */
+  display: none !important;
+}
+
+.mat-mdc-select-panel
+  .mat-option
+  .mat-pseudo-checkbox-checked::after {
+   
+  color: white;
+  display: none !important;
+}
+
+/* Optional: tighten option height */
+.mat-mdc-select-panel .mat-option-text {
+  line-height: 1.4;
+}
+
+.mat-pseudo-checkbox{
+  transform: scale(0.8) !important;
+  // display: none !important;
+}
+
+.cdk-overlay-pane {
+  border-radius: 6px !important;
+  margin-top: 15px !important;
+}
+
+.mat-mdc-select {
+  align-items: center;
+  justify-content: space-between;
+  // border: 1px solid #2a5caa;
+  border-radius: 6px;
+  padding-bottom: 0.55rem;
+  padding-top: 0.55rem;
+  padding-right: 10px;
+  background-color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  color: #6b7280;
+  width: 95%;
+}
+
+ .mat-mdc-select-placeholder {
+  color: black;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.mat-mdc-autocomplete-trigger{
+  font-size: 12px !important;
+  font-family: 'Inter' !important;
+  font-weight: 400;
+}
+ .mat-mdc-select-trigger {
+  padding-left: 10px;
+  font-size: 12px;
+  font-family: 'Inter',
+}
+
+.mat-mdc-select{
+  padding: 0.25em !important;
+  padding-right: 0.5em !important
+}
+
+.mat-pseudo-checkbox-full.mat-pseudo-checkbox-checked, .mat-pseudo-checkbox-full.mat-pseudo-checkbox-indeterminate{
+  background-color: var(--dark-blue) !important;
 }

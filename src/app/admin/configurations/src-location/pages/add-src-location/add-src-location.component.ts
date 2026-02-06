@@ -137,6 +137,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
   apiStep = 1;
   apiTesterForm: FormGroup;
   apiConfigForm: FormGroup;
+  protocols: string[] = ['HTTPS', 'HTTP'];
   httpMethods = ["GET", "POST", "PUT", "DELETE", "PATCH"];
   authTypes = Object.values(AuthType);
   attributeTypes = Object.values(ApiAttributeType);

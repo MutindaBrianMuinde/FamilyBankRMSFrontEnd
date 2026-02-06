@@ -14,10 +14,10 @@
         <div class="flex items-start gap-4 mb-3 bg-[#f8fafc] border !border-[#2A5CAA] rounded-lg p-4">
 
             <!-- Entity Image + Name -->
-            <div class="flex items-start flex-shrink-0" *ngIf="entityImage || entityName">
+            <div class="flex items-start mt-2 flex-shrink-0" *ngIf="entityImage || entityName">
                 <img *ngIf="entityImage" [src]="entityImage" alt="Entity Image" class="w-10 h-10 mt-2 flex-shrink-0" />
                 <div class="flex flex-col ml-1 min-w-0 justify-center">
-                    <h4 class="text-[15px] font-bold !text-[#2A5CAA] truncate">{{ entityName }}</h4>
+                    <h4 class="!text-[14px] font-bold !text-[#2A5CAA] truncate">{{ entityName }}</h4>
                     <span *ngIf="entityStatus !== undefined && entityStatus !== null"
                         class="text-[10px] font-bold px-1 py-1 rounded-full text-[#2A5CAA] bg-[#2A5CAA]/10 w-24 text-center">
                         {{ displayStatus }}
@@ -60,16 +60,48 @@
                     {{ action.label }}
                 </button>
             </div>
-
         </div>
 
+        <!-- Module Features Section -->
+        <div *ngIf="moduleFeatures && (moduleFeatures.leftColumn?.length || moduleFeatures.rightColumn?.length)"
+            class="mb-3 bg-[#f8fafc] border !border-[#2A5CAA] rounded-lg p-4">
+
+            <h4 class="!text-[13px] border-b-2 border-[#00A5E4] font-semibold !text-[#2A5CAA] mb-4 p-2">
+                {{ moduleFeaturesTitle || 'Module Features' }}
+            </h4>
+
+            <div class="flex gap-4">
+                <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
+                    <div *ngFor="let col of moduleFeatures.leftColumn" class="flex justify-between items-start">
+                        <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
+                        <span class="ml-1 !text-[11px] font-bold truncate" [class.cursor-pointer]="col.clickable"
+                            (click)="col.onClick?.()" [ngStyle]="{
+                color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
+              }">
+                            {{ col.value }}
+                        </span>
+                    </div>
+                </div>
+                <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
+                    <div *ngFor="let col of moduleFeatures.rightColumn" class="flex justify-between items-start">
+                        <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
+                        <span class="ml-1 !text-[11px] font-bold truncate" [class.cursor-pointer]="col.clickable"
+                            (click)="col.onClick?.()" [ngStyle]="{
+                color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
+              }">
+                            {{ col.value }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Tabs -->
         <div class="flex flex-wrap gap-2 mb-1">
             <button *ngFor="let tab of tabs; let i = index" (click)="switchTab(i)"
                 [ngClass]="activeTabIndex === i
-            ? 'flex items-center gap-2 px-4 py-2 !rounded-full text-sm font-medium bg-[#2a5caa] text-white'
-            : 'flex items-center gap-2 px-4 py-2 !rounded-full text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
+            ? 'flex items-center gap-2 px-4 py-2 !rounded-full !text-[12px] font-medium bg-[#2a5caa] text-white'
+            : 'flex items-center gap-2 px-4 py-2 !rounded-full !text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
                 <img *ngIf="tab.icon" [src]="'assets/images/icons/' + tab.icon" class="w-4 h-4"
                     [ngClass]="activeTabIndex === i ? 'filter brightness-0 invert' : ''" />
                 {{ tab.label }}
@@ -80,14 +112,11 @@
         <div class="bg-white border !border-[#2a5caa] rounded-lg overflow-hidden mt-3" *ngIf="tabs.length">
 
             <!-- Header -->
-            <div class="flex items-center justify-between px-4 pt-3 pb-3">
+            <div class="flex items-center justify-between px-4 pt-3 pb-1">
                 <div class="flex items-center gap-2 leading-none">
-                    <!-- Tab icon -->
                     <img *ngIf="tabs[activeTabIndex]?.icon" [src]="'assets/images/icons/' + tabs[activeTabIndex].icon"
                         alt="Tab icon" class="w-5 h-5 mb-2" />
-
-                    <!-- Tab title -->
-                    <h4 class="!text-lg font-semibold !text-[#2A5CAA] leading-none"
+                    <h4 class="!text-[14px] font-semibold !text-[#2A5CAA] leading-none"
                         style="font-family: Inter, Helvetica, Arial, sans-serif">
                         {{ tabs[activeTabIndex].label }}
                     </h4>
@@ -96,20 +125,28 @@
 
             <!-- Table -->
             <div class="overflow-x-auto hide-scrollbar">
-                <table class="w-full border-collapse text-sm" style="font-family: Inter, Helvetica, Arial, sans-serif">
+                <table class="w-full border-collapse text-[14px]"
+                    style="font-family: Inter, Helvetica, Arial, sans-serif">
                     <thead class="relative">
                         <tr class="relative after:absolute after:content-['']
-                 after:bottom-0 after:left-4 after:right-4
-                 after:h-[2px] after:bg-[#2a5caa]">
+         after:bottom-0 after:left-4 after:right-4
+         after:h-[2px] after:bg-[#2a5caa]">
 
                             <th *ngFor="let col of tabs[activeTabIndex].columns"
-                                class="px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left align-middle">
-                                {{ col.label }}
+                                class="px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
+                                <div class="flex" [ngClass]="{
+    'justify-center': col.type === 'badge' || col.type === 'date',
+    'justify-start': col.type !== 'badge' && col.type !== 'date'
+  }">
+                                    {{ col.label }}
+                                </div>
                             </th>
 
                             <th *ngIf="tabs[activeTabIndex].actions?.length"
                                 class="px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center align-middle">
-                                Actions
+                                <div class="flex justify-center">
+                                    Actions
+                                </div>
                             </th>
                         </tr>
                     </thead>
@@ -118,23 +155,23 @@
                         <tr *ngFor="let row of pagedData; let i = index"
                             class="transition odd:bg-white even:bg-gray-100 hover:bg-gray-50">
                             <td *ngFor="let col of tabs[activeTabIndex].columns"
-                                class="px-3 py-2 text-sm text-gray-900 align-middle">
+                                class="px-3 py-2 text-sm text-gray-900 align-middle text-center"
+                                style="font-family: Inter, Helvetica, Arial, sans-serif"
+                                [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
 
-                                <div class="flex items-center gap-2">
                                     <span *ngIf="col.type === 'badge'" [ngClass]="{
-                  'text-[#2A5CAA] bg-[#2A5CAA]/10':
-                    transformStatus(row[col.field]) === 'Active',
-                  'text-white bg-[#2A5CAA]':
-                    transformStatus(row[col.field]) === 'Inactive',
-                  'text-[#F59E0B] bg-[#F59E0B]/10':
-                    transformStatus(row[col.field]) === 'Pending'
-                }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
+                    'text-[#2A5CAA] bg-[#2A5CAA]/10':
+                      transformStatus(row[col.field]) === 'Active',
+                    'text-white bg-[#2A5CAA]':
+                      transformStatus(row[col.field]) === 'Inactive',
+                    'text-[#F59E0B] bg-[#F59E0B]/10':
+                      transformStatus(row[col.field]) === 'Pending'
+                  }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
                                         {{ transformStatus(row[col.field]) }}
                                     </span>
                                     <span *ngIf="col.type !== 'badge'" class="truncate">
                                         {{ row[col.field] }}
                                     </span>
-                                </div>
                             </td>
 
                             <!-- Actions -->
