@@ -104,9 +104,11 @@ export class HttumRecordsComponent implements OnInit {
   columnsByStatus = {
     PENDING: this.pendingColumns,
     VERIFIED: this.approvedColumns,
-    POSTED: this.approvedColumns,
-    FAILED: this.approvedColumns,
+    POSTED: this.postedColumns,
+    FAILED: this.failedColumns,
   };
+
+  defaultColumns = this.approvedColumns;
 
   constructor(
     private _datePipe: DatePipe,
@@ -130,7 +132,7 @@ export class HttumRecordsComponent implements OnInit {
 
   get currentStatusLabel(): string {
     return (
-      this.statusOptions.find(s => s.value === this.selectedStatus)?.label || ''
+      this.statusOptions.find(s => s.value === this.selectedStatus)?.label || 'HTTUM Records'
     );
   }
 
@@ -140,15 +142,23 @@ export class HttumRecordsComponent implements OnInit {
       case 'VERIFIED': return 'List of approved httum in the system.';
       case 'POSTED': return 'List of posted httum in the system.';
       case 'FAILED': return 'List of failed httum in the system.';
-      default: return '';
+      default: return 'List of HTTUM in the system';
     }
   }
 
   get currentColumns() {
+    if (!this.selectedStatus) {
+      return this.defaultColumns;
+    }
+
     return this.columnsByStatus[this.selectedStatus];
   }
 
   get currentData() {
+    if (!this.selectedStatus) {
+      return [];
+    }
+
     return this.httumDataMap[this.selectedStatus];
   }
 
