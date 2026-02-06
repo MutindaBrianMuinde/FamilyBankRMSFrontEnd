@@ -1038,6 +1038,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       staticRowPosition: 'FIRST',
       identifierMatchType: 'CONTAINS',
       regexCaptureGroup: 1,
+      // NEW: Conditional filtering defaults
+      useConditionalFiltering: false,
+      searchDirection: 'FIRST',
+      conditionLogic: 'AND',
+      conditions: [],
       // XML defaults
       xmlRecordPath: '',
       xmlValuePath: 'Amt',
@@ -1051,6 +1056,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       staticRowPosition: 'LAST',
       identifierMatchType: 'CONTAINS',
       regexCaptureGroup: 1,
+      // NEW: Conditional filtering defaults
+      useConditionalFiltering: false,
+      searchDirection: 'LAST',
+      conditionLogic: 'AND',
+      conditions: [],
       // XML defaults
       xmlRecordPath: '',
       xmlValuePath: 'Amt',
@@ -1218,8 +1228,23 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       value: '',
       enabled: true,
       priority: newPriority,
+      
+      // New fields with sensible defaults
+      applyTo: 'entire_line',
+      columnIndex: undefined,
+      negate: false,
+      logicOperator: 'AND',
+      groupId: undefined,
+      groupLogic: undefined,
+      action: 'INCLUDE',
+      caseSensitive: true,
+      
+      // Regex fields
       regexFlags: '',
-      captureGroup: 0
+      captureGroup: 0,
+      
+      // Documentation
+      description: undefined
     });
 
     // Sort by priority
@@ -1269,6 +1294,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   getLineFilterDescription(type: string): string {
     return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.description || '';
+  }
+
+  supportsColumnFiltering(type: string): boolean {
+    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.supportsColumn ?? false;
   }
 
   needsValue(type: string): boolean {
@@ -1829,6 +1858,395 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Add a new condition to closing balance conditional filtering
+   */
+  addClosingBalanceCondition(): void {
+    if (!this.balanceConfig.closingBalanceRule.conditions) {
+      this.balanceConfig.closingBalanceRule.conditions = [];
+    }
+    this.balanceConfig.closingBalanceRule.conditions.push({
+      columnIndex: 0,
+      matchType: 'EQUALS',
+      value: ''
+    });
+  }
+
+  /**
+   * Remove a condition from closing balance conditional filtering
+   */
+  removeClosingBalanceCondition(index: number): void {
+    if (this.balanceConfig.closingBalanceRule.conditions) {
+      this.balanceConfig.closingBalanceRule.conditions.splice(index, 1);
+    }
+  }
+
+  /**
+   * Add a new condition to opening balance conditional filtering
+   */
+  addOpeningBalanceCondition(): void {
+    if (!this.balanceConfig.openingBalanceRule.conditions) {
+      this.balanceConfig.openingBalanceRule.conditions = [];
+    }
+    this.balanceConfig.openingBalanceRule.conditions.push({
+      columnIndex: 0,
+      matchType: 'EQUALS',
+      value: ''
+    });
+  }
+
+  /**
+   * Remove a condition from opening balance conditional filtering
+   */
+  removeOpeningBalanceCondition(index: number): void {
+    if (this.balanceConfig.openingBalanceRule.conditions) {
+      this.balanceConfig.openingBalanceRule.conditions.splice(index, 1);
+    }
+  }
+
+  /**
+   * Handle match type change for closing balance conditions
+   * Clear irrelevant fields when switching between match types
+   */
+  onClosingBalanceConditionMatchTypeChange(condition: BalanceCondition): void {
+    // Clear value field for types that don't need it
+    if (condition.matchType === 'IS_EMPTY' || condition.matchType === 'IS_NOT_EMPTY') {
+      condition.value = undefined;
+      condition.regexPattern = undefined;
+      condition.regexFlags = undefined;
+    }
+    // Clear regex fields for non-regex types
+    else if (condition.matchType !== 'REGEX') {
+      condition.regexPattern = undefined;
+      condition.regexFlags = undefined;
+      // Ensure value field exists for other types
+      if (!condition.value) {
+        condition.value = '';
+      }
+    }
+    // Clear value field for regex type
+    else if (condition.matchType === 'REGEX') {
+      condition.value = undefined;
+      // Ensure regex fields exist
+      if (!condition.regexPattern) {
+        condition.regexPattern = '';
+      }
+    }
+  }
+
+  /**
+   * Handle match type change for opening balance conditions
+   * Clear irrelevant fields when switching between match types
+   */
+  onOpeningBalanceConditionMatchTypeChange(condition: BalanceCondition): void {
+    // Clear value field for types that don't need it
+    if (condition.matchType === 'IS_EMPTY' || condition.matchType === 'IS_NOT_EMPTY') {
+      condition.value = undefined;
+      condition.regexPattern = undefined;
+      condition.regexFlags = undefined;
+    }
+    // Clear regex fields for non-regex types
+    else if (condition.matchType !== 'REGEX') {
+      condition.regexPattern = undefined;
+      condition.regexFlags = undefined;
+      // Ensure value field exists for other types
+      if (!condition.value) {
+        condition.value = '';
+      }
+    }
+    // Clear value field for regex type
+    else if (condition.matchType === 'REGEX') {
+      condition.value = undefined;
+      // Ensure regex fields exist
+      if (!condition.regexPattern) {
+        condition.regexPattern = '';
+      }
+    }
+  }
+
+  /**
+   * Handle extraction method change for closing balance
+   * Clear method-specific fields when switching extraction methods
+   */
+  onClosingBalanceExtractionMethodChange(): void {
+    const rule = this.balanceConfig.closingBalanceRule;
+    
+    // Clear all method-specific fields first
+    // RUNNING_BALANCE fields
+    if (rule.extractionMethod !== 'RUNNING_BALANCE') {
+      rule.useConditionalFiltering = false;
+      rule.conditions = [];
+    }
+    
+    // STATIC_VALUE fields
+    if (rule.extractionMethod !== 'STATIC_VALUE') {
+      rule.staticColumnIndex = undefined;
+      rule.staticRowNumber = undefined;
+    }
+    
+    // ROW_IDENTIFIER fields
+    if (rule.extractionMethod !== 'ROW_IDENTIFIER') {
+      rule.identifierColumnIndex = undefined;
+      rule.identifierValue = undefined;
+      rule.identifierMatchType = undefined;
+      rule.valueColumnIndex = undefined;
+    }
+    
+    // REGEX_EXTRACTION fields
+    if (rule.extractionMethod !== 'REGEX_EXTRACTION') {
+      rule.regexPattern = undefined;
+      rule.regexFlags = undefined;
+      rule.regexColumnIndex = undefined;
+      rule.regexCaptureGroup = undefined;
+    }
+    
+    // CALCULATION fields
+    if (rule.extractionMethod !== 'CALCULATION') {
+      rule.calculationExpression = undefined;
+      rule.calculationColumns = undefined;
+    }
+    
+    // XML_EXTRACTION fields
+    if (rule.extractionMethod !== 'XML_EXTRACTION') {
+      rule.xmlRecordPath = undefined;
+      rule.xmlValuePath = undefined;
+      rule.xmlConditionPath = undefined;
+      rule.xmlConditionValue = undefined;
+    }
+  }
+
+  /**
+   * Handle extraction method change for opening balance
+   * Clear method-specific fields when switching extraction methods
+   */
+  onOpeningBalanceExtractionMethodChange(): void {
+    const rule = this.balanceConfig.openingBalanceRule;
+    
+    // Clear all method-specific fields first
+    // RUNNING_BALANCE fields
+    if (rule.extractionMethod !== 'RUNNING_BALANCE') {
+      rule.useConditionalFiltering = false;
+      rule.conditions = [];
+    }
+    
+    // STATIC_VALUE fields
+    if (rule.extractionMethod !== 'STATIC_VALUE') {
+      rule.staticColumnIndex = undefined;
+      rule.staticRowNumber = undefined;
+    }
+    
+    // ROW_IDENTIFIER fields
+    if (rule.extractionMethod !== 'ROW_IDENTIFIER') {
+      rule.identifierColumnIndex = undefined;
+      rule.identifierValue = undefined;
+      rule.identifierMatchType = undefined;
+      rule.valueColumnIndex = undefined;
+    }
+    
+    // REGEX_EXTRACTION fields
+    if (rule.extractionMethod !== 'REGEX_EXTRACTION') {
+      rule.regexPattern = undefined;
+      rule.regexFlags = undefined;
+      rule.regexColumnIndex = undefined;
+      rule.regexCaptureGroup = undefined;
+    }
+    
+    // CALCULATION fields
+    if (rule.extractionMethod !== 'CALCULATION') {
+      rule.calculationExpression = undefined;
+      rule.calculationColumns = undefined;
+    }
+    
+    // XML_EXTRACTION fields
+    if (rule.extractionMethod !== 'XML_EXTRACTION') {
+      rule.xmlRecordPath = undefined;
+      rule.xmlValuePath = undefined;
+      rule.xmlConditionPath = undefined;
+      rule.xmlConditionValue = undefined;
+    }
+  }
+
+  /**
+   * Handle balance extraction toggle
+   * Clear all balance config when disabled
+   */
+  onBalanceExtractionToggle(enabled: boolean): void {
+    if (!enabled) {
+      // Reset preview
+      this.balancePreview = {
+        openingBalance: null,
+        closingBalance: null,
+        openingSource: '',
+        closingSource: '',
+        status: 'FAILED',
+        errors: []
+      };
+    }
+  }
+
+  /**
+   * Handle closing balance rule toggle
+   * Clear all closing balance fields when disabled
+   */
+  onClosingBalanceRuleToggle(enabled: boolean): void {
+    if (!enabled) {
+      const rule = this.balanceConfig.closingBalanceRule;
+      // Clear all method-specific fields
+      rule.balanceColumnIndex = undefined;
+      rule.useConditionalFiltering = false;
+      rule.searchDirection = 'LAST';
+      rule.conditionLogic = 'AND';
+      rule.conditions = [];
+      rule.staticColumnIndex = undefined;
+      rule.staticRowNumber = undefined;
+      rule.staticRowPosition = 'LAST';
+      rule.identifierColumnIndex = undefined;
+      rule.identifierValue = undefined;
+      rule.identifierMatchType = undefined;
+      rule.valueColumnIndex = undefined;
+      rule.calculationExpression = undefined;
+      rule.calculationColumns = [];
+      rule.regexPattern = undefined;
+      rule.regexFlags = undefined;
+      rule.regexColumnIndex = undefined;
+      rule.regexCaptureGroup = 1;
+      rule.xmlRecordPath = '';
+      rule.xmlValuePath = 'Amt';
+      rule.xmlConditionPath = 'Tp.CdOrPrtry.Cd';
+      rule.xmlConditionValue = 'CLBD';
+      rule.fallbackValue = undefined;
+      rule.description = undefined;
+    }
+  }
+
+  /**
+   * Handle opening balance rule toggle
+   * Clear all opening balance fields when disabled
+   */
+  onOpeningBalanceRuleToggle(enabled: boolean): void {
+    if (!enabled) {
+      const rule = this.balanceConfig.openingBalanceRule;
+      // Clear all method-specific fields
+      rule.balanceColumnIndex = undefined;
+      rule.useConditionalFiltering = false;
+      rule.searchDirection = 'FIRST';
+      rule.conditionLogic = 'AND';
+      rule.conditions = [];
+      rule.staticColumnIndex = undefined;
+      rule.staticRowNumber = undefined;
+      rule.staticRowPosition = 'FIRST';
+      rule.identifierColumnIndex = undefined;
+      rule.identifierValue = undefined;
+      rule.identifierMatchType = undefined;
+      rule.valueColumnIndex = undefined;
+      rule.calculationExpression = undefined;
+      rule.calculationColumns = [];
+      rule.regexPattern = undefined;
+      rule.regexFlags = undefined;
+      rule.regexColumnIndex = undefined;
+      rule.regexCaptureGroup = 1;
+      rule.xmlRecordPath = '';
+      rule.xmlValuePath = 'Amt';
+      rule.xmlConditionPath = 'Tp.CdOrPrtry.Cd';
+      rule.xmlConditionValue = 'PRCD';
+      rule.fallbackValue = undefined;
+      rule.description = undefined;
+    }
+  }
+
+  /**
+   * Handle conditional filtering toggle for closing balance
+   * Clear conditional filtering fields when disabled
+   */
+  onClosingBalanceConditionalFilteringToggle(enabled: boolean): void {
+    if (!enabled) {
+      this.balanceConfig.closingBalanceRule.searchDirection = 'LAST';
+      this.balanceConfig.closingBalanceRule.conditionLogic = 'AND';
+      this.balanceConfig.closingBalanceRule.conditions = [];
+    }
+  }
+
+  /**
+   * Handle conditional filtering toggle for opening balance
+   * Clear conditional filtering fields when disabled
+   */
+  onOpeningBalanceConditionalFilteringToggle(enabled: boolean): void {
+    if (!enabled) {
+      this.balanceConfig.openingBalanceRule.searchDirection = 'FIRST';
+      this.balanceConfig.openingBalanceRule.conditionLogic = 'AND';
+      this.balanceConfig.openingBalanceRule.conditions = [];
+    }
+  }
+
+  /**
+   * Handle line filter type change
+   * Clear type-specific fields when switching filter types
+   */
+  onLineFilterTypeChange(filter: LineFilter): void {
+    const filterType = LINE_IDENTIFIER_TYPES.find(t => t.value === filter.type);
+    
+    // Clear value if new type doesn't need it
+    if (!filterType?.needsValue) {
+      filter.value = '';
+    }
+    
+    // Clear regex fields if not a regex type
+    if (!filterType?.isRegex) {
+      filter.regexFlags = '';
+      filter.captureGroup = 0;
+    }
+    
+    // Reset column settings if type doesn't support column filtering
+    if (!filterType?.supportsColumn && filter.applyTo === 'column') {
+      filter.applyTo = 'entire_line';
+      filter.columnIndex = undefined;
+    }
+    
+    // Set default action for skip types
+    if (filter.type === 'skip_header' || filter.type === 'skip_footer') {
+      filter.action = 'EXCLUDE';
+    }
+  }
+
+  /**
+   * Handle applyTo toggle change (entire_line vs column)
+   * Clear column index when switching to entire_line
+   */
+  onLineFilterApplyToChange(filter: LineFilter): void {
+    if (filter.applyTo === 'entire_line') {
+      filter.columnIndex = undefined;
+    } else if (filter.applyTo === 'column') {
+      // Validate that current filter type supports column filtering
+      const filterType = LINE_IDENTIFIER_TYPES.find(t => t.value === filter.type);
+      if (!filterType?.supportsColumn) {
+        // Revert to entire_line if type doesn't support columns
+        filter.applyTo = 'entire_line';
+        filter.columnIndex = undefined;
+      } else if (filter.columnIndex === undefined) {
+        // Set default column index if not set
+        filter.columnIndex = 0;
+      }
+    }
+  }
+
+  /**
+   * Handle filter action change (INCLUDE vs EXCLUDE)
+   * No cleanup needed, just for consistency
+   */
+  onLineFilterActionChange(filter: LineFilter): void {
+    // Action change doesn't require field cleanup
+    // This method exists for potential future validation
+  }
+
+  /**
+   * Handle negate toggle change
+   * No cleanup needed, just inverts the logic
+   */
+  onLineFilterNegateChange(filter: LineFilter): void {
+    // Negate toggle doesn't require field cleanup
+    // This method exists for potential future validation
+  }
+
+  /**
    * Extract balance from XML for preview
    */
   private extractXMLBalance(rule: BalanceRule): number | null {
@@ -2129,16 +2547,40 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         this.lineConfig = {
           lineFilterId: null,
-          // Use lineFilters directly from response, or initialize with empty array
-          lineFilters: lineFiltersArray.length > 0 ? lineFiltersArray.map((filter: any) => ({
-            id: filter.id ?? null,
-            type: filter.type,
-            value: filter.value,
-            enabled: filter.enabled ?? true,
-            priority: filter.priority,
-            regexFlags: filter.regexFlags || '',
-            captureGroup: filter.captureGroup ?? 0
-          })) : [],
+          // Use lineFilters directly from response with migration for backward compatibility
+          lineFilters: lineFiltersArray.length > 0 ? lineFiltersArray.map((filter: any) => {
+            // Detect if it's a legacy negated type (not_contains, not_equals, etc.)
+            const isLegacyNegated = filter.type && filter.type.startsWith('not_');
+            const baseType = isLegacyNegated ? filter.type.replace('not_', '') : filter.type;
+            
+            // Determine default action based on filter type
+            const defaultAction = ['skip_header', 'skip_footer'].includes(filter.type) ? 'EXCLUDE' : 'INCLUDE';
+            
+            return {
+              id: filter.id ?? null,
+              type: baseType, // Remove 'not_' prefix if present
+              value: filter.value || '',
+              enabled: filter.enabled ?? true,
+              priority: filter.priority,
+              
+              // New fields with backward-compatible defaults
+              applyTo: filter.applyTo || 'entire_line',
+              columnIndex: filter.columnIndex,
+              negate: filter.negate ?? isLegacyNegated, // Migrate from type name
+              logicOperator: filter.logicOperator || 'AND',
+              groupId: filter.groupId,
+              groupLogic: filter.groupLogic,
+              action: filter.action || defaultAction,
+              caseSensitive: filter.caseSensitive ?? true,
+              
+              // Regex fields (backward compatible)
+              regexFlags: filter.regexFlags || '',
+              captureGroup: filter.captureGroup ?? 0,
+              
+              // Documentation
+              description: filter.description
+            };
+          }) : [],
           skipHeaderLines: 0, // Deprecated - kept for backward compatibility
           skipFooterLines: 0, // Deprecated - kept for backward compatibility
 
@@ -2439,15 +2881,30 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       };
     });
 
-    // Send only lineFilters array (no legacy fields)
+    // Build lineFilters array with all new fields
     const lineFilters = this.lineConfig.lineFilters.map(filter => ({
       id: filter.id ?? null,
       type: filter.type,
-      value: filter.value,
+      value: filter.value || '',
       enabled: filter.enabled,
       priority: filter.priority,
+      
+      // New enhanced filtering fields
+      applyTo: filter.applyTo,
+      columnIndex: filter.columnIndex,
+      negate: filter.negate,
+      logicOperator: filter.logicOperator,
+      groupId: filter.groupId,
+      groupLogic: filter.groupLogic,
+      action: filter.action,
+      caseSensitive: filter.caseSensitive,
+      
+      // Regex fields
       regexFlags: filter.regexFlags || '',
-      captureGroup: filter.captureGroup ?? 0
+      captureGroup: filter.captureGroup ?? 0,
+      
+      // Documentation
+      description: filter.description
     }));
 
     const trantypeFilter = {
@@ -2535,6 +2992,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         enabled: this.balanceConfig.openingBalanceRule.enabled,
         extractionMethod: this.balanceConfig.openingBalanceRule.extractionMethod,
         balanceColumnIndex: this.balanceConfig.openingBalanceRule.balanceColumnIndex,
+        // NEW: Conditional filtering fields for RUNNING_BALANCE
+        useConditionalFiltering: this.balanceConfig.openingBalanceRule.useConditionalFiltering ?? false,
+        searchDirection: this.balanceConfig.openingBalanceRule.searchDirection ?? 'FIRST',
+        conditionLogic: this.balanceConfig.openingBalanceRule.conditionLogic ?? 'AND',
+        conditions: this.balanceConfig.openingBalanceRule.conditions?.map(cond => ({
+          columnIndex: cond.columnIndex,
+          matchType: cond.matchType,
+          value: cond.value ?? null,
+          regexPattern: cond.regexPattern ?? null,
+          regexFlags: cond.regexFlags ?? null
+        })) ?? [],
+        // Existing fields
         staticColumnIndex: this.balanceConfig.openingBalanceRule.staticColumnIndex,
         staticRowPosition: this.balanceConfig.openingBalanceRule.staticRowPosition,
         staticRowNumber: this.balanceConfig.openingBalanceRule.staticRowNumber,
@@ -2561,6 +3030,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         enabled: this.balanceConfig.closingBalanceRule.enabled,
         extractionMethod: this.balanceConfig.closingBalanceRule.extractionMethod,
         balanceColumnIndex: this.balanceConfig.closingBalanceRule.balanceColumnIndex,
+        // NEW: Conditional filtering fields for RUNNING_BALANCE
+        useConditionalFiltering: this.balanceConfig.closingBalanceRule.useConditionalFiltering ?? false,
+        searchDirection: this.balanceConfig.closingBalanceRule.searchDirection ?? 'LAST',
+        conditionLogic: this.balanceConfig.closingBalanceRule.conditionLogic ?? 'AND',
+        conditions: this.balanceConfig.closingBalanceRule.conditions?.map(cond => ({
+          columnIndex: cond.columnIndex,
+          matchType: cond.matchType,
+          value: cond.value ?? null,
+          regexPattern: cond.regexPattern ?? null,
+          regexFlags: cond.regexFlags ?? null
+        })) ?? [],
+        // Existing fields
         staticColumnIndex: this.balanceConfig.closingBalanceRule.staticColumnIndex,
         staticRowPosition: this.balanceConfig.closingBalanceRule.staticRowPosition,
         staticRowNumber: this.balanceConfig.closingBalanceRule.staticRowNumber,
@@ -4034,6 +4515,12 @@ interface BalanceRule {
 
   // For RUNNING_BALANCE
   balanceColumnIndex?: number;
+  
+  // NEW: Conditional filtering for RUNNING_BALANCE
+  useConditionalFiltering?: boolean;
+  searchDirection?: 'FIRST' | 'LAST';
+  conditionLogic?: 'AND' | 'OR';
+  conditions?: BalanceCondition[];
 
   // For STATIC_VALUE
   staticColumnIndex?: number;
@@ -4065,6 +4552,14 @@ interface BalanceRule {
   // Common
   fallbackValue?: number;
   description?: string;
+}
+
+interface BalanceCondition {
+  columnIndex: number;
+  matchType: 'CONTAINS' | 'EQUALS' | 'STARTS_WITH' | 'ENDS_WITH' | 'REGEX' | 'IS_EMPTY' | 'IS_NOT_EMPTY';
+  value?: string;           // For non-regex matches
+  regexPattern?: string;    // For regex matches
+  regexFlags?: string;      // For regex flags
 }
 
 interface BalanceConfig {
@@ -4188,9 +4683,33 @@ interface LineFilter {
   value: string;
   enabled: boolean;
   priority: number;
+  
+  // Column-specific filtering
+  applyTo: 'entire_line' | 'column';
+  columnIndex?: number;            // 0-based column index when applyTo = 'column'
+  
+  // Negation toggle (replaces not_* filter types)
+  negate: boolean;                 // Invert the match result
+  
+  // Logical operators
+  logicOperator: 'AND' | 'OR';     // How this filter combines with the next filter
+  
+  // Grouping support
+  groupId?: string;                // Filters with same groupId are grouped together
+  groupLogic?: 'AND' | 'OR';       // Logic operator within the group
+  
+  // Action on match
+  action: 'INCLUDE' | 'EXCLUDE';   // What to do when filter matches
+  
+  // Case sensitivity
+  caseSensitive: boolean;          // Case-sensitive matching (for text filters)
+  
   // Regex-specific fields
-  regexFlags?: string;      // e.g., 'i' for case-insensitive, 'g' for global
-  captureGroup?: number;    // Which capture group to extract (0 = full match, 1+ = groups)
+  regexFlags?: string;             // e.g., 'i', 'g', 'm' (deprecated in favor of caseSensitive)
+  captureGroup?: number;           // Which capture group to extract (0 = full match, 1+ = groups)
+  
+  // Documentation
+  description?: string;            // Optional user notes for this filter
 }
 
 interface ColumnField {
@@ -4275,20 +4794,26 @@ const PARSING_METHODS = [
 ];
 
 const LINE_IDENTIFIER_TYPES = [
-  { value: 'skip_header', label: 'Skip Header Lines', needsValue: true, isRegex: false, description: 'Skip N lines from top' },
-  { value: 'skip_footer', label: 'Skip Footer Lines', needsValue: true, isRegex: false, description: 'Skip N lines from bottom' },
-  { value: 'starts_with', label: 'Starts With', needsValue: true, isRegex: false, description: 'Line starts with value' },
-  { value: 'ends_with', label: 'Ends With', needsValue: true, isRegex: false, description: 'Line ends with value' },
-  { value: 'contains', label: 'Contains', needsValue: true, isRegex: false, description: 'Line contains value' },
-  { value: 'not_contains', label: 'Not Contains', needsValue: true, isRegex: false, description: 'Line does not contain value' },
-  { value: 'equals', label: 'Equals', needsValue: true, isRegex: false, description: 'Line equals value exactly' },
-  { value: 'not_equals', label: 'Not Equals', needsValue: true, isRegex: false, description: 'Line does not equal value' },
-  { value: 'matches', label: 'Matches Regex', needsValue: true, isRegex: true, description: 'Line matches regex pattern with optional capture group' },
-  { value: 'not_matches', label: 'Not Matches Regex', needsValue: true, isRegex: true, description: 'Line does not match regex pattern' },
-  { value: 'is_empty', label: 'Is Empty', needsValue: false, isRegex: false, description: 'Line is empty or whitespace only' },
-  { value: 'not_empty', label: 'Not Empty', needsValue: false, isRegex: false, description: 'Line has content' },
-  { value: 'length_greater', label: 'Length Greater Than', needsValue: true, isRegex: false, description: 'Line length > N characters' },
-  { value: 'length_less', label: 'Length Less Than', needsValue: true, isRegex: false, description: 'Line length < N characters' }
+  // Special filters (entire line only)
+  { value: 'skip_header', label: 'Skip Header Lines', needsValue: true, isRegex: false, supportsColumn: false, description: 'Skip N lines from the top of the file' },
+  { value: 'skip_footer', label: 'Skip Footer Lines', needsValue: true, isRegex: false, supportsColumn: false, description: 'Skip N lines from the bottom of the file' },
+  
+  // Text matching filters (support both line and column)
+  { value: 'starts_with', label: 'Starts With', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text starts with the specified value' },
+  { value: 'ends_with', label: 'Ends With', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text ends with the specified value' },
+  { value: 'contains', label: 'Contains', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text contains the specified value' },
+  { value: 'equals', label: 'Equals', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text matches the value exactly' },
+  
+  // Regex matching (support both line and column)
+  { value: 'matches', label: 'Matches Regex', needsValue: true, isRegex: true, supportsColumn: true, description: 'Text matches the regular expression pattern' },
+  
+  // Empty checks (support both line and column)
+  { value: 'is_empty', label: 'Is Empty', needsValue: false, isRegex: false, supportsColumn: true, description: 'Text is empty or contains only whitespace' },
+  
+  // Length checks (support both line and column)
+  { value: 'length_greater', label: 'Length Greater Than', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length is greater than N characters' },
+  { value: 'length_less', label: 'Length Less Than', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length is less than N characters' },
+  { value: 'length_equals', label: 'Length Equals', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length equals exactly N characters' }
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
