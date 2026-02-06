@@ -4,14 +4,14 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { takeUntil, finalize } from "rxjs/operators";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
+import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 
 @Component({
   standalone: false,
-  selector: "app-file-configs-onboard-exceptions",
-  templateUrl: "./file-configs-onboard-exceptions.component.html",
-  styleUrls: ["./file-configs-onboard-exceptions.component.scss"],
+  selector: 'app-exceptions',
+ templateUrl: './exceptions.component.html',
+  styleUrl: './exceptions.component.scss'
 })
 export class FileConfigsOnboardExceptionsComponent implements OnInit, OnDestroy {
   configForm: FormGroup;
