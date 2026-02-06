@@ -333,9 +333,7 @@ ngOnInit(): void {
         conditionCategoryDisplay: this.formatEnumValue(conditionValue.conditionCategory)
       };
 
-      if (this.isEditingCondition) {
-        this.conditionsPreview = this.conditionsPreview.filter(c => c !== this.editedConditionTemp);
-      }
+    
 
       this.conditionsPreview = [...this.conditionsPreview, conditionDisplay];
       this.cdr.detectChanges();
@@ -360,7 +358,8 @@ ngOnInit(): void {
       fieldB: row.fieldB,
       literalValue: row.literalValue
     });
-    this.removeConditionFromPreview(row);
+    // this.removeConditionFromPreview(row);
+    this.conditionsPreview = this.conditionsPreview.filter(c => c !== row);
     this.isEditingCondition = true;
     this.cdr.detectChanges();
   }
