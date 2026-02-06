@@ -336,6 +336,8 @@ ngOnInit(): void {
     
 
       this.conditionsPreview = [...this.conditionsPreview, conditionDisplay];
+      this.conditionsPreview.sort((a, b) => a.sequenceOrder - b.sequenceOrder);
+
       this.cdr.detectChanges();
 
       this.showAlert('Condition ' + (this.isEditingCondition ? 'updated' : 'added') + ' successfully', 'success');
