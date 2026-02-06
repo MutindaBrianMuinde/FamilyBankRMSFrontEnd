@@ -1,7 +1,5 @@
 <section class="content pt-4">
   <div class="content-block mt-4">
-
-    <!-- DYNAMIC TABLE -->
     <app-dynamic-tables
       [pageTitle]="'GL Maintenance'"
       [pageSubtitle]="'Manage GL Accounts in the system'"
@@ -19,8 +17,6 @@
       (add)="addGLAccount()"
     >
     </app-dynamic-tables>
-
-    <!-- LOADER -->
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
       <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
     </div>

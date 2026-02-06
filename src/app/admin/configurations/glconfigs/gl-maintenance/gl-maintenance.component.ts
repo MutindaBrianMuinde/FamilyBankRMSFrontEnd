@@ -1,5 +1,5 @@
 import { SelectionModel } from "@angular/cdk/collections";
-import { Component, OnInit, ViewChild, AfterViewInit } from "@angular/core";
+import { Component, OnInit, ViewChild, AfterViewInit, Input } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
@@ -37,6 +37,16 @@ interface GLAccount {
   verifiedBy?: string;
 }
 
+export interface TableColumn {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date';
+  extraField?: string;
+  width?: string;    
+  maxChars?: number;  
+}
+
+
 @Component({
   standalone: false,
   selector: "app-gl-maintenance",
@@ -44,22 +54,20 @@ interface GLAccount {
   styleUrls: ["./gl-maintenance.component.scss"],
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
-  // Table columns
+  @Input() columns: TableColumn[] = [];
   baseColumns = [
-    { label: "ID", field: "index" },
-    { label: "GL Account", field: "glName" },
-    { label: "Currency", field: "currencyName", extraField: "currencyCode" },
-    { label: "Module Type", field: "moduleTypeName" },
-    { label: "Status", field: "status", type: "badge" },
-    { label: "Created By", field: "createdBy" },
-  ];
+  { label: "ID", field: "index", width: "1ch" },
+  { label: "GL Account", field: "glName", width: "7ch" },
+  { label: "Currency", field: "currencyName", width: "8ch" },
+  { label: "Module Type", field: "moduleTypeName", width: "8ch" },
+  { label: "Status", field: "status", type: "badge", width: "12ch" },
+];
 
   rejectedColumns = [
     ...this.baseColumns,
     { label: "Rejection Reason", field: "reason" },
   ];
 
-  // Actions
   activeActions = [
     { label: 'View', icon: 'visibility', onClick: (row: GLAccount) => this.viewGl(row) },
     { label: 'Edit', icon: 'edit', onClick: (row: GLAccount) => this.openGL('edit', row) },
@@ -73,7 +81,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   rejectedActions = this.activeActions;
 
-  // Table data
   filteredGLs: GLAccount[] = [];
   activeGLs: GLAccount[] = [];
   pendingGLs: GLAccount[] = [];
@@ -93,7 +100,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   selection = new SelectionModel<GLAccount>(true, []);
   isLoading = true;
 
-  // Pagination & Sorting
   currentPage = 0;
   pageSize = 10;
   sortField = "glName";
@@ -117,7 +123,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.dataSource.sort = this.sort;
   }
 
-  /** Load all GL accounts by status */
   loadAllGLAccounts(): void {
     this.isLoading = true;
     const requests: Observable<any>[] = [
@@ -125,14 +130,11 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       this.configService.getGLAccountsByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.configService.getGLAccountsByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
-
-    // Sequential loading to simplify; can be merged with forkJoin if needed
     requests[0].subscribe(res => { this.activeGLs = res.result?.data || res; this.updateFilteredGLs(); });
     requests[1].subscribe(res => { this.pendingGLs = res.result?.data || res; this.updateFilteredGLs(); });
     requests[2].subscribe(res => { this.rejectedGLs = res.result?.data || res; this.updateFilteredGLs(); this.isLoading = false; });
   }
 
-  /** Update filteredGLs according to selected filter */
   onApprovalStatusFilterChange(statusId: string): void {
     this.selectedApprovalStatus = statusId as any;
 
@@ -160,7 +162,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.onApprovalStatusFilterChange(this.selectedApprovalStatus || '');
   }
 
-  /** Table Actions */
   openGL(action: 'view' | 'edit', row: GLAccount) {
     if (action === 'view') {
       this.dialog.open(ViewGlMaintenanceComponent, {
@@ -231,7 +232,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     });
   }
 
-  /** Helpers for badges */
   getStatusClass(status: boolean): string {
     return status ? "badge-success" : "badge-danger";
   }
@@ -244,7 +244,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     return processType === "SETTLEMENT" ? "badge-primary" : "badge-info";
   }
 
-  /** Maker-Checker Dialog */
   openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
     const actionLabel = actionType === "APPROVE" ? "Approve GL Account" : "Reject GL Account";
 
