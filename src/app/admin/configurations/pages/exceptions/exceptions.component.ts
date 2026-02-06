@@ -14,7 +14,7 @@ import { ReconService } from "../../recon-status/recon.service";
  templateUrl: './exceptions.component.html',
   styleUrl: './exceptions.component.scss'
 })
-export class FileConfigsOnboardExceptionsComponent implements OnInit, OnDestroy {
+export class ExceptionsComponent implements OnInit, OnDestroy {
   configForm: FormGroup;
   selectedFile: File | null = null;
   private destroy$ = new Subject<void>();
