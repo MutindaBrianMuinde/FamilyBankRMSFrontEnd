@@ -58,6 +58,8 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
       this.generateReport();
     } else if (this.title == "Generate All Transactions Records Excel") {
       this.generateReport();
+    } else if (this.title == "Generate Summary Transactions Records Excel") {
+      this.generateSummaryReport();
     }
   }
 
@@ -85,6 +87,53 @@ export class B2cExcelComponent extends BaseComponent implements OnInit{
         a.href = url;
 
         a.download = `${this.moduleName}_${this.status}_Report_${dateString}.xlsx`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+
+        this.loading = false;
+
+        this.snackbar.showNotification(
+          "Report generated successfully",
+          "snackbar-success"
+        );
+
+        this.dialogRef.close()
+      },
+      (err) => {
+        this.error = err;
+        this.loading = false;
+
+        this.snackbar.showNotification(
+          "Excel File could not be generated",
+          "snackbar-danger"
+        );
+      }
+    );
+  }
+
+  generateSummaryReport() {
+    this.loading = true;
+
+    const dateString = this._datePipe.transform(
+      this.requiredParams,
+      "yyyy-MM-dd"
+    );   
+    console.log("DateString::::", dateString)
+    const params = new HttpParams()
+      .set("reconDate", dateString)  
+      .set("moduleTypeId", this.moduleTypeId)
+    console.log("dateString@excelreport: ", params);
+    this.reconService.generateSummaryExcelReport(params).subscribe(
+      (response) => {
+        const a = document.createElement("a");
+        document.body.appendChild(a);
+        const blob: any = new Blob([response.data], {
+          type: "octet/stream",
+        });
+        const url = window.URL.createObjectURL(blob);
+        a.href = url;
+
+        a.download = `${this.moduleName}_Summary_Report_${dateString}.xlsx`;
         a.click();
         window.URL.revokeObjectURL(url);
 

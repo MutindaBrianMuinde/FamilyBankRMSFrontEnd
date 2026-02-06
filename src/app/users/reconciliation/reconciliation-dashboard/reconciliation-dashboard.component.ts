@@ -13,6 +13,7 @@ import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dial
 import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 
 interface Card {
   title: string;
@@ -50,7 +51,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
-
+    reconType: new FormControl("", Validators.required)
   });
 
   all: BehaviorSubject<any> = new BehaviorSubject([]);
@@ -83,17 +84,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   reversalRecords: number = 0;
   chargeRecords: number = 0;
   finChargesRecords: number = 0;
-
-  tabTotals: Record<string, number> = {
-    'All Records': 0,
-    'Matches': 0,
-    'Exceptions': 0,
-    'Pending': 0,
-    'Manual': 0,
-    'Auto Reversal': 0,
-    'Charges': 0,
-    'Spillovers': 0
-  };
+  summary: any;
 
   selectedProcessingDate!: string;
   selectedModuleTypeId!: number;
@@ -178,7 +169,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
       { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' }
+      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' },
+      { title: 'Summary', subTitle: 'Generate Summary Transactions Records Excel', count: this.summary, icon: 'accounts_icon.svg' }
     ],
   };
 
@@ -296,7 +288,7 @@ ngOnInit(): void {
       email: this.tokenStorageService.getUser().email,
       moduleTypeId: this.selectedModuleTypeId,
       statusClassificationName: this.activeTab,
-      allColumns: Object.keys(this.tableData[0]),  //From tableData[0], extract the keys into an array... A list of all columns
+      allColumns: ['select',...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
       columnPreference: this.columnReference[this.activeTab]  // A list of configured columns... mark this ones as checked
     }
   }
@@ -358,11 +350,11 @@ updateColumns() {
 
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
 
-    if (!rawDate || !moduleTypeId) {
-      this.isLoading = false;
-      this.snackbar.alertError('Please select module type and processing date');
-      return;
-    }
+    // if (!rawDate || !moduleTypeId) {
+    //   this.isLoading = false;
+    //   this.snackbar.alertError('Please select module type and processing date');
+    //   return;
+    // }
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
@@ -439,6 +431,16 @@ updateColumns() {
             return;
           }
 
+          const distinctStatuses = analytics.distinctStatuses || [];
+
+          this.statuses = distinctStatuses.map((status: string) => {
+            const normalized = this.normalizeStatus(status);
+            return {
+              name: normalized,
+              key: normalized
+            };
+          });
+
           this.allRecords = analytics.totalCount ?? 0;
           this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
 
@@ -461,7 +463,7 @@ updateColumns() {
     this.allRecords = 0;
     this.matchedRecords = 0;
     this.manualRecords = 0;
-    this.parentContainers = [[], [], []];
+    // this.parentContainers = [[], [], []];
     // this.cardList = [];
   }
 
@@ -646,6 +648,13 @@ updateColumns() {
       statusKey: 'Manual'
     };
 
+    const summary = {
+      title: 'Summary',
+      subTitle: 'Generate Summary Transactions Records Excel',
+      count: this.summary,
+      icon: 'accounts_icon.svg',
+    };
+
     const statusCards = Object.keys(breakdown)
       .filter(status => status !== 'Match' && status !== 'Manual')
       .map(statusKey => {
@@ -660,7 +669,7 @@ updateColumns() {
         };
       });
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
   }
 
   private buildCardsFromStatuses(): void {
@@ -690,6 +699,13 @@ updateColumns() {
       statusKey: 'Manual'
     };
 
+    const summary = {
+      title: 'Summary',
+      subTitle: 'Generate Summary Transactions Records Excel',
+      count: this.summary,
+      icon: 'accounts_icon.svg',
+    };
+
     const statusCards = this.statuses
       .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
       .map(status => ({
@@ -700,7 +716,7 @@ updateColumns() {
         statusKey: status.key
       }));
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
   }
 
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
@@ -735,19 +751,32 @@ updateColumns() {
   }
 
   viewRecords(row: any) {
-    const columns = this.displayedColumns
-      .map(col => col.field)
-      .filter(field => field !== 'action' && field !== 'select');
+    // const columns = this.displayedColumns
+    //   .map(col => col.field)
+    //   .filter(field => field !== 'action' && field !== 'select');
 
-    const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-      width: '60%',
-      autoFocus: false,
-      disableClose: false,
+    // const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
+    //   width: '60%',
+    //   autoFocus: false,
+    //   disableClose: false,
+    //   data: {
+    //     rowData: row,
+    //     columns: columns
+    //   }
+    // });
+
+    const dialogRef = this.dialog.open(TransactionProfileComponent, {
+      width: '30%',
+      height: '100vh',
+      position: {
+        top: '0',
+        right: '0',
+      },
+      panelClass: 'right-side-dialog',
       data: {
-        rowData: row,
-        columns: columns
+        ...row
       }
-    });
+    })
   }
 
   setDefaultCards(): void {

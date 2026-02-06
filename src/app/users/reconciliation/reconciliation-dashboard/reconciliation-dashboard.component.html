@@ -1,11 +1,11 @@
-<section class="min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
     <!-- Page Header -->
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-xl font-semibold text-gray-900">
+        <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
           {{ selectedReconType }} Reconciliation
-        </h1>
+        </h2>
         <p class="text-sm text-gray-500">
           Manage {{ selectedReconType }} Reconciliation
         </p>
@@ -61,35 +61,26 @@
           class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
       </div>
 
-      <!-- Recon Type -->
-      <div class="md:col-span-1">
-        <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
-        <select
-          class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
-          [value]="selectedReconType" 
-          (change)="onReconTypeChange($event.target.value)"
-          [disabled]="isViewOnlyMode">
-          <option value="" disabled hidden>Select recon type</option>
-          <option *ngFor="let reconType of reconTypes" [value]="reconType">
-            {{ reconType }}
-          </option>
-        </select>
-      </div>
+          <!-- Recon Type -->
+          <div class="md:col-span-1">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
+            <mat-select [disabled]="isViewOnlyMode" formControlName="reconType" (selectionChange)="onReconTypeChange($event.value)" placeholder="Select Recon Type">
+              <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
+                      {{ reconType }}
+              </mat-option>
+            </mat-select>
+          </div>
 
-      <!-- Module Type -->
-      <div class="md:col-span-1">
-        <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
-        <select 
-          formControlName="moduleTypeId" 
-          (change)="onModuleTypeChange($event.target.value)"
-          [disabled]="isViewOnlyMode"
-          class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
-          <option value="" disabled hidden>Select Module Type</option>
-          <option *ngFor="let module of moduleTypes" [value]="module.id">
-            {{ module.name }}
-          </option>
-        </select>
-      </div>
+          <!-- Module Type -->
+          <div class="md:col-span-1">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
+
+            <mat-select [disabled]="isViewOnlyMode" formControlName="moduleTypeId" (selectionChange)="onModuleTypeChange($event.value)" placeholder="Select Module Type">
+              <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+                      {{ moduleType.name }}
+              </mat-option>
+            </mat-select>          
+          </div>
 
       <!-- Initiate Button - Hidden in view-only mode -->
       <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
@@ -115,9 +106,7 @@
 
     <!-- Tabs -->
     <div class="flex flex-wrap gap-2 mb-4">
-      <button
-        *ngFor="let tab of allStatusTabs"
-        (click)="onTabChange(tab)"
+      <button *ngFor="let tab of allStatusTabs" (click)="onTabChange(tab)"
         [class]="activeTab === tab 
           ? 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
           : 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
@@ -127,21 +116,11 @@
     </div>
 
     <!-- Table Component -->
-    <app-recon-dashboard-table
-      [pageTitle]="getPageTitle()"
-      [TableSubtitle]="getTableSubtitle()"
-      [activeTab]="activeTab"
-      [data]="tableData"
-      [columns]="displayedColumns"
-      [columnPreferenceData]="columnPreferenceData"
-      [actions]="actions"
-      [pageIndex]="currentPage"
-      [pageSize]="pageSize"
-      [totalElements]="totalElements"
-      (pageChange)="onPageChange($event)"
-      (triggerAnalytics)="runPostReconLoad()"
-      (columnsChanged)="onColumnsChanged($event)"
-      >
+    <app-recon-dashboard-table [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()" [activeTab]="activeTab"
+      [data]="tableData" [columns]="displayedColumns" [columnPreferenceData]="columnPreferenceData" [actions]="actions"
+      [pageIndex]="currentPage" [pageSize]="pageSize" [totalElements]="totalElements"
+      (pageChange)="onPageChange($event)" (triggerAnalytics)="runPostReconLoad()"
+      (columnsChanged)="onColumnsChanged($event)">
     </app-recon-dashboard-table>
   </div>
 </section>
