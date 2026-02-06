@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from "@angular/core";
+import { Component, Input, OnInit, ViewChild } from "@angular/core";
 import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -8,6 +8,15 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { ViewSubsidiaryComponent } from "./view-subsidiary/view-subsidiary.component";
 import { Rows } from "lucide-angular";
 
+export interface TableColumn {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date';
+  extraField?: string;
+  width?: string;    
+  maxChars?: number;  
+}
+
 @Component({
   selector: "app-subsidiary",
   templateUrl: "./subsidiary.component.html",
@@ -16,10 +25,10 @@ import { Rows } from "lucide-angular";
 })
 export class SubsidiaryComponent implements OnInit {
   columns = [
-    { label: "ID", field: "index" },
-    { label: "Subsidiary Name", field: "subsidiaryName" },
-    { label: "Subsidiary Code", field: "subsidiaryCode" },
-    { label: "Short Name", field: "shortName" },
+    { label: "ID", field: "index",  width: "5ch" },
+    { label: "Subsidiary Name", field: "subsidiaryName", width: "7ch" },
+    { label: "Subsidiary Code", field: "subsidiaryCode", width: "7ch" },
+    { label: "Short Name", field: "shortName", width: "7ch" },
     {
       label: "Status",
       field: "status",

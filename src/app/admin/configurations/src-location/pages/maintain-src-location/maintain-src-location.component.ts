@@ -45,10 +45,12 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "ID",
       field: "index",
+      width: "5ch"
     },
     {
       label: "Source Type",
       field: "sourceType",
+      width: "5ch"
       // type: "badge",
       // badgeText: (row: any) => row.sourceType,
       // badgeClass: (row: any) => this.getSourceTypeBadge(row.sourceType),
@@ -57,6 +59,7 @@ export class MaintainSrcLocationComponent implements OnInit {
       label: "Hostname",
       field: "hostname",
       fallback: "N/A",
+      width: "10ch"
     },
     // {
     //   label: "Username",
@@ -66,10 +69,12 @@ export class MaintainSrcLocationComponent implements OnInit {
       label: "Port",
       field: "port",
       fallback: "N/A",
+      width: "5ch"
     },
     {
       label: "File Name",
       field: "reconFileConfigName",
+      width: "7ch"
     },
     {
       label: "Status",
