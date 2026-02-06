@@ -1968,6 +1968,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (rule.extractionMethod !== 'ROW_IDENTIFIER') {
       rule.identifierColumnIndex = undefined;
       rule.identifierValue = undefined;
+      rule.identifierMatchType = undefined;
       rule.valueColumnIndex = undefined;
     }
     
@@ -2018,6 +2019,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (rule.extractionMethod !== 'ROW_IDENTIFIER') {
       rule.identifierColumnIndex = undefined;
       rule.identifierValue = undefined;
+      rule.identifierMatchType = undefined;
       rule.valueColumnIndex = undefined;
     }
     
@@ -2041,6 +2043,118 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       rule.xmlValuePath = undefined;
       rule.xmlConditionPath = undefined;
       rule.xmlConditionValue = undefined;
+    }
+  }
+
+  /**
+   * Handle balance extraction toggle
+   * Clear all balance config when disabled
+   */
+  onBalanceExtractionToggle(enabled: boolean): void {
+    if (!enabled) {
+      // Reset preview
+      this.balancePreview = {
+        openingBalance: null,
+        closingBalance: null,
+        openingSource: '',
+        closingSource: '',
+        status: 'FAILED',
+        errors: []
+      };
+    }
+  }
+
+  /**
+   * Handle closing balance rule toggle
+   * Clear all closing balance fields when disabled
+   */
+  onClosingBalanceRuleToggle(enabled: boolean): void {
+    if (!enabled) {
+      const rule = this.balanceConfig.closingBalanceRule;
+      // Clear all method-specific fields
+      rule.balanceColumnIndex = undefined;
+      rule.useConditionalFiltering = false;
+      rule.searchDirection = 'LAST';
+      rule.conditionLogic = 'AND';
+      rule.conditions = [];
+      rule.staticColumnIndex = undefined;
+      rule.staticRowNumber = undefined;
+      rule.staticRowPosition = 'LAST';
+      rule.identifierColumnIndex = undefined;
+      rule.identifierValue = undefined;
+      rule.identifierMatchType = undefined;
+      rule.valueColumnIndex = undefined;
+      rule.calculationExpression = undefined;
+      rule.calculationColumns = [];
+      rule.regexPattern = undefined;
+      rule.regexFlags = undefined;
+      rule.regexColumnIndex = undefined;
+      rule.regexCaptureGroup = 1;
+      rule.xmlRecordPath = '';
+      rule.xmlValuePath = 'Amt';
+      rule.xmlConditionPath = 'Tp.CdOrPrtry.Cd';
+      rule.xmlConditionValue = 'CLBD';
+      rule.fallbackValue = undefined;
+      rule.description = undefined;
+    }
+  }
+
+  /**
+   * Handle opening balance rule toggle
+   * Clear all opening balance fields when disabled
+   */
+  onOpeningBalanceRuleToggle(enabled: boolean): void {
+    if (!enabled) {
+      const rule = this.balanceConfig.openingBalanceRule;
+      // Clear all method-specific fields
+      rule.balanceColumnIndex = undefined;
+      rule.useConditionalFiltering = false;
+      rule.searchDirection = 'FIRST';
+      rule.conditionLogic = 'AND';
+      rule.conditions = [];
+      rule.staticColumnIndex = undefined;
+      rule.staticRowNumber = undefined;
+      rule.staticRowPosition = 'FIRST';
+      rule.identifierColumnIndex = undefined;
+      rule.identifierValue = undefined;
+      rule.identifierMatchType = undefined;
+      rule.valueColumnIndex = undefined;
+      rule.calculationExpression = undefined;
+      rule.calculationColumns = [];
+      rule.regexPattern = undefined;
+      rule.regexFlags = undefined;
+      rule.regexColumnIndex = undefined;
+      rule.regexCaptureGroup = 1;
+      rule.xmlRecordPath = '';
+      rule.xmlValuePath = 'Amt';
+      rule.xmlConditionPath = 'Tp.CdOrPrtry.Cd';
+      rule.xmlConditionValue = 'PRCD';
+      rule.fallbackValue = undefined;
+      rule.description = undefined;
+    }
+  }
+
+  /**
+   * Handle conditional filtering toggle for closing balance
+   * Clear conditional filtering fields when disabled
+   */
+  onClosingBalanceConditionalFilteringToggle(enabled: boolean): void {
+    if (!enabled) {
+      this.balanceConfig.closingBalanceRule.searchDirection = 'LAST';
+      this.balanceConfig.closingBalanceRule.conditionLogic = 'AND';
+      this.balanceConfig.closingBalanceRule.conditions = [];
+    }
+  }
+
+  /**
+   * Handle conditional filtering toggle for opening balance
+   * Clear conditional filtering fields when disabled
+   */
+  onOpeningBalanceConditionalFilteringToggle(enabled: boolean): void {
+    if (!enabled) {
+      this.balanceConfig.openingBalanceRule.searchDirection = 'FIRST';
+      this.balanceConfig.openingBalanceRule.conditionLogic = 'AND';
+      this.balanceConfig.openingBalanceRule.conditions = [];
     }
   }
 
