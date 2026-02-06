@@ -184,6 +184,14 @@ section.content .content-block {
 }
 
 
+.truncate-cell {
+  max-width: 140px;       
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-block;
+}
+
 // RIGHT SIDE DIALOG STYLING
 .right-side-dialog {
   animation: slideInFromRight 500ms ease;

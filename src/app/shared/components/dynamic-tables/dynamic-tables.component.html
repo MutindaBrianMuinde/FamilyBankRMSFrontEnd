@@ -87,14 +87,17 @@
     <table class="w-full border-collapse">
       <thead>
         <tr class="!border-b border-gray-400">
-          <th *ngFor="let col of columns" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
-            <div class="text-center inline-block w-full">
+          <th *ngFor="let col of columns" class="!border-b-2 cursor-pointer px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
+            <div class="flex" [ngClass]="{
+    'justify-center': col.type === 'badge' || col.type === 'date',
+    'justify-start': col.type !== 'badge' && col.type !== 'date'
+  }">
               {{ col.label }}
             </div>
           </th>
 
           <th *ngIf="actions.length > 0" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
-            <div class="text-center inline-block w-full">
+            <div class="flex justify-center">
               Actions
             </div>
           </th>
@@ -104,30 +107,32 @@
       <tbody>
         <tr *ngFor="let row of pagedData; let i = index"
           class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
-          <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900 truncate"
-            style="font-family: Inter, Helvetica, Arial, sans-serif">
-            <div class="text-center inline-block w-full">
-              <ng-container [ngSwitch]="col.type">
-                <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
-                  [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
-                  {{ getStatusBadgeClass(row?.[col.field]).text }}
-                </span>
+             <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
+        style="font-family: Inter, Helvetica, Arial, sans-serif" [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
+      <ng-container [ngSwitch]="col.type">
 
-                <span *ngSwitchCase="'date'">
-                  {{ row?.[col.field] | date: "medium" }}
-                </span>
+        <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
+              [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
+          {{ getStatusBadgeClass(row?.[col.field]).text }}
+        </span>
 
-                <span *ngSwitchDefault>
-                  <ng-container *ngIf="col.field === 'index'; else normalField">
-                    {{ getRowNumber(i) }}
-                  </ng-container>
-                  <ng-template #normalField>
-                    {{ row?.[col.field] }}
-                  </ng-template>
-                </span>
-              </ng-container>
-            </div>
-          </td>
+        <span *ngSwitchCase="'date'" class="text-center block">
+          {{ row?.[col.field] | date: "medium" }}
+        </span>
+
+        <span *ngSwitchDefault class="truncate block text-left" [style.maxWidth]="col.width || '100%'"
+              [title]="row?.[col.field]">
+          <ng-container *ngIf="col.field === 'index'; else normalField">
+            {{ getRowNumber(i) }}
+          </ng-container>
+
+          <ng-template #normalField>
+            {{ row?.[col.field] }}
+          </ng-template>
+        </span>
+
+      </ng-container>
+    </td>
 
           <td *ngIf="actions.length > 0" class="px-2 py-2 align-middle">
             <div class="flex items-center justify-center gap-1.5">

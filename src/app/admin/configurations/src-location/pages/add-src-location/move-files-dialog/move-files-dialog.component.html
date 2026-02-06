@@ -11,7 +11,7 @@
       </p>
       
       <div *ngIf="data.sourceType !== 'EMAIL'" class="date-inputs">
-        <div class="form-field">
+        <div class="">
           <label class="block text-sm font-medium text-gray-700 mb-1">Select Date</label>
           <input 
             type="date" 
@@ -24,8 +24,8 @@
       </div>
       
       <!-- Date Range Pickers for EMAIL -->
-      <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs">
-        <div class="form-field">
+      <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs  grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="">
           <label class="block text-sm font-medium text-gray-700 mb-1">From Date</label>
           <input 
             type="date" 
@@ -36,7 +36,7 @@
             placeholder="Start date" />
         </div>
         
-        <div class="form-field">
+        <div class="">
           <label class="block text-sm font-medium text-gray-700 mb-1">To Date</label>
           <input 
             type="date" 
@@ -71,17 +71,14 @@
   </button>
   
   <button 
-    *ngIf="data.showFileOption"
+    *ngIf=""
     mat-raised-button 
     color="primary"
     class="w-40 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button"
-    [ngClass]="{
-      'bg-blue-600 hover:bg-blue-700': !connectionTested,
-      'bg-[#00A5E4] hover:bg-[#2A5CAA]': connectionTested
-    }"
     style="background-color: #00a5e4"
     [disabled]="!isDateValid()"
-    (click)="onConfirmFile()">
+    (click)="onConfirmFile()"
+    >
     {{ data.fileButtonText || 'Move File' }}
   </button>
   

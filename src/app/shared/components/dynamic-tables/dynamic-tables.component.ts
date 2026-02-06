@@ -8,6 +8,7 @@ import {
   OnDestroy,
   SimpleChanges,
   ViewChild,
+  Pipe,
 } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
@@ -319,4 +320,5 @@ getStatusBadgeClass(status: any): { text: string; class: string } {
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
   }
+
 }
