@@ -1,0 +1,334 @@
+<section class="min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
+    <div class="max-w-6xl mx-auto px-6">
+
+        <!-- Page Header -->
+        <div class="mb-6 flex items-start justify-between">
+            <div>
+                <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+                    {{ mode === 'view' ? 'View Summary Configuration' : (mode === 'edit' ? 'Edit Summary Configuration'
+                    : 'Add Summary Configuration') }}
+                </h4>
+                <p class="text-xs text-gray-500">Define balances, statuses, and calculations for summary reporting</p>
+            </div>
+
+            <button (click)="onCancel()"
+                class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA] hover:bg-[#1F4E8C] transition">
+                ← Back
+            </button>
+        </div>
+
+        <!-- Main Card -->
+        <div class="bg-white rounded-lg border border-blue-200">
+            <div class="px-4 pt-3 pb-1">
+                <h3 class="text-base font-semibold !text-[#2A5CAA]">
+                    {{ mode === 'edit' ? 'Edit Summary Configuration' : mode === 'view' ? 'View Summary Configuration' :
+                    'Create Summary Configuration' }}
+                </h3>
+                <p class="text-xs text-gray-500 mt-1">
+                    {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 'View details of
+                    this configuration' : 'Fill in the details to create a new configuration' }}
+                </p>
+            </div>
+
+            <div class="px-6 pt-0.5 pb-6 space-y-6">
+
+                <!-- Step 1: Module Type -->
+                <form [formGroup]="step1Form" *ngIf="currentStep === 1" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                            <div class="relative flex items-center">
+                                <select formControlName="moduleTypeId" [disabled]="mode === 'view'"
+                                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                    <option value="">Select Module Type</option>
+                                    <option *ngFor="let type of moduleTypes" [value]="type.id">{{ type.name }}</option>
+                                </select>
+                                <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                                    class="w-3 h-3 absolute right-3 pointer-events-none" />
+                            </div>
+                            <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Module Type is required
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end mt-4">
+                        <button (click)="changeStep(1)" [disabled]="isLoading || (mode !== 'view' && !step1Form.valid)"
+                            class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
+                            Next
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Step 2: Balances -->
+                <div *ngIf="currentStep === 2">
+                    <div class="mb-4">
+                        <span class="text-base font-semibold text-blue-800 flex items-center">
+                            <mat-icon class="mr-2 text-cyan-600">account_balance</mat-icon>
+                            Configure Balances
+                        </span>
+                        <p class="text-xs text-gray-500 mt-1">Add opening and closing balances from source and
+                            destination</p>
+                    </div>
+
+                    <div *ngIf="mode !== 'view'">
+                        <form [formGroup]="balanceForm" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">Balance Type *</label>
+                                    <select formControlName="type"
+                                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="" disabled>Select Type</option>
+                                        <option value="OPENING_BALANCE">Opening Balance</option>
+                                        <option value="CLOSING_BALANCE">Closing Balance</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">Data Source *</label>
+                                    <select formControlName="from"
+                                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="" disabled>Select Source</option>
+                                        <option value="SOURCE">Primary Source</option>
+                                        <option value="DESTINATION">Secondary Source (Destination)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex justify-end mt-4 mb-1">
+                                <button type="button" (click)="addBalance()" [disabled]="balanceForm.invalid"
+                                    class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
+                                    <mat-icon class="text-white text-sm h-4 w-4">{{ isEditingBalance ? 'done' : 'add'
+                                        }}</mat-icon>
+                                    <span>{{ isEditingBalance ? 'Update Balance' : 'Add Balance' }}</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="mt-4">
+                        <app-dynamic-tables [columns]="balanceColumns" [data]="balances" [actions]="balanceActions"
+                            [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+                    </div>
+
+                    <div class="flex justify-between mt-6">
+                        <button (click)="changeStep(-1)"
+                            class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+                            Prev
+                        </button>
+                        <button (click)="changeStep(1)" [disabled]="balances.length === 0"
+                            class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] disabled:opacity-50">
+                            Next
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Statuses -->
+                <div *ngIf="currentStep === 3">
+                    <div class="mb-4">
+                        <span class="text-base font-semibold text-blue-800 flex items-center">
+                            <mat-icon class="mr-2 text-cyan-600">rule</mat-icon>
+                            Define Statuses
+                        </span>
+                        <p class="text-xs text-gray-500 mt-1">Select statuses to track in this summary</p>
+                    </div>
+
+                    <div *ngIf="mode !== 'view'">
+                        <form [formGroup]="statusForm" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">Classification Status
+                                        *</label>
+                                    <select formControlName="statusId"
+                                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="" disabled>Select Status</option>
+                                        <option *ngFor="let s of availableStatuses" [value]="s.id">{{ s.statusName }}
+                                        </option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">Source Filter *</label>
+                                    <select formControlName="from"
+                                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="" disabled>Select Source</option>
+                                        <option value="SOURCE">Source</option>
+                                        <option value="DESTINATION">Destination</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex justify-end mt-4 mb-1">
+                                <button type="button" (click)="addStatus()" [disabled]="statusForm.invalid"
+                                    class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
+                                    <mat-icon class="text-white text-sm h-4 w-4">{{ isEditingStatus ? 'done' : 'add'
+                                        }}</mat-icon>
+                                    <span>{{ isEditingStatus ? 'Update Status' : 'Add Status' }}</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="mt-4">
+                        <app-dynamic-tables [columns]="statusColumns" [data]="statuses" [actions]="statusActions"
+                            [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+                    </div>
+
+                    <div class="flex justify-between mt-6">
+                        <button (click)="changeStep(-1)"
+                            class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+                            Prev
+                        </button>
+                        <button (click)="changeStep(1)" [disabled]="statuses.length === 0"
+                            class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] disabled:opacity-50">
+                            Next
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Calculations -->
+                <div *ngIf="currentStep === 4">
+                    <div class="mb-4">
+                        <span class="text-base font-semibold text-blue-800 flex items-center">
+                            <mat-icon class="mr-2 text-cyan-600">calculate</mat-icon>
+                            Calculation Tree
+                        </span>
+                        <p class="text-xs text-gray-500 mt-1">Build calculation steps using your added balances and
+                            statuses</p>
+                    </div>
+
+                    <div *ngIf="mode !== 'view'">
+                        <form [formGroup]="calculationForm" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 items-end">
+                                <div class="contents" formArrayName="operands">
+                                    <ng-container
+                                        *ngFor="let opGroup of operands.controls; let i = index; let last = last">
+                                        <div [formGroupName]="i" class="contents">
+                                            <!-- Value Selection: Always show the first one, or show if the previous operand has a math operator -->
+                                            <div *ngIf="i === 0 || (operands.at(i-1).get('operator')?.value && operands.at(i-1).get('operator')?.value !== 'ASSIGN_RESULT')"
+                                                class="col-span-1 relative group/val">
+                                                <label class="block text-xs font-medium text-gray-600 mb-1">
+                                                    {{ i === 0 ? 'Select First Value *' : 'Select Next Value *' }}
+                                                </label>
+                                                <select formControlName="source"
+                                                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                                    <option value="" disabled selected>Select Source</option>
+                                                    <option *ngFor="let src of availableSources" [value]="src">
+                                                        {{ formatSource(src) }}
+                                                    </option>
+                                                </select>
+                                                <button *ngIf="operands.length > 2" type="button"
+                                                    (click)="removeOperand(i)"
+                                                    class="absolute -top-1 -right-1 text-red-500 bg-white rounded-full opacity-0 group-hover/val:opacity-100 transition-opacity"
+                                                    title="Remove value">
+                                                    <mat-icon class="text-base h-4 w-4">remove_circle</mat-icon>
+                                                </button>
+                                            </div>
+
+                                            <!-- Operator Selection: Only show if a value in this group is selected -->
+                                            <div *ngIf="opGroup.get('source')?.value"
+                                                class="col-span-1 animate-in slide-in-from-left-2 duration-200">
+                                                <label class="block text-xs font-medium text-gray-600 mb-1">
+                                                    {{ i === 0 ? 'Select Operator *' : 'Next Action *' }}
+                                                </label>
+                                                <select formControlName="operator" (change)="onOperatorChange(i)"
+                                                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                                    <option value="" disabled selected>Select {{ i === 0 ? 'Operator' :
+                                                        'Action' }}</option>
+                                                    <option *ngFor="let op of operators" [value]="op.value"
+                                                        [disabled]="i === 0 && op.value === 'ASSIGN_RESULT'">
+                                                        {{ op.label }}
+                                                    </option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </ng-container>
+                                </div>
+
+                                <!-- Result Name Input: Only show if the sequence is closed with ASSIGN_RESULT -->
+                                <div *ngIf="showResultInput" class="col-span-1 animate-in zoom-in-95 duration-300">
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">Assign Result Name
+                                        *</label>
+                                    <input type="text" formControlName="computed_name" placeholder="Enter result name"
+                                        (input)="onNameInput()"
+                                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end items-center mt-4">
+                                <button type="button" (click)="addCalculation()"
+                                    [disabled]="calculationForm.invalid || !showResultInput"
+                                    class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                    <mat-icon class="text-white text-sm h-4 w-4">{{ isEditingCalculation ? 'done' :
+                                        'add' }}</mat-icon>
+                                    <span>{{ isEditingCalculation ? 'Update Calculation' : 'Add Calculation' }}</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="mt-4 space-y-3">
+                        <h4 *ngIf="calculations.length > 0" class="text-base font-bold text-gray-900 mb-4">Added
+                            Calculations</h4>
+                        <div *ngFor="let c of calculations; let i = index"
+                            class="p-4 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-between group">
+                            <div class="flex flex-col">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span
+                                        class="text-[10px] font-bold text-[#2A5CAA] bg-blue-100 px-1 py-0.5 rounded">STEP
+                                        {{ i + 1 }}</span>
+
+                                    <ng-container *ngFor="let op of c.operands; let lastGroup = last">
+                                        <span class="text-xs font-semibold text-gray-700">{{ formatSource(op.source)
+                                            }}</span>
+                                        <span *ngIf="!lastGroup && op.operator !== 'ASSIGN_RESULT'"
+                                            class="text-sm font-bold text-[#2A5CAA]">
+                                            {{ op.operator === 'plus' ? '+' : op.operator === 'minus' ? '-' :
+                                            op.operator === 'multiple' ? '×' : op.operator === 'divide' ? '÷' : '' }}
+                                        </span>
+                                    </ng-container>
+                                </div>
+                                <div class="text-[11px] font-bold text-gray-900 mt-1 ml-6">
+                                    = {{ c.computed_name }}
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-center gap-1.5" *ngIf="mode !== 'view'">
+                                <button (click)="editCalculation(c, i)"
+                                    class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                                    style="font-family: 'Inter', sans-serif">
+                                    <mat-icon class="!text-[14px] leading-none text-black">edit</mat-icon>
+                                    <span class="text-[11px] leading-none tracking-tight text-black ml-1">Edit</span>
+                                </button>
+                                <button (click)="removeCalculation(i)"
+                                    class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                                    style="font-family: 'Inter', sans-serif">
+                                    <mat-icon class="!text-[14px] leading-none text-black">delete</mat-icon>
+                                    <span class="text-[11px] leading-none tracking-tight text-black ml-1">Delete</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div *ngIf="calculations.length === 0" class="text-center text-gray-500 py-8">
+                            No calculations configured.
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between mt-6">
+                        <button (click)="changeStep(-1)"
+                            class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+                            Prev
+                        </button>
+                        <div class="flex gap-3">
+                            <button (click)="onCancel()"
+                                class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
+                                Close
+                            </button>
+                            <button *ngIf="mode !== 'view'" (click)="onSubmit()"
+                                [disabled]="isLoading || calculations.length === 0"
+                                class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] disabled:opacity-50">
+                                {{ mode === 'edit' ? 'Update' : 'Submit' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
