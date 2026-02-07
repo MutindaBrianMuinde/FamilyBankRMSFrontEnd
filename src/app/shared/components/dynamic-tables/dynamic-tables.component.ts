@@ -50,8 +50,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() showPdf: boolean = true;
 
   @Input() showSearch = true;
-  @Input() showExport = true; // New input to toggle export buttons
-  @Input() showPageHeader = true; // New input to toggle top page header
   @Input() searchPlaceholder = 'Search';
   @Input() ModuleTypefilter = '';
   module = '';
@@ -275,21 +273,29 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-  getStatusBadge(status: any) {
-    if (status === true || status === 1) return { text: 'Active', color: 'emerald', shade: 600 };
-    if (status === false || status === 0) return { text: 'Inactive', color: 'rose', shade: 600 };
+getStatusBadgeClass(status: any): { text: string; class: string } {
+  const value = String(status)?.toLowerCase();
 
-    switch (String(status)?.toLowerCase()) {
-      case 'active': return { text: 'Active', color: 'emerald', shade: 600 };
-      case 'inactive': return { text: 'Inactive', color: 'rose', shade: 600 };
-      case 'locked': return { text: 'Locked', color: 'rose', shade: 600 };
-      case 'deleted': return { text: 'Deleted', color: 'slate', shade: 600 };
-      case 'pending': return { text: 'Pending', color: 'yellow', shade: 400 };  // ✅ brighter
-      case 'approved': return { text: 'Approved', color: 'green', shade: 500 };  // slightly brighter
-      case 'rejected': return { text: 'Rejected', color: 'red', shade: 500 };    // slightly brighter
-      default: return { text: String(status), color: 'gray', shade: 500 };
-    }
+  if (status === true || value === 'active') {
+    return {
+      text: 'Active',
+      class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+    };
   }
+
+  if (status === false || value === 'inactive') {
+    return {
+      text: 'Inactive',
+      class: 'text-white bg-[#2A5CAA]'
+    };
+  }
+
+  return {
+    text: String(status),
+    class: 'text-gray-600 bg-gray-200'
+  };
+}
+
 
 
   getActionLabel(icon: string): string {
@@ -308,7 +314,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
-    this.applyFilter();
+     this.applyFilter(); 
   }
 
   getRowNumber(index: number): number {
