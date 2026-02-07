@@ -17,6 +17,8 @@ import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-confi
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
 import { MatchingConfigurationsComponent } from "./matching-configurations/matching-configurations.component";
 import { AddMatchingConfigurationComponent } from "./add-matching-configuration/add-matching-configuration.component";
+import { SummaryListComponent } from "./summary/summary-list/summary-list.component";
+import { AddSummaryComponent } from "./summary/add-summary/add-summary.component";
 import { ExceptionsComponent } from "./pages/exceptions/exceptions.component";
 
 const routes: Routes = [
@@ -67,7 +69,7 @@ const routes: Routes = [
       { path: '', component: GlMaintenanceComponent },
       { path: 'add', component: AddGlMaintenanceComponent },
       { path: 'edit/:id', component: AddGlMaintenanceComponent },
-      
+
     ]
   },
   {
@@ -76,7 +78,7 @@ const routes: Routes = [
       { path: '', component: FileConfigsComponent },
       { path: 'create-config', component: AddFileConfigsComponent },
       { path: 'edit-config/:id', component: AddFileConfigsComponent },
-      
+
     ]
   },
   {
@@ -104,9 +106,9 @@ const routes: Routes = [
     path: "file-configs/view-config",
     component: ViewFileConfigsComponent,
   },
-  { 
-    path: 'global-files-reader', 
-    loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) 
+  {
+    path: 'global-files-reader',
+    loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule)
   },
   {
     path: 'src-location',
@@ -116,6 +118,28 @@ const routes: Routes = [
     path: 'recon-status',
     loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
   },
+  {
+    path: 'summary',
+    component: SummaryListComponent,
+    data: {
+      title: 'Summary Configurations'
+    }
+  },
+  {
+    path: 'summary/add',
+    component: AddSummaryComponent,
+    data: {
+      title: 'Add Summary Configuration'
+    }
+  },
+  {
+    path: 'summary/edit/:id',
+    component: AddSummaryComponent,
+    data: {
+      title: 'Edit Summary Configuration'
+    }
+  },
+
 ];
 
 @NgModule({

@@ -1,4 +1,4 @@
-<div class="flex items-center justify-between mb-4">
+<div class="flex items-center justify-between mb-4" *ngIf="showPageHeader">
   <div>
     <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
       {{ pageTitle }}
@@ -23,7 +23,7 @@
 <div *ngIf="showSearch" class="bg-white rounded-xl p-3 mb-3 gap-4 tailwind-only flex justify-between">
   <div class="relative w-full max-w-[600px]">
     <input type="text" placeholder="{{ searchPlaceholder }}" [(ngModel)]="searchText" (input)="onSearch()"
-      class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
+      class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-inter" />
 
     <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
       <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
@@ -142,7 +142,7 @@
                 <button *ngIf="!action.show || action.show(row)" (click)="action.onClick(row); $event.stopPropagation()"
                   matTooltip="{{ !action.label ? getActionLabel(action.icon) : '' }}" matTooltipPosition="below"
                   class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
-                  style="font-family: Inter, Helvetica, Arial, sans-serif">
+                  style="font-family: 'Inter', sans-serif">
                   <mat-icon class="!text-[14px] leading-none text-black">
                     {{ action.icon }}
                   </mat-icon>
