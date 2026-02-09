@@ -139,7 +139,7 @@ export class ViewModuleTypesComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
-        onClick: () => this.editModuleType()
+        onClick: () => this.editModuleType(this.module.id)
       }
     ];
   }
@@ -211,11 +211,13 @@ export class ViewModuleTypesComponent {
 
 
 
-  editModuleType(): void {
-    this.router.navigate([
-      '/admin/configurations/module-types',
-    ]);
-  }
+ editModuleType(moduleTypeId: number): void {
+  // Navigate to the existing edit route for module types
+  this.router.navigate([
+    '/admin/configurations/module-types/edit',
+    moduleTypeId
+  ]);
+}
 
     viewModuleType(): void {
     this.router.navigate([

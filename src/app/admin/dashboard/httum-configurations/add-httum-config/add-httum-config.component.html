@@ -1,5 +1,5 @@
-<section class="min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-6xl mx-auto px-6">
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
 
     <!-- Page Header -->
     <div class="mb-6 flex items-start justify-between">
@@ -7,7 +7,7 @@
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
           {{ mode ==='edit' ? 'Edit HTTUM Config' : 'Add HTTUM Config' }}
         </h4>
-        <p class="text-xs text-gray-500">Configure HTTUM Configurations</p>
+        <p class="text-sm text-gray-500">Configure HTTUM Configurations</p>
       </div>
 
       <button
@@ -48,13 +48,12 @@
             <!-- Transaction Category -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Category *</label>
-              <select formControlName="transactionCategory"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <option value="">Select Category</option>
-                <option *ngFor="let category of transactionCategories" [value]="category">
+              <mat-select formControlName="transactionCategory" placeholder="Select Transaction Category"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let category of transactionCategories" [value]="category">
                   {{ formatEnumValue(category) }}
-                </option>
-              </select>
+                </mat-option>
+              </mat-select>
               <div *ngIf="httumForm.get('transactionCategory')?.invalid && httumForm.get('transactionCategory')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Transaction Category is required
@@ -64,13 +63,12 @@
             <!-- Module Type -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <select formControlName="moduleTypeId"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <option value="">Select Module Type</option>
-                <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                   {{ moduleType.name }}
-                </option>
-              </select>
+                </mat-option>
+              </mat-select>
               <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
               <div *ngIf="httumForm.get('moduleTypeId')?.invalid && httumForm.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
@@ -83,13 +81,12 @@
             <!-- Source Type -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
-              <select formControlName="sourceType"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <option value="">Select Source Type</option>
-                <option *ngFor="let source of sourceTypes" [value]="source">
+              <mat-select formControlName="sourceType" placeholder="Select Source Type"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let source of sourceTypes" [value]="source">
                   {{ formatEnumValue(source) }}
-                </option>
-              </select>
+                </mat-option>
+              </mat-select>
               <div *ngIf="httumForm.get('sourceType')?.invalid && httumForm.get('sourceType')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Source Type is required
@@ -99,13 +96,12 @@
             <!-- Customer Account Column -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Customer Account Column *</label>
-              <select formControlName="customerAccountColumn" 
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <option value="">Select Column</option>
-                <option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+              <mat-select formControlName="customerAccountColumn" placeholder="Select Column"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
                   {{ col.headerName }} ({{ col.columnName }})
-                </option>
-              </select>
+                </mat-option>
+              </mat-select>
               <div *ngIf="httumForm.get('customerAccountColumn')?.invalid && httumForm.get('customerAccountColumn')?.touched"
                 class="text-red-600 text-xs mt-1">
                 Customer Account Column is required
@@ -150,13 +146,12 @@
                 <!-- Entry Type -->
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Entry Type *</label>
-                  <select formControlName="entryType"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Entry Type</option>
-                    <option *ngFor="let type of entryTypes" [value]="type">
+                  <mat-select formControlName="entryType" placeholder="Select Entry Type"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let type of entryTypes" [value]="type">
                       {{ formatEnumValue(type) }}
-                    </option>
-                  </select>
+                    </mat-option>
+                  </mat-select>
                   <div *ngIf="glEntryForm.get('entryType')?.invalid && glEntryForm.get('entryType')?.touched" 
                     class="text-red-600 text-xs mt-1">
                     Entry Type is required
@@ -166,13 +161,12 @@
                 <!-- Account Type -->
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Account Type *</label>
-                  <select formControlName="accountType"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Account Type</option>
-                    <option *ngFor="let type of accountTypes" [value]="type">
+                  <mat-select formControlName="accountType" placeholder="Select Account Type"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let type of accountTypes" [value]="type">
                       {{ formatEnumValue(type) }}
-                    </option>
-                  </select>
+                    </mat-option>
+                  </mat-select>
                   <div *ngIf="glEntryForm.get('accountType')?.invalid && glEntryForm.get('accountType')?.touched" 
                     class="text-red-600 text-xs mt-1">
                     Account Type is required
@@ -185,13 +179,12 @@
                 <!-- Amount Source -->
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Amount Source *</label>
-                  <select formControlName="amountSource"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Amount Source</option>
-                    <option *ngFor="let source of amountSources" [value]="source">
+                  <mat-select formControlName="amountSource" placeholder="Select Amount Source"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let source of amountSources" [value]="source">
                       {{ formatEnumValue(source) }}
-                    </option>
-                  </select>
+                    </mat-option>
+                  </mat-select>
                   <div *ngIf="glEntryForm.get('amountSource')?.invalid && glEntryForm.get('amountSource')?.touched" 
                     class="text-red-600 text-xs mt-1">
                     Amount Source is required
@@ -227,13 +220,12 @@
                   <!-- Column Name -->
                   <div *ngIf="glEntryForm.get('amountSource')?.value === 'COLUMN'">
                     <label class="block text-xs font-medium text-gray-600 mb-1">Column *</label>
-                    <select formControlName="amountColumn"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select Column</option>
-                      <option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+                    <mat-select formControlName="amountColumn" placeholder="Select Column"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
                         {{ col.headerName }} ({{ col.columnName }})
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                     <div *ngIf="glEntryForm.get('amountColumn')?.invalid && glEntryForm.get('amountColumn')?.touched" 
                       class="text-red-600 text-xs mt-1">
                       Column is required
@@ -252,6 +244,7 @@
                     </svg>
                     Narration Configurations
                   </span>
+                  <p class="text-xs text-gray-500 mt-1">Configure Narration entries for httum transactions</p>
                 </div>
                 
                 <div formGroupName="narrationConfig" class="space-y-4">
@@ -271,13 +264,12 @@
                     <!-- Column Name -->
                     <div>
                       <label class="block text-xs font-medium text-gray-600 mb-1">Column for Narration</label>
-                      <select formControlName="columnName" 
-                        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                        <option value="">Select Column</option>
-                        <option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+                      <mat-select formControlName="columnName" placeholder="Select Column"
+                        class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                        <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
                           {{ col.headerName }} ({{ col.columnName }})
-                        </option>
-                      </select>
+                        </mat-option>
+                      </mat-select>
                     </div>
                   </div>
 
@@ -288,7 +280,7 @@
                       <label class="block text-xs font-medium text-gray-600 mb-1">Text Position</label>
                       <mat-select formControlName="textPosition"
                         placeholder="Select Text Position" 
-                        class="w-full h-10 px-3 pr-8 text-sm border border-gray-300 rounded-md 
+                        class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md 
                         text-gray-900 bg-gray-50 appearance-none gl-select-small-placeholder">
                         <mat-option *ngFor="let position of textPositions" [value]="position">
                           {{ formatEnumValue(position) }}
@@ -345,19 +337,19 @@
             ></app-dynamic-tables>
           </div>
           
-          <div *ngIf="glEntriesPreview.length === 0" class="text-center text-gray-500 py-8 border border-gray-200 rounded-md bg-gray-50">
+          <div *ngIf="glEntriesPreview.length === 0" class="text-center text-gray-500 py-8">
             No GL entries configured.
           </div>
 
           <!-- Navigation -->
-          <div class="flex justify-between mt-8 pt-6 border-t border-gray-200">
+          <div class="flex justify-between mt-6">
             <button (click)="changeStep(-1)" 
-              class="px-6 py-2 border border-cyan-600 text-cyan-600 rounded-md hover:bg-cyan-50 font-medium">
-              ← Previous
+              class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+              Prev
             </button>
             <div class="flex gap-3">
               <button (click)="onCancel()" 
-                class="px-6 py-2 border border-gray-400 text-gray-600 rounded-md hover:bg-gray-50 font-medium">
+                class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
                 Cancel
               </button>
               <button (click)="onSubmit()" [disabled]="loading || glEntriesPreview.length === 0"

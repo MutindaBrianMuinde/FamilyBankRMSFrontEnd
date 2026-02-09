@@ -1,0 +1,171 @@
+import { Component, OnInit } from '@angular/core';
+import { Router, ActivatedRoute } from '@angular/router';
+import { SummaryService, SummaryConfig } from '../summary.service';
+import { MatDialog } from '@angular/material/dialog';
+import { NotificationService } from 'src/app/data/services/notification.service';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { ViewSummaryDialogComponent } from '../view-summary-dialog/view-summary-dialog.component';
+import { MatchingConfigurationsService } from '../../matching-configurations.service';
+import { forkJoin } from 'rxjs';
+
+@Component({
+    selector: 'app-summary-list',
+    templateUrl: './summary-list.component.html',
+    styleUrls: ['./summary-list.component.sass'],
+    standalone: false
+})
+export class SummaryListComponent implements OnInit {
+    summaries: SummaryConfig[] = [];
+    isLoading = true;
+    moduleTypes: any[] = [];
+
+    columns = [
+        { label: "Module Name", field: "moduleTypeName" },
+        { label: "Created By", field: "createdBy" },
+        { label: "Created At", field: "createdAt", type: "date" },
+        {
+            label: "Status",
+            field: "isActive",
+            type: "badge",
+            badgeClass: (row: SummaryConfig) => row.isActive ? 'border-2 border-green-900 text-green-500' : 'border-2 border-red-900 text-red-500',
+            badgeText: (row: SummaryConfig) => row.isActive ? 'Active' : 'Inactive'
+        }
+    ];
+
+    actions = [
+        {
+            label: "View",
+            icon: "visibility",
+            onClick: (row: SummaryConfig) => this.viewSummary(row),
+        },
+        {
+            label: "Edit",
+            icon: "edit",
+            onClick: (row: SummaryConfig) => this.editSummary(row),
+        },
+        {
+            label: "Delete",
+            icon: "delete",
+            color: "warn",
+            onClick: (row: SummaryConfig) => this.deleteSummary(row),
+        },
+    ];
+
+    tableHeaderButtons = [
+        {
+            id: "create",
+            label: "Add Summary",
+            icon: "add",
+            variant: "gradient",
+        },
+    ];
+
+    constructor(
+        private summaryService: SummaryService,
+        private router: Router,
+        private route: ActivatedRoute,
+        private notificationService: NotificationService,
+        private dialog: MatDialog,
+        private matchingService: MatchingConfigurationsService
+    ) { }
+
+    ngOnInit(): void {
+        this.loadSummaries();
+    }
+
+    loadSummaries(): void {
+        this.isLoading = true;
+
+        // Fetch both summaries and module types in parallel
+        forkJoin({
+            summaries: this.summaryService.getAll(0, 100),
+            moduleTypes: this.matchingService.getAllModuleTypes()
+        }).subscribe({
+            next: ({ summaries, moduleTypes }) => {
+                console.log('Summary list response:', summaries);
+                console.log('Module types:', moduleTypes);
+
+                // Store module types (getAllModuleTypes returns ModuleType[] directly)
+                this.moduleTypes = moduleTypes;
+
+                // Handle EntityResponse structure: { statusCode, message, entity: [...] }
+                if (summaries && summaries.entity) {
+                    if (Array.isArray(summaries.entity)) {
+                        this.summaries = summaries.entity;
+                    } else if (summaries.entity.content && Array.isArray(summaries.entity.content)) {
+                        // Fallback for paginated response
+                        this.summaries = summaries.entity.content;
+                    } else {
+                        this.summaries = [];
+                    }
+                } else if (Array.isArray(summaries)) {
+                    this.summaries = summaries;
+                } else {
+                    this.summaries = [];
+                }
+
+                // Enrich summaries with module type names
+                this.summaries.forEach(summary => {
+                    const moduleType = this.moduleTypes.find(mt => mt.id === summary.moduleTypeId);
+                    if (moduleType) {
+                        summary.moduleTypeName = moduleType.moduleName || moduleType.name || `Module ${summary.moduleTypeId}`;
+                    } else if (!summary.moduleTypeName) {
+                        summary.moduleTypeName = `Module ${summary.moduleTypeId}`;
+                    }
+                });
+
+                console.log('Enriched summaries:', this.summaries);
+                this.isLoading = false;
+            },
+            error: (err) => {
+                console.error('Error loading summaries:', err);
+                this.notificationService.alertError('Failed to load summaries');
+                this.isLoading = false;
+            }
+        });
+    }
+
+    onHeaderButton(id: string): void {
+        if (id === 'create') {
+            this.router.navigate(['add'], { relativeTo: this.route });
+        }
+    }
+
+    viewSummary(row: SummaryConfig): void {
+        this.dialog.open(ViewSummaryDialogComponent, {
+            data: { id: row.id },
+            width: '800px',
+            maxHeight: '90vh',
+            panelClass: 'custom-dialog-container',
+            disableClose: true
+        });
+    }
+
+    editSummary(row: SummaryConfig): void {
+        this.router.navigate(['edit', row.id], { relativeTo: this.route });
+    }
+
+    deleteSummary(row: SummaryConfig): void {
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+            width: "600px",
+            data: {
+                title: "Delete Summary",
+                message: `Are you sure you want to delete the summary for "${row.moduleTypeName}"?`,
+                confirmText: "Delete",
+                cancelText: "Cancel",
+            },
+        });
+
+        dialogRef.afterClosed().subscribe((confirmed) => {
+            if (confirmed) {
+                this.summaryService.delete(row.id).subscribe({
+                    next: () => {
+                        this.notificationService.alertSuccess('Summary deleted successfully');
+                        this.loadSummaries();
+                    },
+                    error: () => this.notificationService.alertError('Failed to delete summary')
+                });
+            }
+        });
+    }
+}

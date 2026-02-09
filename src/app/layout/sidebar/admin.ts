@@ -1,5 +1,5 @@
 const admin = [
-   {
+  {
     path: "/recon-dashboard/home",
     title: "Dashboard",
     moduleName: "gfr-management",
@@ -130,7 +130,7 @@ const admin = [
         submenu: [],
       },
       {
-        path: "/admin/configurations/file-configs", 
+        path: "/admin/configurations/file-configs",
         title: "File Configurations",
         moduleName: "file-configs",
         iconType: "",
@@ -225,6 +225,21 @@ const admin = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
     privileges: ["VIEW_AUDITTRAIL"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
+  {
+    path: "/admin/configurations/summary",
+    title: "Summary",
+    moduleName: "summary",
+    iconType: "feather",
+    icon: "grid",
+    class: "ml-menu",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
     subsidiary: ["AdminModule"],
     submenu: [],
   },

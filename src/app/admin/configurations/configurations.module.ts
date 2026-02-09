@@ -48,11 +48,17 @@ import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.comp
 import { MatchingConfigurationsComponent } from './matching-configurations/matching-configurations.component';
 import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
 import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component';
+import { ExceptionsComponent } from './pages/exceptions/exceptions.component';
+
+import { SummaryListComponent } from './summary/summary-list/summary-list.component';
+import { AddSummaryComponent } from './summary/add-summary/add-summary.component';
+import { ViewSummaryDialogComponent } from './summary/view-summary-dialog/view-summary-dialog.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
         BatchFileDownloadResponseComponent,
         ReconManagementComponent,
+        ExceptionsComponent,
         SubsidiaryComponent,
         AddSubsidiaryComponent,
         ViewSubsidiaryComponent,
@@ -73,8 +79,9 @@ import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/
         MatchingConfigurationsComponent,
         AddMatchingConfigurationComponent,
         ViewMatchingConfigDialogComponent,
-
-
+        SummaryListComponent,
+        AddSummaryComponent,
+        ViewSummaryDialogComponent
     ],
     imports: [
         CommonModule,
