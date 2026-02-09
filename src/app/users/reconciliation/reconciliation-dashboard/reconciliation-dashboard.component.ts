@@ -180,8 +180,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   currentTabData: any[] = [];
   columnPreferences: any[] = []
   moduleStatuses: any[] = []
-  columnReference: Record<string, string[]> = {};
-
+  columnReference: any = {}
   checkedExists: boolean = false;
   checkExistsDate: string;
 
@@ -273,7 +272,7 @@ ngOnInit(): void {
     console.log("Changing Tab")
     this.activeTab = tab;
     this.currentPage = 0;
-    this.updateColumns();
+    await this.getTablePreferences(this.activeTab);
     await this.getTransactionsByStatus(this.activeTab);
     await this.getHTTUMByFlag(this.activeTab);
     this.buildColumnPreferenceData();
@@ -281,16 +280,14 @@ ngOnInit(): void {
   }
 
   buildColumnPreferenceData(): any {
-    console.log("ColumnReference", this.columnReference)
-    console.log("Active Tab", this.activeTab)
     this.columnPreferenceData = {
       id: this.getCreatedStatusClassificationId(this.activeTab),
-      email: this.tokenStorageService.getUser().email,
       moduleTypeId: this.selectedModuleTypeId,
       statusClassificationName: this.activeTab,
       allColumns: ['select',...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
-      columnPreference: this.columnReference[this.activeTab]  // A list of configured columns... mark this ones as checked
+      columnPreference: this.selectedModuleFields // A list of configured columns... mark this ones as checked
     }
+    console.log("Built columnPreferenceData", this.columnPreferenceData)
   }
 
   public async runPostReconLoad() {
@@ -302,7 +299,6 @@ ngOnInit(): void {
     // this.getTransactionsByStatus('All Records');
     await this.getStatus(0, this.pageSize); 
     // this.buildCards()
-    await this.getTablePreferences()
     this.onTabChange(this.allStatusTabs[0]);
     // this.getHTTUMByFlag('Validate HTTUM');
     // this.getHTTUMByFlag('Verify HTTUM');
@@ -310,7 +306,6 @@ ngOnInit(): void {
 
   selectedModuleFields: string[] = [];
 updateColumns() {
-  this.selectedModuleFields = this.columnReference[this.activeTab] || [];
 
   if (this.selectedModuleFields.length === 0) { 
     this.selectedModuleFields = this.defaultColumns;
@@ -467,54 +462,29 @@ updateColumns() {
     // this.cardList = [];
   }
 
-  async getTablePreferences() {
-    //Synchronous work
-    this.allStatusTabs = [
-      ...this.defaultTabs,
-      ...this.moduleStatuses.map((status: any) => status.statusName)
-    ]
-    console.log("allStatusTabs", this.allStatusTabs)
+  async getTablePreferences(selectedStatusClassificationName?: string) {
     try {
       //Do HTTP Request and await response
       const response = await firstValueFrom(
         this.reconciliationService
-          .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
+          .getStatusColumnPreference({ statusClassificationName: selectedStatusClassificationName, moduleTypeId: this.selectedModuleTypeId })
           .pipe(takeUntil(this.subject))
       )
-
-      //Run on Success
-      this.columnPreferences = response?.result?.content || [];
-      this.columnReference = this.allStatusTabs.reduce(
-        (acc: Record<string, string[]>, statusName: string) => {
-          const pref = this.columnPreferences.find(
-            (p: any) => p.statusClassificationName === statusName
-          );
-          acc[statusName] = pref?.columnPreference ?? this.defaultColumns;
-          return acc;
-        }, {});
+      this.columnReference = response?.result
+      this.selectedModuleFields = response?.result?.columnPreference || this.defaultColumns;
+      
       console.log(" builded  columnReference", this.columnReference)
     } catch (error) {
       //Catch Error
       console.error('Error fetching table preferences details', error);
-      // fallback to defaults
-      this.columnReference = this.allStatusTabs.reduce(
-        (acc: Record<string, string[]>, statusName: string) => {
-          acc[statusName] = this.defaultColumns;
-          return acc;
-        },
-        {}
-      );
-
-      //Run regardless of HTTP success /error
+      this.selectedModuleFields = this.defaultColumns;
     } finally {
-      // this.activeTab = this.allStatusTabs[0]
-      // this.updateColumns();
+      this.updateColumns();
     }
   }
 
   onColumnsChanged(event: any) {
-    const oldColumnRef = { ...this.columnReference }
-    this.columnReference = { ...this.columnReference, [this.activeTab]: [...event] }
+    this.selectedModuleFields = [...event]
     this.updateColumns()
     this.buildColumnPreferenceData()
   }
@@ -580,9 +550,10 @@ updateColumns() {
   }
 
   async getHTTUMByFlag(status: string) {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
+    // if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+    //   return;
+    // }
+    if(!status.includes('HTTUM')) return
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
@@ -607,10 +578,10 @@ updateColumns() {
     }
   }
 
-  updateTable(event: number) {
-    this.getTransactionsByStatus(this.activeTab);
-    this.getHTTUMByFlag(this.activeTab);
-  }
+  // updateTable(event: number) {
+  //   this.getTransactionsByStatus(this.activeTab);
+  //   this.getHTTUMByFlag(this.activeTab);
+  // }
 
   private buildCards(): void {
     if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
@@ -818,9 +789,10 @@ updateColumns() {
     // this.onTabChange(this.allStatusTabs[0]);
   }
 
-  getCreatedStatusClassificationId(statusName: string): number | null {
-    const status = this.columnPreferences.find((status: any) => status.statusClassificationName === statusName)
-    return status?.id ?? null
+  getCreatedStatusClassificationId(statusName: string): any {
+    if( this.columnReference === null || statusName !== this.columnReference?.statusClassificationName){
+      return null
+    } else {return this.columnReference?.id}
   }
 
   getSelectedModuleName(): string {

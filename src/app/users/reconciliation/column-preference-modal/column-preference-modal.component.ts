@@ -83,7 +83,7 @@ export class ColumnPreferenceModalComponent implements OnInit {
     const unselected = this.data.allColumns
       .filter(c => !this.selectedColumns().has(c));
 
-    // 🔑 update source-of-truth
+    // update source-of-truth
     this.data.allColumns = [...selected, ...unselected];
 
     this.selectedColumns.set(new Set(selected));
@@ -100,7 +100,6 @@ export class ColumnPreferenceModalComponent implements OnInit {
   savePreferences() {
     const payload = {
       id:  this.data.id,
-      email: this.data.email,
       moduleTypeId: this.data.moduleTypeId,
       statusClassificationName: this.data.statusClassificationName,
       columnPreference: Array.from(this.selectedColumns())

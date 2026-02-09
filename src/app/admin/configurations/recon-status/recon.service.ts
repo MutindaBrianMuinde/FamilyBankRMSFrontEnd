@@ -376,6 +376,10 @@ getDatabaseRecordCount(sourceLocationId: number, dateStr: string): Observable<an
     return this.http.get<any>(`${environment.apiUrl}/api/v1/recon/search-preference-table`, { params: data });
   }
 
+  getStatusColumnPreference(data: any): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/api/v1/recon/get-preference-table-by-module-type-and-status`, { params: data });
+  }
+
 
 onboardExceptions(
   moduleTypeId: number,
