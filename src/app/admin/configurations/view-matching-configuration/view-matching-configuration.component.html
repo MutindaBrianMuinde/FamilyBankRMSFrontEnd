@@ -1,0 +1,16 @@
+<app-view-details
+  *ngIf="!loading"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="back.bind(this)"
+  
+  [entityName]="matchingConfig.matchingConfigName"
+  [entityStatus]="matchingConfig.status"
+  entityImage="assets/images/icons/matching_config.svg"
+  
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs">
+</app-view-details>

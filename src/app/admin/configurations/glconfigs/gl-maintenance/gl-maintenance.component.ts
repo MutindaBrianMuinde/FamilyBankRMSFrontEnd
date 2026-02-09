@@ -42,8 +42,8 @@ export interface TableColumn {
   field: string;
   type?: 'badge' | 'date';
   extraField?: string;
-  width?: string;    
-  maxChars?: number;  
+  width?: string;
+  maxChars?: number;
 }
 
 
@@ -56,12 +56,12 @@ export interface TableColumn {
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   @Input() columns: TableColumn[] = [];
   baseColumns = [
-  { label: "ID", field: "index", width: "5ch" },
-  { label: "GL Account", field: "glName", width: "7ch" },
-  { label: "Currency", field: "currencyName", width: "8ch" },
-  { label: "Module Type", field: "moduleTypeName", width: "8ch" },
-  { label: "Status", field: "status", type: "badge", width: "12ch" },
-];
+    { label: "ID", field: "index", width: "5ch" },
+    { label: "GL Account", field: "glName", width: "7ch" },
+    { label: "Currency", field: "currencyName", width: "8ch" },
+    { label: "Module Type", field: "moduleTypeName", width: "8ch" },
+    { label: "Status", field: "status", type: "badge", width: "12ch" },
+  ];
 
   rejectedColumns = [
     ...this.baseColumns,
@@ -69,7 +69,15 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   ];
 
   activeActions = [
-    { label: 'View', icon: 'visibility', onClick: (row: GLAccount) => this.viewGl(row) },
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/gl-maintenance/view",
+          row.id,
+        ]),
+    },
     { label: 'Edit', icon: 'edit', onClick: (row: GLAccount) => this.openGL('edit', row) },
   ];
 
@@ -86,7 +94,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   pendingGLs: GLAccount[] = [];
   rejectedGLs: GLAccount[] = [];
 
-  selectedApprovalStatus: '' | 'APPROVED' | 'PENDING' | 'REJECTED' = '';
+  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
   approvalStatusOptions = [
     { id: 'APPROVED', name: 'APPROVED' },
     { id: 'PENDING', name: 'PENDING' },
@@ -112,11 +120,36 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
-  ) {}
+  ) { }
+
+  statusCards = [
+    {
+      key: 'APPROVED',
+      title: 'Approved GLs',
+      count: () => this.activeGLs.length,
+      icon: 'approved.svg'
+    },
+    {
+      key: 'PENDING',
+      title: 'Pending Approval',
+      count: () => this.pendingGLs.length,
+      icon: 'pending.svg'
+    },
+    {
+      key: 'REJECTED',
+      title: 'Rejected GLs',
+      count: () => this.rejectedGLs.length,
+      icon: 'rejected.svg'
+    }
+  ];
 
   ngOnInit(): void {
     this.loadAllGLAccounts();
   }
+
+  onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
+  this.onApprovalStatusFilterChange(status);
+}
 
   ngAfterViewInit(): void {
     this.dataSource.paginator = this.paginator;
@@ -173,16 +206,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     } else {
       this.router.navigate(['/admin/configurations/gl-maintenance/edit', row.id]);
     }
-  }
-
-  viewGl(data: GLAccount): void {
-    this.dialog.open(ViewGlMaintenanceComponent, {
-      width: '30%',
-      height: '100vh',
-      position: { top: '0', right: '0' },
-      data: { id: data.id },
-      panelClass: 'right-side-dialog'
-    });
   }
 
   addGLAccount(): void {
