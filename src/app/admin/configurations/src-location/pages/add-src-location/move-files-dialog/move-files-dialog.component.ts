@@ -47,6 +47,39 @@ export class MoveFilesDialogComponent {
     this.dialogRef.close({ confirmed: false });
   }
 
+  onConfirmFolder(): void {
+    if (!this.isDateValid()) {
+      return;
+    }
+
+    this.dialogRef.close({
+      confirmed: true,
+      dateFrom: this.data.sourceType === 'EMAIL' 
+        ? this.dateFrom 
+        : this.selectedDate,
+      dateTo: this.data.sourceType === 'EMAIL' 
+        ? this.dateTo 
+        : null,
+      moveType: 'folder'
+    });
+  }
+
+  onConfirmFile(): void {
+    if (!this.isDateValid()) {
+      return;
+    }
+
+    this.dialogRef.close({
+      confirmed: true,
+      dateFrom: this.data.sourceType === 'EMAIL' 
+        ? this.dateFrom 
+        : this.selectedDate,
+      dateTo: this.data.sourceType === 'EMAIL' 
+        ? this.dateTo 
+        : null,
+      moveType: 'file'
+    });
+  }
 
   formatDateForInput(date: Date | null): string {
     if (!date) return '';
