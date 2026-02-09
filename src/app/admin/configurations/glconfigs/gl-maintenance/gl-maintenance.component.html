@@ -4,7 +4,7 @@
       [TableSubtitle]="'List of all configured GL Accounts.'" [addButtonLabel]="'Add GL Account'" [showAddButton]="true"
       searchPlaceholder="Search GL Accounts..." filterPlaceholder="Filter by Approval Status..."
       [showModuleTypeFilter]="false" [moduleTypes]="approvalStatusOptions"
-      (moduleTypeChanged)="onApprovalStatusFilterChange($event)" [columns]="baseColumns" [data]="filteredGLs"
+      (moduleTypeChanged)="onApprovalStatusFilterChange($event)" [columns]="columns" [data]="filteredGLs"
       [actions]="activeActions" (add)="addGLAccount()">
       <div page-widgets class="kpi-grid mb-4">
         <app-card

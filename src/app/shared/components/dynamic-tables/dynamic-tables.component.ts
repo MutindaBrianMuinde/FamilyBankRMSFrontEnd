@@ -16,7 +16,7 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 
 export interface ModuleTypeOption {
-  id: number | null; 
+  id: number | null;
   name: string;
 }
 
@@ -29,7 +29,7 @@ export interface ModuleTypeOption {
 export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() showModuleTypeFilter = false;
-  @Input() moduleTypes: ModuleTypeOption[] = []; 
+  @Input() moduleTypes: ModuleTypeOption[] = [];
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
@@ -46,7 +46,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
-   @Input() showExcel: boolean = true;
+  @Input() showExcel: boolean = true;
   @Input() showPdf: boolean = true;
 
   @Input() showSearch = true;
@@ -82,7 +82,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   ngOnInit(): void {
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
-        debounceTime(350),               
+        debounceTime(350),
         distinctUntilChanged((prev, curr) => {
           const prevId = prev && typeof prev === 'object' ? prev.id : prev;
           const currId = curr && typeof curr === 'object' ? curr.id : curr;
@@ -273,30 +273,25 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-getStatusBadgeClass(status: any): { text: string; class: string } {
-  const value = String(status)?.toLowerCase();
-
-  if (status === true || value === 'active') {
+  getStatusBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'active') {
+      return {
+        text: 'Active',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (status === false || status === 0 || value === 'inactive') {
+      return {
+        text: 'Inactive',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
     return {
-      text: 'Active',
-      class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      text: String(status),
+      class: 'text-gray-600 bg-gray-200'
     };
   }
-
-  if (status === false || value === 'inactive') {
-    return {
-      text: 'Inactive',
-      class: 'text-white bg-[#2A5CAA]'
-    };
-  }
-
-  return {
-    text: String(status),
-    class: 'text-gray-600 bg-gray-200'
-  };
-}
-
-
 
   getActionLabel(icon: string): string {
     const map: Record<string, string> = {
@@ -314,7 +309,7 @@ getStatusBadgeClass(status: any): { text: string; class: string } {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
-     this.applyFilter(); 
+    this.applyFilter();
   }
 
   getRowNumber(index: number): number {
