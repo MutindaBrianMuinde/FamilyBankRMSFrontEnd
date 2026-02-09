@@ -1,5 +1,5 @@
-<section class="min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-6xl mx-auto px-6">
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
 
     <!-- Page Header -->
     <div class="mb-6 flex items-start justify-between">
@@ -8,7 +8,7 @@
           {{ mode === 'view' ? 'View Status Condition' : (mode === 'edit' ? 'Edit Status Condition' : 'Add Status
           Condition') }}
         </h4>
-        <p class="text-xs text-gray-500">Configure status conditions and rules</p>
+        <p class="text-sm text-gray-500">Configure status conditions and rules</p>
       </div>
 
       <button (click)="onCancel()"
@@ -218,7 +218,7 @@
                 <!-- Field B -->
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Field B</label>
-                  <input type="text" formControlName="fieldB" [matAutocomplete]="autoSource"
+                  <input type="text" formControlName="fieldB" [matAutocomplete]="fieldBAuto"
                     placeholder="Select Field B" class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
              placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
 
@@ -226,7 +226,7 @@
                   <img src="assets/images/down-arrow.png" alt="dropdown icon"
                     class="w-3 h-3 absolute right-3 pointer-events-none" />
 
-                  <mat-autocomplete #autoSource="matAutocomplete" [displayWith]="displayColumn">
+                  <mat-autocomplete #fieldBAuto="matAutocomplete" [displayWith]="displayColumn">
                     <mat-option *ngFor="let col of getFilteredColumns(conditionForm.get('fieldB')?.value)"
                       [value]="col?.columnName">
                       {{ col?.headerName }} ({{ col?.columnName }})
