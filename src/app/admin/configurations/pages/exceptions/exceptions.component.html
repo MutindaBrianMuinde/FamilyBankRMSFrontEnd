@@ -88,34 +88,56 @@
               {{ testResultMessage }}
             </p>
           </div>
+
+          <div *ngIf="summary" class="mt-6 border rounded-lg overflow-hidden">
+
+            <div class="px-4 py-2 bg-gray-50 font-semibold text-sm text-black">
+              Upload Summary
+            </div>
+
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-gray-100">
+                  <th class="px-4 py-2 text-left border font-semibold text-black">
+                    Total Records
+                  </th>
+                  <th class="px-4 py-2 text-left border font-semibold text-black">
+                    Total Debit
+                  </th>
+                  <th class="px-4 py-2 text-left border font-semibold text-black">
+                    Total Credit
+                  </th>
+                  <th class="px-4 py-2 text-left border font-semibold text-black">
+                    GL Balance
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  <td class="px-4 py-2 border font-semibold text-black">
+                    {{ summary.totalRecords }}
+                  </td>
+
+                  <td class="px-4 py-2 border font-semibold text-black">
+                    {{ summary.totalDebit | number:'1.2-2' }}
+                  </td>
+
+                  <td class="px-4 py-2 border font-semibold text-black">
+                    {{ summary.totalCredit | number:'1.2-2' }}
+                  </td>
+
+                  <td class="px-4 py-2 border font-semibold text-black">
+                    {{ summary.glBalance | number:'1.2-2' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+          </div>
+
         </form>
       </div>
     </div>
-
-    <!-- EXCEPTIONS TABLE SECTION -->
-    <!-- <div class="bg-white rounded-lg border border-blue-200">
-      <div class="content-block mt-4">
-        <app-dynamic-tables
-          [pageTitle]="'Exception Records'"
-          [pageSubtitle]="'Manage onboarded exception records'"
-          [TableSubtitle]="'List of all exception records in the system.'"
-          [addButtonLabel]="'Add Exception'"
-          [showAddButton]="false"
-          searchPlaceholder="Search exceptions..."
-          [columns]="columns"
-          [data]="exceptions"
-          [actions]="actions"
-        >
-        </app-dynamic-tables>
-
-        <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-          <mat-progress-spinner
-            color="primary"
-            [diameter]="40"
-            mode="indeterminate"
-          ></mat-progress-spinner>
-        </div>
-      </div>
-    </div> -->
   </div>
 </section>
