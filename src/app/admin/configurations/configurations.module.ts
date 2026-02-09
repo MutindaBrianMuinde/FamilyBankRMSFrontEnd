@@ -49,6 +49,7 @@ import { MatchingConfigurationsComponent } from './matching-configurations/match
 import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
 import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component';
 import { ExceptionsComponent } from './pages/exceptions/exceptions.component';
+import { ViewMatchingConfigurationComponent } from './view-matching-configuration/view-matching-configuration.component';
 
 import { SummaryListComponent } from './summary/summary-list/summary-list.component';
 import { AddSummaryComponent } from './summary/add-summary/add-summary.component';
@@ -79,6 +80,9 @@ import { ViewSummaryDialogComponent } from './summary/view-summary-dialog/view-s
         MatchingConfigurationsComponent,
         AddMatchingConfigurationComponent,
         ViewMatchingConfigDialogComponent,
+        ViewMatchingConfigurationComponent,
+
+
         SummaryListComponent,
         AddSummaryComponent,
         ViewSummaryDialogComponent

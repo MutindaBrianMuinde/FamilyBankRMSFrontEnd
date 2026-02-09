@@ -17,9 +17,11 @@ import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-confi
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
 import { MatchingConfigurationsComponent } from "./matching-configurations/matching-configurations.component";
 import { AddMatchingConfigurationComponent } from "./add-matching-configuration/add-matching-configuration.component";
+import { ViewGlMaintenanceComponent } from "./glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component";
 import { SummaryListComponent } from "./summary/summary-list/summary-list.component";
 import { AddSummaryComponent } from "./summary/add-summary/add-summary.component";
 import { ExceptionsComponent } from "./pages/exceptions/exceptions.component";
+import { ViewMatchingConfigurationComponent } from "./view-matching-configuration/view-matching-configuration.component";
 
 const routes: Routes = [
   {
@@ -69,6 +71,8 @@ const routes: Routes = [
       { path: '', component: GlMaintenanceComponent },
       { path: 'add', component: AddGlMaintenanceComponent },
       { path: 'edit/:id', component: AddGlMaintenanceComponent },
+      { path: 'view/:id', component: ViewGlMaintenanceComponent },
+      
 
     ]
   },
@@ -78,23 +82,39 @@ const routes: Routes = [
       { path: '', component: FileConfigsComponent },
       { path: 'create-config', component: AddFileConfigsComponent },
       { path: 'edit-config/:id', component: AddFileConfigsComponent },
+      { path: 'view/:id', component: ViewFileConfigsComponent },
+      
 
     ]
   },
+
   {
-    path: 'matching-configurations',
-    component: MatchingConfigurationsComponent,
-    data: {
-      title: 'Matching Configurations Component'
-    }
-  },
-  {
-    path: 'matching-configurations/add',
-    component: AddMatchingConfigurationComponent,
-    data: {
-      title: 'Add Matching Configuration'
-    }
-  },
+  path: 'matching-configurations',
+  children: [
+    { path: '', component: MatchingConfigurationsComponent },
+    { path: 'add', component: AddMatchingConfigurationComponent },
+    // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
+    { path: 'view/:id', component: ViewMatchingConfigurationComponent } // ✅ put view here
+  ]
+},
+  // {
+  //   path: 'matching-configurations',
+  //   component: MatchingConfigurationsComponent,
+  //   data: {
+  //     title: 'Matching Configurations Component'
+  //   }
+  // },
+  // {
+  //   path: 'matching-configurations/add',
+  //   component: AddMatchingConfigurationComponent,
+  //   data: {
+  //     title: 'Add Matching Configuration'
+  //   }
+  // },
+  // {
+  //   path: 'view-matching/:id',
+  //   component: ViewMatchingConfigurationComponent
+  // },
   {
     path: 'matching-configurations/:mode/:id',
     component: AddMatchingConfigurationComponent,

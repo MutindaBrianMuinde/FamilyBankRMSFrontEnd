@@ -1,0 +1,43 @@
+.card-wrapper{
+    background-color: #ffffffb3;
+    border: 1px solid #2a5caa;
+    border-radius: 12px;
+    height: 50px;         
+    min-width: 180px;       
+    width: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.card-content{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 2rem 1rem;
+}
+
+.card-text{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.card-title{
+    font-size: 12px;
+    font-family: 'Inter';
+    font-style: normal;
+}
+
+.card-data{
+    color: #2a5caa;
+    font-size: 20px;
+    font-family: 'Inter';
+    font-weight: 700;
+}
+
+.card-icon img {
+    width: 2.5em;
+    height: 2.5em;
+}
+
