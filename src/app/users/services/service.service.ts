@@ -174,6 +174,14 @@ export class ServiceService {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
   }
 
+  fetchRollbackById(id: number): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-roll-backs-by-id`;
+    const params = {
+      id
+    };
+    return this._http.get<any>(API_URL, { params });
+  }
+
   fetchRollback(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/rollbacks/get-all-roolbacks`;
     return this._http.get<any>(API_URL, { params });

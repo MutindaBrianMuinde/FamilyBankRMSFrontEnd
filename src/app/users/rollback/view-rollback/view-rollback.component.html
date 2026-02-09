@@ -1,5 +1,4 @@
-<div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-h-[80vh] flex flex-col">
-  <!-- Header -->
+<!-- <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-h-[80vh] flex flex-col">
   <div class="flex items-center justify-between mb-6 flex-shrink-0">
     <h2 class="text-2xl font-semibold !text-[#2A5CAA]">Rollback Details</h2>
     <button
@@ -23,7 +22,6 @@
     </button>
   </div>
 
-  <!-- Scrollable Content -->
   <div
     *ngIf="rollback"
     class="grid grid-cols-2 gap-y-5 gap-x-8 overflow-y-auto pr-2"
@@ -91,4 +89,23 @@
     <div class="text-gray-600 font-medium">Processing Log:</div>
     <div class="text-gray-900 font-medium whitespace-pre-line">{{ rollback.processingLog || 'N/A' }}</div>
   </div>
-</div>
+</div> -->
+
+<app-view-details
+  *ngIf="!loading"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="router.navigate.bind(router, ['/users/rollback'])"
+  [entityName]="rollback.glMaintenanceName"
+  [entityStatus]="rollback.requestStatus"
+  entityImage="assets/images/icons/gl_icon.svg"
+
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs"
+  [moduleFeatures]="rollbackFeatures"
+  moduleFeaturesTitle="Rollback Features"
+  >
+</app-view-details>

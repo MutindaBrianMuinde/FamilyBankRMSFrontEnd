@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ServiceService } from '../services/service.service';
+import { forkJoin } from 'rxjs';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
-import { ViewRollbackComponent } from './view-rollback/view-rollback.component';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-rollback',
@@ -15,7 +16,24 @@ export class RollbackComponent implements OnInit{
   pendingRollbacks: any[] = [];
   approvedRollbacks: any[] = [];
   rejectedRollbacks: any[] = [];
+  filteredRollbacks: any[] = [];
   isLoading = true;
+
+  statusOptions = [
+    { id: 'PENDING_APPROVAL', name: 'PENDING_APPROVAL' },
+    { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'REJECTED', name: 'REJECTED' },
+  ];
+
+  selectedStatus: '' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = '';
+
+  allColumns = [
+    { label: "Recon Date", field: "reconDate", type: "date" },
+    { label: "Rollback Date", field: "createdAt", type: "date" },
+    { label: "Requested By", field: "requestedBy" },
+    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Status", field: "requestStatus", type: "badge" },
+  ];
 
   pendingColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
@@ -24,7 +42,6 @@ export class RollbackComponent implements OnInit{
     { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Pending Reason", field: "reason" },
     { label: "Status", field: "requestStatus", type: "badge" },
-    // { label: "Rollback Status", field: "processingStatus", type: "badge" }
   ];
 
   rejectedColumns = [
@@ -34,7 +51,6 @@ export class RollbackComponent implements OnInit{
     { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Rejection Reason", field: "verifierRemarks" },
     { label: "Status", field: "requestStatus", type: "badge" },
-    // { label: "Rollback Status", field: "processingStatus", type: "badge" }
   ];
 
   approvedColumns = [
@@ -44,29 +60,28 @@ export class RollbackComponent implements OnInit{
     { label: "Gl Maintenance", field: "glMaintenanceName" },
     { label: "Approval Reason", field: "verifierRemarks" },
     { label: "Status", field: "requestStatus", type: "badge" },
-    // { label: "Rollback Status", field: "processingStatus", type: "badge" }
   ];
 
-  actions = [
+  readonly baseActions = [
     {
       label: 'View',
       icon: 'visibility',
-      onClick: (row: any) => this.viewRollback(row),
+      onClick: (row: any) => this.router.navigate(["/users/rollback/view", row.id]),
     },
   ];
 
-  pendingActions = [
-    ...this.actions,
+  readonly pendingActions = [
+    ...this.baseActions,
     {
       label: "Approve",
       icon: "check_circle",
       onClick: (row: any) => this.approveRollback(row),
     },
-    {
-      label: "Edit",
-      icon: "edit",
-      onClick: (row: any) => this.editRollback(row),
-    },
+    // {
+    //   label: "Edit",
+    //   icon: "edit",
+    //   onClick: (row: any) => this.editRollback(row),
+    // },
     {
       label: "Reject",
       icon: "cancel",
@@ -74,19 +89,63 @@ export class RollbackComponent implements OnInit{
     },
   ];
 
-  selectedTabIndex: number = 0;
-
   constructor(
+    private router: Router,
     private dialog: MatDialog,
     private rollbackService: ServiceService,
   ) {}
 
   ngOnInit(): void {
-    this.refresh();
+    this.loadAllRollbacks();
+  }
+  
+  onApprovalStatusFilterChange(statusId: string | null): void {
+    this.selectedStatus = statusId as any;
+
+    switch (statusId) {
+      case 'APPROVED':
+        this.allColumns = this.approvedColumns;
+        this.filteredRollbacks = [...this.approvedRollbacks];
+      break;
+
+      case 'PENDING_APPROVAL':
+        this.allColumns = this.pendingColumns;
+        this.filteredRollbacks = [...this.pendingRollbacks];
+      break;
+
+      case 'REJECTED':
+        this.allColumns = this.rejectedColumns;
+        this.filteredRollbacks = [...this.rejectedRollbacks];
+      break;
+
+      default:
+        // ALL RECORDS
+        this.filteredRollbacks = [
+          ...this.pendingRollbacks,
+          ...this.approvedRollbacks,
+          ...this.rejectedRollbacks,
+        ];
+      break;
+    }
   }
 
-  onTabChange(event: any): void {
-    this.selectedTabIndex = event.index;
+  get currentActions(): any[] {
+    switch (this.selectedStatus) {
+      case 'PENDING_APPROVAL':
+        return this.pendingActions;
+
+      case 'APPROVED':
+      case 'REJECTED':
+        return this.baseActions;
+
+      default:
+        // ALL RECORDS
+        return this.baseActions;
+    }
+  }
+  
+  updateFilteredRollbacks(): void {
+    this.onApprovalStatusFilterChange(this.selectedStatus || null);
   }
 
   private normalizeRollback(row: any): any {
@@ -98,97 +157,48 @@ export class RollbackComponent implements OnInit{
     };
   }
 
-  loadPendingRollbacks(): void {
+  loadAllRollbacks(): void {
     this.isLoading = true;
 
-    let params = new HttpParams()
-      .set("requestStatus", "PENDING_APPROVAL")
-      .set("page", 0)
-      .set("size", 10);
-    
-    // Append sortBy values as array items
-    params = params.append("sortBy", "id");
-    params = params.append("sortBy", "desc");
-    
-    this.rollbackService.fetchRollback(params).subscribe({
-      next: (res: any) => {
-        console.log("Pending rollbacks loaded:", res);
-        this.pendingRollbacks = (res.result?.data || []).map(r =>
-          this.normalizeRollback(r)
-        );
+    const baseParams = (status: string) => {
+      let params = new HttpParams()
+        .set('requestStatus', status)
+        .set('page', 0)
+        .set('size', 10);
+
+      params = params.append('sortBy', 'id');
+      params = params.append('sortBy', 'desc');
+
+      return params;
+    };
+
+    forkJoin({
+      approved: this.rollbackService.fetchRollback(baseParams('APPROVED')),
+      pending: this.rollbackService.fetchRollback(baseParams('PENDING_APPROVAL')),
+      rejected: this.rollbackService.fetchRollback(baseParams('REJECTED')),
+    }).subscribe({
+      next: ({ approved, pending, rejected }) => {
+        this.approvedRollbacks =
+          (approved.result?.data || []).map(r => this.normalizeRollback(r));
+
+        this.pendingRollbacks =
+          (pending.result?.data || []).map(r => this.normalizeRollback(r));
+
+        this.rejectedRollbacks =
+          (rejected.result?.data || []).map(r => this.normalizeRollback(r));
+
+        // Apply current filter AFTER loading all data
+        this.updateFilteredRollbacks();
         this.isLoading = false;
       },
       error: (err) => {
-        console.error("Error loading pending rollbacks:", err);
+        console.error('Error loading rollbacks', err);
         this.isLoading = false;
-      },
+      }
     });
   }
 
-  loadApprovedRollbacks(): void {
-    this.isLoading = true;
-
-    let params = new HttpParams()
-      .set("requestStatus", "APPROVED")
-      .set("page", 0)
-      .set("size", 10);
-    
-    // Append sortBy values as array items
-    params = params.append("sortBy", "id");
-    params = params.append("sortBy", "desc");
-    
-    this.rollbackService.fetchRollback(params).subscribe({
-      next: (res: any) => {
-        console.log("Approved rollbacks loaded:", res);
-        this.approvedRollbacks = (res.result?.data || []).map(r =>
-          this.normalizeRollback(r)
-        );
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading approved rollbacks:", err);
-        this.isLoading = false;
-      },
-    });
-  }
-
-  loadRejectedRollbacks(): void {
-    this.isLoading = true;
-
-    let params = new HttpParams()
-      .set("requestStatus", "REJECTED")
-      .set("page", 0)
-      .set("size", 10);
-    
-    // Append sortBy values as array items
-    params = params.append("sortBy", "id");
-    params = params.append("sortBy", "desc");
-    
-    this.rollbackService.fetchRollback(params).subscribe({
-      next: (res: any) => {
-        console.log("Rejected rollbacks loaded:", res);
-        this.rejectedRollbacks = (res.result?.data || []).map(r =>
-          this.normalizeRollback(r)
-        );
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error loading rejected rollbacks:", err);
-        this.isLoading = false;
-      },
-    });
-  }
-
-  refresh(): void {
-    this.loadPendingRollbacks();
-    this.loadApprovedRollbacks();
-    this.loadRejectedRollbacks();
-  }
-
-  openRollbackDialog(
-    actionType: 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT',
-    data?: any
-  ) {
+  openRollbackDialog(actionType: 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT', data?: any) {
     const dialogRef = this.dialog.open(AddRollbackComponent, {
       width: '700px',
       autoFocus: true,
@@ -197,22 +207,8 @@ export class RollbackComponent implements OnInit{
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result === 'success') {
-        this.refresh();
+        this.loadAllRollbacks();
       }
-    });
-  }
-
-  viewRollback(rollback) {
-    console.log("Rollback being sent:", rollback);
-    const dialogRef = this.dialog.open(ViewRollbackComponent, {
-      data: {
-        rollback: rollback,
-        action: "details",
-      },
-      width: "1000px",
-    });
-    dialogRef.afterClosed().subscribe((res) => {
-      this.refresh();
     });
   }
 

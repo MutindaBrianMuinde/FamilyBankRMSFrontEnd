@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ViewHttumConfigComponent } from '../view-httum-config/view-httum-config.component';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-httum-config',
@@ -13,14 +14,21 @@ import { ViewHttumConfigComponent } from '../view-httum-config/view-httum-config
   styleUrl: './httum-config.component.sass',
 })
 export class HttumConfigComponent implements OnInit {
-  httumDataMap: Record<string, any[]> = {
-    PENDING: [],
-    APPROVED: [],
-    PENDING_DELETE: []
-  };
+  pending: any[] = [];
+  approved: any[] = []
+  pendingDeletion: any[] = [];
+  filteredData: any[] = [];
   isLoading = true;
 
-  pendingColumns = [
+  statusOptions = [
+    { id: 'PENDING', name: 'PENDING' },
+    { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'PENDING_DELETE', name: 'PENDING_DELETE' },
+  ];
+
+  selectedStatus: '' | 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = '';
+
+  baseColumns = [
     { label: "ID", field: "id" },
     { label: "Module Name", field: "moduleName" },
     { label: "Transaction Category", field: "transactionCategory"},
@@ -30,27 +38,7 @@ export class HttumConfigComponent implements OnInit {
     { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
-  approvedColumns = [
-    { label: "ID", field: "id" },
-    { label: "Module Name", field: "moduleName" },
-    { label: "Transaction Category", field: "transactionCategory"},
-    { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
-  ];
-
-  pendingDeletionColumns = [
-    { label: "ID", field: "id" },
-    { label: "Module Name", field: "moduleName" },
-    { label: "Transaction Category", field: "transactionCategory"},
-    { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
-  ];
-
-  view = [
+  readonly view = [
     {
       label: "View",
       icon: "visibility",
@@ -58,7 +46,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  pendingActions = [
+  readonly pendingActions = [
     ...this.view,
     {
       label: "Edit",
@@ -77,7 +65,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  deletingActions = [
+  readonly deletingActions = [
     ...this.view,
     {
       label: "Approve",
@@ -86,7 +74,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  approvedActions = [
+  readonly approvedActions = [
     ...this.view,
     {
       label: "Edit",
@@ -100,7 +88,6 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  selectedTabIndex: number = 0;
 
   constructor(
     private router: Router,
@@ -110,43 +97,138 @@ export class HttumConfigComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.refresh();
+    this.loadAllHTTUMConfig();
   }
 
-  onTabChange(event: any): void {
-    this.selectedTabIndex = event.index;
+  onApprovalStatusFilterChange(statusId: string | null): void {
+    this.selectedStatus = statusId as any;
+
+    switch (statusId) {
+      case 'APPROVED':
+        this.filteredData = [...this.approved];
+      break;
+
+      case 'PENDING':
+        this.filteredData = [...this.pending];
+      break;
+
+      case 'PENDING_DELETE':
+        this.filteredData = [...this.pendingDeletion];
+      break;
+
+      default:
+        // ALL RECORDS
+        this.filteredData = [
+          ...this.pending,
+          ...this.approved,
+          ...this.pendingDeletion,
+        ];
+      break;
+    }
   }
 
-  loadHTTUMByStatus(status: string): void {
+  get currentActions(): any[] {
+    switch (this.selectedStatus) {
+      case 'PENDING':
+        return this.pendingActions;
+
+      case 'APPROVED':
+        return this.approvedActions;
+
+      case 'PENDING_DELETE':
+        return this.deletingActions;
+
+      default:
+        // ALL RECORDS
+        return this.view;
+    }
+  }
+
+  updateFilteredHTTUMConfig(): void {
+    this.onApprovalStatusFilterChange(this.selectedStatus || null);
+  }
+
+  loadAllHTTUMConfig(): void {
     this.isLoading = true;
 
-    const params = new HttpParams().set('status', status);
+    const baseParams = (status: string) => {
+      let params = new HttpParams()
+        .set('status', status)
 
-    this.httumService.fetchHTTUMConfig(params).subscribe({
-      next: (res: any) => {
-        this.httumDataMap[status] = res || [];
+      return params;
+    };
+
+    forkJoin({
+      approved: this.httumService.fetchRollback(baseParams('APPROVED')),
+      pending: this.httumService.fetchRollback(baseParams('PENDING')),
+      pending_delete: this.httumService.fetchRollback(baseParams('PENDING_DELETE')),
+    }).subscribe({
+      next: ({ approved, pending, pending_delete }) => {
+        this.approved = (approved || []);
+
+        this.pending =
+          (pending || []);
+
+        this.pendingDeletion =
+          (pending_delete || []);
+
+        // Apply current filter AFTER loading all data
+        this.updateFilteredHTTUMConfig();
         this.isLoading = false;
       },
       error: (err) => {
-        console.error(`Error loading ${status} httum:`, err);
+        console.error('Error loading rollbacks', err);
         this.isLoading = false;
       }
     });
   }
 
   updateTable(event: number) {
-    this.refresh();
-  }
-
-  refresh(): void {
-    Object.keys(this.httumDataMap).forEach(status =>
-      this.loadHTTUMByStatus(status)
-    );
+    this.loadAllHTTUMConfig();
   }
 
   updateSearch(event:any[],status){
     console.log('SEARCH EVENT HIT', event, status);
     this.searchGen(event[0], event[1], event[2], status)
+  }
+
+  searchRollbacks(page, size, value: string, status): void {
+    this.isLoading = true;
+
+    const baseParams = (status: string) => {
+      let params = new HttpParams()
+        .set("page", page)
+        .set("size", size)
+        .set("status", status)
+        .set("searchValue", value)
+
+      return params;
+    };
+
+    forkJoin({
+      approved: this.httumService.fetchRollback(baseParams('APPROVED')),
+      pending: this.httumService.fetchRollback(baseParams('PENDING')),
+      pending_delete: this.httumService.fetchRollback(baseParams('PENDING_DELETE')),
+    }).subscribe({
+      next: ({ approved, pending, pending_delete }) => {
+        this.approved =
+          (approved.entity?.data || []);
+
+        this.pending =
+          (pending.entity?.data || []);
+
+        this.pendingDeletion =
+          (pending_delete.entity?.data || []);
+
+        // Apply current filter AFTER loading all data
+        this.updateFilteredHTTUMConfig();
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error loading rollbacks', err);
+        this.isLoading = false;
+      }
+    });
   }
 
   searchGen(page, size, value: string, status) {
@@ -161,7 +243,7 @@ export class HttumConfigComponent implements OnInit {
         next: (res) => {
           console.log("search data", res.entity.data)
           this.isLoading = false;
-          this.httumDataMap[status] = res.entity.data || [];
+          // this.httumDataMap[status] = res.entity.data || [];
         },
       });
   }
@@ -209,7 +291,7 @@ export class HttumConfigComponent implements OnInit {
               console.log('Response:', response.message);
               const verifiedInfo = `Verified deletion of record: ${data.id}, ...`;
               Swal.fire('Deleted!', verifiedInfo, 'success');
-              this.refresh();
+              this.loadAllHTTUMConfig();
             },
             (error) => {
               console.error('Approval error:', error);
@@ -250,7 +332,7 @@ export class HttumConfigComponent implements OnInit {
               console.log('Response:', response.message);
                 const verifiedInfo = `Approved record: ${data.id}, ...`;
                 Swal.fire('Approved!', verifiedInfo, 'success');              
-                this.refresh();
+                this.loadAllHTTUMConfig();
             },
             (error) => {
               console.error('Approval error:', error);
@@ -291,7 +373,7 @@ export class HttumConfigComponent implements OnInit {
             console.log('Response:', response.message);
             const deletedInfo = `Deleted record: ${data.id}, ...`;
             Swal.fire('Deleted!', deletedInfo, 'success');
-            this.refresh();
+            this.loadAllHTTUMConfig();
           },
           (error) => {
             console.error('Approval error:', error);
