@@ -945,7 +945,7 @@ testConfiguration(): void {
       : `Select the date for files to download from ${sourceType}:`,
     confirmText: 'Move Folder',
     cancelText: 'Cancel',
-    showFileOption: true,
+    showFileOption: sourceType === SourceType.SFTP, // ← Only show for SFTP
     fileButtonText: 'Move File',
     sourceType: sourceType
   };
