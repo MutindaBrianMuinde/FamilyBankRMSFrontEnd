@@ -1,5 +1,6 @@
 import { Component, Inject } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 
 export interface MoveFilesDialogData {
   title: string;
@@ -32,6 +33,7 @@ export class MoveFilesDialogComponent {
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
+    private router: Router,
     @Inject(MAT_DIALOG_DATA) public data: MoveFilesDialogData
   ) {}
 
@@ -43,38 +45,11 @@ export class MoveFilesDialogComponent {
     }
   }
 
-onCancel(): void {
-    // Check if dates have been modified
-    if (this.hasDatesChanged()) {
-      const confirmDialogRef = this.dialog.open(ConfirmDialogComponent, {
-        disableClose: true,
-        width: "520px",
-        maxWidth: "90vw",
-        panelClass: "app-confirm-dialog",
-        data: {
-          title: "Unsaved Changes",
-          message: "You have unsaved changes. If you leave now, your changes will be lost.",
-          confirmText: "Leave",
-          cancelText: "Stay",
-        },
-      });
+  onCancel(): void {
+    this.dialogRef.close({ confirmed: false });
+     this.router.navigate(["/admin/configurations/src-location/view"]);
 
-      confirmDialogRef.afterClosed().subscribe((confirmed) => {
-        if (confirmed) {
-          // Close the move files dialog
-          this.dialogRef.close({ confirmed: false });
-          // Navigate to the specified path
-          this.router.navigate(["/admin/configurations/src-location/view"]);
-        }
-        // If not confirmed, do nothing - stay in the dialog
-      });
-    } else {
-      // No changes, just close the dialog and navigate
-      this.dialogRef.close({ confirmed: false });
-      this.router.navigate(["/admin/configurations/src-location/view"]);
-    }
   }
-
 
   onConfirmFolder(): void {
     if (!this.isDateValid()) {
