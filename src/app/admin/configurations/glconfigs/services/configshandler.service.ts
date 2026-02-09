@@ -316,6 +316,12 @@ export class ConfigshandlerService {
   /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
 
   getAllFileSources(): Observable<any> {
+        const params = new HttpParams()
+    .set('page', '0')
+    .set('size', '1000')           
+    .set('sortBy', 'id')
+    .set('direction', 'asc');
+
     return this.http.get(`${this.srclocation_url}`);
   }
 

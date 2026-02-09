@@ -56,7 +56,7 @@ export interface TableColumn {
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   @Input() columns: TableColumn[] = [];
   baseColumns = [
-  { label: "ID", field: "index", width: "1ch" },
+  { label: "ID", field: "index", width: "5ch" },
   { label: "GL Account", field: "glName", width: "7ch" },
   { label: "Currency", field: "currencyName", width: "8ch" },
   { label: "Module Type", field: "moduleTypeName", width: "8ch" },

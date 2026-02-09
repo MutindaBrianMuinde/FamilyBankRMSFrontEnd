@@ -1,0 +1,14 @@
+<section class="content pt-4" style="font-family: 'Inter', sans-serif">
+    <div class="content-block mt-4">
+        <app-dynamic-tables [pageTitle]="'Summary Configurations'" [pageSubtitle]="'Manage summary configurations.'"
+            [TableSubtitle]="'List of all configured summaries.'" [addButtonLabel]="'Add Summary'"
+            [showAddButton]="true" searchPlaceholder="Search summaries..." [columns]="columns" [data]="summaries"
+            [actions]="actions" (add)="onHeaderButton('create')">
+        </app-dynamic-tables>
+
+        <!-- LOADER -->
+        <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+            <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
+        </div>
+    </div>
+</section>

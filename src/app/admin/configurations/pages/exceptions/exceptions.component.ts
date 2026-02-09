@@ -1,0 +1,376 @@
+import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
+import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { ActivatedRoute, Router } from "@angular/router";
+import { Subject } from "rxjs";
+import { takeUntil, finalize } from "rxjs/operators";
+import { MatSnackBar } from "@angular/material/snack-bar";
+import { MatPaginator } from "@angular/material/paginator";
+import { MatSort } from "@angular/material/sort";
+import { MatTableDataSource } from "@angular/material/table";
+import { SelectionModel } from "@angular/cdk/collections";
+import { NotificationService } from "src/app/data/services/notification.service";
+import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
+import { ReconService } from "../../recon-status/recon.service";
+
+interface LookupItem {
+  id: number;
+  name: string;
+  code?: string;
+}
+
+interface ExceptionRecord {
+  id?: number;
+  moduleTypeId: number;
+  moduleName?: string;
+  glMaintenanceId: number;
+  glName?: string;
+  fileName: string;
+  uploadDate?: string;
+  status?: string;
+}
+
+@Component({
+  standalone: false,
+  selector: "app-exceptions",
+  templateUrl: "./exceptions.component.html",
+  styleUrl: "./exceptions.component.scss",
+})
+export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
+  onboardForm: FormGroup;
+  loading = false;
+  saveToDb = false;
+  testPassed = false;
+  testResultMessage = "";
+  selectedFile: File | null = null;
+
+
+
+   page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "asc";
+  
+  moduleTypes: LookupItem[] = [];
+  glAccounts: LookupItem[] = [];
+  loadingModuleTypes = false;
+  loadingGLAccounts = false;
+
+  // Table properties
+  columns = [
+    { label: "ID", field: "index" },
+    { label: "Module Type", field: "moduleName" },
+    { label: "GL Account", field: "glName" },
+    { label: "File Name", field: "fileName" },
+    { label: "Upload Date", field: "uploadDate" },
+    {
+      label: "Status",
+      field: "status",
+      type: "badge",
+    },
+  ];
+
+  actions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: ExceptionRecord) => this.viewException(row),
+    },
+    // {
+    //   label: "Delete",
+    //   icon: "delete",
+    //   onClick: (row: ExceptionRecord) => this.deleteException(row),
+    // },
+  ];
+
+  dataSource: MatTableDataSource<ExceptionRecord>;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+
+  selection = new SelectionModel<ExceptionRecord>(true, []);
+
+  isLoading: boolean = true;
+  exceptions: ExceptionRecord[] = [];
+
+  private destroy$ = new Subject<void>();
+
+  constructor(
+    private fb: FormBuilder,
+    private router: Router,
+    private route: ActivatedRoute,
+    private notificationService: NotificationService,
+    private exceptionshandler: ReconService,
+    private configservice: ConfigshandlerService,
+    private snackBar: MatSnackBar
+  ) {
+    this.onboardForm = this.createForm();
+    this.dataSource = new MatTableDataSource<ExceptionRecord>([]);
+  }
+
+  ngOnInit(): void {
+    this.loadModuleTypes();
+    this.loadGLAccounts();
+    // this.loadExceptions();
+  }
+
+  ngAfterViewInit(): void {
+    if (this.dataSource) {
+      setTimeout(() => {
+        this.dataSource.paginator = this.paginator;
+        this.dataSource.sort = this.sort;
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private createForm(): FormGroup {
+    return this.fb.group({
+      moduleTypeId: [null, Validators.required],
+      glMaintenanceId: [null, Validators.required],
+    });
+  }
+
+  private loadModuleTypes(): void {
+    this.loadingModuleTypes = true;
+    // Replace with actual service call to get module types
+    this.configservice.getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+
+      .pipe(
+        finalize(() => (this.loadingModuleTypes = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response) => {
+          const data = response.result?.data || response;
+          this.moduleTypes = Array.isArray(data)
+            ? data.map((item: any) => ({
+                id: item.id,
+                name: item.name || item.moduleName,
+              }))
+            : [];
+        },
+        error: (error) => {
+          console.error("Error loading module types:", error);
+          this.snackBar.open("Failed to load module types", "Close", { duration: 2000 });
+        },
+      });
+  }
+
+  private loadGLAccounts(): void {
+    this.loadingGLAccounts = true;
+    this.configservice.getAllGLAccounts()
+      .pipe(
+        finalize(() => (this.loadingGLAccounts = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response) => {
+          const data = response.result?.data || response;
+          this.glAccounts = Array.isArray(data)
+            ? data.map((item: any) => ({
+                id: item.id,
+                name: item.glName,
+                code: item.glNumber,
+              }))
+            : [];
+        },
+        error: (error) => {
+          console.error("Error loading GL accounts:", error);
+          this.snackBar.open("Failed to load GL accounts", "Close", { duration: 2000 });
+        },
+      });
+  }
+
+  // loadExceptions(): void {
+  //   this.isLoading = true;
+
+  //   // Replace with actual service call to get exceptions
+  //   this.configservice.getAllExceptions().subscribe({
+  //     next: (res) => {
+  //       this.exceptions = res.result?.data || res;
+  //       this.dataSource.data = this.exceptions;
+
+  //       setTimeout(() => {
+  //         if (this.paginator) {
+  //           this.dataSource.paginator = this.paginator;
+  //         }
+  //         if (this.sort) {
+  //           this.dataSource.sort = this.sort;
+  //         }
+  //       });
+
+  //       this.isLoading = false;
+  //     },
+  //     error: (err) => {
+  //       console.error("Error fetching exceptions:", err);
+  //       this.isLoading = false;
+  //       const errorMsg =
+  //         err.error?.message ||
+  //         err.message ||
+  //         "Failed to load exceptions";
+  //       this.notificationService.alertError(errorMsg);
+  //     },
+  //   });
+  // }
+
+  onFileSelected(event: any): void {
+    const file = event.target.files[0];
+    if (file) {
+      const allowedTypes = [
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "text/csv",
+        "text/plain",
+        "application/xml",
+        "text/xml",
+        "application/pdf",
+      ];
+      
+      const allowedExtensions = [".xls", ".xlsx", ".csv", ".txt", ".xml", ".pdf"];
+      const fileExtension = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
+      
+      if (allowedTypes.includes(file.type) || allowedExtensions.includes(fileExtension)) {
+        this.selectedFile = file;
+        this.testPassed = false;
+        this.testResultMessage = "";
+        this.snackBar.open(`File selected: ${file.name}`, "Close", { duration: 2000 });
+      } else {
+        this.snackBar.open("Please select a valid file format", "Close", { duration: 2000 });
+        event.target.value = "";
+        this.selectedFile = null;
+      }
+    }
+  }
+
+  onTest(): void {
+    if (!this.onboardForm.valid || !this.selectedFile) {
+      this.onboardForm.markAllAsTouched();
+      this.snackBar.open("Please complete all required fields and select a file", "Close", { duration: 2000 });
+      return;
+    }
+
+    this.loading = true;
+    this.saveToDb = false;
+    this.testPassed = false;
+    this.testResultMessage = "";
+
+    const formData = new FormData();
+    formData.append("file", this.selectedFile);
+
+    const moduleTypeId = this.onboardForm.value.moduleTypeId;
+    const glMaintenanceId = this.onboardForm.value.glMaintenanceId;
+
+    this.exceptionshandler.onboardExceptions(moduleTypeId, glMaintenanceId, false, formData)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          this.loading = false;
+          this.testPassed = true;
+          this.testResultMessage = res.message || "Test completed successfully! You can now submit the file.";
+          this.snackBar.open("Test passed! Ready to submit.", "Close", { duration: 3000 });
+        },
+        error: (error: any) => {
+          console.error("Test failed:", error);
+          this.loading = false;
+          this.testPassed = false;
+          const errorMessage = error?.error?.message || error?.message || "Test failed. Please check your file and try again.";
+          this.testResultMessage = errorMessage;
+          this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+        },
+      });
+  }
+
+  onSubmit(): void {
+    if (!this.onboardForm.valid || !this.selectedFile || !this.testPassed) {
+      this.onboardForm.markAllAsTouched();
+      if (!this.testPassed) {
+        this.snackBar.open("Please run a test before submitting", "Close", { duration: 2000 });
+      } else {
+        this.snackBar.open("Please complete all required fields and select a file", "Close", { duration: 2000 });
+      }
+      return;
+    }
+
+    this.loading = true;
+    this.saveToDb = true;
+
+    const formData = new FormData();
+    formData.append("file", this.selectedFile);
+
+    const moduleTypeId = this.onboardForm.value.moduleTypeId;
+    const glMaintenanceId = this.onboardForm.value.glMaintenanceId;
+
+    this.exceptionshandler.onboardExceptions(moduleTypeId, glMaintenanceId, false, formData)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          this.loading = false;
+          this.saveToDb = false;
+          this.snackBar.open(res.message || "Exception file uploaded successfully!", "Close", { duration: 3000 });
+          
+          // Reset form and reload table
+          this.onboardForm.reset();
+          this.selectedFile = null;
+          this.testPassed = false;
+          this.testResultMessage = "";
+          // this.loadExceptions();
+        },
+        error: (error: any) => {
+          console.error("Submission failed:", error);
+          this.loading = false;
+          this.saveToDb = false;
+          const errorMessage = error?.error?.message || error?.message || "Failed to upload exception file";
+          this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+        },
+      });
+  }
+
+  viewException(row: ExceptionRecord): void {
+    // Implement view logic - could open a dialog or navigate
+    console.log("View exception:", row);
+    this.notificationService.alertInfo("View functionality to be implemented");
+  }
+
+  // deleteException(row: ExceptionRecord): void {
+  //   if (
+  //     confirm(
+  //       `Are you sure you want to delete this exception record?`
+  //     )
+  //   ) {
+  //     this.configservice.deleteException(row.id).subscribe({
+  //       next: (response) => {
+  //         this.notificationService.alertSuccess(
+  //           "Exception record deleted successfully"
+  //         );
+  //         this.loadExceptions();
+  //       },
+  //       error: (err) => {
+  //         const errorMsg =
+  //           err.error?.message || "Failed to delete exception record";
+  //         this.notificationService.alertError(errorMsg);
+  //       },
+  //     });
+  //   }
+  // }
+
+  onCancel(): void {
+    this.router.navigate(['/admin/configurations']);
+  }
+
+  applyFilter(event: Event): void {
+    const filterValue = (event.target as HTMLInputElement).value;
+
+    if (!this.dataSource) {
+      return;
+    }
+
+    this.dataSource.filter = filterValue.trim().toLowerCase();
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
+  }
+}

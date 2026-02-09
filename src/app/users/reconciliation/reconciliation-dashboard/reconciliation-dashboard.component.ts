@@ -105,7 +105,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   sortBy = "id";
   direction = "asc";
 
-  selectedReconType: string = 'Mobile';
+  selectedReconType: string = '';
   filteredModuleTypes: string[] = [];
   moduleTypes: { id: number; name: string }[] = [];
   selectedModuleId!: number;

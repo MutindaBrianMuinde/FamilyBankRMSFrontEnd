@@ -375,6 +375,29 @@ getDatabaseRecordCount(sourceLocationId: number, dateStr: string): Observable<an
   searchTablePreference(data: any): Observable<any> {
     return this.http.get<any>(`${environment.apiUrl}/api/v1/recon/search-preference-table`, { params: data });
   }
+
+
+onboardExceptions(
+  moduleTypeId: number,
+  glMaintenanceId: number,
+  saveToDb: boolean,
+  formData: FormData
+): Observable<any> {
+  const params = new HttpParams()
+    .set('moduleTypeId', moduleTypeId.toString())
+    .set('glMaintenanceId', glMaintenanceId.toString())
+    .set('saveToDb', saveToDb.toString());
+
+  return this.http.post(
+    `${environment.apiUrl}/api/v1/recon/onboard-exceptions`,
+    formData,
+    { params }
+  );
+}
+  // Example method to get all file configurations
+  getAllFileConfigurations(): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/file-configs`);
+  }
 }
 
 
