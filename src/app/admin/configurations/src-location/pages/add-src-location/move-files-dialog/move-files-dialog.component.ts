@@ -25,11 +25,10 @@ export interface MoveFilesDialogResult {
   styleUrls: ['./move-files-dialog.component.scss']
 })
 export class MoveFilesDialogComponent {
-  selectedDate: Date = new Date();
-  dateFrom: Date = new Date();
-  dateTo: Date = new Date();
-  maxDate: Date = new Date();
-
+  selectedDate: string = this.formatDateForInput(new Date());
+  dateFrom: string = this.formatDateForInput(new Date());
+  dateTo: string = this.formatDateForInput(new Date());
+  maxDate: string = this.formatDateForInput(new Date());
 
   constructor(
     public dialogRef: MatDialogRef<MoveFilesDialogComponent>,
@@ -48,54 +47,12 @@ export class MoveFilesDialogComponent {
     this.dialogRef.close({ confirmed: false });
   }
 
-  onConfirmFolder(): void {
-    if (!this.isDateValid()) {
-      return;
-    }
 
-    this.dialogRef.close({
-      confirmed: true,
-      dateFrom: this.data.sourceType === 'EMAIL' 
-        ? this.formatDate(this.dateFrom) 
-        : this.formatDate(this.selectedDate),
-      dateTo: this.data.sourceType === 'EMAIL' 
-        ? this.formatDate(this.dateTo) 
-        : null,
-      moveType: 'folder'
-    });
-  }
-
-  onConfirmFile(): void {
-    if (!this.isDateValid()) {
-      return;
-    }
-
-    this.dialogRef.close({
-      confirmed: true,
-      dateFrom: this.data.sourceType === 'EMAIL' 
-        ? this.formatDate(this.dateFrom) 
-        : this.formatDate(this.selectedDate),
-      dateTo: this.data.sourceType === 'EMAIL' 
-        ? this.formatDate(this.dateTo) 
-        : null,
-      moveType: 'file'
-    });
-  }
-
-  private formatDate(date: Date): string {
+  formatDateForInput(date: Date | null): string {
     if (!date) return '';
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }
-
-
-  formatDateForInput(date: Date | null): string {
-  if (!date) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 }
