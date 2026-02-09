@@ -54,7 +54,7 @@ export class SummaryListComponent implements OnInit {
     tableHeaderButtons = [
         {
             id: "create",
-            label: "Add Summary",
+            label: "Add Summary Config",
             icon: "add",
             variant: "gradient",
         },
