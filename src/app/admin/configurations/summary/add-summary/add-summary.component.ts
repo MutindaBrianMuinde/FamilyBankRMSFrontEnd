@@ -252,8 +252,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (data.moduleTypeId) this.loadStatuses(data.moduleTypeId);
 
                 // Map backend data to frontend lists
-                if (data.balances) this.balances = data.balances;
-                if (data.statuses) this.statuses = data.statuses;
+                if (data.balances) {
+                    this.balances = data.balances;
+                    this.includeBalances = this.balances.length > 0;
+                } else {
+                    this.includeBalances = false;
+                }
+
+                if (data.statuses) {
+                    this.statuses = data.statuses;
+                    this.includeStatuses = this.statuses.length > 0;
+                } else {
+                    this.includeStatuses = false;
+                }
 
                 if (data.summaryComputationTree) {
                     try {
@@ -263,8 +274,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
                         // Handle nested structure: { balances: [], statuses: [], calculations: [] }
                         if (tree && typeof tree === 'object' && !Array.isArray(tree)) {
-                            if (tree.balances) this.balances = tree.balances;
-                            if (tree.statuses) this.statuses = tree.statuses;
+                            if (tree.balances) {
+                                this.balances = tree.balances;
+                                this.includeBalances = this.balances.length > 0;
+                            } else {
+                                this.includeBalances = false;
+                            }
+
+                            if (tree.statuses) {
+                                this.statuses = tree.statuses;
+                                this.includeStatuses = this.statuses.length > 0;
+                            } else {
+                                this.includeStatuses = false;
+                            }
 
                             if (tree.calculations) {
                                 // Existing nested format
@@ -325,6 +347,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         });
     }
 
+    // Toggle Flags
+    includeBalances: boolean = true;
+    includeStatuses: boolean = true;
+
     // --- Draft Persistence ---
     private readonly DRAFT_KEY = 'summary_config_draft';
 
@@ -336,7 +362,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             balances: this.balances,
             statuses: this.statuses,
             calculations: this.calculations,
-            currentStep: this.currentStep
+            currentStep: this.currentStep,
+            includeBalances: this.includeBalances,
+            includeStatuses: this.includeStatuses
         };
         localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
     }
@@ -357,6 +385,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     computed_name: c.computed_name || c.computedValueName
                 }));
                 this.currentStep = draft.currentStep || 1;
+                if (draft.includeBalances !== undefined) this.includeBalances = draft.includeBalances;
+                if (draft.includeStatuses !== undefined) this.includeStatuses = draft.includeStatuses;
+
                 this.updateAvailableSources();
             } catch (e) {
                 console.error('Failed to load draft', e);
@@ -375,13 +406,30 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (delta > 0) {
             if (this.currentStep === 1 && this.step1Form.invalid) return;
-            if (this.currentStep === 2 && this.balances.length === 0) {
-                this.notificationService.alertError('Please add at least one balance');
-                return;
+
+            // Step 2: Balances Validation
+            if (this.currentStep === 2) {
+                if (this.includeBalances && this.balances.length === 0) {
+                    this.notificationService.alertError('Please add at least one balance or disable balances');
+                    return;
+                }
             }
-            if (this.currentStep === 3 && this.statuses.length === 0) {
-                this.notificationService.alertError('Please add at least one status');
-                return;
+
+            // Step 3: Statuses Validation
+            if (this.currentStep === 3) {
+                if (this.includeStatuses && this.statuses.length === 0) {
+                    this.notificationService.alertError('Please add at least one status or disable statuses');
+                    return;
+                }
+
+                // Check before entering Step 4: Must have at least one source
+                const hasBalances = this.includeBalances && this.balances.length > 0;
+                const hasStatuses = this.includeStatuses && this.statuses.length > 0;
+
+                if (!hasBalances && !hasStatuses) {
+                    this.notificationService.alertError('You must select at least one data source (Balances or Statuses) to proceed to calculations.');
+                    return;
+                }
             }
         }
 
