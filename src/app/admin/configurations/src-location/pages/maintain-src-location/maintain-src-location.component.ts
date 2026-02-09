@@ -11,6 +11,7 @@ import { AddSrcLocationComponent } from "../add-src-location/add-src-location.co
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ReusableSrcLocationComponent } from "../reusable-src-location/reusable-src-location.component";
+import { MoveFilesDialogComponent, MoveFilesDialogData, MoveFilesDialogResult } from "../move-files-dialog/move-files-dialog.component";
 
 interface FileSource {
   id?: number;
@@ -51,9 +52,6 @@ export class MaintainSrcLocationComponent implements OnInit {
       label: "Source Type",
       field: "sourceType",
       width: "5ch"
-      // type: "badge",
-      // badgeText: (row: any) => row.sourceType,
-      // badgeClass: (row: any) => this.getSourceTypeBadge(row.sourceType),
     },
     {
       label: "Hostname",
@@ -61,10 +59,6 @@ export class MaintainSrcLocationComponent implements OnInit {
       fallback: "N/A",
       width: "10ch"
     },
-    // {
-    //   label: "Username",
-    //   field: "username",
-    // },
     {
       label: "Port",
       field: "port",
@@ -80,8 +74,6 @@ export class MaintainSrcLocationComponent implements OnInit {
       label: "Status",
       field: "status",
       type: "badge",
-      // badgeText: (row: any) => this.getStatusText(row.status),
-      // badgeClass: (row: any) => this.getStatusClass(row.status),
     },
   ];
 
@@ -95,6 +87,11 @@ export class MaintainSrcLocationComponent implements OnInit {
       label: "Edit",
       icon: "edit",
       onClick: (row: FileSource) => this.editFileSource(row),
+    },
+    {
+      label: "Download",
+      icon: "download",
+      onClick: (row: FileSource) => this.openMoveFilesDialog(row.sourceType),
     },
     {
       label: "Delete",
@@ -129,10 +126,8 @@ export class MaintainSrcLocationComponent implements OnInit {
 
         this.fileSources = rawData.map((item: any) => ({
           ...item,
-
           reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
           reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
-
           sourceType: item.sourceType ?? "N/A",
           status:
             item.status === true || item.status === false ? item.status : false,
@@ -207,6 +202,42 @@ export class MaintainSrcLocationComponent implements OnInit {
     });
   }
 
+  openMoveFilesDialog(sourceType: string): void {
+    const dialogData: MoveFilesDialogData = {
+      title: 'Move Files',
+      message: sourceType === 'EMAIL' 
+        ? 'Select the date range for emails to download:' 
+        : `Select the date for files to download from ${sourceType}:`,
+      confirmText: 'Move Folder',
+      cancelText: 'Cancel',
+      showFileOption: sourceType === 'SFTP', // Only show "Move File" button for SFTP
+      fileButtonText: 'Move File',
+      sourceType: sourceType
+    };
+
+    const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
+      disableClose: true,
+      width: '560px',
+      maxWidth: '90vw',
+      panelClass: 'move-files-dialog',
+      data: dialogData
+    });
+
+    dialogRef.afterClosed().subscribe((result: MoveFilesDialogResult) => {
+      if (result && result.confirmed) {
+        this.moveFiles(
+          sourceType,
+          result.dateFrom,
+          result.dateTo,
+          result.moveType
+        );
+      }
+    });
+  }
+
+
+
+  
   deactivateFileSource(row: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
@@ -215,17 +246,15 @@ export class MaintainSrcLocationComponent implements OnInit {
         message: `Are you sure you want to delete the file source "${row.sourceType}"? This action cannot be undone.`,
         confirmText: 'Delete',
         cancelText: 'Cancel',
-        // isWarning: true   // makes the confirm button red
       }
     });
   
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        // User clicked "Delete"
         this.configService.deleteFileSource(row.id).subscribe({
           next: () => {
             this.snackbar.alertSuccess(`source type "${row.sourceType}" deleted successfully!`);
-            this.refresh(); // reload table
+            this.refresh();
           },
           error: (err) => {
             console.error('Delete failed:', err);

@@ -307,6 +307,8 @@ getStatusBadgeClass(status: any): { text: string; class: string } {
       lock_open: 'Unlock',
       block: 'Block',
       check_circle: 'Activate',
+      download: 'Download',
+
     };
     return map[icon] || '';
   }
