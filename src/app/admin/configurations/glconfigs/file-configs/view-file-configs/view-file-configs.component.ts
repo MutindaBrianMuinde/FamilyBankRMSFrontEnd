@@ -50,7 +50,6 @@ export class ViewFileConfigsComponent implements OnInit {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          // API might return a single object or array
           this.fileConfig = Array.isArray(res) ? res[0] : res;
           this.buildView(this.fileConfig);
           this.loading = false;
@@ -75,7 +74,6 @@ export class ViewFileConfigsComponent implements OnInit {
       { label: 'Date Format', value: data.fileDateFormat },
     ];
 
-    // Actions
     this.entityActions = [
       {
         label: 'Edit',
@@ -84,12 +82,11 @@ export class ViewFileConfigsComponent implements OnInit {
       }
     ];
 
-    // Tabs: Source Locations
     this.tabs = [
       {
         label: 'Source Locations',
         icon: 'source_icon.svg',
-        data: data.sourceLocations ?? [], // expects array of source locations
+        data: data.sourceLocations ?? [], 
         columns: [
           { label: 'Location Name', field: 'name' },
           { label: 'Path / URL', field: 'path' },

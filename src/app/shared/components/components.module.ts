@@ -27,6 +27,7 @@ import { MakerCheckerComponent } from "./maker-checker/maker-checker.component";
 import { ReconDashboardCardComponent } from "./recon-dashboard-card/recon-dashboard-card.component";
 import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-ingestion-trends.component";
 import { ViewDetailsComponent } from './view-details/view-details.component';
+import { CardInputComponent } from './card-input/card-input.component';
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -47,6 +48,7 @@ import { ViewDetailsComponent } from './view-details/view-details.component';
     MakerCheckerComponent,
     DataIngestionTrendsComponent,
     ViewDetailsComponent,
+    CardInputComponent,
   ],
   imports: [
     CommonModule,
@@ -73,7 +75,8 @@ import { ViewDetailsComponent } from './view-details/view-details.component';
     BreakdownCardComponent,
     ProgressBarComponent,
     DataIngestionTrendsComponent,
-    ViewDetailsComponent
+    ViewDetailsComponent,
+    CardInputComponent
   ],
 })
 export class ComponentsModule {}

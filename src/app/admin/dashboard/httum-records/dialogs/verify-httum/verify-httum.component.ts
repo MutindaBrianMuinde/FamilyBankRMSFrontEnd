@@ -73,21 +73,13 @@ export class VerifyHttumComponent implements OnInit {
       .subscribe(
         {
           next: (res: VerifyResponse) => {
-
             console.log('response', res);
-
-            if (res.data.statusCode == 200) {
-              this.snackbar.showNotification("Pending HTTUM verified sucessfully", "snackbar-success");
-              this.dialogRef.close('success');
-            } else if (res.data.statusCode != 200) {
-              this.dialogRef.close();
-              throw new UserError(res.data.message);
-            }
+            this.snackbar.showNotification("Pending HTTUM verified sucessfully", "snackbar-success");
+            this.dialogRef.close('success');
           },
           error: (err) => {
             this.dialogRef.close();
-            throw new UserError(err.message);;
-
+            this.snackbar.showNotification(err.error.message, "snackbar-danger");
           }
         }
       );
@@ -99,21 +91,13 @@ export class VerifyHttumComponent implements OnInit {
       .subscribe(
         {
           next: (res: VerifyResponse) => {
-
             console.log('response', res);
-
-            if (res.data.statusCode == 200) {
-              this.snackbar.showNotification("Pending HTTUM verified sucessfully", "snackbar-success");
-              this.dialogRef.close('success');
-            } else if (res.data.statusCode != 200) {
-              this.dialogRef.close();
-              throw new UserError(res.data.message);
-            }
+            this.snackbar.showNotification("Pending HTTUM verified sucessfully", "snackbar-success");
+            this.dialogRef.close('success');
           },
           error: (err) => {
             this.dialogRef.close();
-            throw new UserError(err.message);;
-
+            this.snackbar.showNotification(err.error.message, "snackbar-danger");
           }
         }
       );
@@ -133,12 +117,12 @@ export class VerifyHttumComponent implements OnInit {
               this.dialogRef.close('success');
             } else if (res.data.statusCode != 200) {
               this.dialogRef.close();
-              throw new UserError(res.data.message);
+              this.snackbar.showNotification(res.data.message, "snackbar-danger");
             }
           },
           error: (err) => {
             this.dialogRef.close();
-            throw new UserError(err.message);;
+            throw new UserError(err.error.message);;
 
           }
         }

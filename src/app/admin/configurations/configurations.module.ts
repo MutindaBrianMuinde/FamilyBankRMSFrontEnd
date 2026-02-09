@@ -48,11 +48,14 @@ import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.comp
 import { MatchingConfigurationsComponent } from './matching-configurations/matching-configurations.component';
 import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
 import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component';
+import { ExceptionsComponent } from './pages/exceptions/exceptions.component';
+
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
         BatchFileDownloadResponseComponent,
         ReconManagementComponent,
+        ExceptionsComponent,
         SubsidiaryComponent,
         AddSubsidiaryComponent,
         ViewSubsidiaryComponent,

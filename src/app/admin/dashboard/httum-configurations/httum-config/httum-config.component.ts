@@ -26,8 +26,8 @@ export class HttumConfigComponent implements OnInit {
     { label: "Transaction Category", field: "transactionCategory"},
     { label: "Source Type", field: "sourceType" },
     { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
     { label: "Created By", field: "createdBy" },
+    { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
   approvedColumns = [
@@ -36,8 +36,8 @@ export class HttumConfigComponent implements OnInit {
     { label: "Transaction Category", field: "transactionCategory"},
     { label: "Source Type", field: "sourceType" },
     { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
     { label: "Created By", field: "createdBy" },
+    { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
   pendingDeletionColumns = [
@@ -46,8 +46,8 @@ export class HttumConfigComponent implements OnInit {
     { label: "Transaction Category", field: "transactionCategory"},
     { label: "Source Type", field: "sourceType" },
     { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
     { label: "Created By", field: "createdBy" },
+    { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
   view = [
