@@ -36,11 +36,13 @@ import { MatSortModule } from '@angular/material/sort';
 // ───── Your directives ─────
 import { RoleFilterDirective } from '../directivies/role-filter.directive';
 import { WeakRoleFilterDirective } from '../directivies/weak-role-filter.directive';
+import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-directive/horizontal-scroll.directive';
 
 @NgModule({
   declarations: [
     RoleFilterDirective,
     WeakRoleFilterDirective,
+    HorizontalScrollDirective
   ],
   imports: [
     CommonModule,
@@ -91,6 +93,7 @@ import { WeakRoleFilterDirective } from '../directivies/weak-role-filter.directi
     // ---- DIRECTIVES ------------------------------------------------------
     RoleFilterDirective,
     WeakRoleFilterDirective,
+    HorizontalScrollDirective,
 
     // ---- MATERIAL (re-exported for convenience) -------------------------
     MatIconModule,

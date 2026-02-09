@@ -51,6 +51,9 @@ import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/
 import { ExceptionsComponent } from './pages/exceptions/exceptions.component';
 import { ViewMatchingConfigurationComponent } from './view-matching-configuration/view-matching-configuration.component';
 
+import { SummaryListComponent } from './summary/summary-list/summary-list.component';
+import { AddSummaryComponent } from './summary/add-summary/add-summary.component';
+import { ViewSummaryDialogComponent } from './summary/view-summary-dialog/view-summary-dialog.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
@@ -80,6 +83,9 @@ import { ViewMatchingConfigurationComponent } from './view-matching-configuratio
         ViewMatchingConfigurationComponent,
 
 
+        SummaryListComponent,
+        AddSummaryComponent,
+        ViewSummaryDialogComponent
     ],
     imports: [
         CommonModule,

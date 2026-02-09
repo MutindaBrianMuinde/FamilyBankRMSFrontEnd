@@ -148,6 +148,17 @@ export class ConfigshandlerService {
     return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
   }
 
+  searchAllModuleTypes(params: {
+    page: number;
+    size: number;
+    sortBy?: string;
+    direction?: string;
+    keyword?: string;
+  }) {
+    return this.http.get<any>(`${this.moduleType_url}/search`, { params });
+  }
+  
+
   updateModuleType(id: number, data: any): Observable<any> {
     return this.http.put(`${this.moduleType_url}/update/${id}`, data);
   }
