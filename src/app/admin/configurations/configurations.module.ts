@@ -49,6 +49,7 @@ import { MatchingConfigurationsComponent } from './matching-configurations/match
 import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
 import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component';
 import { ExceptionsComponent } from './pages/exceptions/exceptions.component';
+import { ViewMatchingConfigurationComponent } from './view-matching-configuration/view-matching-configuration.component';
 
 @NgModule({
     declarations: [
@@ -76,6 +77,7 @@ import { ExceptionsComponent } from './pages/exceptions/exceptions.component';
         MatchingConfigurationsComponent,
         AddMatchingConfigurationComponent,
         ViewMatchingConfigDialogComponent,
+        ViewMatchingConfigurationComponent,
 
 
     ],
