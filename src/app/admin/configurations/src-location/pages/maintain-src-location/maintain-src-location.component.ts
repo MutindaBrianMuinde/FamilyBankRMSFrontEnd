@@ -234,10 +234,48 @@ export class MaintainSrcLocationComponent implements OnInit {
       }
     });
   }
+/**
+ * Move Files with Dynamic Error Handling
+ */
+moveFiles(sourceType: string, dateFrom?: string, dateTo?: string, moveType?: 'folder' | 'file'): void {
+  this.isLoading = true;
+
+  // Call your API service to move files
+  this.configService.moveFiles(sourceType, dateFrom, dateTo, moveType).subscribe({
+    next: (response) => {
+      this.isLoading = false;
+      this.snackbar.alertSuccess('Files moved successfully');
+      this.refresh(); // Refresh the table if needed
+    },
+    error: (error) => {
+      this.isLoading = false;
+      
+      // Extract dynamic error message from backend
+      let errorMessage = 'An error occurred while moving files';
+      let errorCode = '';
+      
+      if (error.error) {
+        errorMessage = error.error.message || errorMessage;
+        errorCode = error.error.errorCode || '';
+      }
+      
+      // Handle specific error codes but ALWAYS use the backend message
+      switch (errorCode) {
+        case 'DUPLICATE_RECORD_EXISTS':
+          // Show dialog with the exact backend message
+          this.handleDuplicateFileError(errorMessage, sourceType, dateFrom, dateTo, moveType);
+          break;
+        default:
+          // For all other errors, show the exact backend error message
+          this.snackbar.alertError(errorMessage);
+      }
+    }
+  });
+}
 
 
 
-  
+
   deactivateFileSource(row: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
