@@ -266,24 +266,30 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             if (tree.balances) this.balances = tree.balances;
                             if (tree.statuses) this.statuses = tree.statuses;
 
-                            const calcs = tree.calculations || [];
-                            this.calculations = calcs.map((c: any) => {
-                                if (c.operands) return { ...c, computed_name: c.computed_name || c.computedValueName };
-                                // Legacy conversion
-                                const operands: CalculationOperand[] = [
-                                    { source: c.value1 || c.source1, operator: c.operator1 || c.operator },
-                                    { source: c.value2 || c.source2, operator: c.operator2 }
-                                ];
-                                if (c.source3 || c.value3) {
-                                    operands.push({ source: c.source3 || c.value3 });
-                                } else {
-                                    operands[1].operator = undefined;
-                                }
-                                return {
-                                    operands,
-                                    computed_name: c.computed_name || c.computedValueName
-                                };
-                            });
+                            if (tree.calculations) {
+                                // Existing nested format
+                                const calcs = tree.calculations || [];
+                                this.calculations = calcs.map((c: any) => {
+                                    if (c.operands) return { ...c, computed_name: c.computed_name || c.computedValueName };
+                                    // Legacy conversion within nested
+                                    const operands: CalculationOperand[] = [
+                                        { source: c.value1 || c.source1, operator: c.operator1 || c.operator },
+                                        { source: c.value2 || c.source2, operator: c.operator2 }
+                                    ];
+                                    if (c.source3 || c.value3) {
+                                        operands.push({ source: c.source3 || c.value3 });
+                                    } else {
+                                        operands[1].operator = undefined;
+                                    }
+                                    return {
+                                        operands,
+                                        computed_name: c.computed_name || c.computedValueName
+                                    };
+                                });
+                            } else {
+                                // NEW FLATTENED FORMAT DETECTED
+                                this.reconstructCalculationsFromFlat(tree);
+                            }
                         }
                         // Fallback for legacy array format
                         else if (Array.isArray(tree)) {
@@ -600,17 +606,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.isLoading = true;
 
-        // Construct payload aligned with SummaryConfig and backend Map requirement
         const payload = {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
             summaryComputationTree: {
-                balances: this.balances,
-                statuses: this.statuses,
-                calculations: this.calculations.map(c => ({
-                    operands: c.operands,
-                    computed_name: c.computed_name
-                }))
-            }
+                ...this.flattenCalculations()
+            },
+            balances: this.balances,
+            statuses: this.statuses
         };
 
         if (this.mode === 'edit' && this.summaryId) {
@@ -681,5 +683,79 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     onCancel(): void {
         this.clearDraft();
         this.router.navigate(['/admin/configurations/summary']);
+    }
+
+    private flattenCalculations(): any {
+        const result: any = {};
+        let valueCounter = 1;
+        let operatorCounter = 1;
+        let computedNameCounter = 1;
+        let previousResultName: string | null = null;
+
+        this.calculations.forEach((calc, calcIndex) => {
+            const operands = calc.operands || [];
+            if (operands.length === 0) return;
+
+            operands.forEach((op, opIndex) => {
+                if (opIndex === 0) {
+                    if (calcIndex > 0 && previousResultName && op.source === previousResultName) {
+                        // Skip emitting value_N if it matches previous result
+                    } else {
+                        result[`value_${valueCounter++}`] = op.source;
+                    }
+                } else {
+                    const prevOp = operands[opIndex - 1];
+
+                    result[`operator_${operatorCounter++}`] = prevOp.operator;
+                    result[`value_${valueCounter++}`] = op.source;
+
+                    if (opIndex === operands.length - 1) {
+                        const name = calc.computed_name;
+                        result[`computed_value_name_${computedNameCounter++}`] = name;
+                        previousResultName = name;
+                    } else {
+                        const name = `intermediate_${Date.now()}_${computedNameCounter}`;
+                        result[`computed_value_name_${computedNameCounter++}`] = name;
+                    }
+                }
+            });
+        });
+
+        return result;
+    }
+
+    // Helper to reconstruct UI model from flattened backend payload
+    private reconstructCalculationsFromFlat(tree: any): void {
+        this.calculations = [];
+        let i = 1;
+        const operands: CalculationOperand[] = [];
+
+        if (tree[`value_${i}`]) {
+            operands.push({ source: tree[`value_${i}`] });
+        }
+
+        while (tree[`operator_${i}`] && tree[`value_${i + 1}`]) {
+            const op = tree[`operator_${i}`];
+            const nextSource = tree[`value_${i + 1}`];
+
+            if (operands.length > 0) {
+                operands[operands.length - 1].operator = op;
+            }
+
+            operands.push({ source: nextSource });
+            i++;
+        }
+
+        let finalName = '';
+        if (i > 1 && tree[`computed_value_name_${i - 1}`]) {
+            finalName = tree[`computed_value_name_${i - 1}`];
+        }
+
+        if (operands.length > 0) {
+            this.calculations.push({
+                operands: operands,
+                computed_name: finalName
+            });
+        }
     }
 }
