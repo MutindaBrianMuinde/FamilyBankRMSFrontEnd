@@ -55,39 +55,44 @@ export interface TableColumn {
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   @Input() columns: TableColumn[] = [];
+  activeActions: any[] = [];
   baseColumns = [
     { label: "ID", field: "index", width: "5ch" },
     { label: "GL Account", field: "glName", width: "7ch" },
     { label: "Currency", field: "currencyName", width: "8ch" },
     { label: "Module Type", field: "moduleTypeName", width: "8ch" },
-    { label: "Status", field: "status", type: "badge", width: "12ch" },
   ];
 
-  rejectedColumns = [
-    ...this.baseColumns,
-    { label: "Rejection Reason", field: "reason" },
-  ];
+  requestedByColumn = { label: "Requested By", field: "createdBy", width: "12ch" };
+  approvedByColumn = { label: "Approved By", field: "verifiedBy", width: "12ch" };
+  rejectionReasonColumn = { label: "Rejection Reason", field: "reason", width: "20ch" };
+  statusColumn = { label: "Status", field: "status", type: "badge", width: "12ch" };
 
-  activeActions = [
-    {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/gl-maintenance/view",
-          row.id,
-        ]),
-    },
-    { label: 'Edit', icon: 'edit', onClick: (row: GLAccount) => this.openGL('edit', row) },
-  ];
+  // rejectedColumns = [
+  //   ...this.baseColumns,
+  //   { label: "Rejection Reason", field: "reason" },
+  // ];
 
-  pendingActions = [
-    ...this.activeActions,
-    { label: "Approve", icon: "check_circle", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE") },
-    { label: "Reject", icon: "cancel", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT") },
-  ];
+  getActiveActions() {
+    return [
+      {
+        label: "View",
+        icon: "visibility",
+        onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id]),
+      },
+      { label: 'Edit', icon: 'edit', onClick: (row: GLAccount) => this.openGL('edit', row) },
+    ];
+  }
 
-  rejectedActions = this.activeActions;
+  getPendingActions() {
+    return [
+      ...this.getActiveActions(),
+      { label: "Approve", icon: "check_circle", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE") },
+      { label: "Reject", icon: "cancel", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT") },
+    ];
+  }
+
+  rejectedActions = this.getActiveActions;
 
   filteredGLs: GLAccount[] = [];
   activeGLs: GLAccount[] = [];
@@ -148,8 +153,8 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
-  this.onApprovalStatusFilterChange(status);
-}
+    this.onApprovalStatusFilterChange(status);
+  }
 
   ngAfterViewInit(): void {
     this.dataSource.paginator = this.paginator;
@@ -171,22 +176,41 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   onApprovalStatusFilterChange(statusId: string): void {
     this.selectedApprovalStatus = statusId as any;
 
+    this.updateColumnsForStatus(this.selectedApprovalStatus);
+
     switch (statusId) {
       case 'APPROVED':
         this.filteredGLs = [...this.activeGLs];
-        this.activeActions = this.activeActions;
+        this.activeActions = this.getActiveActions();
         break;
       case 'PENDING':
         this.filteredGLs = [...this.pendingGLs];
-        this.activeActions = this.pendingActions;
+        this.activeActions = this.getPendingActions();
         break;
       case 'REJECTED':
         this.filteredGLs = [...this.rejectedGLs];
-        this.activeActions = this.rejectedActions;
+        this.activeActions = this.getActiveActions();
         break;
       default:
         this.filteredGLs = [...this.activeGLs, ...this.pendingGLs, ...this.rejectedGLs];
-        this.activeActions = this.activeActions;
+        this.activeActions = this.getActiveActions();
+        break;
+    }
+  }
+
+  updateColumnsForStatus(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
+    switch (status) {
+      case 'APPROVED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn,];
+        break;
+      case 'PENDING':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn,];
+        break;
+      case 'REJECTED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.rejectionReasonColumn, this.statusColumn,];
+        break;
+      default:
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn,];
         break;
     }
   }
