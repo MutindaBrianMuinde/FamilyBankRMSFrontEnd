@@ -44,6 +44,7 @@ import { DragDropModule } from "@angular/cdk/drag-drop";
 import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component";
 import { ViewTransactionComponent } from './manual-triggers/view-transaction/view-transaction.component';
 import { TransactionProfileComponent } from './reconciliation/transaction-profile/transaction-profile.component';
+import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/gl-recon-analytics.component';
 
 @NgModule({
   declarations: [
@@ -60,7 +61,8 @@ import { TransactionProfileComponent } from './reconciliation/transaction-profil
     ColumnPreferenceModalComponent,
     ManualMatchingMakerCheckerComponent,
     ViewTransactionComponent,
-    TransactionProfileComponent
+    TransactionProfileComponent,
+    GlReconAnalyticsComponent
   ],
   imports: [
     DragDropModule,

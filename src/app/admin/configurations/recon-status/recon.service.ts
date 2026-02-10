@@ -402,6 +402,25 @@ onboardExceptions(
   getAllFileConfigurations(): Observable<any> {
     return this.http.get<any>(`${environment.apiUrl}/file-configs`);
   }
+
+  //Compute Variance
+  public computeVariance(params: {moduleTypeId: any, date: any}): Observable<any>{
+    const url = `${environment.baseUrl}/api/v1/variance-calculation`
+    return this.http.post<any>(url, params)
+  }
+
+  //Get Variance computed on specific Dates
+  public getVariancebyDate(params: {moduleTypeId: any, date: any, page: number, size: number }): Observable<any>{
+    const url = `${environment.baseUrl}/api/v1/variance-calculation/fetch-by-date`
+    return this.http.get<any>(url, {params})
+  }
+
+  //Get Variance History
+  public fetchVarianceHistory(params: {moduleTypeId: any, page: number, size: number }): Observable<any>{
+    const url = `${environment.baseUrl}/api/v1/variance-calculation/all`
+    return this.http.get<any>(url, {params})
+  }
+
 }
 
 
