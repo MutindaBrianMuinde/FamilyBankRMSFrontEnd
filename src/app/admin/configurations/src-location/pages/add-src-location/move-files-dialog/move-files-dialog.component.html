@@ -16,7 +16,7 @@
           <input 
             type="date" 
             [(ngModel)]="selectedDate"
-            [max]="formatDateForInput(maxDate)"
+            [max]="maxDate"
             required
             class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
             placeholder="Select date" />
@@ -24,13 +24,13 @@
       </div>
       
       <!-- Date Range Pickers for EMAIL -->
-      <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs  grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="">
           <label class="block text-sm font-medium text-gray-700 mb-1">From Date</label>
           <input 
             type="date" 
             [(ngModel)]="dateFrom"
-            [max]="formatDateForInput(dateTo || maxDate)"
+            [max]="dateTo || maxDate"
             required
             class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
             placeholder="Start date" />
@@ -41,8 +41,8 @@
           <input 
             type="date" 
             [(ngModel)]="dateTo"
-            [min]="formatDateForInput(dateFrom)"
-            [max]="formatDateForInput(maxDate)"
+            [min]="dateFrom"
+            [max]="maxDate"
             required
             class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
             placeholder="End date" />
@@ -62,34 +62,31 @@
   </div>
   
   <!-- Action Buttons -->
- <div class="flex justify-end mt-6 gap-4">
-  <button 
-    mat-stroked-button 
-    class="w-32 h-10 text-sm font-medium text-red-500 border border-red-600 rounded-md hover:bg-red-50 cancel-button"
-    (click)="onCancel()">
-    {{ data.cancelText }}
-  </button>
-  
-  <button 
-    *ngIf=""
-    mat-raised-button 
-    color="primary"
-    class="w-40 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button"
-    style="background-color: #00a5e4"
-    [disabled]="!isDateValid()"
-    (click)="onConfirmFile()"
-    >
-    {{ data.fileButtonText || 'Move File' }}
-  </button>
-  
-  <button 
-    mat-raised-button 
-    color="primary"
-    class="w-40 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 action-button"
-     style="background-color: #2a5caa"  
-    [disabled]="!isDateValid()"
-    (click)="onConfirmFolder()">
-    {{ data.confirmText }}
-  </button>
-</div>
+  <div class="flex justify-end mt-6 gap-4">
+    <button 
+      mat-stroked-button 
+      class="w-32 h-10 text-sm font-medium text-red-500 border border-red-600 rounded-md hover:bg-red-50 cancel-button"
+      (click)="onCancel()">
+      {{ data.cancelText }}
+    </button>
+    
+    <button 
+      *ngIf="data.showFileOption"
+      mat-raised-button 
+      class="w-40 h-10 text-sm font-medium text-white rounded-md disabled:opacity-50 action-button"
+      style="background-color: #00a5e4"
+      [disabled]="!isDateValid()"
+      (click)="onConfirmFile()">
+      {{ data.fileButtonText || 'Move File' }}
+    </button>
+    
+    <button 
+      mat-raised-button 
+      class="w-40 h-10 text-sm font-medium text-white rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 action-button"
+      style="background-color: #2a5caa"  
+      [disabled]="!isDateValid()"
+      (click)="onConfirmFolder()">
+      {{ data.confirmText }}
+    </button>
+  </div>
 </div>
