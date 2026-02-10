@@ -10,8 +10,7 @@ import {
   MoveFilesDialogResult 
 } from '../pages/add-src-location/move-files-dialog/move-files-dialog.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { ProgressDialogComponent } from './add-src-location/add-src-location.component';
-// import { ProgressDialogComponent } from '../add-src-location/add-src-location.component';
+import { ProgressDialogComponent } from '../progress-dialog/progress-dialog.component';
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -77,9 +76,6 @@ export class MoverService {
 
 
 
-   /**
-   * Move Files Implementation
-   */
   moveFiles(
     sourceType: string,
     dateFrom?: string,
@@ -160,7 +156,6 @@ export class MoverService {
           }
         },
         error: (error: any) => {
-          // Extract dynamic error message from backend
           let errorMessage = 'An error occurred while moving files';
           let errorCode = '';
           
@@ -169,7 +164,6 @@ export class MoverService {
             errorCode = error.error.errorCode || '';
           }
           
-          // Handle specific error codes
           if (errorCode === 'DUPLICATE_RECORD_EXISTS') {
             this.handleDuplicateFileError(
               errorMessage, 
@@ -191,9 +185,7 @@ export class MoverService {
 
 
 
-   /**
-   * Handle Duplicate File Error
-   */
+
   private handleDuplicateFileError(
     message: string, 
     sourceType: string, 
@@ -225,10 +217,7 @@ export class MoverService {
 
 
 
-  /**
-   * Poll Download Progress
-   */
-  private pollDownloadProgress(
+ private pollDownloadProgress(
     sourceType: string, 
     taskId: string,
     onSuccess?: () => void
@@ -244,14 +233,12 @@ export class MoverService {
     }
 
     if (progressObservable) {
-      // Show progress dialog
       const progressDialogRef = this.dialog.open(ProgressDialogComponent, {
         disableClose: true,
         width: "400px",
         data: { taskId, sourceType },
       });
 
-      // Poll every 2 seconds
       interval(2000)
         .pipe(
           switchMap(() => progressObservable!),
@@ -293,9 +280,7 @@ export class MoverService {
     }
   }
 
-  /**
-   * Cleanup
-   */
+
   destroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
