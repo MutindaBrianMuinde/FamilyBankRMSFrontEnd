@@ -2,9 +2,9 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-progress-dialog',
-  imports: [],
+  standalone: false,
   templateUrl: './progress-dialog.component.html',
-  styleUrl: './progress-dialog.component.sass'
+  styleUrl: './progress-dialog.component.scss'
 })
 export class ProgressDialogComponent {
 
