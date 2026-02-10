@@ -18,6 +18,7 @@ export class HttumConfigComponent implements OnInit {
   approved: any[] = []
   pendingDeletion: any[] = [];
   filteredData: any[] = [];
+
   isLoading = true;
 
   statusOptions = [
@@ -88,7 +89,6 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-
   constructor(
     private router: Router,
     private dialog: MatDialog,
@@ -96,8 +96,39 @@ export class HttumConfigComponent implements OnInit {
     private httumService: ServiceService,
   ) {}
 
+  statusCards = [
+    {
+      key: 'PENDING',
+      title: 'Pending',
+      count: () => this.pending.length,
+      icon: 'pending.svg'
+    },
+    {
+      key: 'APPROVED',
+      title: 'Approved',
+      count: () => this.approved.length,
+      icon: 'approved.svg'
+    },
+    {
+      key: 'PENDING_DELETE',
+      title: 'Pending Delete',
+      count: () => this.pendingDeletion.length,
+      icon: 'rejected.svg'
+    }
+  ];
+
   ngOnInit(): void {
     this.loadAllHTTUMConfig();
+  }
+
+  onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'PENDING_DELETE') {
+    this.onApprovalStatusFilterChange(status);
+  }
+
+  private normalizeToArray(data: any): any[] {
+    if (!data) return [];              // null, undefined, empty → []
+    if (Array.isArray(data)) return data;
+    return [data];
   }
 
   onApprovalStatusFilterChange(statusId: string | null): void {
@@ -144,108 +175,28 @@ export class HttumConfigComponent implements OnInit {
     }
   }
 
-  updateFilteredHTTUMConfig(): void {
-    this.onApprovalStatusFilterChange(this.selectedStatus || null);
-  }
-
   loadAllHTTUMConfig(): void {
     this.isLoading = true;
 
-    const baseParams = (status: string) => {
-      let params = new HttpParams()
-        .set('status', status)
-
-      return params;
-    };
+    const baseParams = (status: string) =>
+      new HttpParams().set('status', status);
 
     forkJoin({
-      approved: this.httumService.fetchRollback(baseParams('APPROVED')),
-      pending: this.httumService.fetchRollback(baseParams('PENDING')),
-      pending_delete: this.httumService.fetchRollback(baseParams('PENDING_DELETE')),
+      approved: this.httumService.fetchHTTUMConfig(baseParams('APPROVED')),
+      pending: this.httumService.fetchHTTUMConfig(baseParams('PENDING')),
+      pending_delete: this.httumService.fetchHTTUMConfig(baseParams('PENDING_DELETE')),
     }).subscribe({
       next: ({ approved, pending, pending_delete }) => {
-        this.approved = (approved || []);
+        this.approved = this.normalizeToArray(approved);
+        this.pending = this.normalizeToArray(pending);
+        this.pendingDeletion = this.normalizeToArray(pending_delete);
 
-        this.pending =
-          (pending || []);
-
-        this.pendingDeletion =
-          (pending_delete || []);
-
-        // Apply current filter AFTER loading all data
-        this.updateFilteredHTTUMConfig();
+        this.selectedStatus = 'PENDING';
+        this.onApprovalStatusFilterChange(this.selectedStatus);
         this.isLoading = false;
       },
-      error: (err) => {
-        console.error('Error loading rollbacks', err);
-        this.isLoading = false;
-      }
+      error: () => (this.isLoading = false)
     });
-  }
-
-  updateTable(event: number) {
-    this.loadAllHTTUMConfig();
-  }
-
-  updateSearch(event:any[],status){
-    console.log('SEARCH EVENT HIT', event, status);
-    this.searchGen(event[0], event[1], event[2], status)
-  }
-
-  searchRollbacks(page, size, value: string, status): void {
-    this.isLoading = true;
-
-    const baseParams = (status: string) => {
-      let params = new HttpParams()
-        .set("page", page)
-        .set("size", size)
-        .set("status", status)
-        .set("searchValue", value)
-
-      return params;
-    };
-
-    forkJoin({
-      approved: this.httumService.fetchRollback(baseParams('APPROVED')),
-      pending: this.httumService.fetchRollback(baseParams('PENDING')),
-      pending_delete: this.httumService.fetchRollback(baseParams('PENDING_DELETE')),
-    }).subscribe({
-      next: ({ approved, pending, pending_delete }) => {
-        this.approved =
-          (approved.entity?.data || []);
-
-        this.pending =
-          (pending.entity?.data || []);
-
-        this.pendingDeletion =
-          (pending_delete.entity?.data || []);
-
-        // Apply current filter AFTER loading all data
-        this.updateFilteredHTTUMConfig();
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Error loading rollbacks', err);
-        this.isLoading = false;
-      }
-    });
-  }
-
-  searchGen(page, size, value: string, status) {
-    const params = new HttpParams()
-      .set("page", page)
-      .set("size", size)
-      .set("status", status)
-      .set("searchValue", value)
-    this.httumService
-      .globalHTTUMConfigSearch(params)
-      .subscribe({
-        next: (res) => {
-          console.log("search data", res.entity.data)
-          this.isLoading = false;
-          // this.httumDataMap[status] = res.entity.data || [];
-        },
-      });
   }
 
   addHTTUMConfig(): void {

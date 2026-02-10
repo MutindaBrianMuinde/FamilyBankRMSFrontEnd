@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { ViewRollbackComponent } from './view-rollback/view-rollback.component';
 
 @Component({
   selector: 'app-rollback',
@@ -66,7 +67,7 @@ export class RollbackComponent implements OnInit{
     {
       label: 'View',
       icon: 'visibility',
-      onClick: (row: any) => this.router.navigate(["/users/rollback/view", row.id]),
+      onClick: (row: any) => this.viewRollback(row),
     },
   ];
 
@@ -209,6 +210,19 @@ export class RollbackComponent implements OnInit{
       if (result === 'success') {
         this.loadAllRollbacks();
       }
+    });
+  }
+
+  viewRollback(rollback) {
+    console.log("Rollback being sent:", rollback);
+    const dialogRef = this.dialog.open(ViewRollbackComponent, {
+      data: {
+        rollback: rollback,
+        action: "details",
+      },
+      width: "1000px",
+    });
+    dialogRef.afterClosed().subscribe((res) => {
     });
   }
 

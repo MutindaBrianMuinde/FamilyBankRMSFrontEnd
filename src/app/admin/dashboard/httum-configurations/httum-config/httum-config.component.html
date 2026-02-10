@@ -6,15 +6,29 @@
             [TableSubtitle]="'List of httum configurations in the system.'"
             searchPlaceholder="Search HTTUM..."
             [columns]="baseColumns"
-            [showModuleTypeFilter]="true"
+            [addButtonLabel]="'Add HTTUM Config'"
+            [showModuleTypeFilter]="false"
             [moduleTypes]="statusOptions"
             (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
             [data]="filteredData"
-            [actions]="pendingActions"
-            (update)="updateTable($event)"
-            (search)="updateSearch($event,'PENDING')"
+            [actions]="currentActions"
             (add)="addHTTUMConfig()"
-        ></app-httum-config-table>
+        >
+        <div page-widgets class="kpi-grid mb-4">
+            <app-card
+            *ngFor="let card of statusCards"
+            [cardData]="{
+                title: card.title,
+                count: card.count(),
+                icon: card.icon,
+                key: card.key
+            }"
+            (cardClick)="onStatusCardClick($event)"
+            [class.active]="selectedStatus === card.key"
+            >
+            </app-card>
+        </div>
+        </app-httum-config-table>
 
         <!-- LOADER (Global, but can add per tab if needed) -->
         <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">

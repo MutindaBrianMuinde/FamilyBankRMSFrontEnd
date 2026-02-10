@@ -29,6 +29,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   searchText: string = '';
   @Output() searchIn = new EventEmitter<string>();
   @Output() rowClick = new EventEmitter<any>();
+  @Output() search = new EventEmitter<string>();
   @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
   @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
 
@@ -92,13 +93,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
       const selected = value as ModuleTypeOption;
       this.moduleTypeChanged.emit(selected.id);
     });
-    this.search$.pipe(debounceTime(400), distinctUntilChanged()).subscribe(value => {
-      this.searchEm.emit([
-        this.pageIndex,
-        this.pageSize,
-        value
-      ]);
-    });
+    this.applyFilter();
   }
 
   ngOnDestroy(): void {
@@ -121,8 +116,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
       }
     }
     if (changes['data']) {
-      this.filteredData = [...this.data];
-      this.updatePagedData();
+      this.applyFilter();
     }
   }
 
@@ -208,9 +202,26 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     this.add.emit();
   }
 
-  onSearchChange(value: string) {
-    this.searchValue = value;
-    this.search$.next(value);
+  onSearch(): void {
+    this.pageIndex = 0;
+    this.applyFilter();
+  }
+
+  applyFilter(): void {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (!term) {
+      this.filteredData = [...this.data];
+    } else {
+      this.filteredData = this.data.filter(row =>
+        Object.values(row).some(value =>
+          String(value).toLowerCase().includes(term)
+        )
+      );
+    }
+
+    this.pageIndex = 0;
+    this.updatePagedData();
   }
 
   get showSelectColumn(): boolean {
@@ -327,5 +338,11 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   toggleRow(row: any, event: Event): void {
     event.stopPropagation();
     this.selection.toggle(row);
+  }
+
+  clearSearch() {
+    this.searchText = '';
+    this.search.emit('');
+     this.applyFilter(); 
   }
 }
