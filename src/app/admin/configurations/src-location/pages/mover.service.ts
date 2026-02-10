@@ -190,5 +190,38 @@ export class MoverService {
 
 
 
+   /**
+   * Handle Duplicate File Error
+   */
+  private handleDuplicateFileError(
+    message: string, 
+    sourceType: string, 
+    dateFrom?: string, 
+    dateTo?: string, 
+    moveType?: 'folder' | 'file',
+    sourceLocationId?: number,
+    username?: string,
+    onSuccess?: () => void
+  ): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'File Already Exists',
+        message: message,
+        confirmText: 'Overwrite',
+        cancelText: 'Cancel'
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        // User confirmed - attempt to overwrite
+        this.snackbar.alertInfo('Overwrite functionality to be implemented');
+        // TODO: Call moveFiles with overwrite flag when backend supports it
+      }
+    });
+  }
+
+
 
 }
