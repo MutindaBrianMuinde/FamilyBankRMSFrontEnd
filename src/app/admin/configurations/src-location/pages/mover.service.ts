@@ -24,5 +24,11 @@ export enum SourceType {
 })
 export class MoverService {
 
-  constructor() { }
+   private destroy$ = new Subject<void>();
+
+  constructor(
+    private dialog: MatDialog,
+    private reconService: ReconService,
+    private snackbar: SnackbarService
+  ) {}
 }
