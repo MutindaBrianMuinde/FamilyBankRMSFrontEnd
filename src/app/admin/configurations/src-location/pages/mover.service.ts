@@ -31,4 +31,52 @@ export class MoverService {
     private reconService: ReconService,
     private snackbar: SnackbarService
   ) {}
+
+
+/**
+   * Open Move Files Dialog
+   */
+  openMoveFilesDialog(
+    sourceType: string, 
+    onSuccess?: () => void,
+    sourceLocationId?: number,
+    username?: string
+  ): void {
+    const dialogData: MoveFilesDialogData = {
+      title: 'Move Files',
+      message: sourceType === 'EMAIL' 
+        ? 'Select the date range for emails to download:' 
+        : `Select the date for files to download from ${sourceType}:`,
+      confirmText: 'Move Folder',
+      cancelText: 'Cancel',
+      showFileOption: sourceType === SourceType.SFTP,
+      fileButtonText: 'Move File',
+      sourceType: sourceType
+    };
+
+    const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
+      disableClose: true,
+      width: '560px',
+      maxWidth: '90vw',
+      panelClass: 'move-files-dialog',
+      data: dialogData
+    });
+
+    dialogRef.afterClosed().subscribe((result: MoveFilesDialogResult) => {
+      if (result && result.confirmed) {
+        this.moveFiles(
+          sourceType,
+          result.dateFrom,
+          result.dateTo,
+          result.moveType,
+          sourceLocationId,
+          username,
+          onSuccess
+        );
+      }
+    });
+  }
+
+
+
 }
