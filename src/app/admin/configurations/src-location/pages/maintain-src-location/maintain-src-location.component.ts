@@ -11,7 +11,7 @@ import { AddSrcLocationComponent } from "../add-src-location/add-src-location.co
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ReusableSrcLocationComponent } from "../reusable-src-location/reusable-src-location.component";
-import { MoveFilesDialogComponent, MoveFilesDialogData, MoveFilesDialogResult } from "../move-files-dialog/move-files-dialog.component";
+// import { MoveFilesDialogComponent, MoveFilesDialogData, MoveFilesDialogResult } from "../move-files-dialog/move-files-dialog.component";
 
 interface FileSource {
   id?: number;
@@ -91,7 +91,7 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "Download",
       icon: "download",
-      onClick: (row: FileSource) => this.openMoveFilesDialog(row.sourceType),
+      // onClick: (row: FileSource) => this.openMoveFilesDialog(row.sourceType),
     },
     {
       label: "Delete",
@@ -202,76 +202,76 @@ export class MaintainSrcLocationComponent implements OnInit {
     });
   }
 
-  openMoveFilesDialog(sourceType: string): void {
-    const dialogData: MoveFilesDialogData = {
-      title: 'Move Files',
-      message: sourceType === 'EMAIL' 
-        ? 'Select the date range for emails to download:' 
-        : `Select the date for files to download from ${sourceType}:`,
-      confirmText: 'Move Folder',
-      cancelText: 'Cancel',
-      showFileOption: sourceType === 'SFTP', // Only show "Move File" button for SFTP
-      fileButtonText: 'Move File',
-      sourceType: sourceType
-    };
+  // openMoveFilesDialog(sourceType: string): void {
+  //   const dialogData: MoveFilesDialogData = {
+  //     title: 'Move Files',
+  //     message: sourceType === 'EMAIL' 
+  //       ? 'Select the date range for emails to download:' 
+  //       : `Select the date for files to download from ${sourceType}:`,
+  //     confirmText: 'Move Folder',
+  //     cancelText: 'Cancel',
+  //     showFileOption: sourceType === 'SFTP', // Only show "Move File" button for SFTP
+  //     fileButtonText: 'Move File',
+  //     sourceType: sourceType
+  //   };
 
-    const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
-      disableClose: true,
-      width: '560px',
-      maxWidth: '90vw',
-      panelClass: 'move-files-dialog',
-      data: dialogData
-    });
+  //   // const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
+  //   //   disableClose: true,
+  //   //   width: '560px',
+  //   //   maxWidth: '90vw',
+  //   //   panelClass: 'move-files-dialog',
+  //   //   data: dialogData
+  //   // });
 
-    dialogRef.afterClosed().subscribe((result: MoveFilesDialogResult) => {
-      if (result && result.confirmed) {
-        this.moveFiles(
-          sourceType,
-          result.dateFrom,
-          result.dateTo,
-          result.moveType
-        );
-      }
-    });
-  }
+  //   // dialogRef.afterClosed().subscribe((result: MoveFilesDialogResult) => {
+  //   //   if (result && result.confirmed) {
+  //   //     this.moveFiles(
+  //   //       sourceType,
+  //   //       result.dateFrom,
+  //   //       result.dateTo,
+  //   //       result.moveType
+  //   //     );
+  //   //   }
+  //   // });
+  // }
 /**
  * Move Files with Dynamic Error Handling
  */
-moveFiles(sourceType: string, dateFrom?: string, dateTo?: string, moveType?: 'folder' | 'file'): void {
-  this.isLoading = true;
+// moveFiles(sourceType: string, dateFrom?: string, dateTo?: string, moveType?: 'folder' | 'file'): void {
+//   this.isLoading = true;
 
-  // Call your API service to move files
-  this.configService.moveFiles(sourceType, dateFrom, dateTo, moveType).subscribe({
-    next: (response) => {
-      this.isLoading = false;
-      this.snackbar.alertSuccess('Files moved successfully');
-      this.refresh(); // Refresh the table if needed
-    },
-    error: (error) => {
-      this.isLoading = false;
+//   // Call your API service to move files
+//   this.configService.moveFiles(sourceType, dateFrom, dateTo, moveType).subscribe({
+//     next: (response) => {
+//       this.isLoading = false;
+//       this.snackbar.alertSuccess('Files moved successfully');
+//       this.refresh(); // Refresh the table if needed
+//     },
+//     error: (error) => {
+//       this.isLoading = false;
       
-      // Extract dynamic error message from backend
-      let errorMessage = 'An error occurred while moving files';
-      let errorCode = '';
+//       // Extract dynamic error message from backend
+//       let errorMessage = 'An error occurred while moving files';
+//       let errorCode = '';
       
-      if (error.error) {
-        errorMessage = error.error.message || errorMessage;
-        errorCode = error.error.errorCode || '';
-      }
+//       if (error.error) {
+//         errorMessage = error.error.message || errorMessage;
+//         errorCode = error.error.errorCode || '';
+//       }
       
-      // Handle specific error codes but ALWAYS use the backend message
-      switch (errorCode) {
-        case 'DUPLICATE_RECORD_EXISTS':
-          // Show dialog with the exact backend message
-          this.handleDuplicateFileError(errorMessage, sourceType, dateFrom, dateTo, moveType);
-          break;
-        default:
-          // For all other errors, show the exact backend error message
-          this.snackbar.alertError(errorMessage);
-      }
-    }
-  });
-}
+//       // Handle specific error codes but ALWAYS use the backend message
+//       switch (errorCode) {
+//         case 'DUPLICATE_RECORD_EXISTS':
+//           // Show dialog with the exact backend message
+//           // this.handleDuplicateFileError(errorMessage, sourceType, dateFrom, dateTo, moveType);
+//           break;
+//         default:
+//           // For all other errors, show the exact backend error message
+//           this.snackbar.alertError(errorMessage);
+//       }
+//     }
+//   });
+// }
 
 
 
