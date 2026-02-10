@@ -16,7 +16,7 @@ export class ConfigshandlerService {
   filesconfigs_url = environment.apiUrl + "/api/v1/file-configs";
   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getAllSubsidiaries(
     page: number,
@@ -50,9 +50,9 @@ export class ConfigshandlerService {
     return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
-  createSubsidiary(subsidiaryData: any): Observable<{message: string}> {
+  createSubsidiary(subsidiaryData: any): Observable<{ message: string }> {
     const createSubsidiaryUrl = `${this.subsidiary_url}create`;
-    return this.http.post<{message: string}>(createSubsidiaryUrl, subsidiaryData);
+    return this.http.post<{ message: string }>(createSubsidiaryUrl, subsidiaryData);
   }
 
   deleteSub(id: number): Observable<any> {
@@ -68,33 +68,33 @@ export class ConfigshandlerService {
 
   updateSubsidiary(id: number, payload: any): Observable<any> {
     const url = `${this.subsidiary_url}update/${id}`;
-    return this.http.put<any>(url, payload); 
+    return this.http.put<any>(url, payload);
   }
 
   getSubsidiaryById(id: number): Observable<any> {
     const url = `${this.subsidiary_url}${id}`;
-    return this.http.get<any>(url); 
+    return this.http.get<any>(url);
   }
-  
+
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
   createCurrency(currencyData: {
     currencyName: string;
     status: boolean;
-  }): Observable<{message: string}> {
-    return this.http.post<{message: string}>(`${this.currency_url}`, currencyData);
+  }): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.currency_url}`, currencyData);
   }
 
 
 
-    deleteCurrency(id: number): Observable<{message: string}> {  
-    return this.http.delete< {message: string}>(
+  deleteCurrency(id: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(
       `${this.currency_url}/${id}`,
       // { params: { id: id.toString() } }
     );
   }
 
-  getCurrencyById(id: number | string): Observable<{message: string}> {  
-    return this.http.get< {message: string}>(
+  getCurrencyById(id: number | string): Observable<{ message: string }> {
+    return this.http.get<{ message: string }>(
       `${this.currency_url}/${id}`,
       // { params: { id: id.toString() } }
     );
@@ -116,8 +116,8 @@ export class ConfigshandlerService {
     return this.http.get<any>(`${this.currency_url}`, { params });
   }
 
-  
-    updateCurrency(
+
+  updateCurrency(
     id: number,
     currencyData: { currencyName: string; status: boolean },
   ): Observable<any> {
@@ -147,6 +147,17 @@ export class ConfigshandlerService {
     };
     return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
   }
+
+  searchAllModuleTypes(params: {
+    page: number;
+    size: number;
+    sortBy?: string;
+    direction?: string;
+    keyword?: string;
+  }) {
+    return this.http.get<any>(`${this.moduleType_url}/search`, { params });
+  }
+  
 
   updateModuleType(id: number, data: any): Observable<any> {
     return this.http.put(`${this.moduleType_url}/update/${id}`, data);
@@ -269,15 +280,19 @@ export class ConfigshandlerService {
   // File Configuration Methods
   getAllFileConfigurations(): Observable<any> {
     const params = new HttpParams()
-    .set('page', '0')
-    .set('size', '1000')           
-    .set('sortBy', 'id')
-    .set('direction', 'asc');
+      .set('page', '0')
+      .set('size', '1000')
+      .set('sortBy', 'id')
+      .set('direction', 'asc');
     return this.http.get<any>(this.filesconfigs_url, { params });
   }
 
   getFileConfigurationById(id: number): Observable<any> {
     return this.http.get(`${this.filesconfigs_url}/${id}`);
+  }
+
+  getFileConfigurationByGlId(glMaintenanceId: number): Observable<any> {
+    return this.http.get(`${this.filesconfigs_url}/gl-maintenance/${glMaintenanceId}`);
   }
 
   createFileConfiguration(data: any): Observable<any> {

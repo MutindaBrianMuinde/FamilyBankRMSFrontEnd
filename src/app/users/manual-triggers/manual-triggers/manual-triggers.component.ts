@@ -28,6 +28,12 @@ interface ManualRequest {
   reason?: string;
 }
 
+interface TableAction<T> {
+  label: string;
+  icon: string;
+  onClick: (row: T) => void;
+}
+
 @Component({
   selector: 'app-manual-triggers',
   standalone: false,
@@ -37,6 +43,8 @@ interface ManualRequest {
 export class ManualTriggersComponent implements OnInit {
   isLoading = false;
   selectedTabIndex = 0;
+
+  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
 
   baseColumns = [
     { label: 'ID', field: 'index' },
@@ -54,21 +62,63 @@ export class ManualTriggersComponent implements OnInit {
   pendingRequests: ManualRequest[] = [];
   rejectedRequests: ManualRequest[] = [];
 
-  activeActions = [
-    { label: 'View', icon: 'visibility', onClick: (row: Transaction) => this.viewTransactionDialog(row) },
-    // { label: 'Edit', icon: 'edit' },
-  ];
+ activeActions: TableAction<ManualRequest>[] = [
+  {
+    label: 'View',
+    icon: 'visibility',
+    onClick: (row) => this.viewTransactionDialog(row)
+  }
+];
 
-  pendingActions = [
-    { label: 'View', icon: 'visibility', onClick: (row: Transaction) => this.viewTransactionDialog(row) },
-    // { label: 'Edit', icon: 'edit' },
-    { label: 'Approve', icon: 'check_circle', onClick: (row: ManualRequest) => this.openMakerCheckerDialog(row, 'APPROVED') },
-    { label: 'Reject', icon: 'cancel', onClick: (row: ManualRequest) => this.openMakerCheckerDialog(row, 'REJECTED') },
-  ];
+pendingActions: TableAction<ManualRequest>[] = [
+  {
+    label: 'View',
+    icon: 'visibility',
+    onClick: (row) => this.viewTransactionDialog(row)
+  },
+  {
+    label: 'Approve',
+    icon: 'check_circle',
+    onClick: (row) => this.openMakerCheckerDialog(row, 'APPROVED')
+  },
+  {
+    label: 'Reject',
+    icon: 'cancel',
+    onClick: (row) => this.openMakerCheckerDialog(row, 'REJECTED')
+  }
+];
 
-  rejectedActions = [
-    { label: 'View', icon: 'visibility', onClick: (row: Transaction) => this.viewTransactionDialog(row) },
-    // { label: 'Edit', icon: 'edit' },
+rejectedActions: TableAction<ManualRequest>[] = [
+  {
+    label: 'View',
+    icon: 'visibility',
+    onClick: (row) => this.viewTransactionDialog(row)
+  }
+];
+
+  filteredRequests: ManualRequest[] = [];
+  displayedColumns = this.baseColumns;
+  tableSubtitle = 'List of approved/executed manual requests.';
+
+  statusCards = [
+    {
+      key: 'APPROVED',
+      title: 'Approved Requests',
+      count: () => this.activeRequests.length,
+      icon: 'approved.svg'
+    },
+    {
+      key: 'PENDING',
+      title: 'Pending Approval',
+      count: () => this.pendingRequests.length,
+      icon: 'pending.svg'
+    },
+    {
+      key: 'REJECTED',
+      title: 'Rejected Requests',
+      count: () => this.rejectedRequests.length,
+      icon: 'rejected.svg'
+    }
   ];
 
   constructor(
@@ -81,6 +131,37 @@ export class ManualTriggersComponent implements OnInit {
   ngOnInit(): void {
     this.loadRequests();
   }
+
+  onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
+  this.onApprovalStatusFilterChange(status);
+}
+
+onApprovalStatusFilterChange(statusId: 'APPROVED' | 'PENDING' | 'REJECTED') {
+  this.selectedApprovalStatus = statusId;
+
+  switch (statusId) {
+    case 'APPROVED':
+      this.filteredRequests = [...this.activeRequests];
+      this.activeActions = this.activeActions;
+      this.displayedColumns = this.baseColumns;
+      this.tableSubtitle = 'List of approved/executed manual requests.';
+      break;
+
+    case 'PENDING':
+      this.filteredRequests = [...this.pendingRequests];
+      this.activeActions = this.pendingActions;
+      this.displayedColumns = this.baseColumns;
+      this.tableSubtitle = 'List of requests awaiting approval.';
+      break;
+
+    case 'REJECTED':
+      this.filteredRequests = [...this.rejectedRequests];
+      this.activeActions = this.rejectedActions;
+      this.displayedColumns = this.rejectedColumns;
+      this.tableSubtitle = 'List of rejected manual requests.';
+      break;
+  }
+}
 
   onTabChange(event: any): void {
     this.selectedTabIndex = event.index;
@@ -97,7 +178,7 @@ export class ManualTriggersComponent implements OnInit {
         this.isLoading = false;
         this.activeRequests = (res.active?.entity?.content || []).map(r => ({
           ...r,
-          id: Number(r.id)   // enforce numeric
+          id: Number(r.id) 
         }));
         this.pendingRequests = (res.pending?.entity?.content || []).map(r => ({
           ...r,
@@ -114,6 +195,7 @@ export class ManualTriggersComponent implements OnInit {
         this.snackBar.open('Failed to load manual requests', 'Close', { duration: 2000 });
       }
     });
+    this.onApprovalStatusFilterChange(this.selectedApprovalStatus);
   }
 
   initiateRecon() {
@@ -136,20 +218,20 @@ export class ManualTriggersComponent implements OnInit {
       data: {
         title: actionType === 'APPROVED' ? 'Approve Request' : 'Reject Request',
         subtitle: 'Review transactions before confirming action',
-        requestId: row.id,    
+        requestId: row.id,
         preSelectedAction: actionType,
         onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => {
-        this.refresh();
-        dialogRef.close();
-      }
+          this.refresh();
+          dialogRef.close();
+        }
       }
     });
   }
 
-  viewTransactionDialog(transaction: Transaction) {
-  this.dialog.open(ViewTransactionComponent, {
-    width: '900px',
-    data: { transaction }
-  });
-}
+  viewTransactionDialog(row: ManualRequest) {
+    this.dialog.open(ViewTransactionComponent, {
+      width: '900px',
+      data: { transatransaction: row  }
+    });
+  }
 }

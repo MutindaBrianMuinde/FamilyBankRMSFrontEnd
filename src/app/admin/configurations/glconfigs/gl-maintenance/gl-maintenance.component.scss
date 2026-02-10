@@ -234,6 +234,13 @@
   color: #2A5CAA;
 }
 
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
 // Responsive design
 @media (max-width: 768px) {
   .content {

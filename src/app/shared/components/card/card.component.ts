@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'app-card',
@@ -7,13 +7,19 @@ import { Component, Input } from '@angular/core';
   styleUrl: './card.component.scss'
 })
 export class CardComponent {
-  //Parse input into the component via the cardData Input 
-  @Input() cardData: any = {
-    title: 'Total Transactions',
-    subTitle: 'Generate All Records Excel',
-    count: 11191,
-    icon: 'accounts_icon.svg'
-  }
+  @Input() cardData: {
+    title: string;
+    subTitle?: string;
+    count: number;
+    icon: string;
+    key?: string;
+  } | null = null;
 
-  
+  @Output() cardClick = new EventEmitter<string>();
+
+  onClick() {
+    if (this.cardData?.key) {
+      this.cardClick.emit(this.cardData.key);
+    }
+  }
 }

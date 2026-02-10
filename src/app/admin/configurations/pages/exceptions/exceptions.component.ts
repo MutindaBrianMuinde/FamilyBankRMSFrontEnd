@@ -29,6 +29,13 @@ interface ExceptionRecord {
   status?: string;
 }
 
+interface TransactionUploadSummary {
+    totalRecords: number;
+    totalDebit: number;
+    totalCredit: number;
+    glBalance: number;
+  }
+
 @Component({
   standalone: false,
   selector: "app-exceptions",
@@ -42,10 +49,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   testPassed = false;
   testResultMessage = "";
   selectedFile: File | null = null;
-
-
-
-   page = 0;
+  page = 0;
   size = 10;
   sortBy = "id";
   direction = "asc";
@@ -54,6 +58,10 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   glAccounts: LookupItem[] = [];
   loadingModuleTypes = false;
   loadingGLAccounts = false;
+
+  summary: TransactionUploadSummary | null = null;
+  showSummary = false;
+
 
   // Table properties
   columns = [
@@ -269,8 +277,18 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         next: (res: any) => {
           this.loading = false;
           this.testPassed = true;
-          this.testResultMessage = res.message || "Test completed successfully! You can now submit the file.";
-          this.snackBar.open("Test passed! Ready to submit.", "Close", { duration: 3000 });
+          this.testResultMessage = res.message;
+
+          this.summary = {
+            totalRecords: res.totalTransactions,
+            totalDebit: res.totalDebit,
+            totalCredit: res.totalCredit,
+            glBalance: res.glBalance,
+          };
+
+          this.showSummary = true;
+
+          this.snackBar.open(this.testResultMessage, "Close", { duration: 3000 });
         },
         error: (error: any) => {
           console.error("Test failed:", error);
@@ -306,17 +324,25 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     this.exceptionshandler.onboardExceptions(moduleTypeId, glMaintenanceId, true, formData)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (res: any) => {
+       next: (res: any) => {
           this.loading = false;
           this.saveToDb = false;
-          this.snackBar.open(res.message || "Exception file uploaded successfully!", "Close", { duration: 3000 });
-          
-          // Reset form and reload table
+
+          this.summary = {
+            totalRecords: res.totalTransactions,
+            totalDebit: res.totalDebit,
+            totalCredit: res.totalCredit,
+            glBalance: res.glBalance,
+          };
+
+          this.showSummary = true;
+
+          this.snackBar.open(res.message, "Close", { duration: 3000 });
+
           this.onboardForm.reset();
           this.selectedFile = null;
           this.testPassed = false;
           this.testResultMessage = "";
-          // this.loadExceptions();
         },
         error: (error: any) => {
           console.error("Submission failed:", error);

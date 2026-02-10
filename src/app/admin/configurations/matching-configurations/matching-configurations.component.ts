@@ -58,10 +58,14 @@ export class MatchingConfigurationsComponent implements OnInit {
     },
   ];
   actions = [
-    {
+     {
       label: "View",
       icon: "visibility",
-      onClick: (row: MatchingConfig) => this.viewMatchingConfig(row),
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/matching-configurations/view",
+          row.id,
+        ]),
     },
     {
       label: "Edit",
