@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
 import Swal from 'sweetalert2';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ViewHttumConfigComponent } from '../view-httum-config/view-httum-config.component';
 import { forkJoin } from 'rxjs';
@@ -35,7 +35,7 @@ export class HttumConfigComponent implements OnInit {
     { label: "Transaction Category", field: "transactionCategory"},
     { label: "Source Type", field: "sourceType" },
     { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
+    { label: "Created On", field: "createdAt", type: "date" },
     { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
@@ -205,11 +205,15 @@ export class HttumConfigComponent implements OnInit {
   }
 
   viewHTTUMConfig(row: any) {
-    this.dialog.open(ViewHttumConfigComponent, {
-      width: '1000px',
-      data: { httum: row }
-    });
-    console.log('dialog', this.dialog)
+    console.log('Navigating to view HTTUM config...', row);
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        status: row.approvalStatus,
+      }
+    };
+    console.log('view', navigationExtras)
+
+    this.router.navigate(['/admin/dashboard/httum-config/view', row.id], navigationExtras);
   }
 
   editHTTUMConfig(row: any): void {
