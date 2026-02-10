@@ -49,7 +49,7 @@
 
 .date-inputs {
   display: flex;
-  flex-direction: column;
+  flex-direction: column;  //This forces vertical stacking
   gap: 16px;
   
   ::ng-deep {

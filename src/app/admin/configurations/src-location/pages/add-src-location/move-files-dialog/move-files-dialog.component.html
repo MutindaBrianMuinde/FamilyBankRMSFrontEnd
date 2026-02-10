@@ -23,27 +23,27 @@
         </div>
       </div>
       
-      <div *ngIf="data.sourceType === 'EMAIL'" class="date-inputs grid grid-cols-2 md:grid-cols-2 gap-6">
+<div *ngIf="data.sourceType === 'EMAIL'" class=" justify-content-between  date-inputs-email grid grid-cols-2 gap-6 mb-4">
         <div class="">
-          <!-- <label class="block text-sm font-medium text-gray-700 mb-1">From Date</label> -->
+          <label class="block text-sm font-medium text-gray-700 mb-1">From Date</label>
           <input 
             type="date" 
             [(ngModel)]="dateFrom"
             [max]="dateTo || maxDate"
             required
-            class="w-1/2 rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
             placeholder="Start date" />
         </div>
         
         <div class="">
-          <!-- <label class="block text-sm font-medium text-gray-700 mb-1">To Date</label> -->
+          <label class="block text-sm font-medium text-gray-700 mb-1">To Date</label>
           <input 
             type="date" 
             [(ngModel)]="dateTo"
             [min]="dateFrom"
             [max]="maxDate"
             required
-            class="w-1/2 rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
             placeholder="End date" />
         </div>
       </div>
