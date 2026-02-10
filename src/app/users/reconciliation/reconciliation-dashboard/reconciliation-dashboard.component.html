@@ -82,7 +82,7 @@
             <mat-autocomplete #autoSource="matAutocomplete"
               (optionSelected)="onModuleTypeChange($event.option.value)">
               <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType">
-                    {{ moduleType.name }}
+                    {{ moduleType.moduleName }}
               </mat-option>
             </mat-autocomplete>
 <!-- 
@@ -116,7 +116,7 @@
 
     <!-- Tabs -->
     <div  class="flex flex-wrap gap-2 mb-4">
-      <button *ngFor="let tab of allStatusTabs" (click)="onTabChange(tab)"
+      <button *ngFor="let tab of (allStatusTabs !== null ? allStatusTabs : multiGLTabs) " (click)="onTabChange(tab)"
         [class]="activeTab === tab 
           ? '!flex !items-center gap-2 !px-4 !py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
           : '!flex !items-center gap-2 !px-4 !py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">

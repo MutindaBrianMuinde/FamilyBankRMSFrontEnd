@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { NavigationExtras, Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { BehaviorSubject, firstValueFrom, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
@@ -91,12 +91,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
-
+  displayedActions: { label: string; icon: string; onClick: (row: any) => void }[] = [];
   actions = [
     {
       label: "View",
       icon: "visibility",
       onClick: (row: any) => this.viewRecords(row),
+    },
+  ];
+
+  glTableActions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) => this.viewGLReconDetails(row),
     },
   ];
 
@@ -107,7 +115,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   selectedReconType: string = '';
   filteredModuleTypes: string[] = [];
-  moduleTypes: { id: number; name: string }[] = [];
+  moduleTypes: any[] = [];
   selectedModuleId!: number;
   selectedDate: string = '';
   selectedModuleType = '';
@@ -121,10 +129,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   displayedColumns: { label: string; field: string; type?: string }[] = [];
   maxDate = new Date().toISOString().split("T")[0];
+  moduleCategory: string = 'single-gl';
+  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
+  multiGLTabs: string[] = ['Variance', 'Recon Details'];
+  allStatusTabs: string[] | null = [...this.defaultTabs]
+
 
   defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
-  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
-  allStatusTabs: string[] = [...this.defaultTabs]
+  reconTabColumns: string[] = ['select', 'moduleName', 'glAccount', 'tranAmount', 'reconDate', 'status'];
+  varianceTabColumns: string[] = ['glName', 'glID', 'currency', 'varianceAmount'];
+
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -200,55 +214,56 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     private reconciliationService: ReconService,
     private tokenStorageService: TokenStorageService,
     private _datePipe: DatePipe,
+    private cdr: ChangeDetectorRef
   ) {
     super();
   }
 
-// Add this property at the top of your component class
-isViewOnlyMode: boolean = false;
+  // Add this property at the top of your component class
+  isViewOnlyMode: boolean = false;
 
-ngOnInit(): void {
-  this.getModules();
-  this.setDefaultCards();
-  this.setTabs('default');
-  this.updateColumns();
+  ngOnInit(): void {
+    this.getModules();
+    this.setDefaultCards();
+    this.setTabs('default');
+    this.updateColumns();
 
-  const navigation = this.router.getCurrentNavigation();
-  const state = navigation?.extras?.state || window.history.state;
+    const navigation = this.router.getCurrentNavigation();
+    const state = navigation?.extras?.state || window.history.state;
 
-  // Check if navigated from recon management with state data
-  if (state?.reconDate && state?.moduleName && state?.navigationId) {
-    console.log('Received navigation state:', state);
-    
-    // Enable view-only mode
-    this.isViewOnlyMode = true;
+    // Check if navigated from recon management with state data
+    if (state?.reconDate && state?.moduleName && state?.navigationId) {
+      console.log('Received navigation state:', state);
 
-    this.selectedProcessingDate = state.reconDate;
-    this.currentSelectedDate = state.reconDate;
+      // Enable view-only mode
+      this.isViewOnlyMode = true;
 
-    setTimeout(() => {
-      const matchingModule = this.moduleTypes.find(
-        m => m.name === state.moduleName
-      );
+      this.selectedProcessingDate = state.reconDate;
+      this.currentSelectedDate = state.reconDate;
 
-      if (matchingModule) {
-        this.selectedModuleTypeId = matchingModule.id;
+      setTimeout(() => {
+        const matchingModule = this.moduleTypes.find(
+          (m: any) => m.moduleName === state.moduleName
+        );
 
-        this.dateForm.patchValue({
-          reconDate: state.reconDate,
-          moduleTypeId: matchingModule.id,
-        }, { emitEvent: false });
+        if (matchingModule) {
+          this.selectedModuleTypeId = matchingModule.id;
 
-        // Disable form controls in view-only mode
-        if (this.isViewOnlyMode) {
-          this.dateForm.disable();
+          this.dateForm.patchValue({
+            reconDate: state.reconDate,
+            moduleTypeId: matchingModule.id,
+          }, { emitEvent: false });
+
+          // Disable form controls in view-only mode
+          if (this.isViewOnlyMode) {
+            this.dateForm.disable();
+          }
+
+          this.runPostReconLoad();
         }
-
-        this.runPostReconLoad();
-      }
-    }, 500);
+      }, 500);
+    }
   }
-}
 
   private distributeCards(): void {
     // Reset
@@ -269,7 +284,7 @@ ngOnInit(): void {
   columnPreferenceData: any;
 
   async onTabChange(tab: string) {
-    console.log("Changing Tab")
+    console.log("Changing Tab",tab)
     this.activeTab = tab;
     this.currentPage = 0;
     await this.getTablePreferences(this.activeTab);
@@ -284,7 +299,7 @@ ngOnInit(): void {
       id: this.getCreatedStatusClassificationId(this.activeTab),
       moduleTypeId: this.selectedModuleTypeId,
       statusClassificationName: this.activeTab,
-      allColumns: ['select',...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
+      allColumns: ['select', ...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
       columnPreference: this.selectedModuleFields // A list of configured columns... mark this ones as checked
     }
     console.log("Built columnPreferenceData", this.columnPreferenceData)
@@ -296,40 +311,55 @@ ngOnInit(): void {
     }
     this.getCheckedExists();
     this.getTransactionAnalytics();
-    // this.getTransactionsByStatus('All Records');
-    await this.getStatus(0, this.pageSize); 
-    // this.buildCards()
-    this.onTabChange(this.allStatusTabs[0]);
-    // this.getHTTUMByFlag('Validate HTTUM');
-    // this.getHTTUMByFlag('Verify HTTUM');
+    console.log("Selected module after recon load:", this.selectedModule);
+    if (this.selectedModule && Array.isArray(this.selectedModule?.glMaintenances) && this.selectedModule?.glMaintenances.length > 1) {
+      this.moduleCategory = 'multi-gl';
+      console.log("before",this.allStatusTabs)
+      this.allStatusTabs = null
+      // this.allStatusTabs =[...this.multiGLTabs]
+
+      this.activeTab = this.multiGLTabs[0];
+      this.cdr.detectChanges();
+      console.log("Running post recon load for MULTI -gl module", this.allStatusTabs);
+    } else {
+      this.moduleCategory = 'single-gl';
+      console.log("Running post recon load for single-gl module");
+      // // this.getTransactionsByStatus('All Records');
+      // await this.getStatus(0, this.pageSize);
+      // // this.buildCards()
+      // await this.onTabChange(this.allStatusTabs[0]);
+      // // this.getHTTUMByFlag('Validate HTTUM');
+      // // this.getHTTUMByFlag('Verify HTTUM');
+    }
+
   }
 
   selectedModuleFields: string[] = [];
-updateColumns() {
+  updateColumns() {
 
-  if (this.selectedModuleFields.length === 0) { 
-    this.selectedModuleFields = this.defaultColumns;
+    if (this.selectedModuleFields.length === 0) {
+      this.selectedModuleFields = this.defaultColumns;
+    }
+
+    // Remove 'select' column in view-only mode
+    if (this.isViewOnlyMode) {
+      this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
+    }
+
+    console.log('Fields:', this.selectedModuleFields);
+    this.displayedColumns = this.selectedModuleFields.map(field => ({
+      field,
+      label: this.columnLabelMap[field] || this.toTitleCase(field),
+      type: this.columnTypes[field] || 'text'
+    }));
+
+    console.log('Displayed columns:', this.displayedColumns);
   }
-
-  // Remove 'select' column in view-only mode
-  if (this.isViewOnlyMode) {
-    this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
-  }
-
-  console.log('Fields:', this.selectedModuleFields);
-  this.displayedColumns = this.selectedModuleFields.map(field => ({
-    field,
-    label: this.columnLabelMap[field] || this.toTitleCase(field),
-    type: this.columnTypes[field] || 'text'
-  }));
-
-  console.log('Displayed columns:', this.displayedColumns);
-}
 
   toTitleCase(value: string): string {
     return value
-      .replace(/([A-Z])/g, ' $1')   
-      .replace(/^./, str => str.toUpperCase()) 
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/^./, str => str.toUpperCase())
       .trim();
   }
 
@@ -472,7 +502,7 @@ updateColumns() {
       )
       this.columnReference = response?.result
       this.selectedModuleFields = response?.result?.columnPreference || this.defaultColumns;
-      
+
       console.log(" builded  columnReference", this.columnReference)
     } catch (error) {
       //Catch Error
@@ -539,7 +569,8 @@ updateColumns() {
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
-
+      console.log('Transactions for status', this.tableData, this.totalElements);
+      
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -553,7 +584,7 @@ updateColumns() {
     // if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
     //   return;
     // }
-    if(!status.includes('HTTUM')) return
+    if (!status.includes('HTTUM')) return
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
@@ -568,10 +599,10 @@ updateColumns() {
           .pipe(takeUntil(this.subject))
       )
       const rows = response?.entity?.content ?? [];
-      console.log('httum', rows)      
+      console.log('httum', rows)
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
-
+      this.cdr.detectChanges();
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -775,11 +806,13 @@ updateColumns() {
     this.runPostReconLoad();
     // this.getStatus(0, this.pageSize);
   }
-
+  selectedModule: any;
   onModuleTypeChange(moduleType: any) {
-    this.selectedModuleTypeId = +(moduleType.id);
+    this.selectedModule = this.moduleTypes.find((module: any) => module.moduleName === moduleType.moduleName);
+    console.log("Selected module:", this.selectedModule);
+    this.selectedModuleTypeId = +(this.selectedModule.id);
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
-    this.moduleTypeName = moduleType?.name
+    this.moduleTypeName = moduleType.moduleName;
     // this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
     this.runPostReconLoad();
@@ -790,18 +823,18 @@ updateColumns() {
   }
 
   getCreatedStatusClassificationId(statusName: string): any {
-    if( this.columnReference === null || statusName !== this.columnReference?.statusClassificationName){
+    if (this.columnReference === null || statusName !== this.columnReference?.statusClassificationName) {
       return null
-    } else {return this.columnReference?.id}
+    } else { return this.columnReference?.id }
   }
 
   getSelectedModuleName(): string {
     const selectedId = this.dateForm.get('moduleTypeId')?.value;
-    const module = this.moduleTypes.find(m => m.id === selectedId);
+    const module = this.moduleTypes.find((module: any) => module.id === selectedId);
 
     if (!module) return '';
 
-    return module.name.replace(/\s+/g, '_').toUpperCase();
+    return module?.moduleName.replace(/\s+/g, '_').toUpperCase();
   }
 
   getPageTitle(): string {
@@ -826,7 +859,7 @@ updateColumns() {
 
   getModules(searchTerm?: string): void {
     //Reset ID if empty
-    if(this.moduleTypeName === ''){
+    if (this.moduleTypeName === '') {
       this.dateForm.get('moduleTypeId')?.setValue(null);
     }
     // this.isLoading = true;
@@ -834,18 +867,15 @@ updateColumns() {
       page: this.page,
       size: this.size,
       sortBy: this.sortBy,
-      direction: this.direction, 
-      keyword: searchTerm || '',                                                                    
+      direction: this.direction,
+      keyword: searchTerm || '',
     }
     this.configService
       .searchAllModuleTypes(params)
       .subscribe({
 
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
+          this.moduleTypes = res.result?.data || []
 
           console.log('Fetched module types:', this.moduleTypes);
           this.isLoading = false;
@@ -856,4 +886,135 @@ updateColumns() {
         }
       });
   }
+
+
+
+  //MODULE WITH MULTIPLE GLs
+  getMultiGLPageTitle(): string {
+    if (this.selectedMultiGLTab === 'Variance') {
+      return 'Variance Details';
+    } else {
+      const moduleName = this.getSelectedModuleName();
+      return 'GL Reconciliation'
+    }
+  }
+
+  getMultiGLTableSubtitle(): string {
+    if (this.selectedMultiGLTab === 'Variance') {
+      return `${this.selectedModule?.currency} ${this.selectedModule?.variance}`
+    } else {
+      // return `"General Ledgers" (${this.tabTotals[this.activeTab] || 0})`;
+    }
+  }
+
+  onMultiGLPageChange(event: { pageIndex: number, pageSize: number }): void {
+    this.currentPage = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.getMultiGLData();
+  }
+
+  getMultiGLData() {
+    if (this.selectedMultiGLTab === 'Variance') {
+      this.computeVariance();
+    } else {
+      this.getModuleGLs();
+    }
+  }
+
+
+  selectedMultiGLTab: string = 'Variance';
+  async onMultiGLTabChange(tab: string) {
+    this.selectedMultiGLTab = tab;
+    console.log("selectedMultiGLTab", this.selectedMultiGLTab);
+    if (this.selectedMultiGLTab === 'Variance') {
+      await this.computeVariance();
+    } else {
+      await this.getModuleGLs();
+    }
+  }
+
+  //Variance Details
+  async computeVariance() {
+
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+    //Create Variance Table Columns
+    this.selectedModuleFields = this.varianceTabColumns
+    this.displayedActions = []
+    const params = {
+      moduleTypeId: this.selectedModuleTypeId,
+      date: this.selectedProcessingDate,
+    };
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.computeVariance(params)
+          .pipe(takeUntil(this.subject))
+      )
+
+      const rows = response?.entity?.content ?? [];
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
+
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    } finally {
+    }
+
+  }
+
+  //Fetch List of GLs with recon summary
+  async getModuleGLs() {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+    this.selectedModuleFields = this.reconTabColumns
+    this.displayedActions = this.glTableActions
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      // .set('status', this.defaultTabsStatus(status))
+      .set('status', '*')
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.getByStatus(params)
+          .pipe(takeUntil(this.subject))
+      )
+
+      const rows = response?.entity?.content ?? [];
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
+
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    } finally {
+
+    }
+  }
+
+  //Route User to GL Recon Analytics Page
+  viewGLReconDetails(row: any) {
+    const navExtras: NavigationExtras = {
+      queryParams: {
+        moduleTypeId: this.selectedModule?.id,
+        moduleTypeName: this.selectedModule?.name,
+        glId: row?.glId,
+        glName: row?.glName,
+        date: this.selectedProcessingDate
+      }
+    }
+    this.router.navigate(['users/gl-analytics', navExtras])
+  }
+
+  multiGLMode(): boolean {
+    return this.selectedModule && Array.isArray(this.selectedModule?.glMaintenances) && this.selectedModule?.glMaintenances.length > 1
+  }
+
 }
