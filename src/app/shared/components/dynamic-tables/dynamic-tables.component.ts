@@ -302,6 +302,8 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       lock_open: 'Unlock',
       block: 'Block',
       check_circle: 'Activate',
+      download: 'Download',
+
     };
     return map[icon] || '';
   }
