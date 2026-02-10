@@ -426,4 +426,25 @@ export class ServiceService {
 
     return this._http.post<any>(API_URL, payload);
   }
+
+  
+  //Variance Services
+  //Compute Variance 
+  public computeVariance(params: {moduleTypeId: any, date: any}): Observable<any>{
+    const url = `${environment.baseUrl}/api/v1/variance-calculation`
+    return this._http.post<any>(url, params)
+  }
+
+  //Get Variance computed on specific Dates
+  public getVariancebyDate(params: {moduleTypeId: any, date: any, page: number, size: number }): Observable<any>{
+    const url = `${environment.baseUrl}/api/v1/variance-calculation/fetch-by-date`
+    return this._http.get<any>(url, {params})
+  }
+
+  //Get Variance History
+  public fetchVarianceHistory(params: {moduleTypeId: any, page: number, size: number }): Observable<any>{
+    const url = `${environment.baseUrl}/api/v1/variance-calculation/all`
+    return this._http.get<any>(url, {params})
+  }
+
 }
