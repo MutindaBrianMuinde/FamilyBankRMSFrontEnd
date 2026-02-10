@@ -125,6 +125,13 @@ export class MaintainSrcLocationComponent implements OnInit {
     this.loadFileSources();
   }
 
+
+  ngOnDestroy(): void { 
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+
   loadFileSources(): void {
     this.isLoading = true;
 
