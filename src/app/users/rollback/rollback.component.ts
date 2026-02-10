@@ -78,11 +78,11 @@ export class RollbackComponent implements OnInit{
       icon: "check_circle",
       onClick: (row: any) => this.approveRollback(row),
     },
-    // {
-    //   label: "Edit",
-    //   icon: "edit",
-    //   onClick: (row: any) => this.editRollback(row),
-    // },
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: any) => this.editRollback(row),
+    },
     {
       label: "Reject",
       icon: "cancel",

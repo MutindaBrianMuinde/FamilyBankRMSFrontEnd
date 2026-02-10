@@ -91,7 +91,7 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "Download",
       icon: "download",
-      onClick: (row: FileSource) => this.downloadFiles(row), // ADD THIS
+      onClick: (row: FileSource) => this.downloadFiles(row), 
     },
     {
       label: "Delete",

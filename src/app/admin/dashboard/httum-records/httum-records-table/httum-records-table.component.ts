@@ -226,6 +226,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
+    this.onSearchChange(''); 
   }
 
   getRowNumber(index: number): number {
