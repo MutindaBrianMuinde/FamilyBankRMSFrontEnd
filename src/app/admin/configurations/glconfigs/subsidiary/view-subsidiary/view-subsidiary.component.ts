@@ -235,7 +235,6 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   });
 
   dialogRef.afterClosed().subscribe(() => {
-    // reload the subsidiary after edit
     this.loadSubsidiary(this.subsidiary.id);
   });
 }

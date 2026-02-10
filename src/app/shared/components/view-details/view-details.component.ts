@@ -38,7 +38,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   @Input() rightColumnFields: { label: string; value: string; clickable?: boolean; onClick?: () => void }[] = [];
 
   @Input() entityName?: string;
-  @Input() entityStatus?: string | boolean;
+  @Input() entityStatus?: string | boolean | number;
   @Input() entityImage?: string; 
   @Input() entityActions?: { label: string; icon: string; onClick: () => void }[] = [];
 
@@ -133,29 +133,40 @@ updateTabData(label: string, data: any[]) {
   if (!tab) return;
   tab.data = data;
   if (this.activeTabIndex === this.tabs.indexOf(tab)) {
-    this.applyFilter(); // update filtered/pagedData
+    this.applyFilter();
   }
 }
 
-  get displayStatus(): string | undefined {
+get displayStatus(): string | undefined {
   if (this.entityStatus === undefined || this.entityStatus === null) return undefined;
 
-  if (this.entityStatus === 'true' || this.entityStatus === true) return 'Active';
-  if (this.entityStatus === 'false' || this.entityStatus === false) return 'Inactive';
+  if (
+    this.entityStatus === 'true' ||
+    this.entityStatus === true ||
+    this.entityStatus === '1' ||
+    this.entityStatus === 1
+  ) return 'Active';
 
-  return this.entityStatus;
+  if (
+    this.entityStatus === 'false' ||
+    this.entityStatus === false ||
+    this.entityStatus === '0' ||
+    this.entityStatus === 0
+  ) return 'Inactive';
+
+  return String(this.entityStatus);
 }
 
 switchTab(index: number) {
   this.activeTabIndex = index;
   this.pageIndex = 0;
-  this.applyFilter(); // refresh filtered/paged data for new tab
+  this.applyFilter(); 
 }
 
 
 transformStatus(value: any): string {
-  if (value === true || value === 'true') return 'Active';
-  if (value === false || value === 'false') return 'Inactive';
+  if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
+  if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
   if (value === 'pending') return 'Pending';
   return value ?? '-';
 }

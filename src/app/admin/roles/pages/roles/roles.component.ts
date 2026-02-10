@@ -52,11 +52,6 @@ export class RolesComponent implements OnInit {
     },
   ];
 
-  tableHeaderButtons = [
-    { id: "create", label: "Add", icon: "add", variant: "gradient" },
-    // { id: "refresh", label: "Refresh", icon: "refresh", variant: "danger" },
-  ];
-
   constructor(
     private router: Router,
     private roleService: RoleService,
@@ -110,14 +105,11 @@ export class RolesComponent implements OnInit {
     this.router.navigate(["/admin/roles/add"]);
   }
 
-  viewRoleCall(data) {
-    console.log(data);
-    this.router.navigate([`/admin/roles/add`], {
-      state: {
-        function_type: "VIEW",
-        data,
-      },
-    });
+    viewRoleCall(data: any) {
+    this.router.navigate([
+      '/admin/roles/view-role',
+      data.id
+    ]);
   }
 
   editRoleCall(data) {
@@ -143,9 +135,7 @@ export class RolesComponent implements OnInit {
   
       dialogRef.afterClosed().subscribe((confirmed: boolean) => {
         if (!confirmed) return;
-  
-        // User confirmed deletion
-        this.roleService.deactivateRole(data.id!).subscribe({
+          this.roleService.deactivateRole(data.id!).subscribe({
           next: () => {
             this.notificationService.alertSuccess(
               "Role deleted successfully",

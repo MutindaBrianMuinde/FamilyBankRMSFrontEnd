@@ -44,7 +44,7 @@ export class ModuleTypesComponent implements OnInit {
   page = 0;
   size = 10;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   actions = [
     {
