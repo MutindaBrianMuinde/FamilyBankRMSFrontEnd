@@ -44,72 +44,82 @@
       </div>
     </div>
 
- <!-- Filters -->
-<div class="bg-white rounded-xl border p-4 mb-6">
-  <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-      <!-- Date Picker -->
-      <div class="md:col-span-1 relative">
-        <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-        <input 
-          type="date" 
-          formControlName="reconDate" 
-          (change)="onDateChange($event)" 
-          [max]="maxDate"
-          [disabled]="isViewOnlyMode"
-          placeholder="Select reconciliation date"
-          class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
-      </div>
+    <!-- Filters -->
+    <div class="bg-white rounded-xl border p-4 mb-6">
+      <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+          <!-- Date Picker -->
+          <div class="md:col-span-1 relative">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+            <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
+              [disabled]="isViewOnlyMode" placeholder="Select reconciliation date"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+          </div>
 
           <!-- Recon Type -->
           <div class="md:col-span-1">
             <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
-            <mat-select [disabled]="isViewOnlyMode" formControlName="reconType" (selectionChange)="onReconTypeChange($event.value)" placeholder="Select Recon Type">
+            <mat-select [disabled]="isViewOnlyMode" formControlName="reconType"
+              (selectionChange)="onReconTypeChange($event.value)" placeholder="Select Recon Type">
               <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
-                      {{ reconType }}
+                {{ reconType }}
               </mat-option>
             </mat-select>
           </div>
 
           <!-- Module Type -->
-          <div class="md:col-span-1">
+          <div class="md:col-span-1 relative flex flex-col">
             <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
 
-            <mat-select [disabled]="isViewOnlyMode" formControlName="moduleTypeId" (selectionChange)="onModuleTypeChange($event.value)" placeholder="Select Module Type">
-              <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
-                      {{ moduleType.name }}
+            <input type="text" [disabled]="isViewOnlyMode" [(ngModel)]="moduleTypeName" [ngModelOptions]="{standalone: true}" (input)="getModules(moduleTypeName)"
+              [matAutocomplete]="autoSource" placeholder="Select Module Type" class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
+             placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+
+            <!-- Dropdown arrow -->
+            <img src="assets/images/down-arrow.png" alt="dropdown icon"
+              class="w-3 h-3 absolute  top-10 right-3 pointer-events-none" />
+
+            <mat-autocomplete #autoSource="matAutocomplete"
+              (optionSelected)="onModuleTypeChange($event.option.value)">
+              <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType">
+                    {{ moduleType.name }}
               </mat-option>
-            </mat-select>          
+            </mat-autocomplete>
+<!-- 
+            <mat-select [disabled]="isViewOnlyMode" formControlName="moduleTypeId"
+              (selectionChange)="onModuleTypeChange($event.value)" placeholder="Select Module Type">
+              <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+                {{ moduleType.name }}
+              </mat-option>
+            </mat-select> -->
           </div>
 
-      <!-- Initiate Button - Hidden in view-only mode -->
-      <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
-        <button 
-          type="submit" 
-          [disabled]="isLoading || dateForm.invalid || checkedExists"
-          class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-          style="background-color: #2a5caa">
-          <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
-          {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
-        </button>
+          <!-- Initiate Button - Hidden in view-only mode -->
+          <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
+            <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
+              class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              style="background-color: #2a5caa">
+              <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
+              {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+      <div class="flex items-center gap-2">
+        <span class="text-blue-600">ℹ️</span>
+        <span class="text-sm text-blue-800">You are viewing a read-only snapshot of this reconciliation.</span>
       </div>
     </div>
-  </form>
-</div>
-
-<div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-  <div class="flex items-center gap-2">
-    <span class="text-blue-600">ℹ️</span>
-    <span class="text-sm text-blue-800">You are viewing a read-only snapshot of this reconciliation.</span>
-  </div>
-</div>
 
     <!-- Tabs -->
-    <div class="flex flex-wrap gap-2 mb-4">
+    <div  class="flex flex-wrap gap-2 mb-4">
       <button *ngFor="let tab of allStatusTabs" (click)="onTabChange(tab)"
         [class]="activeTab === tab 
-          ? 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
-          : 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
+          ? '!flex !items-center gap-2 !px-4 !py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
+          : '!flex !items-center gap-2 !px-4 !py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
         <img [src]="'assets/images/' + getTabIcon(tab)" [alt]="tab + ' Icon'" class="w-4 h-4" />
         {{ tab }}
       </button>

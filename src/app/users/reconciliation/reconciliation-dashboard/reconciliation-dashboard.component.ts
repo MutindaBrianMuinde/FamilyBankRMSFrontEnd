@@ -88,7 +88,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   selectedProcessingDate!: string;
   selectedModuleTypeId!: number;
-
+  moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
 
@@ -805,11 +805,10 @@ updateColumns() {
     // this.getStatus(0, this.pageSize);
   }
 
-  onModuleTypeChange(moduleTypeId: number) {
-    console.log("Selected Module Type ID:", moduleTypeId);
-    this.selectedModuleTypeId = +moduleTypeId;
+  onModuleTypeChange(moduleType: any) {
+    this.selectedModuleTypeId = +(moduleType.id);
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
-
+    this.moduleTypeName = moduleType?.name
     // this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
     this.runPostReconLoad();
@@ -853,12 +852,23 @@ updateColumns() {
     return iconMap[tab] || 'exceptions.svg';
   }
 
-  getModules(): void {
-    this.isLoading = true;
-
+  getModules(searchTerm?: string): void {
+    //Reset ID if empty
+    if(this.moduleTypeName === ''){
+      this.dateForm.get('moduleTypeId')?.setValue(null);
+    }
+    // this.isLoading = true;
+    const params = {
+      page: this.page,
+      size: this.size,
+      sortBy: this.sortBy,
+      direction: this.direction, 
+      keyword: searchTerm || '',                                                                    
+    }
     this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .searchAllModuleTypes(params)
       .subscribe({
+
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || []).map((item: any) => ({
             id: item.id,
