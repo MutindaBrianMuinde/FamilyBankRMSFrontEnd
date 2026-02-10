@@ -92,6 +92,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
   displayedActions: { label: string; icon: string; onClick: (row: any) => void }[] = [];
+
+  //Single-GL Module, display transaction profile
   actions = [
     {
       label: "View",
@@ -100,6 +102,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     },
   ];
 
+  //Multi-GL Module,  display GL Recon Details
   glTableActions = [
     {
       label: "View",
@@ -223,6 +226,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   isViewOnlyMode: boolean = false;
 
   ngOnInit(): void {
+    this.displayedActions = this.actions
     this.getModules();
     this.setDefaultCards();
     this.setTabs('default');
@@ -284,14 +288,23 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   columnPreferenceData: any;
 
   async onTabChange(tab: string) {
-    console.log("Changing Tab",tab)
+    console.log("Changing Tab", tab)
     this.activeTab = tab;
     this.currentPage = 0;
-    await this.getTablePreferences(this.activeTab);
-    await this.getTransactionsByStatus(this.activeTab);
-    await this.getHTTUMByFlag(this.activeTab);
-    this.buildColumnPreferenceData();
-    console.log("columnPreferenceData", this.columnPreferenceData)
+    if (this.moduleCategory === 'multi-gl') {
+      if(tab === 'Variance') {
+        await this.computeVariance();  
+      } else {
+        await this.getModuleGLs();
+      }
+    } else {
+      await this.getTablePreferences(this.activeTab);
+      await this.getTransactionsByStatus(this.activeTab);
+      await this.getHTTUMByFlag(this.activeTab);
+      this.buildColumnPreferenceData();
+      console.log("columnPreferenceData", this.columnPreferenceData)
+    }
+
   }
 
   buildColumnPreferenceData(): any {
@@ -314,11 +327,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     console.log("Selected module after recon load:", this.selectedModule);
     if (this.selectedModule && Array.isArray(this.selectedModule?.glMaintenances) && this.selectedModule?.glMaintenances.length > 1) {
       this.moduleCategory = 'multi-gl';
-      console.log("before",this.allStatusTabs)
       this.allStatusTabs = null
-      // this.allStatusTabs =[...this.multiGLTabs]
-
-      this.activeTab = this.multiGLTabs[0];
+      this.onTabChange(this.multiGLTabs[0]);
       this.cdr.detectChanges();
       console.log("Running post recon load for MULTI -gl module", this.allStatusTabs);
     } else {
@@ -570,7 +580,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
       console.log('Transactions for status', this.tableData, this.totalElements);
-      
+
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -942,6 +952,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     //Create Variance Table Columns
     this.selectedModuleFields = this.varianceTabColumns
     this.displayedActions = []
+    this.updateColumns()
     const params = {
       moduleTypeId: this.selectedModuleTypeId,
       date: this.selectedProcessingDate,
@@ -972,7 +983,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.selectedModuleFields = this.reconTabColumns
     this.displayedActions = this.glTableActions
-
+    this.updateColumns()
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)

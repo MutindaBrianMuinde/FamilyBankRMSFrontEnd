@@ -127,7 +127,7 @@
 
     <!-- Table Component -->
     <app-recon-dashboard-table [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()" [activeTab]="activeTab"
-      [data]="tableData" [columns]="displayedColumns" [columnPreferenceData]="columnPreferenceData" [actions]="actions"
+      [data]="tableData" [columns]="displayedColumns" [columnPreferenceData]="columnPreferenceData" [actions]="displayedActions"
       [pageIndex]="currentPage" [pageSize]="pageSize" [totalElements]="totalElements"
       (pageChange)="onPageChange($event)" (triggerAnalytics)="runPostReconLoad()"
       (columnsChanged)="onColumnsChanged($event)">
