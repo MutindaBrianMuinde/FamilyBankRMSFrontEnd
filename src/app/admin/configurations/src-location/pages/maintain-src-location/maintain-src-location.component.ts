@@ -93,7 +93,7 @@ export class MaintainSrcLocationComponent implements OnInit {
     },
     {
       label: "Download",
-      icon: "download",
+      icon: "drive_file_move",
       onClick: (row: FileSource) => this.downloadFiles(row), 
     },
     {
