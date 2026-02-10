@@ -33,9 +33,6 @@ export class MoverService {
   ) {}
 
 
-/**
-   * Open Move Files Dialog
-   */
   openMoveFilesDialog(
     sourceType: string, 
     onSuccess?: () => void,
@@ -76,6 +73,121 @@ export class MoverService {
       }
     });
   }
+
+
+
+   /**
+   * Move Files Implementation
+   */
+  moveFiles(
+    sourceType: string,
+    dateFrom?: string,
+    dateTo?: string,
+    moveType: "folder" | "file" = "folder",
+    sourceLocationId?: number,
+    username?: string,
+    onSuccess?: () => void
+  ): void {
+    const dateStr = dateFrom || new Date().toISOString().split("T")[0];
+
+    if (!sourceLocationId && sourceType !== SourceType.EMAIL) {
+      this.snackbar.alertError("Source location ID not found");
+      return;
+    }
+
+    let downloadObservable;
+
+    if (sourceType === SourceType.SFTP) {
+      if (moveType === "folder") {
+        downloadObservable = this.reconService.downloadSftpFolder(
+          sourceLocationId!,
+          dateStr
+        );
+      } else {
+        downloadObservable = this.reconService.downloadSftpFile(
+          sourceLocationId!,
+          dateStr
+        );
+      }
+    } else if (sourceType === SourceType.EMAIL) {
+      const dateToStr = dateTo || dateStr;
+      const configuredEmail = username;
+
+      if (!configuredEmail) {
+        this.snackbar.alertError("Email username not found");
+        return;
+      }
+
+      if (moveType === "folder") {
+        downloadObservable = this.reconService.downloadEmailFolder(
+          configuredEmail,
+          dateStr,
+          dateToStr
+        );
+      } else {
+        downloadObservable = this.reconService.downloadEmailFile(
+          configuredEmail,
+          dateStr
+        );
+      }
+    } else if (sourceType === SourceType.DATABASE) {
+      if (moveType === "folder") {
+        downloadObservable = this.reconService.downloadDatabaseFolder(
+          sourceLocationId!,
+          dateStr,
+          false
+        );
+      } else {
+        downloadObservable = this.reconService.downloadDatabaseFile(
+          sourceLocationId!,
+          dateStr
+        );
+      }
+    }
+
+    if (downloadObservable) {
+      downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
+        next: (response: any) => {
+          // Check if operation is async and we need to poll for progress
+          if (response.taskId) {
+            this.pollDownloadProgress(sourceType, response.taskId, onSuccess);
+          } else {
+            this.snackbar.alertSuccess(
+              `Files moved successfully! ${moveType === "folder" ? "Folder" : "File"} downloaded.`
+            );
+            if (onSuccess) onSuccess();
+          }
+        },
+        error: (error: any) => {
+          // Extract dynamic error message from backend
+          let errorMessage = 'An error occurred while moving files';
+          let errorCode = '';
+          
+          if (error.error) {
+            errorMessage = error.error.message || errorMessage;
+            errorCode = error.error.errorCode || '';
+          }
+          
+          // Handle specific error codes
+          if (errorCode === 'DUPLICATE_RECORD_EXISTS') {
+            this.handleDuplicateFileError(
+              errorMessage, 
+              sourceType, 
+              dateFrom, 
+              dateTo, 
+              moveType,
+              sourceLocationId,
+              username,
+              onSuccess
+            );
+          } else {
+            this.snackbar.alertError(errorMessage);
+          }
+        },
+      });
+    }
+  }
+
 
 
 
