@@ -841,18 +841,16 @@ testConfiguration(): void {
   }
 }
 
- openMoveFilesDialog(sourceType: SourceType): void {
-    this.moveService.openMoveFilesDialog(
-      sourceType,
-      () => {
-        // Success callback
-        this.router.navigate(["/admin/configurations/src-location/view"]);
-      },
-      this.savedSourceLocationId!,
-      this.mainForm.get("username")?.value
-    );
-  }
-
+  openMoveFilesDialog(sourceType: SourceType): void {
+     this.moveService.openMoveFilesDialog(
+       sourceType,
+       () => {
+         this.router.navigate(["/admin/configurations/src-location/view"]);
+       },
+       this.savedSourceLocationId!,
+       this.mainForm.get("username")?.value  // ← Passed from the form
+     );
+   }
 
 
 

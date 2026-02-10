@@ -126,10 +126,10 @@ export class MoverService {
           dateToStr
         );
       } else {
-        downloadObservable = this.reconService.downloadEmailFile(
-a          configuredEmail,
-          dateStr
-        );
+        // downloadObservable = this.reconService.downloadEmailFile(
+        // configuredEmail,
+        //   dateStr
+        // );
       }
     } else if (sourceType === SourceType.DATABASE) {
       if (moveType === "folder") {
