@@ -30,14 +30,14 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MoverService } from './pages/mover.service';
-
+import { ProgressDialogComponent } from './pages/add-src-location/add-src-location.component';
 @NgModule({
   declarations: [
     MaintainSrcLocationComponent,
     AddSrcLocationComponent,
     ReusableSrcLocationComponent,
-    MoveFilesDialogComponent
-    // ProgressDialogComponent
+    MoveFilesDialogComponent,
+    ProgressDialogComponent
   ],
   imports: [
     CommonModule,
