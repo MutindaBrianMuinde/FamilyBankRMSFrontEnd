@@ -1,73 +1,34 @@
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
     <div class="max-w-7xl mx-auto px-6 py-6">
-        <!-- Header with title and button -->
-        <div class="flex justify-between items-start mb-4">
-            <div>
-                <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
-                HTTUM Configurations
-                </h2>
-                <p class="text-sm text-gray-500">Manage system httum configurations</p>
-            </div>
-            
-            <button
-                (click)="addHTTUMConfig()"
-                class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-                style="
-                font-family: Inter, Helvetica, Arial, sans-serif;
-                background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-                + Add HTTUM Config 
-            </button>
+        <app-httum-config-table
+            [pageTitle]="'HTTUM Configurations'"
+            [pageSubtitle]="'Manage httum configurations in the system'"
+            [TableSubtitle]="'List of httum configurations in the system.'"
+            searchPlaceholder="Search HTTUM..."
+            [columns]="baseColumns"
+            [addButtonLabel]="'Add HTTUM Config'"
+            [showModuleTypeFilter]="false"
+            [moduleTypes]="statusOptions"
+            (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
+            [data]="filteredData"
+            [actions]="currentActions"
+            (add)="addHTTUMConfig()"
+        >
+        <div page-widgets class="kpi-grid mb-4">
+            <app-card
+            *ngFor="let card of statusCards"
+            [cardData]="{
+                title: card.title,
+                count: card.count(),
+                icon: card.icon,
+                key: card.key
+            }"
+            (cardClick)="onStatusCardClick($event)"
+            [class.active]="selectedStatus === card.key"
+            >
+            </app-card>
         </div>
-
-        <mat-tab-group (selectedTabChange)="onTabChange($event)">
-            <!-- Pending Tab -->
-            <mat-tab label="Pending HTTUM">
-                <ng-template matTabContent>
-                <app-httum-config-table
-                    [pageTitle]="'Pending HTTUM'"
-                    [TableSubtitle]="'List of pending httum in the system.'"
-                    searchPlaceholder="Search Pending HTTUM..."
-                    [columns]="pendingColumns"
-                    [data]="httumDataMap['PENDING']"
-                    [actions]="pendingActions"
-                    (update)="updateTable($event)"
-                    (search)="updateSearch($event,'PENDING')"
-                ></app-httum-config-table>
-                </ng-template>
-            </mat-tab>
-
-            <!-- Approved Tab -->
-            <mat-tab label="Approved HTTUM">
-                <ng-template matTabContent>
-                <app-httum-config-table
-                    [pageTitle]="'Approved HTTUM'"
-                    [TableSubtitle]="'List of approved httum in the system'"
-                    searchPlaceholder="Search Approved HTTUM..."
-                    [columns]="approvedColumns"
-                    [data]="httumDataMap['APPROVED']"
-                    [actions]="approvedActions"
-                    (update)="updateTable($event)"
-                    (search)="updateSearch($event,'APPROVED')"
-                ></app-httum-config-table>
-                </ng-template>
-            </mat-tab>
-
-            <!-- Pending Deletion Tab -->
-            <mat-tab label="Pending Deletion HTTUM">
-                <ng-template matTabContent>
-                <app-httum-config-table
-                    [pageTitle]="'Pending Deletion HTTUM'"
-                    [TableSubtitle]="'List of pending deletion httum in the system.'"
-                    searchPlaceholder="Search Pending Deletion HTTUM..."
-                    [columns]="pendingDeletionColumns"
-                    [data]="httumDataMap['PENDING_DELETE']"
-                    [actions]="deletingActions"
-                    (update)="updateTable($event)"
-                    (search)="updateSearch($event,'PENDING_DELETE')"
-                ></app-httum-config-table>
-                </ng-template>
-            </mat-tab>
-        </mat-tab-group>
+        </app-httum-config-table>
 
         <!-- LOADER (Global, but can add per tab if needed) -->
         <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
