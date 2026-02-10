@@ -10,6 +10,7 @@ import {
   MoveFilesDialogResult 
 } from '../pages/add-src-location/move-files-dialog/move-files-dialog.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { ProgressDialogComponent } from './add-src-location/add-src-location.component';
 // import { ProgressDialogComponent } from '../add-src-location/add-src-location.component';
 
 export enum SourceType {
@@ -126,7 +127,7 @@ export class MoverService {
         );
       } else {
         downloadObservable = this.reconService.downloadEmailFile(
-          configuredEmail,
+a          configuredEmail,
           dateStr
         );
       }
@@ -222,6 +223,83 @@ export class MoverService {
     });
   }
 
+
+
+  /**
+   * Poll Download Progress
+   */
+  private pollDownloadProgress(
+    sourceType: string, 
+    taskId: string,
+    onSuccess?: () => void
+  ): void {
+    let progressObservable;
+
+    if (sourceType === SourceType.SFTP) {
+      progressObservable = this.reconService.getSftpDownloadProgress(taskId);
+    } else if (sourceType === SourceType.EMAIL) {
+      progressObservable = this.reconService.getEmailDownloadProgress(taskId);
+    } else if (sourceType === SourceType.DATABASE) {
+      progressObservable = this.reconService.getDatabaseDownloadProgress(taskId);
+    }
+
+    if (progressObservable) {
+      // Show progress dialog
+      const progressDialogRef = this.dialog.open(ProgressDialogComponent, {
+        disableClose: true,
+        width: "400px",
+        data: { taskId, sourceType },
+      });
+
+      // Poll every 2 seconds
+      interval(2000)
+        .pipe(
+          switchMap(() => progressObservable!),
+          takeWhile(
+            (progress: any) =>
+              progress.status !== "COMPLETED" &&
+              progress.status !== "FAILED",
+            true
+          ),
+          takeUntil(this.destroy$)
+        )
+        .subscribe({
+          next: (progress: any) => {
+            progressDialogRef.componentInstance.updateProgress(progress);
+
+            if (
+              progress.status === "COMPLETED" ||
+              progress.status === "FAILED"
+            ) {
+              progressDialogRef.close();
+
+              if (progress.status === "COMPLETED") {
+                this.snackbar.alertSuccess("Files moved successfully!");
+                if (onSuccess) onSuccess();
+              } else {
+                this.snackbar.alertError(
+                  progress.message || "Failed to move files"
+                );
+              }
+            }
+          },
+          error: (error: any) => {
+            progressDialogRef.close();
+            this.snackbar.alertError(
+              error.error?.message || "Failed to track progress"
+            );
+          },
+        });
+    }
+  }
+
+  /**
+   * Cleanup
+   */
+  destroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
 
 
 }
