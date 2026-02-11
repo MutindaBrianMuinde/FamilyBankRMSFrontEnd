@@ -142,6 +142,7 @@ updateTabData(label: string, data: any[]) {
 
   if (this.entityStatus === 'true' || this.entityStatus === true) return 'Active';
   if (this.entityStatus === 'false' || this.entityStatus === false) return 'Inactive';
+  if (this.entityStatus === 'PENDING_APPROVAL') return 'Inactive';
 
   return this.entityStatus;
 }

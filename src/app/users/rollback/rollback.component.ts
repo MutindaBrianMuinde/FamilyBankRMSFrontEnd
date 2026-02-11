@@ -4,7 +4,7 @@ import { ServiceService } from '../services/service.service';
 import { forkJoin } from 'rxjs';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { NavigationExtras, Router } from '@angular/router';
 import { ViewRollbackComponent } from './view-rollback/view-rollback.component';
 
 @Component({
@@ -213,17 +213,15 @@ export class RollbackComponent implements OnInit{
     });
   }
 
-  viewRollback(rollback) {
-    console.log("Rollback being sent:", rollback);
-    const dialogRef = this.dialog.open(ViewRollbackComponent, {
-      data: {
-        rollback: rollback,
-        action: "details",
-      },
-      width: "1000px",
-    });
-    dialogRef.afterClosed().subscribe((res) => {
-    });
+  viewRollback(row: any): void {
+    console.log("Rollback being sent:", row);
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        status: row.requestStatus,
+      }
+    };
+    console.log('view', navigationExtras)
+    this.router.navigate(['/users/rollback/view', row.id], navigationExtras);
   }
 
   addRollback(): void {

@@ -68,88 +68,88 @@ export class ViewHttumConfigComponent {
     });
   }
   
-  loadStatusClassification(id: number) {
-      this.httumService.fetchHTTUMConfigById(id).pipe(takeUntil(this.subject)).subscribe({
-        next: (res) => {
-          this.httumConfig = res;
-          this.buildView(res);
-          this.loading = false;
-        },
-        error: (err) => {
-          this.snackbar.alertError('Failed to load HTTUM Configuration');
-          this.loading = false;
-        }
-      });
-    }
+  loadHTTUMConfigById(id: number) {
+    this.httumService.fetchHTTUMConfigById(id).pipe(takeUntil(this.subject)).subscribe({
+      next: (res) => {
+        this.httumConfig = res;
+        this.buildView(res);
+        this.loading = false;
+      },
+      error: (err) => {
+        this.snackbar.alertError('Failed to load HTTUM Configuration');
+        this.loading = false;
+      }
+    });
+  }
   
-    formatDotNetDate(dateArray: number[]): string {
-      if (!dateArray || dateArray.length < 3) return '';
-      const [year, month, day] = dateArray;
-      const jsDate = new Date(year, month - 1, day);
-      return `${jsDate.getDate().toString().padStart(2, '0')}/` +
-        `${(jsDate.getMonth() + 1).toString().padStart(2, '0')}/` +
-        `${jsDate.getFullYear()}`;
-    }
+  formatDotNetDate(dateArray: number[]): string {
+    if (!dateArray || dateArray.length < 3) return '';
+    const [year, month, day] = dateArray;
+    const jsDate = new Date(year, month - 1, day);
+    return `${jsDate.getDate().toString().padStart(2, '0')}/` +
+    `${(jsDate.getMonth() + 1).toString().padStart(2, '0')}/` +
+    `${jsDate.getFullYear()}`;
+  }
   
-    buildView(data: any) {
-      this.leftColumnFields = [
-        { label: 'Module Name', value: data.moduleName },
-        { label: 'Transaction Category', value: data.transactionCategory },
-        { label: 'Source Type', value: data.sourceType },
-      ];
+  buildView(data: any) {
+    this.leftColumnFields = [
+      { label: 'Module Name', value: data.moduleName },
+      { label: 'Transaction Category', value: data.transactionCategory },
+      { label: 'Source Type', value: data.sourceType },
+    ];
   
-      this.rightColumnFields = [
-        { label: 'Customer Account Column', value: data.customerAccountColumn },
-        { label: 'Status', value: data.approvalStatus },
-        { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
-      ];
+    this.rightColumnFields = [
+      { label: 'Customer Account Column', value: data.customerAccountColumn },
+      { label: 'Status', value: data.approvalStatus },
+      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
+    ];
   
-      this.entityActions = [
-        {
-          label: 'Edit',
-          icon: 'edit.svg',
-          onClick: () => this.editHttumConfig()
-        }
-      ];
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editHttumConfig()
+      }
+    ];
 
-      const narrationConfigs =
-      (data.glEntryConfigs || [])
-        .filter((e: any) => e.narrationConfig)
-        .map((e: any) => ({
-          ...e.narrationConfig,
-        }));
+    const narrationConfigs =
+    (data.glEntryConfigs || [])
+      .filter((e: any) => e.narrationConfig)
+      .map((e: any) => ({
+        ...e.narrationConfig,
+      }));
   
-      this.tabs = [
-        {
-          label: 'GL Entries Config',
-          icon: 'conditions_icon.svg',
-          data: data.glEntryConfigs || [],
-          columns: [
-            { label: 'Entry Type', field: 'entryType' },
-            { label: 'Account Type', field: 'accountType' },
-            { label: 'Amount Source', field: 'amountSource' },
-            { label: 'Percentage Value', field: 'percentageValue' },
-            { label: 'Fixed Amount', field: 'fixedAmount' },
-            { label: 'Amount Column', field: 'amountColumn' }
-          ],
-          actions: []
-        },
-        {
-          label: 'Narration Config',
-          icon: 'conditions_icon.svg',
-          data: narrationConfigs,
-          columns: [
-            { label: 'Custom Text', field: 'customText' },
-            { label: 'Column Name', field: 'columnName' },
-            { label: 'Text Position', field: 'textPosition' },
-            { label: 'Separator', field: 'separator' },
-            { label: 'Use Column', field: 'useColumn', type: 'badge' },
-            { label: 'Use Custom Text', field: 'useCustomText', type: 'badge' }
-          ],
-          actions: []
-        }
-      ];
-    }
+    this.tabs = [
+      {
+        label: 'GL Entries Config',
+        icon: 'conditions_icon.svg',
+        data: data.glEntryConfigs || [],
+        columns: [
+          { label: 'Entry Type', field: 'entryType' },
+          { label: 'Account Type', field: 'accountType' },
+          { label: 'Amount Source', field: 'amountSource' },
+          { label: 'Percentage Value', field: 'percentageValue' },
+          { label: 'Fixed Amount', field: 'fixedAmount' },
+          { label: 'Amount Column', field: 'amountColumn' }
+        ],
+        actions: []
+      },
+      {
+        label: 'Narration Config',
+        icon: 'conditions_icon.svg',
+        data: narrationConfigs,
+        columns: [
+          { label: 'Custom Text', field: 'customText' },
+          { label: 'Column Name', field: 'columnName' },
+          { label: 'Text Position', field: 'textPosition' },
+          { label: 'Separator', field: 'separator' },
+          { label: 'Use Column', field: 'useColumn', type: 'badge' },
+          { label: 'Use Custom Text', field: 'useCustomText', type: 'badge' }
+        ],
+        actions: []
+      }
+    ];
+  }
   
   back(): void {
     this.router.navigate(['/admin/dashboard/httum-config']);
