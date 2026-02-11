@@ -13,6 +13,7 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ReusableSrcLocationComponent } from "../reusable-src-location/reusable-src-location.component";
 import { MoverService } from "../mover.service"; // ADD THIS IMPORT
 import { Subject } from "rxjs";
+import { ViewsourcesComponent } from "../viewsources/viewsources.component";
 
 // import { MoveFilesDialogComponent, MoveFilesDialogData, MoveFilesDialogResult } from "../move-files-dialog/move-files-dialog.component";
 
@@ -84,7 +85,8 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: FileSource) => this.viewFileSource(row),
+      // onClick: (row: FileSource) => this.viewFileSource(row),
+      
     },
     {
       label: "Edit",
@@ -201,11 +203,14 @@ export class MaintainSrcLocationComponent implements OnInit {
   }
 
   viewFileSource(row: any) {
-    this.dialog.open(ReusableSrcLocationComponent, {
-      width: '1000px',
-      data: { src: row }
-    });
-  }
+    this.dialog.open(ViewsourcesComponent, {
+  width: '30%',
+        height: '100vh',
+        position: { top: '0', right: '0' },
+        data: { id: row.id },
+        panelClass: 'right-side-dialog'
+      });
+    }
 
   editFileSource(data: FileSource): void {
     console.log("Editing file source:", data);
