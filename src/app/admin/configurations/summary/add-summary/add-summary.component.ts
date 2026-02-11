@@ -747,25 +747,25 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
             operands.forEach((op, opIndex) => {
                 if (opIndex === 0) {
+                    // First operand: check if it's a continuation from previous result
                     if (calcIndex > 0 && previousResultName && op.source === previousResultName) {
                         // Skip emitting value_N if it matches previous result
                     } else {
                         result[`value_${valueCounter++}`] = op.source;
                     }
                 } else {
+                    // Subsequent operands: add operator and value
                     const prevOp = operands[opIndex - 1];
 
                     result[`operator_${operatorCounter++}`] = prevOp.operator;
                     result[`value_${valueCounter++}`] = op.source;
 
-                    if (opIndex === operands.length - 1) {
-                        const name = calc.computed_name;
-                        result[`computed_value_name_${computedNameCounter++}`] = name;
-                        previousResultName = name;
-                    } else {
-                        const name = `intermediate_${Date.now()}_${computedNameCounter}`;
-                        result[`computed_value_name_${computedNameCounter++}`] = name;
+                    // Only add computed_value_name for the LAST operand if it has a user-assigned name
+                    if (opIndex === operands.length - 1 && calc.computed_name) {
+                        result[`computed_value_name_${computedNameCounter++}`] = calc.computed_name;
+                        previousResultName = calc.computed_name;
                     }
+                    // No more intermediate names - only user-assigned result names
                 }
             });
         });
