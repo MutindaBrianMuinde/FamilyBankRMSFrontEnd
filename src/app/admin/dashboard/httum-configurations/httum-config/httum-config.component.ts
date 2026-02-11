@@ -3,8 +3,6 @@ import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
 import Swal from 'sweetalert2';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
-import { MatDialog } from '@angular/material/dialog';
-import { ViewHttumConfigComponent } from '../view-httum-config/view-httum-config.component';
 import { forkJoin } from 'rxjs';
 
 @Component({
@@ -14,12 +12,24 @@ import { forkJoin } from 'rxjs';
   styleUrl: './httum-config.component.sass',
 })
 export class HttumConfigComponent implements OnInit {
+  allData: { PENDING: any[]; APPROVED: any[]; PENDING_DELETE: any[] } = {
+  PENDING: [],
+  APPROVED: [],
+  PENDING_DELETE: []
+};
+
   pending: any[] = [];
   approved: any[] = []
   pendingDeletion: any[] = [];
   filteredData: any[] = [];
 
+  pendingSearchResults: any[] = [];
+  approvedSearchResults: any[] = [];
+  pendingDeletionSearchResults: any[] = [];
+
   isLoading = true;
+  page = 0;
+  size = 10;
 
   statusOptions = [
     { id: 'PENDING', name: 'PENDING' },
@@ -91,7 +101,6 @@ export class HttumConfigComponent implements OnInit {
 
   constructor(
     private router: Router,
-    private dialog: MatDialog,
     private route: ActivatedRoute,
     private httumService: ServiceService,
   ) {}
@@ -126,36 +135,51 @@ export class HttumConfigComponent implements OnInit {
   }
 
   private normalizeToArray(data: any): any[] {
-    if (!data) return [];              // null, undefined, empty → []
+    if (!data) return [];
     if (Array.isArray(data)) return data;
     return [data];
   }
 
   onApprovalStatusFilterChange(statusId: string | null): void {
     this.selectedStatus = statusId as any;
+    this.applySearchFilter();
+  }
 
-    switch (statusId) {
-      case 'APPROVED':
-        this.filteredData = [...this.approved];
-      break;
+  applySearchFilter(searchValue: string = '') {
+    const normalizedSearch = searchValue.trim().toLowerCase();
 
+  if (normalizedSearch) {
+    // SEARCH ACTIVE → merge all statuses
+    this.filteredData = [
+      ...this.allData.PENDING,
+      ...this.allData.APPROVED,
+      ...this.allData.PENDING_DELETE
+    ].filter(item =>
+      Object.values(item).some(val =>
+        String(val).toLowerCase().includes(normalizedSearch)
+      )
+    );
+  } else {
+    // NO SEARCH → apply status filter
+    switch (this.selectedStatus) {
       case 'PENDING':
-        this.filteredData = [...this.pending];
-      break;
-
+        this.filteredData = [...this.allData.PENDING];
+        break;
+      case 'APPROVED':
+        this.filteredData = [...this.allData.APPROVED];
+        break;
       case 'PENDING_DELETE':
-        this.filteredData = [...this.pendingDeletion];
-      break;
-
+        this.filteredData = [...this.allData.PENDING_DELETE];
+        break;
       default:
-        // ALL RECORDS
         this.filteredData = [
-          ...this.pending,
-          ...this.approved,
-          ...this.pendingDeletion,
+          ...this.allData.PENDING,
+          ...this.allData.APPROVED,
+          ...this.allData.PENDING_DELETE
         ];
-      break;
+        break;
     }
+  }
   }
 
   get currentActions(): any[] {
@@ -177,9 +201,7 @@ export class HttumConfigComponent implements OnInit {
 
   loadAllHTTUMConfig(): void {
     this.isLoading = true;
-
-    const baseParams = (status: string) =>
-      new HttpParams().set('status', status);
+    const baseParams = (status: string) => new HttpParams().set('status', status);
 
     forkJoin({
       approved: this.httumService.fetchHTTUMConfig(baseParams('APPROVED')),
@@ -187,15 +209,19 @@ export class HttumConfigComponent implements OnInit {
       pending_delete: this.httumService.fetchHTTUMConfig(baseParams('PENDING_DELETE')),
     }).subscribe({
       next: ({ approved, pending, pending_delete }) => {
-        this.approved = this.normalizeToArray(approved);
-        this.pending = this.normalizeToArray(pending);
-        this.pendingDeletion = this.normalizeToArray(pending_delete);
+        this.allData.APPROVED = this.normalizeToArray(approved);
+        this.allData.PENDING = this.normalizeToArray(pending);
+        this.allData.PENDING_DELETE = this.normalizeToArray(pending_delete);
+
+        this.approved = this.allData.APPROVED;
+        this.pending = this.allData.PENDING;
+        this.pendingDeletion = this.allData.PENDING_DELETE;
 
         this.selectedStatus = 'PENDING';
-        this.onApprovalStatusFilterChange(this.selectedStatus);
+        this.applySearchFilter();
         this.isLoading = false;
       },
-      error: () => (this.isLoading = false)
+      error: () => (this.isLoading = false),
     });
   }
 
@@ -221,6 +247,51 @@ export class HttumConfigComponent implements OnInit {
     this.router.navigate(['edit', row.id], { 
       relativeTo: this.route,
       state: { httumConfig: row }
+    });
+  }
+
+  updateSearch(event: any[]) {
+    this.searchGen(event[0], event[1], event[2]); // pass the value
+  }
+
+  searchGen(page: number, size: number, value: string) {
+    this.isLoading = true;
+
+    if (!value) {
+      // Clear search results to show default records
+      this.approvedSearchResults = [];
+      this.pendingSearchResults = [];
+      this.pendingDeletionSearchResults = [];
+      this.applySearchFilter();
+      this.isLoading = false;
+      return;
+    }
+
+    const baseParams = (status: string) => {
+      return new HttpParams()
+        .set("page", page)
+        .set("size", size)
+        .set("status", status)
+        .set("searchValue", value);
+    };
+
+    forkJoin({
+      approved: this.httumService.globalHTTUMConfigSearch(baseParams('APPROVED')),
+      pending: this.httumService.globalHTTUMConfigSearch(baseParams('PENDING')),
+      pending_delete: this.httumService.globalHTTUMConfigSearch(baseParams('PENDING_DELETE')),
+    }).subscribe({
+      next: ({ approved, pending, pending_delete }) => {
+        this.approvedSearchResults = this.normalizeToArray(approved.entity?.data);
+        this.pendingSearchResults = this.normalizeToArray(pending.entity?.data);
+        this.pendingDeletionSearchResults = this.normalizeToArray(pending_delete.entity?.data);
+
+        this.applySearchFilter();
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error searching HTTUM configs', err);
+        this.isLoading = false;
+      },
     });
   }
 

@@ -27,6 +27,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
+  @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
@@ -61,6 +62,9 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   filteredData: any[] = [];
   pagedData: any[] = [];
 
+  searchValue: string; 
+  private search$ = new Subject<string>();
+
   constructor() {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
@@ -88,6 +92,12 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.id);
       });
+    this.search$.pipe(
+      debounceTime(400), 
+      distinctUntilChanged())
+      .subscribe(value => { 
+        this.searchEm.emit([ this.pageIndex, this.pageSize, value ]); 
+    });
     this.applyFilter();
   }
 
@@ -199,13 +209,13 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     this.add.emit();
   }
 
-  onSearch(): void {
-    this.pageIndex = 0;
-    this.applyFilter();
+  onSearchChange(value: string) { 
+    this.searchValue = value; 
+    this.search$.next(value); 
   }
 
   applyFilter(): void {
-    const term = this.searchText?.trim().toLowerCase();
+    const term = this.searchValue?.trim().toLowerCase();
 
     if (!term) {
       this.filteredData = [...this.data];
@@ -318,7 +328,9 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
 
   clearSearch() {
     this.searchText = '';
-    this.search.emit('');
+    this.searchValue = '';
+    // Emit an empty search to parent with page and size
+    this.searchEm.emit([this.pageIndex, this.pageSize, '']);
     this.applyFilter();
   }
 
