@@ -341,7 +341,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       // // this.getHTTUMByFlag('Validate HTTUM');
       // // this.getHTTUMByFlag('Verify HTTUM');
     }
+  }
 
+  tabsToRender(): string[]{
+    const tabs = this.allStatusTabs ?? this.multiGLTabs;
+
+  // Only apply extra rule when multiGLTabs is used
+  if (
+    tabs === this.multiGLTabs &&
+    this.selectedModule &&
+    this.selectedModule.varianceCheck !== true
+  ) {
+    return tabs.slice(1); // remove index 0
+  }
+
+  return tabs;
   }
 
   selectedModuleFields: string[] = [];
