@@ -10,6 +10,7 @@ import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-
 import { HttumRecordsComponent } from "./httum-records/httum-records/httum-records.component";
 import { AddHttumRecordsComponent } from "./httum-records/dialogs/add-httum-records/add-httum-records.component";
 import { ViewHttumConfigComponent } from "./httum-configurations/view-httum-config/view-httum-config.component";
+import { ViewHttumRecordsComponent } from "./httum-records/view-httum-records/view-httum-records.component";
 
 
 const routes: Routes = [
@@ -42,7 +43,11 @@ const routes: Routes = [
   },
   {
     path: 'httum-records', 
-    component: HttumRecordsComponent,
+    children: [
+      { path: '', component: HttumRecordsComponent },
+      { path: 'add', component: AddHttumRecordsComponent },
+      { path: 'view/:id', component: ViewHttumRecordsComponent }
+    ]
   },
   { path: 'httum-records/:mode/:id', 
     component: AddHttumRecordsComponent,

@@ -1,0 +1,14 @@
+<app-view-details
+  *ngIf="!loading"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Close"
+  [backButtonClick]="back.bind(this)"
+  [entityName]="httum?.module"
+  [entityStatus]="httum?.status"
+  entityImage="assets/images/icons/status.svg"
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs">
+</app-view-details>
