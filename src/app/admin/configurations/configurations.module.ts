@@ -53,7 +53,7 @@ import { ViewMatchingConfigurationComponent } from './view-matching-configuratio
 
 import { SummaryListComponent } from './summary/summary-list/summary-list.component';
 import { AddSummaryComponent } from './summary/add-summary/add-summary.component';
-import { ViewSummaryDialogComponent } from './summary/view-summary-dialog/view-summary-dialog.component';
+import { ViewSummaryComponent } from './summary/view-summary/view-summary.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
@@ -85,7 +85,7 @@ import { ViewSummaryDialogComponent } from './summary/view-summary-dialog/view-s
 
         SummaryListComponent,
         AddSummaryComponent,
-        ViewSummaryDialogComponent
+        ViewSummaryComponent
     ],
     imports: [
         CommonModule,

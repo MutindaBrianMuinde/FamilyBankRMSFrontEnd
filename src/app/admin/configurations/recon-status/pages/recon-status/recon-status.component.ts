@@ -167,15 +167,17 @@ export class ReconStatusComponent implements OnInit {
 
   applyFilter(event: Event): void {
     const value = (event.target as HTMLInputElement).value.toLowerCase();
+
     if (!value) {
-      this.statusConditions = [...this.originalData];
+      this.loadStatusConditions(this.selectedModuleTypeId); // Reload original data if search is cleared
       return;
     }
-    this.statusConditions = this.originalData.filter((item) =>
-      item.statusName?.toLowerCase().includes(value) ||
-      item.reason?.toLowerCase().includes(value) ||
-      item.moduleTypeName?.toLowerCase().includes(value)
-    );
+
+    this.isLoading = true;
+    this.reconService.search(value).subscribe({
+      next: (res) => this.handleStatusConditionsResponse(res),
+      error: (err) => this.handleError(err),
+    });
   }
 
   onHeaderButton(id: string): void {
