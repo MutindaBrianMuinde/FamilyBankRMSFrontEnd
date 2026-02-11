@@ -654,7 +654,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.isLoading = true;
 
-        const payload = {
+        const payload: any = {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
             summaryComputationTree: {
                 ...this.flattenCalculations()
@@ -664,7 +664,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         };
 
         if (this.mode === 'edit' && this.summaryId) {
-            this.summaryService.update(this.summaryId, payload).subscribe({
+            payload.id = this.summaryId;
+            this.summaryService.update(payload).subscribe({
                 next: () => {
                     this.notificationService.alertSuccess('Summary updated successfully');
                     this.clearDraft();
