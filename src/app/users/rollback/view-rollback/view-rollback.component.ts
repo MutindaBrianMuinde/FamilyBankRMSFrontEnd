@@ -2,11 +2,12 @@ import { HttpParams } from '@angular/common/http';
 import { Component, EventEmitter, Output, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ViewTab, ViewDetailsComponent } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from '../../services/service.service';
 import { AddRollbackComponent } from '../add-rollback/add-rollback.component';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 @Component({
   selector: 'app-view-rollback',
@@ -16,81 +17,133 @@ import { AddRollbackComponent } from '../add-rollback/add-rollback.component';
 })
 export class ViewRollbackComponent {
   private subject = new Subject<void>();
-  
-  rollback: any;
   loading = true;
-  
-  headerTitle = 'Rollback Details';
-  headerSubtitle = 'View Rollback';
-  
+
+  page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "asc";
+
+  rollback!: any;
+  rollbackId!: number;
+
+  isLoading = true;
+  moduleTypes: any[] = [];
+
+  glAccounts: any[] = [];
+
+  tabs: ViewTab<any>[] = [];
   leftColumnFields: any[] = [];
   rightColumnFields: any[] = [];
   entityActions: any[] = [];
-  tabs: ViewTab<any>[] = [];
-  
-  @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
-    @Output() refreshTrigger: EventEmitter<void> = new EventEmitter<void>(); // Changed to void for simpler refresh
+  statusParam: string;
 
-  
+  headerTitle = 'Rollback Details';
+  headerSubtitle = 'View rollback';
+
+  rollbackFeatures?: {
+    leftColumn: { label: string; value: string; clickable?: boolean }[];
+    rightColumn: { label: string; value: string; clickable?: boolean }[];
+  };
+
+  @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
+
   constructor(
-    private dialog: MatDialog,
     private route: ActivatedRoute,
     private router: Router,
+    private dialog: MatDialog,
+    private configService: ConfigshandlerService,
     private rollbackService: ServiceService,
     private snackbar: SnackbarService
   ) { }
-  
+
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
-    const statusParam = this.route.snapshot.queryParamMap.get('status');
-    console.log('Received route params - id:', idParam, 'status:', statusParam);
-    if (!idParam) return;
-  
-    const id = Number(idParam);
-    this.loading = true;
-  
-    let params = new HttpParams()
-      .set('requestStatus', statusParam)
-      .set('page', 0)
-      .set('size', 10);
+    this.statusParam = this.route.snapshot.queryParamMap.get('status');
+    console.log('ID Param:', idParam);
+    console.log('Status Param:', this.statusParam); 
+    if (idParam) {
+      this.rollbackId = Number(idParam);
+      this.loadRollbackDetails(this.rollbackId, this.statusParam);
+    }
+  }
 
-      params = params.append('sortBy', 'id');
-      params = params.append('sortBy', 'desc');
-    this.rollbackService.fetchRollback(params).pipe(takeUntil(this.subject)).subscribe({
-      next: (res) => {
-        const rollbacks = res.result?.data || [];
-        const rollback = rollbacks.find(h => h.id === id);
-  
-        if (!rollback) {
-          this.snackbar.alertError('Rollback not found');
+  loadRollbackDetails(id: number, status?: string): void {
+  this.loading = true;
+
+  const params = new HttpParams()
+    .set('requestStatus', this.statusParam ?? '')
+    .set('page', 0)
+    .set('size', 10)
+    .append('sortBy', 'id')
+    .append('sortBy', 'desc');
+
+  this.rollbackService.fetchRollback(params)
+    .pipe(takeUntil(this.subject))
+    .subscribe({
+      next: (response) => {
+
+        const rollbackData = response?.result?.data?.[0];
+        if (!rollbackData) {
+          this.snackbar.alertError('No rollback data found');
           this.loading = false;
           return;
         }
-  
-        this.rollback = rollback;
-        this.buildView(rollback);
-        this.loading = false;
+
+        this.rollback = rollbackData;
+        console.log('Loaded rollback data:', this.rollback);
+
+        // ✅ Build rollback features
+        this.rollbackFeatures = {
+          leftColumn: [
+            { label: 'Maker Reason', value: rollbackData.reason },
+            { label: 'Requested By', value: rollbackData.requestedBy },
+          ],
+          rightColumn: [
+            { label: 'Checker Reason', value: rollbackData.verifierRemarks },
+            { label: 'Verified By', value: rollbackData.verifiedBy },
+            { label: 'Verified At', value: this.formatDotNetDate(rollbackData.verifiedAt) },
+          ]
+        };
+
+        this.buildView(rollbackData);
+
+        // ✅ Extract GL Maintenance IDs
+        const glIds: number[] = rollbackData.glMaintenanceId ?? [];
+
+        if (!glIds.length) {
+          this.buildTabs([]);
+          this.loading = false;
+          return;
+        }
+
+        // ✅ Fetch GL Accounts by IDs
+        const glRequests = glIds.map(id =>
+          this.configService.getGLAccountById(id)
+        );
+
+        forkJoin(glRequests)
+          .pipe(takeUntil(this.subject))
+          .subscribe({
+            next: (glAccounts) => {
+              this.glAccounts = glAccounts;
+              console.log('Loaded GL accounts:', this.glAccounts);
+              this.buildTabs(this.glAccounts);
+              this.loading = false;
+            },
+            error: (err) => {
+              this.snackbar.alertError('Failed to load GL accounts: ' + err.message);
+              this.loading = false;
+            }
+          });
       },
       error: (err) => {
-        this.snackbar.alertError('Failed to load Rollbacks');
+        this.snackbar.alertError('Failed to load rollback data: ' + err.message);
         this.loading = false;
       }
     });
-  }
-  
-  loadRollbackById(id: number) {
-    this.rollbackService.fetchRollbackById(id).pipe(takeUntil(this.subject)).subscribe({
-      next: (res) => {
-        this.rollback = res;
-        this.buildView(res);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.snackbar.alertError('Failed to load Rollback details');
-        this.loading = false;
-      }
-    });
-  }
+}
+
   
   formatDotNetDate(dateArray: number[]): string {
     if (!dateArray || dateArray.length < 3) return '';
@@ -105,12 +158,10 @@ export class ViewRollbackComponent {
     this.leftColumnFields = [
       { label: 'GL Account', value: Array.isArray(data.glMaintenanceName) ? data.glMaintenanceName[0] : data.glMaintenanceName },
       { label: 'Recon Date', value: this.formatDotNetDate(data.reconDate) },
-      { label: 'Maker Reason', value: data.reason },
     ];
   
     this.rightColumnFields = [
       { label: 'Status', value: data.requestStatus },
-      { label: 'Requested By', value: data.requestedBy },
       { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
     ];
   
@@ -121,21 +172,29 @@ export class ViewRollbackComponent {
         onClick: () => this.editRollback()
       }
     ];
-  
+  }
+
+  buildTabs(gls: any[]): void {
     this.tabs = [
       {
-        label: 'GL Account',
+        label: 'GL Accounts',
         icon: 'gl_icon.svg',
-        data: this.rollback,
+        data: gls,
         columns: [
-          { label: 'GL Account', field: 'glMaintenanceName' },
-          { label: 'Account Type', field: 'accountType' },
+          { label: 'Gl Account', field: 'glName' },
+          { label: 'Gl Number', field: 'glNumber' },
+          { label: 'Statement Account Number', field: 'statementAccountNumber' },
+          { label: 'Status', field: 'status', type: 'badge' }
         ],
-        actions: [
+          actions: [
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id,]),
+            onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/gl-maintenance/view",
+          row.id,
+        ]),
           }
         ]
       }
@@ -155,7 +214,7 @@ export class ViewRollbackComponent {
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result === 'success') {
-        this.buildView(this.rollback); // Refresh the view with updated data
+        this.loadRollbackDetails(this.rollbackId, this.statusParam);
       }
     });
   }

@@ -1,4 +1,3 @@
-import { SelectionModel } from '@angular/cdk/collections';
 import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
@@ -17,7 +16,7 @@ export interface ModuleTypeOption {
 })
 export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   @Input() showModuleTypeFilter = false;
-  @Input() moduleTypes: ModuleTypeOption[] = []; 
+  @Input() moduleTypes: ModuleTypeOption[] = [];
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
@@ -27,21 +26,18 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   @Output() add = new EventEmitter<void>();
 
   searchText: string = '';
-  @Output() searchIn = new EventEmitter<string>();
-  @Output() rowClick = new EventEmitter<any>();
   @Output() search = new EventEmitter<string>();
-  @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
-  @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
-  @Input() showSearch = true;
-  @Input() searchPlaceholder = '';
-  searchTerm = '';
+  @Input() showExcel: boolean = true;
+  @Input() showPdf: boolean = true;
 
+  @Input() showSearch = true;
+  @Input() searchPlaceholder = 'Search';
   @Input() ModuleTypefilter = '';
   module = '';
   component = 'recon-status';
@@ -56,17 +52,16 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
 
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
-  selection = new SelectionModel<any>(true, []); // true = multiple selection
 
   pageIndex = 0;
   pageSize = 10;
 
+  @Output() rowClick = new EventEmitter<any>();
+
   filteredData: any[] = [];
   pagedData: any[] = [];
-  searchValue: string;
-  private search$ = new Subject<string>();
 
-  constructor() { 
+  constructor() {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
   }
@@ -74,25 +69,25 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   ngOnInit(): void {
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
-      debounceTime(350),               
-      distinctUntilChanged((prev, curr) => {
-        const prevId = prev && typeof prev === 'object' ? prev.id : prev;
-        const currId = curr && typeof curr === 'object' ? curr.id : curr;
-        return prevId === currId;
-      }),
-      takeUntil(this.destroy$)
-    )
-    .subscribe(value => {
-      if (typeof value === 'string') {
-        return;
-      }
-      if (!value || (value && typeof value === 'object' && value.id === null)) {
-        this.moduleTypeChanged.emit(null);
-        return;
-      }
-      const selected = value as ModuleTypeOption;
-      this.moduleTypeChanged.emit(selected.id);
-    });
+        debounceTime(350),
+        distinctUntilChanged((prev, curr) => {
+          const prevId = prev && typeof prev === 'object' ? prev.id : prev;
+          const currId = curr && typeof curr === 'object' ? curr.id : curr;
+          return prevId === currId;
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(value => {
+        if (typeof value === 'string') {
+          return;
+        }
+        if (!value || (value && typeof value === 'object' && value.id === null)) {
+          this.moduleTypeChanged.emit(null);
+          return;
+        }
+        const selected = value as ModuleTypeOption;
+        this.moduleTypeChanged.emit(selected.id);
+      });
     this.applyFilter();
   }
 
@@ -115,6 +110,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
         this.moduleControl.setValue(this.allOption, { emitEvent: false });
       }
     }
+
     if (changes['data']) {
       this.applyFilter();
     }
@@ -198,6 +194,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     this.moduleTypeChanged.emit(null);
   }
 
+
   onAdd(): void {
     this.add.emit();
   }
@@ -222,10 +219,6 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
 
     this.pageIndex = 0;
     this.updatePagedData();
-  }
-
-  get showSelectColumn(): boolean {
-    return this.pageTitle === 'Pending HTTUM';
   }
 
   updatePagedData(): void {
@@ -286,18 +279,25 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     return new Date(value);
   }
 
-  getStatusBadge(status: string) {
-    const statusLower = (status || '').toLowerCase();
-    
-    switch (statusLower) {
-      case 'approved':
-        return { text: 'Approved', color: 'green' };
-      case 'pending':
-        return { text: 'Pending', color: 'blue' };
-      case 'pending_delete':
-        return { text: 'Pending Deletion', color: 'red' };
-      default:
-        return { text: status || 'Unknown', color: 'gray' };
+  getStatusBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'approved') {
+      return {
+        text: 'Approved',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (status === false || status === 0 || value === 'pending') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'pending_delete') {
+      return {
+        text: 'Pending Delete',
+        class: 'text-gray-600 bg-gray-200'
+      };
     }
   }
 
@@ -305,44 +305,24 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     const map: Record<string, string> = {
       visibility: 'View',
       edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate',
+      download: 'View',
+
     };
     return map[icon] || '';
-  }
-
-  getRowNumber(index: number): number {
-    return index + 1 + this.pageIndex * this.pageSize;
-  }
-
-  isAllSelected(): boolean {
-    const numSelected = this.selection.selected.length;
-    const numRows = this.filteredData.length;
-    return numSelected === numRows && numRows > 0;
-  }
-
-  isIndeterminate(): boolean {
-    const numSelected = this.selection.selected.length;
-    const numRows = this.filteredData.length;
-    return numSelected > 0 && numSelected < numRows;
-  }
-
-  masterToggle(event: Event): void {
-    event.stopPropagation();
-
-    if (this.isAllSelected()) {
-      this.selection.clear();
-    } else {
-      this.filteredData.forEach(row => this.selection.select(row));
-    }
-  }
-
-  toggleRow(row: any, event: Event): void {
-    event.stopPropagation();
-    this.selection.toggle(row);
   }
 
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
-     this.applyFilter(); 
+    this.applyFilter();
+  }
+
+  getRowNumber(index: number): number {
+    return index + 1 + this.pageIndex * this.pageSize;
   }
 }

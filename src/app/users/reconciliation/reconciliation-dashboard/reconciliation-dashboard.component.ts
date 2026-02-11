@@ -579,9 +579,10 @@ updateColumns() {
   }
 
   async getHTTUMByFlag(status: string) {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
+    // if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+    //   return;
+    // }
+    if (!status.includes('HTTUM')) return
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
