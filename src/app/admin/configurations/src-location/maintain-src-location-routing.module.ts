@@ -22,7 +22,7 @@ const routes: Routes = [
     children: [
       { path: '', component: MaintainSrcLocationComponent },
       { path: 'add', component: AddSrcLocationComponent },
-      { path: 'view/: id', component: ViewsourcesComponent },
+      { path: 'view/:id', component: ViewsourcesComponent },
       { path: 'src-location', component: ReusableSrcLocationComponent }
     ]
 

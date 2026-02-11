@@ -89,7 +89,7 @@ export class MaintainSrcLocationComponent implements OnInit {
 
        onClick: (row: any) =>
         this.router.navigate([
-          "/admin/configurations/module-types/view",
+          "/admin/configurations/src-location/file-sources/view",
           row.id,
         ]),
       
