@@ -143,31 +143,23 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
   buildSourceFeatures(source: FileSource): void {
     const sourceType = source.sourceType;
 
-    // Common features for all source types
-    const commonLeft = [
-      { label: 'Source Type', value: sourceType },
-      { label: 'Local Path', value: source.localPath || '-' },
-    ];
-
-    const commonRight = [
-      { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
-      { label: 'Created By', value: source.createdBy || '-' },
-      { label: 'Updated By', value: source.updatedBy || '-' },
-    ];
-
-    // Source-specific features
+    // Source-specific features with all connection details distributed evenly
     switch (sourceType) {
       case SourceType.SFTP:
         this.sourceFeatures = {
           leftColumn: [
-            ...commonLeft,
+            { label: 'Source Type', value: sourceType },
+            { label: 'Local Path', value: source.localPath || '-' },
             { label: 'Remote Path', value: source.remotePath || '-' },
             { label: 'Hostname', value: source.hostname || '-' },
+            { label: 'Port', value: source.port?.toString() || '-' },
           ],
           rightColumn: [
-            ...commonRight,
-            { label: 'Port', value: source.port?.toString() || '-' },
             { label: 'Username', value: source.username || '-' },
+            { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
+            { label: 'Created By', value: source.createdBy || '-' },
+            { label: 'Updated By', value: source.updatedBy || '-' },
+            { label: 'Created Date', value: source.createdDate || '-' },
           ],
         };
         break;
@@ -175,13 +167,16 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
       case SourceType.EMAIL:
         this.sourceFeatures = {
           leftColumn: [
-            ...commonLeft,
+            { label: 'Source Type', value: sourceType },
+            { label: 'Local Path', value: source.localPath || '-' },
             { label: 'Email Server', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
           ],
           rightColumn: [
-            ...commonRight,
             { label: 'Email Address', value: source.username || '-' },
+            { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
+            { label: 'Created By', value: source.createdBy || '-' },
+            { label: 'Updated By', value: source.updatedBy || '-' },
           ],
         };
         break;
@@ -189,16 +184,20 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
       case SourceType.DATABASE:
         this.sourceFeatures = {
           leftColumn: [
-            ...commonLeft,
+            { label: 'Source Type', value: sourceType },
+            { label: 'Local Path', value: source.localPath || '-' },
             { label: 'Remote Path', value: source.remotePath || '-' },
             { label: 'Database Type', value: source.databaseType || '-' },
             { label: 'Database Name', value: source.databaseName || '-' },
+            { label: 'Hostname', value: source.hostname || '-' },
           ],
           rightColumn: [
-            ...commonRight,
-            { label: 'Hostname', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
+            { label: 'Username', value: source.username || '-' },
             { label: 'Auth Database', value: source.authDatabase || '-' },
+            { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
+            { label: 'Created By', value: source.createdBy || '-' },
+            { label: 'Updated By', value: source.updatedBy || '-' },
           ],
         };
         break;
@@ -206,21 +205,30 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
       case SourceType.API:
         this.sourceFeatures = {
           leftColumn: [
-            ...commonLeft,
+            { label: 'Source Type', value: sourceType },
+            { label: 'Local Path', value: source.localPath || '-' },
             { label: 'Remote Path (Endpoint)', value: source.remotePath || '-' },
             { label: 'Hostname', value: source.hostname || '-' },
           ],
           rightColumn: [
-            ...commonRight,
             { label: 'Port', value: source.port?.toString() || '-' },
+            { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
+            { label: 'Created By', value: source.createdBy || '-' },
+            { label: 'Updated By', value: source.updatedBy || '-' },
           ],
         };
         break;
 
       default:
         this.sourceFeatures = {
-          leftColumn: commonLeft,
-          rightColumn: commonRight,
+          leftColumn: [
+            { label: 'Source Type', value: sourceType },
+            { label: 'Local Path', value: source.localPath || '-' },
+          ],
+          rightColumn: [
+            { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
+            { label: 'Created By', value: source.createdBy || '-' },
+          ],
         };
     }
   }
@@ -273,62 +281,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
           },
         ],
       },
-      {
-        label: 'Connection Details',
-        icon: 'status_icon.svg',
-        data: this.buildConnectionDetailsData(),
-        columns: [
-          { label: 'Property', field: 'property' },
-          { label: 'Value', field: 'value' },
-        ],
-        actions: [],
-      },
     ];
-  }
-
-  private buildConnectionDetailsData(): any[] {
-    const source = this.fileSource;
-    const details: any[] = [];
-
-    // Always include these
-    details.push(
-      { property: 'Local Path', value: source.localPath || '-' },
-      { property: 'Hostname', value: source.hostname || '-' },
-      { property: 'Port', value: source.port?.toString() || '-' },
-      { property: 'Username', value: source.username || '-' }
-    );
-
-    // Conditionally add based on source type
-    if (source.remotePath) {
-      details.push({ property: 'Remote Path', value: source.remotePath });
-    }
-
-    if (source.databaseType) {
-      details.push({ property: 'Database Type', value: source.databaseType });
-    }
-
-    if (source.databaseName) {
-      details.push({ property: 'Database Name', value: source.databaseName });
-    }
-
-    if (source.authDatabase) {
-      details.push({ property: 'Auth Database', value: source.authDatabase });
-    }
-
-    details.push(
-      { property: 'Created By', value: source.createdBy || '-' },
-      { property: 'Updated By', value: source.updatedBy || '-' }
-    );
-
-    if (source.createdDate) {
-      details.push({ property: 'Created Date', value: source.createdDate });
-    }
-
-    if (source.updatedDate) {
-      details.push({ property: 'Updated Date', value: source.updatedDate });
-    }
-
-    return details;
   }
 
   private getSourceTypeDisplay(sourceType: SourceType): string {
@@ -355,4 +308,3 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 }
-
