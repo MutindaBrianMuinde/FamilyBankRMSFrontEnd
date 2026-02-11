@@ -40,37 +40,52 @@
               Selection Tree
             </div>
 
-            <div class="p-4 max-h-[350px] overflow-auto">
-              <mat-tree [dataSource]="dataSource" [treeControl]="treeControl"
-                class="space-y-0.5 [&_.mat-mdc-tree-node]:min-h-0 [&_.mat-mdc-tree-node]:py-0">
+            <div class="p-4 max-h-[350px] overflow-auto hide-scrollbar">
+              <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" class="space-y-0.5">
                 <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle>
-                  <div class="flex items-center gap-2 pl-6 leading-none">
+                  <div class="pl-12 flex items-center gap-2">
                     <mat-checkbox [checked]="selection.isSelected(node.accessRight?.accessRights)"
                       (change)="childChanged(node)" [disabled]="function_type === 'VIEW'">
-                      {{ node.name }}
                     </mat-checkbox>
+                    <span class="w-36">{{ node.name }}</span>
                   </div>
                 </mat-tree-node>
                 <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChild">
-                  <div class="flex items-center gap-1 cursor-pointer" (click)="treeControl.toggle(node)">
+                  <div class="flex items-center gap-2 cursor-pointer" (click)="treeControl.toggle(node)">
                     <mat-icon class="text-gray-400 text-base">
-                      {{
-                      treeControl.isExpanded(node)
-                      ? 'expand_more'
-                      : 'chevron_right'
-                      }}
+                      {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}
                     </mat-icon>
-
-                    <mat-checkbox (change)="selectAllByCategoryOrSubCategory(node, $event)" [checked]="
-                        selectionMap.get(node.name)?.selected.selected.length ===
-                        selectionMap.get(node.name)?.total
-                      " [disabled]="function_type === 'VIEW'">
+                    <mat-checkbox (change)="selectAllByCategoryOrSubCategory(node, $event)"
+                      [checked]="selectionMap.get(node.name)?.selected.selected.length === selectionMap.get(node.name)?.total"
+                      [disabled]="function_type === 'VIEW'">
                       {{ node.name }}
                     </mat-checkbox>
                   </div>
 
-                  <div *ngIf="treeControl.isExpanded(node)" class="pl-6">
-                    <ng-container matTreeNodeOutlet></ng-container>
+                  <div *ngIf="treeControl.isExpanded(node)" class="pl-6 space-y-0.5">
+                    <ng-container *ngFor="let child of node.children">
+                      <div *ngIf="child.children?.length" class="space-y-1">
+                        <div class="flex items-center gap-2 cursor-pointer" (click)="treeControl.toggle(child)">
+                          <mat-icon class="text-gray-400 text-base">
+                            {{ treeControl.isExpanded(child) ? 'expand_more' : 'chevron_right' }}
+                          </mat-icon>
+                          <mat-checkbox (change)="selectAllByCategoryOrSubCategory(child, $event)"
+                            [checked]="selectionMap.get(child.name)?.selected.selected.length === selectionMap.get(child.name)?.total"
+                            [disabled]="function_type === 'VIEW'">
+                            {{ child.name }}
+                          </mat-checkbox>
+                        </div>
+                        <div *ngIf="treeControl.isExpanded(child)" class="grid grid-cols-2 pl-15">
+                          <div *ngFor="let leaf of child.children" class="flex items-center">
+                            <mat-checkbox [checked]="selection.isSelected(leaf.accessRight?.accessRights)"
+                              (change)="childChanged(leaf)" [disabled]="function_type === 'VIEW'"
+                              name="{{child.name}}-group" class="accent-[#2A5CAA]">
+                            </mat-checkbox>
+                            <span class="w-36 text-sm">{{ leaf.name }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </ng-container>
                   </div>
                 </mat-nested-tree-node>
 
@@ -82,7 +97,7 @@
               Selected Privileges
             </div>
 
-            <div class="p-3 max-h-[350px] overflow-auto">
+            <div class="p-3 max-h-[350px] overflow-auto hide-scrollbar">
               <mat-chip-listbox class="flex flex-wrap gap-2">
                 <mat-chip *ngFor="let each of selection.selected" [removable]="function_type !== 'VIEW'"
                   class="text-xs rounded-full">

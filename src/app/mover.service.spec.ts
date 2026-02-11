@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { B2cService } from './b2c.service';
+import { MoverService } from './mover.service';
 
-describe('B2cService', () => {
-  let service: B2cService;
+describe('MoverService', () => {
+  let service: MoverService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(B2cService);
+    service = TestBed.inject(MoverService);
   });
 
   it('should be created', () => {

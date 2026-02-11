@@ -29,13 +29,8 @@ import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
 import { SystemMonitoringComponent } from './system-monitoring/system-monitoring.component';
 import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
 import { Activity, AlertCircle, BarChart2, CheckCircle, Clock, Cpu, Database, Globe, HardDrive, LucideAngularModule, Mail, RefreshCw, Server, TrendingUp, XCircle, Zap } from "lucide-angular";
-import { AirtimeReconComponent } from "./airtime/airtime-recon/airtime-recon.component";
-import { AirtimeTableComponent } from "./airtime/airtime-table/airtime-table.component";
-import { B2cImtReconComponent } from "./b2c-imt/b2c-imt-recon/b2c-imt-recon.component";
-import { B2cImtTableComponent } from "./b2c-imt/b2c-imt-table/b2c-imt-table.component";
 import { B2cExcelComponent } from "./b2c-imt/dialogs/b2c-excel/b2c-excel.component";
 import { FormsModule } from "@angular/forms";
-import { B2cImtViewRecordsComponent } from "./b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component";
 import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config/add-httum-config.component";
 import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-config.component";
 import { HttumConfigTableComponent } from "./httum-configurations/httum-config-table/httum-config-table.component";
@@ -54,12 +49,7 @@ import { VerifyHttumComponent } from "./httum-records/dialogs/verify-httum/verif
     AuditingComponent,
     OrderedKeyValuePipePipe,
     SystemMonitoringComponent,
-    AirtimeReconComponent,
-    AirtimeTableComponent,
-    B2cImtReconComponent,
-    B2cImtTableComponent,
     B2cExcelComponent,
-    B2cImtViewRecordsComponent,
     HttumConfigComponent,
     HttumConfigTableComponent,
     AddHttumConfigComponent,

@@ -1,6 +1,13 @@
 import { SelectionModel } from '@angular/cdk/collections';
-import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
-import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
+import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
+import { FormControl } from '@angular/forms';
+import { MatAutocomplete } from '@angular/material/autocomplete';
+import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
+
+export interface ModuleTypeOption {
+  id: number | null; 
+  name: string;
+}
 
 @Component({
   selector: 'app-httum-config-table',
@@ -10,14 +17,19 @@ import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 })
 export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   @Input() showModuleTypeFilter = false;
+  @Input() moduleTypes: ModuleTypeOption[] = []; 
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
+  @Input() addButtonLabel = 'Add';
+  @Input() showAddButton = true;
+  @Output() add = new EventEmitter<void>();
 
   searchText: string = '';
   @Output() searchIn = new EventEmitter<string>();
   @Output() rowClick = new EventEmitter<any>();
+  @Output() search = new EventEmitter<string>();
   @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
   @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
 
@@ -30,7 +42,20 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   @Input() searchPlaceholder = '';
   searchTerm = '';
 
+  @Input() ModuleTypefilter = '';
+  module = '';
+  component = 'recon-status';
+
+  @Output() moduleTypeChanged = new EventEmitter<number | null>();
+  @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
+
+  moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
+  filteredModuleTypes: ModuleTypeOption[] = [];
+
+  private allOption: ModuleTypeOption = { id: null, name: 'All records' };
+
   private destroy$ = new Subject<void>();
+  private valueChangesSub?: Subscription;
   selection = new SelectionModel<any>(true, []); // true = multiple selection
 
   pageIndex = 0;
@@ -41,16 +66,34 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   searchValue: string;
   private search$ = new Subject<string>();
 
-  constructor() { }
+  constructor() { 
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.filteredModuleTypes = [this.allOption];
+  }
 
   ngOnInit(): void {
-    this.search$.pipe(debounceTime(400), distinctUntilChanged()).subscribe(value => {
-      this.searchEm.emit([
-        this.pageIndex,
-        this.pageSize,
-        value
-      ]);
+    this.valueChangesSub = this.moduleControl.valueChanges
+      .pipe(
+      debounceTime(350),               
+      distinctUntilChanged((prev, curr) => {
+        const prevId = prev && typeof prev === 'object' ? prev.id : prev;
+        const currId = curr && typeof curr === 'object' ? curr.id : curr;
+        return prevId === currId;
+      }),
+      takeUntil(this.destroy$)
+    )
+    .subscribe(value => {
+      if (typeof value === 'string') {
+        return;
+      }
+      if (!value || (value && typeof value === 'object' && value.id === null)) {
+        this.moduleTypeChanged.emit(null);
+        return;
+      }
+      const selected = value as ModuleTypeOption;
+      this.moduleTypeChanged.emit(selected.id);
     });
+    this.applyFilter();
   }
 
   ngOnDestroy(): void {
@@ -59,15 +102,126 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['moduleTypes'] && this.moduleTypes?.length) {
+      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+
+      const current = this.moduleControl.value;
+      if (
+        !current ||
+        (typeof current === 'object' &&
+          current.id !== null &&
+          !this.moduleTypes.some(m => m.id === current.id))
+      ) {
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+      }
+    }
     if (changes['data']) {
-      this.filteredData = [...this.data];
-      this.updatePagedData();
+      this.applyFilter();
     }
   }
 
-  onSearchChange(value: string) {
-    this.searchValue = value;
-    this.search$.next(value);
+  displayModuleType(option: any): string {
+    return option && typeof option === 'object' ? option.name : (option || '');
+  }
+
+  onModuleFocus(): void {
+    this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+  }
+
+  onModuleInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const inputValue = input.value.trim().toLowerCase();
+
+    if (inputValue) {
+      this.filteredModuleTypes = [
+        this.allOption,
+        ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue)),
+      ];
+    } else {
+      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+    }
+  }
+
+  onModuleKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
+      const first = this.filteredModuleTypes[0];
+      this.moduleControl.setValue(first, { emitEvent: false });
+      this.moduleTypeChanged.emit(first.id ?? null);
+      event.preventDefault();
+    }
+
+    const val = this.moduleControl.value;
+    if (
+      typeof val === 'object' &&
+      val !== null &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.key.length === 1 &&
+      /^[a-zA-Z0-9 ]$/.test(event.key)
+    ) {
+      this.moduleControl.setValue('');
+    }
+  }
+
+  onModuleSelected(event: any): void {
+    const selected = event.option.value as ModuleTypeOption | null;
+    this.moduleControl.setValue(selected, { emitEvent: false });
+    this.moduleTypeChanged.emit(selected?.id ?? null);
+  }
+
+  onModuleBlur(): void {
+    const value = this.moduleControl.value;
+
+    if (typeof value === 'string' && value.trim()) {
+      const matched = this.moduleTypes.find(
+        m => m.name.toLowerCase() === value.trim().toLowerCase()
+      );
+
+      if (matched) {
+        this.moduleControl.setValue(matched, { emitEvent: false });
+        this.moduleTypeChanged.emit(matched.id);
+      } else {
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+        this.moduleTypeChanged.emit(null);
+      }
+    }
+  }
+
+  isSelectedModule(): boolean {
+    const value = this.moduleControl.value;
+    return !!value && typeof value === 'object' && (value as ModuleTypeOption).id !== null;
+  }
+
+  clearModuleFilter(): void {
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.moduleTypeChanged.emit(null);
+  }
+
+  onAdd(): void {
+    this.add.emit();
+  }
+
+  onSearch(): void {
+    this.pageIndex = 0;
+    this.applyFilter();
+  }
+
+  applyFilter(): void {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (!term) {
+      this.filteredData = [...this.data];
+    } else {
+      this.filteredData = this.data.filter(row =>
+        Object.values(row).some(value =>
+          String(value).toLowerCase().includes(term)
+        )
+      );
+    }
+
+    this.pageIndex = 0;
+    this.updatePagedData();
   }
 
   get showSelectColumn(): boolean {
@@ -184,5 +338,11 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   toggleRow(row: any, event: Event): void {
     event.stopPropagation();
     this.selection.toggle(row);
+  }
+
+  clearSearch() {
+    this.searchText = '';
+    this.search.emit('');
+     this.applyFilter(); 
   }
 }

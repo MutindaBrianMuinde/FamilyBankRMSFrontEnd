@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { AirtimeTableComponent } from './airtime-table.component';
+import { ProgressDialogComponent } from './progress-dialog.component';
 
-describe('AirtimeTableComponent', () => {
-  let component: AirtimeTableComponent;
-  let fixture: ComponentFixture<AirtimeTableComponent>;
+describe('ProgressDialogComponent', () => {
+  let component: ProgressDialogComponent;
+  let fixture: ComponentFixture<ProgressDialogComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AirtimeTableComponent]
+      imports: [ProgressDialogComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(AirtimeTableComponent);
+    fixture = TestBed.createComponent(ProgressDialogComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

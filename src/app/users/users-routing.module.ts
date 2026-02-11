@@ -6,6 +6,7 @@ import { ManualTriggersComponent } from "./manual-triggers/manual-triggers/manua
 import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiate-recon.component";
 import { RollbackComponent } from "./rollback/rollback.component";
 import { TransactionsLookupComponent } from "./manual-triggers/transactions-lookup/transactions-lookup.component";
+import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
 
 const routes: Routes = [
   {
@@ -26,7 +27,10 @@ const routes: Routes = [
   },
   {
     path: "rollback",
-    component: RollbackComponent,
+    children: [
+      { path: '', component: RollbackComponent },
+      { path: 'view/:id', component: ViewRollbackComponent },
+    ],
   },
    {
     path: "transactions-lookup",

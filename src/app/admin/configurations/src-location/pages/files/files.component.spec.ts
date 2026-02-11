@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { B2cImtReconComponent } from './b2c-imt-recon.component';
+import { FilesComponent } from './files.component';
 
-describe('B2cImtReconComponent', () => {
-  let component: B2cImtReconComponent;
-  let fixture: ComponentFixture<B2cImtReconComponent>;
+describe('FilesComponent', () => {
+  let component: FilesComponent;
+  let fixture: ComponentFixture<FilesComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [B2cImtReconComponent]
+      imports: [FilesComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(B2cImtReconComponent);
+    fixture = TestBed.createComponent(FilesComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

@@ -11,6 +11,10 @@ const routes: Routes = [
     // canActivate: [RoutePrivilegeGuard],
     // data: { requiredPrivilege: ["Create role"] },
   },
+   {
+    path: "edit/:id",
+    component: AddRoleComponent,
+  },
   {
     path: "view",
     component: RolesComponent,
