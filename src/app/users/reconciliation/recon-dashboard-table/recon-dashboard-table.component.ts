@@ -12,6 +12,16 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
 import { VerifyHttumComponent } from 'src/app/admin/dashboard/httum-records/dialogs/verify-httum/verify-httum.component';
+import { ServiceService } from '../../services/service.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+
+interface VerifyResponse {
+  data: {
+    statusCode: number;
+    message: string;
+  };
+}
 
 @Component({
   selector: 'app-recon-dashboard-table',
@@ -54,7 +64,9 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   constructor(
     private dialog: MatDialog,
-    private cdr: ChangeDetectorRef 
+    private cdr: ChangeDetectorRef,
+    private snackbar: SnackbarService,
+    private httumService: ServiceService
   ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -114,24 +126,56 @@ export class ReconDashboardTableComponent implements OnChanges {
       return (selected.id);
     })
     console.log('id', exceptionId)
-  
-    const dialogRef = this.dialog.open(VerifyHttumComponent, {
-      width: "400px",
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        data: exceptionId,
-        action: "Delete",
-        title: this.activeTab,
+        title: 'Validate HTTUM Transaction Record(s)',
+        message: `Are you sure you want to validate the HTTUM record(s)?`,
+        confirmText: 'Validate',
+        cancelText: 'Cancel',
       }
     });
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result === 'success') {
-        console.log('result', result);
-        this.selection.clear();          // ✅ clear selected rows
-        this.triggerAnalytics.emit();    // ✅ parent refetches data
-        this.pageIndex = 0;              // optional: reset pagination
-        this.updatePagedData();          // ✅ redraw table
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.httumService.markHTTUMExceptions(exceptionId).subscribe({
+          next: (res: VerifyResponse) => {
+            this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();          // ✅ clear selected rows
+            this.triggerAnalytics.emit();    // ✅ parent refetches data
+            this.pageIndex = 0;              // optional: reset pagination
+            this.updatePagedData();  
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.message ||
+              'Approval failed';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
       }
     });
+  
+    // const dialogRef = this.dialog.open(VerifyHttumComponent, {
+    //   width: "400px",
+    //   data: {
+    //     data: exceptionId,
+    //     action: "Delete",
+    //     title: this.activeTab,
+    //   }
+    // });
+    // dialogRef.afterClosed().subscribe((result) => {
+    //   if (result === 'success') {
+    //     console.log('result', result);
+    //     this.selection.clear();          // ✅ clear selected rows
+    //     this.triggerAnalytics.emit();    // ✅ parent refetches data
+    //     this.pageIndex = 0;              // optional: reset pagination
+    //     this.updatePagedData();          // ✅ redraw table
+    //   }
+    // });
   }
 
   verifyHTTUM() {
@@ -139,24 +183,56 @@ export class ReconDashboardTableComponent implements OnChanges {
       return (selected.id);
     })
     console.log('id', exceptionId)
-  
-    const dialogRef = this.dialog.open(VerifyHttumComponent, {
-      width: "400px",
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        data: exceptionId,
-        action: "Delete",
-        title: "Verify HTTUM",
+        title: 'Verify HTTUM Transaction Record(s)',
+        message: `Are you sure you want to verify the HTTUM record(s)?`,
+        confirmText: 'Verify',
+        cancelText: 'Cancel',
       }
     });
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result === 'success') {
-        console.log('result', result);
-        this.selection.clear();          // ✅ clear selected rows
-        this.triggerAnalytics.emit();    // ✅ parent refetches data
-        this.pageIndex = 0;              // optional: reset pagination
-        this.updatePagedData();          // ✅ redraw table
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.httumService.verifyHTTUMExceptions(exceptionId).subscribe({
+          next: (res: VerifyResponse) => {
+            this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();          // ✅ clear selected rows
+            this.triggerAnalytics.emit();    // ✅ parent refetches data
+            this.pageIndex = 0;              // optional: reset pagination
+            this.updatePagedData();  
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.message ||
+              'Approval failed';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
       }
     });
+  
+    // const dialogRef = this.dialog.open(VerifyHttumComponent, {
+    //   width: "400px",
+    //   data: {
+    //     data: exceptionId,
+    //     action: "Delete",
+    //     title: "Verify HTTUM",
+    //   }
+    // });
+    // dialogRef.afterClosed().subscribe((result) => {
+    //   if (result === 'success') {
+    //     console.log('result', result);
+    //     this.selection.clear();          // ✅ clear selected rows
+    //     this.triggerAnalytics.emit();    // ✅ parent refetches data
+    //     this.pageIndex = 0;              // optional: reset pagination
+    //     this.updatePagedData();          // ✅ redraw table
+    //   }
+    // });
   }
   
   get pageStart(): number {
