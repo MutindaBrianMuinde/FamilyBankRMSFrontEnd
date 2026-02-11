@@ -52,7 +52,7 @@ const routes: Routes = [
   { path: 'httum-records/:mode/:id', 
     component: AddHttumRecordsComponent,
     data: {
-      title: 'Edit/View HTTUM Records'
+      title: 'Edit HTTUM Records'
     }
   },
 
