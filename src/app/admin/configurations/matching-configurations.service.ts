@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';               // ← add of here
 import { catchError, map } from 'rxjs/operators';
-import { environment } from 'src/environments/environment'; 
+import { environment } from 'src/environments/environment';
 
 export interface MatchingConfig {
   id?: number;
@@ -79,8 +79,8 @@ export class MatchingConfigurationsService {
   private matchingApiUrl = `${environment.apiUrl}/api/v1/matching-configs`;
   private moduleTypeUrl = `${environment.apiUrl}/api/v1/module-type`;
   private columnsUrl = `${environment.apiUrl}/api/v1/columns`;
-  private glMaintenanceUrl = `${environment.apiUrl}/api/v1/gl-maintenance`;  
-  constructor(private http: HttpClient) {}
+  private glMaintenanceUrl = `${environment.apiUrl}/api/v1/gl-maintenance`;
+  constructor(private http: HttpClient) { }
 
   getAll(): Observable<MatchingConfig[]> {
     let params = new HttpParams()
@@ -100,10 +100,29 @@ export class MatchingConfigurationsService {
     );
   }
 
+  search(searchValue: string, page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<MatchingConfig[]> {
+    let params = new HttpParams()
+      .set('searchValue', searchValue)
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<any>(`${this.matchingApiUrl}/search`, { params }).pipe(
+      map(res => {
+        const rawData = res.result?.data || res.result?.content || [];
+        return rawData.map((item: any) => ({
+          ...item,
+          duplicateKeys: item.duplicateKeyResponseDTO || undefined
+        }));
+      })
+    );
+  }
+
   getById(id: number): Observable<MatchingConfig> {
     return this.http.get<any>(`${this.matchingApiUrl}/${id}`).pipe(
       map(res => {
-        const config = res; 
+        const config = res;
         return {
           ...config,
           duplicateKeys: config.duplicateKeyResponseDTO || undefined
@@ -132,9 +151,9 @@ export class MatchingConfigurationsService {
         const data = response.result?.data || response;
         return Array.isArray(data)
           ? data.map((item: any) => ({
-              id: item.id,
-              name: item.name || item.moduleName
-            }))
+            id: item.id,
+            name: item.name || item.moduleName
+          }))
           : [];
       })
     );
@@ -153,39 +172,39 @@ export class MatchingConfigurationsService {
         const data = response.result?.data || response.content || response;
         return Array.isArray(data)
           ? data.map((item: any) => ({
-              id: item.id,
-              columnName: item.columnName,
-              headerName: item.headerName,
-              dataType: item.dataType,
-              status: item.status
-            }))
+            id: item.id,
+            columnName: item.columnName,
+            headerName: item.headerName,
+            dataType: item.dataType,
+            status: item.status
+          }))
           : [];
       })
     );
   }
-// GL Maintenances
-getAllGlMaintenances(  page: number = 0,  size: number = 1000,  sortBy: string = 'id',  direction: 'asc' | 'desc' = 'asc')
-: Observable<GlMaintenance[]> {
-  const params = new HttpParams()
-    .set('page', page.toString())
-    .set('size', size.toString())
+  // GL Maintenances
+  getAllGlMaintenances(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: 'asc' | 'desc' = 'asc')
+    : Observable<GlMaintenance[]> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
 
-    .set('sortBy', sortBy)
-    .set('direction', direction);
+      .set('sortBy', sortBy)
+      .set('direction', direction);
 
-  return this.http.get<any>(this.glMaintenanceUrl, { params }).pipe(
-    map((res) => {
-      const data = res?.success ? res?.result?.data : res?.result?.content ?? [];
-      return Array.isArray(data)
-        ? data.map((item: any) => ({
+    return this.http.get<any>(this.glMaintenanceUrl, { params }).pipe(
+      map((res) => {
+        const data = res?.success ? res?.result?.data : res?.result?.content ?? [];
+        return Array.isArray(data)
+          ? data.map((item: any) => ({
             id: item.id ?? 0,
             glName: item.glName || '',
             glNumber: item.glNumber || '',
             status: !!item.status
           }))
-        : [];
-    }),
-    catchError(() => of([]))
-  );
-}
+          : [];
+      }),
+      catchError(() => of([]))
+    );
+  }
 }
