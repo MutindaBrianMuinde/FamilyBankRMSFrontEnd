@@ -96,14 +96,18 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: ({ fileSource, allFileConfigs }) => {
-          this.fileSource = fileSource;
-          this.allFileConfigurations = allFileConfigs?.result?.data || allFileConfigs || [];
+          // Handle nested result structure from API
+          this.fileSource = fileSource.result || fileSource;
+          
+          // Extract data from nested structure
+          const configsData = allFileConfigs?.result?.data || allFileConfigs?.data || allFileConfigs || [];
+          this.allFileConfigurations = configsData;
 
-          // Filter file configurations that match this source's reconFileConfig
+          // Filter file configurations that match this source's GL Account
           this.fileConfigurations = this.getRelatedFileConfigurations();
 
-          this.buildSourceFeatures(fileSource);
-          this.buildColumns(fileSource);
+          this.buildSourceFeatures(this.fileSource);
+          this.buildColumns(this.fileSource);
           this.buildTabs(this.fileConfigurations);
 
           this.loading = false;
@@ -122,7 +126,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
       return [];
     }
 
-    // Get the GL Account from the current file source's config
+    // Get the GL Account ID from the current source's reconFileConfig
     const glAccountId = this.fileSource.reconFileConfig.glMaintenance?.id;
     
     if (!glAccountId) {
@@ -130,8 +134,9 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     }
 
     // Find all file configurations that belong to the same GL Account
+    // API response has flat structure: glMaintenanceId instead of nested glMaintenance.id
     return this.allFileConfigurations.filter(
-      (config) => config.glMaintenance?.id === glAccountId
+      (config) => config.glMaintenanceId === glAccountId || config.glMaintenance?.id === glAccountId
     );
   }
 
@@ -143,6 +148,14 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
   buildSourceFeatures(source: FileSource): void {
     const sourceType = source.sourceType;
 
+    // Helper to format date array to string
+    const formatDate = (dateArray: any): string => {
+      if (!dateArray || !Array.isArray(dateArray)) return '-';
+      // dateArray format: [year, month, day, hour, minute, second, nanosecond]
+      const [year, month, day, hour, minute, second] = dateArray;
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    };
+
     // Source-specific features with all connection details distributed evenly
     switch (sourceType) {
       case SourceType.SFTP:
@@ -153,13 +166,14 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             { label: 'Remote Path', value: source.remotePath || '-' },
             { label: 'Hostname', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
+            { label: 'Username', value: source.username || '-' },
           ],
           rightColumn: [
-            { label: 'Username', value: source.username || '-' },
             { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
-            { label: 'Created Date', value: source.createdDate || '-' },
+            { label: 'Created At', value: formatDate((source as any).createdAt) },
+            { label: 'Updated At', value: formatDate((source as any).updatedAt) },
           ],
         };
         break;
@@ -171,12 +185,14 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             { label: 'Local Path', value: source.localPath || '-' },
             { label: 'Email Server', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
+            { label: 'Email Address', value: source.username || '-' },
           ],
           rightColumn: [
-            { label: 'Email Address', value: source.username || '-' },
             { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
+            { label: 'Created At', value: formatDate((source as any).createdAt) },
+            { label: 'Updated At', value: formatDate((source as any).updatedAt) },
           ],
         };
         break;
@@ -189,12 +205,12 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             { label: 'Remote Path', value: source.remotePath || '-' },
             { label: 'Database Type', value: source.databaseType || '-' },
             { label: 'Database Name', value: source.databaseName || '-' },
-            { label: 'Hostname', value: source.hostname || '-' },
+            { label: 'Auth Database', value: source.authDatabase || '-' },
           ],
           rightColumn: [
+            { label: 'Hostname', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
             { label: 'Username', value: source.username || '-' },
-            { label: 'Auth Database', value: source.authDatabase || '-' },
             { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
@@ -209,12 +225,14 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             { label: 'Local Path', value: source.localPath || '-' },
             { label: 'Remote Path (Endpoint)', value: source.remotePath || '-' },
             { label: 'Hostname', value: source.hostname || '-' },
+            { label: 'Port', value: source.port?.toString() || '-' },
           ],
           rightColumn: [
-            { label: 'Port', value: source.port?.toString() || '-' },
             { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
+            { label: 'Created At', value: formatDate((source as any).createdAt) },
+            { label: 'Updated At', value: formatDate((source as any).updatedAt) },
           ],
         };
         break;
@@ -256,11 +274,23 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
   }
 
   buildTabs(fileConfigs: any[]): void {
+    // Transform file configs to match the display structure
+    const transformedConfigs = fileConfigs.map(config => ({
+      ...config,
+      // Add nested structure for compatibility with table rendering
+      glMaintenance: {
+        id: config.glMaintenanceId,
+        glName: config.glMaintenanceName,
+        glNumber: config.glMaintenanceNumber,
+        status: config.status
+      }
+    }));
+
     this.tabs = [
       {
         label: 'File Configurations',
         icon: 'gl_icon.svg',
-        data: fileConfigs,
+        data: transformedConfigs,
         columns: [
           { label: 'File Name', field: 'fileName' },
           { label: 'File Type', field: 'fileType' },
@@ -276,7 +306,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             onClick: (row: any) =>
               this.router.navigate([
                 '/admin/configurations/gl-maintenance/view',
-                row.glMaintenance?.id,
+                row.glMaintenance?.id || row.glMaintenanceId,
               ]),
           },
         ],
