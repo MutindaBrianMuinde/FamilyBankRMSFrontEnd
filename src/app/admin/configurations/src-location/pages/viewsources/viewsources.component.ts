@@ -46,7 +46,7 @@ interface FileSource {
 
 @Component({
   selector: 'app-viewsources',
-  imports: [],
+  standalone: false,
   templateUrl: './viewsources.component.html',
   styleUrl: './viewsources.component.sass'
 })

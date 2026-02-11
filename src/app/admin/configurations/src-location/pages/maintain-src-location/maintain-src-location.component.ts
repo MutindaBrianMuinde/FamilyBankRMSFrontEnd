@@ -86,6 +86,12 @@ export class MaintainSrcLocationComponent implements OnInit {
       label: "View",
       icon: "visibility",
       // onClick: (row: FileSource) => this.viewFileSource(row),
+
+       onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/module-types/view",
+          row.id,
+        ]),
       
     },
     {
