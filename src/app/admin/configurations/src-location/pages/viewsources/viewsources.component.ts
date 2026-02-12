@@ -305,8 +305,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             icon: 'visibility',
             onClick: (row: any) =>
               this.router.navigate([
-                '/admin/configurations/gl-maintenance/view',
-                row.glMaintenance?.id || row.glMaintenanceId,
+                "/admin/configurations/file-configs/view",
+                row.id,
               ]),
           },
         ],
@@ -325,7 +325,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
   }
 
   editSourceLocation(id: number): void {
-    this.router.navigate(['/admin/configurations/src-location/edit', id], {
+    this.router.navigate(['/admin/configurations/src-location/file-sources/add', id], {
       state: {
         function_type: 'EDIT',
         data: this.fileSource,
