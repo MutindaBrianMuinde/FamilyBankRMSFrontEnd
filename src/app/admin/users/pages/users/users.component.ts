@@ -83,13 +83,13 @@ export class UsersComponent extends BaseComponent implements OnInit {
       label: "Lock",
       icon: "lock",
       onClick: (row: User) => this.lockAccountCall(row),
-      show: (row: any) => row.status?.toLowerCase() === "active", // only show for active users
+      show: (row: any) => row.status?.toLowerCase() === "active", 
     },
     {
       label: "Unlock",
       icon: "lock_open",
       onClick: (row: User) => this.unLockAccountCall(row),
-      show: (row: any) => row.status?.toLowerCase() === "locked", // only show for locked users
+      show: (row: any) => row.status?.toLowerCase() === "locked", 
     },
   ];
 

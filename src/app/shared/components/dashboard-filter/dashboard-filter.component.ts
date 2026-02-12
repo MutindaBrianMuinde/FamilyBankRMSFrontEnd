@@ -1,4 +1,3 @@
-// import { CommonModule } from '@angular/common';
 import { Component, Input, ViewChild } from "@angular/core";
 import { FormBuilder, FormGroup } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
@@ -94,17 +93,15 @@ export class DashboardFilterComponent {
   openDatePicker() {
     const dialogRef = this.dialog.open(DateRangePickerComponent, {
       maxHeight: "85vh",
-      data: { mode: "single-date" }, // or 'range' if needed
+      data: { mode: "single-date" },
     });
 
     dialogRef.afterClosed().subscribe((result: any) => {
       if (!result) return;
 
       if (result.date) {
-        // Single-date mode
         this.filterForm.patchValue({ startDate: result.date, endDate: "" });
       } else if (result.start && result.end) {
-        // Range mode
         this.filterForm.patchValue({
           startDate: result.start,
           endDate: result.end,
@@ -126,17 +123,11 @@ export class DashboardFilterComponent {
       .subscribe({
         next: (res: any) => {
           const data = res.result?.data || [];
-
-          // Only keep active subsidiaries
           const activeSubsidiaries = data.filter((sub: any) => sub.status);
-
-          // Map to consistent {id, name} format
           this.subsidiaries = activeSubsidiaries.map((sub: any) => ({
             id: sub.id,
             name: sub.subsidiaryName,
           }));
-
-          // If only one active subsidiary, automatically fill the form and hide dropdown
           if (this.subsidiaries.length === 1) {
             this.filterForm.patchValue({
               subsidiary: this.subsidiaries[0].name,

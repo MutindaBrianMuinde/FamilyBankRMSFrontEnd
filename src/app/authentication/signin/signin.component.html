@@ -1,21 +1,17 @@
 <section
   class="h-screen w-full overflow-hidden bg-white grid grid-cols-1 lg:grid-cols-2"
 >
-  <!-- LEFT PANEL -->
   <div class="flex items-center justify-center px-6 lg:px-16 h-full">
     <div class="w-full max-w-[439px] scale-[1] origin-center">
-      <!-- Logo -->
       <img
         src="assets/images/family-logo.svg"
         alt="Reconmaster Logo"
-        class="mb-8"
-        style="width: 258.51px; height: 60.6px"
+        class="mb-4"
+        style="width: 230.51px; height: 60.6px"
       />
-
-      <!-- Welcome Text -->
-      <div class="mb-6">
+      <div class="mb-2">
         <p
-          class="font-inter font-bold text-[20px] leading-[24px] text-[#00A5E4]"
+          class="font-inter font-bold text-[16px] leading-[2px] text-[#00A5E4]"
         >
           Welcome to ReconMaster
         </p>
@@ -23,24 +19,19 @@
           Login with your credentials to proceed
         </p>
       </div>
-
-      <!-- FORM -->
       <form [formGroup]="authForm" (ngSubmit)="onSubmit()" class="space-y-4">
-        <!-- Username -->
         <input
           type="email"
           formControlName="eHolder"
           placeholder="Enter username"
-          class="w-full h-[52px] rounded-[5px] border border-gray-300 px-4 text-[14px] font-inter font-normal placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
+          class="w-full h-[42px] rounded-[5px] border border-gray-300 px-4 text-[14px] font-inter font-normal placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
         />
-
-        <!-- Password -->
         <div class="relative">
           <input
             [attr.type]="!hide ? 'text' : 'password'"
             formControlName="pHolder"
             placeholder="Enter password"
-            class="w-full h-[52px] rounded-[5px] border border-gray-300 px-4 pr-10 mt-4 text-[14px] font-inter font-normal placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
+            class="w-full h-[42px] rounded-[5px] border border-gray-300 px-4 pr-10 mt-4 text-[14px] font-inter font-normal placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
           />
 
           <button
@@ -48,33 +39,21 @@
             class="absolute right-3 top-1/2 text-gray-500"
             (click)="hide = !hide"
           >
-            <i
-              class="bi"
-              [class.bi-eye]="!hide"
-              [class.bi-eye-slash]="hide"
-            ></i>
+           
           </button>
         </div>
-
-        <!-- Error -->
         <div *ngIf="error" class="text-red-600 text-sm text-center">
           {{ error }}
         </div>
-
-        <!-- Login -->
         <button
           type="submit"
           [disabled]="loading || authForm.invalid"
-          class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-between px-4"
+          class="w-full h-[42px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-between px-4"
         >
-          <!-- Button text on the left -->
           <span class="font-medium text-[14px]">
             {{ loading ? "Logging in..." : "Login" }}
           </span>
-
-          <!-- Icons on the right -->
           <div class="flex items-center">
-            <!-- Vector icon when not loading -->
             <img
               *ngIf="!loading"
               src="assets/images/Vector.png"
@@ -82,7 +61,6 @@
               class="h-5 w-5"
             />
 
-            <!-- Spin icon when loading -->
             <img
               *ngIf="loading"
               src="assets/images/loading.png"
@@ -94,8 +72,6 @@
       </form>
     </div>
   </div>
-
-  <!-- RIGHT PANEL (HIDDEN ON MOBILE) -->
   <div class="hidden lg:flex items-center justify-center h-full px-6 relative">
     <div class="relative w-full max-w-[920px] aspect-[940/878]">
       <img

@@ -119,7 +119,7 @@
               </span>
 
               <span *ngSwitchCase="'date'" class="text-center block">
-                {{ row?.[col.field] | date: "medium" }}
+                {{ row?.[col.field] | date: "dd/MM/yyyy" }}
               </span>
 
               <span *ngSwitchDefault class="truncate block cursor-pointer text-left"

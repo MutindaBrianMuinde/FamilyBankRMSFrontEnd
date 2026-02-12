@@ -10,6 +10,10 @@
     align-items: center;
 }
 
+:host(.active) .card-wrapper {
+  border: 2px solid #00A5E4;
+}
+
 .card-content{
     display: flex;
     flex-direction: row;
