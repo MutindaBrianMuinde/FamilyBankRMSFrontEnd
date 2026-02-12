@@ -4,7 +4,6 @@ import { SummaryService, SummaryConfig } from '../summary.service';
 import { MatDialog } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { ViewSummaryDialogComponent } from '../view-summary-dialog/view-summary-dialog.component';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
 import { forkJoin } from 'rxjs';
 
@@ -54,7 +53,7 @@ export class SummaryListComponent implements OnInit {
     tableHeaderButtons = [
         {
             id: "create",
-            label: "Add Summary",
+            label: "Add Summary Config",
             icon: "add",
             variant: "gradient",
         },
@@ -132,13 +131,7 @@ export class SummaryListComponent implements OnInit {
     }
 
     viewSummary(row: SummaryConfig): void {
-        this.dialog.open(ViewSummaryDialogComponent, {
-            data: { id: row.id },
-            width: '800px',
-            maxHeight: '90vh',
-            panelClass: 'custom-dialog-container',
-            disableClose: true
-        });
+        this.router.navigate(['view', row.id], { relativeTo: this.route });
     }
 
     editSummary(row: SummaryConfig): void {

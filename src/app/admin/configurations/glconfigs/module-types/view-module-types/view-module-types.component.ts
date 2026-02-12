@@ -21,9 +21,9 @@ export class ViewModuleTypesComponent {
   loading = true;
 
   page = 0;
-  size = 10;
+  size = 100;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   module!: any;
   isLoading = true;
@@ -160,7 +160,11 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewModuleType()
+            onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/gl-maintenance/view",
+          row.id,
+        ]),
           }
         ]
       },
@@ -179,7 +183,7 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewModuleType()
+            onClick: (row: any) => this.viewGlAccount()
           }
         ]
       },
@@ -197,7 +201,7 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewModuleType()
+            onClick: (row: any) => this.viewGlAccount()
           }
         ]
       }
@@ -219,9 +223,9 @@ export class ViewModuleTypesComponent {
   ]);
 }
 
-    viewModuleType(): void {
+    viewGlAccount(): void {
     this.router.navigate([
-      '/admin/configurations/module-types',
+      '/admin/configurations/gl-maintenance/view',
     ]);
   }
 }

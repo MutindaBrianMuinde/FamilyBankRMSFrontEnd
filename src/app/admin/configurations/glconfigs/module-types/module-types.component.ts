@@ -42,9 +42,9 @@ export class ModuleTypesComponent implements OnInit {
   moduleTypes: any[] = [];
 
   page = 0;
-  size = 10;
+  size = 100;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   actions = [
     {

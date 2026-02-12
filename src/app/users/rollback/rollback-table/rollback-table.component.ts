@@ -1,5 +1,13 @@
-import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
+import { FormControl } from '@angular/forms';
+import { MatAutocomplete } from '@angular/material/autocomplete';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
+
+export interface ModuleTypeOption {
+  id: number | null; 
+  name: string;
+}
 
 @Component({
   selector: 'app-rollback-table',
@@ -9,33 +17,80 @@ import { Subject } from 'rxjs';
 })
 export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() showModuleTypeFilter = false;
+  @Input() moduleTypes: ModuleTypeOption[] = [];
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
+  @Input() addButtonLabel = 'Add';
+  @Input() showAddButton = true;
+  @Output() add = new EventEmitter<void>();
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
-  @Output() rowClick = new EventEmitter<any>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
+  @Input() showExcel: boolean = true;
+  @Input() showPdf: boolean = true;
+
   @Input() showSearch = true;
-  @Input() searchPlaceholder = '';
-  searchTerm = '';
+  @Input() searchPlaceholder = 'Search';
+  @Input() ModuleTypefilter = '';
+  module = '';
+  component = 'recon-status';
+
+  @Output() moduleTypeChanged = new EventEmitter<number | null>();
+  @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
+
+  moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
+  filteredModuleTypes: ModuleTypeOption[] = [];
+
+  private allOption: ModuleTypeOption = { id: null, name: 'All records' };
 
   private destroy$ = new Subject<void>();
+  private valueChangesSub?: Subscription;
 
   pageIndex = 0;
   pageSize = 10;
 
+  @Output() rowClick = new EventEmitter<any>();
+
   filteredData: any[] = [];
   pagedData: any[] = [];
 
-  constructor() { }
+  constructor() {
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.filteredModuleTypes = [this.allOption];
+  }
+
+  ngOnInit(): void {
+    this.valueChangesSub = this.moduleControl.valueChanges
+      .pipe(
+        debounceTime(350),
+        distinctUntilChanged((prev, curr) => {
+          const prevId = prev && typeof prev === 'object' ? prev.id : prev;
+          const currId = curr && typeof curr === 'object' ? curr.id : curr;
+          return prevId === currId;
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(value => {
+        if (typeof value === 'string') {
+          return;
+        }
+        if (!value || (value && typeof value === 'object' && value.id === null)) {
+          this.moduleTypeChanged.emit(null);
+          return;
+        }
+        const selected = value as ModuleTypeOption;
+        this.moduleTypeChanged.emit(selected.id);
+      });
+    this.applyFilter();
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -43,9 +98,106 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['moduleTypes'] && this.moduleTypes?.length) {
+      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+
+      const current = this.moduleControl.value;
+      if (
+        !current ||
+        (typeof current === 'object' &&
+          current.id !== null &&
+          !this.moduleTypes.some(m => m.id === current.id))
+      ) {
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+      }
+    }
+
     if (changes['data']) {
       this.applyFilter();
     }
+  }
+
+  displayModuleType(option: any): string {
+    return option && typeof option === 'object' ? option.name : (option || '');
+  }
+
+  onModuleFocus(): void {
+    this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+  }
+
+  onModuleInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const inputValue = input.value.trim().toLowerCase();
+
+    if (inputValue) {
+      this.filteredModuleTypes = [
+        this.allOption,
+        ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue)),
+      ];
+    } else {
+      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+    }
+  }
+
+  onModuleKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
+      const first = this.filteredModuleTypes[0];
+      this.moduleControl.setValue(first, { emitEvent: false });
+      this.moduleTypeChanged.emit(first.id ?? null);
+      event.preventDefault();
+    }
+
+    const val = this.moduleControl.value;
+    if (
+      typeof val === 'object' &&
+      val !== null &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.key.length === 1 &&
+      /^[a-zA-Z0-9 ]$/.test(event.key)
+    ) {
+      this.moduleControl.setValue('');
+    }
+  }
+
+  onModuleSelected(event: any): void {
+    const selected = event.option.value as ModuleTypeOption | null;
+    this.moduleControl.setValue(selected, { emitEvent: false });
+    this.moduleTypeChanged.emit(selected?.id ?? null);
+  }
+
+  onModuleBlur(): void {
+    const value = this.moduleControl.value;
+
+    if (typeof value === 'string' && value.trim()) {
+      const matched = this.moduleTypes.find(
+        m => m.name.toLowerCase() === value.trim().toLowerCase()
+      );
+
+      if (matched) {
+        this.moduleControl.setValue(matched, { emitEvent: false });
+        this.moduleTypeChanged.emit(matched.id);
+      } else {
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+        this.moduleTypeChanged.emit(null);
+      }
+    }
+  }
+
+  isSelectedModule(): boolean {
+    const value = this.moduleControl.value;
+    return !!value && typeof value === 'object' && (value as ModuleTypeOption).id !== null;
+  }
+
+  clearModuleFilter(): void {
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.moduleTypeChanged.emit(null);
+  }
+
+
+  onAdd(): void {
+    this.add.emit();
   }
 
   onSearch(): void {
@@ -54,16 +206,19 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   }
 
   applyFilter(): void {
-    if (!this.searchTerm) {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (!term) {
       this.filteredData = [...this.data];
     } else {
-      const term = this.searchTerm.toLowerCase();
       this.filteredData = this.data.filter(row =>
         Object.values(row).some(value =>
           String(value).toLowerCase().includes(term)
         )
       );
     }
+
+    this.pageIndex = 0;
     this.updatePagedData();
   }
 
@@ -125,28 +280,25 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     return new Date(value);
   }
 
-  getStatusBadge(status: string) {
-    const statusLower = (status || '').toLowerCase();
-    
-    switch (statusLower) {
-      case 'pending_approval':
-        return { text: 'Pending', color: 'blue' };
-      case 'approved':
-        return { text: 'Approved', color: 'green' };
-      case 'pending':
-        return { text: 'Pending', color: 'blue' };
-      case 'completed':
-        return { text: 'Completed', color: 'green' };
-      case 'in_progress':
-        return { text: 'In Progress', color: 'emerald' };
-      case 'rejected':
-        return { text: 'Rejected', color: 'red' };
-      case 'failed':
-        return { text: 'Failed', color: 'rose' };
-      case 'canceled':
-        return { text: 'Cancelled', color: 'rose' };
-      default:
-        return { text: status || 'Unknown', color: 'blue' };
+  getStatusBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'approved') {
+      return {
+        text: 'Approved',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (status === false || status === 0 || value === 'pending_approval') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'rejected') {
+      return {
+        text: 'Rejected',
+        class: 'text-gray-600 bg-gray-200'
+      };
     }
   }
 
@@ -154,6 +306,13 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     const map: Record<string, string> = {
       visibility: 'View',
       edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate',
+      download: 'View',
+
     };
     return map[icon] || '';
   }
@@ -161,6 +320,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
+    this.applyFilter();
   }
 
   getRowNumber(index: number): number {

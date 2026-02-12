@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 
 export interface SummaryConfig {
@@ -31,15 +32,17 @@ export class SummaryService {
     }
 
     getById(id: number): Observable<SummaryConfig> {
-        return this.http.get<SummaryConfig>(`${this.apiUrl}/config/${id}`);
+        return this.http.get<any>(`${this.apiUrl}/config/${id}`).pipe(
+            map(res => res.entity || res)
+        );
     }
 
     create(data: any): Observable<any> {
         return this.http.post<any>(`${this.apiUrl}/config`, data);
     }
 
-    update(id: number, data: any): Observable<any> {
-        return this.http.put<any>(`${this.apiUrl}/config/${id}`, data);
+    update(data: any): Observable<any> {
+        return this.http.put<any>(`${this.apiUrl}/config/${data.id}`, data);
     }
 
     delete(id: number): Observable<void> {

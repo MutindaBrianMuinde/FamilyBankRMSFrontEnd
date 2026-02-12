@@ -252,8 +252,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (data.moduleTypeId) this.loadStatuses(data.moduleTypeId);
 
                 // Map backend data to frontend lists
-                if (data.balances) this.balances = data.balances;
-                if (data.statuses) this.statuses = data.statuses;
+                if (data.balances) {
+                    this.balances = data.balances;
+                    this.includeBalances = this.balances.length > 0;
+                } else {
+                    this.includeBalances = false;
+                }
+
+                if (data.statuses) {
+                    this.statuses = data.statuses;
+                    this.includeStatuses = this.statuses.length > 0;
+                } else {
+                    this.includeStatuses = false;
+                }
 
                 if (data.summaryComputationTree) {
                     try {
@@ -263,27 +274,44 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
                         // Handle nested structure: { balances: [], statuses: [], calculations: [] }
                         if (tree && typeof tree === 'object' && !Array.isArray(tree)) {
-                            if (tree.balances) this.balances = tree.balances;
-                            if (tree.statuses) this.statuses = tree.statuses;
+                            if (tree.balances) {
+                                this.balances = tree.balances;
+                                this.includeBalances = this.balances.length > 0;
+                            } else {
+                                this.includeBalances = false;
+                            }
 
-                            const calcs = tree.calculations || [];
-                            this.calculations = calcs.map((c: any) => {
-                                if (c.operands) return { ...c, computed_name: c.computed_name || c.computedValueName };
-                                // Legacy conversion
-                                const operands: CalculationOperand[] = [
-                                    { source: c.value1 || c.source1, operator: c.operator1 || c.operator },
-                                    { source: c.value2 || c.source2, operator: c.operator2 }
-                                ];
-                                if (c.source3 || c.value3) {
-                                    operands.push({ source: c.source3 || c.value3 });
-                                } else {
-                                    operands[1].operator = undefined;
-                                }
-                                return {
-                                    operands,
-                                    computed_name: c.computed_name || c.computedValueName
-                                };
-                            });
+                            if (tree.statuses) {
+                                this.statuses = tree.statuses;
+                                this.includeStatuses = this.statuses.length > 0;
+                            } else {
+                                this.includeStatuses = false;
+                            }
+
+                            if (tree.calculations) {
+                                // Existing nested format
+                                const calcs = tree.calculations || [];
+                                this.calculations = calcs.map((c: any) => {
+                                    if (c.operands) return { ...c, computed_name: c.computed_name || c.computedValueName };
+                                    // Legacy conversion within nested
+                                    const operands: CalculationOperand[] = [
+                                        { source: c.value1 || c.source1, operator: c.operator1 || c.operator },
+                                        { source: c.value2 || c.source2, operator: c.operator2 }
+                                    ];
+                                    if (c.source3 || c.value3) {
+                                        operands.push({ source: c.source3 || c.value3 });
+                                    } else {
+                                        operands[1].operator = undefined;
+                                    }
+                                    return {
+                                        operands,
+                                        computed_name: c.computed_name || c.computedValueName
+                                    };
+                                });
+                            } else {
+                                // NEW FLATTENED FORMAT DETECTED
+                                this.reconstructCalculationsFromFlat(tree);
+                            }
                         }
                         // Fallback for legacy array format
                         else if (Array.isArray(tree)) {
@@ -319,6 +347,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         });
     }
 
+    // Toggle Flags
+    includeBalances: boolean = true;
+    includeStatuses: boolean = true;
+
     // --- Draft Persistence ---
     private readonly DRAFT_KEY = 'summary_config_draft';
 
@@ -330,7 +362,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             balances: this.balances,
             statuses: this.statuses,
             calculations: this.calculations,
-            currentStep: this.currentStep
+            currentStep: this.currentStep,
+            includeBalances: this.includeBalances,
+            includeStatuses: this.includeStatuses
         };
         localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
     }
@@ -351,6 +385,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     computed_name: c.computed_name || c.computedValueName
                 }));
                 this.currentStep = draft.currentStep || 1;
+                if (draft.includeBalances !== undefined) this.includeBalances = draft.includeBalances;
+                if (draft.includeStatuses !== undefined) this.includeStatuses = draft.includeStatuses;
+
                 this.updateAvailableSources();
             } catch (e) {
                 console.error('Failed to load draft', e);
@@ -369,13 +406,30 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (delta > 0) {
             if (this.currentStep === 1 && this.step1Form.invalid) return;
-            if (this.currentStep === 2 && this.balances.length === 0) {
-                this.notificationService.alertError('Please add at least one balance');
-                return;
+
+            // Step 2: Balances Validation
+            if (this.currentStep === 2) {
+                if (this.includeBalances && this.balances.length === 0) {
+                    this.notificationService.alertError('Please add at least one balance or disable balances');
+                    return;
+                }
             }
-            if (this.currentStep === 3 && this.statuses.length === 0) {
-                this.notificationService.alertError('Please add at least one status');
-                return;
+
+            // Step 3: Statuses Validation
+            if (this.currentStep === 3) {
+                if (this.includeStatuses && this.statuses.length === 0) {
+                    this.notificationService.alertError('Please add at least one status or disable statuses');
+                    return;
+                }
+
+                // Check before entering Step 4: Must have at least one source
+                const hasBalances = this.includeBalances && this.balances.length > 0;
+                const hasStatuses = this.includeStatuses && this.statuses.length > 0;
+
+                if (!hasBalances && !hasStatuses) {
+                    this.notificationService.alertError('You must select at least one data source (Balances or Statuses) to proceed to calculations.');
+                    return;
+                }
             }
         }
 
@@ -600,21 +654,18 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.isLoading = true;
 
-        // Construct payload aligned with SummaryConfig and backend Map requirement
-        const payload = {
+        const payload: any = {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
             summaryComputationTree: {
-                balances: this.balances,
-                statuses: this.statuses,
-                calculations: this.calculations.map(c => ({
-                    operands: c.operands,
-                    computed_name: c.computed_name
-                }))
-            }
+                ...this.flattenCalculations()
+            },
+            balances: this.balances,
+            statuses: this.statuses
         };
 
         if (this.mode === 'edit' && this.summaryId) {
-            this.summaryService.update(this.summaryId, payload).subscribe({
+            payload.id = this.summaryId;
+            this.summaryService.update(payload).subscribe({
                 next: () => {
                     this.notificationService.alertSuccess('Summary updated successfully');
                     this.clearDraft();
@@ -681,5 +732,79 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     onCancel(): void {
         this.clearDraft();
         this.router.navigate(['/admin/configurations/summary']);
+    }
+
+    private flattenCalculations(): any {
+        const result: any = {};
+        let valueCounter = 1;
+        let operatorCounter = 1;
+        let computedNameCounter = 1;
+        let previousResultName: string | null = null;
+
+        this.calculations.forEach((calc, calcIndex) => {
+            const operands = calc.operands || [];
+            if (operands.length === 0) return;
+
+            operands.forEach((op, opIndex) => {
+                if (opIndex === 0) {
+                    // First operand: check if it's a continuation from previous result
+                    if (calcIndex > 0 && previousResultName && op.source === previousResultName) {
+                        // Skip emitting value_N if it matches previous result
+                    } else {
+                        result[`value_${valueCounter++}`] = op.source;
+                    }
+                } else {
+                    // Subsequent operands: add operator and value
+                    const prevOp = operands[opIndex - 1];
+
+                    result[`operator_${operatorCounter++}`] = prevOp.operator;
+                    result[`value_${valueCounter++}`] = op.source;
+
+                    // Only add computed_value_name for the LAST operand if it has a user-assigned name
+                    if (opIndex === operands.length - 1 && calc.computed_name) {
+                        result[`computed_value_name_${computedNameCounter++}`] = calc.computed_name;
+                        previousResultName = calc.computed_name;
+                    }
+                    // No more intermediate names - only user-assigned result names
+                }
+            });
+        });
+
+        return result;
+    }
+
+    // Helper to reconstruct UI model from flattened backend payload
+    private reconstructCalculationsFromFlat(tree: any): void {
+        this.calculations = [];
+        let i = 1;
+        const operands: CalculationOperand[] = [];
+
+        if (tree[`value_${i}`]) {
+            operands.push({ source: tree[`value_${i}`] });
+        }
+
+        while (tree[`operator_${i}`] && tree[`value_${i + 1}`]) {
+            const op = tree[`operator_${i}`];
+            const nextSource = tree[`value_${i + 1}`];
+
+            if (operands.length > 0) {
+                operands[operands.length - 1].operator = op;
+            }
+
+            operands.push({ source: nextSource });
+            i++;
+        }
+
+        let finalName = '';
+        if (i > 1 && tree[`computed_value_name_${i - 1}`]) {
+            finalName = tree[`computed_value_name_${i - 1}`];
+        }
+
+        if (operands.length > 0) {
+            this.calculations.push({
+                operands: operands,
+                computed_name: finalName
+            });
+        }
     }
 }

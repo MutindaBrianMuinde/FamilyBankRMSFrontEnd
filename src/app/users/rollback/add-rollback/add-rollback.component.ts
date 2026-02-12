@@ -183,7 +183,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError(err.message);
+        this.notificationService.alertError(err.error.message);
+        this.dialogRef.close('error');
       }
     });
   }

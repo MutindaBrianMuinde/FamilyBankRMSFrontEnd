@@ -41,7 +41,6 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { EditGlMaintenanceComponent } from './glconfigs/gl-maintenance/edit-gl-maintenance/edit-gl-maintenance.component';
 import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
 import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
@@ -49,10 +48,11 @@ import { MatchingConfigurationsComponent } from './matching-configurations/match
 import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
 import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component';
 import { ExceptionsComponent } from './pages/exceptions/exceptions.component';
+import { ViewMatchingConfigurationComponent } from './view-matching-configuration/view-matching-configuration.component';
 
 import { SummaryListComponent } from './summary/summary-list/summary-list.component';
 import { AddSummaryComponent } from './summary/add-summary/add-summary.component';
-import { ViewSummaryDialogComponent } from './summary/view-summary-dialog/view-summary-dialog.component';
+import { ViewSummaryComponent } from './summary/view-summary/view-summary.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
@@ -72,16 +72,18 @@ import { ViewSummaryDialogComponent } from './summary/view-summary-dialog/view-s
         GlMaintenanceComponent,
         AddGlMaintenanceComponent,
         ViewGlMaintenanceComponent,
-        EditGlMaintenanceComponent,
         FileConfigsComponent,
         AddFileConfigsComponent,
         ViewFileConfigsComponent,
         MatchingConfigurationsComponent,
         AddMatchingConfigurationComponent,
         ViewMatchingConfigDialogComponent,
+        ViewMatchingConfigurationComponent,
+
+
         SummaryListComponent,
         AddSummaryComponent,
-        ViewSummaryDialogComponent
+        ViewSummaryComponent
     ],
     imports: [
         CommonModule,

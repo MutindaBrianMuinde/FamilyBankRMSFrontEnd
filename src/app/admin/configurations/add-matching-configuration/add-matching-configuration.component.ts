@@ -83,13 +83,6 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     "Matches Regex",
     "Not Matches Regex",
   ];
-  sourceTypes: any[]=[
-    { value: 'SOURCE', label: 'Source' },
-    { value: 'DESTINATION', label: 'Destination' }
-  ]
-  identificationTypes: any[]=[
-    { value: 'COLUMN_MATCH', label: 'Column Match' },
-    { value: 'GROUP_AMOUNT', label: 'Group & least amount' }]
   private operatorMap: { [key: string]: string } = {
     Equals: "EQUALS",
     "Not Equals": "NOT_EQUALS",

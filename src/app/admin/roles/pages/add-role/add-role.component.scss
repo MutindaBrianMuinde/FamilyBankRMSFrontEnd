@@ -1,13 +1,38 @@
-.mat-mdc-chip-option.mat-mdc-chip-selected {
-  background-color: transparent !important;
+.mat-mdc-chip:not button[matChipRemove] mat-icon {
+  color: #00A5E4 !important;
 }
 
-.mat-mdc-chip-option.mat-mdc-chip-selected .mdc-evolution-chip__ripple,
-.mat-mdc-chip-option.mat-mdc-chip-selected .mdc-evolution-chip__graphic {
-  background-color: transparent !important;
+.mat-mdc-chip:not(.mat-mdc-chip-selected) {
+  background-color: transparent;
+  border: 1px solid #00A5E4;
 }
 
-.mat-mdc-chip-option {
-  background-color: #eff6ff;
-  color: #1d4ed8;
+.mat-mdc-checkbox.mat-accent {
+  --mdc-checkbox-selected-checkmark-color: #ffffff;
+  --mdc-checkbox-selected-focus-icon-color: #00A5E4;
+  --mdc-checkbox-selected-hover-icon-color: #00A5E4;
+  --mdc-checkbox-selected-icon-color: #00A5E4;
 }
+
+.mat-mdc-checkbox.mat-accent {
+  --mdc-checkbox-selected-focus-state-layer-color: rgba(42, 92, 170, 0.2);
+  --mdc-checkbox-selected-hover-state-layer-color: rgba(42, 92, 170, 0.15);
+}
+
+.mat-mdc-checkbox .mdc-checkbox__background {
+  border-color: #00A5E4;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+
+
+
+

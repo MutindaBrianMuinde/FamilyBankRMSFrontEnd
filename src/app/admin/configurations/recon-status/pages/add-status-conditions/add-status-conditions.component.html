@@ -218,7 +218,7 @@
                 <!-- Field B -->
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Field B</label>
-                  <input type="text" formControlName="fieldB" [matAutocomplete]="autoSource"
+                  <input type="text" formControlName="fieldB" [matAutocomplete]="fieldBAuto"
                     placeholder="Select Field B" class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
              placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
 
@@ -226,7 +226,7 @@
                   <img src="assets/images/down-arrow.png" alt="dropdown icon"
                     class="w-3 h-3 absolute right-3 pointer-events-none" />
 
-                  <mat-autocomplete #autoSource="matAutocomplete" [displayWith]="displayColumn">
+                  <mat-autocomplete #fieldBAuto="matAutocomplete" [displayWith]="displayColumn">
                     <mat-option *ngFor="let col of getFilteredColumns(conditionForm.get('fieldB')?.value)"
                       [value]="col?.columnName">
                       {{ col?.headerName }} ({{ col?.columnName }})

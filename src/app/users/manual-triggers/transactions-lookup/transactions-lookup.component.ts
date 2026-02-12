@@ -78,34 +78,55 @@ export class TransactionsLookupComponent implements OnInit {
     );
   }
 
-  fetchTransactions(moduleId: number, date: string, status: string) {
-    this.isLoading = true;
+ fetchTransactions(moduleId: number, date: string, status: string) {
+  this.isLoading = true;
+
+  // Check if UNMATCH action
+  if (status === 'Match') { // assuming UNMATCH is mapped to 'Match'
+    this.reconService.getTransactionPairs(0, 200).subscribe({
+      next: (res) => {
+        const pairs = res.entity.content;
+
+        this.sources = pairs.map(p => ({
+          ...p.left,
+          selected: false
+        }));
+
+        this.destinations = pairs.map(p => ({
+          ...p.right,
+          selected: false
+        }));
+
+        this.filteredTransactions = this.mergeTransactionsForUI();
+        this.calculatePagination();
+        this.updatePagedTransactions();
+        this.isLoading = false;
+      },
+      error: () => this.isLoading = false
+    });
+  } else {
+    // Fallback: existing getTransactions logic for MATCH/Exception
     this.reconService.getTransactions(date, moduleId, status, 'SOURCE').subscribe({
       next: (res) => {
-        this.allSources = res.entity.content.map(tx => ({
+        this.sources = res.entity.content.map(tx => ({
           id: tx.id,
           rrn: tx.rrn,
           tranType: tx.tranType,
           tranParticular: tx.tranParticular,
           amount: tx.tranAmount,
           selected: false
-        })).filter(tx => this.isMeaningful(tx));
+        }));
 
-        this.sources = [...this.allSources];
-
-        // Fetch DESTINATION
         this.reconService.getTransactions(date, moduleId, status, 'DESTINATION').subscribe({
           next: (res2) => {
-            this.allDestinations = res2.entity.content.map(tx => ({
+            this.destinations = res2.entity.content.map(tx => ({
               id: tx.id,
               rrn: tx.rrn,
               tranType: tx.tranType,
               tranParticular: tx.tranParticular,
               amount: tx.tranAmount,
               selected: false
-            })).filter(tx => this.isMeaningful(tx));
-
-            this.destinations = [...this.allDestinations];
+            }));
 
             this.filteredTransactions = this.mergeTransactionsForUI();
             this.calculatePagination();
@@ -118,6 +139,8 @@ export class TransactionsLookupComponent implements OnInit {
       error: () => this.isLoading = false
     });
   }
+}
+
 
   mergeTransactionsForUI() {
   const rows = [];

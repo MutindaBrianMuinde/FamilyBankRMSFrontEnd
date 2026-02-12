@@ -1,40 +1,16 @@
-import { Component } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, ElementRef, ViewChild } from '@angular/core';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { MatTableDataSource } from '@angular/material/table';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
 import { UserService } from 'src/app/data/services/user.service';
-import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
-
-export interface UserProfile { id: number; name: string; email: string; username: string; role: string; subsidiary: string; status: "Active" | "Locked"; }
-
-export interface Subsidiary { id: number; name: string; code: string; short: string; status: "Active" | "Inactive"; }
-export interface ReconRecord { id: number; date: string; type: string; amount: number; status: "Matched" | "Unmatched" | "Pending"; }
-
-const DUMMY_SUBSIDIARIES: Subsidiary[] = [
-  { id: 1, name: "Kenya", code: "055", short: "KE", status: "Active" },
-  { id: 2, name: "Uganda", code: "056", short: "UG", status: "Active" },
-  { id: 3, name: "Tanzania", code: "057", short: "TZ", status: "Active" },
-  { id: 4, name: "Rwanda", code: "058", short: "RW", status: "Active" },
-  { id: 5, name: "South Africa", code: "059", short: "ZA", status: "Active" },
-  { id: 6, name: "Ethiopia", code: "060", short: "ET", status: "Inactive" },
-  { id: 7, name: "Ghana", code: "061", short: "GH", status: "Active" },
-  { id: 8, name: "Nigeria", code: "062", short: "NG", status: "Active" },
-  { id: 9, name: "Mozambique", code: "063", short: "MZ", status: "Inactive" },
-  { id: 10, name: "Cameroon", code: "064", short: "CM", status: "Active" },
-  { id: 11, name: "Senegal", code: "065", short: "SN", status: "Active" },
-  { id: 12, name: "Côte d'Ivoire", code: "066", short: "CI", status: "Inactive" },
-  { id: 13, name: "Angola", code: "067", short: "AO", status: "Active" },
-  { id: 14, name: "Zambia", code: "068", short: "ZM", status: "Active" },
-  { id: 15, name: "Zimbabwe", code: "069", short: "ZW", status: "Active" },
-  { id: 16, name: "Botswana", code: "070", short: "BW", status: "Inactive" },
-];
-
-const DUMMY_RECONS: ReconRecord[] = [
-  { id: 1, date: "2025-01-15", type: "Daily", amount: 45000, status: "Matched" },
-  { id: 2, date: "2025-01-16", type: "Weekly", amount: 120000, status: "Unmatched" },
-  { id: 3, date: "2025-01-17", type: "Daily", amount: 33200, status: "Pending" },
-  { id: 4, date: "2025-01-18", type: "Monthly", amount: 580000, status: "Matched" },
-  { id: 5, date: "2025-01-19", type: "Daily", amount: 12800, status: "Matched" },
-  { id: 6, date: "2025-01-20", type: "Weekly", amount: 95400, status: "Pending" },
-];
+import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { UpdateAccountComponent } from '../update-account/update-account.component';
+import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
+import { AuditService } from 'src/app/admin/dashboard/auditing/services/audit.service';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 @Component({
   selector: 'app-account-details',
@@ -43,90 +19,220 @@ const DUMMY_RECONS: ReconRecord[] = [
   standalone: false
 })
 export class AccountDetailsComponent {
-  user!: UserProfile;
-  subsidiary: Subsidiary[] = [];
-  rightColumnFields: ({ label: string; value: string; clickable?: undefined; onClick?: undefined; } | { label: string; value: string; clickable: boolean; onClick: any; })[];
-  leftColumnFields: { label: string; value: string; }[];
+  private subject = new Subject<void>();
+  user: any;
+  subsidiary!: any;
+  loading = true;
+
+  page: number = 0;
+  size: number = 10;
+  sortBy: string = "";
+  direction: string = "asc";
+
+  subsidiaries: any[] = [];
+  isLoading = true;
+  dataSource!: MatTableDataSource<any>;
+  @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
+  @ViewChild(MatSort, { static: true }) sort: MatSort;
+  @ViewChild("filter", { static: true }) filter: ElementRef;
+
+  headerTitle = 'User Details';
+  headerSubtitle = 'View user configuration';
+
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+  tabs: ViewTab<any>[] = [];
+
+  @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
 
   constructor(
     private route: ActivatedRoute,
-    private userService: UserService
-  ) {}
+    private router: Router,
+    private userService: UserService,
+    private snackbar: SnackbarService,
+    private dialog: MatDialog,
+    private _auditService: AuditService,
+    private subsidiaryService: ConfigshandlerService,
+  ) { }
 
   ngOnInit(): void {
-    const userId = Number(this.route.snapshot.paramMap.get('id'));
-    this.loadUser(userId);
+    const idParam = this.route.snapshot.paramMap.get('id');
+    if (idParam) {
+      const id = Number(idParam);
+      this.loadUser(id);
+      this.loadAllSubsidiaries(this.page, this.size, this.sortBy, this.direction);
+    }
   }
 
+  loadAuditsForUser(date: string): void {
+    if (!this.user?.email) return;
+
+    this._auditService.getAllByDate(date, 0, 10, 'id', 'asc')
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const userAudits = (res.result?.data || []).filter(
+            (audit: any) => audit.userEmail === this.user.email
+          );
+          const mappedAudits = userAudits.map(audit => ({
+            action: audit.activity,
+            moduleType: audit.moduleType,
+            status: audit.status,
+            performedBy: audit.userEmail,
+            timestamp: new Date(audit.timestamp).toLocaleString(),
+            ipAddress: audit.ipAddress,
+            endpoint: audit.endpoint
+          }));
+          const auditTab = this.tabs.find(tab => tab.label === 'Audit Trail');
+          if (auditTab) {
+            auditTab.data = mappedAudits;
+            if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(auditTab)) {
+              this.viewDetailsComponent.applyFilter();
+            }
+          }
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load audit logs: ' + err.message);
+          this.isLoading = false;
+        }
+      });
+  }
+
+
   loadUser(id: number): void {
-    this.userService.getUserDetails(id).subscribe({
-      next: (res) => {
-        const apiUser = res.user ?? res; // depends on backend response
-        this.user = this.mapToUserProfile(apiUser);
-        this.buildFields();
+    this.userService.getUserById(id)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          this.user = res.result;
+          this.buildView(this.user);
+          this.loading = false;
+
+          const today = new Date().toISOString().split('T')[0];
+          this.loadAuditsForUser(today.replace(/-/g, '/'));
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load user: ' + err.message);
+          this.loading = false;
+        }
+      });
+  }
+
+  loadAllSubsidiaries(page: number,
+    size: number,
+    sortBy: string,
+    direction: string): void {
+    this.subsidiaryService.getAllSubsidiaries(page, size, sortBy, direction)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          const allSubs = res.result?.data || res;
+        this.subsidiaries = allSubs.filter(sub => sub.status === true);
+
+          const subsidiaryTab = this.tabs.find(tab => tab.label === 'Subsidiaries');
+          if (subsidiaryTab) {
+            subsidiaryTab.data = this.subsidiaries;
+            if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(subsidiaryTab)) {
+              this.viewDetailsComponent.applyFilter();
+            }
+          }
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load subsidiaries: ' + err.message);
+        }
+      });
+  }
+
+
+  buildView(user: any): void {
+    this.leftColumnFields = [
+      { label: 'Email', value: user.email },
+      { label: 'Username', value: user.username },
+    ];
+
+    this.rightColumnFields = [
+      {
+        label: 'Logged In',
+        value: user.isLoggedIn === 1 ? 'true' : 'false'
       },
-      error: () => console.error('Failed to load user')
+      { label: 'Created On', value: new Date(user.creationDate).toLocaleDateString() },
+    ];
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editUser()
+      }
+    ];
+
+    const formattedRoles = (user.roles || []).map((r: any) => ({
+      name: r.name,
+      accessRights: r.accessRights.map((ar: any) => ar.name).join(', ')
+    }));
+
+    this.tabs = [
+      {
+        label: 'Audit Trail',
+        icon: 'audit_icon.svg',
+        data: [],
+        columns: [
+          { label: 'IP Address', field: 'ipAddress' },
+          { label: 'Module', field: 'moduleType' },
+          { label: 'Action', field: 'action' },
+          { label: 'Timestamp', field: 'timestamp' },
+          { label: 'Status', field: 'status', type: 'badge' },
+          { label: 'Endpoint', field: 'endpoint' }
+        ],
+        actions: []
+      },
+      {
+        label: 'Subsidiaries',
+        icon: 'subsidiary.svg',
+        data: this.subsidiaries || [],
+        columns: [
+          { label: 'Subsidiary Name', field: 'subsidiaryName' },
+          { label: 'Code', field: 'subsidiaryCode' },
+          { label: 'Status', field: 'status', type: 'badge' },
+        ],
+        actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.router.navigate(['/admin/configurations/view-subsidiary', row.id])
+          }
+        ]
+      }
+    ];
+  }
+
+  editUser(): void {
+    if (!this.user) return;
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.disableClose = false;
+    dialogConfig.autoFocus = true;
+    dialogConfig.width = "950px";
+    dialogConfig.data = {
+      user: this.user,
+    };
+
+    const dialogRef = this.dialog.open(UpdateAccountComponent, dialogConfig);
+
+    dialogRef.afterClosed().subscribe(() => {
+      this.loadUser(this.user.id);
     });
   }
 
-  buildFields(): void {
-  this.leftColumnFields = [
-    { label: 'Email', value: this.user.email },
-    { label: 'Username', value: this.user.username }
-  ];
+  back(): void {
+    this.router.navigate(['/admin/user-accounts/all']);
+  }
 
-  this.rightColumnFields = [
-    { label: 'Role', value: this.user.role },
-    {
-      label: 'Subsidiary',
-      value: this.user.subsidiary,
-      clickable: true,
-      onClick: this.onSubsidiaryClick.bind(this)
-    }
-  ];
-}
-
-
-  tabs: ViewTab[] = [
-    {
-      label: 'Subsidiaries', icon: 'business.svg', data: DUMMY_SUBSIDIARIES, columns: [
-        { label: 'ID', field: 'id' },
-        { label: 'Name', field: 'name' },
-        { label: 'Code', field: 'code' },
-        { label: 'Short', field: 'short' },
-        { label: 'Status', field: 'status', type: 'badge' },
-      ], actions: [
-        { label: 'View', icon: 'visibility.svg', onClick: (row) => console.log('View', row) },
-        { label: 'Edit', icon: 'edit.svg', onClick: (row) => console.log('Edit', row) },
-      ]
-    },
-    {
-      label: 'Recons', icon: 'sync.svg', data: DUMMY_RECONS, columns: [
-        { label: 'ID', field: 'id' },
-        { label: 'Date', field: 'date' },
-        { label: 'Type', field: 'type' },
-        { label: 'Amount', field: 'amount' },
-        { label: 'Status', field: 'status', type: 'badge' },
-      ], actions: [
-        { label: 'View', icon: 'visibility.svg', onClick: (row) => console.log('View', row) }
-      ]
-    }
-  ];
-
-  onBack() { console.log('Go back'); }
-  onEditProfile() { console.log('Edit profile'); }
-  onSubsidiaryClick() { console.log('Subsidiary clicked'); }
-
-private mapToUserProfile(apiUser: any): UserProfile {
-  return {
-    id: apiUser.id,
-    name: `${apiUser.firstName} ${apiUser.lastName}`,
-    email: apiUser.email,
-    username: apiUser.username,
-    role: apiUser.roles?.[0]?.name?.replace('ROLE_', '') ?? 'N/A',
-    subsidiary: 'N/A', // backend not providing this yet
-    status: apiUser.status === 'Active' ? 'Active' : 'Locked'
-  };
-}
+  ngOnDestroy(): void {
+    this.subject.next();
+    this.subject.complete();
+  }
 }
 

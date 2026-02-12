@@ -26,12 +26,7 @@ import { ConfigshandlerService } from "../../../glconfigs/services/configshandle
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ReconService } from "../../../recon-status/recon.service";
-import { 
-  MoveFilesDialogComponent, 
-  MoveFilesDialogData, 
-  MoveFilesDialogResult 
-} from './move-files-dialog/move-files-dialog.component';
-// import {Share}
+import { MoverService } from "../mover.service";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -227,7 +222,9 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
     private http: HttpClient,
     private cd: ChangeDetectorRef,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private moveService: MoverService 
+
   ) {
     this.mainForm = this.createForm();
     this.apiTesterForm = this.createApiTesterForm();
@@ -665,104 +662,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
     return this.fieldConfigs[sourceType] || [];
   }
 
-  // onSubmit(): void {
-  //   if (this.showApiConfiguration) {
-  //     if (!this.apiConfigForm.valid) {
-  //       this.snackBar.open("Please complete all required fields", "Close", {
-  //         duration: 2000,
-  //       });
-  //       this.apiConfigForm.markAllAsTouched();
-  //       return;
-  //     }
-
-  //     this.apiConfigCache = {
-  //       ...this.apiConfigForm.value,
-  //       apiAttributes: this.apiAttributes.value,
-  //       configHeaders: this.configHeaders.value,
-  //     };
-
-  //     this.goToTester();
-
-  //     Promise.resolve().then(() => this.prefillApiTester(this.apiConfigCache));
-  //   } else {
-  //     if (!this.mainForm.valid) {
-  //       this.snackBar.open("Please complete all required fields", "Close", {
-  //         duration: 2000,
-  //       });
-  //       Object.keys(this.mainForm.controls).forEach((key) =>
-  //         this.mainForm.get(key)?.markAsTouched()
-  //       );
-  //       return;
-  //     }
-
-  //     this.loading = true;
-  //     const fileSourceData: FileSourceData = { ...this.mainForm.value };
-  //     const sourceType = this.mainForm.get("sourceType")?.value;
-
-  //     // Map hostname for EMAIL source type
-  //     if (
-  //       fileSourceData.sourceType === SourceType.EMAIL &&
-  //       fileSourceData.hostname
-  //     ) {
-  //       // If "Others" is selected, use the custom hostname value
-  //       if (this.showCustomHostname) {  // ← NEW CONDITION
-  //         // hostname is already the custom value entered by user
-  //         // no mapping needed
-  //       } else {  // ← NEW ELSE BLOCK
-  //         const emailProvider = fileSourceData.hostname as unknown as EmailAccountType;
-  //         fileSourceData.hostname = EmailServerMap[emailProvider];
-  //       }
-  //     }
-
-  //     if (!this.isEditMode) delete fileSourceData.status;
-
-  //     const apiCall = this.isEditMode
-  //       ? this.configService.updateFileSource(this.fileSourceId, fileSourceData)
-  //       : this.configService.createFileSource(fileSourceData);
-
-  //     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
-  //       next: (response: any) => {
-  //         this.loading = false;
-  //         this.savedSourceLocationId = response?.result?.id || response?.id || this.fileSourceId;
-  //         this.configurationSaved = true;
-
-  //         // For EMAIL, skip test and go directly to move files dialog
-  //         if (sourceType === SourceType.EMAIL) {
-  //           this.snackBar.open(
-  //             this.isEditMode
-  //               ? "Email Source updated successfully! Select date range to download emails."
-  //               : "Email Source created successfully! Select date range to download emails.",
-  //             "Close",
-  //             { duration: 3000 }
-  //           );
-  //           // Open move files dialog directly
-  //           setTimeout(() => {
-  //             this.openMoveFilesDialog(sourceType);
-  //           }, 500);
-  //         } else {
-  //           // For SFTP and DATABASE, show test button
-  //           this.snackBar.open(
-  //             this.isEditMode
-  //               ? "File Source updated successfully! You can now test the configuration."
-  //               : "File Source created successfully! You can now test the configuration.",
-  //             "Close",
-  //             { duration: 3000 }
-  //           );
-  //         }
-  //       },
-  //       error: (error: any) => {
-  //         this.loading = false;
-  //         console.error("Failed to save File Source:", error);
-  //         this.snackBar.open(
-  //           error.error?.message || "Failed to save File Source",
-  //           "Close",
-  //           { duration: 5000 }
-  //         );
-  //       },
-  //     });
-  //   }
-  // }
-
 
 connectionTested = false; 
 
@@ -937,127 +836,19 @@ testConfiguration(): void {
   }
 }
 
- openMoveFilesDialog(sourceType: SourceType): void {
-  const dialogData: MoveFilesDialogData = {
-    title: 'Move Files',
-    message: sourceType === SourceType.EMAIL 
-      ? 'Select the date range for emails to download:' 
-      : `Select the date for files to download from ${sourceType}:`,
-    confirmText: 'Move Folder',
-    cancelText: 'Cancel',
-    showFileOption: true,
-    fileButtonText: 'Move File',
-    sourceType: sourceType
-  };
-
-  const dialogRef = this.dialog.open(MoveFilesDialogComponent, {
-    disableClose: true,
-    width: '560px',
-    maxWidth: '90vw',
-    panelClass: 'move-files-dialog',
-    data: dialogData
-  });
-
-  dialogRef.afterClosed().subscribe((result: MoveFilesDialogResult) => {
-    if (result && result.confirmed) {
-      this.moveFiles(
-        sourceType,
-        result.dateFrom,
-        result.dateTo,
-        result.moveType
-      );
-    }
-  });
-}
+  openMoveFilesDialog(sourceType: SourceType): void {
+     this.moveService.openMoveFilesDialog(
+       sourceType,
+       () => {
+         this.router.navigate(["/admin/configurations/src-location/view"]);
+       },
+       this.savedSourceLocationId!,
+       this.mainForm.get("username")?.value  // ← Passed from the form
+     );
+   }
 
 
-  moveFiles(
-  sourceType: SourceType,
-  dateFrom?: string,
-  dateTo?: string,
-  moveType: "folder" | "file" = "folder"
-): void {
-  this.loading = true;
 
-  const dateStr = dateFrom || new Date().toISOString().split("T")[0];
-
-  let downloadObservable;
-
-  if (sourceType === SourceType.SFTP) {
-    if (moveType === "folder") {
-      downloadObservable = this.reconService.downloadSftpFolder(
-        this.savedSourceLocationId!,
-        dateStr
-      );
-    } else {
-      downloadObservable = this.reconService.downloadSftpFile(
-        this.savedSourceLocationId!,
-        dateStr
-      );
-    }
-  } else if (sourceType === SourceType.EMAIL) {
-    const dateToStr = dateTo || dateStr;
-    // Get the configured email username from the form
-    const configuredEmail = this.mainForm.get("username")?.value;
-
-    if (moveType === "folder") {
-      // Pass configured email address instead of source ID
-      downloadObservable = this.reconService.downloadEmailFolder(
-        configuredEmail,
-        dateStr,
-        dateToStr
-      );
-    } else {
-      downloadObservable = this.reconService.downloadEmailFile(
-        configuredEmail,
-        dateStr
-      );
-    }
-  } else if (sourceType === SourceType.DATABASE) {
-    if (moveType === "folder") {
-      downloadObservable = this.reconService.downloadDatabaseFolder(
-        this.savedSourceLocationId!,
-        dateStr,
-        false
-      );
-    } else {
-      downloadObservable = this.reconService.downloadDatabaseFile(
-        this.savedSourceLocationId!,
-        dateStr
-      );
-    }
-  }
-
-  if (downloadObservable) {
-    downloadObservable.pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response: any) => {
-        this.loading = false;
-
-        // Check if operation is async and we need to poll for progress
-        if (response.taskId) {
-          this.pollDownloadProgress(sourceType, response.taskId);
-        } else {
-          this.snackBar.open(
-            `Files moved successfully! ${moveType === "folder" ? "Folder" : "File"} downloaded.`,
-            "Close",
-            { duration: 2000 }
-          );
-          this.router.navigate(["/admin/configurations/src-location/view"]);
-        }
-      },
-      error: (error: any) => {
-        this.loading = false;
-        this.snackBar.open(
-          error.error?.message || "Failed to move files",
-          "Close",
-          { duration: 5000 }
-        );
-      },
-    });
-  }
-}
-
-// 4. Fix the populateForm method to handle "Others" option
 private populateForm(fileSource: any): void {
   this.mainForm.get("sourceType")?.setValue(fileSource.sourceType);
     this.connectionTested = false; 
@@ -1152,77 +943,6 @@ private populateForm(fileSource: any): void {
     patchForm();
   }
 }
-
-  pollDownloadProgress(sourceType: SourceType, taskId: string): void {
-    let progressObservable;
-
-    if (sourceType === SourceType.SFTP) {
-      progressObservable = this.reconService.getSftpDownloadProgress(taskId);
-    } else if (sourceType === SourceType.EMAIL) {
-      progressObservable = this.reconService.getEmailDownloadProgress(taskId);
-    } else if (sourceType === SourceType.DATABASE) {
-      progressObservable = this.reconService.getDatabaseDownloadProgress(taskId);
-    }
-
-    if (progressObservable) {
-      // Show progress dialog
-      const progressDialogRef = this.dialog.open(ProgressDialogComponent, {
-        disableClose: true,
-        width: "400px",
-        data: { taskId, sourceType },
-      });
-
-      // Poll every 2 seconds
-      interval(2000)
-        .pipe(
-          switchMap(() => progressObservable!),
-          takeWhile(
-            (progress: any) =>
-              progress.status !== "COMPLETED" &&
-              progress.status !== "FAILED",
-            true
-          ),
-          takeUntil(this.destroy$)
-        )
-        .subscribe({
-          next: (progress: any) => {
-            progressDialogRef.componentInstance.updateProgress(progress);
-
-            if (
-              progress.status === "COMPLETED" ||
-              progress.status === "FAILED"
-            ) {
-              this.loading = false;
-              progressDialogRef.close();
-
-              if (progress.status === "COMPLETED") {
-                this.snackBar.open("Files moved successfully!", "Close", {
-                  duration: 2000,
-                });
-                this.router.navigate([
-                  "/admin/configurations/src-location/view",
-                ]);
-              } else {
-                this.snackBar.open(
-                  progress.message || "Failed to move files",
-                  "Close",
-                  { duration: 5000 }
-                );
-              }
-            }
-          },
-          error: (error: any) => {
-            this.loading = false;
-            progressDialogRef.close();
-            this.snackBar.open(
-              error.error?.message || "Failed to track progress",
-              "Close",
-              { duration: 5000 }
-            );
-          },
-        });
-    }
-  }
 
   saveApiConfiguration(): void {
     if (!this.apiConfigForm.valid) {
@@ -1407,11 +1127,11 @@ private populateForm(fileSource: any): void {
 
       dialogRef.afterClosed().subscribe((confirmed) => {
         if (confirmed) {
-          this.router.navigate(["/admin/configurations/src-location/view"]);
+          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
         }
       });
     } else {
-      this.router.navigate(["/admin/configurations/src-location/view"]);
+      this.router.navigate(["/admin/configurations/src-location/file-source"]);
     }
   }
 
@@ -1421,95 +1141,3 @@ private populateForm(fileSource: any): void {
   }
 }
 
-
-// }
-// Progress Dialog Component
-@Component({
-  selector: "app-progress-dialog",
-  template: `
-    <div class="progress-container">
-      <h2 class="progress-title">Downloading Files</h2>
-      <div class="progress-content">
-        <p class="progress-status">{{ progressData.status || 'IN_PROGRESS' }}</p>
-        <div class="progress-bar-container">
-          <div class="progress-bar" [style.width.%]="progressData.progress || 0"></div>
-        </div>
-        <p class="progress-text">{{ progressData.progress || 0 }}%</p>
-        <p *ngIf="progressData.totalFiles" class="progress-details">
-          {{ progressData.processedFiles || 0 }} / {{ progressData.totalFiles }} files
-        </p>
-        <p *ngIf="progressData.message" class="progress-message">
-          {{ progressData.message }}
-        </p>
-      </div>
-    </div>
-  `,
-  styles: [
-    `
-      .progress-container {
-        padding: 24px;
-        min-width: 350px;
-      }
-      .progress-title {
-        font-size: 18px;
-        font-weight: 600;
-        color: #2A5CAA;
-        margin: 0 0 20px 0;
-      }
-      .progress-content {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .progress-status {
-        font-weight: 500;
-        color: #374151;
-      }
-      .progress-bar-container {
-        width: 100%;
-        height: 24px;
-        background-color: #e5e7eb;
-        border-radius: 12px;
-        overflow: hidden;
-      }
-      .progress-bar {
-        height: 100%;
-        background-color: #2A5CAA;
-        transition: width 0.3s ease;
-      }
-      .progress-text {
-        text-align: center;
-        font-weight: 600;
-        color: #2A5CAA;
-      }
-      .progress-details {
-        text-align: center;
-        color: #6b7280;
-        font-size: 14px;
-      }
-      .progress-message {
-        color: #4b5563;
-        font-size: 13px;
-        font-style: italic;
-      }
-    `,
-  ],
-})
-export class ProgressDialogComponent {
-  progressData: any = {
-    status: "IN_PROGRESS",
-    progress: 0,
-    totalFiles: 0,
-    processedFiles: 0,
-    message: "",
-  };
-
-  constructor(
-    public dialogRef: MatDialogRef<ProgressDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any
-  ) {}
-
-  updateProgress(progress: any): void {
-    this.progressData = progress;
-  }
-}
