@@ -7,7 +7,6 @@ import { BehaviorSubject, firstValueFrom, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
 import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
@@ -205,51 +204,51 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
-// Add this property at the top of your component class
-isViewOnlyMode: boolean = false;
+  // Add this property at the top of your component class
+  isViewOnlyMode: boolean = false;
 
-ngOnInit(): void {
-  this.getModules();
-  this.setDefaultCards();
-  this.setTabs('default');
-  this.updateColumns();
+  ngOnInit(): void {
+    this.getModules();
+    this.setDefaultCards();
+    this.setTabs('default');
+    this.updateColumns();
 
-  const navigation = this.router.getCurrentNavigation();
-  const state = navigation?.extras?.state || window.history.state;
+    const navigation = this.router.getCurrentNavigation();
+    const state = navigation?.extras?.state || window.history.state;
 
-  // Check if navigated from recon management with state data
-  if (state?.reconDate && state?.moduleName && state?.navigationId) {
-    console.log('Received navigation state:', state);
-    
-    // Enable view-only mode
-    this.isViewOnlyMode = true;
+    // Check if navigated from recon management with state data
+    if (state?.reconDate && state?.moduleName && state?.navigationId) {
+      console.log('Received navigation state:', state);
+      
+      // Enable view-only mode
+      this.isViewOnlyMode = true;
 
-    this.selectedProcessingDate = state.reconDate;
-    this.currentSelectedDate = state.reconDate;
+      this.selectedProcessingDate = state.reconDate;
+      this.currentSelectedDate = state.reconDate;
 
-    setTimeout(() => {
-      const matchingModule = this.moduleTypes.find(
-        m => m.name === state.moduleName
-      );
+      setTimeout(() => {
+        const matchingModule = this.moduleTypes.find(
+          m => m.name === state.moduleName
+        );
 
-      if (matchingModule) {
-        this.selectedModuleTypeId = matchingModule.id;
+        if (matchingModule) {
+          this.selectedModuleTypeId = matchingModule.id;
 
-        this.dateForm.patchValue({
-          reconDate: state.reconDate,
-          moduleTypeId: matchingModule.id,
-        }, { emitEvent: false });
+          this.dateForm.patchValue({
+            reconDate: state.reconDate,
+            moduleTypeId: matchingModule.id,
+          }, { emitEvent: false });
 
-        // Disable form controls in view-only mode
-        if (this.isViewOnlyMode) {
-          this.dateForm.disable();
+          // Disable form controls in view-only mode
+          if (this.isViewOnlyMode) {
+            this.dateForm.disable();
+          }
+
+          this.runPostReconLoad();
         }
-
-        this.runPostReconLoad();
-      }
-    }, 500);
+      }, 500);
+    }
   }
-}
 
   private distributeCards(): void {
     // Reset
@@ -309,27 +308,27 @@ ngOnInit(): void {
   }
 
   selectedModuleFields: string[] = [];
-updateColumns() {
-  this.selectedModuleFields = this.columnReference[this.activeTab] || [];
+  updateColumns() {
+    this.selectedModuleFields = this.columnReference[this.activeTab] || [];
 
-  if (this.selectedModuleFields.length === 0) { 
-    this.selectedModuleFields = this.defaultColumns;
+    if (this.selectedModuleFields.length === 0) { 
+      this.selectedModuleFields = this.defaultColumns;
+    }
+
+    // Remove 'select' column in view-only mode
+    if (this.isViewOnlyMode) {
+      this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
+    }
+
+    console.log('Fields:', this.selectedModuleFields);
+    this.displayedColumns = this.selectedModuleFields.map(field => ({
+      field,
+      label: this.columnLabelMap[field] || this.toTitleCase(field),
+      type: this.columnTypes[field] || 'text'
+    }));
+
+    console.log('Displayed columns:', this.displayedColumns);
   }
-
-  // Remove 'select' column in view-only mode
-  if (this.isViewOnlyMode) {
-    this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
-  }
-
-  console.log('Fields:', this.selectedModuleFields);
-  this.displayedColumns = this.selectedModuleFields.map(field => ({
-    field,
-    label: this.columnLabelMap[field] || this.toTitleCase(field),
-    type: this.columnTypes[field] || 'text'
-  }));
-
-  console.log('Displayed columns:', this.displayedColumns);
-}
 
   toTitleCase(value: string): string {
     return value

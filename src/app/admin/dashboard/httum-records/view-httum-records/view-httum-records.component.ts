@@ -11,7 +11,7 @@ import { ServiceService } from 'src/app/users/services/service.service';
 
 @Component({
   selector: 'app-view-httum-records',
-  imports: [],
+  standalone: false,
   templateUrl: './view-httum-records.component.html',
   styleUrl: './view-httum-records.component.sass',
 })

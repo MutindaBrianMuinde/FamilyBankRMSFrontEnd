@@ -4,8 +4,6 @@ import { ServiceService } from 'src/app/users/services/service.service';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { ViewHttumRecordsComponent } from '../dialogs/view-httum-records/view-httum-records.component';
-import { ExcelHttumRecordsComponent } from '../dialogs/excel-httum-records/excel-httum-records.component';
 import { DatePipe } from '@angular/common';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { NavigationExtras, Router } from '@angular/router';
@@ -291,35 +289,6 @@ export class HttumRecordsComponent implements OnInit {
     this.fetchRecords();
   }
 
-  viewHTTUMConfig(row: any) {
-    let title = "";
-  
-    // Determine title based on selected tab
-    switch (this.selectedTabIndex) {
-      case 0:
-        title = "Pending HTTUM";
-        break;
-      case 1:
-        title = "Approved HTTUM";
-        break;
-      case 2:
-        title = "Posted HTTUM";
-        break;
-      case 3:
-        title = "Failed HTTUM";
-        break;
-      default:
-        title = "HTTUM Details";
-    }
-
-    this.dialog.open(ViewHttumRecordsComponent, {
-      width: '69%',
-      data: { httum: row, title: title}
-    });
-    console.log('dialog', this.dialog)
-    this.fetchRecords();
-  }
-
   viewHTTUMRecords(row: any) {
     console.log('Navigating to view HTTUM records...', row);
     const navigationExtras: NavigationExtras = {
@@ -356,48 +325,32 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
-  // generateExcelReport(data): void {
-  //   const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
-  //   const requiredParams = JSON.stringify(date);
-  //   this.dialog.open(ExcelHttumRecordsComponent, {
-  //     width: '650px',
-  //     disableClose: true,
-  //     data: {
-  //       title: data,
-  //       date: requiredParams,
-  //       moduleName: this.dateForm.value.moduleName
-  //     },
-  //   });
-  //   console.log("Report generation dialog opened, for data:", {
-  //     title: data,
-  //     date: requiredParams,
-  //     moduleName: this.dateForm.value.moduleName
-  //   });
-  // }
+  generateExcelReport(cardStatus: HttumStatus) {
+    if (!this.dateForm.value.date || !this.dateForm.value.moduleName || !this.selectedStatus) {
+      this.snackbar.alertError('Please select Module, Date and Status first');
+      return;
+    }
 
-  generateExcelReport() {
-    const status = this.selectedStatus.toLowerCase();
+    const status = cardStatus.toLowerCase();
     const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
-    console.log("Selected status for verification:", status);
-    console.log("Selected date for verification:", date);
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: `Generate ${status} HTTUM records excel`,
+        title: `Generate ${status} httum records excel`,
         message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
       }
     });
-    
+
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         const params = new HttpParams()
           .set("reconType", this.dateForm.value.moduleName)
           .set("postStatus", status)
-          .set("date", date)  
-        console.log("Parameters for Excel report generation:", params);
+          .set("date", date);
+
         this.httumService.generateHTTUMExcelReport(params).subscribe({
           next: (res) => {
             const a = document.createElement("a");
@@ -410,13 +363,13 @@ export class HttumRecordsComponent implements OnInit {
             a.download = `HTTUM_FILE_${this.dateForm.value.moduleName}_${status}_${date}.xlsx`;
             a.click();
             window.URL.revokeObjectURL(url);
+
             this.snackbar.showNotification(
               "Report generated successfully",
               "snackbar-success"
             );
           },
-          error: (err) => {
-            console.error('Delete failed:', err);
+          error: () => {
             this.snackbar.showNotification(
               "Excel File could not be generated",
               "snackbar-danger"

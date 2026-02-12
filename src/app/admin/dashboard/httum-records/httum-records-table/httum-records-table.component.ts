@@ -367,9 +367,9 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
 
   getStatusBadgeClass(status: any): { text: string; class: string } {
     const value = String(status)?.toLowerCase();
-    if (status === true || status === 1 || value === 'approved') {
+    if (status === true || status === 1 || value === 'verified') {
       return {
-        text: 'Approved',
+        text: 'Verified',
         class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
       };
     }
@@ -379,12 +379,10 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         class: 'text-white bg-[#2A5CAA]'
       };
     }
-    if (value === 'pending_delete') {
-      return {
-        text: 'Pending Delete',
-        class: 'text-gray-600 bg-gray-200'
-      };
-    }
+    return {
+      text: String(status),
+      class: 'text-gray-600 bg-gray-200'
+    };
   }
 
   getActionLabel(icon: string): string {
