@@ -1,32 +1,22 @@
 <section class="h-screen w-full overflow-hidden bg-white grid grid-cols-1 lg:grid-cols-2">
-
-  <!-- LEFT PANEL -->
   <div class="flex items-center justify-center px-6 lg:px-16 h-full">
     <div class="w-full max-w-[439px]">
-
-      <!-- Logo -->
       <img
-        src="assets/images/centenary-bank-logo.png"
+        src="assets/images/family-logo.svg"
         alt="Reconmaster Logo"
-        class="mb-8"
-        style="width:258.51px;height:60.6px;"
+        class="mb-4"
+        style="width:230.51px;height:60.6px;"
       />
-
-      <!-- Welcome Text -->
-      <div class="mb-6">
-        <p class="font-inter font-bold text-[20px] leading-[24px] text-[#00A5E4]">
+      <div class="mb-2">
+        <p class="font-inter font-bold text-[16px] leading-[2px] text-[#00A5E4]">
           Welcome to ReconMaster
         </p>
         <p class="font-inter font-normal text-[14px] leading-6 text-gray-500">
           Enter one time OTP to Login
         </p>
       </div>
-
-      <!-- === OTP FORM (shown only after terms accepted) === -->
       <div *ngIf="hasAcceptedTerms">
         <form [formGroup]="otpForm" (ngSubmit)="validateOtp()" class="space-y-4">
-
-          <!-- OTP INPUT -->
           <input
             type="text"
             maxlength="6"
@@ -40,22 +30,16 @@
                    focus:ring-2 focus:ring-blue-500
                    text-black"
           />
-
-          <!-- Error -->
           <div *ngIf="error" class="text-red-600 text-sm text-center">
             {{ error }}
           </div>
-
-          <!-- Verify Button -->
           <button
             type="submit"
             [disabled]="loading || otpForm.invalid"
-            class="w-full h-[52px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center">
+            class="w-full h-[42px] bg-[#2A5CAA] text-white rounded-md flex items-center justify-center">
             <span *ngIf="loading" class="spinner-border spinner-border-sm mr-2"></span>
             {{ loading ? 'Verifying...' : 'Verify' }}
           </button>
-
-          <!-- Resend -->
           <button
             type="button"
             (click)="resendOtp()"
@@ -65,10 +49,7 @@
           </button>
         </form>
       </div>
-
-      <!-- === TERMS & CONDITIONS (shown before OTP) === -->
       <div *ngIf="!hasAcceptedTerms" class="text-center">
-        <!-- Warning Icon -->
         <div class="flex justify-center mb-6">
           <svg 
             class="w-16 h-16 text-yellow-500" 
@@ -81,13 +62,10 @@
               clip-rule="evenodd" />
           </svg>
         </div>
-
-        <!-- Terms Text -->
         <p class="font-inter font-semibold text-[16px] leading-[1.6] text-gray-800 mb-6 px-4">
           By accessing this system, you agree to the terms and conditions of the system.
         </p>
 
-        <!-- Accept Button -->
         <button
           type="button"
           (click)="acceptTerms()"
@@ -97,11 +75,9 @@
           {{ loading ? 'Accepting...' : 'OK, I Accept' }}
         </button>
       </div>
-
     </div>
   </div>
 
-  <!-- RIGHT PANEL (HIDDEN ON MOBILE) -->
   <div class="hidden lg:flex items-center justify-center h-full px-6 relative">
     <div class="relative w-full max-w-[920px] aspect-[940/878]">
       <img

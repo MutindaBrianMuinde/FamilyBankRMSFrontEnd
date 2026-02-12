@@ -21,9 +21,9 @@ export class ViewModuleTypesComponent {
   loading = true;
 
   page = 0;
-  size = 10;
+  size = 100;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   module!: any;
   isLoading = true;

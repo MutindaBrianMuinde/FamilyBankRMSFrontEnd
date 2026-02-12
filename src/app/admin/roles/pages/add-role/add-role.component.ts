@@ -1,6 +1,6 @@
 import { Component, OnInit } from "@angular/core";
 import { FormBuilder, UntypedFormGroup } from "@angular/forms";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { takeUntil } from "rxjs";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
 import { NotificationService } from "src/app/data/services/notification.service";
@@ -64,39 +64,58 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
     !!node.children && node.children.length > 0;
   isLoading = true;
 
-  constructor(
-    private router: Router,
-    private notificationAPI: NotificationService,
-    private roleService: RoleService
-  ) {
-    super();
+constructor(
+  private route: ActivatedRoute,
+  private router: Router,
+  private notificationAPI: NotificationService,
+  private roleService: RoleService
+) {
+  super();
+}
 
-    if (this.router.getCurrentNavigation().extras.state) {
-      this.function_type =
-        this.router.getCurrentNavigation().extras.state.function_type;
-      this.rolesData = this.router.getCurrentNavigation().extras.state.data;
-    } else {
-      this.function_type = "ADD";
+ngOnInit() {
+  const id = this.route.snapshot.paramMap.get('id');
+
+  if (id) {
+    this.function_type = 'UPDATE';
+    this.loadRole(id);
+  } else {
+    this.function_type = 'ADD';
+  }
+
+  this.loadAccessRights();
+}
+
+loadAccessRights() {
+  this.roleService
+    .fetchAllAccessRights()
+    .pipe(takeUntil(this.subject))
+    .subscribe({
+      next: (res) => {
+        this.isLoading = false;
+        this.createRoleTree(res);
+        this.createDatasource();
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.notificationAPI.alertError(err.message);
+      },
+    });
+}
+
+loadRole(id: string) {
+  this.roleService.getRoleById(id).subscribe({
+    next: (res) => {
+      this.rolesData = res;
+      this.roleName = this.rolesData.name;
+      this.initializeRoles();
+    },
+    error: (err) => {
+      this.notificationAPI.alertError(err.error?.message || 'Failed to load role');
+      this.router.navigate(['/admin/roles/view']);
     }
-  }
-
-  ngOnInit() {
-    this.roleService
-      .fetchAllAccessRights()
-      .pipe(takeUntil(this.subject))
-      .subscribe({
-        next: (res) => {
-          this.isLoading = false;
-          this.createRoleTree(res);
-          this.createDatasource();
-          this.initializeRoles();
-        },
-        error: (err) => {
-          this.isLoading = false;
-          throw new UserError(err.message);
-        },
-      });
-  }
+  });
+}
 
   createRoleTree(accessRights: Privilege[]) {
     accessRights.forEach((privilege) => {
