@@ -25,6 +25,11 @@ export class ViewReconStatusComponent implements OnInit, OnDestroy {
   entityActions: any[] = [];
   tabs: ViewTab<any>[] = [];
 
+  moduleFeatures?: {
+    leftColumn: { label: string; value: string; clickable?: boolean }[];
+    rightColumn: { label: string; value: string; clickable?: boolean }[];
+  };
+
   @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
 
   constructor(
@@ -90,17 +95,36 @@ export class ViewReconStatusComponent implements OnInit, OnDestroy {
   buildView(data: any) {
     this.leftColumnFields = [
       { label: 'Status Name', value: data.statusName },
-      { label: 'Reason', value: data.reason },
       { label: 'Priority', value: data.priority },
-      { label: 'Carried Forward', value: data.isCarriedForward ? 'True' : 'False' },
     ];
 
     this.rightColumnFields = [
       { label: 'Module', value: data.moduleName },
-      { label: 'Manual Matching', value: data.hasManualMatching ? 'True' : 'False' },
-      { label: 'Used in Other Statuses', value: data.isUsedToProcessOtherStatuses ? 'True' : 'False' },
       { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
     ];
+
+    this.moduleFeatures = {
+      leftColumn: [
+        {
+          label: 'Carried Forward',
+          value: data.isCarriedForward ? 'True' : 'False',
+        },
+        {
+          label: 'Manual Matching',
+          value: data.hasManualMatching ? 'True' : 'False',
+        },
+      ],
+      rightColumn: [
+         {
+          label: 'Used in Other Statuses',
+          value: data.isUsedToProcessOtherStatuses ? 'True' : 'False',
+        },
+        {
+          label: 'Reason',
+          value: data.reason || '-',
+        },
+      ],
+    };
 
     this.entityActions = [
       {
@@ -132,16 +156,16 @@ export class ViewReconStatusComponent implements OnInit, OnDestroy {
     this.router.navigate(['/admin/configurations/recon-status/recon-configurations']);
   }
 
- editStatus(): void {
-  if (!this.statusClassification) return;
+  editStatus(): void {
+    if (!this.statusClassification) return;
 
-  console.log('Navigating to edit with data:', this.statusClassification);
+    console.log('Navigating to edit with data:', this.statusClassification);
 
-  this.router.navigate(['edit', this.statusClassification.id], {
-    relativeTo: this.route.parent, // important
-    state: { statusCondition: this.statusClassification }
-  });
-}
+    this.router.navigate(['edit', this.statusClassification.id], {
+      relativeTo: this.route.parent, // important
+      state: { statusCondition: this.statusClassification }
+    });
+  }
 
   ngOnDestroy(): void {
     this.subject.next();

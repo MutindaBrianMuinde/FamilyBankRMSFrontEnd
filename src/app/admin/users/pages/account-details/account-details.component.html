@@ -1,8 +1,17 @@
-<section class="content pt-4">
-  <div class="content-block mt-4">
-    <app-view-details [entityName]="user.name" [entityStatus]="user.status"
-      [entityImage]="'assets/images/icons/active_icon.svg'" [leftColumnFields]="leftColumnFields"
-      [rightColumnFields]="rightColumnFields" [tabs]="tabs">
-    </app-view-details>
-  </div>
-</section>
+<app-view-details
+  *ngIf="!loading"
+
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="back.bind(this)"
+
+  [entityName]="user?.firstName + ' ' + user?.lastName"
+  [entityStatus]="user?.status"
+  entityImage="assets/images/icons/active_icon.svg"
+
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs">
+</app-view-details>

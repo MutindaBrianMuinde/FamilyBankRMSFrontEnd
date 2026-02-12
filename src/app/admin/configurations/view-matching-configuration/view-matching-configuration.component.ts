@@ -1,11 +1,15 @@
 import { Component, ViewChild } from '@angular/core';
 import { AddMatchingConfigurationComponent } from '../add-matching-configuration/add-matching-configuration.component';
-import { Subject, takeUntil } from 'rxjs';
+import { finalize, Subject, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { MatchingConfigurationsService } from '../matching-configurations.service';
+import { ConfigshandlerService } from '../glconfigs/services/configshandler.service';
+import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 
 @Component({
   selector: 'app-view-matching-configuration',
@@ -14,7 +18,7 @@ import { MatchingConfigurationsService } from '../matching-configurations.servic
   styleUrl: './view-matching-configuration.component.sass'
 })
 export class ViewMatchingConfigurationComponent {
- private subject = new Subject<void>();
+  private subject = new Subject<void>();
   matchingConfig: any;
   loading = true;
 
@@ -26,6 +30,23 @@ export class ViewMatchingConfigurationComponent {
   entityActions: any[] = [];
   tabs: ViewTab<any>[] = [];
 
+  glAccounts: any[] = [];
+  moduleTypes: any[] = [];
+  loadingGLAccounts = false;
+  private destroy$ = new Subject<void>();
+
+  moduleTypesMap: Record<number, string> = {};
+  glMap: Record<number, string> = {};
+  isLoading = true;
+  page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "asc";
+
+  dataSource!: MatTableDataSource<any>;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+
   @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
 
   constructor(
@@ -33,10 +54,13 @@ export class ViewMatchingConfigurationComponent {
     private router: Router,
     private matchingService: MatchingConfigurationsService,
     private snackbar: SnackbarService,
-    private dialog: MatDialog
-  ) {}
+    private dialog: MatDialog,
+    private configService: ConfigshandlerService,
+  ) { }
 
   ngOnInit(): void {
+    this.getModules();
+    this.loadGLAccounts();
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) this.loadMatchingConfig(Number(idParam));
   }
@@ -57,15 +81,82 @@ export class ViewMatchingConfigurationComponent {
       });
   }
 
+  getModules(): void {
+    this.isLoading = true;
+    this.configService
+      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+      .subscribe({
+        next: (res: any) => {
+          this.moduleTypes = res.result?.data || [];
+          this.moduleTypesMap = this.moduleTypes.reduce((acc, module) => {
+            acc[module.id] = module.moduleName;
+            return acc;
+          }, {} as Record<number, string>);
+
+          this.dataSource = new MatTableDataSource(this.moduleTypes);
+          this.dataSource.paginator = this.paginator;
+          this.dataSource.sort = this.sort;
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError("Failed to load Module Types: " + err.message);
+          this.isLoading = false;
+        },
+      });
+  }
+
+  private loadGLAccounts(): void {
+    this.loadingGLAccounts = true;
+    this.configService.getAllGLAccounts()
+      .pipe(
+        finalize(() => (this.loadingGLAccounts = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response) => {
+          const data = response.result?.data || response;
+          this.glAccounts = Array.isArray(data)
+            ? data.map((item: any) => ({
+              id: item.id,
+              name: item.glName,
+              code: item.glNumber,
+            }))
+            : [];
+
+          // ✅ Build the GL map
+          this.glMap = this.glAccounts.reduce((acc, gl) => {
+            acc[gl.id] = gl.name;
+            return acc;
+          }, {} as Record<number, string>);
+        },
+        error: (err) => {
+          console.error("Error loading GL accounts:", err);
+          this.snackbar.alertError("Failed to load GL accounts:" + err.message);
+        },
+      });
+  }
+
+
+  formatDotNetDate(dateArray: number[]): string {
+    if (!dateArray || dateArray.length < 3) return '';
+    const [year, month, day] = dateArray;
+    const jsDate = new Date(year, month - 1, day);
+    return `${jsDate.getDate().toString().padStart(2, '0')}/` +
+      `${(jsDate.getMonth() + 1).toString().padStart(2, '0')}/` +
+      `${jsDate.getFullYear()}`;
+  }
+
   buildView(data: any): void {
+    const moduleName = this.moduleTypesMap[data.moduleTypeId] || `ID: ${data.moduleTypeId}`;
+
     this.leftColumnFields = [
       { label: 'Config Name', value: data.matchingConfigName },
-      { label: 'Module Type ID', value: data.moduleTypeId }
+      { label: 'Module Type', value: moduleName } // ✅ use module name instead of ID
     ];
 
     this.rightColumnFields = [
-      { label: 'Status', value: data.status ? 'Active' : 'Inactive' },
       { label: 'Created By', value: data.createdBy },
+      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
     ];
 
     this.entityActions = [
@@ -75,6 +166,22 @@ export class ViewMatchingConfigurationComponent {
         onClick: () => this.editMatchingConfig()
       }
     ];
+
+    const flattenedCharges = (data.chargeIdentifiers || []).map(charge => ({
+      ...charge,
+      glName: this.glMap[charge.glMaintenanceId] || `ID: ${charge.glMaintenanceId}`,
+      conditionColumn: charge.conditions?.column || '',
+      conditionOperator: charge.conditions?.operator || '',
+      conditionValue: charge.conditions?.value || ''
+    }));
+
+    const duplicateKeyMappings = (
+      data.duplicateKeyResponseDTO?.sourceColumns || []
+    ).map((sourceCol: string, index: number) => ({
+      sourceColumn: sourceCol,
+      destinationColumn:
+        data.duplicateKeyResponseDTO?.destinationColumns?.[index] || ''
+    }));
 
     this.tabs = [
       {
@@ -104,26 +211,38 @@ export class ViewMatchingConfigurationComponent {
         ]
       },
       {
-        label: 'Duplicate Keys & Charges',
+        label: 'Duplicate Keys',
         icon: 'duplicate_icon.svg',
-        data: [data.duplicateKeys || {}],
+        data: duplicateKeyMappings,
         columns: [
-          { label: 'Source Columns', field: 'sourceColumns', type: 'text' },
-          { label: 'Destination Columns', field: 'destinationColumns', type: 'text' },
-          { label: 'Charge Identifiers', field: 'chargeIdentifiers', type: 'text' }
+          { label: 'Source Column', field: 'sourceColumn' },
+          { label: 'Destination Column', field: 'destinationColumn' }
+        ]
+      },
+      {
+        label: 'Charges',
+        icon: 'charge_icon.svg',
+        data: flattenedCharges,
+        columns: [
+          { label: 'GL Account', field: 'glName' },
+          { label: 'Source Type', field: 'sourceType' },
+          { label: 'Identification Type', field: 'identificationType' },
+          { label: 'Column', field: 'conditionColumn' },
+          { label: 'Operator', field: 'conditionOperator' },
+          { label: 'Value', field: 'conditionValue' },
         ]
       }
     ];
   }
 
-editMatchingConfig(): void {
-  if (!this.matchingConfig) return;
+  editMatchingConfig(): void {
+    if (!this.matchingConfig) return;
 
-  this.router.navigate([
-    '/admin/configurations/matching-configurations/edit',
-    this.matchingConfig.id
-  ]);
-}
+    this.router.navigate([
+      '/admin/configurations/matching-configurations/edit',
+      this.matchingConfig.id
+    ]);
+  }
 
   back(): void {
     this.router.navigate(['/admin/configurations/matching-configurations']);

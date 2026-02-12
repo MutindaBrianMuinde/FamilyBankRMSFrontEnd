@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { catchError  } from 'rxjs/operators';
+import { catchError, map  } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import {Role} from "../types/role";
 
@@ -14,20 +14,13 @@ export class RoleService {
 
   constructor(private http: HttpClient) { }
 
-
-  // getRoleDetails(roleId: string): Observable<any>{
-  //   const getRoleDetailsUrl = `${this.roles_url}${roleId}`;
-
-  //   return this.http.get<any>(getRoleDetailsUrl)
-  // }
-
-
-  getRoleDetails(roleId: string): Observable<Role> {
-  const getRoleDetailsUrl = `${this.roles_url}${roleId}`;
-  return this.http.get<Role>(getRoleDetailsUrl).pipe(
+getRoleById(id: number | string): Observable<Role> {
+  const getRoleDetailsUrl = `${environment.apiUrl}/api/v1/roles/${id}`;
+  return this.http.get<{ status: number; message: string; role: Role }>(getRoleDetailsUrl).pipe(
+    map(response => response.role),
     catchError(error => {
       console.error('Error fetching role details', error);
-      return of(null); // or handle error accordingly
+      return of(null); // handle error accordingly
     })
   );
 }
