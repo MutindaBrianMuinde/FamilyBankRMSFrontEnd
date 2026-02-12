@@ -4,8 +4,7 @@ import { ServiceService } from '../services/service.service';
 import { forkJoin } from 'rxjs';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { ViewRollbackComponent } from './view-rollback/view-rollback.component';
+import { NavigationExtras, Router } from '@angular/router';
 
 @Component({
   selector: 'app-rollback',
@@ -21,7 +20,7 @@ export class RollbackComponent implements OnInit{
   isLoading = true;
 
   statusOptions = [
-    { id: 'PENDING_APPROVAL', name: 'PENDING_APPROVAL' },
+    { id: 'PENDING_APPROVAL', name: 'PENDING' },
     { id: 'APPROVED', name: 'APPROVED' },
     { id: 'REJECTED', name: 'REJECTED' },
   ];
@@ -39,27 +38,27 @@ export class RollbackComponent implements OnInit{
   pendingColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
+    { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Pending Reason", field: "reason" },
+    { label: "Pending Reason", field: "reason", width: "20ch"},
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 
   rejectedColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
+    { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Rejection Reason", field: "verifierRemarks" },
+    { label: "Rejection Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 
   approvedColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
+    { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Approval Reason", field: "verifierRemarks" },
+    { label: "Approval Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 
@@ -213,17 +212,15 @@ export class RollbackComponent implements OnInit{
     });
   }
 
-  viewRollback(rollback) {
-    console.log("Rollback being sent:", rollback);
-    const dialogRef = this.dialog.open(ViewRollbackComponent, {
-      data: {
-        rollback: rollback,
-        action: "details",
-      },
-      width: "1000px",
-    });
-    dialogRef.afterClosed().subscribe((res) => {
-    });
+  viewRollback(row: any): void {
+    console.log("Rollback being sent:", row);
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        status: row.requestStatus,
+      }
+    };
+    console.log('view', navigationExtras)
+    this.router.navigate(['/users/rollback/view', row.id], navigationExtras);
   }
 
   addRollback(): void {

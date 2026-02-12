@@ -507,8 +507,9 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
           .catch(error => console.error('Back navigation failed:', error));
       },
       error: (err: any) => {
-        const msg = err.error?.message || 'Failed to save HTTUM config';
-        this.showAlert(msg, 'error');
+        console.error('HTTUM save error:', err);
+        const msg = err?.error.error || 'Failed to save HTTUM config';
+        this.snackBar.open(msg, 'Close', { duration: 1000 });
       }
     });
   }

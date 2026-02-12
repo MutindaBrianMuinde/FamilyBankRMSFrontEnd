@@ -13,6 +13,7 @@
             [data]="filteredData"
             [actions]="currentActions"
             (add)="addHTTUMConfig()"
+            (search)="updateSearch($event)"
         >
         <div page-widgets class="kpi-grid mb-4">
             <app-card

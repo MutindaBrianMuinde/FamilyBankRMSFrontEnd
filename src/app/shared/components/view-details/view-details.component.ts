@@ -39,7 +39,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
 
   @Input() entityName?: string;
   @Input() entityStatus?: string | boolean | number;
-  @Input() entityImage?: string; 
+  @Input() entityImage?: string;
   @Input() entityActions?: { label: string; icon: string; onClick: () => void }[] = [];
 
   @Input() moduleFeatures?: {
@@ -52,126 +52,127 @@ export class ViewDetailsComponent<T = any> implements OnInit {
 
   activeTabIndex = 0;
 
-filteredData: any[] = [];
-pagedData: any[] = [];
+  filteredData: any[] = [];
+  pagedData: any[] = [];
 
   page = 1;
   pageSize = 5;
   pageIndex = 0;
 
-  constructor() { 
+  constructor() {
   }
 
-  ngOnInit(): void { 
+  ngOnInit(): void {
     if (this.tabs.length > 0) {
-    this.applyFilter();
-  }
+      this.applyFilter();
+    }
   }
 
   updatePagedData() {
-  const start = this.pageIndex * this.pageSize;
-  this.pagedData = this.filteredData.slice(start, start + this.pageSize);
-}
+    const start = this.pageIndex * this.pageSize;
+    this.pagedData = this.filteredData.slice(start, start + this.pageSize);
+  }
 
   applyFilter(searchText: string = '') {
-  const term = searchText?.trim().toLowerCase();
+    const term = searchText?.trim().toLowerCase();
 
-  if (!this.tabs.length) return;
+    if (!this.tabs.length) return;
 
-  const activeData = this.tabs[this.activeTabIndex]?.data || [];
+    const activeData = this.tabs[this.activeTabIndex]?.data || [];
 
-  if (!term) {
-    this.filteredData = [...activeData];
-  } else {
-    this.filteredData = activeData.filter(row =>
-      Object.values(row).some(value =>
-        String(value).toLowerCase().includes(term)
-      )
+    if (!term) {
+      this.filteredData = [...activeData];
+    } else {
+      this.filteredData = activeData.filter(row =>
+        Object.values(row).some(value =>
+          String(value).toLowerCase().includes(term)
+        )
+      );
+    }
+
+    this.pageIndex = 0;
+    this.updatePagedData();
+  }
+
+  get totalPages(): number[] {
+    return Array.from(
+      { length: Math.ceil(this.filteredData.length / this.pageSize) },
+      (_, i) => i
     );
   }
 
-  this.pageIndex = 0;
-  this.updatePagedData();
-}
+  get pageStart(): number {
+    return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
+  }
 
-get totalPages(): number[] {
-  return Array.from(
-    { length: Math.ceil(this.filteredData.length / this.pageSize) },
-    (_, i) => i
-  );
-}
+  get pageEnd(): number {
+    return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+  }
 
-get pageStart(): number {
-  return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
-}
-
-get pageEnd(): number {
-  return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
-}
-
-goToPage(index: number): void {
-  this.pageIndex = index;
-  this.updatePagedData();
-}
-
-prevPage(): void {
-  if (this.pageIndex > 0) {
-    this.pageIndex--;
+  goToPage(index: number): void {
+    this.pageIndex = index;
     this.updatePagedData();
   }
-}
 
-nextPage(): void {
-  if (this.pageIndex < this.totalPages.length - 1) {
-    this.pageIndex++;
-    this.updatePagedData();
+  prevPage(): void {
+    if (this.pageIndex > 0) {
+      this.pageIndex--;
+      this.updatePagedData();
+    }
   }
-}
 
-updateTabData(label: string, data: any[]) {
-  const tab = this.tabs.find(t => t.label === label);
-  if (!tab) return;
-  tab.data = data;
-  if (this.activeTabIndex === this.tabs.indexOf(tab)) {
+  nextPage(): void {
+    if (this.pageIndex < this.totalPages.length - 1) {
+      this.pageIndex++;
+      this.updatePagedData();
+    }
+  }
+
+  updateTabData(label: string, data: any[]) {
+    const tab = this.tabs.find(t => t.label === label);
+    if (!tab) return;
+    tab.data = data;
+    if (this.activeTabIndex === this.tabs.indexOf(tab)) {
+      this.applyFilter();
+    }
+  }
+
+  get displayStatus(): string | undefined {
+    if (this.entityStatus === undefined || this.entityStatus === null) return undefined;
+
+    if (
+      this.entityStatus === 'true' ||
+      this.entityStatus === true ||
+      this.entityStatus === '1' ||
+      this.entityStatus === 1
+    ) return 'Active';
+    if (this.entityStatus === 'PENDING_APPROVAL') return 'Inactive';
+
+    if (
+      this.entityStatus === 'false' ||
+      this.entityStatus === false ||
+      this.entityStatus === '0' ||
+      this.entityStatus === 0
+    ) return 'Inactive';
+
+    return String(this.entityStatus);
+  }
+
+  switchTab(index: number) {
+    this.activeTabIndex = index;
+    this.pageIndex = 0;
     this.applyFilter();
   }
-}
-
-get displayStatus(): string | undefined {
-  if (this.entityStatus === undefined || this.entityStatus === null) return undefined;
-
-  if (
-    this.entityStatus === 'true' ||
-    this.entityStatus === true ||
-    this.entityStatus === '1' ||
-    this.entityStatus === 1
-  ) return 'Active';
-
-  if (
-    this.entityStatus === 'false' ||
-    this.entityStatus === false ||
-    this.entityStatus === '0' ||
-    this.entityStatus === 0
-  ) return 'Inactive';
-
-  return String(this.entityStatus);
-}
-
-switchTab(index: number) {
-  this.activeTabIndex = index;
-  this.pageIndex = 0;
-  this.applyFilter(); 
-}
 
 
-transformStatus(value: any): string {
-  if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
-  if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
-  if (value === 'pending') return 'Pending';
-  return value ?? '-';
-}
+  transformStatus(value: any): string {
+    if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
+    if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
+    if (value === 'pending') return 'Pending';
+    return value ?? '-';
+  }
 
- getActionLabel(icon: string): string {
+  getActionLabel(icon: string): string {
     const map: Record<string, string> = {
       visibility: 'View',
       edit: 'Edit',

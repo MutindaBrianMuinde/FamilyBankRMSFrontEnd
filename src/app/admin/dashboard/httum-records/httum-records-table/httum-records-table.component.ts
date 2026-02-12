@@ -1,12 +1,17 @@
-import { HttpParams } from '@angular/common/http';
 import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
-import { UserError } from 'src/app/shared/data/error';
 import { SelectionModel } from '@angular/cdk/collections';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from 'src/app/users/services/service.service';
 import { MatDialog } from '@angular/material/dialog';
-import { VerifyHttumComponent } from '../dialogs/verify-httum/verify-httum.component';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+
+interface VerifyResponse {
+  data: {
+    statusCode: number;
+    message: string;
+  };
+}
 
 @Component({
   selector: 'app-httum-records-table',
@@ -96,55 +101,61 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
     this.pagedData = this.filteredData.slice(start, start + this.pageSize);
   }
 
-  postHTTUM() {
-    this.loading = true;
-    const params = new HttpParams()
-      .set("telcom", this.telcom)
-    this.httumService.postHttum(params).subscribe({
-      next: (response) => {
-        this.loading = false;
-
-        if (response.statusCode != 200) {
-          throw new UserError("Completed");
-        }
-        else {
-          this.snackbar.showNotification(response.message, "snackbar-success");
-        }
-      },
-      error: (error) => {
-        this.loading = false;
-        console.log(error, 'error after initiating');
-
-        throw new UserError(error);
-
-      },
-      complete: () => (this.loading = false),
-    });
-  }
-
   verifyHTTUM() {
     let exceptionId = this.selection.selected.map((selected) => {
       return (selected.rrn);
     })
     console.log('id', exceptionId)
 
-    const dialogRef = this.dialog.open(VerifyHttumComponent, {
-      width: "400px",
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        data: exceptionId,
-        action: "Delete",
-        title: "Pending HTTUM",
+        title: 'Approve HTTUM Record',
+        message: `Are you sure you want to approve the HTTUM record?`,
+        confirmText: 'Approve',
+        cancelText: 'Cancel',
       }
     });
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result === 'success') {
-        console.log('result', result);
-        this.selection.clear();          // ✅ clear selected rows
-        this.triggerAnalytics.emit();    // ✅ parent refetches data
-        this.pageIndex = 0;              // optional: reset pagination
-        this.updatePagedData();          // ✅ redraw table
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.httumService.verifyHTTUM(exceptionId).subscribe({
+          next: (res: VerifyResponse) => {
+            this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();          // ✅ clear selected rows
+            this.triggerAnalytics.emit();    // ✅ parent refetches data
+            this.pageIndex = 0;              // optional: reset pagination
+            this.updatePagedData();  
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.message ||
+              'Approval failed';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
       }
     });
+
+    // const dialogRef = this.dialog.open(VerifyHttumComponent, {
+    //   width: "400px",
+    //   data: {
+    //     data: exceptionId,
+    //     action: "Delete",
+    //     title: "Pending HTTUM",
+    //   }
+    // });
+    // dialogRef.afterClosed().subscribe((result) => {
+    //   if (result === 'success') {
+    //     console.log('result', result);
+    //     this.selection.clear();          // ✅ clear selected rows
+    //     this.triggerAnalytics.emit();    // ✅ parent refetches data
+    //     this.pageIndex = 0;              // optional: reset pagination
+    //     this.updatePagedData();          // ✅ redraw table
+    //   }
+    // });
   }
 
   get totalPages(): number[] {
