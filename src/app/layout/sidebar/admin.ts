@@ -153,7 +153,7 @@ const admin = [
   },
 
   {
-    path: "/admin/configurations/src-location/view",
+    path: "/admin/configurations/src-location/file-sources",
     title: "File Source",
     moduleName: "src-location-management",
     iconType: "feather",

@@ -47,7 +47,7 @@ export class MoveFilesDialogComponent {
 
   onCancel(): void {
     this.dialogRef.close({ confirmed: false });
-     this.router.navigate(["/admin/configurations/src-location/view"]);
+     this.router.navigate(["/admin/configurations/src-location/file-sources"]);
 
   }
 

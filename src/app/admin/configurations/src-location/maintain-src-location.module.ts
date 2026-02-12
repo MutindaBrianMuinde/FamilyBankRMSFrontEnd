@@ -31,13 +31,15 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MoverService } from './pages/mover.service';
 import { ProgressDialogComponent } from './progress-dialog/progress-dialog.component';
+import { ViewsourcesComponent } from './pages/viewsources/viewsources.component';
 @NgModule({
   declarations: [
     MaintainSrcLocationComponent,
     AddSrcLocationComponent,
     ReusableSrcLocationComponent,
     MoveFilesDialogComponent,
-    ProgressDialogComponent
+    ProgressDialogComponent,
+    ViewsourcesComponent
   ],
   imports: [
     CommonModule,

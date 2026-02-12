@@ -167,10 +167,12 @@
                     'text-[#F59E0B] bg-[#F59E0B]/10':
                       transformStatus(row[col.field]) === 'Pending'
                   }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
-                                        {{ transformStatus(row[col.field]) }}
+                                        <!-- {{ transformStatus(row[col.field]) }} -->
+                                          {{ transformStatus(getFieldValue(row, col.field)) }}
                                     </span>
                                     <span *ngIf="col.type !== 'badge'" class="truncate">
-                                        {{ row[col.field] }}
+                                        <!-- {{ row[col.field] }} -->
+                                          {{ getFieldValue(row, col.field) }}
                                     </span>
                             </td>
 
