@@ -17,7 +17,7 @@
             <div class="flex items-center flex-shrink-0" *ngIf="entityImage || entityName">
                 <img *ngIf="entityImage" [src]="entityImage" alt="Entity Image" class="w-10 h-10 mt-2 flex-shrink-0" />
                 <div class="flex flex-col ml-1 min-w-0 justify-center">
-                    <h4 class="!text-[14px] font-bold !text-[#2A5CAA] truncate">{{ entityName }}</h4>
+                    <h4 class="!text-[14px] font-bold !text-[#2A5CAA] truncate max-w-[16ch]">{{ entityName }}</h4>
                     <span *ngIf="entityStatus !== undefined && entityStatus !== null"
                         class="text-[10px] font-bold px-1 py-1 rounded-full text-[#2A5CAA] bg-[#2A5CAA]/10 w-24 text-center">
                         {{ displayStatus }}

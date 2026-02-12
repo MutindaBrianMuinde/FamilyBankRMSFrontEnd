@@ -110,7 +110,9 @@ export class ViewModuleTypesComponent {
       ?.matchingConfigName
   }));
 
-  this.statusConditions = statuses;
+  this.statusConditions = (statuses || []).filter(
+    (status: any) => status.moduleTypeId === module.id
+  );
 
   this.buildColumns(module);
   this.buildTabs(this.glAccounts, this.matchingRules, statuses);
@@ -183,7 +185,10 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewGlAccount()
+            onClick: (row: any) => this.router.navigate([
+              "/admin/configurations/matching-configurations/view",
+              row.id,
+            ]),
           }
         ]
       },
@@ -201,7 +206,10 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewGlAccount()
+            onClick: (row: any) => this.router.navigate([
+              "/admin/configurations/recon-status/recon-configurations/view",
+              row.id,
+            ]),
           }
         ]
       }
@@ -215,15 +223,15 @@ export class ViewModuleTypesComponent {
 
 
 
- editModuleType(moduleTypeId: number): void {
-  // Navigate to the existing edit route for module types
-  this.router.navigate([
-    '/admin/configurations/module-types/edit',
-    moduleTypeId
-  ]);
-}
+  editModuleType(moduleTypeId: number): void {
+    // Navigate to the existing edit route for module types
+    this.router.navigate([
+      '/admin/configurations/module-types/edit',
+      moduleTypeId
+    ]);
+  }
 
-    viewGlAccount(): void {
+  viewGlAccount(): void {
     this.router.navigate([
       '/admin/configurations/gl-maintenance/view',
     ]);
