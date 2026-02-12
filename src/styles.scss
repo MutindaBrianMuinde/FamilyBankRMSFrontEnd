@@ -192,7 +192,6 @@ section.content .content-block {
   display: inline-block;
 }
 
-// RIGHT SIDE DIALOG STYLING
 .right-side-dialog {
   animation: slideInFromRight 500ms ease;
 }
@@ -208,8 +207,6 @@ section.content .content-block {
   }
 }
 
-
-/* CLOSE */
 .right-side-dialog.closing {
   animation: slideOutToRight 500ms ease;
 }
@@ -225,10 +222,8 @@ section.content .content-block {
   }
 }
 
-
-/* ===== Autocomplete Container ===== */
 .mat-mdc-autocomplete-panel, .mat-mdc-select-panel{
-  padding: 6px !important;                    /* space between panel & options */
+  padding: 6px !important;                 
   background-color: #ffffff;
   border-radius: 0.5em !important;
 }
@@ -246,48 +241,43 @@ section.content .content-block {
   font-size: 12px !important;
   font-family: 'Inter';
 }
-/* ===== Individual Options ===== */
+
 .mat-mdc-select-panel .mat-option {
   border-radius: 0.5em !important;
   padding: 10px 12px;
   font-size: 12px !important;
-  color: #374151;                  /* gray-700 */
+  color: #374151;               
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Hover state */
 .mat-mdc-select-panel .mat-option:hover {
-  background-color: #f3f4f6;       /* gray-100 */
+  background-color: #f3f4f6;    
   border-radius: 0.5em !important;
   
 }
+
 .mat-mdc-option.mdc-list-item.mat-mdc-option-active{
   color: var(--dark-blue);
   background-color: #eff6ff !important;
   font-weight: 600 !important;
 }
 
-/* Reduce checkmark size in mat-select options */
 .mat-mdc-option .mdc-list-item__end {
-  transform: scale(0.7) !important; /* tweak: 0.5 – 0.8 */
+  transform: scale(0.7) !important; 
 }
 
-
-
-/* Active / keyboard focused */
 .mat-mdc-select-panel .mat-option.mat-active {
-  background-color: #e0ecff ;       /* subtle blue */
+  background-color: #e0ecff ;      
   border-radius: 0.5em !important;
    font-size: 12px !important;
   font-family: 'Inter';
   font-weight: 500;
 }
 
-/* ===== Selected Option Tick ===== */
 .mat-mdc-select-panel .mat-option .mat-pseudo-checkbox-checked {
   width: 12px !important;
   height: 12px !important; 
-  background-color: var(--dark-blue) !important; /* blue-600 */
+  background-color: var(--dark-blue) !important; 
   display: none !important;
 }
 
@@ -299,7 +289,6 @@ section.content .content-block {
   display: none !important;
 }
 
-/* Optional: tighten option height */
 .mat-mdc-select-panel .mat-option-text {
   line-height: 1.4;
 }
@@ -353,4 +342,14 @@ section.content .content-block {
 
 .mat-pseudo-checkbox-full.mat-pseudo-checkbox-checked, .mat-pseudo-checkbox-full.mat-pseudo-checkbox-indeterminate{
   background-color: var(--dark-blue) !important;
+}
+
+.right-side-dialog .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+.right-side-dialog .mat-dialog-container {
+  padding: 0 !important;
+  border-radius: 0 !important;
 }
