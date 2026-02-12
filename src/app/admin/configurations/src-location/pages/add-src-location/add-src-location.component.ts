@@ -1132,11 +1132,11 @@ private populateForm(fileSource: any): void {
 
       dialogRef.afterClosed().subscribe((confirmed) => {
         if (confirmed) {
-          this.router.navigate(["/admin/configurations/src-location/view"]);
+          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
         }
       });
     } else {
-      this.router.navigate(["/admin/configurations/src-location/view"]);
+      this.router.navigate(["/admin/configurations/src-location/file-source"]);
     }
   }
 
