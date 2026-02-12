@@ -373,10 +373,22 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
       };
     }
+    if (status === true || status === 1 || value === 'posted') {
+      return {
+        text: 'Posted',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
     if (status === false || status === 0 || value === 'pending') {
       return {
         text: 'Pending',
         class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'failed') {
+      return {
+        text: 'Failed',
+        class: 'text-red-400 bg-[#2A5CAA]/10' 
       };
     }
     return {

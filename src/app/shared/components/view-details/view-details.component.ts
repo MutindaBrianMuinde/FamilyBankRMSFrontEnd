@@ -165,18 +165,20 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     this.applyFilter();
   }
 
-  transformStatus(value: any): string {
-    if (value === true || value === 'true') return 'Active';
-    if (value === false || value === 'false') return 'Inactive';
-    if (value === 'pending') return 'Pending';
-    return value ?? '-';
-  }
+  // transformStatus(value: any): string {
+  //   if (value === true || value === 'true') return 'Active';
+  //   if (value === false || value === 'false') return 'Inactive';
+  //   if (value === 'pending') return 'Pending';
+  //   return value ?? '-';
+  // }
 
   transformStatus(value: any): string {
     if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
     if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
     if (value === 'pending') return 'Pending';
     if (value === 'Locked' || value === 'LOCKED') return 'Locked';
+
+  }
   /**
   
    * Handles both simple fields ('name') and nested fields ('glMaintenance.glName')
