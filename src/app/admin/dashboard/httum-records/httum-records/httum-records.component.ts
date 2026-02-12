@@ -9,6 +9,8 @@ import { ExcelHttumRecordsComponent } from '../dialogs/excel-httum-records/excel
 import { DatePipe } from '@angular/common';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { NavigationExtras, Router } from '@angular/router';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 export type HttumStatus = 'PENDING' | 'VERIFIED' | 'POSTED' | 'FAILED';
 
@@ -115,6 +117,7 @@ export class HttumRecordsComponent implements OnInit {
     private _datePipe: DatePipe,
     private dialog: MatDialog,
     private router: Router,
+    private snackbar: SnackbarService,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
   ) {}
@@ -353,22 +356,74 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
-  generateExcelReport(data): void {
+  // generateExcelReport(data): void {
+  //   const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
+  //   const requiredParams = JSON.stringify(date);
+  //   this.dialog.open(ExcelHttumRecordsComponent, {
+  //     width: '650px',
+  //     disableClose: true,
+  //     data: {
+  //       title: data,
+  //       date: requiredParams,
+  //       moduleName: this.dateForm.value.moduleName
+  //     },
+  //   });
+  //   console.log("Report generation dialog opened, for data:", {
+  //     title: data,
+  //     date: requiredParams,
+  //     moduleName: this.dateForm.value.moduleName
+  //   });
+  // }
+
+  generateExcelReport() {
+    const status = this.selectedStatus.toLowerCase();
     const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
-    const requiredParams = JSON.stringify(date);
-    this.dialog.open(ExcelHttumRecordsComponent, {
-      width: '650px',
-      disableClose: true,
+    console.log("Selected status for verification:", status);
+    console.log("Selected date for verification:", date);
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        title: data,
-        date: requiredParams,
-        moduleName: this.dateForm.value.moduleName
-      },
+        title: `Generate ${status} HTTUM records excel`,
+        message: `Are you sure you want to generate ${status} HTTUM record?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
     });
-    console.log("Report generation dialog opened, for data:", {
-      title: data,
-      date: requiredParams,
-      moduleName: this.dateForm.value.moduleName
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("reconType", this.dateForm.value.moduleName)
+          .set("postStatus", status)
+          .set("date", date)  
+        console.log("Parameters for Excel report generation:", params);
+        this.httumService.generateHTTUMExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `HTTUM_FILE_${this.dateForm.value.moduleName}_${status}_${date}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
     });
   }
 }

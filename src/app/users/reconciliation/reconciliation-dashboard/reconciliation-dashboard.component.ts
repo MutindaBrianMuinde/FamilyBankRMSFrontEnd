@@ -13,6 +13,7 @@ import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 interface Card {
   title: string;
@@ -728,25 +729,101 @@ updateColumns() {
   }
 
   generateExcelReport(card: Card): void {
-    console.log("Generating report for card:", this.selectedProcessingDate);
-    const requiredParams = JSON.stringify(this.selectedProcessingDate);
-    this.dialog.open(B2cExcelComponent, {
-      width: '650px',
-      disableClose: true,
+    const status = card.statusKey;
+    console.log("Selected status for verification:", status);
+    console.log("Selected date for verification:", this.selectedProcessingDate);
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        title: card.subTitle,
-        date: requiredParams,
-        status: card.statusKey,
-        moduleTypeId: this.selectedModuleTypeId,
-        moduleName: this.getSelectedModuleName()
-      },
+        title: `Generate ${status} Transaction Records Excel`,
+        message: `Are you sure you want to generate excel report?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
     });
-    console.log("Report generation dialog opened, for data:", {
-      title: card.subTitle,
-      date: requiredParams,
-      status: card.statusKey,
-      moduleTypeId: this.selectedModuleTypeId,
-      moduleName: this.getSelectedModuleName()
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("date", this.selectedProcessingDate)  
+          .set("moduleId", this.selectedModuleTypeId)
+          .set("status", status)
+        console.log("Parameters for Excel report generation:", params);
+        this.reconService.generateExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
+    });
+  }
+
+  generateSummaryExcelReport(card: Card): void {
+    console.log("Selected date for verification:", this.selectedProcessingDate);
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: `Generate Summary Transaction Records Excel`,
+        message: `Are you sure you want to generate summary report?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
+    });
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("reconDate", this.selectedProcessingDate)  
+          .set("moduleTypeId", this.selectedModuleTypeId)
+        console.log("Parameters for Excel report generation:", params);
+        this.reconService.generateSummaryExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
     });
   }
 

@@ -11,7 +11,7 @@
         </div>
 
         <div class="kpi-grid">
-            <app-card (click)="generateExcelReport('Generate Pending HTTUM Records Excel')"
+            <app-card (click)="generateExcelReport()"
             [cardData]="{
                 title: 'Pending',
                 count: this.pendingRecords,
@@ -19,7 +19,7 @@
             }" 
             ></app-card>
 
-            <app-card (click)="generateExcelReport('Generate Verified HTTUM Records Excel')"
+            <app-card (click)="generateExcelReport()"
             [cardData]="{
                 title: 'Verified',
                 count: this.verifiedRecords,
@@ -27,7 +27,7 @@
             }"
             ></app-card>
 
-            <app-card (click)="generateExcelReport('Generate Posted HTTUM Records Excel')"
+            <app-card (click)="generateExcelReport()"
             [cardData]="{
                 title: 'Posted',
                 count: this.postedRecords,
@@ -35,7 +35,7 @@
             }"
             ></app-card>
 
-            <app-card (click)="generateExcelReport('Generate Failed HTTUM Records Excel')"
+            <app-card (click)="generateExcelReport()"
             [cardData]="{
                 title: 'Failed',
                 count: this.failedRecords,
