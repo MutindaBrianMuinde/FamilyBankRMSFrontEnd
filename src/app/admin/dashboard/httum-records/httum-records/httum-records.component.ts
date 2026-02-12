@@ -385,7 +385,7 @@ export class HttumRecordsComponent implements OnInit {
       width: '600px',
       data: {
         title: `Generate ${status} HTTUM records excel`,
-        message: `Are you sure you want to generate ${status} HTTUM record?`,
+        message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
       }

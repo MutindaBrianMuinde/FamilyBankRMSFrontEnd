@@ -728,6 +728,19 @@ updateColumns() {
     this.getHTTUMByFlag(this.activeTab);
   }
 
+  handleCardClick(card: Card): void {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      this.snackbar.alertError('Please select Module and Date first');
+      return;
+    }
+    
+    if (card.statusKey) {
+      this.generateExcelReport(card);
+    } else {
+      this.generateSummaryExcelReport(card);
+    }
+  }
+
   generateExcelReport(card: Card): void {
     const status = card.statusKey;
     console.log("Selected status for verification:", status);
@@ -915,7 +928,7 @@ updateColumns() {
   }
 
   getTableSubtitle(): string {
-    return `${this.activeTab} (${this.totalElements[this.activeTab] || 0})`;
+    return `${this.activeTab}`;
   }
 
   getTabIcon(tab: string): string {

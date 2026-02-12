@@ -39,10 +39,7 @@
     </div> -->
     <div class="kpi-wrapper">
       <div class="parent-container" *ngFor="let container of parentContainers">
-        <app-recon-dashboard-card
-          *ngFor="let card of container"
-          [cardData]="card"
-          (click)="card.statusKey ? generateExcelReport(card) : generateSummaryExcelReport(card)">
+        <app-recon-dashboard-card *ngFor="let card of container" [cardData]="card" (click)="handleCardClick(card)">
         </app-recon-dashboard-card>
       </div>
     </div>
