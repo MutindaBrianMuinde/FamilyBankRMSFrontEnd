@@ -3,13 +3,14 @@ import { Component, Input, OnInit } from '@angular/core';
 export interface ViewColumn {
   label: string;
   field: string;
-  type?: 'badge' | 'text';
+  type?: 'badge' | 'text' | 'date';
 }
 
 export interface ViewAction<T = any> {
   label: string;
   icon: string;
   onClick: (row: T) => void;
+  show?: (row: T) => boolean;
 }
 
 export interface ViewTab<T = any> {
@@ -164,12 +165,33 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     this.applyFilter();
   }
 
+  transformStatus(value: any): string {
+    if (value === true || value === 'true') return 'Active';
+    if (value === false || value === 'false') return 'Inactive';
+    if (value === 'pending') return 'Pending';
+    return value ?? '-';
+  }
 
   transformStatus(value: any): string {
     if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
     if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
     if (value === 'pending') return 'Pending';
     if (value === 'Locked' || value === 'LOCKED') return 'Locked';
+  /**
+  
+   * Handles both simple fields ('name') and nested fields ('glMaintenance.glName')
+   **/
+  getFieldValue(row: any, field: string): any {
+    if (!field || !row) return '-';
+    
+    // Simple field access (no dots in field name)
+    if (!field.includes('.')) {
+      return row[field] ?? '-';
+    }
+    
+    // Nested field access (e.g., 'glMaintenance.glName')
+    // Split by dots and traverse the object path
+    const value = field.split('.').reduce((obj, key) => obj?.[key], row);
     return value ?? '-';
   }
 
@@ -187,4 +209,3 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   }
 
 }
-
