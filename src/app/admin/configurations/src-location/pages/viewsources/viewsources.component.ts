@@ -145,6 +145,11 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     return path.split('.').reduce((current, prop) => current?.[prop], obj);
   }
 
+  private truncateTo20Ch(value?: string): string {
+    if (!value) return '-';
+    return value.length > 60 ? value.substring(0, 60) + '...' : value;
+  }
+
   buildSourceFeatures(source: FileSource): void {
     const sourceType = source.sourceType;
 
@@ -162,8 +167,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
         this.sourceFeatures = {
           leftColumn: [
             { label: 'Source Type', value: sourceType },
-            { label: 'Local Path', value: source.localPath || '-' },
-            { label: 'Remote Path', value: source.remotePath || '-' },
+            { label: 'Local Path', value: this.truncateTo20Ch(source.localPath) || '-' },
+            { label: 'Remote Path', value: this.truncateTo20Ch(source.remotePath) || '-' },
             { label: 'Hostname', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
             { label: 'Username', value: source.username || '-' },

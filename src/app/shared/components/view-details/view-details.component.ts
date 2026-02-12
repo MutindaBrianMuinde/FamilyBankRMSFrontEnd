@@ -148,7 +148,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
       this.entityStatus === 1
     ) return 'Active';
     if (this.entityStatus === 'PENDING_APPROVAL') return 'Inactive';
-
+    if (this.entityStatus === 'SUCCESS') return 'Success';
     if (
       this.entityStatus === 'false' ||
       this.entityStatus === false ||
@@ -176,6 +176,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
     if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
     if (value === 'pending') return 'Pending';
+    if (value === 'SUCCESS') return 'Success';
     if (value === 'Locked' || value === 'LOCKED') return 'Locked';
 
   }
