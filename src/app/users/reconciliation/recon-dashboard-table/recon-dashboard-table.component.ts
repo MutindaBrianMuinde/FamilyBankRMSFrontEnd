@@ -4,14 +4,12 @@ import {
   EventEmitter,
   Input,
   Output,
-  OnInit,
   SimpleChanges,
   OnChanges,
   ChangeDetectorRef
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
-import { VerifyHttumComponent } from 'src/app/admin/dashboard/httum-records/dialogs/verify-httum/verify-httum.component';
 import { ServiceService } from '../../services/service.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';

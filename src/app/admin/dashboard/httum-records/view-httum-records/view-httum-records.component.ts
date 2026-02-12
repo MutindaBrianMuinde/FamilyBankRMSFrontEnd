@@ -1,5 +1,5 @@
-import { Component, Inject, ViewChild } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
+import { Component, ViewChild } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
@@ -11,7 +11,7 @@ import { ServiceService } from 'src/app/users/services/service.service';
 
 @Component({
   selector: 'app-view-httum-records',
-  imports: [],
+  standalone: false,
   templateUrl: './view-httum-records.component.html',
   styleUrl: './view-httum-records.component.sass',
 })
@@ -142,7 +142,7 @@ export class ViewHttumRecordsComponent {
           { label: 'Value Date', field: 'valueDate' },
           { label: 'Header FK', field: 'headerFK' }
         ],
-        actions: data.approvalStatus === 'Pending'
+        actions: data.status === 'PENDING'
           ? [
               {
                 label: 'Edit',

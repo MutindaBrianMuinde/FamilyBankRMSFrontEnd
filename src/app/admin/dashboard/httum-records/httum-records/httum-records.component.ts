@@ -4,11 +4,11 @@ import { ServiceService } from 'src/app/users/services/service.service';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { ViewHttumRecordsComponent } from '../dialogs/view-httum-records/view-httum-records.component';
-import { ExcelHttumRecordsComponent } from '../dialogs/excel-httum-records/excel-httum-records.component';
 import { DatePipe } from '@angular/common';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { NavigationExtras, Router } from '@angular/router';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 export type HttumStatus = 'PENDING' | 'VERIFIED' | 'POSTED' | 'FAILED';
 
@@ -115,6 +115,7 @@ export class HttumRecordsComponent implements OnInit {
     private _datePipe: DatePipe,
     private dialog: MatDialog,
     private router: Router,
+    private snackbar: SnackbarService,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
   ) {}
@@ -288,35 +289,6 @@ export class HttumRecordsComponent implements OnInit {
     this.fetchRecords();
   }
 
-  viewHTTUMConfig(row: any) {
-    let title = "";
-  
-    // Determine title based on selected tab
-    switch (this.selectedTabIndex) {
-      case 0:
-        title = "Pending HTTUM";
-        break;
-      case 1:
-        title = "Approved HTTUM";
-        break;
-      case 2:
-        title = "Posted HTTUM";
-        break;
-      case 3:
-        title = "Failed HTTUM";
-        break;
-      default:
-        title = "HTTUM Details";
-    }
-
-    this.dialog.open(ViewHttumRecordsComponent, {
-      width: '69%',
-      data: { httum: row, title: title}
-    });
-    console.log('dialog', this.dialog)
-    this.fetchRecords();
-  }
-
   viewHTTUMRecords(row: any) {
     console.log('Navigating to view HTTUM records...', row);
     const navigationExtras: NavigationExtras = {
@@ -353,22 +325,58 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
-  generateExcelReport(data): void {
+  generateExcelReport(cardStatus: HttumStatus) {
+    if (!this.dateForm.value.date || !this.dateForm.value.moduleName || !this.selectedStatus) {
+      this.snackbar.alertError('Please select Module, Date and Status first');
+      return;
+    }
+
+    const status = cardStatus.toLowerCase();
     const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
-    const requiredParams = JSON.stringify(date);
-    this.dialog.open(ExcelHttumRecordsComponent, {
-      width: '650px',
-      disableClose: true,
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        title: data,
-        date: requiredParams,
-        moduleName: this.dateForm.value.moduleName
-      },
+        title: `Generate ${status} httum records excel`,
+        message: `Are you sure you want to generate excel report?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
     });
-    console.log("Report generation dialog opened, for data:", {
-      title: data,
-      date: requiredParams,
-      moduleName: this.dateForm.value.moduleName
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("reconType", this.dateForm.value.moduleName)
+          .set("postStatus", status)
+          .set("date", date);
+
+        this.httumService.generateHTTUMExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `HTTUM_FILE_${this.dateForm.value.moduleName}_${status}_${date}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: () => {
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
     });
   }
 }

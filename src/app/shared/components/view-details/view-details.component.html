@@ -72,8 +72,8 @@
                 <div class="w-1/2 min-w-0 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
                     <div *ngFor="let col of moduleFeatures.leftColumn" class="flex justify-between items-start">
                         <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
-                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right" [class.cursor-pointer]="col.clickable"
-                            (click)="col.onClick?.()" [ngStyle]="{
+                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
+                            [class.cursor-pointer]="col.clickable" (click)="col.onClick?.()" [ngStyle]="{
                 color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
               }">
                             {{ col.value }}
@@ -83,8 +83,8 @@
                 <div class="w-1/2 min-w-0 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
                     <div *ngFor="let col of moduleFeatures.rightColumn" class="flex justify-between items-start">
                         <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
-                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right" [class.cursor-pointer]="col.clickable"
-                            (click)="col.onClick?.()" [ngStyle]="{
+                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
+                            [class.cursor-pointer]="col.clickable" (click)="col.onClick?.()" [ngStyle]="{
                 color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
               }">
                             {{ col.value }}
@@ -158,13 +158,16 @@
                                 [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
 
                                 <span *ngIf="col.type === 'badge'" [ngClass]="{
-                    'text-[#2A5CAA] bg-[#2A5CAA]/10':
-                      transformStatus(row[col.field]) === 'Active',
-                    'text-white bg-[#2A5CAA]':
-                      transformStatus(row[col.field]) === 'Inactive',
-                    'text-[#F59E0B] bg-[#F59E0B]/10':
-                      transformStatus(row[col.field]) === 'Pending'
-                  }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
+    'text-[#2A5CAA] bg-[#2A5CAA]/10':
+      transformStatus(row[col.field]) === 'Active',
+
+    'text-white bg-[#2A5CAA]':
+      transformStatus(row[col.field]) === 'Inactive' ||
+      transformStatus(row[col.field]) === 'Locked',
+
+    'text-[#F59E0B] bg-[#F59E0B]/10':
+      transformStatus(row[col.field]) === 'Pending'
+  }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
                                     {{ transformStatus(row[col.field]) }}
                                 </span>
                                 <span *ngIf="col.type !== 'badge'" class="truncate">

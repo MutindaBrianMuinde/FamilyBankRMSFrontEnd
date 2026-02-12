@@ -287,6 +287,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         class: 'text-white bg-[#2A5CAA]'
       };
     }
+     if (value === 'locked') {
+      return {
+        text: 'locked',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
     if (value === 'approved') {
       return {
         text: 'Approved',
@@ -303,7 +309,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     if (value === 'rejected') {
       return {
         text: 'Rejected',
-        class: 'text-red-600 bg-[#2A5CAA]/10' 
+        class: 'text-red-400 bg-[#2A5CAA]/10' 
       };
     }
     return {

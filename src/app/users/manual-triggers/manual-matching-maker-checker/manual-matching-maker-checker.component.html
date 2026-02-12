@@ -53,7 +53,7 @@
             <!-- Reason for rejection -->
             <div *ngIf="decision === 'REJECTED'" class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Rejection Reason</label>
-                <textarea formControlName="reason" [formControl]="form.controls.reason"
+                <textarea formControlName="reason" [formControl]="form.controls.reason" maxlength="30"
                     class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-[#00a5e4]"
                     rows="1" placeholder="Enter reason for rejection"></textarea>
                 <div *ngIf="form.controls.reason.touched && form.controls.reason.invalid"

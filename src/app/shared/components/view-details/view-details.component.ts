@@ -169,6 +169,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
     if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
     if (value === 'pending') return 'Pending';
+    if (value === 'Locked' || value === 'LOCKED') return 'Locked';
     return value ?? '-';
   }
 
