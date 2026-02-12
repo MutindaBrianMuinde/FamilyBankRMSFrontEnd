@@ -1,0 +1,9 @@
+<app-view-details *ngIf="!loading" [headerTitle]="headerTitle" [headerSubtitle]="headerSubtitle" backButtonLabel="Back"
+    [backButtonClick]="back.bind(this)" [entityName]="moduleTypeName" [entityStatus]="summaryConfig.isActive"
+    entityImage="assets/images/icons/summary_config.svg" [leftColumnFields]="leftColumnFields"
+    [rightColumnFields]="rightColumnFields" [entityActions]="entityActions" [tabs]="tabs">
+</app-view-details>
+
+<div *ngIf="loading" class="flex items-center justify-center p-20">
+    <mat-spinner diameter="50"></mat-spinner>
+</div>

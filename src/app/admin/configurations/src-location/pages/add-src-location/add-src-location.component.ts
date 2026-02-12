@@ -26,11 +26,6 @@ import { ConfigshandlerService } from "../../../glconfigs/services/configshandle
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ReconService } from "../../../recon-status/recon.service";
-import { 
-  MoveFilesDialogComponent, 
-  MoveFilesDialogData, 
-  MoveFilesDialogResult 
-} from './move-files-dialog/move-files-dialog.component';
 import { MoverService } from "../mover.service";
 
 export enum SourceType {

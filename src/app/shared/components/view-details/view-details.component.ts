@@ -141,8 +141,9 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   get displayStatus(): string | undefined {
     if (this.entityStatus === undefined || this.entityStatus === null) return undefined;
 
-    if (this.entityStatus === 'true' || this.entityStatus === true) return 'Active';
-    if (this.entityStatus === 'false' || this.entityStatus === false) return 'Inactive';
+  if (this.entityStatus === 'true' || this.entityStatus === true) return 'Active';
+  if (this.entityStatus === 'false' || this.entityStatus === false) return 'Inactive';
+  if (this.entityStatus === 'PENDING_APPROVAL') return 'Inactive';
 
     return this.entityStatus;
   }
@@ -161,13 +162,9 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   }
 
   /**
-   * Helper method to safely get nested field values from row objects
+  
    * Handles both simple fields ('name') and nested fields ('glMaintenance.glName')
-   * 
-   * @param row - The data row object
-   * @param field - The field path (can be nested with dots, e.g., 'glMaintenance.glName')
-   * @returns The field value or '-' if not found
-   */
+   **/
   getFieldValue(row: any, field: string): any {
     if (!field || !row) return '-';
     

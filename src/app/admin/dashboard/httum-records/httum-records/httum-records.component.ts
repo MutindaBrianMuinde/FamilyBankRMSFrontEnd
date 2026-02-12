@@ -4,10 +4,11 @@ import { ServiceService } from 'src/app/users/services/service.service';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { ViewHttumRecordsComponent } from '../dialogs/view-httum-records/view-httum-records.component';
-import { ExcelHttumRecordsComponent } from '../dialogs/excel-httum-records/excel-httum-records.component';
 import { DatePipe } from '@angular/common';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { NavigationExtras, Router } from '@angular/router';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 export type HttumStatus = 'PENDING' | 'VERIFIED' | 'POSTED' | 'FAILED';
 
@@ -94,7 +95,7 @@ export class HttumRecordsComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: any) => this.viewHTTUMConfig(row)
+      onClick: (row: any) => this.viewHTTUMRecords(row)
     },
   ];
 
@@ -113,6 +114,8 @@ export class HttumRecordsComponent implements OnInit {
   constructor(
     private _datePipe: DatePipe,
     private dialog: MatDialog,
+    private router: Router,
+    private snackbar: SnackbarService,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
   ) {}
@@ -260,12 +263,6 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
-  // fetchRecords(): void {
-  //   Object.keys(this.httumDataMap).forEach(status =>
-  //     this.loadHTTUMByStatus(status)
-  //   );    
-  // }
-
   getModules(): void {
     this.isLoading = true;
 
@@ -288,86 +285,22 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
-  // loadHTTUMByStatus(status: string): void {
-  //   this.isLoading = true;
-
-  //   const params = new HttpParams()
-  //     .set("page", 0)
-  //     .set("size", 10)
-  //     .set('moduleName', this.dateForm.value.moduleName)
-  //     .set('date', this.dateForm.value.date)
-  //     .set('status', status);
-  //   this.httumService.fetchAllHTTUM(params).subscribe({
-  //     next: (res: any) => {
-  //       console.log('response', res);
-  //       this.httumDataMap[status as HttumStatus] = (res.data || []).map(record => {
-  //         const debitParticular = record.particulars?.find(p => p.tranType === 'D');
-  //         const creditParticular = record.particulars?.find(p => p.tranType === 'C');
-
-  //         return {
-  //           ...record,
-  //           narration: debitParticular?.narration || creditParticular?.narration || '',
-  //           forDebit: debitParticular?.forAcid || '',
-  //           forAcid: creditParticular?.forAcid || '',
-  //           amount: record.amount
-  //         };
-  //       });
-
-  //       // Update totals
-  //       switch (status) {
-  //         case 'PENDING':
-  //           this.pendingRecords = res.totalItems || this.httumDataMap[status].length;
-  //           break;
-  //         case 'VERIFIED':
-  //           this.verifiedRecords = res.totalItems || this.httumDataMap[status].length;
-  //           break;
-  //         case 'POSTED':
-  //           this.postedRecords = res.totalItems || this.httumDataMap[status].length;
-  //           break;
-  //         case 'FAILED':
-  //           this.failedRecords = res.totalItems || this.httumDataMap[status].length;
-  //           break;
-  //       }
-  //       this.isLoading = false;
-  //     },
-  //     error: (err) => {
-  //       console.error(`Error loading ${status} httum:`, err);
-  //       this.isLoading = false;
-  //     }
-  //   });
-  // }
-
   updateTable(event: number) {
     this.fetchRecords();
   }
 
-  viewHTTUMConfig(row: any) {
-    let title = "";
-  
-    // Determine title based on selected tab
-    switch (this.selectedTabIndex) {
-      case 0:
-        title = "Pending HTTUM";
-        break;
-      case 1:
-        title = "Approved HTTUM";
-        break;
-      case 2:
-        title = "Posted HTTUM";
-        break;
-      case 3:
-        title = "Failed HTTUM";
-        break;
-      default:
-        title = "HTTUM Details";
-    }
+  viewHTTUMRecords(row: any) {
+    console.log('Navigating to view HTTUM records...', row);
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        status: row.approvalStatus,
+        moduleName: this.dateForm.value.moduleName,
+        date: this.dateForm.value.date
+      }
+    };
+    console.log('view', navigationExtras)
 
-    this.dialog.open(ViewHttumRecordsComponent, {
-      width: '69%',
-      data: { httum: row, title: title}
-    });
-    console.log('dialog', this.dialog)
-    this.fetchRecords();
+    this.router.navigate(['/admin/dashboard/httum-records/view', row.id], navigationExtras);
   }
 
   updateSearch(event:any[],status){
@@ -392,22 +325,58 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
-  generateExcelReport(data): void {
+  generateExcelReport(cardStatus: HttumStatus) {
+    if (!this.dateForm.value.date || !this.dateForm.value.moduleName || !this.selectedStatus) {
+      this.snackbar.alertError('Please select Module, Date and Status first');
+      return;
+    }
+
+    const status = cardStatus.toLowerCase();
     const date = this._datePipe.transform(this.dateForm.value.date, "yyyy-MM-dd");
-    const requiredParams = JSON.stringify(date);
-    this.dialog.open(ExcelHttumRecordsComponent, {
-      width: '650px',
-      disableClose: true,
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        title: data,
-        date: requiredParams,
-        moduleName: this.dateForm.value.moduleName
-      },
+        title: `Generate ${status} httum records excel`,
+        message: `Are you sure you want to generate excel report?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
     });
-    console.log("Report generation dialog opened, for data:", {
-      title: data,
-      date: requiredParams,
-      moduleName: this.dateForm.value.moduleName
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("reconType", this.dateForm.value.moduleName)
+          .set("postStatus", status)
+          .set("date", date);
+
+        this.httumService.generateHTTUMExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `HTTUM_FILE_${this.dateForm.value.moduleName}_${status}_${date}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: () => {
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
     });
   }
 }

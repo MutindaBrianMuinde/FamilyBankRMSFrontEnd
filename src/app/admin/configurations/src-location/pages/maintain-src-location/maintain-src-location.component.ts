@@ -7,15 +7,12 @@ import {
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
-import { AddSrcLocationComponent } from "../add-src-location/add-src-location.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ReusableSrcLocationComponent } from "../reusable-src-location/reusable-src-location.component";
-import { MoverService } from "../mover.service"; // ADD THIS IMPORT
+import { MoverService } from "../mover.service";
 import { Subject } from "rxjs";
 import { ViewsourcesComponent } from "../viewsources/viewsources.component";
-
-// import { MoveFilesDialogComponent, MoveFilesDialogData, MoveFilesDialogResult } from "../move-files-dialog/move-files-dialog.component";
 
 interface FileSource {
   id?: number;

@@ -22,6 +22,7 @@ import { SummaryListComponent } from "./summary/summary-list/summary-list.compon
 import { AddSummaryComponent } from "./summary/add-summary/add-summary.component";
 import { ExceptionsComponent } from "./pages/exceptions/exceptions.component";
 import { ViewMatchingConfigurationComponent } from "./view-matching-configuration/view-matching-configuration.component";
+import { ViewSummaryComponent } from "./summary/view-summary/view-summary.component"; 
 
 const routes: Routes = [
   {
@@ -72,7 +73,7 @@ const routes: Routes = [
       { path: 'add', component: AddGlMaintenanceComponent },
       { path: 'edit/:id', component: AddGlMaintenanceComponent },
       { path: 'view/:id', component: ViewGlMaintenanceComponent },
-      
+
 
     ]
   },
@@ -83,20 +84,20 @@ const routes: Routes = [
       { path: 'create-config', component: AddFileConfigsComponent },
       { path: 'edit-config/:id', component: AddFileConfigsComponent },
       { path: 'view/:id', component: ViewFileConfigsComponent },
-      
+
 
     ]
   },
 
   {
-  path: 'matching-configurations',
-  children: [
-    { path: '', component: MatchingConfigurationsComponent },
-    { path: 'add', component: AddMatchingConfigurationComponent },
-    // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
-    { path: 'view/:id', component: ViewMatchingConfigurationComponent } // ✅ put view here
-  ]
-},
+    path: 'matching-configurations',
+    children: [
+      { path: '', component: MatchingConfigurationsComponent },
+      { path: 'add', component: AddMatchingConfigurationComponent },
+      // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
+      { path: 'view/:id', component: ViewMatchingConfigurationComponent } 
+    ]
+  },
   // {
   //   path: 'matching-configurations',
   //   component: MatchingConfigurationsComponent,
@@ -157,6 +158,13 @@ const routes: Routes = [
     component: AddSummaryComponent,
     data: {
       title: 'Edit Summary Configuration'
+    }
+  },
+  {
+    path: 'summary/view/:id',
+    component: ViewSummaryComponent,
+    data: {
+      title: 'View Summary Configuration'
     }
   },
 
