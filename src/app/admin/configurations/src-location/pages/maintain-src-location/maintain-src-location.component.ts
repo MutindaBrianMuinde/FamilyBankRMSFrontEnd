@@ -204,7 +204,7 @@ export class MaintainSrcLocationComponent implements OnInit {
 
   addFileSource(): void {
     this.router
-      .navigate(["/admin/configurations/src-location/add"])
+      .navigate(["/admin/configurations/src-location/file-sources/add"])
       .then(() => {});
   }
 
@@ -218,9 +218,18 @@ export class MaintainSrcLocationComponent implements OnInit {
       });
     }
 
+
+
+// editFileSource(data: FileSource): void {
+//   console.log("Editing file source:", data);
+//   this.router.navigate(["/admin/configurations/src-location/file-sources/add"], {
+//     queryParams: { id: data.id }
+//   });
+// }
+
   editFileSource(data: FileSource): void {
     console.log("Editing file source:", data);
-    this.router.navigate(["/admin/configurations/src-location/add"], {
+    this.router.navigate(["/admin/configurations/src-location/file-sources/add", data.id, ], {
       state: {
         function_type: "EDIT",
         data: data,

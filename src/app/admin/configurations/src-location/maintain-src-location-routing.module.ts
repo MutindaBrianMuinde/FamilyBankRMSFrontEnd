@@ -14,21 +14,18 @@ import { ViewsourcesComponent } from './pages/viewsources/viewsources.component'
 //   {path: 'src-location', component: ReusableSrcLocationComponent}
 // ]
 
-
 const routes: Routes = [
   {
-
     path: 'file-sources',
     children: [
       { path: '', component: MaintainSrcLocationComponent },
       { path: 'add', component: AddSrcLocationComponent },
+      { path: 'add/:id', component: AddSrcLocationComponent }, 
       { path: 'view/:id', component: ViewsourcesComponent },
       { path: 'src-location', component: ReusableSrcLocationComponent }
     ]
-
   },
 ]
-
 
 @NgModule({
   imports: [RouterModule.forChild(routes)],
