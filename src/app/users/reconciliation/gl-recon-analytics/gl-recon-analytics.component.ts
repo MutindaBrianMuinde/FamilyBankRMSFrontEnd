@@ -7,15 +7,12 @@ import { BehaviorSubject, finalize, firstValueFrom, take, takeUntil } from 'rxjs
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
-import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
-import { tap, throwError, catchError } from 'rxjs';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
-import { fadeInItems } from '@angular/material/menu';
-
+import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 interface Card {
   title: string;
   subTitle: string;
@@ -403,7 +400,36 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
           }
         });
     }
-  
+    
+     viewRecords(row: any) {
+        // const columns = this.displayedColumns
+        //   .map(col => col.field)
+        //   .filter(field => field !== 'action' && field !== 'select');
+    
+        // const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
+        //   width: '60%',
+        //   autoFocus: false,
+        //   disableClose: false,
+        //   data: {
+        //     rowData: row,
+        //     columns: columns
+        //   }
+        // });
+    
+        const dialogRef = this.dialog.open(TransactionProfileComponent, {
+          width: '30%',
+          height: '100vh',
+          position: {
+            top: '0',
+            right: '0',
+          },
+          panelClass: 'right-side-dialog',
+          data: {
+            ...row
+          }
+        })
+      }
+
     getTransactionAnalytics() {
       if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
   
@@ -660,45 +686,120 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
       this.pageSize = event.pageSize;
       this.getTransactionsByStatus(this.activeTab);
     }
-  
-    generateExcelReport(card: Card): void {
-      console.log("Generating report for card:", this.selectedProcessingDate);
-      const requiredParams = JSON.stringify(this.selectedProcessingDate);
-      this.dialog.open(B2cExcelComponent, {
-        width: '650px',
-        disableClose: true,
-        data: {
-          title: card.subTitle,
-          date: requiredParams,
-          status: card.statusKey,
-          moduleTypeId: this.selectedModuleTypeId,
-          moduleName: this.getSelectedModuleName()
-        },
-      });
-      console.log("Report generation dialog opened, for data:", {
-        title: card.subTitle,
-        date: requiredParams,
-        status: card.statusKey,
-        moduleTypeId: this.selectedModuleTypeId,
-        moduleName: this.getSelectedModuleName()
-      });
+
+  handleCardClick(card: Card): void {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      this.snackbar.alertError('Please select Module and Date first');
+      return;
     }
+    
+    if (card.statusKey) {
+      this.generateExcelReport(card);
+    } else {
+      this.generateSummaryExcelReport(card);
+    }
+  }
+
+  generateExcelReport(card: Card): void {
+      const status = card.statusKey;
+      console.log("Selected status for verification:", status);
+      console.log("Selected date for verification:", this.selectedProcessingDate);
   
-    viewRecords(row: any) {
-      const columns = this.displayedColumns
-        .map(col => col.field)
-        .filter(field => field !== 'action' && field !== 'select');
-  
-      const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-        width: '60%',
-        autoFocus: false,
-        disableClose: false,
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '600px',
         data: {
-          rowData: row,
-          columns: columns
+          title: `Generate ${status} Transaction Records Excel`,
+          message: `Are you sure you want to generate excel report?`,
+          confirmText: 'Generate',
+          cancelText: 'Cancel',
+        }
+      });
+      
+      dialogRef.afterClosed().subscribe(result => {
+        if (result) {
+          const params = new HttpParams()
+            .set("date", this.selectedProcessingDate)  
+            .set("moduleId", this.selectedModuleTypeId)
+            .set("status", status)
+          console.log("Parameters for Excel report generation:", params);
+          this.reconService.generateExcelReport(params).subscribe({
+            next: (res) => {
+              const a = document.createElement("a");
+              document.body.appendChild(a);
+              const blob: any = new Blob([res.data], {
+                type: "octet/stream",
+              });
+              const url = window.URL.createObjectURL(blob);
+              a.href = url;
+              a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+              a.click();
+              window.URL.revokeObjectURL(url);
+              this.snackbar.showNotification(
+                "Report generated successfully",
+                "snackbar-success"
+              );
+            },
+            error: (err) => {
+              console.error('Delete failed:', err);
+              this.snackbar.showNotification(
+                "Excel File could not be generated",
+                "snackbar-danger"
+              );
+            }
+          });
         }
       });
     }
+  
+    generateSummaryExcelReport(card: Card): void {
+      console.log("Selected date for verification:", this.selectedProcessingDate);
+  
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '600px',
+        data: {
+          title: `Generate Summary Transaction Records Excel`,
+          message: `Are you sure you want to generate summary report?`,
+          confirmText: 'Generate',
+          cancelText: 'Cancel',
+        }
+      });
+      
+      dialogRef.afterClosed().subscribe(result => {
+        if (result) {
+          const params = new HttpParams()
+            .set("reconDate", this.selectedProcessingDate)  
+            .set("moduleTypeId", this.selectedModuleTypeId)
+          console.log("Parameters for Excel report generation:", params);
+          this.reconService.generateSummaryExcelReport(params).subscribe({
+            next: (res) => {
+              const a = document.createElement("a");
+              document.body.appendChild(a);
+              const blob: any = new Blob([res.data], {
+                type: "octet/stream",
+              });
+              const url = window.URL.createObjectURL(blob);
+              a.href = url;
+              a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+              a.click();
+              window.URL.revokeObjectURL(url);
+              this.snackbar.showNotification(
+                "Report generated successfully",
+                "snackbar-success"
+              );
+            },
+            error: (err) => {
+              console.error('Delete failed:', err);
+              this.snackbar.showNotification(
+                "Excel File could not be generated",
+                "snackbar-danger"
+              );
+            }
+          });
+        }
+      });
+    }
+
+  
   
     setDefaultCards(): void {
       this.cardList = this.moduleCards['default']();
