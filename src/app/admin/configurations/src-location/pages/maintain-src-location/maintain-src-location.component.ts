@@ -12,6 +12,7 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ReusableSrcLocationComponent } from "../reusable-src-location/reusable-src-location.component";
 import { MoverService } from "../mover.service";
 import { Subject } from "rxjs";
+import { ViewsourcesComponent } from "../viewsources/viewsources.component";
 
 interface FileSource {
   id?: number;
@@ -81,7 +82,14 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: FileSource) => this.viewFileSource(row),
+      // onClick: (row: FileSource) => this.viewFileSource(row),
+
+       onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/src-location/file-sources/view",
+          row.id,
+        ]),
+      
     },
     {
       label: "Edit",
@@ -90,7 +98,7 @@ export class MaintainSrcLocationComponent implements OnInit {
     },
     {
       label: "Download",
-      icon: "download",
+      icon: "drive_file_move",
       onClick: (row: FileSource) => this.downloadFiles(row), 
     },
     {
@@ -193,20 +201,32 @@ export class MaintainSrcLocationComponent implements OnInit {
 
   addFileSource(): void {
     this.router
-      .navigate(["/admin/configurations/src-location/add"])
+      .navigate(["/admin/configurations/src-location/file-sources/add"])
       .then(() => {});
   }
 
   viewFileSource(row: any) {
-    this.dialog.open(ReusableSrcLocationComponent, {
-      width: '1000px',
-      data: { src: row }
-    });
-  }
+    this.dialog.open(ViewsourcesComponent, {
+  width: '30%',
+        height: '100vh',
+        position: { top: '0', right: '0' },
+        data: { id: row.id },
+        panelClass: 'right-side-dialog'
+      });
+    }
+
+
+
+// editFileSource(data: FileSource): void {
+//   console.log("Editing file source:", data);
+//   this.router.navigate(["/admin/configurations/src-location/file-sources/add"], {
+//     queryParams: { id: data.id }
+//   });
+// }
 
   editFileSource(data: FileSource): void {
     console.log("Editing file source:", data);
-    this.router.navigate(["/admin/configurations/src-location/add"], {
+    this.router.navigate(["/admin/configurations/src-location/file-sources/add", data.id, ], {
       state: {
         function_type: "EDIT",
         data: data,

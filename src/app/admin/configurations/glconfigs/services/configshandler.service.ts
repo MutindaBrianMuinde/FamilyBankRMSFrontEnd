@@ -340,6 +340,9 @@ export class ConfigshandlerService {
   deleteFileSource(id: number): Observable<any> {
     return this.http.delete(`${this.srclocation_url}/${id}`);
   }
+  getFileSourceById(id: number): Observable<any> {
+    return this.http.get(`${this.srclocation_url}/${id}`);
+  }
 
   activateFileSource(id: number): Observable<any> {
     return this.http.patch(
