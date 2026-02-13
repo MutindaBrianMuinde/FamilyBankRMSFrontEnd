@@ -409,12 +409,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
 
-    // if (!rawDate || !moduleTypeId) {
-    //   this.isLoading = false;
-    //   this.snackbar.alertError('Please select module type and processing date');
-    //   return;
-    // }
-
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
     this.selectedModuleTypeId = Number(moduleTypeId);
@@ -522,8 +516,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.allRecords = 0;
     this.matchedRecords = 0;
     this.manualRecords = 0;
-    // this.parentContainers = [[], [], []];
-    // this.cardList = [];
   }
 
   async getTablePreferences(selectedStatusClassificationName?: string) {
@@ -616,9 +608,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   async getHTTUMByFlag(status: string) {
-    // if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-    //   return;
-    // }
     if (!status.includes('HTTUM')) return
 
     const params = new HttpParams()
@@ -766,7 +755,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   handleCardClick(card: Card): void {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      this.snackbar.alertError('Please select Module and Date first');
+      this.snackbar.alertError('Please select module, recon and date first');
       return;
     }
     
@@ -877,20 +866,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   viewRecords(row: any) {
-    // const columns = this.displayedColumns
-    //   .map(col => col.field)
-    //   .filter(field => field !== 'action' && field !== 'select');
-
-    // const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-    //   width: '60%',
-    //   autoFocus: false,
-    //   disableClose: false,
-    //   data: {
-    //     rowData: row,
-    //     columns: columns
-    //   }
-    // });
-
     const dialogRef = this.dialog.open(TransactionProfileComponent, {
       width: '30%',
       height: '100vh',
@@ -928,7 +903,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    // this.getStatus(0, this.pageSize);
   }
   selectedModule: any;
   onModuleTypeChange(moduleType: any) {
@@ -940,10 +914,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    // await this.getStatus(0, this.pageSize); 
-    // this.buildCards()
-    // await this.getTablePreferences()
-    // this.onTabChange(this.allStatusTabs[0]);
   }
 
   getCreatedStatusClassificationId(statusName: string): any {

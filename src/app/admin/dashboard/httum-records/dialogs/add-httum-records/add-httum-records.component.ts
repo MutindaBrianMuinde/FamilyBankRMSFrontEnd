@@ -1,5 +1,4 @@
 import { Component, Inject, OnInit, ViewChild } from '@angular/core';
-import { ViewHttumRecordsComponent } from '../view-httum-records/view-httum-records.component';
 import { FormGroup, FormBuilder, FormArray, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
@@ -8,6 +7,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { Subject } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from 'src/app/users/services/service.service';
+import { ViewHttumRecordsComponent } from '../../view-httum-records/view-httum-records.component';
 
 @Component({
   selector: 'app-add-httum-records',

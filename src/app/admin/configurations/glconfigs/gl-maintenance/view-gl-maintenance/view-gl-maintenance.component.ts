@@ -47,6 +47,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
   }
 
   loadGlAccount(id: number): void {
+    this.loading = true;
     const moduleTypeId = this.route.snapshot.queryParamMap.get('moduleTypeId');
 
     forkJoin({

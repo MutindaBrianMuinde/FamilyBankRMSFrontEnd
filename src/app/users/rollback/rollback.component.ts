@@ -27,20 +27,12 @@ export class RollbackComponent implements OnInit{
 
   selectedStatus: '' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = '';
 
-  allColumns = [
-    { label: "Recon Date", field: "reconDate", type: "date" },
-    { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Status", field: "requestStatus", type: "badge" },
-  ];
-
   pendingColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Pending Reason", field: "reason", width: "20ch"},
+    { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 
@@ -61,6 +53,17 @@ export class RollbackComponent implements OnInit{
     { label: "Approval Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
+
+  readonly defaultColumns = [
+    { label: "Recon Date", field: "reconDate", type: "date" },
+    { label: "Rollback Date", field: "createdAt", type: "date" },
+    { label: "Requested By", field: "requestedBy" },
+    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Pending Reason", field: "reason", width: "20ch" },
+    { label: "Status", field: "requestStatus", type: "badge" },
+  ];
+
+  allColumns = [...this.defaultColumns];
 
   readonly baseActions = [
     {
@@ -120,6 +123,7 @@ export class RollbackComponent implements OnInit{
 
       default:
         // ALL RECORDS
+        this.allColumns = [...this.defaultColumns];
         this.filteredRollbacks = [
           ...this.pendingRollbacks,
           ...this.approvedRollbacks,
