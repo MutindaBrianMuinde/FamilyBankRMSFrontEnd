@@ -135,10 +135,10 @@
             <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
                 style="font-family: Inter, Helvetica, Arial, sans-serif"
                 [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
-                <ng-container [ngSwitch]="col.field">
+                <ng-container [ngSwitch]="col.type">
 
                     <!-- ROW CHECKBOX -->
-                    <ng-container *ngSwitchCase="'select'">
+                    <ng-container *ngSwitchCase="'checkbox'">
                         <input 
                         type="checkbox" [checked]="selection.isSelected(row)" (click)="toggleRow(row, $event)"
                         class="cursor-pointer accent-[#2A5CAA]" />
