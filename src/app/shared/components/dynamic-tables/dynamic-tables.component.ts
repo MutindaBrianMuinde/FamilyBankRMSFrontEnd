@@ -9,6 +9,7 @@ import {
   SimpleChanges,
   ViewChild,
   Pipe,
+  HostListener,
 } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
@@ -52,6 +53,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Search';
   @Input() ModuleTypefilter = '';
+
+  @Input() maxVisibleActions: number = 2;
+
   module = '';
   component = 'recon-status';
 
@@ -273,6 +277,39 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
+ toggleRowActions(row: any, event: MouseEvent): void {
+  const button = event.currentTarget as HTMLElement;
+  const rect = button.getBoundingClientRect();
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const dropdownHeight = 160; 
+  this.pagedData.forEach(r => {
+    if (r !== row) {
+      r.showMoreActions = false;
+      r.dropdownPosition = null;
+    }
+  });
+
+  const shouldOpenUpward = spaceBelow < dropdownHeight;
+  row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+  row.showMoreActions = !row.showMoreActions;
+}
+
+  closeRowActions(row: any) {
+    row.showMoreActions = false;
+  }
+  @HostListener('document:click', ['$event'])
+  onClickOutside(event: Event) {
+    const targetElement = event.target as HTMLElement;
+    const clickedInsideDropdown = targetElement.closest('.row-actions-container');
+    const clickedOnButton = targetElement.closest('.ellipsis-btn');
+    if (clickedInsideDropdown || clickedOnButton) return;
+    this.pagedData.forEach(row => row.showMoreActions = false);
+  }
+
+  get isAnyDropdownOpen(): boolean {
+    return this.pagedData.some(row => row.showMoreActions);
+  }
+
   getStatusBadgeClass(status: any): { text: string; class: string } {
     const value = String(status)?.toLowerCase();
     if (status === true || status === 1 || value === 'active') {
@@ -287,7 +324,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         class: 'text-white bg-[#2A5CAA]'
       };
     }
-     if (value === 'locked') {
+    if (value === 'locked') {
       return {
         text: 'locked',
         class: 'text-white bg-[#2A5CAA]'
@@ -309,7 +346,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     if (value === 'rejected') {
       return {
         text: 'Rejected',
-        class: 'text-red-400 bg-[#2A5CAA]/10' 
+        class: 'text-red-400 bg-[#2A5CAA]/10'
       };
     }
     return {
@@ -319,19 +356,22 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   getActionLabel(icon: string): string {
-    const map: Record<string, string> = {
-      visibility: 'View',
-      edit: 'Edit',
-      delete: 'Delete',
-      lock: 'Lock',
-      lock_open: 'Unlock',
-      block: 'Block',
-      check_circle: 'Activate',
-      download: 'Download',
+  const map: Record<string, string> = {
+    visibility: 'View',
+    edit: 'Edit',
+    delete: 'Delete',
+    lock: 'Lock',
+    lock_open: 'Unlock',
+    block: 'Block',
+    check_circle: 'Activate',
+    download: 'View',
+    reset_iso: 'Update Role',
+    vpn_key: 'Reset Password',
+    logout: 'Kill Session'
+  };
 
-    };
-    return map[icon] || '';
-  }
+  return map[icon] || '';
+}
 
   clearSearch() {
     this.searchText = '';
@@ -341,6 +381,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
+  }
+
+  getVisibleActions(row: any): any[] {
+    return this.actions.filter(action =>
+      !action.show || action.show(row)
+    );
   }
 
 }

@@ -180,20 +180,15 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     if (value === 'pending') return 'Pending';
     if (value === 'SUCCESS') return 'Success';
     if (value === 'Locked' || value === 'LOCKED') return 'Locked';
-
   }
-  /**
-  
-   * Handles both simple fields ('name') and nested fields ('glMaintenance.glName')
-   **/
   getFieldValue(row: any, field: string): any {
     if (!field || !row) return '-';
-    
+
     // Simple field access (no dots in field name)
     if (!field.includes('.')) {
       return row[field] ?? '-';
     }
-    
+
     // Nested field access (e.g., 'glMaintenance.glName')
     // Split by dots and traverse the object path
     const value = field.split('.').reduce((obj, key) => obj?.[key], row);
@@ -212,5 +207,4 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     };
     return map[icon] || '';
   }
-
 }
