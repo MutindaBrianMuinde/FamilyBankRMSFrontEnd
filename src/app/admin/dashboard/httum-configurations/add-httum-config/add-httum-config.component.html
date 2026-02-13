@@ -201,7 +201,11 @@
                       placeholder="Enter percentage">
                     <div *ngIf="glEntryForm.get('percentageValue')?.invalid && glEntryForm.get('percentageValue')?.touched" 
                       class="text-red-600 text-xs mt-1">
-                      Percentage value is required (0-100)
+                      <span *ngIf="glEntryForm.get('percentageValue')?.hasError('required')">Percentage value is required</span>
+                      <span
+                        *ngIf="glEntryForm.get('percentageValue')?.hasError('min') || glEntryForm.get('percentageValue')?.hasError('max')">
+                        Percentage value must be between 0 and 100
+                      </span>
                     </div>
                   </div>
 
@@ -257,7 +261,9 @@
                         placeholder="Enter custom text">
                       <div *ngIf="glEntryForm.get('narrationConfig.customText')?.invalid && glEntryForm.get('narrationConfig.customText')?.touched" 
                         class="text-red-600 text-xs mt-1">
-                        Custom Text is required
+                        <span *ngIf="glEntryForm.get('narrationConfig.customText')?.hasError('required')">Custom Text is required</span>
+                        <span *ngIf="glEntryForm.get('narrationConfig.customText')?.hasError('maxlength')">Maximum 100 characters
+                          allowed</span>
                       </div>
                     </div>
 
@@ -270,6 +276,10 @@
                           {{ col.headerName }} ({{ col.columnName }})
                         </mat-option>
                       </mat-select>
+                      <div *ngIf="glEntryForm.get('narrationConfig.columnName')?.invalid && glEntryForm.get('narrationConfig.columnName')?.touched" 
+                        class="text-red-600 text-xs mt-1">
+                        Column for Narration is required
+                      </div>
                     </div>
                   </div>
 
@@ -286,6 +296,10 @@
                           {{ formatEnumValue(position) }}
                         </mat-option>
                       </mat-select>
+                      <div *ngIf="glEntryForm.get('narrationConfig.textPosition')?.invalid && glEntryForm.get('narrationConfig.textPosition')?.touched" 
+                        class="text-red-600 text-xs mt-1">
+                        Text Position is required
+                      </div>
                     </div>
 
                     <!-- Separator -->
@@ -293,7 +307,12 @@
                       <label class="block text-xs font-medium text-gray-600 mb-1">Separator</label>
                       <input type="text" formControlName="separator"
                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                        placeholder="Enter separator" >
+                        placeholder="Enter separator" 
+                      >
+                      <div *ngIf="glEntryForm.get('narrationConfig.separator')?.invalid && glEntryForm.get('narrationConfig.separator')?.touched" 
+                        class="text-red-600 text-xs mt-1">
+                        Separator is required
+                      </div>
                     </div>
                   </div>
 

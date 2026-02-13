@@ -159,14 +159,14 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       entryType: [glEntry?.entryType || '', Validators.required],
       accountType: [glEntry?.accountType || '', Validators.required],
       amountSource: [glEntry?.amountSource || '', Validators.required],
-      percentageValue: [glEntry?.percentageValue || ''],
-      fixedAmount: [glEntry?.fixedAmount || ''],
-      amountColumn: [glEntry?.amountColumn || ''],
+      percentageValue: [glEntry?.percentageValue || '', Validators.required],
+      fixedAmount: [glEntry?.fixedAmount || '', Validators.required],
+      amountColumn: [glEntry?.amountColumn || '', Validators.required],
       narrationConfig: this.fb.group({
-        customText: [glEntry?.narrationConfig?.customText || '', Validators.required],
-        columnName: [glEntry?.narrationConfig?.columnName || ''],
-        textPosition: [glEntry?.narrationConfig?.textPosition || ''],
-        separator: [glEntry?.narrationConfig?.separator || ''],
+        customText: [glEntry?.narrationConfig?.customText || '', Validators.required, Validators.maxLength(10)],
+        columnName: [glEntry?.narrationConfig?.columnName || '', Validators.required],
+        textPosition: [glEntry?.narrationConfig?.textPosition || '', Validators.required],
+        separator: [glEntry?.narrationConfig?.separator || '', Validators.required],
         useColumn: [glEntry?.narrationConfig?.useColumn || false],
         useCustomText: [glEntry?.narrationConfig?.useCustomText || false]
       })
