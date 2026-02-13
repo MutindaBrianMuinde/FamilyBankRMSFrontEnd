@@ -66,6 +66,7 @@ export class ViewMatchingConfigurationComponent {
   }
 
   loadMatchingConfig(id: number): void {
+    this.loading = true;
     this.matchingService.getById(id)
       .pipe(takeUntil(this.subject))
       .subscribe({

@@ -45,6 +45,7 @@ export class ViewFileConfigsComponent implements OnInit {
   }
 
   loadFileConfig(id: number): void {
+    this.loading = true;
     this.fileConfigService
       .getFileConfigurationById(id)
       .pipe(takeUntil(this.destroy$))

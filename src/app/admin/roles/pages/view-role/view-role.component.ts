@@ -44,6 +44,7 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
   }
 
   loadRole(id: number): void {
+    this.loading = true;
     this.roleService.getRoleById(id)
       .pipe(takeUntil(this.subject))
       .subscribe({
