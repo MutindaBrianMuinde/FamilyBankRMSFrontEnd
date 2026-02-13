@@ -6,7 +6,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
-import { NavigationExtras, Router } from '@angular/router';
+import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
@@ -53,42 +53,42 @@ export class HttumRecordsComponent implements OnInit {
 
   pendingColumns = [
     { label: "Select", field: "select" },
-    { label: "RRN", field: "rrn" },
-    { label: "Narration", field: "narration"},
-    { label: "Credit", field: "forAcid" },
+    { label: "RRN", field: "rrn", width: "20ch" },
+    { label: "Narration", field: "narration", width: "20ch" },
+    { label: "Credit", field: "forAcid", width: "20ch" },
     { label: "Debit", field: "forDebit" },
     { label: "Amount", field: "amount" },
-    { label: "Entered By", field: "enteredBy" },
+    { label: "Entered By", field: "enteredBy", width: "12ch" },
   ];
 
   approvedColumns = [
     { label: "ID", field: "id" },
-    { label: "RRN", field: "rrn" },
-    { label: "Narration", field: "narration"},
-    { label: "Credit", field: "forAcid" },
+    { label: "RRN", field: "rrn", width: "20ch" },
+    { label: "Narration", field: "narration", width: "20ch" },
+    { label: "Credit", field: "forAcid", width: "20ch" },
     { label: "Debit", field: "forDebit" },
     { label: "Amount", field: "amount" },
-    { label: "Entered By", field: "enteredBy" },
+    { label: "Entered By", field: "enteredBy", width: "12ch" },
   ];
 
   postedColumns = [
     { label: "ID", field: "id" },
-    { label: "RRN", field: "rrn" },
-    { label: "Narration", field: "narration"},
-    { label: "Credit", field: "forAcid" },
+    { label: "RRN", field: "rrn", width: "20ch" },
+    { label: "Narration", field: "narration", width: "20ch" },
+    { label: "Credit", field: "forAcid", width: "20ch" },
     { label: "Debit", field: "forDebit" },
     { label: "Amount", field: "amount" },
-    { label: "Entered By", field: "enteredBy" },
+    { label: "Entered By", field: "enteredBy", width: "12ch" },
   ];
 
   failedColumns = [
     { label: "ID", field: "id" },
-    { label: "RRN", field: "rrn" },
-    { label: "Narration", field: "narration"},
+    { label: "RRN", field: "rrn", width: "20ch" },
+    { label: "Narration", field: "narration" },
     { label: "Credit", field: "forAcid" },
-    { label: "Error Descr", field: "errorDescription" },
+    { label: "Error Descr", field: "errorDescription", width: "20ch" },
     { label: "Amount", field: "amount" },
-    { label: "Entered By", field: "enteredBy" },
+    { label: "Entered By", field: "enteredBy", width: "12ch" },
   ];
 
   action = [
@@ -115,6 +115,7 @@ export class HttumRecordsComponent implements OnInit {
     private _datePipe: DatePipe,
     private dialog: MatDialog,
     private router: Router,
+    private route: ActivatedRoute, 
     private snackbar: SnackbarService,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
@@ -293,7 +294,7 @@ export class HttumRecordsComponent implements OnInit {
     console.log('Navigating to view HTTUM records...', row);
     const navigationExtras: NavigationExtras = {
       queryParams: {
-        status: row.approvalStatus,
+        status: row.status,
         moduleName: this.dateForm.value.moduleName,
         date: this.dateForm.value.date
       }
@@ -327,7 +328,7 @@ export class HttumRecordsComponent implements OnInit {
 
   generateExcelReport(cardStatus: HttumStatus) {
     if (!this.dateForm.value.date || !this.dateForm.value.moduleName || !this.selectedStatus) {
-      this.snackbar.alertError('Please select Module, Date and Status first');
+      this.snackbar.alertError('Please select module, date and status first');
       return;
     }
 

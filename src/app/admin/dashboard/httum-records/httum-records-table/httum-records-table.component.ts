@@ -8,6 +8,7 @@ import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { ModuleTypeOption } from '../../httum-configurations/httum-config-table/httum-config-table.component';
+import { HttpParams } from '@angular/common/http';
 
 interface VerifyResponse {
   data: {
@@ -69,6 +70,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   pageIndex = 0;
   pageSize = 10;
   searchValue: string;
+  telcom: any;
 
   filteredData: any[] = [];
   pagedData: any[] = [];
@@ -226,6 +228,42 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
 
   get showSelectColumn(): boolean {
     return this.pageTitle === 'Pending HTTUM';
+  }
+
+  postHTTUM(): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Post HTTUM Records',
+        message: `Are you sure you want to post HTTUM records?`,
+        confirmText: 'Post',
+        cancelText: 'Cancel',
+      }
+    });
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("telcom", this.telcom)
+        this.httumService.postHttum(params).subscribe({
+          next: (res) => {
+            this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();          // ✅ clear selected rows
+            this.triggerAnalytics.emit();    // ✅ parent refetches data
+            this.pageIndex = 0;              // optional: reset pagination
+            this.updatePagedData();  
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.message ||
+              'Approval failed';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
+      }
+    });
   }
 
   verifyHTTUM() {

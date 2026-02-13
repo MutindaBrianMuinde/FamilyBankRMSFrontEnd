@@ -82,9 +82,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes["data"]) {
       this.applyFilter();
       this.updatePagedData();
-      // // Clear selection when data changes
-      // this.selection.clear();
-      // this.cdr.detectChanges();
     }
   }
 
