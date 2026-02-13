@@ -1,6 +1,7 @@
 import {Role} from "../../admin/roles/data/types/role";
 
 export interface User{
+  username?: string;
   creationDate?: Date;
   firstLogin?: Boolean;
   hasAcceptedTerms?: Boolean;

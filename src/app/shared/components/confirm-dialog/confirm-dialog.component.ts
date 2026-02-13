@@ -2,11 +2,11 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 export interface ConfirmDialogData {
-  title?: string;           // Dialog header
-  message: string;          // Dialog message
-  confirmText?: string;     // Text for confirm button
-  cancelText?: string;      // Text for cancel button
-  isWarning?: boolean;      // Optional styling for warning (e.g., red confirm button)
+  title?: string;           
+  message: string;          
+  confirmText?: string;     
+  cancelText?: string;     
+  isWarning?: boolean;      
 }
 
 @Component({

@@ -38,6 +38,7 @@ import { AdminUpdateUserPasswordComponent } from './pages/dialogs/admin-update-u
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { ChangePasswordComponent } from './pages/change-password/change-password.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
+import { UpdateRoleComponent } from './pages/update-role/update-role.component';
 
 @NgModule({
   declarations: [
@@ -61,7 +62,8 @@ import { ResetPasswordComponent } from './pages/reset-password/reset-password.co
     UsersComponent,
     AdminUpdateUserPasswordComponent,
     ChangePasswordComponent,
-    ResetPasswordComponent
+    ResetPasswordComponent,
+    UpdateRoleComponent
   ],
   imports: [
     CommonModule,
