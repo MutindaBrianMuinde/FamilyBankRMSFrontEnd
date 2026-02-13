@@ -337,9 +337,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.moduleCategory = 'single-gl';
       console.log("Running post recon load for single-gl module");
       // // this.getTransactionsByStatus('All Records');
-      // await this.getStatus(0, this.pageSize);
+      await this.getStatus(0, this.pageSize);
       // // this.buildCards()
-      // await this.onTabChange(this.allStatusTabs[0]);
+      await this.onTabChange(this.allStatusTabs[0]);
       // // this.getHTTUMByFlag('Validate HTTUM');
       // // this.getHTTUMByFlag('Verify HTTUM');
     }
