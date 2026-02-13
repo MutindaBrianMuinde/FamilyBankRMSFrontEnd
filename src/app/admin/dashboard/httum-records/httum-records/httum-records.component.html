@@ -11,7 +11,7 @@
         </div>
 
         <div class="kpi-grid">
-            <app-card (click)="generateExcelReport('PENDING')"
+            <app-card (click)="generateExcelReport('Pending')"
             [cardData]="{
                 title: 'Pending',
                 count: this.pendingRecords,
@@ -19,7 +19,7 @@
             }" 
             ></app-card>
 
-            <app-card (click)="generateExcelReport('VERIFIED')"
+            <app-card (click)="generateExcelReport('Verified')"
             [cardData]="{
                 title: 'Verified',
                 count: this.verifiedRecords,
@@ -27,7 +27,7 @@
             }"
             ></app-card>
 
-            <app-card (click)="generateExcelReport('POSTED')"
+            <app-card (click)="generateExcelReport('Posted')"
             [cardData]="{
                 title: 'Posted',
                 count: this.postedRecords,
@@ -35,7 +35,7 @@
             }"
             ></app-card>
 
-            <app-card (click)="generateExcelReport('FAILED')"
+            <app-card (click)="generateExcelReport('Failed')"
             [cardData]="{
                 title: 'Failed',
                 count: this.failedRecords,

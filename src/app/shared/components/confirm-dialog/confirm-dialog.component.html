@@ -26,6 +26,7 @@
 
       <button
         type="button"
+        [disabled]="isLoading"
         (click)="onConfirm()"
         [ngClass]="{
           'bg-[#00A5E4] hover:bg-[#2A5CAA] !text-white': !isWarning,
@@ -33,7 +34,7 @@
         }"
         class="w-32 h-10 text-sm font-medium rounded-md transition"
       >
-        {{ confirmText }}
+        {{ isLoading ? 'Saving...' : confirmText }}
       </button>
     </div>
   </mat-dialog-content>
