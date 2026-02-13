@@ -9,6 +9,7 @@
 
 .tailwind-date-field .mat-mdc-form-field-flex {
   height: 100%;
+
   align-items: center;
 }
 
@@ -66,4 +67,37 @@
   // margin-bottom: 30px;
   border-radius: 16px;
   background-color: transparent; 
+}
+
+
+/* Slide In/Out Animations */
+@keyframes slideInFromLeft {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOutToRight {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+/* Animation Classes */
+.slide-in {
+  animation: slideInFromLeft 500ms ease-in-out forwards;
+}
+
+.slide-out {
+  animation: slideOutToRight 500ms ease-in-out forwards;
 }

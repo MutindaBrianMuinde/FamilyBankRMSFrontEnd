@@ -133,13 +133,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   maxDate = new Date().toISOString().split("T")[0];
   moduleCategory: string = 'single-gl';
   defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
-  multiGLTabs: string[] = ['Variance', 'Recon Details'];
+  multiGLTabs: string[] = ['Recon Details'];
   allStatusTabs: string[] | null = [...this.defaultTabs]
 
 
   defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
   reconTabColumns: string[] = ['select', 'moduleName', 'glAccount', 'tranAmount', 'reconDate', 'status'];
-  varianceTabColumns: string[] = ['glName', 'glID', 'currency', 'varianceAmount'];
+  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'currency', 'sourceVariance', 'destinationVariance', 'netComputedVariance'];
 
 
   defaultTabsStatus(defaultTabName: string): string {
@@ -290,6 +290,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     console.log("Changing Tab", tab)
     this.activeTab = tab;
     this.currentPage = 0;
+    if(tab === 'Variance') {
+        await this.computeVariance();  
+     } 
     if (this.moduleCategory === 'multi-gl') {
       if(tab === 'Variance') {
         await this.computeVariance();  
@@ -342,19 +345,27 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  tabsToRender(): string[]{
-    const tabs = this.allStatusTabs ?? this.multiGLTabs;
+  tabsToRender: string[] = [];
+  showCheckVariance: boolean = false;
+  showCheckVarianceTransitioning: boolean = false;
+  getTabsToRender(): string[]{
+    this.tabsToRender = this.allStatusTabs ?? this.multiGLTabs;
 
   // Only apply extra rule when multiGLTabs is used
   if (
-    tabs === this.multiGLTabs &&
     this.selectedModule &&
-    this.selectedModule.varianceCheck !== true
+    this.selectedModule.varianceCheck === true
   ) {
-    return tabs.slice(1); // remove index 0
+    this.showCheckVariance = true;
+    this.showCheckVarianceTransitioning = true;
+    //insert Variance tab before Recon Details
+    this.tabsToRender = ['Variance',...this.tabsToRender]
+  }else {
+    this.showCheckVariance = false;
+    this.showCheckVarianceTransitioning = false;
   }
-
-  return tabs;
+  // this.onTabChange(this.tabsToRender[0]) // default to first tab
+  return this.tabsToRender;
   }
 
   selectedModuleFields: string[] = [];
@@ -516,6 +527,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   async getTablePreferences(selectedStatusClassificationName?: string) {
+    if(selectedStatusClassificationName === 'Variance' || selectedStatusClassificationName === 'Recon Details') return
     try {
       //Do HTTP Request and await response
       const response = await firstValueFrom(
@@ -1051,9 +1063,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
+    this.isLoading = true
+    
     //Create Variance Table Columns
     this.selectedModuleFields = this.varianceTabColumns
     this.displayedActions = []
+    console.log("computing variance with columns", this.selectedModuleFields);
     this.updateColumns()
     const params = {
       moduleTypeId: this.selectedModuleTypeId,
@@ -1063,9 +1078,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     try {
       const response = await firstValueFrom(
         this.reconService.computeVariance(params)
-          .pipe(takeUntil(this.subject))
-      )
+          .pipe(takeUntil(this.subject)))
 
+      if(response){
+        this.isLoading=false;
+          this.showCheckVarianceTransitioning = false;
+          this.showCheckVariance = false;
+      }
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
@@ -1073,6 +1092,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
+
     } finally {
     }
 
