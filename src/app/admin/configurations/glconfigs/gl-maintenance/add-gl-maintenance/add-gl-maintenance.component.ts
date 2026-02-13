@@ -210,7 +210,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  private populateForm(gl: any): void {
+private populateForm(gl: any): void {
   this.step1Form.patchValue({
     glName: gl.glName,
     glNumber: gl.glNumber,
@@ -225,17 +225,17 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   if (this.moduleTypes.length > 0) {
     this.toggleStatementField(gl.moduleTypeId);
   } else {
-    const sub = this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response) => {
-        const data = response.result?.data || response;
-        this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.id,
-          name: item.moduleName || item.name,
-          glNumberMatchWithStatementAccount: !!item.glNumberMatchWithStatementAccount
-        })) : [];
-        this.toggleStatementField(gl.moduleTypeId);
-      }
-    });
+    this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (moduleTypes: LookupItem[]) => {
+          this.moduleTypes = moduleTypes;
+          this.toggleStatementField(gl.moduleTypeId);
+        },
+        error: (err) => {
+          console.error('Error loading module types:', err);
+        }
+      });
   }
 
   setTimeout(() => {
