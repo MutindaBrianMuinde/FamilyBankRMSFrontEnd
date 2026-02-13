@@ -17,4 +17,5 @@ export interface User{
   token?:string;
   img?: string;
   phoneNumber?:string;
+  status?: string;
 }

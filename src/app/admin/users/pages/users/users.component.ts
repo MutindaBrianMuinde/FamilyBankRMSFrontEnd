@@ -79,17 +79,32 @@ export class UsersComponent extends BaseComponent implements OnInit {
       onClick: (row: User) => this.detailsCall(row),
     },
     { label: "Edit", icon: "edit", onClick: (row: User) => this.editCall(row) },
-    {
-      label: "Lock",
-      icon: "lock",
-      onClick: (row: User) => this.lockAccountCall(row),
-      show: (row: any) => row.status?.toLowerCase() === "active", 
+     {
+    label: "Lock",
+    icon: "lock",
+    onClick: (row: User) => this.lockAccountCall(row),
+    show: (row: User) => this.getNormalizedStatus(row) === "active",
+  },
+     {
+    label: "Unlock",
+    icon: "lock_open",
+    onClick: (row: User) => this.unLockAccountCall(row),
+    show: (row: User) => this.getNormalizedStatus(row) === "locked",
+  },
+     {
+      label: "Update Role",
+      icon: "admin_panel_settings",
+      onClick: (row: User) => this.detailsCall(row),
     },
     {
-      label: "Unlock",
-      icon: "lock_open",
+      label: "Reset Password",
+      icon: "vpn_key",
+      onClick: (row: User) => this.resetPassword(row),
+    },
+    {
+      label: "Kill Session",
+      icon: "logout",
       onClick: (row: User) => this.unLockAccountCall(row),
-      show: (row: any) => row.status?.toLowerCase() === "locked", 
     },
   ];
 
@@ -98,6 +113,10 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.getAllUsers();
     this.getUserAnalytics();
   }
+
+  private getNormalizedStatus(row: User): string {
+  return (row?.status ?? "").trim().toLowerCase();
+}
 
   refresh() {
     this.getAllUsers();
