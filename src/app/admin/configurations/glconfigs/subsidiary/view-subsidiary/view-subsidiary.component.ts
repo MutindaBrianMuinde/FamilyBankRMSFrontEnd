@@ -76,6 +76,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   }
 
   loadSubsidiary(id: number): void {
+    this.loading = true;
     this.subsidiaryService.getSubsidiaryById(id).subscribe({
       next: (res) => {
         this.subsidiary = res;

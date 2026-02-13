@@ -5,7 +5,7 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 
 export interface ModuleTypeOption {
-  id: number | null; 
+  id: string  | null; 
   name: string;
 }
 
@@ -43,7 +43,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   module = '';
   component = 'recon-status';
 
-  @Output() moduleTypeChanged = new EventEmitter<number | null>();
+  @Output() moduleTypeChanged = new EventEmitter<string  | null>();
   @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
 
   moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
