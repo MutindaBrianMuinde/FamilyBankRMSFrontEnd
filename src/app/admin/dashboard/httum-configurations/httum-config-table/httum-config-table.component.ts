@@ -306,7 +306,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     if (value === 'pending_delete') {
       return {
         text: 'Pending Delete',
-        class: 'text-gray-600 bg-gray-200'
+        class: 'text-red-400 bg-[#2A5CAA]/10'
       };
     }
   }

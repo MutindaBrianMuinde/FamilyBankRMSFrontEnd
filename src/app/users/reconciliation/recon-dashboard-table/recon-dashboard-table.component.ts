@@ -82,9 +82,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes["data"]) {
       this.applyFilter();
       this.updatePagedData();
-      // // Clear selection when data changes
-      // this.selection.clear();
-      // this.cdr.detectChanges();
     }
   }
 
@@ -156,24 +153,6 @@ export class ReconDashboardTableComponent implements OnChanges {
         });
       }
     });
-  
-    // const dialogRef = this.dialog.open(VerifyHttumComponent, {
-    //   width: "400px",
-    //   data: {
-    //     data: exceptionId,
-    //     action: "Delete",
-    //     title: this.activeTab,
-    //   }
-    // });
-    // dialogRef.afterClosed().subscribe((result) => {
-    //   if (result === 'success') {
-    //     console.log('result', result);
-    //     this.selection.clear();          // ✅ clear selected rows
-    //     this.triggerAnalytics.emit();    // ✅ parent refetches data
-    //     this.pageIndex = 0;              // optional: reset pagination
-    //     this.updatePagedData();          // ✅ redraw table
-    //   }
-    // });
   }
 
   verifyHTTUM() {
@@ -213,24 +192,6 @@ export class ReconDashboardTableComponent implements OnChanges {
         });
       }
     });
-  
-    // const dialogRef = this.dialog.open(VerifyHttumComponent, {
-    //   width: "400px",
-    //   data: {
-    //     data: exceptionId,
-    //     action: "Delete",
-    //     title: "Verify HTTUM",
-    //   }
-    // });
-    // dialogRef.afterClosed().subscribe((result) => {
-    //   if (result === 'success') {
-    //     console.log('result', result);
-    //     this.selection.clear();          // ✅ clear selected rows
-    //     this.triggerAnalytics.emit();    // ✅ parent refetches data
-    //     this.pageIndex = 0;              // optional: reset pagination
-    //     this.updatePagedData();          // ✅ redraw table
-    //   }
-    // });
   }
   
   get pageStart(): number {

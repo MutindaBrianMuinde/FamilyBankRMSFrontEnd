@@ -122,7 +122,7 @@
                 {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
               </span>
 
-              <span *ngSwitchDefault class="truncate block cursor-pointer text-left"
+              <!-- <span *ngSwitchDefault class="truncate block cursor-pointer text-left"
                 [style.maxWidth]="col.width || '100%'" [title]="row?.[col.field]">
                 <ng-container *ngIf="col.field === 'index'; else normalField">
                   {{ getRowNumber(i) }}
@@ -131,7 +131,30 @@
                 <ng-template #normalField>
                   {{ row?.[col.field] }}
                 </ng-template>
-              </span>
+              </span> -->
+
+                            <ng-container *ngSwitchDefault>
+
+                                <!-- INDEX -->
+                                <ng-container *ngIf="col.field === 'index'">
+                                    {{ getRowNumber(i) }}
+                                </ng-container>
+
+                                <!-- TRAN PARTICULAR (WRAP + FIXED WIDTH) -->
+                                <ng-container *ngIf="col.field === 'reason' || col.field === 'verifierRemarks'">
+                                    <div class="max-w-[320px] whitespace-normal break-words leading-snug">
+                                        {{ row?.[col.field] }}
+                                    </div>
+                                </ng-container>
+
+                                <!-- ALL OTHER FIELDS -->
+                                <ng-container *ngIf="col.field !== 'index' && col.field !== 'reason' && col.field !== 'verifierRemarks'">
+                                    <span class="truncate">
+                                        {{ row?.[col.field] }}
+                                    </span>
+                                </ng-container>
+
+                            </ng-container>
 
             </ng-container>
           </td>

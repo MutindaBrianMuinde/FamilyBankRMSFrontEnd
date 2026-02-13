@@ -8,6 +8,7 @@ import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { ModuleTypeOption } from '../../httum-configurations/httum-config-table/httum-config-table.component';
+import { HttpParams } from '@angular/common/http';
 
 interface VerifyResponse {
   data: {
@@ -69,6 +70,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   pageIndex = 0;
   pageSize = 10;
   searchValue: string;
+  telcom: any;
 
   filteredData: any[] = [];
   pagedData: any[] = [];
@@ -228,6 +230,42 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
     return this.pageTitle === 'Pending HTTUM';
   }
 
+  postHTTUM(): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Post HTTUM Records',
+        message: `Are you sure you want to post HTTUM records?`,
+        confirmText: 'Post',
+        cancelText: 'Cancel',
+      }
+    });
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("telcom", this.telcom)
+        this.httumService.postHttum(params).subscribe({
+          next: (res) => {
+            this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();          // ✅ clear selected rows
+            this.triggerAnalytics.emit();    // ✅ parent refetches data
+            this.pageIndex = 0;              // optional: reset pagination
+            this.updatePagedData();  
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.message ||
+              'Approval failed';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
+      }
+    });
+  }
+
   verifyHTTUM() {
     let exceptionId = this.selection.selected.map((selected) => {
       return (selected.rrn);
@@ -265,24 +303,6 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         });
       }
     });
-
-    // const dialogRef = this.dialog.open(VerifyHttumComponent, {
-    //   width: "400px",
-    //   data: {
-    //     data: exceptionId,
-    //     action: "Delete",
-    //     title: "Pending HTTUM",
-    //   }
-    // });
-    // dialogRef.afterClosed().subscribe((result) => {
-    //   if (result === 'success') {
-    //     console.log('result', result);
-    //     this.selection.clear();          // ✅ clear selected rows
-    //     this.triggerAnalytics.emit();    // ✅ parent refetches data
-    //     this.pageIndex = 0;              // optional: reset pagination
-    //     this.updatePagedData();          // ✅ redraw table
-    //   }
-    // });
   }
 
   onSearchChange(value: string) { 
@@ -373,10 +393,22 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
       };
     }
+    if (status === true || status === 1 || value === 'posted') {
+      return {
+        text: 'Posted',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
     if (status === false || status === 0 || value === 'pending') {
       return {
         text: 'Pending',
         class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'failed') {
+      return {
+        text: 'Failed',
+        class: 'text-red-400 bg-[#2A5CAA]/10' 
       };
     }
     return {

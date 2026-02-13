@@ -69,81 +69,82 @@ export class ViewRollbackComponent {
   }
 
   loadRollbackDetails(id: number, status?: string): void {
-  this.loading = true;
+    this.loading = true;
 
-  const params = new HttpParams()
-    .set('requestStatus', this.statusParam ?? '')
-    .set('page', 0)
-    .set('size', 10)
-    .append('sortBy', 'id')
-    .append('sortBy', 'desc');
+    const params = new HttpParams()
+      .set('requestStatus', this.statusParam ?? '')
+      .set('page', 0)
+      .set('size', 10)
+      .set('sortBy', 'id')
+      .set('direction', 'desc');
 
-  this.rollbackService.fetchRollback(params)
-    .pipe(takeUntil(this.subject))
-    .subscribe({
-      next: (response) => {
+    this.rollbackService.fetchRollback(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (response) => {
 
-        const rollbackData = response?.result?.data?.[0];
-        if (!rollbackData) {
-          this.snackbar.alertError('No rollback data found');
+          const rollbackList = response?.result?.data ?? [];
+
+          // ✅ Find rollback by ID from route
+          const rollbackData = rollbackList.find(
+            (item: any) => item.id === id
+          );
+
+          if (!rollbackData) {
+            this.snackbar.alertError('Rollback not found for ID: ' + id);
+            this.loading = false;
+            return;
+          }
+
+          this.rollback = rollbackData;
+
+          // Build features
+          this.rollbackFeatures = {
+            leftColumn: [
+              { label: 'Maker Reason', value: rollbackData.reason },
+              { label: 'Requested By', value: rollbackData.requestedBy },
+            ],
+            rightColumn: [
+              { label: 'Checker Reason', value: rollbackData.verifierRemarks },
+              { label: 'Verified By', value: rollbackData.verifiedBy },
+              { label: 'Verified At', value: this.formatDotNetDate(rollbackData.verifiedAt) },
+            ]
+          };
+
+          this.buildView(rollbackData);
+
+          const glIds: number[] = rollbackData.glMaintenanceId ?? [];
+
+          if (!glIds.length) {
+            this.buildTabs([]);
+            this.loading = false;
+            return;
+          }
+
+          const glRequests = glIds.map(glId =>
+            this.configService.getGLAccountById(glId)
+          );
+
+          forkJoin(glRequests)
+            .pipe(takeUntil(this.subject))
+            .subscribe({
+              next: (glAccounts) => {
+                this.glAccounts = glAccounts;
+                this.buildTabs(this.glAccounts);
+                this.loading = false;
+              },
+              error: (err) => {
+                this.snackbar.alertError('Failed to load GL accounts: ' + err.message);
+                this.loading = false;
+              }
+            });
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load rollback data: ' + err.message);
           this.loading = false;
-          return;
         }
-
-        this.rollback = rollbackData;
-        console.log('Loaded rollback data:', this.rollback);
-
-        // ✅ Build rollback features
-        this.rollbackFeatures = {
-          leftColumn: [
-            { label: 'Maker Reason', value: rollbackData.reason },
-            { label: 'Requested By', value: rollbackData.requestedBy },
-          ],
-          rightColumn: [
-            { label: 'Checker Reason', value: rollbackData.verifierRemarks },
-            { label: 'Verified By', value: rollbackData.verifiedBy },
-            { label: 'Verified At', value: this.formatDotNetDate(rollbackData.verifiedAt) },
-          ]
-        };
-
-        this.buildView(rollbackData);
-
-        // ✅ Extract GL Maintenance IDs
-        const glIds: number[] = rollbackData.glMaintenanceId ?? [];
-
-        if (!glIds.length) {
-          this.buildTabs([]);
-          this.loading = false;
-          return;
-        }
-
-        // ✅ Fetch GL Accounts by IDs
-        const glRequests = glIds.map(id =>
-          this.configService.getGLAccountById(id)
-        );
-
-        forkJoin(glRequests)
-          .pipe(takeUntil(this.subject))
-          .subscribe({
-            next: (glAccounts) => {
-              this.glAccounts = glAccounts;
-              console.log('Loaded GL accounts:', this.glAccounts);
-              this.buildTabs(this.glAccounts);
-              this.loading = false;
-            },
-            error: (err) => {
-              this.snackbar.alertError('Failed to load GL accounts: ' + err.message);
-              this.loading = false;
-            }
-          });
-      },
-      error: (err) => {
-        this.snackbar.alertError('Failed to load rollback data: ' + err.message);
-        this.loading = false;
-      }
-    });
-}
-
+      });
+  }
   
   formatDotNetDate(dateArray: number[]): string {
     if (!dateArray || dateArray.length < 3) return '';

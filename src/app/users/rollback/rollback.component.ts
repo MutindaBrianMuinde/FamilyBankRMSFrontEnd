@@ -20,9 +20,9 @@ export class RollbackComponent implements OnInit{
   isLoading = true;
 
   statusOptions = [
-    { id: 'PENDING_APPROVAL', name: 'PENDING' },
-    { id: 'APPROVED', name: 'APPROVED' },
-    { id: 'REJECTED', name: 'REJECTED' },
+    { id: 'PENDING_APPROVAL', name: 'Pending' },
+    { id: 'APPROVED', name: 'Approved' },
+    { id: 'REJECTED', name: 'Rejected' },
   ];
 
   selectedStatus: '' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = '';
@@ -40,7 +40,7 @@ export class RollbackComponent implements OnInit{
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Pending Reason", field: "reason", width: "20ch"},
+    { label: "Pending Reason", field: "reason" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 
@@ -49,7 +49,7 @@ export class RollbackComponent implements OnInit{
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Rejection Reason", field: "verifierRemarks", width: "20ch" },
+    { label: "Rejection Reason", field: "verifierRemarks" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 
@@ -58,7 +58,7 @@ export class RollbackComponent implements OnInit{
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Approval Reason", field: "verifierRemarks", width: "20ch" },
+    { label: "Approval Reason", field: "verifierRemarks" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 

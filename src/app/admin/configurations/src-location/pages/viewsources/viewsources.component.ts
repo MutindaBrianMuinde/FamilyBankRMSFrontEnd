@@ -145,6 +145,11 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     return path.split('.').reduce((current, prop) => current?.[prop], obj);
   }
 
+  private truncateTo20Ch(value?: string): string {
+    if (!value) return '-';
+    return value.length > 60 ? value.substring(0, 60) + '...' : value;
+  }
+
   buildSourceFeatures(source: FileSource): void {
     const sourceType = source.sourceType;
 
@@ -162,8 +167,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
         this.sourceFeatures = {
           leftColumn: [
             { label: 'Source Type', value: sourceType },
-            { label: 'Local Path', value: source.localPath || '-' },
-            { label: 'Remote Path', value: source.remotePath || '-' },
+            { label: 'Local Path', value: this.truncateTo20Ch(source.localPath) || '-' },
+            { label: 'Remote Path', value: this.truncateTo20Ch(source.remotePath) || '-' },
             { label: 'Hostname', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
             { label: 'Username', value: source.username || '-' },
@@ -295,9 +300,9 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
           { label: 'File Name', field: 'fileName' },
           { label: 'File Type', field: 'fileType' },
           { label: 'Source Type', field: 'sourceType' },
-          { label: 'GL Account', field: 'glMaintenance.glName' },
-          { label: 'GL Number', field: 'glMaintenance.glNumber' },
-          { label: 'Status', field: 'glMaintenance.status', type: 'badge' },
+          { label: 'GL Account', field: 'glMaintenanceName' },
+          { label: 'GL Number', field: 'glMaintenanceNumber' },
+          { label: 'Status', field: 'status', type: 'badge' },
         ],
         actions: [
           {
@@ -305,8 +310,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
             icon: 'visibility',
             onClick: (row: any) =>
               this.router.navigate([
-                '/admin/configurations/gl-maintenance/view',
-                row.glMaintenance?.id || row.glMaintenanceId,
+                "/admin/configurations/file-configs/view",
+                row.id,
               ]),
           },
         ],
@@ -325,7 +330,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
   }
 
   editSourceLocation(id: number): void {
-    this.router.navigate(['/admin/configurations/src-location/edit', id], {
+    this.router.navigate(['/admin/configurations/src-location/file-sources/add', id], {
       state: {
         function_type: 'EDIT',
         data: this.fileSource,

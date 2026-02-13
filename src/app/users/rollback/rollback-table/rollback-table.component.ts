@@ -297,7 +297,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     if (value === 'rejected') {
       return {
         text: 'Rejected',
-        class: 'text-gray-600 bg-gray-200'
+        class: 'text-red-400 bg-[#2A5CAA]/10' 
       };
     }
   }

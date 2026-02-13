@@ -61,6 +61,25 @@
             </span>
         </button>
     </ng-container>
+
+    <ng-container>
+        <button *ngIf="pageTitle === 'Verified HTTUM'"
+            (click)="postHTTUM()"
+            matTooltip="{{'Post'}}"
+            matTooltipPosition="below"
+            class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+            style="font-family: Inter, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
+            <mat-icon class="!text-[17px] leading-none text-white">
+                check_circle
+            </mat-icon>
+
+            <span
+                class="text-[14px] leading-none tracking-tight text-white">
+                Post
+            </span>
+        </button>
+    </ng-container>
 </div>
 
 <div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
@@ -135,27 +154,38 @@
             <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
                 style="font-family: Inter, Helvetica, Arial, sans-serif"
                 [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
-                <ng-container [ngSwitch]="col.type">
+                <ng-container [ngSwitch]="col.field">
 
-                <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
-                    [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
-                    {{ getStatusBadgeClass(row?.[col.field]).text }}
-                </span>
-
-                <span *ngSwitchCase="'date'" class="text-center block">
-                    {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
-                </span>
-
-                <span *ngSwitchDefault class="truncate block cursor-pointer text-left"
-                    [style.maxWidth]="col.width || '100%'" [title]="row?.[col.field]">
-                    <ng-container *ngIf="col.field === 'index'; else normalField">
-                    {{ getRowNumber(i) }}
+                    <!-- ROW CHECKBOX -->
+                    <ng-container *ngSwitchCase="'select'">
+                        <input
+                        *ngIf="showSelectColumn"
+                        type="checkbox"
+                        [checked]="selection.isSelected(row)"
+                        (click)="toggleRow(row, $event)"
+                        class="cursor-pointer accent-[#2A5CAA]"
+                        />
                     </ng-container>
 
-                    <ng-template #normalField>
-                    {{ row?.[col.field] }}
-                    </ng-template>
-                </span>
+                    <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
+                        [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
+                        {{ getStatusBadgeClass(row?.[col.field]).text }}
+                    </span>
+
+                    <span *ngSwitchCase="'date'" class="text-center block">
+                        {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
+                    </span>
+
+                    <span *ngSwitchDefault class="truncate block cursor-pointer text-left"
+                        [style.maxWidth]="col.width || '100%'" [title]="row?.[col.field]">
+                        <ng-container *ngIf="col.field === 'index'; else normalField">
+                        {{ getRowNumber(i) }}
+                        </ng-container>
+
+                        <ng-template #normalField>
+                        {{ row?.[col.field] }}
+                        </ng-template>
+                    </span>
 
                 </ng-container>
             </td>

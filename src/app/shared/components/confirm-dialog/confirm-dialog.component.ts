@@ -17,11 +17,12 @@ export interface ConfirmDialogData {
 })
 export class ConfirmDialogComponent {
 
- title: string;
+  title: string;
   message: string;
   confirmText: string;
   cancelText: string;
   isWarning: boolean;
+  isLoading: boolean = false;
 
   constructor(
     public dialogRef: MatDialogRef<ConfirmDialogComponent>,
@@ -39,6 +40,7 @@ export class ConfirmDialogComponent {
   }
 
   onConfirm(): void {
+    this.isLoading = true;
     this.dialogRef.close(true);
   }
 

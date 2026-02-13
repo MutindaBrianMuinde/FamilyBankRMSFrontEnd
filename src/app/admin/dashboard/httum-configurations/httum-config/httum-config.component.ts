@@ -306,7 +306,7 @@ export class HttumConfigComponent implements OnInit {
         width: '600px',
         data: {
           title: 'Delete HTTUM Configuration',
-          message: `Are you sure you want to delete the HTTUM configuration ${data.moduleName}?`,
+          message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
           confirmText: 'Delete',
           cancelText: 'Cancel',
         }
@@ -316,7 +316,7 @@ export class HttumConfigComponent implements OnInit {
         if (result) {
           this.httumService.verifyHTTUMConfig(data.id).subscribe({
             next: (res) => {
-              this.snackbar.alertSuccess(`Successfully deleted HTTUM Configuration: ${data.moduleName}`);
+              this.snackbar.alertSuccess(`Successfully deleted HTTUM Configuration: "${data.moduleName}"`);
               this.loadAllHTTUMConfig(); 
             },
             error: (err) => {
@@ -335,7 +335,7 @@ export class HttumConfigComponent implements OnInit {
         width: '600px',
         data: {
           title: 'Approve HTTUM Configuration',
-          message: `Are you sure you want to approve the HTTUM configuration ${data.moduleName}?`,
+          message: `Are you sure you want to approve the HTTUM configuration "${data.moduleName}"?`,
           confirmText: 'Approve',
           cancelText: 'Cancel',
         }
@@ -368,7 +368,7 @@ export class HttumConfigComponent implements OnInit {
         width: '600px',
         data: {
           title: 'Delete HTTUM Configuration',
-          message: `Are you sure you want to delete the HTTUM configuration ${data.moduleName}?`,
+          message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
           confirmText: 'Delete',
           cancelText: 'Cancel',
         }
