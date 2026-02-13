@@ -20,9 +20,9 @@ export class RollbackComponent implements OnInit{
   isLoading = true;
 
   statusOptions = [
-    { id: 'PENDING_APPROVAL', name: 'PENDING' },
-    { id: 'APPROVED', name: 'APPROVED' },
-    { id: 'REJECTED', name: 'REJECTED' },
+    { id: 'PENDING_APPROVAL', name: 'Pending' },
+    { id: 'APPROVED', name: 'Approved' },
+    { id: 'REJECTED', name: 'Rejected' },
   ];
 
   selectedStatus: '' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = '';

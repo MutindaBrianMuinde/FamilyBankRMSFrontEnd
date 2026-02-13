@@ -10,7 +10,7 @@ import { NavigationExtras, Router } from '@angular/router';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
-export type HttumStatus = 'PENDING' | 'VERIFIED' | 'POSTED' | 'FAILED';
+export type HttumStatus = 'Pending' | 'Verified' | 'Posted' | 'Failed';
 
 @Component({
   selector: 'app-httum-records',
@@ -26,19 +26,19 @@ export class HttumRecordsComponent implements OnInit {
   });
 
   statusOptions = [
-    { label: 'Pending HTTUM', value: 'PENDING' },
-    { label: 'Verified HTTUM', value: 'VERIFIED' },
-    { label: 'Posted HTTUM', value: 'POSTED' },
-    { label: 'Failed HTTUM', value: 'FAILED' },
+    { label: 'Pending HTTUM', value: 'Pending' },
+    { label: 'Verified HTTUM', value: 'Verified' },
+    { label: 'Posted HTTUM', value: 'Posted' },
+    { label: 'Failed HTTUM', value: 'Failed' },
   ];
 
   selectedStatus: string = '';
 
   httumDataMap: Record<HttumStatus, any[]> = {
-    PENDING: [],
-    VERIFIED: [],
-    POSTED: [],
-    FAILED: [],
+    Pending: [],
+    Verified: [],
+    Posted: [],
+    Failed: [],
   };
 
   pendingRecords: number = 0;
@@ -103,10 +103,10 @@ export class HttumRecordsComponent implements OnInit {
   maxDate = new Date().toISOString().split("T")[0];
 
   columnsByStatus = {
-    PENDING: this.pendingColumns,
-    VERIFIED: this.approvedColumns,
-    POSTED: this.postedColumns,
-    FAILED: this.failedColumns,
+    Pending: this.pendingColumns,
+    Verified: this.approvedColumns,
+    Posted: this.postedColumns,
+    Failed: this.failedColumns,
   };
 
   defaultColumns = this.approvedColumns;
@@ -142,10 +142,10 @@ export class HttumRecordsComponent implements OnInit {
 
   get currentTableSubtitle(): string {
     switch (this.selectedStatus) {
-      case 'PENDING': return 'List of pending httum in the system.';
-      case 'VERIFIED': return 'List of approved httum in the system.';
-      case 'POSTED': return 'List of posted httum in the system.';
-      case 'FAILED': return 'List of failed httum in the system.';
+      case 'Pending': return 'List of pending httum in the system.';
+      case 'Verified': return 'List of approved httum in the system.';
+      case 'Posted': return 'List of posted httum in the system.';
+      case 'Failed': return 'List of failed httum in the system.';
       default: return 'List of HTTUM in the system';
     }
   }
@@ -248,16 +248,16 @@ export class HttumRecordsComponent implements OnInit {
   // Helper method to update specific status count
   private updateCountForStatus(status: HttumStatus, count: number): void {
     switch (status) {
-      case 'PENDING':
+      case 'Pending':
         this.pendingRecords = count;
         break;
-      case 'VERIFIED':
+      case 'Verified':
         this.verifiedRecords = count;
         break;
-      case 'POSTED':
+      case 'Posted':
         this.postedRecords = count;
         break;
-      case 'FAILED':
+      case 'Failed':
         this.failedRecords = count;
         break;
     }

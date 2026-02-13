@@ -240,7 +240,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
 }
 
   viewUser(user: any): void {
-    this.router.navigate(['/admin/users/view', user.id]);
+    this.router.navigate(['/admin/user-accounts/view-account', user.id]);
   }
 
   ngOnDestroy(): void {

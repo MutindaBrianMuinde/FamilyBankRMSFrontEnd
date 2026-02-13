@@ -89,6 +89,8 @@ export class AddHttumRecordsComponent implements OnInit {
       return;
     }
 
+    this.isLoading = true;
+
     const updates = this.particularsArray.value.map(particular => {
       // body INCLUDES id
       return this.httumService

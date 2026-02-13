@@ -102,17 +102,17 @@ export class ViewHttumRecordsComponent {
 
   buildView(data: any) {
     this.leftColumnFields = [
-      { label: 'Module Name', value: data.moduleName },
-      { label: 'Batch Number', value: data.batchNumber },
-      { label: 'Transaction Type', value: data.transactionType },
-      { label: 'Approval Status', value: data.approvalStatus }
+      { label: 'Currency', value: data.accCurrency },
+      { label: 'Batch Number', value: data.valueDate },
+      { label: 'Transaction Type', value: data.tranType },
+      { label: 'Status', value: data.status }
     ];
 
     this.rightColumnFields = [
       { label: 'Created By', value: data.createdBy },
       { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
       { label: 'Verified By', value: data.verifiedBy },
-      { label: 'Verified On', value: this.formatDotNetDate(data.verifiedDate) }
+      { label: 'Verified On', value: this.formatDotNetDate(data.verifiedAt) }
     ];
 
     const formattedParticulars = (data.particulars || []).map((item: any) => ({
