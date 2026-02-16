@@ -76,14 +76,14 @@ export class RollbackComponent implements OnInit{
   readonly pendingActions = [
     ...this.baseActions,
     {
-      label: "Approve",
-      icon: "check_circle",
-      onClick: (row: any) => this.approveRollback(row),
-    },
-    {
       label: "Edit",
       icon: "edit",
       onClick: (row: any) => this.editRollback(row),
+    },
+    {
+      label: "Approve",
+      icon: "check_circle",
+      onClick: (row: any) => this.approveRollback(row),
     },
     {
       label: "Reject",
