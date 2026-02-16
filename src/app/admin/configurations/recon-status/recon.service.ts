@@ -1,9 +1,25 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, throwError } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import { truncate } from 'fs/promises';
+
+
+
+
+
+interface ApiResponse {
+  result?: {
+    data?: any[];
+  };
+  data?: any[];
+}
+
+export interface ModuleType {
+  id: number;
+  name: string;
+}
 
 export enum OperationType {
   AMOUNT_DIFF = 'AMOUNT_DIFF',
@@ -211,26 +227,56 @@ export class ReconService {
   }
 
 
-  getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
+
+   getAllModuleTypes(
+    page: number = 0,
+    size: number = 1000,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<ModuleType[]> {
     const params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
       .set('sortBy', sortBy)
       .set('direction', direction);
-
-    return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
+  
+    return this.http.get<ApiResponse>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
       map(response => {
-        console.log('Module types response:', response);
         const data = response.result?.data || response.data || [];
         return Array.isArray(data)
-          ? data.map((item: any) => ({
-            id: item.id,
-            name: item.moduleName || item.name
-          }))
+          ? data.map(item => ({
+              id: item.id,
+              name: item.moduleName || item.name
+            }))
           : [];
+      }),
+      catchError(error => {
+        console.error('Error fetching module types:', error);
+        return throwError(() => error);
       })
     );
   }
+
+  // getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
+  //   const params = new HttpParams()
+  //     .set('page', page.toString())
+  //     .set('size', size.toString())
+  //     .set('sortBy', sortBy)
+  //     .set('direction', direction);
+
+  //   return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
+  //     map(response => {
+  //       console.log('Module types response:', response);
+  //       const data = response.result?.data || response.data || [];
+  //       return Array.isArray(data)
+  //         ? data.map((item: any) => ({
+  //           id: item.id,
+  //           name: item.moduleName || item.name
+  //         }))
+  //         : [];
+  //     })
+  //   );
+  // }
 
 
 
