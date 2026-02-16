@@ -404,40 +404,39 @@ getAllUsers() {
     this.contextMenu.openMenu();
   }
 
-  killSession(item: any): void {
-    if (!item?.isLoggedIn) {
-      return;
-    }
+ killSession(item: any): void {
+  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    disableClose: false,
+    width: "520px",
+    maxWidth: "90vw",
+    panelClass: "app-confirm-dialog",
+    data: {
+      title: "Confirm Session Termination",
+      message: `Are you sure you want to terminate the active session for:<br><strong>${item.email}</strong>?`,
+      confirmText: "Terminate",
+      cancelText: "Cancel",
+    },
+  });
 
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      disableClose: false,
-      width: "520px",
-      maxWidth: "90vw",
-      panelClass: "app-confirm-dialog",
-      data: {
-        title: "Confirm Session Termination",
-        message: `Are you sure you want to terminate the active session for:<br><strong>${item.email}</strong>?`,
-        confirmText: "Terminate",
-        cancelText: "Cancel",
+  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+    if (!confirmed) return;
+
+    this.userService.kickOut(item.email).subscribe({
+      next: () => {
+        this.snackbar.showNotification(
+          "User session terminated successfully.",
+          "snackbar-success"
+        );
+        this.getAllUsers();
+        this.getUserAnalytics();
+      },
+      error: (err) => {
+        this.snackbar.showNotification(
+          err?.error?.message || "This user is not currently logged in.",
+          "snackbar-error"
+        );
       },
     });
-
-    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (!confirmed) return;
-
-      this.userService.kickOut(item.email).subscribe({
-        next: () => {
-          this.snackbar.showNotification(
-            "User session terminated successfully.",
-            "snackbar-success"
-          );
-          this.getAllUsers();
-          this.getUserAnalytics();
-        },
-        error: (err) => {
-          throw new UserError(err.message);
-        },
-      });
-    });
-  }
+  });
+}
 }
