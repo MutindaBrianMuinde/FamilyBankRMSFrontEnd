@@ -37,6 +37,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() columnPreferenceData: any;
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
+  @Input() form: any;
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
   @Input() activeTab: string;
@@ -69,6 +70,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     console.log('tab', this.activeTab);
+    console.log('form', this.form);
     if (changes['columns'] && this.showSelectColumn) {
       const hasSelect = this.columns.some(c => c.field === 'select');
       if (!hasSelect) {
@@ -117,6 +119,11 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   validateHTTUM() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before validating HTTUM records');
+      return;
+    }
+
     let exceptionId = this.selection.selected.map((selected) => {
       return (selected.id);
     })
@@ -156,6 +163,11 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   verifyHTTUM() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before verifying HTTUM records');
+      return;
+    }
+
     let exceptionId = this.selection.selected.map((selected) => {
       return (selected.id);
     })
