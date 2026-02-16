@@ -277,22 +277,22 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
- toggleRowActions(row: any, event: MouseEvent): void {
-  const button = event.currentTarget as HTMLElement;
-  const rect = button.getBoundingClientRect();
-  const spaceBelow = window.innerHeight - rect.bottom;
-  const dropdownHeight = 160; 
-  this.pagedData.forEach(r => {
-    if (r !== row) {
-      r.showMoreActions = false;
-      r.dropdownPosition = null;
-    }
-  });
+  toggleRowActions(row: any, event: MouseEvent): void {
+    const button = event.currentTarget as HTMLElement;
+    const rect = button.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const dropdownHeight = 160; 
+    this.pagedData.forEach(r => {
+      if (r !== row) {
+        r.showMoreActions = false;
+        r.dropdownPosition = null;
+      }
+    });
 
-  const shouldOpenUpward = spaceBelow < dropdownHeight;
-  row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
-  row.showMoreActions = !row.showMoreActions;
-}
+    const shouldOpenUpward = spaceBelow < dropdownHeight;
+    row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+    row.showMoreActions = !row.showMoreActions;
+  }
 
   closeRowActions(row: any) {
     row.showMoreActions = false;
