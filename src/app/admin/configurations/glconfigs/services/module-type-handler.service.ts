@@ -37,6 +37,11 @@ export class ModuleTypeHandlerService {
   get moduleTypes(): ModuleType[] {
     return this.moduleTypesSubject.value;
   }
+
+   // Get current cached value synchronously (alternative method)
+  getCurrentModuleTypes(): ModuleType[] {
+    return this.moduleTypesSubject.value;
+  }
 }
 
 
