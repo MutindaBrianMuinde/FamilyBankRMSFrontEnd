@@ -197,7 +197,7 @@
 
           <div *ngIf="pairIdentifiersPreview.length > 0">
             <app-dynamic-tables [columns]="pairColumns" [data]="pairIdentifiersPreview" [actions]="pairActions"
-              [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false"></app-dynamic-tables>
           </div>
           <div *ngIf="pairIdentifiersPreview.length === 0" class="text-center text-gray-500 py-8">
             No pair identifiers configured.
@@ -363,7 +363,7 @@
 
           <div *ngIf="rulesPreview.length > 0">
             <app-dynamic-tables [columns]="ruleColumns" [data]="rulesPreview" [actions]="ruleActions"
-              [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false"></app-dynamic-tables>
           </div>
           <div *ngIf="rulesPreview.length === 0" class="text-center text-gray-500 py-8">
             No rules configured.
@@ -457,7 +457,7 @@
           <!-- Preview and navigation – unchanged -->
           <div *ngIf="duplicateKeysPreview">
             <app-dynamic-tables [columns]="duplicateColumns" [data]="duplicateKeysPreview ? [duplicateKeysPreview] : []"
-              [actions]="duplicateActions" [showSearch]="false" [buttons]="[]"
+              [actions]="duplicateActions" [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false"
               [showAddButton]="false"></app-dynamic-tables>
           </div>
 
@@ -613,7 +613,7 @@
 
           <div *ngIf="chargeIdentifiersPreview.length > 0">
             <app-dynamic-tables [columns]="chargeColumns" [data]="chargeIdentifiersPreview" [actions]="chargeActions"
-              [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false"></app-dynamic-tables>
           </div>
           <div *ngIf="chargeIdentifiersPreview.length === 0 && hasCharges" class="text-center text-gray-500 py-8">
             No charge identifiers configured.
