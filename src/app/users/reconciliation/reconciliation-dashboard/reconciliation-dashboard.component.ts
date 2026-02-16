@@ -782,7 +782,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       width: '600px',
       data: {
         title: `Generate Summary Transaction Records Excel`,
-        message: `Are you sure you want to generate summary report?`,
+        message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
       }
