@@ -99,7 +99,7 @@ export class ViewHttumConfigComponent {
     ];
   
     this.rightColumnFields = [
-      { label: 'Customer Account Column', value: data.customerAccountColumn },
+      { label: 'Customer Account', value: data.customerAccountColumn },
       { label: 'Status', value: data.approvalStatus },
       { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
     ];

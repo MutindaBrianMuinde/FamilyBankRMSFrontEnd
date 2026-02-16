@@ -45,7 +45,7 @@ export class LockAccountComponent extends BaseComponent implements OnInit {
           if (res.statusCode == 200 || res.statusCode == 201) {
             this.snackbar.showNotification(res.message, "snackbar-success");
 
-            this.dialogRef.close();
+            this.dialogRef.close({ success: true, account: this.account });
           } else {
             this.loading = false;
             throw new UserError(res.message)
