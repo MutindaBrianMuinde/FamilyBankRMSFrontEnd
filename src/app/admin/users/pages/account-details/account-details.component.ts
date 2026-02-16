@@ -156,7 +156,7 @@ export class AccountDetailsComponent {
     this.rightColumnFields = [
       {
         label: 'Logged In',
-        value: user.isLoggedIn === 1 ? 'true' : 'false'
+        value: user.isLoggedIn === 1 ? 'Yes' : 'No'
       },
       { label: 'Created On', value: new Date(user.creationDate).toLocaleDateString() },
     ];
