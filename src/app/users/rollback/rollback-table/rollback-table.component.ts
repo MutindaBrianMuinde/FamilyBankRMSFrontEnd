@@ -208,7 +208,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   applyFilter(): void {
     const term = this.searchText?.trim().toLowerCase();
 
-    if (!term) {
+    if (term) {
       this.filteredData = [...this.data];
     } else {
       this.filteredData = this.data.filter(row =>
@@ -218,7 +218,6 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
       );
     }
 
-    this.pageIndex = 0;
     this.updatePagedData();
   }
 

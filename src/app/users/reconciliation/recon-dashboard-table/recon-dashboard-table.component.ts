@@ -95,14 +95,14 @@ export class ReconDashboardTableComponent implements OnChanges {
   onSearch(): void {
     this.pageIndex = 0;
     this.applyFilter();
-    this.updatePagedData();
   }
 
   applyFilter(): void {
-    if (!this.searchTerm) {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (term) {
       this.filteredData = [...this.data];
     } else {
-      const term = this.searchTerm.toLowerCase();
       this.filteredData = this.data.filter((row) =>
         Object.values(row).some((value) =>
           String(value).toLowerCase().includes(term)
@@ -320,6 +320,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   clearSearch() {
     this.searchText = "";
     this.search.emit("");
+    this.applyFilter();
   }
 
   getRowNumber(index: number): number {

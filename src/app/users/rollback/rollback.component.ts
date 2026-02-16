@@ -92,6 +92,27 @@ export class RollbackComponent implements OnInit{
     },
   ];
 
+  statusCards = [
+    {
+      key: 'PENDING_APPROVAL',
+      title: 'Pending',
+      count: () => this.pendingRollbacks.length,
+      icon: 'pending.svg'
+    },
+    {
+      key: 'APPROVED',
+      title: 'Approved',
+      count: () => this.approvedRollbacks.length,
+      icon: 'approved.svg'
+    },
+    {
+      key: 'REJECTED',
+      title: 'Rejected',
+      count: () => this.rejectedRollbacks.length,
+      icon: 'rejected.svg'
+    }
+  ];
+
   constructor(
     private router: Router,
     private dialog: MatDialog,
@@ -100,6 +121,10 @@ export class RollbackComponent implements OnInit{
 
   ngOnInit(): void {
     this.loadAllRollbacks();
+  }
+
+  onStatusCardClick(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED') {
+    this.onApprovalStatusFilterChange(status);
   }
   
   onApprovalStatusFilterChange(statusId: string | null): void {
@@ -192,6 +217,7 @@ export class RollbackComponent implements OnInit{
           (rejected.result?.data || []).map(r => this.normalizeRollback(r));
 
         // Apply current filter AFTER loading all data
+        this.selectedStatus = 'PENDING_APPROVAL';
         this.updateFilteredRollbacks();
         this.isLoading = false;
       },

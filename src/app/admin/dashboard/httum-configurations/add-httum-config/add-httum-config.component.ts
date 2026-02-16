@@ -163,10 +163,10 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       fixedAmount: [glEntry?.fixedAmount || '', Validators.required],
       amountColumn: [glEntry?.amountColumn || '', Validators.required],
       narrationConfig: this.fb.group({
-        customText: [glEntry?.narrationConfig?.customText || '', Validators.required, Validators.maxLength(10)],
-        columnName: [glEntry?.narrationConfig?.columnName || '', Validators.required],
-        textPosition: [glEntry?.narrationConfig?.textPosition || '', Validators.required],
-        separator: [glEntry?.narrationConfig?.separator || '', Validators.required],
+        customText: [glEntry?.narrationConfig?.customText || '',Validators.maxLength(100)],
+        columnName: [glEntry?.narrationConfig?.columnName || ''],
+        textPosition: [glEntry?.narrationConfig?.textPosition || ''],
+        separator: [glEntry?.narrationConfig?.separator || ''],
         useColumn: [glEntry?.narrationConfig?.useColumn || false],
         useCustomText: [glEntry?.narrationConfig?.useCustomText || false]
       })
