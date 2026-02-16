@@ -83,8 +83,8 @@
 
           <!-- Test Result Message -->
           <div *ngIf="testResultMessage" class="mt-4 p-3 rounded-md" 
-               [ngClass]="testPassed ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'">
-            <p class="text-xs" [ngClass]="testPassed ? 'text-green-700' : 'text-red-700'">
+               [ngClass]="testPassed ? 'bg-blue-50 border border-blue-200' : 'bg-red-50 border border-red-200'">
+            <p class="text-xs" [ngClass]="testPassed ? 'text-blue-700' : 'text-red-700'">
               {{ testResultMessage }}
             </p>
           </div>

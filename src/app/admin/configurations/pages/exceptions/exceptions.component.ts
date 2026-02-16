@@ -341,8 +341,8 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.onboardForm.reset();
           this.selectedFile = null;
-          this.testPassed = false;
-          this.testResultMessage = "";
+          this.testPassed = true;
+          this.testResultMessage = res.message;
         },
         error: (error: any) => {
           console.error("Submission failed:", error);
