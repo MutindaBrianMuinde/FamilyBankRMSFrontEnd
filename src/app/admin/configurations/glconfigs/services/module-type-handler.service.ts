@@ -27,7 +27,10 @@ export class ModuleTypeHandlerService {
                 if (onSuccess) onSuccess();
 
       },
-      error: (err) => console.error('Failed to load module types', err)
+      error: (err) => {
+        console.error('Failed to load module types', err);
+        if (onError) onError(err);
+      }
     });
   }
 // Anyone can subscribe and get the cached data immediately without triggering a new API call
@@ -39,7 +42,7 @@ export class ModuleTypeHandlerService {
   }
 
 
-      // Get current cached value synchronously (what components are trying to access)
+      // Get current cached value synchronously
   get moduleTypes(): ModuleType[] {
     return this.moduleTypesSubject.value;
   }
@@ -52,8 +55,8 @@ export class ModuleTypeHandlerService {
 
 
 
-    private prepareModuleTypeOptions(): void {
-    this.moduleTypeOptions = this.moduleTypes.map(m => ({
+    get moduleTypeOptions(): ModuleTypeOption[] {
+     return this.moduleTypesSubject.value.map(m => ({
       id: m.id,
       name: m.name
     }));
