@@ -77,12 +77,12 @@
 
       <div class="flex items-center gap-3">
         <button *ngIf="showExcel" type="button"
-          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel">
+          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
           <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
         </button>
 
         <button *ngIf="showPdf" type="button"
-          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to PDF">
+          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to PDF" (click)="exportToPDF()">
           <img src="assets/images/pdf.png" alt="Pdf" class="w-9 h-9 object-contain" />
         </button>
       </div>
@@ -94,9 +94,8 @@
           <th *ngFor="let col of columns"
             class="!border-b-2 cursor-pointer px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
             <div class="flex" [ngClass]="{
-    'justify-center': col.type === 'badge' || col.type === 'date',
-    'justify-start': col.type !== 'badge' && col.type !== 'date'
-  }">
+              'justify-center': col.type === 'badge' || col.type === 'date',
+              'justify-start': col.type !== 'badge' && col.type !== 'date'}">
               {{ col.label }}
             </div>
           </th>
