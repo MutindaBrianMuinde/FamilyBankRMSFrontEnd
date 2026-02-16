@@ -1,5 +1,6 @@
 import { SelectionModel } from "@angular/cdk/collections";
 import {
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnInit,
@@ -72,11 +73,11 @@ export class UsersComponent extends BaseComponent implements OnInit {
     icon: 'locked_icon.svg'
   }
 ];
-
   constructor(
     private userService: UserService,
     public dialog: MatDialog,
     private router: Router,
+     private cdr: ChangeDetectorRef,
     private snackbar: SnackbarService
   ) {
     super();
@@ -183,8 +184,6 @@ getAllUsers() {
         }));
 
         this.isLoading = false;
-
-        // Initialize filteredUsers to show all users by default
         this.filteredUsers = [...this.users];
       },
       error: (err) => {
@@ -197,9 +196,7 @@ getAllUsers() {
 
 
   private mapRoles(roles: any[]): string {
-    if (!roles || roles.length === 0) return "—"; // fallback if no roles
-
-    // If multiple roles, join them with comma
+    if (!roles || roles.length === 0) return "—"; 
     return roles.map(r => r.name.replace("ROLE_", "")).join(", ");
   }
 
@@ -301,27 +298,33 @@ getAllUsers() {
     });
   }
 
-  getUserAnalytics() {
-    this.userService.getUserAnalytics().subscribe({
-      next: (res) => {
-        res.forEach((each) => {
-          switch (each.status.toLowerCase()) {
-            case "active":
-              this.activeAccounts = each.count;
-              break;
-            case "locked":
-              this.lockedAccounts = each.count;
-              break;
-            case "deleted":
-              this.deletedAccounts = each.count;
-          }
-          (this.totalAccounts = this.activeAccounts + this.lockedAccounts),
-            this.deletedAccounts;
-          console.log(this.totalAccounts);
-        });
-      },
-    });
-  }
+ getUserAnalytics() {
+  this.userService.getUserAnalytics().subscribe({
+    next: (res) => {
+      this.activeAccounts = 0;
+      this.lockedAccounts = 0;
+      this.deletedAccounts = 0;
+
+      res.forEach((each) => {
+        switch (each.status.toLowerCase()) {
+          case "active":
+            this.activeAccounts = each.count;
+            break;
+          case "locked":
+            this.lockedAccounts = each.count;
+            break;
+          case "deleted":
+            this.deletedAccounts = each.count;
+            break;
+        }
+      });
+
+      this.totalAccounts = this.activeAccounts + this.lockedAccounts + this.deletedAccounts;
+      this.cdr.detectChanges();
+    },
+    error: (err) => console.error(err)
+  });
+}
 
   deleteCall(account) {
     const dialogConfig = new MatDialogConfig();
@@ -390,7 +393,6 @@ getAllUsers() {
     }
   }
 
-  // context menu
   selectedEmail: string = "";
 
   onContextMenu(event: MouseEvent, item: any) {
