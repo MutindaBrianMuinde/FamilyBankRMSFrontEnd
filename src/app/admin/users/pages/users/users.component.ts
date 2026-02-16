@@ -1,5 +1,6 @@
 import { SelectionModel } from "@angular/cdk/collections";
 import {
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnInit,
@@ -27,6 +28,8 @@ import { UpdateAccountComponent } from "../update-account/update-account.compone
 import { User } from "../../../../core/models/user";
 import { UserError } from "../../../../shared/data/error";
 import { ResetPasswordComponent } from "../reset-password/reset-password.component";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { UpdateRoleComponent } from "../update-role/update-role.component";
 
 @Component({
   selector: "app-users",
@@ -47,10 +50,34 @@ export class UsersComponent extends BaseComponent implements OnInit {
   deletedAccounts = 0;
   totalAccounts = 0;
 
+  filteredUsers: User[] = [];
+  selectedUserCard: 'TOTAL' | 'ACTIVE' | 'LOCKED' = 'TOTAL';
+
+  statusCards = [
+  {
+    key: 'TOTAL',
+    title: 'Total Users',
+    count: () => this.totalAccounts,
+    icon: 'accounts_icon.svg'
+  },
+  {
+    key: 'ACTIVE',
+    title: 'Active Users',
+    count: () => this.activeAccounts,
+    icon: 'active_icon.svg'
+  },
+  {
+    key: 'LOCKED',
+    title: 'Locked Users',
+    count: () => this.lockedAccounts,
+    icon: 'locked_icon.svg'
+  }
+];
   constructor(
     private userService: UserService,
     public dialog: MatDialog,
     private router: Router,
+     private cdr: ChangeDetectorRef,
     private snackbar: SnackbarService
   ) {
     super();
@@ -65,10 +92,11 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
   columns = [
     { label: "ID", field: "index" },
-    { label: "Username", field: "username" },
     { label: "Firstname", field: "firstName" },
     { label: "Lastname", field: "lastName" },
-    { label: "Email", field: "email" },
+    { label: "Username", field: "username", width: "14ch" },
+    { label: "Email", field: "email", width: "14ch" },
+    { label: "Role", field: "roleName" },
     { label: "Status", field: "status", type: "badge" },
   ];
 
@@ -83,13 +111,28 @@ export class UsersComponent extends BaseComponent implements OnInit {
       label: "Lock",
       icon: "lock",
       onClick: (row: User) => this.lockAccountCall(row),
-      show: (row: any) => row.status?.toLowerCase() === "active", 
+      show: (row: User) => this.getNormalizedStatus(row) === "active",
     },
     {
       label: "Unlock",
       icon: "lock_open",
       onClick: (row: User) => this.unLockAccountCall(row),
-      show: (row: any) => row.status?.toLowerCase() === "locked", 
+      show: (row: User) => this.getNormalizedStatus(row) === "locked",
+    },
+    {
+      label: "Update Role",
+      icon: "admin_panel_settings",
+      onClick: (row: User) => this.updateRole(row),
+    },
+    {
+      label: "Reset Password",
+      icon: "vpn_key",
+      onClick: (row: User) => this.resetPassword(row),
+    },
+    {
+      label: "Kill Session",
+      icon: "logout",
+      onClick: (row: User) => this.killSession(row),
     },
   ];
 
@@ -99,34 +142,62 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.getUserAnalytics();
   }
 
+onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'LOCKED') {
+  this.selectedUserCard = cardKey;
+
+  switch (cardKey) {
+    case 'TOTAL':
+      this.filteredUsers = [...this.users];
+      break;
+    case 'ACTIVE':
+      this.filteredUsers = this.users.filter(
+        u => this.getNormalizedStatus(u) === 'active'
+      );
+      break;
+    case 'LOCKED':
+      this.filteredUsers = this.users.filter(
+        u => this.getNormalizedStatus(u) === 'locked'
+      );
+      break;
+  }
+}
+
+  private getNormalizedStatus(row: User): string {
+    return (row?.status ?? "").trim().toLowerCase();
+  }
+
   refresh() {
     this.getAllUsers();
     this.getUserAnalytics();
   }
 
-  getAllUsers() {
-    this.userService
-      .fetchAllUserAccounts()
-      .pipe(takeUntil(this.subject))
-      .subscribe({
-        next: (res) => {
-          this.users = res.users;
 
-          console.log("Users ", this.users);
+getAllUsers() {
+  this.userService.fetchAllUserAccounts()
+    .pipe(takeUntil(this.subject))
+    .subscribe({
+      next: (res) => {
+        this.users = res.users.map((user: any, index: number) => ({
+          ...user,
+          index: index + 1,
+          roleName: this.mapRoles(user.roles)
+        }));
 
-          if (this.users.length > 0) {
-            this.isLoading = false;
+        this.isLoading = false;
+        this.filteredUsers = [...this.users];
+      },
+      error: (err) => {
+        this.isLoading = false;
+        throw err;
+      },
+    });
+}
 
-            this.dataSource = new MatTableDataSource<any>(this.users);
-            this.dataSource.paginator = this.paginator;
-            this.dataSource.sort = this.sort;
-          }
-        },
-        error: (err) => {
-          this.isLoading = false;
-          throw err;
-        },
-      });
+
+
+  private mapRoles(roles: any[]): string {
+    if (!roles || roles.length === 0) return "—"; 
+    return roles.map(r => r.name.replace("ROLE_", "")).join(", ");
   }
 
   editCall(user) {
@@ -171,11 +242,11 @@ export class UsersComponent extends BaseComponent implements OnInit {
   }
 
   detailsCall(account) {
-  this.router.navigate([
-    "/admin/user-accounts/view-account",
-    account.id,
-  ]);
-}
+    this.router.navigate([
+      "/admin/user-accounts/view-account",
+      account.id,
+    ]);
+  }
 
   lockAccountCall(account) {
     const dialogRef = this.dialog.open(LockAccountComponent, {
@@ -183,7 +254,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
         account: account,
         action: "details",
       },
-      width: "950px",
+      width: "800px",
     });
 
     dialogRef.afterClosed().subscribe((res) => {
@@ -202,13 +273,23 @@ export class UsersComponent extends BaseComponent implements OnInit {
     });
   }
 
+  updateRole(account: any) {
+    this.selectedEmail = account.email;
+
+    this.dialog.open(UpdateRoleComponent, {
+      data: {
+        account: account,
+      },
+    });
+  }
+
   unLockAccountCall(account) {
     const dialogRef = this.dialog.open(UnlockAccountComponent, {
       data: {
         account: account,
         action: "details",
       },
-      width: "950px",
+      width: "800px",
     });
 
     dialogRef.afterClosed().subscribe((res) => {
@@ -217,27 +298,33 @@ export class UsersComponent extends BaseComponent implements OnInit {
     });
   }
 
-  getUserAnalytics() {
-    this.userService.getUserAnalytics().subscribe({
-      next: (res) => {
-        res.forEach((each) => {
-          switch (each.status.toLowerCase()) {
-            case "active":
-              this.activeAccounts = each.count;
-              break;
-            case "locked":
-              this.lockedAccounts = each.count;
-              break;
-            case "deleted":
-              this.deletedAccounts = each.count;
-          }
-          (this.totalAccounts = this.activeAccounts + this.lockedAccounts),
-            this.deletedAccounts;
-          console.log(this.totalAccounts);
-        });
-      },
-    });
-  }
+ getUserAnalytics() {
+  this.userService.getUserAnalytics().subscribe({
+    next: (res) => {
+      this.activeAccounts = 0;
+      this.lockedAccounts = 0;
+      this.deletedAccounts = 0;
+
+      res.forEach((each) => {
+        switch (each.status.toLowerCase()) {
+          case "active":
+            this.activeAccounts = each.count;
+            break;
+          case "locked":
+            this.lockedAccounts = each.count;
+            break;
+          case "deleted":
+            this.deletedAccounts = each.count;
+            break;
+        }
+      });
+
+      this.totalAccounts = this.activeAccounts + this.lockedAccounts + this.deletedAccounts;
+      this.cdr.detectChanges();
+    },
+    error: (err) => console.error(err)
+  });
+}
 
   deleteCall(account) {
     const dialogConfig = new MatDialogConfig();
@@ -306,7 +393,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
     }
   }
 
-  // context menu
   selectedEmail: string = "";
 
   onContextMenu(event: MouseEvent, item: any) {
@@ -318,28 +404,39 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.contextMenu.openMenu();
   }
 
-  killSession(item: any) {
-    if (item.isLoggedIn) {
-      const confirmation = window.confirm(
-        "Are you sure you want to kick " + item.email
-      );
-      if (confirmation) {
-        this.userService.kickOut(item.email).subscribe({
-          next: (res) => {
-            this.snackbar.showNotification(
-              "User kicked out of the system.",
-              "snackbar-success"
-            );
-            this.getAllUsers();
-            this.getUserAnalytics();
-          },
-          error: (err) => {
-            throw new UserError(err.message);
-          },
-        });
-      } else {
-        throw new UserError("User not logged in");
-      }
-    }
-  }
+ killSession(item: any): void {
+  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    disableClose: false,
+    width: "520px",
+    maxWidth: "90vw",
+    panelClass: "app-confirm-dialog",
+    data: {
+      title: "Confirm Session Termination",
+      message: `Are you sure you want to terminate the active session for:<br><strong>${item.email}</strong>?`,
+      confirmText: "Terminate",
+      cancelText: "Cancel",
+    },
+  });
+
+  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+    if (!confirmed) return;
+
+    this.userService.kickOut(item.email).subscribe({
+      next: () => {
+        this.snackbar.showNotification(
+          "User session terminated successfully.",
+          "snackbar-success"
+        );
+        this.getAllUsers();
+        this.getUserAnalytics();
+      },
+      error: (err) => {
+        this.snackbar.showNotification(
+          err?.error?.message || "This user is not currently logged in.",
+          "snackbar-error"
+        );
+      },
+    });
+  });
+}
 }

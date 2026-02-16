@@ -6,6 +6,7 @@ import { ConfigshandlerService } from '../../services/configshandler.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { ReconService } from '../../../recon-status/recon.service';
+import { Rows } from 'lucide-angular';
 
 @Component({
   selector: 'app-view-gl-maintenance',
@@ -46,6 +47,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
   }
 
   loadGlAccount(id: number): void {
+    this.loading = true;
     const moduleTypeId = this.route.snapshot.queryParamMap.get('moduleTypeId');
 
     forkJoin({
@@ -127,7 +129,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewFile()
+            onClick: (row: any) => this.viewFile(row)
           }
         ]
       },
@@ -148,7 +150,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewFile()
+            onClick: (row: any) => this.viewFile(row)
           }
         ]
       },
@@ -176,9 +178,9 @@ export class ViewGlMaintenanceComponent implements OnInit {
     ]);
   }
 
-  viewFile(): void {
+  viewFile(row: any): void {
     this.router.navigate([
-      'admin/configurations/file-configs/view',
+      'admin/configurations/file-configs/view', row.id,
     ]);
   }
 

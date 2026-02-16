@@ -1,6 +1,6 @@
 import {User} from "../../../../core/models/user";
 
 export interface Account extends User{
-    status?: number;
+    status?: string;
     acctActive?: boolean;
 }

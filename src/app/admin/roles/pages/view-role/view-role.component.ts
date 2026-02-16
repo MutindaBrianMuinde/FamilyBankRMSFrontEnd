@@ -44,6 +44,7 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
   }
 
   loadRole(id: number): void {
+    this.loading = true;
     this.roleService.getRoleById(id)
       .pipe(takeUntil(this.subject))
       .subscribe({
@@ -81,7 +82,7 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
-        onClick: () => this.editRole()
+        onClick: () => this.editRole(this.role.id)
       }
     ];
 
@@ -104,10 +105,10 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
     this.router.navigate(['/admin/roles/view']);
   }
 
-  editRole(): void {
+  editRole(id: number): void {
     if (!this.role) return;
 
-    this.router.navigate(['/admin/roles/add'], {
+    this.router.navigate(['/admin/roles/edit', id], {
       state: {
         function_type: 'UPDATE',
         data: this.role

@@ -79,11 +79,21 @@ export class UserService {
     return this.http.put<any>(updateUserPasswordUrl, passwordDetails);
   }
 
-  updateUserRole(roleDetails): Observable<any> {
-    const updateUserRoleUrl = `${this.user_url}update-user-role`;
+  // updateUserRole(roleDetails): Observable<any> {
+  //   const updateUserRoleUrl = `${this.user_url}update-user-role`;
 
-    return this.http.put<any>(updateUserRoleUrl, roleDetails);
-  }
+  //   return this.http.put<any>(updateUserRoleUrl, roleDetails);
+  // }
+
+  updateUserRole(email: string, roleId: string): Observable<any> {
+  const requestBody = {
+    email,
+    roleId
+  };
+
+  const url = `${this.user_url}update-role`;
+  return this.http.put(url, requestBody);
+}
 
   resetUserPassword(email: string): Observable<any> {
     const requestBody = { email: email };

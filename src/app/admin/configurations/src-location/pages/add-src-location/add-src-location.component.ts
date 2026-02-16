@@ -1131,7 +1131,7 @@ private populateForm(fileSource: any): void {
         }
       });
     } else {
-      this.router.navigate(["/admin/configurations/src-location/file-source"]);
+      this.router.navigate(["/admin/configurations/src-location/file-sources"]);
     }
   }
 
