@@ -4,8 +4,7 @@ import { ServiceService } from '../services/service.service';
 import { forkJoin } from 'rxjs';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { ViewRollbackComponent } from './view-rollback/view-rollback.component';
+import { NavigationExtras, Router } from '@angular/router';
 
 @Component({
   selector: 'app-rollback',
@@ -21,47 +20,50 @@ export class RollbackComponent implements OnInit{
   isLoading = true;
 
   statusOptions = [
-    { id: 'PENDING_APPROVAL', name: 'PENDING_APPROVAL' },
-    { id: 'APPROVED', name: 'APPROVED' },
-    { id: 'REJECTED', name: 'REJECTED' },
+    { id: 'PENDING_APPROVAL', name: 'Pending' },
+    { id: 'APPROVED', name: 'Approved' },
+    { id: 'REJECTED', name: 'Rejected' },
   ];
 
   selectedStatus: '' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = '';
 
-  allColumns = [
-    { label: "Recon Date", field: "reconDate", type: "date" },
-    { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Status", field: "requestStatus", type: "badge" },
-  ];
-
   pendingColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
+    { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Pending Reason", field: "reason" },
+    { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 
   rejectedColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
+    { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Rejection Reason", field: "verifierRemarks" },
+    { label: "Rejection Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
 
   approvedColumns = [
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
-    { label: "Requested By", field: "requestedBy" },
+    { label: "Requested By", field: "requestedBy", width: "12ch" },
     { label: "Gl Maintenance", field: "glMaintenanceName" },
-    { label: "Approval Reason", field: "verifierRemarks" },
+    { label: "Approval Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
+
+  readonly defaultColumns = [
+    { label: "Recon Date", field: "reconDate", type: "date" },
+    { label: "Rollback Date", field: "createdAt", type: "date" },
+    { label: "Requested By", field: "requestedBy" },
+    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Pending Reason", field: "reason", width: "20ch" },
+    { label: "Status", field: "requestStatus", type: "badge" },
+  ];
+
+  allColumns = [...this.defaultColumns];
 
   readonly baseActions = [
     {
@@ -74,20 +76,41 @@ export class RollbackComponent implements OnInit{
   readonly pendingActions = [
     ...this.baseActions,
     {
-      label: "Approve",
-      icon: "check_circle",
-      onClick: (row: any) => this.approveRollback(row),
-    },
-    {
       label: "Edit",
       icon: "edit",
       onClick: (row: any) => this.editRollback(row),
+    },
+    {
+      label: "Approve",
+      icon: "check_circle",
+      onClick: (row: any) => this.approveRollback(row),
     },
     {
       label: "Reject",
       icon: "cancel",
       onClick: (row: any) => this.rejectRollback(row),
     },
+  ];
+
+  statusCards = [
+    {
+      key: 'PENDING_APPROVAL',
+      title: 'Pending',
+      count: () => this.pendingRollbacks.length,
+      icon: 'pending.svg'
+    },
+    {
+      key: 'APPROVED',
+      title: 'Approved',
+      count: () => this.approvedRollbacks.length,
+      icon: 'approved.svg'
+    },
+    {
+      key: 'REJECTED',
+      title: 'Rejected',
+      count: () => this.rejectedRollbacks.length,
+      icon: 'rejected.svg'
+    }
   ];
 
   constructor(
@@ -98,6 +121,10 @@ export class RollbackComponent implements OnInit{
 
   ngOnInit(): void {
     this.loadAllRollbacks();
+  }
+
+  onStatusCardClick(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED') {
+    this.onApprovalStatusFilterChange(status);
   }
   
   onApprovalStatusFilterChange(statusId: string | null): void {
@@ -121,6 +148,7 @@ export class RollbackComponent implements OnInit{
 
       default:
         // ALL RECORDS
+        this.allColumns = [...this.defaultColumns];
         this.filteredRollbacks = [
           ...this.pendingRollbacks,
           ...this.approvedRollbacks,
@@ -189,6 +217,7 @@ export class RollbackComponent implements OnInit{
           (rejected.result?.data || []).map(r => this.normalizeRollback(r));
 
         // Apply current filter AFTER loading all data
+        this.selectedStatus = 'PENDING_APPROVAL';
         this.updateFilteredRollbacks();
         this.isLoading = false;
       },
@@ -213,17 +242,15 @@ export class RollbackComponent implements OnInit{
     });
   }
 
-  viewRollback(rollback) {
-    console.log("Rollback being sent:", rollback);
-    const dialogRef = this.dialog.open(ViewRollbackComponent, {
-      data: {
-        rollback: rollback,
-        action: "details",
-      },
-      width: "1000px",
-    });
-    dialogRef.afterClosed().subscribe((res) => {
-    });
+  viewRollback(row: any): void {
+    console.log("Rollback being sent:", row);
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        status: row.requestStatus,
+      }
+    };
+    console.log('view', navigationExtras)
+    this.router.navigate(['/users/rollback/view', row.id], navigationExtras);
   }
 
   addRollback(): void {

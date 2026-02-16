@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { B2cExcelComponent } from './b2c-excel.component';
+import { ViewRoleComponent } from './view-role.component';
 
-describe('B2cExcelComponent', () => {
-  let component: B2cExcelComponent;
-  let fixture: ComponentFixture<B2cExcelComponent>;
+describe('ViewRoleComponent', () => {
+  let component: ViewRoleComponent;
+  let fixture: ComponentFixture<ViewRoleComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [B2cExcelComponent]
+      declarations: [ViewRoleComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(B2cExcelComponent);
+    fixture = TestBed.createComponent(ViewRoleComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

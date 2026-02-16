@@ -21,9 +21,9 @@ export class ViewModuleTypesComponent {
   loading = true;
 
   page = 0;
-  size = 10;
+  size = 100;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   module!: any;
   isLoading = true;
@@ -76,47 +76,49 @@ export class ViewModuleTypesComponent {
       statuses: this.statusService.getAllStatusConditions(0, 100, 'id', 'asc')
     }).pipe(takeUntil(this.subject))
       .subscribe({
-       next: ({ module, gls, matching, statuses }) => {
-  this.module = module;
+        next: ({ module, gls, matching, statuses }) => {
+          this.module = module;
 
-  this.moduleFeatures = {
-  leftColumn: [
-    { label: 'Third Party Combined Files', value: module.isThirdPartyCombinedFiles ? 'True' : 'False' },
-    { label: 'Core Combined Files', value: module.isCoreCombinedFiles ? 'True' : 'False' },
-    { label: 'Many-to-Many Matching', value: module.hasManyToManyMatching ? 'True' : 'False' },
-    { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
-    { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'}
-  ],
-  rightColumn: [
-    { label: 'Variance Check', value: module.varianceCheck ? 'True' : 'False' },
-    { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
-    { label: 'Has Destination Balance', value: module.hasDestBalance ? 'True' : 'False' },
-    { label: 'Auto Posting', value: module.autoPosting ? 'True' : 'False' },
-    { label: 'Posting File', value: module.postingFile ? 'True' : 'False' }
-  ]
-};
+          this.moduleFeatures = {
+          leftColumn: [
+            { label: 'Third Party Combined Files', value: module.isThirdPartyCombinedFiles ? 'True' : 'False' },
+            { label: 'Core Combined Files', value: module.isCoreCombinedFiles ? 'True' : 'False' },
+            { label: 'Many-to-Many Matching', value: module.hasManyToManyMatching ? 'True' : 'False' },
+            { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
+            { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'}
+          ],
+          rightColumn: [
+            { label: 'Variance Check', value: module.varianceCheck ? 'True' : 'False' },
+            { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
+            { label: 'Has Destination Balance', value: module.hasDestBalance ? 'True' : 'False' },
+            { label: 'Auto Posting', value: module.autoPosting ? 'True' : 'False' },
+            { label: 'Posting File', value: module.postingFile ? 'True' : 'False' }
+          ]
+        };
 
-  this.glAccounts = (gls?.result?.data ?? []).filter(
-    (gl: any) => gl.moduleTypeId === module.id
-  );
+          this.glAccounts = (gls?.result?.data ?? []).filter(
+            (gl: any) => gl.moduleTypeId === module.id
+          );
 
-  this.matchingRules = (matching || [])
-  .filter(config => config.moduleTypeId === module.id)
-  .flatMap(config => config.rules ?? [])
-  .map(rule => ({
-    ...rule,
-    matchingConfigName: matching
-      .find(cfg => (cfg.rules ?? []).includes(rule))
-      ?.matchingConfigName
-  }));
+          this.matchingRules = (matching || [])
+          .filter(config => config.moduleTypeId === module.id)
+          .flatMap(config => config.rules ?? [])
+          .map(rule => ({
+            ...rule,
+            matchingConfigName: matching
+              .find(cfg => (cfg.rules ?? []).includes(rule))
+              ?.matchingConfigName
+          }));
 
-  this.statusConditions = statuses;
+          this.statusConditions = (statuses || []).filter(
+            (status: any) => status.moduleTypeId === module.id
+          );
 
-  this.buildColumns(module);
-  this.buildTabs(this.glAccounts, this.matchingRules, statuses);
+          this.buildColumns(module);
+          this.buildTabs(this.glAccounts, this.matchingRules, this.statusConditions);
 
-  this.loading = false;
-},
+          this.loading = false;
+        },
         error: (err) => {
           this.snackbar.alertError('Failed to load module data: ' + err.message);
           this.loading = false;
@@ -183,14 +185,17 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewGlAccount()
+            onClick: (row: any) => this.router.navigate([
+              "/admin/configurations/matching-configurations/view",
+              row.id,
+            ]),
           }
         ]
       },
       {
         label: 'Status Classifications',
         icon: 'status_icon.svg',
-        data: statuses,
+        data: this.statusConditions,
         columns: [
           { label: 'Status Name', field: 'statusName' },
           { label: 'Priority', field: 'priority' },
@@ -201,7 +206,10 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) => this.viewGlAccount()
+            onClick: (row: any) => this.router.navigate([
+              "/admin/configurations/recon-status/recon-configurations/view",
+              row.id,
+            ]),
           }
         ]
       }
@@ -215,15 +223,15 @@ export class ViewModuleTypesComponent {
 
 
 
- editModuleType(moduleTypeId: number): void {
-  // Navigate to the existing edit route for module types
-  this.router.navigate([
-    '/admin/configurations/module-types/edit',
-    moduleTypeId
-  ]);
-}
+  editModuleType(moduleTypeId: number): void {
+    // Navigate to the existing edit route for module types
+    this.router.navigate([
+      '/admin/configurations/module-types/edit',
+      moduleTypeId
+    ]);
+  }
 
-    viewGlAccount(): void {
+  viewGlAccount(): void {
     this.router.navigate([
       '/admin/configurations/gl-maintenance/view',
     ]);

@@ -17,7 +17,7 @@
             <div class="flex items-center flex-shrink-0" *ngIf="entityImage || entityName">
                 <img *ngIf="entityImage" [src]="entityImage" alt="Entity Image" class="w-10 h-10 mt-2 flex-shrink-0" />
                 <div class="flex flex-col ml-1 min-w-0 justify-center">
-                    <h4 class="!text-[14px] font-bold !text-[#2A5CAA] truncate">{{ entityName }}</h4>
+                    <h4 class="!text-[14px] font-bold !text-[#2A5CAA] truncate max-w-[16ch]">{{ entityName }}</h4>
                     <span *ngIf="entityStatus !== undefined && entityStatus !== null"
                         class="text-[10px] font-bold px-1 py-1 rounded-full text-[#2A5CAA] bg-[#2A5CAA]/10 w-24 text-center">
                         {{ displayStatus }}
@@ -27,7 +27,6 @@
 
             <!-- Columns Wrapper (take remaining space) -->
             <div class="flex-1 flex gap-4">
-                <!-- Left Column -->
                 <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg bg-[#00A5E4]/5 space-y-2">
                     <div *ngFor="let col of leftColumnFields" class="flex justify-between items-start">
                         <span class="w-36 text-xs font-normal text-[#000]">{{ col.label }}:</span>
@@ -38,7 +37,6 @@
                     </div>
                 </div>
 
-                <!-- Right Column -->
                 <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg bg-[#00A5E4]/5 space-y-2">
                     <div *ngFor="let col of rightColumnFields" class="flex justify-between items-start">
                         <span class="w-36 text-xs font-normal text-[#000]">{{ col.label }}:</span>
@@ -70,23 +68,23 @@
                 {{ moduleFeaturesTitle || 'Module Features' }}
             </h4>
 
-            <div class="flex gap-4">
-                <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
+            <div class="flex gap-4 items-stretch">
+                <div class="w-1/2 min-w-0 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
                     <div *ngFor="let col of moduleFeatures.leftColumn" class="flex justify-between items-start">
                         <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
-                        <span class="ml-1 !text-[11px] font-bold truncate" [class.cursor-pointer]="col.clickable"
-                            (click)="col.onClick?.()" [ngStyle]="{
+                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
+                            [class.cursor-pointer]="col.clickable" (click)="col.onClick?.()" [ngStyle]="{
                 color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
               }">
                             {{ col.value }}
                         </span>
                     </div>
                 </div>
-                <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
+                <div class="w-1/2 min-w-0 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
                     <div *ngFor="let col of moduleFeatures.rightColumn" class="flex justify-between items-start">
                         <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
-                        <span class="ml-1 !text-[11px] font-bold truncate" [class.cursor-pointer]="col.clickable"
-                            (click)="col.onClick?.()" [ngStyle]="{
+                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
+                            [class.cursor-pointer]="col.clickable" (click)="col.onClick?.()" [ngStyle]="{
                 color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
               }">
                             {{ col.value }}
@@ -159,19 +157,20 @@
                                 style="font-family: Inter, Helvetica, Arial, sans-serif"
                                 [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
 
-                                    <span *ngIf="col.type === 'badge'" [ngClass]="{
-                    'text-[#2A5CAA] bg-[#2A5CAA]/10':
-                      transformStatus(row[col.field]) === 'Active',
-                    'text-white bg-[#2A5CAA]':
-                      transformStatus(row[col.field]) === 'Inactive',
-                    'text-[#F59E0B] bg-[#F59E0B]/10':
-                      transformStatus(row[col.field]) === 'Pending'
-                  }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
-                                        {{ transformStatus(row[col.field]) }}
-                                    </span>
-                                    <span *ngIf="col.type !== 'badge'" class="truncate">
-                                        {{ row[col.field] }}
-                                    </span>
+                                <span *ngIf="col.type === 'badge'" [ngClass]="{
+    'text-[#2A5CAA] bg-[#2A5CAA]/10':
+      transformStatus(row[col.field]) === 'Active' ||
+      transformStatus(row[col.field]) === 'Success' ,
+
+    'text-white bg-[#2A5CAA]':
+      transformStatus(row[col.field]) === 'Inactive' ||
+      transformStatus(row[col.field]) === 'Locked'
+  }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
+                                    {{ transformStatus(row[col.field]) }}
+                                </span>
+                                <span *ngIf="col.type !== 'badge'" class="truncate">
+                                    {{ row[col.field] }}
+                                </span>
                             </td>
 
                             <!-- Actions -->
@@ -222,6 +221,5 @@
                 </div>
             </div>
         </div>
-
     </div>
 </section>

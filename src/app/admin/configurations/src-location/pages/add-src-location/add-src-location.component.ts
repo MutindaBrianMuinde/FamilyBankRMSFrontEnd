@@ -1003,7 +1003,7 @@ private populateForm(fileSource: any): void {
         this.snackBar.open("API Configuration saved successfully!", "Close", {
           duration: 3000,
         });
-        this.router.navigate(["/admin/configurations/src-location/view"]);
+        this.router.navigate(["/admin/configurations/src-location/file-sources"]);
       },
       error: (error: any) => {
         this.loading = false;
@@ -1127,11 +1127,11 @@ private populateForm(fileSource: any): void {
 
       dialogRef.afterClosed().subscribe((confirmed) => {
         if (confirmed) {
-          this.router.navigate(["/admin/configurations/src-location/view"]);
+          this.router.navigate(["/admin/configurations/src-location/file-sources"]);
         }
       });
     } else {
-      this.router.navigate(["/admin/configurations/src-location/view"]);
+      this.router.navigate(["/admin/configurations/src-location/file-sources"]);
     }
   }
 

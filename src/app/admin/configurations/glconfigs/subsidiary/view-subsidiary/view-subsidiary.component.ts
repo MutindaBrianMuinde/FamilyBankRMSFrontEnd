@@ -76,6 +76,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   }
 
   loadSubsidiary(id: number): void {
+    this.loading = true;
     this.subsidiaryService.getSubsidiaryById(id).subscribe({
       next: (res) => {
         this.subsidiary = res;
@@ -235,13 +236,12 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   });
 
   dialogRef.afterClosed().subscribe(() => {
-    // reload the subsidiary after edit
     this.loadSubsidiary(this.subsidiary.id);
   });
 }
 
   viewUser(user: any): void {
-    this.router.navigate(['/admin/users/view', user.id]);
+    this.router.navigate(['/admin/user-accounts/view-account', user.id]);
   }
 
   ngOnDestroy(): void {

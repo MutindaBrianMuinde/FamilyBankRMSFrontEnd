@@ -1,11 +1,11 @@
-import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, HostListener } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 
 export interface ModuleTypeOption {
-  id: number | null; 
+  id: string  | null; 
   name: string;
 }
 
@@ -15,9 +15,9 @@ export interface ModuleTypeOption {
   templateUrl: './rollback-table.component.html',
   styleUrl: './rollback-table.component.sass',
 })
-export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
+export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() showModuleTypeFilter = false;
-  @Input() moduleTypes: ModuleTypeOption[] = []; 
+  @Input() moduleTypes: ModuleTypeOption[] = [];
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
@@ -28,22 +28,23 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
-  @Output() rowClick = new EventEmitter<any>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
-  @Input() showSearch = true;
-  @Input() searchPlaceholder = '';
-  searchTerm = '';
+  @Input() showExcel: boolean = true;
+  @Input() showPdf: boolean = true;
 
+  @Input() showSearch = true;
+  @Input() searchPlaceholder = 'Search';
   @Input() ModuleTypefilter = '';
+  @Input() maxVisibleActions: number = 2;
   module = '';
   component = 'recon-status';
 
-  @Output() moduleTypeChanged = new EventEmitter<number | null>();
+  @Output() moduleTypeChanged = new EventEmitter<string  | null>();
   @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
 
   moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
@@ -57,30 +58,27 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
   pageIndex = 0;
   pageSize = 10;
 
+  @Output() rowClick = new EventEmitter<any>();
+
   filteredData: any[] = [];
   pagedData: any[] = [];
 
-  constructor() { 
+  constructor() {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 
   ngOnInit(): void {
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
-      debounceTime(350),               
-      distinctUntilChanged((prev, curr) => {
-        const prevId = prev && typeof prev === 'object' ? prev.id : prev;
-        const currId = curr && typeof curr === 'object' ? curr.id : curr;
-        return prevId === currId;
-      }),
-      takeUntil(this.destroy$)
-    )
+        debounceTime(350),
+        distinctUntilChanged((prev, curr) => {
+          const prevId = prev && typeof prev === 'object' ? prev.id : prev;
+          const currId = curr && typeof curr === 'object' ? curr.id : curr;
+          return prevId === currId;
+        }),
+        takeUntil(this.destroy$)
+      )
       .subscribe(value => {
         if (typeof value === 'string') {
           return;
@@ -93,6 +91,11 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
         this.moduleTypeChanged.emit(selected.id);
       });
     this.applyFilter();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -109,6 +112,7 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
         this.moduleControl.setValue(this.allOption, { emitEvent: false });
       }
     }
+
     if (changes['data']) {
       this.applyFilter();
     }
@@ -192,6 +196,7 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
     this.moduleTypeChanged.emit(null);
   }
 
+
   onAdd(): void {
     this.add.emit();
   }
@@ -202,16 +207,18 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   applyFilter(): void {
-    if (!this.searchTerm) {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (term) {
       this.filteredData = [...this.data];
     } else {
-      const term = this.searchTerm.toLowerCase();
       this.filteredData = this.data.filter(row =>
         Object.values(row).some(value =>
           String(value).toLowerCase().includes(term)
         )
       );
     }
+
     this.updatePagedData();
   }
 
@@ -254,6 +261,45 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
+  toggleRowActions(row: any, event: MouseEvent): void {
+    const button = event.currentTarget as HTMLElement;
+    const rect = button.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const dropdownHeight = 160; 
+    this.pagedData.forEach(r => {
+      if (r !== row) {
+        r.showMoreActions = false;
+        r.dropdownPosition = null;
+      }
+    });
+
+    const shouldOpenUpward = spaceBelow < dropdownHeight;
+    row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+    row.showMoreActions = !row.showMoreActions;
+  }
+
+  closeRowActions(row: any) {
+    row.showMoreActions = false;
+  }
+  @HostListener('document:click', ['$event'])
+  onClickOutside(event: Event) {
+    const targetElement = event.target as HTMLElement;
+    const clickedInsideDropdown = targetElement.closest('.row-actions-container');
+    const clickedOnButton = targetElement.closest('.ellipsis-btn');
+    if (clickedInsideDropdown || clickedOnButton) return;
+    this.pagedData.forEach(row => row.showMoreActions = false);
+  }
+
+  get isAnyDropdownOpen(): boolean {
+    return this.pagedData.some(row => row.showMoreActions);
+  }
+
+  getVisibleActions(row: any): any[] {
+    return this.actions.filter(action =>
+      !action.show || action.show(row)
+    );
+  }
+
   formatBackendDate(value: any): Date | null {
     if (!value) return null;
 
@@ -273,28 +319,25 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
     return new Date(value);
   }
 
-  getStatusBadge(status: string) {
-    const statusLower = (status || '').toLowerCase();
-    
-    switch (statusLower) {
-      case 'pending_approval':
-        return { text: 'Pending', color: 'blue' };
-      case 'approved':
-        return { text: 'Approved', color: 'green' };
-      case 'pending':
-        return { text: 'Pending', color: 'blue' };
-      case 'completed':
-        return { text: 'Completed', color: 'green' };
-      case 'in_progress':
-        return { text: 'In Progress', color: 'emerald' };
-      case 'rejected':
-        return { text: 'Rejected', color: 'red' };
-      case 'failed':
-        return { text: 'Failed', color: 'rose' };
-      case 'canceled':
-        return { text: 'Cancelled', color: 'rose' };
-      default:
-        return { text: status || 'Unknown', color: 'blue' };
+  getStatusBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'approved') {
+      return {
+        text: 'Approved',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (status === false || status === 0 || value === 'pending_approval') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'rejected') {
+      return {
+        text: 'Rejected',
+        class: 'text-red-400 bg-[#2A5CAA]/10' 
+      };
     }
   }
 
@@ -302,6 +345,13 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
     const map: Record<string, string> = {
       visibility: 'View',
       edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate',
+      download: 'View',
+
     };
     return map[icon] || '';
   }
@@ -309,6 +359,7 @@ export class RollbackTableComponent implements OnChanges, OnInit, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
+    this.applyFilter();
   }
 
   getRowNumber(index: number): number {

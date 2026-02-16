@@ -4,14 +4,22 @@ import {
   EventEmitter,
   Input,
   Output,
-  OnInit,
   SimpleChanges,
   OnChanges,
   ChangeDetectorRef
 } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
-import { VerifyHttumComponent } from 'src/app/admin/dashboard/httum-records/dialogs/verify-httum/verify-httum.component';
+import { ServiceService } from '../../services/service.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+
+interface VerifyResponse {
+  data: {
+    statusCode: number;
+    message: string;
+  };
+}
 
 @Component({
   selector: 'app-recon-dashboard-table',
@@ -29,6 +37,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() columnPreferenceData: any;
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
+  @Input() form: any;
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
   @Input() activeTab: string;
@@ -54,11 +63,14 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   constructor(
     private dialog: MatDialog,
-    private cdr: ChangeDetectorRef 
+    private cdr: ChangeDetectorRef,
+    private snackbar: SnackbarService,
+    private httumService: ServiceService
   ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
     console.log('tab', this.activeTab);
+    console.log('form', this.form);
     if (changes['columns'] && this.showSelectColumn) {
       const hasSelect = this.columns.some(c => c.field === 'select');
       if (!hasSelect) {
@@ -72,9 +84,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes["data"]) {
       this.applyFilter();
       this.updatePagedData();
-      // // Clear selection when data changes
-      // this.selection.clear();
-      // this.cdr.detectChanges();
     }
   }
 
@@ -88,14 +97,14 @@ export class ReconDashboardTableComponent implements OnChanges {
   onSearch(): void {
     this.pageIndex = 0;
     this.applyFilter();
-    this.updatePagedData();
   }
 
   applyFilter(): void {
-    if (!this.searchTerm) {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (term) {
       this.filteredData = [...this.data];
     } else {
-      const term = this.searchTerm.toLowerCase();
       this.filteredData = this.data.filter((row) =>
         Object.values(row).some((value) =>
           String(value).toLowerCase().includes(term)
@@ -110,51 +119,89 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   validateHTTUM() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before validating HTTUM records');
+      return;
+    }
+
     let exceptionId = this.selection.selected.map((selected) => {
       return (selected.id);
     })
     console.log('id', exceptionId)
-  
-    const dialogRef = this.dialog.open(VerifyHttumComponent, {
-      width: "400px",
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        data: exceptionId,
-        action: "Delete",
-        title: this.activeTab,
+        title: 'Validate HTTUM Transaction Record(s)',
+        message: `Are you sure you want to validate the HTTUM record(s)?`,
+        confirmText: 'Validate',
+        cancelText: 'Cancel',
       }
     });
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result === 'success') {
-        console.log('result', result);
-        this.selection.clear();          // ✅ clear selected rows
-        this.triggerAnalytics.emit();    // ✅ parent refetches data
-        this.pageIndex = 0;              // optional: reset pagination
-        this.updatePagedData();          // ✅ redraw table
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.httumService.markHTTUMExceptions(exceptionId).subscribe({
+          next: (res: VerifyResponse) => {
+            this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();          // ✅ clear selected rows
+            this.triggerAnalytics.emit();    // ✅ parent refetches data
+            this.pageIndex = 0;              // optional: reset pagination
+            this.updatePagedData();  
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.message ||
+              'Approval failed';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
       }
     });
   }
 
   verifyHTTUM() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before verifying HTTUM records');
+      return;
+    }
+
     let exceptionId = this.selection.selected.map((selected) => {
       return (selected.id);
     })
     console.log('id', exceptionId)
-  
-    const dialogRef = this.dialog.open(VerifyHttumComponent, {
-      width: "400px",
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        data: exceptionId,
-        action: "Delete",
-        title: "Verify HTTUM",
+        title: 'Verify HTTUM Transaction Record(s)',
+        message: `Are you sure you want to verify the HTTUM record(s)?`,
+        confirmText: 'Verify',
+        cancelText: 'Cancel',
       }
     });
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result === 'success') {
-        console.log('result', result);
-        this.selection.clear();          // ✅ clear selected rows
-        this.triggerAnalytics.emit();    // ✅ parent refetches data
-        this.pageIndex = 0;              // optional: reset pagination
-        this.updatePagedData();          // ✅ redraw table
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.httumService.verifyHTTUMExceptions(exceptionId).subscribe({
+          next: (res: VerifyResponse) => {
+            this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();          // ✅ clear selected rows
+            this.triggerAnalytics.emit();    // ✅ parent refetches data
+            this.pageIndex = 0;              // optional: reset pagination
+            this.updatePagedData();  
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.message ||
+              'Approval failed';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
       }
     });
   }
@@ -285,6 +332,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   clearSearch() {
     this.searchText = "";
     this.search.emit("");
+    this.applyFilter();
   }
 
   getRowNumber(index: number): number {

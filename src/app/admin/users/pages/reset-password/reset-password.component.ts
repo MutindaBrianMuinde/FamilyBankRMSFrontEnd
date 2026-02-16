@@ -45,4 +45,12 @@ export class ResetPasswordComponent implements OnInit {
 
     ngOnInit(): void {
     }
+
+    cancel(): void {
+    if (this.loading) {
+        return; 
+    }
+
+    this.dialogRef.close(false);
+}
 }

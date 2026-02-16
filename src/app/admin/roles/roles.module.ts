@@ -32,6 +32,7 @@ import { MatTreeModule } from "@angular/material/tree";
 import { MatBadgeModule } from "@angular/material/badge";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { MatChipsModule } from "@angular/material/chips";
+import { ViewRoleComponent } from './pages/view-role/view-role.component';
 
 @NgModule({
   declarations: [
@@ -40,6 +41,7 @@ import { MatChipsModule } from "@angular/material/chips";
     AddRoleComponent,
     UpdateRoleComponent,
     DeleteRoleComponent,
+    ViewRoleComponent,
   ],
   imports: [
     CommonModule,

@@ -10,5 +10,16 @@
   [leftColumnFields]="leftColumnFields"
   [rightColumnFields]="rightColumnFields"
   [entityActions]="entityActions"
-  [tabs]="tabs">
+  [tabs]="tabs"
+  [moduleFeatures]="moduleFeatures"
+  moduleFeaturesTitle="Status Features"
+  >
 </app-view-details>
+
+<!-- Loading State -->
+<div *ngIf="loading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading status details...</p>
+  </div>
+</div>

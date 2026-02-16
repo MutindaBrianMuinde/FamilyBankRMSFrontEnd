@@ -7,6 +7,7 @@ import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { ReconService, StatusCondition, Condition, OperationType, ConditionCategory } from "../../recon.service";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 
 interface ModuleType {
   id: number;
@@ -77,6 +78,7 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private reconService: ReconService,
+    private configService: ConfigshandlerService,
     private columnsService: MatchingConfigurationsService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog
@@ -390,7 +392,7 @@ ngOnInit(): void {
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.reconService.getAllModuleTypes(0, 10, 'id', 'asc').pipe(
+    this.configService.getAllModuleTypes(0, 10, 'id', 'asc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({

@@ -29,7 +29,6 @@ import { OrderedKeyValuePipePipe } from "src/app/ordered-key-value-pipe.pipe";
 import { SystemMonitoringComponent } from './system-monitoring/system-monitoring.component';
 import { FeatherIconsModule } from "src/app/shared/feather-icons.module";
 import { Activity, AlertCircle, BarChart2, CheckCircle, Clock, Cpu, Database, Globe, HardDrive, LucideAngularModule, Mail, RefreshCw, Server, TrendingUp, XCircle, Zap } from "lucide-angular";
-import { B2cExcelComponent } from "./b2c-imt/dialogs/b2c-excel/b2c-excel.component";
 import { FormsModule } from "@angular/forms";
 import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config/add-httum-config.component";
 import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-config.component";
@@ -38,9 +37,7 @@ import { ViewHttumConfigComponent } from "./httum-configurations/view-httum-conf
 import { HttumRecordsTableComponent } from "./httum-records/httum-records-table/httum-records-table.component";
 import { HttumRecordsComponent } from "./httum-records/httum-records/httum-records.component";
 import { AddHttumRecordsComponent } from "./httum-records/dialogs/add-httum-records/add-httum-records.component";
-import { ViewHttumRecordsComponent } from "./httum-records/dialogs/view-httum-records/view-httum-records.component";
-import { ExcelHttumRecordsComponent } from "./httum-records/dialogs/excel-httum-records/excel-httum-records.component";
-import { VerifyHttumComponent } from "./httum-records/dialogs/verify-httum/verify-httum.component";
+import { ViewHttumRecordsComponent } from "./httum-records/view-httum-records/view-httum-records.component";
 
 
 @NgModule({
@@ -49,7 +46,6 @@ import { VerifyHttumComponent } from "./httum-records/dialogs/verify-httum/verif
     AuditingComponent,
     OrderedKeyValuePipePipe,
     SystemMonitoringComponent,
-    B2cExcelComponent,
     HttumConfigComponent,
     HttumConfigTableComponent,
     AddHttumConfigComponent,
@@ -58,8 +54,6 @@ import { VerifyHttumComponent } from "./httum-records/dialogs/verify-httum/verif
     ViewHttumRecordsComponent,
     HttumRecordsComponent,
     AddHttumRecordsComponent,
-    ExcelHttumRecordsComponent,
-    VerifyHttumComponent
   ],
   imports: [
     CommonModule,
