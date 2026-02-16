@@ -8,7 +8,6 @@ import { ReconService, StatusCondition, Condition, OperationType, ConditionCateg
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
-import { ModuleTypeHandlerService } from "../../../glconfigs/services/module-type-handler.service";
 
 interface ModuleType {
   id: number;
@@ -81,7 +80,6 @@ export class AddStatusConditionsComponent implements OnInit, OnDestroy {
     private reconService: ReconService,
     private configService: ConfigshandlerService,
     private columnsService: MatchingConfigurationsService,
-    private moduleTypeHandler: ModuleTypeHandlerService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog
   ) {
@@ -392,22 +390,16 @@ ngOnInit(): void {
     this.saveDraftIfNotView();
   }
 
-private loadModuleTypes(): void {
-  this.loadingModuleTypes = true;
-  this.moduleTypeHandler.getModuleTypes()
-    .pipe(
+  private loadModuleTypes(): void {
+    this.loadingModuleTypes = true;
+    this.configService.getAllModuleTypes(0, 10, 'id', 'asc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
-    )
-    .subscribe({
-      next: (moduleTypes) => {
-        this.moduleTypes = moduleTypes;
-      },
-      error: () => {
-        this.showAlert('Failed to load module types', 'error');
-      }
+    ).subscribe({
+      next: (moduleTypes) => this.moduleTypes = moduleTypes,
+      error: () => this.showAlert('Failed to load module types', 'error')
     });
-}
+  }
 
   private loadColumns(): void {
     this.loadingColumns = true;

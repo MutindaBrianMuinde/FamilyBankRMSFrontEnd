@@ -224,20 +224,23 @@ private populateForm(gl: any): void {
     accessFee: gl.accessFee,
   });
 
-  // Load module types and toggle statement field
-  this.moduleTypeHandler.getModuleTypes()
-    .pipe(takeUntil(this.destroy$))
-    .subscribe({
-      next: (moduleTypes) => {
-        this.moduleTypes = moduleTypes;
-        this.toggleStatementField(gl.moduleTypeId);
-      },
-      error: (error) => {
-        console.error('Error loading module types:', error);
-      }
-    });
+  // Wait until module types are loaded
+  if (this.moduleTypes.length > 0) {
+    this.toggleStatementField(gl.moduleTypeId);
+  } else {
+    this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (moduleTypes: LookupItem[]) => {
+          this.moduleTypes = moduleTypes;
+          this.toggleStatementField(gl.moduleTypeId);
+        },
+        error: (err) => {
+          console.error('Error loading module types:', err);
+        }
+      });
+  }
 
-  // Set autocomplete display values
   setTimeout(() => {
     const currency = this.currencies.find(c => c.id === gl.currencyId);
     const moduleType = this.moduleTypes.find(m => m.id === gl.moduleTypeId);
@@ -321,15 +324,15 @@ private toggleStatementField(moduleTypeId: number) {
     });
   }
 
-private loadModuleTypes(): void {
+ private loadModuleTypes(): void {
   this.loadingModuleTypes = true;
-  this.moduleTypeHandler.getModuleTypes()
+  this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
     .pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     )
     .subscribe({
-      next: (moduleTypes) => {
+      next: (moduleTypes: LookupItem[]) => {
         this.moduleTypes = moduleTypes;
       },
       error: (error) => {
@@ -338,6 +341,7 @@ private loadModuleTypes(): void {
       }
     });
 }
+
 
   private _filterCurrencies(value: string): LookupItem[] {
     if (typeof value !== 'string') return this.currencies;

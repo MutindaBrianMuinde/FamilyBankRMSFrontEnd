@@ -157,6 +157,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   onModuleKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
       const first = this.filteredModuleTypes[0];
+      this.isSelecting = true; 
       this.moduleControl.setValue(first, { emitEvent: false });
       this.moduleTypeChanged.emit(first.id ?? null);
       event.preventDefault();
@@ -176,13 +177,24 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-  onModuleSelected(event: any): void {
+  onModuleSelected(event: any): void {   
+    console.log('Option selected:', event.option.value);
+    this.isSelecting = true; 
     const selected = event.option.value as ModuleTypeOption | null;
     this.moduleControl.setValue(selected, { emitEvent: false });
     this.moduleTypeChanged.emit(selected?.id ?? null);
+
+     setTimeout(() => {
+      this.isSelecting = false;
+    }, 200);
   }
 
   onModuleBlur(): void {
+
+      if (this.isSelecting) {
+      return;
+    }
+    
     const value = this.moduleControl.value;
 
     if (typeof value === 'string' && value.trim()) {

@@ -109,8 +109,6 @@ export class ReconStatusComponent implements OnInit {
 ngOnInit(): void {
   this.moduleTypeHandler.loadModuleTypes(
     () => {
-      console.log('✅ Component moduleTypes:', this.moduleTypes);
-      console.log('✅ Component moduleTypeOptions:', this.moduleTypeOptions);
       this.loadStatusConditions();
     },
     (err) => {

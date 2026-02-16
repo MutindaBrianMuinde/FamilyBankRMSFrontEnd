@@ -177,22 +177,6 @@ export class ConfigshandlerService {
 }
 
 
-// getAllModuleTypes(
-//     page: number,
-//     size: number,
-//     sortBy: string,
-//     direction: string,
-//   ) {
-//     const params = {
-//       page: page.toString(),
-//       size: size.toString(),
-//       sortBy: sortBy,
-//       direction: direction,
-//     };
-//     return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
-//   }
-
-
 
   searchAllModuleTypes(params: {
     page: number;
