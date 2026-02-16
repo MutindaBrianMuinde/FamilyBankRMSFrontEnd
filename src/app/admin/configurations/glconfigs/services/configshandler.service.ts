@@ -146,13 +146,12 @@ export class ConfigshandlerService {
   }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
   }
-
- getAllModuleTypes(
+getAllModuleTypes(
   page: number = 0,
   size: number = 1000,
   sortBy: string = 'id',
   direction: string = 'asc'
-): Observable<ModuleType[]> {
+):  Observable<ModuleType[]> {  
   const params = new HttpParams()
     .set('page', page.toString())
     .set('size', size.toString())
@@ -161,13 +160,20 @@ export class ConfigshandlerService {
 
   return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
     map(response => {
-      const data = response.result?.data || response.data || [];
-      return Array.isArray(data)
-        ? data.map(item => ({
-            id: item.id,
-            name: item.moduleName || item.name
-          }))
-        : [];
+      
+      const data = response.result?.data || [];
+      
+      
+      if (!Array.isArray(data)) {
+        console.warn('Data is not an array');
+        return [];
+      }
+      
+      // Return the full object, just add an index
+      return data.map((item, index) => ({
+        ...item,  // Spread all properties from API
+        index: index + 1  // Add index for display
+      }));
     }),
     catchError(error => {
       console.error('Error fetching module types:', error);
