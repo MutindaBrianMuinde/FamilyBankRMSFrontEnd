@@ -1,5 +1,4 @@
 import { BehaviorSubject, filter, Observable, take } from "rxjs";
-// import { ConfigshandlerService, ModuleType } from "./configshandler.service";
 import { ModuleType, ReconService } from "../../recon-status/recon.service";
 import { Injectable } from "@angular/core";
 import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
@@ -11,8 +10,6 @@ import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynam
 export class ModuleTypeHandlerService {
 
 
-//  moduleTypes: ModuleType[] = [];
-  moduleTypeOptions: ModuleTypeOption[] = [];
 
     // This BehaviorSubject holds the data in memory
 
@@ -27,6 +24,8 @@ export class ModuleTypeHandlerService {
     this.moduleservice.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
       next: (moduleTypes) => {
         this.moduleTypesSubject.next(moduleTypes);
+                if (onSuccess) onSuccess();
+
       },
       error: (err) => console.error('Failed to load module types', err)
     });
