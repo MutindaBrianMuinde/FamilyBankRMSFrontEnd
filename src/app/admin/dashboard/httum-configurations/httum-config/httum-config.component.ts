@@ -322,7 +322,7 @@ export class HttumConfigComponent implements OnInit {
             error: (err) => {
               console.error('Delete failed:', err);
               const errorMessage =
-                err?.error?.error ||   // backend sends { error: "..." }
+                err?.error?.error ||  
                 err?.error?.message ||
                 'Approval failed';
               this.snackbar.alertError(errorMessage);

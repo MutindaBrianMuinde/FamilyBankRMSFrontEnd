@@ -102,6 +102,7 @@ export class AccountDetailsComponent {
 
 
   loadUser(id: number): void {
+    this.loading = true;
     this.userService.getUserById(id)
       .pipe(takeUntil(this.subject))
       .subscribe({
