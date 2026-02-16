@@ -142,14 +142,18 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     if (this.entityStatus === undefined || this.entityStatus === null) return undefined;
 
     if (
+      this.entityStatus === 'APPROVED' ||
+      this.entityStatus === 'Active' ||
       this.entityStatus === 'true' ||
       this.entityStatus === true ||
       this.entityStatus === '1' ||
       this.entityStatus === 1
     ) return 'Active';
-    if (this.entityStatus === 'PENDING_APPROVAL') return 'Inactive';
-
+    if (this.entityStatus === 'SUCCESS') return 'Success';
     if (
+      this.entityStatus === 'PENDING_APPROVAL' ||
+      this.entityStatus === 'REJECTED' ||
+      this.entityStatus === 'Inactive' ||
       this.entityStatus === 'false' ||
       this.entityStatus === false ||
       this.entityStatus === '0' ||
@@ -173,24 +177,19 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   // }
 
   transformStatus(value: any): string {
-    if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
-    if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
-    if (value === 'pending') return 'Pending';
+    if (value === 'Active' ||value === 1 || value === '1' || value === true || value === 'true') return 'Active';
+    if (value === 'Inactive' || value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
+    if (value === 'SUCCESS') return 'Success';
     if (value === 'Locked' || value === 'LOCKED') return 'Locked';
-
   }
-  /**
-  
-   * Handles both simple fields ('name') and nested fields ('glMaintenance.glName')
-   **/
   getFieldValue(row: any, field: string): any {
     if (!field || !row) return '-';
-    
+
     // Simple field access (no dots in field name)
     if (!field.includes('.')) {
       return row[field] ?? '-';
     }
-    
+
     // Nested field access (e.g., 'glMaintenance.glName')
     // Split by dots and traverse the object path
     const value = field.split('.').reduce((obj, key) => obj?.[key], row);
@@ -209,5 +208,4 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     };
     return map[icon] || '';
   }
-
 }

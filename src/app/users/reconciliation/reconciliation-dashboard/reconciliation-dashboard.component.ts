@@ -298,13 +298,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.getCheckedExists();
     this.getTransactionAnalytics();
-    // this.getTransactionsByStatus('All Records');
-    await this.getStatus(0, this.pageSize); 
-    // this.buildCards()
+    await this.getStatus(0, this.pageSize);
     await this.getTablePreferences()
     this.onTabChange(this.allStatusTabs[0]);
-    // this.getHTTUMByFlag('Validate HTTUM');
-    // this.getHTTUMByFlag('Verify HTTUM');
   }
 
   selectedModuleFields: string[] = [];
@@ -348,12 +344,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
 
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
-
-    // if (!rawDate || !moduleTypeId) {
-    //   this.isLoading = false;
-    //   this.snackbar.alertError('Please select module type and processing date');
-    //   return;
-    // }
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
@@ -462,8 +452,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.allRecords = 0;
     this.matchedRecords = 0;
     this.manualRecords = 0;
-    // this.parentContainers = [[], [], []];
-    // this.cardList = [];
   }
 
   async getTablePreferences() {
@@ -506,8 +494,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
       //Run regardless of HTTP success /error
     } finally {
-      // this.activeTab = this.allStatusTabs[0]
-      // this.updateColumns();
+
     }
   }
 
@@ -579,9 +566,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   async getHTTUMByFlag(status: string) {
-    // if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-    //   return;
-    // }
     if (!status.includes('HTTUM')) return
 
     const params = new HttpParams()
@@ -729,7 +713,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   handleCardClick(card: Card): void {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      this.snackbar.alertError('Please select Module and Date first');
+      this.snackbar.alertError('Please select module, recon and date first');
       return;
     }
     
@@ -798,7 +782,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       width: '600px',
       data: {
         title: `Generate Summary Transaction Records Excel`,
-        message: `Are you sure you want to generate summary report?`,
+        message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
       }
@@ -840,20 +824,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   viewRecords(row: any) {
-    // const columns = this.displayedColumns
-    //   .map(col => col.field)
-    //   .filter(field => field !== 'action' && field !== 'select');
-
-    // const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-    //   width: '60%',
-    //   autoFocus: false,
-    //   disableClose: false,
-    //   data: {
-    //     rowData: row,
-    //     columns: columns
-    //   }
-    // });
-
     const dialogRef = this.dialog.open(TransactionProfileComponent, {
       width: '30%',
       height: '100vh',
@@ -891,20 +861,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    // this.getStatus(0, this.pageSize);
   }
 
   onModuleTypeChange(moduleType: any) {
     this.selectedModuleTypeId = +(moduleType.id);
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
     this.moduleTypeName = moduleType?.name
-    // this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    // await this.getStatus(0, this.pageSize); 
-    // this.buildCards()
-    // await this.getTablePreferences()
-    // this.onTabChange(this.allStatusTabs[0]);
   }
 
   getCreatedStatusClassificationId(statusName: string): number | null {

@@ -49,6 +49,12 @@ export class ViewHttumRecordsComponent {
     this.status = this.route.snapshot.queryParamMap.get('status');
     this.moduleName = this.route.snapshot.queryParamMap.get('moduleName');
     this.date = this.route.snapshot.queryParamMap.get('date');
+    console.log('Route parameters:', {
+      ID: this.ID,
+      status: this.status,
+      moduleName: this.moduleName,
+      date: this.date
+    });
 
     if (!this.ID) return;
 
@@ -71,7 +77,7 @@ export class ViewHttumRecordsComponent {
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          const records = res || [];
+          const records = res.data || [];
           const record = records.find((r: any) => r.id === id);
 
           if (!record) {
@@ -91,39 +97,37 @@ export class ViewHttumRecordsComponent {
       });
   }
 
-  formatDotNetDate(dateArray: number[]): string {
-    if (!dateArray || dateArray.length < 3) return '';
-    const [year, month, day] = dateArray;
-    const jsDate = new Date(year, month - 1, day);
-    return `${jsDate.getDate().toString().padStart(2, '0')}/` +
-           `${(jsDate.getMonth() + 1).toString().padStart(2, '0')}/` +
-           `${jsDate.getFullYear()}`;
+  formatTimestamp(timestamp: number): string {
+    if (!timestamp) return '';
+
+    const date = new Date(timestamp);
+
+    return `${date.getDate().toString().padStart(2, '0')}/` +
+          `${(date.getMonth() + 1).toString().padStart(2, '0')}/` +
+          `${date.getFullYear()} ` +
+          `${date.getHours().toString().padStart(2, '0')}:` +
+          `${date.getMinutes().toString().padStart(2, '0')}`;
   }
 
   buildView(data: any) {
+
     this.leftColumnFields = [
-      { label: 'Module Name', value: data.moduleName },
-      { label: 'Batch Number', value: data.batchNumber },
-      { label: 'Transaction Type', value: data.transactionType },
-      { label: 'Approval Status', value: data.approvalStatus }
+      { label: 'Recon Type', value: data.reconType },
+      { label: 'Transaction ID', value: data.tranId },
+      { label: 'Status', value: data.status }
     ];
 
     this.rightColumnFields = [
-      { label: 'Created By', value: data.createdBy },
-      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
-      { label: 'Verified By', value: data.verifiedBy },
-      { label: 'Verified On', value: this.formatDotNetDate(data.verifiedDate) }
+      { label: 'Entered By', value: data.enteredBy },
+      { label: 'Entered Date', value: this.formatTimestamp(data.enteredDate) },
+      { label: 'Recon Date', value: this.formatTimestamp(data.reconDate) },
+      { label: 'Retries', value: data.retries }
     ];
 
     const formattedParticulars = (data.particulars || []).map((item: any) => ({
       ...item,
-      amount: item.amount != null
-        ? new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: item.accCurrency || 'USD'
-          }).format(item.amount)
-        : '',
-      valueDate: this.formatDotNetDate(item.valueDate)
+      amount: item.amount,
+      valueDate: item.valueDate
     }));
 
     this.tabs = [
@@ -134,13 +138,10 @@ export class ViewHttumRecordsComponent {
         columns: [
           { label: 'ID', field: 'id' },
           { label: 'Account', field: 'forAcid' },
-          { label: 'Currency', field: 'accCurrency' },
-          { label: 'SOL ID', field: 'solId' },
           { label: 'Type', field: 'tranType' },
           { label: 'Amount', field: 'amount' },
           { label: 'Narration', field: 'narration' },
-          { label: 'Value Date', field: 'valueDate' },
-          { label: 'Header FK', field: 'headerFK' }
+          { label: 'Value Date', field: 'valueDate' }
         ],
         actions: data.status === 'PENDING'
           ? [

@@ -37,6 +37,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() columnPreferenceData: any;
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
+  @Input() form: any;
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
   @Input() activeTab: string;
@@ -69,6 +70,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     console.log('tab', this.activeTab);
+    console.log('form', this.form);
     if (changes['columns'] && this.showSelectColumn) {
       const hasSelect = this.columns.some(c => c.field === 'select');
       if (!hasSelect) {
@@ -82,9 +84,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes["data"]) {
       this.applyFilter();
       this.updatePagedData();
-      // // Clear selection when data changes
-      // this.selection.clear();
-      // this.cdr.detectChanges();
     }
   }
 
@@ -98,14 +97,14 @@ export class ReconDashboardTableComponent implements OnChanges {
   onSearch(): void {
     this.pageIndex = 0;
     this.applyFilter();
-    this.updatePagedData();
   }
 
   applyFilter(): void {
-    if (!this.searchTerm) {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (term) {
       this.filteredData = [...this.data];
     } else {
-      const term = this.searchTerm.toLowerCase();
       this.filteredData = this.data.filter((row) =>
         Object.values(row).some((value) =>
           String(value).toLowerCase().includes(term)
@@ -120,6 +119,11 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   validateHTTUM() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before validating HTTUM records');
+      return;
+    }
+
     let exceptionId = this.selection.selected.map((selected) => {
       return (selected.id);
     })
@@ -156,27 +160,14 @@ export class ReconDashboardTableComponent implements OnChanges {
         });
       }
     });
-  
-    // const dialogRef = this.dialog.open(VerifyHttumComponent, {
-    //   width: "400px",
-    //   data: {
-    //     data: exceptionId,
-    //     action: "Delete",
-    //     title: this.activeTab,
-    //   }
-    // });
-    // dialogRef.afterClosed().subscribe((result) => {
-    //   if (result === 'success') {
-    //     console.log('result', result);
-    //     this.selection.clear();          // ✅ clear selected rows
-    //     this.triggerAnalytics.emit();    // ✅ parent refetches data
-    //     this.pageIndex = 0;              // optional: reset pagination
-    //     this.updatePagedData();          // ✅ redraw table
-    //   }
-    // });
   }
 
   verifyHTTUM() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before verifying HTTUM records');
+      return;
+    }
+
     let exceptionId = this.selection.selected.map((selected) => {
       return (selected.id);
     })
@@ -213,24 +204,6 @@ export class ReconDashboardTableComponent implements OnChanges {
         });
       }
     });
-  
-    // const dialogRef = this.dialog.open(VerifyHttumComponent, {
-    //   width: "400px",
-    //   data: {
-    //     data: exceptionId,
-    //     action: "Delete",
-    //     title: "Verify HTTUM",
-    //   }
-    // });
-    // dialogRef.afterClosed().subscribe((result) => {
-    //   if (result === 'success') {
-    //     console.log('result', result);
-    //     this.selection.clear();          // ✅ clear selected rows
-    //     this.triggerAnalytics.emit();    // ✅ parent refetches data
-    //     this.pageIndex = 0;              // optional: reset pagination
-    //     this.updatePagedData();          // ✅ redraw table
-    //   }
-    // });
   }
   
   get pageStart(): number {
@@ -359,6 +332,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   clearSearch() {
     this.searchText = "";
     this.search.emit("");
+    this.applyFilter();
   }
 
   getRowNumber(index: number): number {

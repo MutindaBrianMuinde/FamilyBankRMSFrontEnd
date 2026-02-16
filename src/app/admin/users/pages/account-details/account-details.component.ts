@@ -102,6 +102,7 @@ export class AccountDetailsComponent {
 
 
   loadUser(id: number): void {
+    this.loading = true;
     this.userService.getUserById(id)
       .pipe(takeUntil(this.subject))
       .subscribe({
@@ -149,13 +150,13 @@ export class AccountDetailsComponent {
   buildView(user: any): void {
     this.leftColumnFields = [
       { label: 'Email', value: user.email },
-      { label: 'Username', value: user.username },
+      { label: 'Username', value: user.firstName + ' ' + user.lastName },
     ];
 
     this.rightColumnFields = [
       {
         label: 'Logged In',
-        value: user.isLoggedIn === 1 ? 'true' : 'false'
+        value: user.isLoggedIn === 1 ? 'Yes' : 'No'
       },
       { label: 'Created On', value: new Date(user.creationDate).toLocaleDateString() },
     ];

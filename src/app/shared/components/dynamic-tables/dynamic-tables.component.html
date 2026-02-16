@@ -59,8 +59,9 @@
   </div>
 </div>
 
-<div class="bg-white border border-gray-300 rounded-lg overflow-hidden">
-  <div class="overflow-x-auto hide-scrollbar">
+<div class="bg-white border border-gray-300 rounded-lg overflow-visible relative overflow-x-auto hide-scrollbar">
+  <div *ngIf="isAnyDropdownOpen" class="absolute inset-0 z-40 "></div>
+  <div>
     <div class="flex items-center justify-between px-4 pt-3 pb-2">
       <div>
         <h4 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
@@ -73,12 +74,12 @@
 
       <div class="flex items-center gap-3">
         <button *ngIf="showExcel" type="button"
-          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel">
+          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
           <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
         </button>
 
         <button *ngIf="showPdf" type="button"
-          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to PDF">
+          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to PDF" (click)="exportToPDF()">
           <img src="assets/images/pdf.png" alt="Pdf" class="w-9 h-9 object-contain" />
         </button>
       </div>
@@ -132,25 +133,46 @@
                   {{ row?.[col.field] }}
                 </ng-template>
               </span>
-
             </ng-container>
           </td>
 
           <td *ngIf="actions.length > 0" class="px-2 py-2 align-middle">
-            <div class="flex items-center justify-center gap-1.5">
-              <ng-container *ngFor="let action of actions">
+            <div class="flex items-center justify-center gap-1.5 relative">
+              <!-- First maxVisibleActions buttons -->
+              <ng-container *ngFor="let action of getVisibleActions(row) | slice:0:maxVisibleActions; let i = index">
                 <button *ngIf="!action.show || action.show(row)" (click)="action.onClick(row); $event.stopPropagation()"
                   matTooltip="{{ !action.label ? getActionLabel(action.icon) : '' }}" matTooltipPosition="below"
                   class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
                   style="font-family: Inter, Helvetica, Arial, sans-serif">
-                  <mat-icon class="!text-[14px] leading-none text-black">
-                    {{ action.icon }}
-                  </mat-icon>
-
-                  <span *ngIf="action.label" class="text-[11px] leading-none tracking-tight text-black">
-                    {{ action.label }}
-                  </span>
+                  <mat-icon class="!text-[14px] leading-none text-black">{{ action.icon }}</mat-icon>
+                  <span *ngIf="action.label" class="text-[11px] leading-none tracking-tight text-black">{{ action.label
+                    }}</span>
                 </button>
+              </ng-container>
+
+              <!-- Ellipsis button -->
+              <ng-container *ngIf="actions.length > maxVisibleActions">
+                <div class="relative">
+                  <button class="ellipsis-btn px-1 py-1 border text-[#000] !border-[#2A5CAA] rounded hover:bg-gray-100"
+                    (click)="toggleRowActions(row, $event); $event.stopPropagation()">
+                    ⋮
+                  </button>
+                  <!-- Dropdown -->
+                  <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 
+         bg-white border border-gray-300 rounded shadow-lg
+         max-h-[120px] overflow-y-auto hide-scrollbar" [style.bottom]="row.dropdownPosition === 'top' ? '100%' : 'auto'"
+                    [style.top]="row.dropdownPosition === 'top' ? 'auto' : '100%'"
+                    [style.marginBottom]="row.dropdownPosition === 'top' ? '4px' : '0'"
+                    [style.marginTop]="row.dropdownPosition === 'top' ? '0' : '4px'">
+                    <button *ngFor="let action of getVisibleActions(row) | slice:maxVisibleActions"
+                      (click)="action.onClick(row); closeRowActions(row); $event.stopPropagation()"
+                      class="flex items-center gap-1 px-2 py-1 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 rounded transition-colors"
+                      style="font-family: 'Inter', sans-serif;">
+                      <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
+                      <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
+                    </button>
+                  </div>
+                </div>
               </ng-container>
             </div>
           </td>

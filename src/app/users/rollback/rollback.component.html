@@ -9,12 +9,27 @@
       searchPlaceholder="Search Rollbacks..."
       [columns]="allColumns"
       [data]="filteredRollbacks"
-      [showModuleTypeFilter]="true"
+      [showModuleTypeFilter]="false"
       [moduleTypes]="statusOptions"
       (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
       [actions]="currentActions"
       (add)="addRollback()"
-    ></app-rollback-table>
+    >
+    <div page-widgets class="kpi-grid mb-4">
+      <app-card
+        *ngFor="let card of statusCards"
+        [cardData]="{
+          title: card.title,
+          count: card.count(),
+          icon: card.icon,
+          key: card.key
+        }"
+        (cardClick)="onStatusCardClick($event)"
+        [class.active]="selectedStatus === card.key"
+      >
+      </app-card>
+    </div>
+    </app-rollback-table>
 
     <!-- LOADER (Global, but can add per tab if needed) -->
     <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">

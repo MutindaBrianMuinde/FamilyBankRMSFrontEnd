@@ -9,11 +9,16 @@ import {
   SimpleChanges,
   ViewChild,
   Pipe,
+  HostListener,
 } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
+import * as XLSX from 'xlsx';
+import { saveAs } from 'file-saver';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 export interface ModuleTypeOption {
   id: number | null;
@@ -52,6 +57,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Search';
   @Input() ModuleTypefilter = '';
+
+  @Input() maxVisibleActions: number = 2;
+
   module = '';
   component = 'recon-status';
 
@@ -288,6 +296,39 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
+  toggleRowActions(row: any, event: MouseEvent): void {
+    const button = event.currentTarget as HTMLElement;
+    const rect = button.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const dropdownHeight = 160;
+    this.pagedData.forEach(r => {
+      if (r !== row) {
+        r.showMoreActions = false;
+        r.dropdownPosition = null;
+      }
+    });
+
+    const shouldOpenUpward = spaceBelow < dropdownHeight;
+    row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+    row.showMoreActions = !row.showMoreActions;
+  }
+
+  closeRowActions(row: any) {
+    row.showMoreActions = false;
+  }
+  @HostListener('document:click', ['$event'])
+  onClickOutside(event: Event) {
+    const targetElement = event.target as HTMLElement;
+    const clickedInsideDropdown = targetElement.closest('.row-actions-container');
+    const clickedOnButton = targetElement.closest('.ellipsis-btn');
+    if (clickedInsideDropdown || clickedOnButton) return;
+    this.pagedData.forEach(row => row.showMoreActions = false);
+  }
+
+  get isAnyDropdownOpen(): boolean {
+    return this.pagedData.some(row => row.showMoreActions);
+  }
+
   getStatusBadgeClass(status: any): { text: string; class: string } {
     const value = String(status)?.toLowerCase();
     if (status === true || status === 1 || value === 'active') {
@@ -302,7 +343,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         class: 'text-white bg-[#2A5CAA]'
       };
     }
-     if (value === 'locked') {
+    if (value === 'locked') {
       return {
         text: 'locked',
         class: 'text-white bg-[#2A5CAA]'
@@ -324,7 +365,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     if (value === 'rejected') {
       return {
         text: 'Rejected',
-        class: 'text-red-400 bg-[#2A5CAA]/10' 
+        class: 'text-red-400 bg-[#2A5CAA]/10'
       };
     }
     return {
@@ -342,9 +383,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       lock_open: 'Unlock',
       block: 'Block',
       check_circle: 'Activate',
-      download: 'Download',
-
+      download: 'View',
+      reset_iso: 'Update Role',
+      vpn_key: 'Reset Password',
+      logout: 'Kill Session'
     };
+
     return map[icon] || '';
   }
 
@@ -356,6 +400,63 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
+  }
+
+  getVisibleActions(row: any): any[] {
+    return this.actions.filter(action =>
+      !action.show || action.show(row)
+    );
+  }
+
+  exportToExcel(): void {
+    const exportData = this.filteredData.map(row => {
+      const obj: any = {};
+      this.columns.forEach(col => {
+        if (col.type === 'badge') {
+          obj[col.label] = this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          obj[col.label] = row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          obj[col.label] = row[col.field];
+        }
+      });
+      return obj;
+    });
+
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
+  }
+
+  exportToPDF(): void {
+    if (!this.filteredData.length) return;
+
+    const doc = new jsPDF();
+
+    const head = [this.columns.map(col => col.label)];
+
+    const body = this.filteredData.map(row =>
+      this.columns.map(col => {
+        if (col.type === 'badge') {
+          return this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          return row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          return row[col.field];
+        }
+      })
+    );
+
+    autoTable(doc, {
+      head,
+      body,
+      startY: 20,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [42, 92, 170] },
+    });
+
+    doc.save(`${this.pageTitle || 'export'}.pdf`);
   }
 
 }

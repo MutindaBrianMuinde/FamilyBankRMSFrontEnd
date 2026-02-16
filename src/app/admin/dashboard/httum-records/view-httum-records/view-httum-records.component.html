@@ -4,10 +4,18 @@
   [headerSubtitle]="headerSubtitle"
   backButtonLabel="Close"
   [backButtonClick]="back.bind(this)"
-  [entityName]="httum?.module"
-  [entityStatus]="httum?.status"
+  [entityName]="httumRecord?.reconType"
+  [entityStatus]="httumRecord?.status"
   entityImage="assets/images/icons/trending_icon.svg"
   [leftColumnFields]="leftColumnFields"
   [rightColumnFields]="rightColumnFields"
   [tabs]="tabs">
 </app-view-details>
+
+<!-- Loading State -->
+<div *ngIf="loading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading httum details...</p>
+  </div>
+</div>

@@ -142,6 +142,11 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     return path.split('.').reduce((current, prop) => current?.[prop], obj);
   }
 
+  private truncateTo20Ch(value?: string): string {
+    if (!value) return '-';
+    return value.length > 60 ? value.substring(0, 60) + '...' : value;
+  }
+
   buildSourceFeatures(source: FileSource): void {
     const sourceType = source.sourceType;
 
@@ -289,9 +294,9 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
           { label: 'File Name', field: 'fileName' },
           { label: 'File Type', field: 'fileType' },
           { label: 'Source Type', field: 'sourceType' },
-          { label: 'GL Account', field: 'glMaintenance.glName' },
-          { label: 'GL Number', field: 'glMaintenance.glNumber' },
-          { label: 'Status', field: 'glMaintenance.status', type: 'badge' },
+          { label: 'GL Account', field: 'glMaintenanceName' },
+          { label: 'GL Number', field: 'glMaintenanceNumber' },
+          { label: 'Status', field: 'status', type: 'badge' },
         ],
         actions: [
           {

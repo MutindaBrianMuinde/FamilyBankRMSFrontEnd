@@ -34,8 +34,8 @@ export class HttumConfigComponent implements OnInit {
   size = 10;
 
   statusOptions = [
-    { id: 'PENDING', name: 'PENDING' },
     { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'PENDING', name: 'PENDING' },
     { id: 'PENDING_DELETE', name: 'PENDING_DELETE' },
   ];
 
@@ -46,12 +46,12 @@ export class HttumConfigComponent implements OnInit {
     { label: "Module Name", field: "moduleName" },
     { label: "Transaction Category", field: "transactionCategory"},
     { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created On", field: "createdAt", type: "date" },
+    { label: "Customer Account", field: "customerAccountColumn" },
+    // { label: "Created On", field: "createdAt", type: "date" },
     { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
-  readonly view = [
+   view = [
     {
       label: "View",
       icon: "visibility",
@@ -59,7 +59,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  readonly pendingActions = [
+   pendingActions = [
     ...this.view,
     {
       label: "Edit",
@@ -78,7 +78,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  readonly deletingActions = [
+   deletingActions = [
     ...this.view,
     {
       label: "Approve",
@@ -87,7 +87,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  readonly approvedActions = [
+   approvedActions = [
     ...this.view,
     {
       label: "Edit",
@@ -306,7 +306,7 @@ export class HttumConfigComponent implements OnInit {
         width: '600px',
         data: {
           title: 'Delete HTTUM Configuration',
-          message: `Are you sure you want to delete the HTTUM configuration ${data.moduleName}?`,
+          message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
           confirmText: 'Delete',
           cancelText: 'Cancel',
         }
@@ -316,13 +316,13 @@ export class HttumConfigComponent implements OnInit {
         if (result) {
           this.httumService.verifyHTTUMConfig(data.id).subscribe({
             next: (res) => {
-              this.snackbar.alertSuccess(`Successfully deleted HTTUM Configuration: ${data.moduleName}`);
+              this.snackbar.alertSuccess(`Successfully deleted HTTUM Configuration: "${data.moduleName}"`);
               this.loadAllHTTUMConfig(); 
             },
             error: (err) => {
               console.error('Delete failed:', err);
               const errorMessage =
-                err?.error?.error ||   // backend sends { error: "..." }
+                err?.error?.error ||  
                 err?.error?.message ||
                 'Approval failed';
               this.snackbar.alertError(errorMessage);
@@ -335,7 +335,7 @@ export class HttumConfigComponent implements OnInit {
         width: '600px',
         data: {
           title: 'Approve HTTUM Configuration',
-          message: `Are you sure you want to approve the HTTUM configuration ${data.moduleName}?`,
+          message: `Are you sure you want to approve the HTTUM configuration "${data.moduleName}"?`,
           confirmText: 'Approve',
           cancelText: 'Cancel',
         }
@@ -368,7 +368,7 @@ export class HttumConfigComponent implements OnInit {
         width: '600px',
         data: {
           title: 'Delete HTTUM Configuration',
-          message: `Are you sure you want to delete the HTTUM configuration ${data.moduleName}?`,
+          message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
           confirmText: 'Delete',
           cancelText: 'Cancel',
         }
