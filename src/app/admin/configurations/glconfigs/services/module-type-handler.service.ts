@@ -20,18 +20,25 @@ export class ModuleTypeHandlerService {
     this.loadModuleTypes();
   }
 
-  public loadModuleTypes(onSuccess?: () => void, onError?: (err: any) => void): void {
-    this.moduleservice.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
-      next: (moduleTypes) => {
-        this.moduleTypesSubject.next(moduleTypes);
-                if (onSuccess) onSuccess();
+public loadModuleTypes(onSuccess?: () => void, onError?: (err: any) => void): void {
+  this.moduleservice.getAllModuleTypes(0, 1000, 'id', 'asc').subscribe({
+    next: (moduleTypes) => {
+      this.moduleTypesSubject.next(moduleTypes);
+      if (onSuccess) onSuccess();
+    },
+    error: (err) => {
+      console.error('Failed to load module types', err);
+      if (onError) onError(err);
+    }
+  });
+}
 
-      },
-      error: (err) => {
-        console.error('Failed to load module types', err);
-        if (onError) onError(err);
-      }
-    });
+  // NO CONSOLE.LOG IN GETTERS!
+  get moduleTypeOptions(): ModuleTypeOption[] {
+    return this.moduleTypesSubject.value.map(m => ({
+      id: m.id,
+      name: m.name
+    }));
   }
 // Anyone can subscribe and get the cached data immediately without triggering a new API call
   getModuleTypes(): Observable<ModuleType[]> {
@@ -55,12 +62,12 @@ export class ModuleTypeHandlerService {
 
 
 
-    get moduleTypeOptions(): ModuleTypeOption[] {
-     return this.moduleTypesSubject.value.map(m => ({
-      id: m.id,
-      name: m.name
-    }));
-  }
+  //   get moduleTypeOptions(): ModuleTypeOption[] {
+  //    return this.moduleTypesSubject.value.map(m => ({
+  //     id: m.id,
+  //     name: m.name
+  //   }));
+  // }
 
   getModuleTypeName(id: number): string {
     return this.moduleTypes.find(m => m.id === id)?.name || 'Unknown';

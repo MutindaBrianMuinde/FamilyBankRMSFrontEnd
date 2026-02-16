@@ -66,8 +66,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
+    private isSelecting = false;
+
+
   pageIndex = 0;
-  pageSize = 10;
+  pageSize = 100;
 
   @Output() rowClick = new EventEmitter<any>();
 

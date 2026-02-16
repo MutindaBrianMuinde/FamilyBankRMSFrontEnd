@@ -106,15 +106,19 @@ export class ReconStatusComponent implements OnInit {
     private dialog: MatDialog
   ) { }
 
-  ngOnInit(): void {
-    this.moduleTypeHandler.loadModuleTypes(
-      () => this.loadStatusConditions(),
-      (err) => {
-        this.notificationService.alertError('Failed to load module types');
-        this.isLoading = false;
-      }
-    );
-  }
+ngOnInit(): void {
+  this.moduleTypeHandler.loadModuleTypes(
+    () => {
+      console.log('✅ Component moduleTypes:', this.moduleTypes);
+      console.log('✅ Component moduleTypeOptions:', this.moduleTypeOptions);
+      this.loadStatusConditions();
+    },
+    (err) => {
+      this.notificationService.alertError('Failed to load module types');
+      this.isLoading = false;
+    }
+  );
+}
 
   get moduleTypes() {
     return this.moduleTypeHandler.moduleTypes;
