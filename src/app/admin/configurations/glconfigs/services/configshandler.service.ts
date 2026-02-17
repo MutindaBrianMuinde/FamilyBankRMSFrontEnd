@@ -160,6 +160,8 @@ getAllModuleTypes(
 
   return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
     map(response => {
+        // ✅ Handle null/undefined response gracefully
+      if (!response) return [];
       
       const data = response.result?.data || [];
       
