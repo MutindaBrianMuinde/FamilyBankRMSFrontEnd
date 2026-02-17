@@ -90,27 +90,25 @@ export class ModuleTypesComponent implements OnInit {
 // COMPONENT - Enhanced error handling and data verification
 getModules(): void {
   this.isLoading = true;
+  this.moduleTypes = [];
+
   this.configService
     .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
     .subscribe({
       next: (res: ModuleType[]) => {
-        console.log('Received module types:', res);
         
-        if (!res || res.length === 0) {
-          console.warn('No module types returned from service');
-          this.snackbar.alertWarning('No module types found');
-        }
+       
         
-        this.moduleTypes = res;
-        this.dataSource = new MatTableDataSource(this.moduleTypes);
-        this.dataSource.paginator = this.paginator;
-        this.dataSource.sort = this.sort;
+      this.moduleTypes = res || [];
         this.isLoading = false;
       },
       error: (err) => {
         console.error('Full error object:', err);
-        this.snackbar.alertError("Failed to load Module Types: " + (err?.message || 'Unknown error'));
+         this.moduleTypes = [];
         this.isLoading = false;
+          this.snackbar.alertError(
+          'Failed to load Module Types: ' + (err?.message || 'Unknown error')
+        );
       },
     });
 }
