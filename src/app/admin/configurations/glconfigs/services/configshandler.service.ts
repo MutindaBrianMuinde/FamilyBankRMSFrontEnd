@@ -160,10 +160,9 @@ getAllModuleTypes(
 
   return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
     map(response => {
-        // ✅ Handle null/undefined response gracefully
       if (!response) return [];
       
-      const data = response.result?.data || [];
+      const data = response.result?.data || response.data || response || [];
       
       
       if (!Array.isArray(data)) {
@@ -171,15 +170,14 @@ getAllModuleTypes(
         return [];
       }
        
-      // Return the full object, just add an index
       return data.map((item, index) => ({
-        ...item,  // Spread all properties from API
-        index: index + 1  // Add index for display
+        ...item,  
+        index: index + 1  
       }));
     }),
     catchError(error => {
       console.error('Error fetching module types:', error);
-      return throwError(() => error);
+      return of([]);
     })
   );
 }
