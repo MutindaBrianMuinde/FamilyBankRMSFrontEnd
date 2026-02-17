@@ -161,14 +161,14 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
         this.sourceFeatures = {
           leftColumn: [
             // { label: 'Source Type', value: sourceType },
-            { label: 'Local Path', value: source.localPath || '-' },
+            { label: 'Local Path', value: this.truncateTo20Ch(source.localPath) || '-' },
             { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
             { label: 'Hostname', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
             { label: 'Username', value: source.username || '-' },
           ],
           rightColumn: [
-            { label: 'Remote Path', value: source.remotePath || '-' },
+            { label: 'Remote Path', value: this.truncateTo20Ch(source.remotePath) || '-' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
             { label: 'Created At', value: formatDate((source as any).createdAt) },
@@ -181,7 +181,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
         this.sourceFeatures = {
           leftColumn: [
             { label: 'Source Type', value: sourceType },
-            { label: 'Local Path', value: source.localPath || '-' },
+            { label: 'Local Path', value: this.truncateTo20Ch(source.localPath) || '-' },
             { label: 'Email Server', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
             { label: 'Email Address', value: source.username || '-' },
@@ -200,8 +200,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
         this.sourceFeatures = {
           leftColumn: [
             { label: 'Source Type', value: sourceType },
-            { label: 'Local Path', value: source.localPath || '-' },
-            { label: 'Remote Path', value: source.remotePath || '-' },
+            { label: 'Local Path', value: this.truncateTo20Ch(source.localPath) || '-' },
+            { label: 'Remote Path', value: this.truncateTo20Ch(source.remotePath) || '-' },
             { label: 'Database Type', value: source.databaseType || '-' },
             { label: 'Database Name', value: source.databaseName || '-' },
             { label: 'Auth Database', value: source.authDatabase || '-' },
@@ -221,8 +221,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
         this.sourceFeatures = {
           leftColumn: [
             { label: 'Source Type', value: sourceType },
-            { label: 'Local Path', value: source.localPath || '-' },
-            { label: 'Remote Path (Endpoint)', value: source.remotePath || '-' },
+            { label: 'Local Path', value: this.truncateTo20Ch(source.localPath) || '-' },
+            { label: 'Remote Path (Endpoint)', value: this.truncateTo20Ch(source.remotePath) || '-' },
             { label: 'Hostname', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
           ],
@@ -240,7 +240,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
         this.sourceFeatures = {
           leftColumn: [
             { label: 'Source Type', value: sourceType },
-            { label: 'Local Path', value: source.localPath || '-' },
+            { label: 'Local Path', value: this.truncateTo20Ch(source.localPath) || '-' },
           ],
           rightColumn: [
             { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
