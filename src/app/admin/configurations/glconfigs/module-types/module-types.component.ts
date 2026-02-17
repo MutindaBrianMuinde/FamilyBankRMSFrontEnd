@@ -109,7 +109,7 @@ getModules(): void {
       },
       error: (err) => {
         console.error('Full error object:', err);
-        this.snackbar.alertError("Failed to load Module Types: " + (err.message || 'Unknown error'));
+        this.snackbar.alertError("Failed to load Module Types: " + (err?.message || 'Unknown error'));
         this.isLoading = false;
       },
     });
