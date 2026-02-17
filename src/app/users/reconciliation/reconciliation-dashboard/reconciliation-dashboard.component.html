@@ -106,7 +106,7 @@
             </button>
 
             <!-- Variance Check Button -->
-            <button (click)="computeVariance()" [disabled]="isLoading || dateForm.invalid || checkedExists"
+            <button (click)="computeVariance()" [disabled]="isLoading || dateForm.invalid"
               *ngIf="showCheckVariance"
               [ngClass]="showCheckVarianceTransitioning ? 'slide-in' : 'slide-out'"
               class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"

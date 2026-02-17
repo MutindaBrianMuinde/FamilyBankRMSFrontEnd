@@ -448,7 +448,7 @@ export class ServiceService {
   //Compute Variance 
   public computeVariance(params: {moduleTypeId: any, date: any}): Observable<any>{
     const url = `${environment.baseUrl}/api/v1/variance-calculation`
-    return this._http.post<any>(url, params)
+    return this._http.post<any>(url,null,{params: params})
   }
 
   //Get Variance computed on specific Dates
