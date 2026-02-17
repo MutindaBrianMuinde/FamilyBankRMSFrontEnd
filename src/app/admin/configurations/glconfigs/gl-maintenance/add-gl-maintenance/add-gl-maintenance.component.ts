@@ -9,6 +9,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ModuleTypeHandlerService } from "../../services/module-type-handler.service";
 
 
 
@@ -80,6 +81,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private snackBar: MatSnackBar,
+    private moduleTypeHandler: ModuleTypeHandlerService,
+
     private dialog: MatDialog
   ) {
     this.step1Form = this.createStep1Form();
@@ -210,7 +213,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  private populateForm(gl: any): void {
+private populateForm(gl: any): void {
   this.step1Form.patchValue({
     glName: gl.glName,
     glNumber: gl.glNumber,
@@ -225,17 +228,17 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
   if (this.moduleTypes.length > 0) {
     this.toggleStatementField(gl.moduleTypeId);
   } else {
-    const sub = this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response) => {
-        const data = response.result?.data || response;
-        this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.id,
-          name: item.moduleName || item.name,
-          glNumberMatchWithStatementAccount: !!item.glNumberMatchWithStatementAccount
-        })) : [];
-        this.toggleStatementField(gl.moduleTypeId);
-      }
-    });
+    this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (moduleTypes: LookupItem[]) => {
+          this.moduleTypes = moduleTypes;
+          this.toggleStatementField(gl.moduleTypeId);
+        },
+        error: (err) => {
+          console.error('Error loading module types:', err);
+        }
+      });
   }
 
   setTimeout(() => {
@@ -321,27 +324,23 @@ private toggleStatementField(moduleTypeId: number) {
     });
   }
 
-  private loadModuleTypes(): void {
-    this.loadingModuleTypes = true;
-    this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
+ private loadModuleTypes(): void {
+  this.loadingModuleTypes = true;
+  this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc')
+    .pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
-    ).subscribe({
-      next: (response) => {
-        const data = response.result?.data || response;
-        this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
-          id: item.id,
-          name: item.moduleName || item.name,
-          glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount
-        })) : [];
+    )
+    .subscribe({
+      next: (moduleTypes: LookupItem[]) => {
+        this.moduleTypes = moduleTypes;
       },
       error: (error) => {
         console.error('Error loading module types:', error);
         this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
       }
     });
-  }
-
+}
 
 
   private _filterCurrencies(value: string): LookupItem[] {

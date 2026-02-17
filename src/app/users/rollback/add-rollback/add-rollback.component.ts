@@ -68,15 +68,15 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     if (this.actionType === 'ADD') {
       this.rollbackForm.get('glMaintenanceId')?.setValidators([Validators.required]);
       this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
-      this.rollbackForm.get('reason')?.setValidators([Validators.required]);
+      this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     if (this.actionType === 'UPDATE') {
-      this.rollbackForm.get('reason')?.setValidators([Validators.required]);
+      this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     if (this.actionType === 'APPROVE' || this.actionType === 'REJECT') {
-      this.rollbackForm.get('remarks')?.setValidators([Validators.required]);
+      this.rollbackForm.get('remarks')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     // IMPORTANT

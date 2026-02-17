@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, HostListener } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { Subject, Subscription } from 'rxjs';
@@ -40,6 +40,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Search';
   @Input() ModuleTypefilter = '';
+  @Input() maxVisibleActions: number = 2;
   module = '';
   component = 'recon-status';
 
@@ -208,7 +209,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   applyFilter(): void {
     const term = this.searchText?.trim().toLowerCase();
 
-    if (!term) {
+    if (term) {
       this.filteredData = [...this.data];
     } else {
       this.filteredData = this.data.filter(row =>
@@ -218,7 +219,6 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
       );
     }
 
-    this.pageIndex = 0;
     this.updatePagedData();
   }
 
@@ -259,6 +259,45 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
       this.pageIndex++;
       this.updatePagedData();
     }
+  }
+
+  toggleRowActions(row: any, event: MouseEvent): void {
+    const button = event.currentTarget as HTMLElement;
+    const rect = button.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const dropdownHeight = 160; 
+    this.pagedData.forEach(r => {
+      if (r !== row) {
+        r.showMoreActions = false;
+        r.dropdownPosition = null;
+      }
+    });
+
+    const shouldOpenUpward = spaceBelow < dropdownHeight;
+    row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+    row.showMoreActions = !row.showMoreActions;
+  }
+
+  closeRowActions(row: any) {
+    row.showMoreActions = false;
+  }
+  @HostListener('document:click', ['$event'])
+  onClickOutside(event: Event) {
+    const targetElement = event.target as HTMLElement;
+    const clickedInsideDropdown = targetElement.closest('.row-actions-container');
+    const clickedOnButton = targetElement.closest('.ellipsis-btn');
+    if (clickedInsideDropdown || clickedOnButton) return;
+    this.pagedData.forEach(row => row.showMoreActions = false);
+  }
+
+  get isAnyDropdownOpen(): boolean {
+    return this.pagedData.some(row => row.showMoreActions);
+  }
+
+  getVisibleActions(row: any): any[] {
+    return this.actions.filter(action =>
+      !action.show || action.show(row)
+    );
   }
 
   formatBackendDate(value: any): Date | null {

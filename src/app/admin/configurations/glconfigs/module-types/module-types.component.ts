@@ -4,7 +4,7 @@ import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfigshandlerService, ModuleType } from "../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
@@ -87,24 +87,33 @@ export class ModuleTypesComponent implements OnInit {
     this.getModules();
   }
 
-  getModules(): void {
-    this.isLoading = true;
-    this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
-          this.dataSource = new MatTableDataSource(this.moduleTypes);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
-          this.isLoading = false;
-        },
-        error: (err) => {
-          this.snackbar.alertError("Failed to load Module Types" + err.message);
-          this.isLoading = false;
-        },
-      });
-  }
+// COMPONENT - Enhanced error handling and data verification
+getModules(): void {
+  this.isLoading = true;
+  this.configService
+    .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+    .subscribe({
+      next: (res: ModuleType[]) => {
+        console.log('Received module types:', res);
+        
+        if (!res || res.length === 0) {
+          console.warn('No module types returned from service');
+          this.snackbar.alertWarning('No module types found');
+        }
+        
+        this.moduleTypes = res;
+        this.dataSource = new MatTableDataSource(this.moduleTypes);
+        this.dataSource.paginator = this.paginator;
+        this.dataSource.sort = this.sort;
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Full error object:', err);
+        this.snackbar.alertError("Failed to load Module Types: " + (err.message || 'Unknown error'));
+        this.isLoading = false;
+      },
+    });
+}
 
     viewModuleType(data: any): void {
       this.dialog.open(ViewModuleTypesComponent, {

@@ -30,11 +30,11 @@ interface ExceptionRecord {
 }
 
 interface TransactionUploadSummary {
-    totalRecords: number;
-    totalDebit: number;
-    totalCredit: number;
-    glBalance: number;
-  }
+  totalRecords: number;
+  totalDebit: number;
+  totalCredit: number;
+  glBalance: number;
+}
 
 @Component({
   standalone: false,
@@ -53,7 +53,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   size = 10;
   sortBy = "id";
   direction = "asc";
-  
+
   moduleTypes: LookupItem[] = [];
   glAccounts: LookupItem[] = [];
   loadingModuleTypes = false;
@@ -152,12 +152,12 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
       )
       .subscribe({
         next: (response) => {
-          const data = response.result?.data || response;
+          const data = response;
           this.moduleTypes = Array.isArray(data)
             ? data.map((item: any) => ({
-                id: item.id,
-                name: item.name || item.moduleName,
-              }))
+              id: item.id,
+              name: item.name || item.moduleName,
+            }))
             : [];
         },
         error: (error) => {
@@ -179,10 +179,10 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
           const data = response.result?.data || response;
           this.glAccounts = Array.isArray(data)
             ? data.map((item: any) => ({
-                id: item.id,
-                name: item.glName,
-                code: item.glNumber,
-              }))
+              id: item.id,
+              name: item.glName,
+              code: item.glNumber,
+            }))
             : [];
         },
         error: (error) => {
@@ -236,10 +236,10 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         "text/xml",
         "application/pdf",
       ];
-      
+
       const allowedExtensions = [".xls", ".xlsx", ".csv", ".txt", ".xml", ".pdf"];
       const fileExtension = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
-      
+
       if (allowedTypes.includes(file.type) || allowedExtensions.includes(fileExtension)) {
         this.selectedFile = file;
         this.testPassed = false;
@@ -324,7 +324,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     this.exceptionshandler.onboardExceptions(moduleTypeId, glMaintenanceId, true, formData)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-       next: (res: any) => {
+        next: (res: any) => {
           this.loading = false;
           this.saveToDb = false;
 
@@ -341,8 +341,8 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.onboardForm.reset();
           this.selectedFile = null;
-          this.testPassed = false;
-          this.testResultMessage = "";
+          this.testPassed = true;
+          this.testResultMessage = res.message;
         },
         error: (error: any) => {
           console.error("Submission failed:", error);
@@ -398,5 +398,13 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
+  }
+
+  clearFile(fileInput: HTMLInputElement): void {
+    fileInput.value = '';
+    this.selectedFile = null;
+    this.testPassed = false;
+    this.testResultMessage = '';
+    this.summary = null;
   }
 }

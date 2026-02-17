@@ -53,6 +53,10 @@
                         <input type="date" formControlName="date" (change)="onDateChange($event)" [max]="maxDate"
                         placeholder="Select reconciliation date"
                         class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+                        <div *ngIf="dateForm.get('date')?.invalid && dateForm.get('date')?.touched"
+                            class="text-red-600 text-xs mt-1">
+                            Date is required
+                        </div>
                     </div>
 
                     <!-- Module Type -->
@@ -64,6 +68,10 @@
                                 {{ module.name }}
                             </mat-option>
                         </mat-select>
+                        <div *ngIf="dateForm.get('moduleName')?.invalid && dateForm.get('moduleName')?.touched"
+                            class="text-red-600 text-xs mt-1">
+                            Module Type is required
+                        </div>
                     </div>
 
                     <!-- Status -->
@@ -75,6 +83,10 @@
                                 {{ statusOption.value }}
                             </mat-option>
                         </mat-select>
+                        <div *ngIf="dateForm.get('status')?.invalid && dateForm.get('status')?.touched"
+                            class="text-red-600 text-xs mt-1">
+                            Status is required
+                        </div>
                     </div>
 
                 </div>
