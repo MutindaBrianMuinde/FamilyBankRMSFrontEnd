@@ -85,18 +85,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     this.moduleForm = this.createModuleForm();
   }
 
-  // ngOnInit(): void {
-  //   this.setupAutocomplete();
-  //   this.loadSubsidiaries();
-    
-  //   // Check for edit mode
-  //   const idParam = this.route.snapshot.paramMap.get('id');
-  //   if (idParam) {
-  //     this.mode = 'edit';
-  //     this.moduleTypeId = +idParam;
-  //     // this.loadModuleType(this.moduleTypeId);
-  //   }
-  // }
 
   ngOnInit(): void {
   this.setupAutocomplete();
@@ -161,9 +149,7 @@ private fetchModuleType(): void {
           return;
         }
 
-        // Wait for subsidiaries to load before populating form
         if (this.subsidiaries.length === 0) {
-          // Subsidiaries not loaded yet, wait for them
           const checkSubsidiaries = setInterval(() => {
             if (this.subsidiaries.length > 0) {
               clearInterval(checkSubsidiaries);
@@ -171,7 +157,6 @@ private fetchModuleType(): void {
             }
           }, 100);
 
-          // Timeout after 5 seconds
           setTimeout(() => clearInterval(checkSubsidiaries), 5000);
         } else {
           this.populateForm(moduleType);
