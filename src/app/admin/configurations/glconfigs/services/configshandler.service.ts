@@ -168,7 +168,7 @@ getAllModuleTypes(
         console.warn('Data is not an array');
         return [];
       }
-      
+       
       // Return the full object, just add an index
       return data.map((item, index) => ({
         ...item,  // Spread all properties from API
@@ -207,7 +207,6 @@ getAllModuleTypes(
     return this.http.get(`${this.moduleType_url}/${id}`);
   }
 
-  // /api/v1/module-type/update/{id}
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
   downloadGLAccountTemplate(): Observable<Blob> {
