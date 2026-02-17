@@ -96,7 +96,6 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: ({ fileSource, allFileConfigs }) => {
-          // Handle nested result structure from API
           this.fileSource = fileSource.result || fileSource;
           
           // Extract data from nested structure
@@ -134,13 +133,11 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     }
 
     // Find all file configurations that belong to the same GL Account
-    // API response has flat structure: glMaintenanceId instead of nested glMaintenance.id
     return this.allFileConfigurations.filter(
       (config) => config.glMaintenanceId === glAccountId || config.glMaintenance?.id === glAccountId
     );
   }
 
-  // Helper method to get nested field value safely
   private getNestedValue(obj: any, path: string): any {
     return path.split('.').reduce((current, prop) => current?.[prop], obj);
   }
@@ -153,28 +150,25 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
   buildSourceFeatures(source: FileSource): void {
     const sourceType = source.sourceType;
 
-    // Helper to format date array to string
     const formatDate = (dateArray: any): string => {
       if (!dateArray || !Array.isArray(dateArray)) return '-';
-      // dateArray format: [year, month, day, hour, minute, second, nanosecond]
       const [year, month, day, hour, minute, second] = dateArray;
       return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     };
 
-    // Source-specific features with all connection details distributed evenly
     switch (sourceType) {
       case SourceType.SFTP:
         this.sourceFeatures = {
           leftColumn: [
-            { label: 'Source Type', value: sourceType },
-            { label: 'Local Path', value: this.truncateTo20Ch(source.localPath) || '-' },
-            { label: 'Remote Path', value: this.truncateTo20Ch(source.remotePath) || '-' },
+            // { label: 'Source Type', value: sourceType },
+            { label: 'Local Path', value: source.localPath || '-' },
+            { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
             { label: 'Hostname', value: source.hostname || '-' },
             { label: 'Port', value: source.port?.toString() || '-' },
             { label: 'Username', value: source.username || '-' },
           ],
           rightColumn: [
-            { label: 'Status', value: source.status ? 'Active' : 'Inactive' },
+            { label: 'Remote Path', value: source.remotePath || '-' },
             { label: 'Created By', value: source.createdBy || '-' },
             { label: 'Updated By', value: source.updatedBy || '-' },
             { label: 'Created At', value: formatDate((source as any).createdAt) },
