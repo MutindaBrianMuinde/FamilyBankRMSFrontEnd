@@ -160,24 +160,24 @@ getAllModuleTypes(
 
   return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
     map(response => {
+      if (!response) return [];
       
-      const data = response.result?.data || [];
+      const data = response.result?.data || response.data || response || [];
       
       
       if (!Array.isArray(data)) {
         console.warn('Data is not an array');
         return [];
       }
-      
-      // Return the full object, just add an index
+       
       return data.map((item, index) => ({
-        ...item,  // Spread all properties from API
-        index: index + 1  // Add index for display
+        ...item,  
+        index: index + 1  
       }));
     }),
     catchError(error => {
       console.error('Error fetching module types:', error);
-      return throwError(() => error);
+      return of([]);
     })
   );
 }
@@ -207,7 +207,6 @@ getAllModuleTypes(
     return this.http.get(`${this.moduleType_url}/${id}`);
   }
 
-  // /api/v1/module-type/update/{id}
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
   downloadGLAccountTemplate(): Observable<Blob> {

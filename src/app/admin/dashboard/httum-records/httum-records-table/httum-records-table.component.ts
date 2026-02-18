@@ -9,6 +9,10 @@ import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { ModuleTypeOption } from '../../httum-configurations/httum-config-table/httum-config-table.component';
 import { HttpParams } from '@angular/common/http';
+import * as XLSX from 'xlsx';
+import { saveAs } from 'file-saver';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 interface VerifyResponse {
   data: {
@@ -467,5 +471,56 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   toggleRow(row: any, event: Event): void {
     event.stopPropagation();
     this.selection.toggle(row);
+  }
+
+  exportToExcel(): void {
+    const exportData = this.filteredData.map(row => {
+      const obj: any = {};
+      this.columns.forEach(col => {
+        if (col.type === 'badge') {
+          obj[col.label] = this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          obj[col.label] = row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          obj[col.label] = row[col.field];
+        }
+      });
+      return obj;
+    });
+
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
+  }
+
+  exportToPDF(): void {
+    if (!this.filteredData.length) return;
+
+    const doc = new jsPDF();
+
+    const head = [this.columns.map(col => col.label)];
+
+    const body = this.filteredData.map(row =>
+      this.columns.map(col => {
+        if (col.type === 'badge') {
+          return this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          return row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          return row[col.field];
+        }
+      })
+    );
+
+    autoTable(doc, {
+      head,
+      body,
+      startY: 20,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [42, 92, 170] },
+    });
+
+    doc.save(`${this.pageTitle || 'export'}.pdf`);
   }
 }
