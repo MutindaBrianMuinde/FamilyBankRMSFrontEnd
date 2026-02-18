@@ -11,23 +11,25 @@
                 ← {{ backButtonLabel }}
             </button>
         </div>
-        <div class="flex items-center gap-4 mb-3 bg-[#f8fafc] border !border-[#2A5CAA] rounded-lg p-4">
+        <div class="flex items-center gap-4 mb-3 bg-[#f8fafc] border !border-[#2A5CAA] rounded-lg p-4 flex-wrap">
 
             <!-- Entity Image + Name -->
             <div class="flex items-center flex-shrink-0" *ngIf="entityImage || entityName">
-                <img *ngIf="entityImage" [src]="entityImage" alt="Entity Image" class="w-10 h-10 mt-2 flex-shrink-0" />
-                <div class="flex flex-col ml-1 min-w-0 justify-center">
+                <img *ngIf="entityImage" [src]="entityImage" alt="Entity Image"
+                    class="w-10 h-10 mt-2 flex-shrink-0 rounded-full" />
+                <div class="flex flex-col ml-2 min-w-0 justify-center">
                     <h4 class="!text-[14px] font-bold !text-[#2A5CAA] truncate max-w-[16ch]">{{ entityName }}</h4>
                     <span *ngIf="entityStatus !== undefined && entityStatus !== null"
-                        class="text-[10px] font-bold px-1 py-1 rounded-full text-[#2A5CAA] bg-[#2A5CAA]/10 w-24 text-center">
+                        class="text-[10px] font-bold px-1 py-1 rounded-full text-[#2A5CAA] bg-[#2A5CAA]/10 w-24 text-center mt-1">
                         {{ displayStatus }}
                     </span>
                 </div>
             </div>
 
-            <!-- Columns Wrapper (take remaining space) -->
-            <div class="flex-1 flex gap-4">
-                <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg bg-[#00A5E4]/5 space-y-2">
+            <!-- Columns Wrapper -->
+            <div class="flex flex-1 gap-4 flex-wrap">
+                <!-- Left Column -->
+               <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg bg-[#00A5E4]/5 space-y-2">
                     <div *ngFor="let col of leftColumnFields" class="flex justify-between items-start">
                         <span class="w-36 text-xs font-normal text-[#000]">{{ col.label }}:</span>
                         <span class="ml-3 !text-[11px] font-bold text-[#000] truncate"
@@ -37,7 +39,8 @@
                     </div>
                 </div>
 
-                <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg bg-[#00A5E4]/5 space-y-2">
+                <!-- Right Column -->
+                 <div class="flex-1 border !border-[#00A5E4] p-3 rounded-lg bg-[#00A5E4]/5 space-y-2">
                     <div *ngFor="let col of rightColumnFields" class="flex justify-between items-start">
                         <span class="w-36 text-xs font-normal text-[#000]">{{ col.label }}:</span>
                         <span class="ml-3 !text-[11px] font-bold text-[#000] truncate"
@@ -49,7 +52,7 @@
             </div>
 
             <!-- Action Buttons -->
-            <div class="ml-auto flex gap-2">
+             <div class="ml-auto flex gap-2">
                 <button *ngFor="let action of entityActions" type="button"
                     class="w-30 h-10  flex items-center justify-center gap-2 !text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]"
                     (click)="action.onClick()">
@@ -58,41 +61,50 @@
                     {{ action.label }}
                 </button>
             </div>
+
         </div>
+
 
         <!-- Module Features Section -->
-        <div *ngIf="moduleFeatures && (moduleFeatures.leftColumn?.length || moduleFeatures.rightColumn?.length)"
-            class="mb-3 bg-[#f8fafc] border !border-[#2A5CAA] rounded-lg p-4">
+       <div *ngIf="moduleFeatures && (moduleFeatures.leftColumn?.length || moduleFeatures.rightColumn?.length)"
+     class="mb-3 bg-[#f8fafc] border !border-[#2A5CAA] rounded-lg p-4">
 
-            <h4 class="!text-[13px] border-b-2 border-[#00A5E4] font-semibold !text-[#2A5CAA] mb-4 p-2">
-                {{ moduleFeaturesTitle || 'Module Features' }}
-            </h4>
+  <!-- Section Title -->
+  <h4 class="!text-[13px] border-b-2 border-[#00A5E4] font-semibold !text-[#2A5CAA] mb-4 p-2">
+    {{ moduleFeaturesTitle || 'Module Features' }}
+  </h4>
 
-            <div class="flex gap-4 items-stretch">
-                <div class="w-1/2 min-w-0 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
-                    <div *ngFor="let col of moduleFeatures.leftColumn" class="flex justify-between items-start">
-                        <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
-                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
+  <!-- Columns Wrapper -->
+  <div class="flex flex-wrap gap-4">
+    <!-- Left Column -->
+    <div class="flex-1 min-w-[200px] border !border-[#00A5E4] p-3 rounded-lg  space-y-2">
+      <div *ngFor="let col of moduleFeatures.leftColumn" class="flex justify-between items-start flex-wrap">
+         <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
+        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
                             [class.cursor-pointer]="col.clickable" (click)="col.onClick?.()" [ngStyle]="{
                 color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
               }">
                             {{ col.value }}
                         </span>
-                    </div>
-                </div>
-                <div class="w-1/2 min-w-0 border !border-[#00A5E4] p-3 rounded-lg space-y-2">
-                    <div *ngFor="let col of moduleFeatures.rightColumn" class="flex justify-between items-start">
-                        <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
-                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="flex-1 min-w-[200px] border !border-[#00A5E4] p-3 rounded-lg space-y-2">
+      <div *ngFor="let col of moduleFeatures.rightColumn" class="flex justify-between items-start flex-wrap">
+        <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
+        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
                             [class.cursor-pointer]="col.clickable" (click)="col.onClick?.()" [ngStyle]="{
                 color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
               }">
                             {{ col.value }}
                         </span>
-                    </div>
-                </div>
-            </div>
-        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
 
         <!-- Tabs -->
         <div class="flex flex-wrap gap-2 mb-1">

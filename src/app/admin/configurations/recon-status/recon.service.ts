@@ -228,7 +228,7 @@ export class ReconService {
 
 
 
-   getAllModuleTypes(
+  getAllModuleTypes(
     page: number = 0,
     size: number = 1000,
     sortBy: string = 'id',
@@ -239,15 +239,16 @@ export class ReconService {
       .set('size', size.toString())
       .set('sortBy', sortBy)
       .set('direction', direction);
-  
+
     return this.http.get<ApiResponse>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
       map(response => {
         const data = response.result?.data || response.data || [];
         return Array.isArray(data)
           ? data.map(item => ({
-              id: item.id,
-              name: item.moduleName || item.name
-            }))
+            id: item.id,
+            name: item.moduleName || item.name,
+            glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount
+          }))
           : [];
       }),
       catchError(error => {
@@ -372,14 +373,14 @@ export class ReconService {
   }
 
 
-   //Download data from database
+  //Download data from database
   downloadDatabaseFolder(sourceLocationId: number, dateStr: string, async: boolean = false): Observable<any> {
     const params = new HttpParams()
       .set('sourceLocationId', sourceLocationId.toString())
       .set('dateStr', dateStr)
       .set('async', async.toString());
 
-    console.log('Downloading database data with params:', { sourceLocationId, dateStr});
+    console.log('Downloading database data with params:', { sourceLocationId, dateStr });
     return this.http.post<any>(`${this.databaseUrl}/download-folder`, null, { params });
   }
 
