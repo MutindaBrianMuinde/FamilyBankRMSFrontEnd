@@ -28,9 +28,9 @@ export class ModuleTypesComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
     { label: "ID", field: "index", width: "5ch" },
+      { label: "Module Name", field: "moduleName", width: "10ch" },
     { label: "Process Type", field: "processType", width: "10ch" },
-    { label: "Recon Type", field: "reconType", width: "7ch" },
-    { label: "Module Name", field: "moduleName", width: "7ch" },
+    { label: "Recon Type", field: "reconType", width: "10ch" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;

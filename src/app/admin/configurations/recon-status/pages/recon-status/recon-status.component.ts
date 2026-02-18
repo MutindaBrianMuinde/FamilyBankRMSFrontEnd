@@ -28,18 +28,20 @@ export class ReconStatusComponent implements OnInit {
   isLoading = true;
 
   columns = [
-    { label: "ID", field: "index" },
+    { label: "ID", field: "index", width: "5ch" },
     { label: "Status Name", field: "statusName" },
     // { label: "Reason", field: "reason" },
     {
       label: "Module Type",
       field: "moduleTypeName",
-      formatter: (row: StatusCondition) => row.moduleTypeName || "N/A"
+      formatter: (row: StatusCondition) => row.moduleTypeName || "N/A",
+      width: "10ch"
     },
-    { label: "Priority", field: "priority" },
+    { label: "Priority", field: "priority", width: "5ch" },
     {
       label: "Carried Forward",
       field: "isCarriedForward",
+      width: "10ch",
       formatter: (row: StatusCondition) => ({
         text: row.isCarriedForward ? "Yes" : "No",
         badgeClass: row.isCarriedForward ? "badge-success" : "badge-warning",
@@ -48,6 +50,7 @@ export class ReconStatusComponent implements OnInit {
     {
       label: "Manual Matching",
       field: "hasManualMatching",
+      width: "10ch",
       formatter: (row: StatusCondition) => ({
         text: row.hasManualMatching ? "Yes" : "No",
         badgeClass: row.hasManualMatching ? "badge-info" : "badge-secondary",
