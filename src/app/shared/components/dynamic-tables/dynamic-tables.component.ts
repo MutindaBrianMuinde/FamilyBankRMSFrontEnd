@@ -239,10 +239,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.add.emit();
   }
 
-  onSearch(): void {
-    this.pageIndex = 0;
-    this.applyFilter();
-  }
+onSearch(): void {
+  this.pageIndex = 0;
+  this.search.emit(this.searchText); 
+  this.applyFilter();
+}
 
   applyFilter(): void {
     const term = this.searchText?.trim().toLowerCase();

@@ -1,24 +1,10 @@
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { Injectable } from "@angular/core";
-import { Observable, of, throwError } from "rxjs";
-import { catchError, map } from "rxjs/operators";
+import { Observable, of } from "rxjs";
+import { catchError } from "rxjs/operators";
 import { environment } from "src/environments/environment";
 import { HttpParams } from "@angular/common/http";
 
-
-
-
-interface ApiResponse {
-  result?: {
-    data?: any[];
-  };
-  data?: any[];
-}
-
-export interface ModuleType {
-  id: number;
-  name: string;
-}
 @Injectable({
   providedIn: "root",
 })
@@ -146,43 +132,21 @@ export class ConfigshandlerService {
   }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
   }
-getAllModuleTypes(
-  page: number = 0,
-  size: number = 1000,
-  sortBy: string = 'id',
-  direction: string = 'asc'
-):  Observable<ModuleType[]> {  
-  const params = new HttpParams()
-    .set('page', page.toString())
-    .set('size', size.toString())
-    .set('sortBy', sortBy)
-    .set('direction', direction);
 
-  return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
-    map(response => {
-      if (!response) return [];
-      
-      const data = response.result?.data || response.data || response || [];
-      
-      
-      if (!Array.isArray(data)) {
-        console.warn('Data is not an array');
-        return [];
-      }
-       
-      return data.map((item, index) => ({
-        ...item,  
-        index: index + 1  
-      }));
-    }),
-    catchError(error => {
-      console.error('Error fetching module types:', error);
-      return of([]);
-    })
-  );
-}
-
-
+  getAllModuleTypes(
+    page: number,
+    size: number,
+    sortBy: string,
+    direction: string,
+  ) {
+    const params = {
+      page: page.toString(),
+      size: size.toString(),
+      sortBy: sortBy,
+      direction: direction,
+    };
+    return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
+  }
 
   searchAllModuleTypes(params: {
     page: number;
@@ -193,7 +157,16 @@ getAllModuleTypes(
   }) {
     return this.http.get<any>(`${this.moduleType_url}/search`, { params });
   }
-
+  searchAllGlmaintenance(params: {
+    page: number;
+    size: number;
+    sortBy?: string;
+    direction?: string;
+    keyword?: string;
+  }) {
+    return this.http.get<any>(`${this.glmaintenance_url}/search`, { params });
+  }
+  
 
   updateModuleType(id: number, data: any): Observable<any> {
     return this.http.put(`${this.moduleType_url}/update/${id}`, data);
@@ -207,6 +180,7 @@ getAllModuleTypes(
     return this.http.get(`${this.moduleType_url}/${id}`);
   }
 
+  // /api/v1/module-type/update/{id}
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
   downloadGLAccountTemplate(): Observable<Blob> {
@@ -355,11 +329,11 @@ getAllModuleTypes(
   /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
 
   getAllFileSources(): Observable<any> {
-    const params = new HttpParams()
-      .set('page', '0')
-      .set('size', '1000')
-      .set('sortBy', 'id')
-      .set('direction', 'asc');
+        const params = new HttpParams()
+    .set('page', '0')
+    .set('size', '1000')           
+    .set('sortBy', 'id')
+    .set('direction', 'asc');
 
     return this.http.get(`${this.srclocation_url}`);
   }
