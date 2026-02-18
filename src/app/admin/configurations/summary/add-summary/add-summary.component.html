@@ -37,15 +37,14 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-                            <div class="relative flex items-center">
-                                <select formControlName="moduleTypeId" [disabled]="mode === 'view'"
-                                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                                    <option value="">Select Module Type</option>
-                                    <option *ngFor="let type of moduleTypes" [value]="type.id">{{ type.name }}</option>
-                                </select>
-                                <img src="assets/images/down-arrow.png" alt="dropdown icon"
-                                    class="w-3 h-3 absolute right-3 pointer-events-none" />
-                            </div>
+                            <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
+                                [disabled]="mode === 'view'"
+                                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                <mat-option value="">Select Module Type</mat-option>
+                                <mat-option *ngFor="let type of moduleTypes" [value]="type.id">
+                                    {{ type.name }}
+                                </mat-option>
+                            </mat-select>
                             <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                                 class="text-red-600 text-xs mt-1">
                                 Module Type is required
@@ -91,30 +90,29 @@
                                     <div>
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Balance Type
                                             *</label>
-                                        <select formControlName="type"
-                                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                            <option value="" disabled>Select Type</option>
-                                            <option value="OPENING_BALANCE">Opening Balance</option>
-                                            <option value="CLOSING_BALANCE">Closing Balance</option>
-                                        </select>
+                                        <mat-select formControlName="type" placeholder="Select Type"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="" disabled>Select Type</mat-option>
+                                            <mat-option value="OPENING_BALANCE">Opening Balance</mat-option>
+                                            <mat-option value="CLOSING_BALANCE">Closing Balance</mat-option>
+                                        </mat-select>
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Data Source
                                             *</label>
-                                        <select formControlName="from"
-                                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                            <option value="" disabled>Select Source</option>
-                                            <option value="SOURCE">Primary Source</option>
-                                            <option value="DESTINATION">Secondary Source (Destination)</option>
-                                        </select>
+                                        <mat-select formControlName="from" placeholder="Select Source"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="" disabled>Select Source</mat-option>
+                                            <mat-option value="SOURCE">Primary Source</mat-option>
+                                            <mat-option value="DESTINATION">Secondary Source (Destination)</mat-option>
+                                        </mat-select>
                                     </div>
                                 </div>
                                 <div class="flex justify-end mt-4 mb-1">
                                     <button type="button" (click)="addBalance()" [disabled]="balanceForm.invalid"
                                         class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
                                         <mat-icon class="text-white text-sm h-4 w-4">{{ isEditingBalance ? 'done' :
-                                            'add'
-                                            }}</mat-icon>
+                                            'add' }}</mat-icon>
                                         <span>{{ isEditingBalance ? 'Update Balance' : 'Add Balance' }}</span>
                                     </button>
                                 </div>
@@ -168,25 +166,24 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <div>
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Classification
-                                            Status
-                                            *</label>
-                                        <select formControlName="statusId"
-                                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                            <option value="" disabled>Select Status</option>
-                                            <option *ngFor="let s of availableStatuses" [value]="s.id">{{ s.statusName
-                                                }}
-                                            </option>
-                                        </select>
+                                            Status *</label>
+                                        <mat-select formControlName="statusId" placeholder="Select Status"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="" disabled>Select Status</mat-option>
+                                            <mat-option *ngFor="let s of availableStatuses" [value]="s.id">
+                                                {{ s.statusName }}
+                                            </mat-option>
+                                        </mat-select>
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Source Filter
                                             *</label>
-                                        <select formControlName="from"
-                                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                            <option value="" disabled>Select Source</option>
-                                            <option value="SOURCE">Source</option>
-                                            <option value="DESTINATION">Destination</option>
-                                        </select>
+                                        <mat-select formControlName="from" placeholder="Select Source"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                            <mat-option value="" disabled>Select Source</mat-option>
+                                            <mat-option value="SOURCE">Source</mat-option>
+                                            <mat-option value="DESTINATION">Destination</mat-option>
+                                        </mat-select>
                                     </div>
                                 </div>
                                 <div class="flex justify-end mt-4 mb-1">
@@ -248,13 +245,13 @@
                                                 <label class="block text-xs font-medium text-gray-600 mb-1">
                                                     {{ i === 0 ? 'Select First Value *' : 'Select Next Value *' }}
                                                 </label>
-                                                <select formControlName="source"
-                                                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                                    <option value="" disabled selected>Select Source</option>
-                                                    <option *ngFor="let src of availableSources" [value]="src">
+                                                <mat-select formControlName="source" placeholder="Select Source"
+                                                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                                    <mat-option value="" disabled>Select Source</mat-option>
+                                                    <mat-option *ngFor="let src of availableSources" [value]="src">
                                                         {{ formatSource(src) }}
-                                                    </option>
-                                                </select>
+                                                    </mat-option>
+                                                </mat-select>
                                                 <button *ngIf="operands.length > 2" type="button"
                                                     (click)="removeOperand(i)"
                                                     class="absolute -top-1 -right-1 text-red-500 bg-white rounded-full opacity-0 group-hover/val:opacity-100 transition-opacity"
@@ -269,15 +266,17 @@
                                                 <label class="block text-xs font-medium text-gray-600 mb-1">
                                                     {{ i === 0 ? 'Select Operator *' : 'Next Action *' }}
                                                 </label>
-                                                <select formControlName="operator" (change)="onOperatorChange(i)"
-                                                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                                                    <option value="" disabled selected>Select {{ i === 0 ? 'Operator' :
-                                                        'Action' }}</option>
-                                                    <option *ngFor="let op of operators" [value]="op.value"
+                                                <mat-select formControlName="operator"
+                                                    [placeholder]="i === 0 ? 'Select Operator' : 'Select Action'"
+                                                    (selectionChange)="onOperatorChange(i)"
+                                                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                                    <mat-option value="" disabled>Select {{ i === 0 ? 'Operator' :
+                                                        'Action' }}</mat-option>
+                                                    <mat-option *ngFor="let op of operators" [value]="op.value"
                                                         [disabled]="i === 0 && op.value === 'ASSIGN_RESULT'">
                                                         {{ op.label }}
-                                                    </option>
-                                                </select>
+                                                    </mat-option>
+                                                </mat-select>
                                             </div>
                                         </div>
                                     </ng-container>
