@@ -119,7 +119,18 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     if (this.mode === 'view') {
       this.disableAllForms();
     }
+
+    this.setupModuleTypeWatcher();
   }
+  private setupModuleTypeWatcher(): void {
+  this.step1Form.get('moduleTypeId')?.valueChanges
+    .pipe(takeUntil(this.destroy$))
+    .subscribe((moduleTypeId: number) => {
+      if (!moduleTypeId || !this.moduleTypes.length) return;
+
+      this.toggleStatementField(moduleTypeId);
+    });
+}
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -175,7 +186,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     const form = this.fb.group({
       glName: ['', [Validators.required, Validators.maxLength(100)]],
       glNumber: ['', [Validators.required, Validators.maxLength(50)]],
-      statementAccountNumber: [''],
+      statementAccountNumber: [{ value: '', disabled: true }],
       currencyId: [null, Validators.required],
       currencySearch: ['', Validators.required],
       moduleTypeId: [null, Validators.required],
@@ -265,6 +276,7 @@ private toggleStatementField(moduleTypeId: number) {
   } else {
     this.step1Form.get('statementAccountNumber')?.disable();
   }
+  console.log('Selected module:', moduleType);
 }
 
   private setupAutocomplete(): void {
@@ -338,6 +350,11 @@ private loadModuleTypes(): void {
       next: (moduleTypes: LookupItem[]) => {
         this.moduleTypes = moduleTypes;
         console.log('Loaded module types:', this.moduleTypes);
+
+         const selectedId = this.step1Form.get('moduleTypeId')?.value;
+  if (selectedId) {
+    this.toggleStatementField(selectedId);
+  }
       },
       error: (error) => {
         console.error('Error loading module types:', error);
