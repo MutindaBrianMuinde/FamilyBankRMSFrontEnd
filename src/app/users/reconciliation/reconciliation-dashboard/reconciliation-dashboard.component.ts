@@ -943,7 +943,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     if (!module) return '';
 
-    return module.name.replace(/\s+/g, '_').toUpperCase();
+    return module.name.replace(/\s+/g, '_')
   }
 
   getPageTitle(): string {

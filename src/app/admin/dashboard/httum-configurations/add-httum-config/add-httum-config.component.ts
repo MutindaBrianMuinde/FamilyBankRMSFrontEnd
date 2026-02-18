@@ -314,7 +314,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.saveDraftIfNotView();
   }
 loadModuleTypes(): void {
-    this.loadingModuleTypes = true;
+    this.loading = true;
 
     const params = new HttpParams()
       .set('page', 0)
@@ -324,9 +324,13 @@ loadModuleTypes(): void {
     this.httumService
       .fetchModules(params)
       .subscribe({
-        next: (moduleTypes: ModuleType[]) => { 
-          this.moduleTypes = moduleTypes;  // Directly assign the response.
+        next: (res: any) => { 
+          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
+            id: item.id,
+            name: item.moduleName
+          }));
           console.log('Fetched module types:', this.moduleTypes);
+          this.loading = false;
         },
         error: (err) => {
           console.error("Error loading module types", err); 
