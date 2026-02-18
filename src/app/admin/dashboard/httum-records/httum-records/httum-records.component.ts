@@ -9,6 +9,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 
 export type HttumStatus = 'Pending' | 'Verified' | 'Posted' | 'Failed';
 
@@ -119,6 +120,7 @@ export class HttumRecordsComponent implements OnInit {
     private snackbar: SnackbarService,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
+    private reconservice: ReconService
   ) {}
 
   ngOnInit(): void {
@@ -264,8 +266,8 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
-  getModules(): void {
-    this.isLoading = true;
+ getModules(): void {
+  this.isLoading = true;
 
     const params = new HttpParams()
       .set('page', 0)
