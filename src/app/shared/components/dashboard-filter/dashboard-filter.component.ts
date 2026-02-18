@@ -152,10 +152,7 @@ export class DashboardFilterComponent {
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
-          this.dataSource = new MatTableDataSource(this.moduleTypes);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
+          this.moduleTypes = res|| [];
           this.isLoading = false;
         },
         error: (err) => {
