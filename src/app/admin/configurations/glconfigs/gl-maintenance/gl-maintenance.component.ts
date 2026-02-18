@@ -58,9 +58,9 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   activeActions: any[] = [];
   baseColumns = [
     { label: "ID", field: "index", width: "5ch" },
-    { label: "GL Account", field: "glName", width: "7ch" },
+    { label: "GL Account", field: "glName", width: "15ch" },
     { label: "Currency", field: "currencyName", width: "8ch" },
-    { label: "Module Type", field: "moduleTypeName", width: "8ch" },
+    { label: "Module Type", field: "moduleTypeName", width: "10ch" },
   ];
 
   requestedByColumn = { label: "Requested By", field: "createdBy", width: "12ch" };
