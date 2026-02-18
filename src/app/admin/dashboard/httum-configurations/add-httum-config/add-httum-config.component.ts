@@ -9,6 +9,7 @@ import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfi
   SourceType, TextPosition, TransactionCategory } from "src/app/users/services/service.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
+import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
 
 interface GlEntryDisplay extends GlEntryConfig {
   valueDisplay?: string;
@@ -73,6 +74,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
+    private reconservice : ReconService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog
   ) {
@@ -159,11 +161,11 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       entryType: [glEntry?.entryType || '', Validators.required],
       accountType: [glEntry?.accountType || '', Validators.required],
       amountSource: [glEntry?.amountSource || '', Validators.required],
-      percentageValue: [glEntry?.percentageValue || '', Validators.required],
-      fixedAmount: [glEntry?.fixedAmount || '', Validators.required],
-      amountColumn: [glEntry?.amountColumn || '', Validators.required],
+      percentageValue: [glEntry?.percentageValue || ''],
+      fixedAmount: [glEntry?.fixedAmount || ''],
+      amountColumn: [glEntry?.amountColumn || ''],
       narrationConfig: this.fb.group({
-        customText: [glEntry?.narrationConfig?.customText || '',Validators.maxLength(100)],
+        customText: [glEntry?.narrationConfig?.customText || '', Validators.required],
         columnName: [glEntry?.narrationConfig?.columnName || ''],
         textPosition: [glEntry?.narrationConfig?.textPosition || ''],
         separator: [glEntry?.narrationConfig?.separator || ''],
@@ -310,29 +312,24 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.showAlert('GL Entry removed successfully', 'success');
     this.saveDraftIfNotView();
   }
-
-  loadModuleTypes(): void {
+loadModuleTypes(): void {
     this.loadingModuleTypes = true;
 
-    this.configService
-      .getAllModuleTypes(0, 10, "id", "desc")
+    this.reconservice
+      .getAllModuleTypes(0, 1000, "id", "asc")  
+      .pipe(
+        finalize(() => this.loadingModuleTypes = false) 
+      )
       .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
-
+        next: (moduleTypes: ModuleType[]) => { 
+          this.moduleTypes = moduleTypes;  // Directly assign the response.
           console.log('Fetched module types:', this.moduleTypes);
-          this.loadingModuleTypes = false;
         },
         error: (err) => {
-          console.log("error loading auto reversal", err);
-          this.loadingModuleTypes = false;
+          console.error("Error loading module types", err); 
         }
       });
-  }
-
+}
   private loadColumns(): void {
     this.loadingColumns = true;
 
