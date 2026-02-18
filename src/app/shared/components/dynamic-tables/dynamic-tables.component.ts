@@ -300,22 +300,60 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
+  // toggleRowActions(row: any, event: MouseEvent): void {
+  //   const button = event.currentTarget as HTMLElement;
+  //   const rect = button.getBoundingClientRect();
+  //   const spaceBelow = window.innerHeight - rect.bottom;
+  //   const dropdownHeight = 160;
+  //   this.pagedData.forEach(r => {
+  //     if (r !== row) {
+  //       r.showMoreActions = false;
+  //       r.dropdownPosition = null;
+  //     }
+  //   });
+
+  //   const shouldOpenUpward = spaceBelow < dropdownHeight;
+  //   row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+  //   row.showMoreActions = !row.showMoreActions;
+  // }
+
   toggleRowActions(row: any, event: MouseEvent): void {
-    const button = event.currentTarget as HTMLElement;
+  const button = event.currentTarget as HTMLElement;
+  const dropdownHeight = 160; // match your max-h
+  const viewportWidth = window.innerWidth;
+
+  // Close other dropdowns
+  this.pagedData.forEach(r => {
+    if (r !== row) {
+      r.showMoreActions = false;
+      r.dropdownPosition = null;
+    }
+  });
+
+  // If already open, close it
+  if (row.showMoreActions) {
+    row.showMoreActions = false;
+    row.dropdownPosition = null;
+    return;
+  }
+
+  // Decide dropdown position
+  if (viewportWidth < 850) {
+    // small screens → always bottom
+    row.dropdownPosition = 'top';
+  } else {
+    // full screen → flip if not enough space
     const rect = button.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
-    const dropdownHeight = 160;
-    this.pagedData.forEach(r => {
-      if (r !== row) {
-        r.showMoreActions = false;
-        r.dropdownPosition = null;
-      }
-    });
+    const spaceAbove = rect.top;
 
-    const shouldOpenUpward = spaceBelow < dropdownHeight;
-    row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
-    row.showMoreActions = !row.showMoreActions;
+    row.dropdownPosition = spaceBelow < dropdownHeight && spaceAbove > dropdownHeight
+      ? 'top'
+      : 'bottom';
   }
+
+  row.showMoreActions = true;
+}
 
   closeRowActions(row: any) {
     row.showMoreActions = false;

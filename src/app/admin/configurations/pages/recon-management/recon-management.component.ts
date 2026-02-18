@@ -18,7 +18,7 @@ export class ReconManagementComponent implements OnInit {
   selectedModuleTypeId: number | null = null;
 
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Process Type", field: "processType" },
     { label: "ReconType", field: "reconType" },
     { label: "Module Type", field: "moduleName" },

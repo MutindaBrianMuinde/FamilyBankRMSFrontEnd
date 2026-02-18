@@ -27,7 +27,7 @@ export class RolesComponent implements OnInit {
   @ViewChild(MatSort) sort: MatSort;
 
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Name", field: "name" },
     { label: "Created Date", field: "creationDate", type: "date" },
     { label: "Status", field: "status", type: "badge" },

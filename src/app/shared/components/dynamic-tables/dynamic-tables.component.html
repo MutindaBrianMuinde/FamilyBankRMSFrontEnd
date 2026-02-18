@@ -74,12 +74,14 @@
 
       <div class="flex items-center gap-3">
         <button *ngIf="showExcel" type="button"
-          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
+          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel"
+          (click)="exportToExcel()">
           <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
         </button>
 
         <button *ngIf="showPdf" type="button"
-          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to PDF" (click)="exportToPDF()">
+          class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to PDF"
+          (click)="exportToPDF()">
           <img src="assets/images/pdf.png" alt="Pdf" class="w-9 h-9 object-contain" />
         </button>
       </div>
@@ -212,6 +214,23 @@
                     <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
                     <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
                   </button>
+
+                  <!-- Dropdown -->
+                  <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 bg-white border border-gray-300 rounded shadow-lg
+            max-h-[160px] overflow-y-auto hide-scrollbar row-actions-container" [ngStyle]="{
+       top: row.dropdownPosition === 'top' ? 'auto' : '100%',
+       bottom: row.dropdownPosition === 'top' ? '100%' : 'auto',
+       marginTop: row.dropdownPosition === 'top' ? '0' : '4px',
+       marginBottom: row.dropdownPosition === 'top' ? '4px' : '0'
+     }">
+                    <button *ngFor="let action of getVisibleActions(row) | slice:maxVisibleActions"
+                      (click)="action.onClick(row); closeRowActions(row); $event.stopPropagation()"
+                      class="flex items-center gap-1 px-2 py-1 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 rounded transition-colors"
+                      style="font-family: 'Inter', sans-serif;">
+                      <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
+                      <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </ng-container>

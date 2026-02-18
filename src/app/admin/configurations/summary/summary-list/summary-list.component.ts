@@ -19,6 +19,7 @@ export class SummaryListComponent implements OnInit {
     moduleTypes: any[] = [];
 
     columns = [
+        { label: "#", field: "index" },
         { label: "Module Name", field: "moduleTypeName" },
         { label: "Created By", field: "createdBy" },
         { label: "Created At", field: "createdAt", type: "date" },
