@@ -1,4 +1,6 @@
 import { SelectionModel } from "@angular/cdk/collections";
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { Component, OnInit, ViewChild, AfterViewInit, Input } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
@@ -55,6 +57,9 @@ export interface TableColumn {
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   @Input() columns: TableColumn[] = [];
+
+  private searchSubject = new Subject<string>();
+  private searchKeyword = '';
   activeActions: any[] = [];
   baseColumns = [
     { label: "ID", field: "index", width: "5ch" },
@@ -150,6 +155,8 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.loadAllGLAccounts();
+    this.initSearch();
+
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
@@ -172,6 +179,40 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     requests[1].subscribe(res => { this.pendingGLs = res.result?.data || res; this.updateFilteredGLs(); });
     requests[2].subscribe(res => { this.rejectedGLs = res.result?.data || res; this.updateFilteredGLs(); this.isLoading = false; });
   }
+
+initSearch(): void {
+  this.searchSubject.pipe(
+    debounceTime(400),
+    distinctUntilChanged(),
+    switchMap(keyword => {
+      this.isLoading = true;
+      this.searchKeyword = keyword;
+      return this.configService.searchAllGlmaintenance({
+        page: 0,
+        size: 100,
+        sortBy: this.sortField,
+        direction: this.sortDirection,
+        keyword: keyword || undefined,
+      });
+    })
+  ).subscribe({
+    next: (res) => {
+      const results = res.result?.data || res || [];
+      // Filter results by current approval status
+      this.activeGLs = results.filter((g: any) => g.approvalStatus === 'APPROVED');
+      this.pendingGLs = results.filter((g: any) => g.approvalStatus === 'PENDING');
+      this.rejectedGLs = results.filter((g: any) => g.approvalStatus === 'REJECTED');
+      this.updateFilteredGLs();
+      this.isLoading = false;
+    },
+    error: (err) => {
+      this.notificationService.alertError(err.error?.message || 'Search failed');
+      this.isLoading = false;
+    }
+  });
+}
+
+
 
   onApprovalStatusFilterChange(statusId: string): void {
     this.selectedApprovalStatus = statusId as any;
