@@ -9,6 +9,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 
 export type HttumStatus = 'Pending' | 'Verified' | 'Posted' | 'Failed';
 
@@ -119,6 +120,7 @@ export class HttumRecordsComponent implements OnInit {
     private snackbar: SnackbarService,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
+    private reconservice: ReconService
   ) {}
 
   ngOnInit(): void {
@@ -264,27 +266,23 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
-  getModules(): void {
-    this.isLoading = true;
+ getModules(): void {
+  this.isLoading = true;
 
-    this.configService
-      .getAllModuleTypes(0, 10, "id", 'desc')
-      .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
-
-          console.log('Fetched module types:', this.moduleTypes);
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.log("error loading auto reversal", err);
-          this.isLoading = false;
-        }
-      });
-  }
+  this.reconservice
+    .getAllModuleTypes(0, 10, "id", 'desc')
+    .subscribe({
+      next: (moduleTypes: any[]) => {
+        this.moduleTypes = moduleTypes;
+        console.log('Fetched module types:', this.moduleTypes);
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.log("error loading module types", err);
+        this.isLoading = false;
+      }
+    });
+}
 
   updateTable(event: number) {
     this.fetchRecords();
