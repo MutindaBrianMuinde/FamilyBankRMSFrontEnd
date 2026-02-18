@@ -37,6 +37,8 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
+  @Input() isLoading = false;
+  @Input() noRecordsMessage = 'No records available at the moment.';
   @Output() add = new EventEmitter<void>();
 
   searchText: string = '';

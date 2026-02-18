@@ -42,7 +42,7 @@ export class HttumConfigComponent implements OnInit {
   selectedStatus: '' | 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = '';
 
   baseColumns = [
-    { label: "ID", field: "id" },
+    { label: "ID", field: "index" },
     { label: "Module Name", field: "moduleName" },
     { label: "Transaction Category", field: "transactionCategory"},
     { label: "Source Type", field: "sourceType" },

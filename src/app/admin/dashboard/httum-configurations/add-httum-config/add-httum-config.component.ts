@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
+import { HttpParams } from '@angular/common/http';
 import { Subject } from "rxjs";
 import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -313,17 +314,23 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.saveDraftIfNotView();
   }
 loadModuleTypes(): void {
-    this.loadingModuleTypes = true;
+    this.loading = true;
 
-    this.reconservice
-      .getAllModuleTypes(0, 1000, "id", "asc")  
-      .pipe(
-        finalize(() => this.loadingModuleTypes = false) 
-      )
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 10)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.httumService
+      .fetchModules(params)
       .subscribe({
-        next: (moduleTypes: ModuleType[]) => { 
-          this.moduleTypes = moduleTypes;  // Directly assign the response.
+        next: (res: any) => { 
+          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
+            id: item.id,
+            name: item.moduleName
+          }));
           console.log('Fetched module types:', this.moduleTypes);
+          this.loading = false;
         },
         error: (err) => {
           console.error("Error loading module types", err); 

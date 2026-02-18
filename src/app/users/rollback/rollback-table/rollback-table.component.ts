@@ -28,6 +28,8 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
+  @Input() isLoading = false;
+  @Input() noRecordsMessage = 'No records available at the moment.';
   @Output() add = new EventEmitter<void>();
 
   searchText: string = '';
@@ -223,6 +225,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
       );
     }
 
+    this.pageIndex = 0;
     this.updatePagedData();
   }
 
@@ -377,7 +380,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
         if (col.type === 'badge') {
           obj[col.label] = this.getStatusBadgeClass(row[col.field]).text;
         } else if (col.type === 'date') {
-          obj[col.label] = row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+          obj[col.label] = row[col.field] ? this.formatBackendDate(row[col.field])?.toLocaleDateString() : '';
         } else {
           obj[col.label] = row[col.field];
         }

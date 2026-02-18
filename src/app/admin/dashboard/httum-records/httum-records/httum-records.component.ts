@@ -269,20 +269,29 @@ export class HttumRecordsComponent implements OnInit {
  getModules(): void {
   this.isLoading = true;
 
-  this.reconservice
-    .getAllModuleTypes(0, 10, "id", 'desc')
-    .subscribe({
-      next: (moduleTypes: any[]) => {
-        this.moduleTypes = moduleTypes;
-        console.log('Fetched module types:', this.moduleTypes);
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.log("error loading module types", err);
-        this.isLoading = false;
-      }
-    });
-}
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 10)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.httumService
+      .fetchModules(params)
+      .subscribe({
+        next: (res: any) => {
+          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
+            id: item.id,
+            name: item.moduleName
+          }));
+
+          console.log('Fetched module types:', this.moduleTypes);
+          this.isLoading = false;
+        },
+        error: (err) => {
+          console.log("error loading auto reversal", err);
+          this.isLoading = false;
+        }
+      });
+  }
 
   updateTable(event: number) {
     this.fetchRecords();

@@ -52,7 +52,7 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "Source Type",
       field: "sourceType",
-      width: "5ch"
+      width: "10ch"
     },
     {
       label: "Hostname",
@@ -69,7 +69,7 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "File Name",
       field: "reconFileConfigName",
-      width: "7ch"
+      width: "10ch"
     },
     {
       label: "Status",
