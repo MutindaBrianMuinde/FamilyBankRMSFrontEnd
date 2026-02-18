@@ -28,7 +28,7 @@ export class RollbackComponent implements OnInit{
   selectedStatus: '' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = '';
 
   pendingColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
@@ -38,7 +38,7 @@ export class RollbackComponent implements OnInit{
   ];
 
   rejectedColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
@@ -48,7 +48,7 @@ export class RollbackComponent implements OnInit{
   ];
 
   approvedColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
@@ -58,7 +58,7 @@ export class RollbackComponent implements OnInit{
   ];
 
   readonly defaultColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy" },
@@ -200,7 +200,7 @@ export class RollbackComponent implements OnInit{
         .set('size', 10);
 
       params = params.append('sortBy', 'id');
-      params = params.append('sortBy', 'desc');
+      params = params.append('sortBy', 'asc');
 
       return params;
     };
