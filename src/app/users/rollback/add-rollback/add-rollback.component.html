@@ -46,8 +46,8 @@
               type="date"
               formControlName="reconDate"
               [max]="maxDate"
-              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-              text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+              focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter"
             />
             <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
               class="text-red-600 text-xs mt-1">
