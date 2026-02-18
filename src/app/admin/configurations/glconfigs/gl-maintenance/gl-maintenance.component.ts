@@ -213,6 +213,15 @@ initSearch(): void {
 }
 
 
+onSearchGLs(keyword: string): void {
+  if (!keyword?.trim()) {
+    // Empty search → reload from backend
+    this.loadAllGLAccounts();
+    return;
+  }
+  this.searchSubject.next(keyword.trim());
+}
+
 
   onApprovalStatusFilterChange(statusId: string): void {
     this.selectedApprovalStatus = statusId as any;
