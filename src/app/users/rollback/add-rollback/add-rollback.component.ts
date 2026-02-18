@@ -121,7 +121,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.modules = res.result?.data as Module[];
+          this.modules = (res.result?.data || res.data || res) as Module[];
 
           console.log('Fetched modules:', this.modules);
           this.loading = false;
@@ -143,10 +143,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     const glIds = selectedModule.glMaintenances.map(gl => gl.id);
 
-    this.rollbackForm.patchValue({
-      glMaintenanceId: glIds
-    });
-
     console.log('GL Maintenance IDs:', glIds);
   }
 
@@ -159,8 +155,16 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     switch (this.actionType) {
       case 'ADD':
+        const selectedModule = this.modules.find(
+          m => m.id === formValue.glMaintenanceId
+        );
+
+        const glIds = selectedModule
+          ? selectedModule.glMaintenances.map(gl => gl.id)
+          : [];
+
         request$ = this.rollbackservice.createRollback({
-          glMaintenanceId: formValue.glMaintenanceId,
+          glMaintenanceId: glIds,  // 👈 send array here
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });
