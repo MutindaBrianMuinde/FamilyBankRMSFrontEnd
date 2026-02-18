@@ -26,7 +26,7 @@ export interface TableColumn {
 export class SubsidiaryComponent implements OnInit {
   columns = [
     { label: "ID", field: "index",  width: "5ch" },
-    { label: "Subsidiary Name", field: "subsidiaryName", width: "7ch" },
+    { label: "Subsidiary Name", field: "subsidiaryName", width: "15ch" },
     { label: "Subsidiary Code", field: "subsidiaryCode", width: "7ch" },
     { label: "Short Name", field: "shortName", width: "7ch" },
     {

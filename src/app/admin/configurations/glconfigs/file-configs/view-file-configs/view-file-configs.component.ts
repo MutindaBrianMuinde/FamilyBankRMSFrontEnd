@@ -26,6 +26,9 @@ export class ViewFileConfigsComponent implements OnInit {
   rightColumnFields: any[] = [];
   entityActions: any[] = [];
   tabs: ViewTab<any>[] = [];
+  isLoading = false;
+
+  sourceLocations: any[] = [];
 
   @ViewChild(ViewDetailsComponent)
   viewDetailsComponent!: ViewDetailsComponent;
@@ -53,6 +56,7 @@ export class ViewFileConfigsComponent implements OnInit {
         next: (res: any) => {
           this.fileConfig = Array.isArray(res) ? res[0] : res;
           this.buildView(this.fileConfig);
+          this.getSourceLocations(); 
           this.loading = false;
         },
         error: (err) => {
@@ -61,6 +65,56 @@ export class ViewFileConfigsComponent implements OnInit {
         }
       });
   }
+
+ getSourceLocations(): void {
+  this.isLoading = true;
+
+  this.fileConfigService.getAllFileSources().subscribe({
+    next: (res: any) => {
+      const rawData = res.result?.data || [];
+
+      this.sourceLocations = rawData
+        .filter((item: any) =>
+          item.reconFileConfig?.id === this.fileConfig.id
+        )
+        .map((item: any) => ({
+          id: item.id,
+          locationName: item.reconFileConfig?.fileName ?? 'N/A',
+          path:
+            item.localPath ||
+            item.remotePath ||
+            item.hostname ||
+            'N/A',
+          sourceType: item.sourceType ?? 'N/A',
+          status: item.status
+        }));
+
+      const sourceTab = this.tabs.find(
+        tab => tab.label === 'Source Locations'
+      );
+
+      if (sourceTab) {
+        sourceTab.data = this.sourceLocations;
+
+        if (
+          this.viewDetailsComponent.activeTabIndex ===
+          this.tabs.indexOf(sourceTab)
+        ) {
+          this.viewDetailsComponent.applyFilter();
+        }
+      }
+
+      this.isLoading = false;
+    },
+    error: (err) => {
+      this.snackbar.alertError(
+        'Failed to load Source Locations: ' + err.message
+      );
+      this.isLoading = false;
+    }
+  });
+}
+
 
   buildView(data: any): void {
     this.leftColumnFields = [
@@ -85,22 +139,23 @@ export class ViewFileConfigsComponent implements OnInit {
 
     this.tabs = [
       {
-        label: 'Source Locations',
-        icon: 'source_icon.svg',
-        data: data.sourceLocations ?? [], 
-        columns: [
-          { label: 'Location Name', field: 'name' },
-          { label: 'Path / URL', field: 'path' },
-          { label: 'Status', field: 'status', type: 'badge' }
-        ],
-        actions: [
-          {
-            label: 'Edit',
-            icon: 'edit',
-            onClick: (row: any) => this.editSourceLocation(row)
-          }
-        ]
+    label: 'Source Locations',
+    icon: 'files_icon.svg',
+    data: this.sourceLocations ?? [],
+    columns: [
+      { label: 'Location Name', field: 'locationName' },
+      { label: 'Source Type', field: 'sourceType' },
+      { label: 'Path / URL', field: 'path' },
+      { label: 'Status', field: 'status', type: 'badge' }
+    ],
+    actions: [
+      {
+        label: 'Edit',
+        icon: 'edit',
+        onClick: (row: any) => this.editSourceLocation(row)
       }
+    ]
+  }
     ];
   }
 
