@@ -8,7 +8,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
-import { ServiceService } from '../../services/service.service';
+import { ServiceService, SourceCategory } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
@@ -109,7 +109,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleTypes: { id: number; name: string }[] = [];
   selectedModuleId!: number;
   selectedDate: string = '';
+  sourceOptions = Object.values(SourceCategory).map((value, index) => ({
+    id: index,
+    name: value
+  }));
   selectedModuleType = '';
+  currentSearchValue: string = '';
+
   currentSelectedDate!: string;
   selectedStatus: string;
   parentContainers: DynamicCard[][] = [[], [], []];
@@ -180,6 +186,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   columnPreferences: any[] = []
   moduleStatuses: any[] = []
   columnReference: Record<string, string[]> = {};
+  selectedSource: string | null = null;
 
   checkedExists: boolean = false;
   checkExistsDate: string;
@@ -269,14 +276,35 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   columnPreferenceData: any;
 
   async onTabChange(tab: string) {
-    console.log("Changing Tab")
+    console.log("Changing Tab");
+
     this.activeTab = tab;
     this.currentPage = 0;
     this.updateColumns();
+
+    const hasSource = !!this.selectedSource;
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    // ✅ If source selected
+    if (hasSource) {
+
+      // If search value also exists → use global search
+      if (hasSearchValue) {
+        this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
+        return;
+      }
+
+      // If only source exists → filter by source
+      await this.getTransactionsBySource(this.activeTab);
+      return;
+    }
+
+    // ✅ If no source selected → normal behavior
     await this.getTransactionsByStatus(this.activeTab);
     await this.getHTTUMByFlag(this.activeTab);
+
     this.buildColumnPreferenceData();
-    console.log("columnPreferenceData", this.columnPreferenceData)
+    console.log("columnPreferenceData", this.columnPreferenceData);
   }
 
   buildColumnPreferenceData(): any {
@@ -591,6 +619,39 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
+  async getTransactionsBySource(status: string) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId || !this.selectedSource) {
+      return;
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', this.defaultTabsStatus(status))
+      .set('sourceType', this.selectedSource)
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.getBySource(params)
+          .pipe(takeUntil(this.subject))
+      )
+
+      const rows = response?.entity?.content ?? [];
+      console.log('by source', rows)
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
+
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    } finally {
+
+    }
+
+  }
+
   updateTable(event: number) {
     this.getTransactionsByStatus(this.activeTab);
     this.getHTTUMByFlag(this.activeTab);
@@ -782,7 +843,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       width: '600px',
       data: {
         title: `Generate Summary Transaction Records Excel`,
-        message: `Are you sure you want to generate summary report?`,
+        message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
       }
@@ -882,7 +943,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     if (!module) return '';
 
-    return module.name.replace(/\s+/g, '_').toUpperCase();
+    return module.name.replace(/\s+/g, '_')
   }
 
   getPageTitle(): string {
@@ -936,5 +997,58 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.isLoading = false;
         }
       });
+  }
+
+  updateSearch(event: any[], status: string) {
+    const [page, size, value] = event;
+    this.currentSearchValue = value?.trim() || '';
+    this.searchGen(page, size, this.currentSearchValue, status);
+  }
+
+  searchGen(page, size, value: string, status) {
+    const params = new HttpParams()
+      .set("date", this.selectedProcessingDate)
+      .set("moduleId", this.selectedModuleTypeId)
+      .set("status", this.defaultTabsStatus(status))
+      .set('source', this.selectedSource)
+      .set("search", value)
+      .set("page", page)
+      .set("size", size)
+    this.reconService
+      .globalSearch(params)
+      .subscribe({
+        next: (res) => {
+          console.log("search data", res)
+          this.isLoading = false;
+          const rows = res?.entity?.data ?? [];
+          console.log("search rows", rows)
+          this.tableData = rows;
+        },
+      });
+  }
+
+  onSourceFilterChange(source: string | null) {
+    this.selectedSource = source;
+
+    // ✅ If cleared (All records selected)
+    if (!source) {
+      this.currentSearchValue = '';
+      this.getTransactionsByStatus(this.activeTab);
+      this.getHTTUMByFlag(this.activeTab);
+      return;
+    }
+
+    // Required filters check
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    if (hasSearchValue) {
+      this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
+    } else {
+      this.getTransactionsBySource(this.activeTab);
+    }
   }
 }

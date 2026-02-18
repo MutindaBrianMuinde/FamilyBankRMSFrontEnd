@@ -107,7 +107,7 @@ export class InitiateReconComponent {
     takeUntil(this.destroy$)
   ).subscribe({
     next: (response) => {
-      const data = response.result?.data || response;
+      const data = response;
       this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
         id: item.id,
         name: item.moduleName || item.name

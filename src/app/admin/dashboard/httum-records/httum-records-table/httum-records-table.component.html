@@ -48,12 +48,12 @@
             (click)="verifyHTTUM()"
             matTooltip="{{'Verify'}}"
             matTooltipPosition="below"
-            class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+            class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
             background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-            <mat-icon class="!text-[17px] leading-none text-white">
+            <!-- <mat-icon class="!text-[17px] leading-none text-white">
                 check_circle
-            </mat-icon>
+            </mat-icon> -->
 
             <span
                 class="text-[14px] leading-none tracking-tight text-white">
@@ -67,12 +67,12 @@
             (click)="postHTTUM()"
             matTooltip="{{'Post'}}"
             matTooltipPosition="below"
-            class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+            class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
             background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-            <mat-icon class="!text-[17px] leading-none text-white">
+            <!-- <mat-icon class="!text-[17px] leading-none text-white">
                 check_circle
-            </mat-icon>
+            </mat-icon> -->
 
             <span
                 class="text-[14px] leading-none tracking-tight text-white">
@@ -96,14 +96,14 @@
 
             <div class="flex items-center gap-3">
                 <button *ngIf="showExcel" type="button"
-                class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel">
+                class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
                 <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
                 </button>
 
                 <button
                     type="button"
                     class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
-                    matTooltip="Export to PDF"
+                    matTooltip="Export to PDF" (click)="exportToPDF()"
                     >
                     <img
                         src="assets/images/pdf.png"
@@ -149,6 +149,42 @@
         </thead>
 
         <tbody>
+            <!-- ✅ Loading State -->
+            <tr *ngIf="isLoading">
+                <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
+                    class="px-4 py-10 text-center">
+                    <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
+                        <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
+                            fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10"
+                            stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        <span class="text-sm">Loading records...</span>
+                    </div>
+                </td>
+            </tr>
+
+
+            <!-- ✅ No Records State -->
+            <tr *ngIf="!isLoading && pagedData.length === 0">
+                <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
+                    class="px-4 py-4 text-center">
+                    <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
+                        <!-- Empty Icon -->
+                        
+                        <p class="text-sm text-gray-400">
+                            {{ searchValue ? 'No results match your search criteria.' : noRecordsMessage }}
+                        </p>
+                        <!-- Clear search button if searching -->
+                        <button *ngIf="searchValue" (click)="clearSearch()"
+                            class="mt-1 text-sm text-[#2A5CAA] underline hover:text-blue-700">
+                            Clear search
+                        </button>
+                    </div>
+                </td>
+            </tr>
             <tr *ngFor="let row of pagedData; let i = index"
             class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
             <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"

@@ -1,4 +1,5 @@
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ServiceService } from '../../services/service.service';
@@ -68,15 +69,15 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     if (this.actionType === 'ADD') {
       this.rollbackForm.get('glMaintenanceId')?.setValidators([Validators.required]);
       this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
-      this.rollbackForm.get('reason')?.setValidators([Validators.required]);
+      this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     if (this.actionType === 'UPDATE') {
-      this.rollbackForm.get('reason')?.setValidators([Validators.required]);
+      this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     if (this.actionType === 'APPROVE' || this.actionType === 'REJECT') {
-      this.rollbackForm.get('remarks')?.setValidators([Validators.required]);
+      this.rollbackForm.get('remarks')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     // IMPORTANT
@@ -111,11 +112,16 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   loadGLAccounts(): void {
     this.loading = true;
 
-    this.configService
-      .getAllModuleTypes(0, 10, 'id', 'asc')
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 10)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.rollbackservice
+      .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.modules = res.result?.data as Module[];
+          this.modules = (res.result?.data || res.data || res) as Module[];
 
           console.log('Fetched modules:', this.modules);
           this.loading = false;
@@ -137,10 +143,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     const glIds = selectedModule.glMaintenances.map(gl => gl.id);
 
-    this.rollbackForm.patchValue({
-      glMaintenanceId: glIds
-    });
-
     console.log('GL Maintenance IDs:', glIds);
   }
 
@@ -153,8 +155,16 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     switch (this.actionType) {
       case 'ADD':
+        const selectedModule = this.modules.find(
+          m => m.id === formValue.glMaintenanceId
+        );
+
+        const glIds = selectedModule
+          ? selectedModule.glMaintenances.map(gl => gl.id)
+          : [];
+
         request$ = this.rollbackservice.createRollback({
-          glMaintenanceId: formValue.glMaintenanceId,
+          glMaintenanceId: glIds,  // 👈 send array here
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });

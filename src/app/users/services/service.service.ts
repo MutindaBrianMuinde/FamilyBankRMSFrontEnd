@@ -35,6 +35,12 @@ export enum TransactionCategory {
   CHARGE = 'CHARGE'
 }
 
+export enum SourceCategory {
+  SOURCE = 'Source',
+  BRIDGE = 'Bridge',
+  DESTINATION = 'Destination'
+}
+
 export interface NarrationConfig {
   customText: string;
   columnName: string;
@@ -119,6 +125,16 @@ export class ServiceService {
     return this._http.get<any>(API_URL, { params });
   }
 
+  public fetchModules(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/module-type/getAll`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
+  public getBySource(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/by-source`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
   public generateExcelReport(params: any): Observable<any> {
     let headers = new HttpHeaders();
     headers.append("Accept", "application/octet-stream");
@@ -157,6 +173,11 @@ export class ServiceService {
         };
       })
     );
+  }
+
+  public globalSearch(params): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/search`;
+    return this._http.get<any[]>(API_URL, { params });
   }
 
 
