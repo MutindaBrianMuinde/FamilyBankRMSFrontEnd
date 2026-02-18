@@ -1,4 +1,5 @@
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ServiceService } from '../../services/service.service';
@@ -111,8 +112,13 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   loadGLAccounts(): void {
     this.loading = true;
 
-    this.configService
-      .getAllModuleTypes(0, 10, 'id', 'asc')
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 10)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.rollbackservice
+      .fetchModules(params)
       .subscribe({
         next: (res: any) => {
           this.modules = res.result?.data as Module[];

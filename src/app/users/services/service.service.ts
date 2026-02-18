@@ -125,6 +125,11 @@ export class ServiceService {
     return this._http.get<any>(API_URL, { params });
   }
 
+  public fetchModules(params: any): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/module-type/getAll`;
+    return this._http.get<any>(API_URL, { params });
+  }
+
   public getBySource(params: any): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/analytics/transactions/by-source`;
     return this._http.get<any>(API_URL, { params });

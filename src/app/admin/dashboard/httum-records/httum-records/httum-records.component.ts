@@ -267,8 +267,13 @@ export class HttumRecordsComponent implements OnInit {
   getModules(): void {
     this.isLoading = true;
 
-    this.configService
-      .getAllModuleTypes(0, 10, "id", 'desc')
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 10)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.httumService
+      .fetchModules(params)
       .subscribe({
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || []).map((item: any) => ({

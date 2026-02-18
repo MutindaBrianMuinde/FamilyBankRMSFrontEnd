@@ -53,6 +53,9 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() buttons: string[] = [];
   @Input() activeTab: string;
 
+  @Input() isLoading = false;
+  @Input() noRecordsMessage = 'No records available at the moment.';
+
   module = '';
   component = 'recon-status';
 
