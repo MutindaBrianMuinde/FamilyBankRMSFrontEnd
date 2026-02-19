@@ -92,7 +92,6 @@ export class ViewGlMaintenanceComponent implements OnInit {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: ({ approved, pending, rejected }) => {
-
           const allRollbacks = [
             ...(approved.result?.data || []),
             ...(pending.result?.data || []),
@@ -109,7 +108,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
                 rollback.reconDate // keep as-is if single
               ),
               rollbackDateFormatted: this.formatDotNetDate(rollback.createdAt),
-              requestStatusBadge: rollback.requestStatus,
+              requestStatus: rollback.requestStatus,
               glName: rollback.glMaintenanceName[
                 rollback.glMaintenanceId.findIndex((id: number) => id === glId)
               ] // pick the corresponding GL name
@@ -245,7 +244,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
           { label: 'Recon Date', field: 'reconDateFormatted' },
           { label: 'Rollback Date', field: 'rollbackDateFormatted' },
           { label: 'Reason', field: 'reason' },
-          { label: 'Status', field: 'requestStatusBadge', type: 'badge' },
+          { label: 'Status', field: 'requestStatus', type: 'badge' },
         ],
         actions: [
           {
