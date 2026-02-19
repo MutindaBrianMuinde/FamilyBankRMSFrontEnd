@@ -172,11 +172,14 @@
                                 <span *ngIf="col.type === 'badge'" [ngClass]="{
     'text-[#2A5CAA] bg-[#2A5CAA]/10':
       transformStatus(row[col.field]) === 'Active' ||
-      transformStatus(row[col.field]) === 'Success' ,
+      transformStatus(row[col.field]) === 'Success' ||
+      transformStatus(row[col.field]) === 'Pending' ,
 
     'text-white bg-[#2A5CAA]':
       transformStatus(row[col.field]) === 'Inactive' ||
-      transformStatus(row[col.field]) === 'Locked'
+      transformStatus(row[col.field]) === 'Locked' ||
+      transformStatus(row[col.field]) === 'Pending' ||
+      transformStatus(row[col.field]) === 'Rejected'
   }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
                                     {{ transformStatus(row[col.field]) }}
                                 </span>
