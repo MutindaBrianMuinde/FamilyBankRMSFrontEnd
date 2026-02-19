@@ -194,7 +194,7 @@ onSearchGLs(searchTerm?: string): void {
     distinctUntilChanged(),
     switchMap(term => {
       this.isLoading = true;
-      this.currentPage = 0
+      this.currentPage = 0; // Reset to first page on new search
 
       if (!term?.trim()) {
         this.currentPage = 0;
