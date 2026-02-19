@@ -135,7 +135,8 @@ export class ViewGlMaintenanceComponent implements OnInit {
           this.loading = false;
         },
         error: (err) => {
-          this.snackbar.alertError('Failed to load rollbacks: ' + err.error.message);
+          console.log('error', err.error.message);
+          // this.snackbar.alertError('Failed to load rollbacks: ' + err.error.message);
           this.loading = false;
         }
       });

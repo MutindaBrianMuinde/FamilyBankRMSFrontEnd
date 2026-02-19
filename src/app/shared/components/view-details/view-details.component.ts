@@ -31,9 +31,11 @@ export interface ViewTab<T = any> {
 export class ViewDetailsComponent<T = any> implements OnInit {
 
   @Input() headerTitle!: string;
+  @Input() isLoading = false;
   @Input() headerSubtitle?: string;
   @Input() backButtonLabel: string = 'Back';
   @Input() backButtonClick: () => void = () => { };
+  @Input() noRecordsMessage = 'No records available at the moment.';
 
   @Input() leftColumnFields: { label: string; value: string; clickable?: boolean; onClick?: () => void }[] = [];
   @Input() rightColumnFields: { label: string; value: string; clickable?: boolean; onClick?: () => void }[] = [];
