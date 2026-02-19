@@ -72,6 +72,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   approvedByColumn = { label: "Approved By", field: "verifiedBy", width: "12ch" };
   rejectionReasonColumn = { label: "Rejection Reason", field: "reason", width: "20ch" };
   statusColumn = { label: "Status", field: "status", type: "badge", width: "12ch" };
+  direction: string;
 
   // rejectedColumns = [
   //   ...this.baseColumns,
@@ -119,9 +120,10 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 10;
+  pageSize = 100;
   sortField = "glName";
-  sortDirection = "asc";
+  sortBy = "id";
+  sortDirection = "desc";
   totalElements = 0;
 
   constructor(
@@ -213,13 +215,45 @@ initSearch(): void {
 }
 
 
-onSearchGLs(keyword: string): void {
-  if (!keyword?.trim()) {
-    // Empty search → reload from backend
-    this.loadAllGLAccounts();
-    return;
-  }
-  this.searchSubject.next(keyword.trim());
+// onSearchGLs(keyword: string): void {
+//   if (!keyword?.trim()) {
+//     // Empty search → reload from backend
+//     this.loadAllGLAccounts();
+//     return;
+//   }
+//   this.searchSubject.next(keyword.trim());
+// }
+
+
+// In your consumer component (the one with onSearchGLs)
+onSearchGLs(searchTerm: string): void {
+  // Reset to first page
+  this.currentPage = 0;
+  
+  // Call your service with the search term
+  this.isLoading = true;
+  this.configService.searchAllGlmaintenance({
+    page: this.currentPage,
+    size: this.pageSize,
+    keyword: searchTerm,
+    sortBy: this.sortBy,
+    direction: this.sortDirection
+  }).subscribe({
+    next: (response) => {
+      this.filteredGLs = response.content; // or whatever your response structure is
+      this.totalElements = response.totalElements;
+      this.isLoading = false;
+    },
+    error: (error) => {
+      console.error('Search failed:', error);
+      this.isLoading = false;
+    }
+  });
+}
+
+
+ngOnDestroy(): void {
+  this.searchSubject.complete();
 }
 
 

@@ -5,6 +5,23 @@ import { catchError } from "rxjs/operators";
 import { environment } from "src/environments/environment";
 import { HttpParams } from "@angular/common/http";
 
+
+interface ApiResponse {
+  result?: {
+    data?: any[];
+  };
+  data?: any[];
+}
+
+export interface ModuleType {
+  id: number;
+  name: string;
+}
+
+
+
+
+
 @Injectable({
   providedIn: "root",
 })

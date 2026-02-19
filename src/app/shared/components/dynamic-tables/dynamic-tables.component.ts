@@ -44,6 +44,8 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Output() add = new EventEmitter<void>();
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
+  @Input() serverSideSearch = false;
+
 
 
 
@@ -242,7 +244,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 onSearch(): void {
   this.pageIndex = 0;
   this.search.emit(this.searchText); 
-  this.applyFilter();
+    // Only do client-side filtering if not server-side
+  if (!this.serverSideSearch) {
+    this.applyFilter();
+  }
 }
 
   applyFilter(): void {
@@ -438,7 +443,10 @@ onSearch(): void {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
+      // Only do client-side filtering if not server-side
+  if (!this.serverSideSearch) {
     this.applyFilter();
+  }
   }
 
   getRowNumber(index: number): number {
