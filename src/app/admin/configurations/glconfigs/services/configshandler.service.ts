@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Observable, of } from "rxjs";
-import { catchError } from "rxjs/operators";
+import { catchError, map } from "rxjs/operators";
 import { environment } from "src/environments/environment";
 import { HttpParams } from "@angular/common/http";
 
@@ -182,15 +182,23 @@ export class ConfigshandlerService {
   }) {
     return this.http.get<any>(`${this.moduleType_url}/search`, { params });
   }
-  searchAllGlmaintenance(params: {
-    page: number;
-    size: number;
-    sortBy?: string;
-    direction?: string;
-    searchValue?: string;
-  }) {
-    return this.http.get<any>(`${this.glmaintenance_url}/search`, { params });
-  }
+searchAllGlmaintenance(params: {
+  page: number;
+  size: number;
+  sortBy?: string;
+  direction?: string;
+  searchValue?: string;
+}): Observable<GlSearchResult> {
+  return this.http.get<any>(`${this.glmaintenance_url}/search`, { params }).pipe(
+    map(response => ({
+      data: response.result?.data || [],
+      currentPage: response.result?.currentPage ?? 0,
+      totalItems: response.result?.totalItems ?? 0,
+      totalPages: response.result?.totalPages ?? 0,
+      message: response.message || '',
+    }))
+  );
+}
   
 
   updateModuleType(id: number, data: any): Observable<any> {
