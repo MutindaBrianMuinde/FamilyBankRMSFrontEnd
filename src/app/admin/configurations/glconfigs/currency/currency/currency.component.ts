@@ -8,7 +8,6 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { AddCurrencyComponent } from "../add-currency/add-currency.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { ViewCurrencyComponent } from "../view-currency/view-currency.component";
 
 @Component({
   selector: "app-currency",
@@ -110,13 +109,11 @@ export class CurrencyComponent implements OnInit {
   }
 
   viewCurrency(data: any): void {
-    this.dialog.open(ViewCurrencyComponent, {
-      width: '30%',
-      height: '100vh',
-      position: { top: '0', right: '0' },
-      data: { id: data.id },
-      panelClass: 'right-side-dialog'
-    });
+    console.log("view currency", data);
+    this.router.navigate([
+      '/admin/configurations/glconfigs/currency/view',
+      data.id
+    ]);
   }
 
 
