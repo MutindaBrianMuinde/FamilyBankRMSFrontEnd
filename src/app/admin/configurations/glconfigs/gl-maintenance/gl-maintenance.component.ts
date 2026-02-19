@@ -194,30 +194,28 @@ onSearchGLs(searchTerm?: string): void {
     distinctUntilChanged(),
     switchMap(term => {
       this.isLoading = true;
-      this.currentPage = 0; // Reset to first page on new search
+      this.currentPage = 0; 
 
       if (!term?.trim()) {
-        this.currentPage = 0;
+            return new Observable(observer => {
+          this.loadAllGLAccounts();
+          observer.complete();
+        });
+      }
+
+
+
         return this.configService.searchAllGlmaintenance({
           page: this.currentPage,
           size: this.pageSize,
           sortBy: this.sortBy,
           direction: this.sortDirection,
+          searchValue: term.trim()
         });
-      }
-
-      this.currentPage = 0;
-      return this.configService.searchAllGlmaintenance({
-        page: this.currentPage,
-        size: this.pageSize,
-        searchValue: term.trim(),
-        sortBy: this.sortBy,
-        direction: this.sortDirection,
-      });
-    })
+       })
   ).subscribe({
     next: (result: GlSearchResult) => {
-      // No deserialization needed — service already handled it
+      if (!result) return; //guard for above complete() path
       this.activeGLs = result.data.filter(g => g.approvalStatus === 'APPROVED');
       this.pendingGLs = result.data.filter(g => g.approvalStatus === 'PENDING');
       this.rejectedGLs = result.data.filter(g => g.approvalStatus === 'REJECTED');
