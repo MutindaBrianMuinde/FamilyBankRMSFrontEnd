@@ -21,6 +21,14 @@ export interface ModuleType {
 
 
 
+export interface GlSearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
 
 @Injectable({
   providedIn: "root",

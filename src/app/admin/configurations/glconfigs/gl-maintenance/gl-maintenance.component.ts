@@ -200,6 +200,9 @@ initSearch(): void {
   ).subscribe({
     next: (res) => {
       const results = res.result?.data || res || [];
+      console.log('Search results:', results);
+      console.log('current value:', this.searchValue);
+      console.log(res);
       // Filter results by current approval status
       this.activeGLs = results.filter((g: any) => g.approvalStatus === 'APPROVED');
       this.pendingGLs = results.filter((g: any) => g.approvalStatus === 'PENDING');
