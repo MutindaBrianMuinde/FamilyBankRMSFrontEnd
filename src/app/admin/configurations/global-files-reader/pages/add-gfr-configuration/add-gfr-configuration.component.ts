@@ -199,6 +199,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.showPreviewInstructions = !this.showPreviewInstructions
   }
 
+  get selectedFileConfig() {
+    return this.fileConfigs.find(
+      fc => fc.id === Number(this.basicConfig.fileConfigId)
+    );
+  }  
+
   showPreviewTemporarily() {
     clearTimeout(this.hoverTimeout);
     this.showPreviewInstructions = true;
@@ -4147,19 +4153,63 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.triggerAutosave();
   }
 
-  get filteredColumns(): ColumnMapping[] {
-    return this.columnMappings.filter(col => {
-      // Filter by search term
-      const matchesSearch = col.colName.toLowerCase().includes(this.searchTerm.toLowerCase());
+  // get filteredColumns(): ColumnMapping[] {
+  //   return this.columnMappings.filter(col => {
+  //     // Filter by search term
+  //     const matchesSearch = col.colName.toLowerCase().includes(this.searchTerm.toLowerCase());
 
-      // If tranType column, only show it when tranTypeIdentifier is 'column'
-      if (col.colName === 'tranType') {
-        return matchesSearch && this.lineConfig.tranTypeIdentifier === 'column';
-      }
+  //     // If tranType column, only show it when tranTypeIdentifier is 'column'
+  //     if (col.colName === 'tranType') {
+  //       return matchesSearch && this.lineConfig.tranTypeIdentifier === 'column';
+  //     }
 
-      return matchesSearch;
-    });
+  //     return matchesSearch;
+  //   });
+  // }
+
+get filteredColumns(): ColumnMapping[] {
+
+  const filtered = this.columnMappings.filter(col => {
+    const matchesSearch = col.colName.toLowerCase().includes(this.searchTerm.toLowerCase());
+
+    // Show tranType only when identifier is column
+    if (col.colName.toLowerCase() === 'trantype') {
+      return matchesSearch && this.lineConfig.tranTypeIdentifier === 'column';
+    }
+
+    return matchesSearch;
+  });
+
+  // Only apply ordering for BRIDGE
+  if (this.selectedFileConfig?.sourceType !== 'BRIDGE') {
+    return filtered;
   }
+
+  // Helper for case-insensitive name check
+  const isCol = (col: ColumnMapping, name: string) =>
+    col.colName?.toLowerCase() === name.toLowerCase();
+
+  const priority: ColumnMapping[] = [];
+  const remaining = [...filtered];
+
+  // tranId first
+  const tranId = remaining.find(c => isCol(c, 'tranid'));
+  if (tranId) {
+    priority.push(tranId);
+    remaining.splice(remaining.indexOf(tranId), 1);
+  }
+
+  // refNum second
+  const refNum = remaining.find(c => isCol(c, 'refnum'));
+  if (refNum) {
+    priority.push(refNum);
+    remaining.splice(remaining.indexOf(refNum), 1);
+  }
+
+  return [...priority, ...remaining];
+}
+
+
 
   get mappedCount(): number {
     return this.columnMappings.filter(c => {
