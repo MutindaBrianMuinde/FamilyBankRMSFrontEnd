@@ -179,7 +179,7 @@ export class ConfigshandlerService {
     size: number;
     sortBy?: string;
     direction?: string;
-    keyword?: string;
+    searchValue?: string;
   }) {
     return this.http.get<any>(`${this.glmaintenance_url}/search`, { params });
   }

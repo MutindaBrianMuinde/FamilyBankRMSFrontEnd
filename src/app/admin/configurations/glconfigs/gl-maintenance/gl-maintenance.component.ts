@@ -59,7 +59,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   @Input() columns: TableColumn[] = [];
 
   private searchSubject = new Subject<string>();
-  private searchKeyword = '';
+  private searchValue = '';
   activeActions: any[] = [];
   baseColumns = [
     { label: "ID", field: "index", width: "5ch" },
@@ -186,15 +186,15 @@ initSearch(): void {
   this.searchSubject.pipe(
     debounceTime(400),
     distinctUntilChanged(),
-    switchMap(keyword => {
+    switchMap(searchValue => {
       this.isLoading = true;
-      this.searchKeyword = keyword;
+      this.searchValue = searchValue;
       return this.configService.searchAllGlmaintenance({
         page: 0,
         size: 100,
         sortBy: this.sortField,
         direction: this.sortDirection,
-        keyword: keyword || undefined,
+        searchValue: searchValue || undefined,
       });
     })
   ).subscribe({
@@ -215,13 +215,13 @@ initSearch(): void {
 }
 
 
-// onSearchGLs(keyword: string): void {
-//   if (!keyword?.trim()) {
+// onSearchGLs(searchValue: string): void {
+//   if (!searchValue?.trim()) {
 //     // Empty search → reload from backend
 //     this.loadAllGLAccounts();
 //     return;
 //   }
-//   this.searchSubject.next(keyword.trim());
+//   this.searchSubject.next(searchValue.trim());
 // }
 
 
@@ -235,7 +235,7 @@ onSearchGLs(searchTerm: string): void {
   this.configService.searchAllGlmaintenance({
     page: this.currentPage,
     size: this.pageSize,
-    keyword: searchTerm,
+    searchValue: searchTerm,
     sortBy: this.sortBy,
     direction: this.sortDirection
   }).subscribe({
