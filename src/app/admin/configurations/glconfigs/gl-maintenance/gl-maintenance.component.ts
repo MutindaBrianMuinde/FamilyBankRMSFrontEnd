@@ -182,33 +182,80 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     requests[2].subscribe(res => { this.rejectedGLs = res.result?.data || res; this.updateFilteredGLs(); this.isLoading = false; });
   }
 
-initSearch(): void {
+// initSearch(): void {
+//   this.searchSubject.pipe(
+//     debounceTime(400),
+//     distinctUntilChanged(),
+//     switchMap(searchValue => {
+//       this.isLoading = true;
+//       this.searchValue = searchValue;
+//       return this.configService.searchAllGlmaintenance({
+//         page: 0,
+//         size: 100,
+//         sortBy: this.sortField,
+//         direction: this.sortDirection,
+//         searchValue: searchValue || undefined,
+//       });
+//     })
+//   ).subscribe({
+//     next: (res) => {
+//       const results = res.result?.data || res || [];
+//       console.log('Search results:', results);
+//       console.log('current value:', this.searchValue);
+//       console.log(res);
+//       // Filter results by current approval status
+//       this.activeGLs = results.filter((g: any) => g.approvalStatus === 'APPROVED');
+//       this.pendingGLs = results.filter((g: any) => g.approvalStatus === 'PENDING');
+//       this.rejectedGLs = results.filter((g: any) => g.approvalStatus === 'REJECTED');
+//       this.updateFilteredGLs();
+//       this.isLoading = false;
+//     },
+//     error: (err) => {
+//       this.notificationService.alertError(err.error?.message || 'Search failed');
+//       this.isLoading = false;
+//     }
+//   });
+// }
+
+onSearchGLs(searchTerm?: string): void {
+  if (searchTerm !== undefined) {
+    this.searchSubject.next(searchTerm);
+  }
+
   this.searchSubject.pipe(
     debounceTime(400),
     distinctUntilChanged(),
-    switchMap(searchValue => {
+    switchMap(term => {
       this.isLoading = true;
-      this.searchValue = searchValue;
+
+      if (!term?.trim()) {
+        this.currentPage = 0;
+        return this.configService.searchAllGlmaintenance({
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection,
+        });
+      }
+
+      this.currentPage = 0;
       return this.configService.searchAllGlmaintenance({
-        page: 0,
-        size: 100,
-        sortBy: this.sortField,
+        page: this.currentPage,
+        size: this.pageSize,
+        searchValue: term.trim(),
+        sortBy: this.sortBy,
         direction: this.sortDirection,
-        searchValue: searchValue || undefined,
       });
     })
   ).subscribe({
-    next: (res) => {
-      const results = res.result?.data || res || [];
-      console.log('Search results:', results);
-      console.log('current value:', this.searchValue);
-      console.log(res);
-      // Filter results by current approval status
-      this.activeGLs = results.filter((g: any) => g.approvalStatus === 'APPROVED');
-      this.pendingGLs = results.filter((g: any) => g.approvalStatus === 'PENDING');
-      this.rejectedGLs = results.filter((g: any) => g.approvalStatus === 'REJECTED');
+    next: (result: GlSearchResult) => {
+      // No deserialization needed — service already handled it
+      this.activeGLs = result.data.filter(g => g.approvalStatus === 'APPROVED');
+      this.pendingGLs = result.data.filter(g => g.approvalStatus === 'PENDING');
+      this.rejectedGLs = result.data.filter(g => g.approvalStatus === 'REJECTED');
       this.updateFilteredGLs();
       this.isLoading = false;
+      this.notificationService.showSnackbar(result.message, 3000);
     },
     error: (err) => {
       this.notificationService.alertError(err.error?.message || 'Search failed');
@@ -216,44 +263,6 @@ initSearch(): void {
     }
   });
 }
-
-
-// onSearchGLs(searchValue: string): void {
-//   if (!searchValue?.trim()) {
-//     // Empty search → reload from backend
-//     this.loadAllGLAccounts();
-//     return;
-//   }
-//   this.searchSubject.next(searchValue.trim());
-// }
-
-
-// In your consumer component (the one with onSearchGLs)
-onSearchGLs(searchTerm: string): void {
-  // Reset to first page
-  this.currentPage = 0;
-  
-  // Call your service with the search term
-  this.isLoading = true;
-  this.configService.searchAllGlmaintenance({
-    page: this.currentPage,
-    size: this.pageSize,
-    searchValue: searchTerm,
-    sortBy: this.sortBy,
-    direction: this.sortDirection
-  }).subscribe({
-    next: (response) => {
-      this.filteredGLs = response.content; // or whatever your response structure is
-      this.totalElements = response.totalElements;
-      this.isLoading = false;
-    },
-    error: (error) => {
-      console.error('Search failed:', error);
-      this.isLoading = false;
-    }
-  });
-}
-
 
 ngOnDestroy(): void {
   this.searchSubject.complete();
