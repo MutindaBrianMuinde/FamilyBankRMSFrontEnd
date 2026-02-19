@@ -8,7 +8,7 @@ import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfigshandlerService, GlSearchResult } from "../services/configshandler.service";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
 import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
@@ -157,7 +157,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.loadAllGLAccounts();
-    this.initSearch();
+    this.onSearchGLs();
 
   }
 
@@ -182,44 +182,11 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     requests[2].subscribe(res => { this.rejectedGLs = res.result?.data || res; this.updateFilteredGLs(); this.isLoading = false; });
   }
 
-// initSearch(): void {
-//   this.searchSubject.pipe(
-//     debounceTime(400),
-//     distinctUntilChanged(),
-//     switchMap(searchValue => {
-//       this.isLoading = true;
-//       this.searchValue = searchValue;
-//       return this.configService.searchAllGlmaintenance({
-//         page: 0,
-//         size: 100,
-//         sortBy: this.sortField,
-//         direction: this.sortDirection,
-//         searchValue: searchValue || undefined,
-//       });
-//     })
-//   ).subscribe({
-//     next: (res) => {
-//       const results = res.result?.data || res || [];
-//       console.log('Search results:', results);
-//       console.log('current value:', this.searchValue);
-//       console.log(res);
-//       // Filter results by current approval status
-//       this.activeGLs = results.filter((g: any) => g.approvalStatus === 'APPROVED');
-//       this.pendingGLs = results.filter((g: any) => g.approvalStatus === 'PENDING');
-//       this.rejectedGLs = results.filter((g: any) => g.approvalStatus === 'REJECTED');
-//       this.updateFilteredGLs();
-//       this.isLoading = false;
-//     },
-//     error: (err) => {
-//       this.notificationService.alertError(err.error?.message || 'Search failed');
-//       this.isLoading = false;
-//     }
-//   });
-// }
 
 onSearchGLs(searchTerm?: string): void {
   if (searchTerm !== undefined) {
     this.searchSubject.next(searchTerm);
+    return;
   }
 
   this.searchSubject.pipe(
@@ -227,6 +194,7 @@ onSearchGLs(searchTerm?: string): void {
     distinctUntilChanged(),
     switchMap(term => {
       this.isLoading = true;
+      this.currentPage = 0
 
       if (!term?.trim()) {
         this.currentPage = 0;
@@ -255,7 +223,7 @@ onSearchGLs(searchTerm?: string): void {
       this.rejectedGLs = result.data.filter(g => g.approvalStatus === 'REJECTED');
       this.updateFilteredGLs();
       this.isLoading = false;
-      this.notificationService.showSnackbar(result.message, 3000);
+      this.notificationService.alertSuccess(result.message || 'Search completed');
     },
     error: (err) => {
       this.notificationService.alertError(err.error?.message || 'Search failed');

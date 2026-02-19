@@ -1,9 +1,20 @@
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { Injectable } from "@angular/core";
-import { Observable, of } from "rxjs";
+import { Observable, of, throwError } from "rxjs";
 import { catchError, map } from "rxjs/operators";
 import { environment } from "src/environments/environment";
 import { HttpParams } from "@angular/common/http";
+
+
+
+export interface GlSearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
 
 
 interface ApiResponse {
@@ -17,19 +28,6 @@ export interface ModuleType {
   id: number;
   name: string;
 }
-
-
-
-
-export interface GlSearchResult {
-  data: any[];
-  currentPage: number;
-  totalItems: number;
-  totalPages: number;
-  message: string;
-}
-
-
 @Injectable({
   providedIn: "root",
 })
@@ -157,21 +155,43 @@ export class ConfigshandlerService {
   }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
   }
+getAllModuleTypes(
+  page: number = 0,
+  size: number = 1000,
+  sortBy: string = 'id',
+  direction: string = 'asc'
+):  Observable<ModuleType[]> {  
+  const params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString())
+    .set('sortBy', sortBy)
+    .set('direction', direction);
 
-  getAllModuleTypes(
-    page: number,
-    size: number,
-    sortBy: string,
-    direction: string,
-  ) {
-    const params = {
-      page: page.toString(),
-      size: size.toString(),
-      sortBy: sortBy,
-      direction: direction,
-    };
-    return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
-  }
+  return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
+    map(response => {
+      if (!response) return [];
+      
+      const data = response.result?.data || response.data || response || [];
+      
+      
+      if (!Array.isArray(data)) {
+        console.warn('Data is not an array');
+        return [];
+      }
+       
+      return data.map((item, index) => ({
+        ...item,  
+        index: index + 1  
+      }));
+    }),
+    catchError(error => {
+      console.error('Error fetching module types:', error);
+      return of([]);
+    })
+  );
+}
+
+
 
   searchAllModuleTypes(params: {
     page: number;
@@ -182,28 +202,14 @@ export class ConfigshandlerService {
   }) {
     return this.http.get<any>(`${this.moduleType_url}/search`, { params });
   }
-searchAllGlmaintenance(params: {
-  page: number;
-  size: number;
-  sortBy?: string;
-  direction?: string;
-  searchValue?: string;
-}): Observable<GlSearchResult> {
-  return this.http.get<any>(`${this.glmaintenance_url}/search`, { params }).pipe(
-    map(response => ({
-      data: response.result?.data || [],
-      currentPage: response.result?.currentPage ?? 0,
-      totalItems: response.result?.totalItems ?? 0,
-      totalPages: response.result?.totalPages ?? 0,
-      message: response.message || '',
-    }))
-  );
-}
-  
+
+
+
 
   updateModuleType(id: number, data: any): Observable<any> {
     return this.http.put(`${this.moduleType_url}/update/${id}`, data);
   }
+
 
   deleteModuleType(id: number): Observable<any> {
     return this.http.put(`${this.moduleType_url}/soft-delete/${id}`, {});
@@ -213,7 +219,6 @@ searchAllGlmaintenance(params: {
     return this.http.get(`${this.moduleType_url}/${id}`);
   }
 
-  // /api/v1/module-type/update/{id}
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
   downloadGLAccountTemplate(): Observable<Blob> {
@@ -316,6 +321,26 @@ searchAllGlmaintenance(params: {
       { params },
     );
   }
+
+
+
+  searchAllGlmaintenance(params: {
+  page: number;
+  size: number;
+  sortBy?: string;
+  direction?: string;
+  searchValue?: string;
+}): Observable<GlSearchResult> {
+  return this.http.get<any>(`${this.glmaintenance_url}/search`, { params }).pipe(
+    map(response => ({
+      data: response.result?.data || [],
+      currentPage: response.result?.currentPage ?? 0,
+      totalItems: response.result?.totalItems ?? 0,
+      totalPages: response.result?.totalPages ?? 0,
+      message: response.message || '',
+    }))
+  );
+}
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
@@ -362,11 +387,11 @@ searchAllGlmaintenance(params: {
   /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
 
   getAllFileSources(): Observable<any> {
-        const params = new HttpParams()
-    .set('page', '0')
-    .set('size', '1000')           
-    .set('sortBy', 'id')
-    .set('direction', 'asc');
+    const params = new HttpParams()
+      .set('page', '0')
+      .set('size', '1000')
+      .set('sortBy', 'id')
+      .set('direction', 'asc');
 
     return this.http.get(`${this.srclocation_url}`);
   }
