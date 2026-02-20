@@ -327,6 +327,18 @@ private fetchModuleType(): void {
       return;
     }
 
+
+
+ const hasSessions = this.moduleForm.value.hasSessions ?? false;
+
+    // Guard: if hasSessions is true, at least one non-empty session must exist
+    if (hasSessions && this.sessions.filter(s => s.trim()).length === 0) {
+      this.snackBar.open('Please add at least one session when "Has Sessions" is enabled', 'Close', { duration: 3000 });
+      return;
+    }
+
+
+
     this.loading = true;
     
     // Construct payload exactly as backend expects
