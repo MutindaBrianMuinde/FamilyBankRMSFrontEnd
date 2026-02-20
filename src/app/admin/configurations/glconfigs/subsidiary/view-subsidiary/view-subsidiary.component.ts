@@ -1,4 +1,4 @@
-import { Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { ConfigshandlerService } from '../../services/configshandler.service';
@@ -54,7 +54,6 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   ) { }
   @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
 
-
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
 
@@ -76,10 +75,12 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   }
 
   loadSubsidiary(id: number): void {
+    this.loading = true;
     this.subsidiaryService.getSubsidiaryById(id).subscribe({
       next: (res) => {
         this.subsidiary = res;
         this.buildView(res);
+        this.getModules();
         this.loading = false;
       },
       error: () => {
@@ -114,19 +115,33 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   }
 
   getModules(): void {
+    if (!this.subsidiary?.id) return;
+
     this.isLoading = true;
+
     this.subsidiaryService
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
+        next: (res: any[]) => {
+
+          const allModules = res || [];
+
+          // ✅ Filter modules by matching subsidiaryId
+          this.moduleTypes = allModules.filter(
+            (module: any) => Number(module.subsidiaryId) === Number(this.subsidiary.id)
+          );
+
           const moduleTab = this.tabs.find(tab => tab.label === 'Modules');
+
           if (moduleTab) {
             moduleTab.data = this.moduleTypes;
-            if (this.viewDetailsComponent.activeTabIndex === this.tabs.indexOf(moduleTab)) {
+            console.log('filtered modules', this.moduleTypes)
+
+            if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(moduleTab)) {
               this.viewDetailsComponent.applyFilter();
             }
           }
+
           this.isLoading = false;
         },
         error: (err) => {
@@ -186,11 +201,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/module-types/view",
-          row.id,
-        ]),
+            onClick: (row: any) => this.router.navigate(["/admin/configurations/module-types/view", row.id]),
           }
         ]
       },
@@ -214,7 +225,6 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
         ]
       },
     ];
-    this.getModules();
   }
 
   back(): void {
@@ -222,26 +232,25 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
   }
 
   editSubsidiary(): void {
-  if (!this.subsidiary) return;
+    if (!this.subsidiary) return;
 
-  const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
-    width: "860px",
-    maxWidth: "95vw",
-    minHeight: "50vh",
-    panelClass: ["clean-dialog", "top-aligned-dialog"],
-    autoFocus: false,
-    disableClose: false,
-    data: { mode: 'update', row: this.subsidiary },
-  });
+    const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
+      width: "860px",
+      maxWidth: "95vw",
+      minHeight: "50vh",
+      panelClass: ["clean-dialog", "top-aligned-dialog"],
+      autoFocus: false,
+      disableClose: false,
+      data: { mode: 'update', row: this.subsidiary },
+    });
 
-  dialogRef.afterClosed().subscribe(() => {
-    // reload the subsidiary after edit
-    this.loadSubsidiary(this.subsidiary.id);
-  });
-}
+    dialogRef.afterClosed().subscribe(() => {
+      this.loadSubsidiary(this.subsidiary.id);
+    });
+  }
 
   viewUser(user: any): void {
-    this.router.navigate(['/admin/users/view', user.id]);
+    this.router.navigate(['/admin/user-accounts/view-account', user.id]);
   }
 
   ngOnDestroy(): void {

@@ -85,18 +85,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     this.moduleForm = this.createModuleForm();
   }
 
-  // ngOnInit(): void {
-  //   this.setupAutocomplete();
-  //   this.loadSubsidiaries();
-    
-  //   // Check for edit mode
-  //   const idParam = this.route.snapshot.paramMap.get('id');
-  //   if (idParam) {
-  //     this.mode = 'edit';
-  //     this.moduleTypeId = +idParam;
-  //     // this.loadModuleType(this.moduleTypeId);
-  //   }
-  // }
 
   ngOnInit(): void {
   this.setupAutocomplete();
@@ -140,32 +128,52 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     return form;
   }
 
-  private fetchModuleType(): void {
-    this.configservice
-      .getAllModuleTypes(0, 1000, 'id', 'asc')
-      .subscribe({
-        next: (res: any) => {
-          const modules = res.result?.data || [];
-          const moduleType = modules.find(
-            (m: any) => m.id === this.moduleTypeId
-          );
+private fetchModuleType(): void {
+  this.loading = true;
+  
+  this.configservice
+    .getAllModuleTypes(0, 1000, 'id', 'asc')
+    .pipe(
+      takeUntil(this.destroy$),
+      finalize(() => this.loading = false)
+    )
+    .subscribe({
+      next: (modules: any[]) => {
+        
+        const moduleType = modules.find(
+          (m: any) => m.id === this.moduleTypeId
+        );
 
-          if (!moduleType) return;
+        if (!moduleType) {
+          this.snackBar.open('Module type not found', 'Close', { duration: 3000 });
+          return;
+        }
 
+        if (this.subsidiaries.length === 0) {
+          const checkSubsidiaries = setInterval(() => {
+            if (this.subsidiaries.length > 0) {
+              clearInterval(checkSubsidiaries);
+              this.populateForm(moduleType);
+            }
+          }, 100);
+
+          setTimeout(() => clearInterval(checkSubsidiaries), 5000);
+        } else {
           this.populateForm(moduleType);
+        }
 
-          if (this.isViewMode) {
-            this.moduleForm.disable();
-          }
-        },
-        error: (err) => {
-          console.error('Failed to fetch module type', err);
-          this.snackBar.open('Failed to load module type', 'Close', {
-            duration: 3000,
-          });
-        },
-      });
-  }
+        if (this.isViewMode) {
+          this.moduleForm.disable();
+        }
+      },
+      error: (err) => {
+        console.error('Failed to fetch module type', err);
+        this.snackBar.open('Failed to load module type', 'Close', {
+          duration: 3000,
+        });
+      },
+    });
+}
 
   private setupAutocomplete(): void {
     this.filteredSubsidiaries = this.moduleForm.get('subsidiarySearch')!.valueChanges.pipe(

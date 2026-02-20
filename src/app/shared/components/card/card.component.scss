@@ -2,12 +2,21 @@
     background-color: #ffffffb3;
     border: 1px solid #2a5caa;
     border-radius: 12px;
-    height: 100px;         
+    height: 80px;         
     min-width: 180px;       
     width: 100%;
     display: flex;
     justify-content: center;
     align-items: center;
+}
+
+:host(.active) .card-wrapper {
+  border: 2px solid #00A5E4;
+}
+
+.card-wrapper:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
 }
 
 .card-content{

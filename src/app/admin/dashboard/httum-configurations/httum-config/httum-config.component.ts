@@ -1,10 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
-import Swal from 'sweetalert2';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
-import { ViewHttumConfigComponent } from '../view-httum-config/view-httum-config.component';
 
 @Component({
   selector: 'app-httum-config',
@@ -13,44 +14,44 @@ import { ViewHttumConfigComponent } from '../view-httum-config/view-httum-config
   styleUrl: './httum-config.component.sass',
 })
 export class HttumConfigComponent implements OnInit {
-  httumDataMap: Record<string, any[]> = {
-    PENDING: [],
-    APPROVED: [],
-    PENDING_DELETE: []
-  };
+  allData: { PENDING: any[]; APPROVED: any[]; PENDING_DELETE: any[] } = {
+  PENDING: [],
+  APPROVED: [],
+  PENDING_DELETE: []
+};
+
+  pending: any[] = [];
+  approved: any[] = []
+  pendingDeletion: any[] = [];
+  filteredData: any[] = [];
+
+  pendingSearchResults: any[] = [];
+  approvedSearchResults: any[] = [];
+  pendingDeletionSearchResults: any[] = [];
+
   isLoading = true;
+  page = 0;
+  size = 10;
 
-  pendingColumns = [
-    { label: "ID", field: "id" },
+  statusOptions = [
+    { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'PENDING', name: 'PENDING' },
+    { id: 'PENDING_DELETE', name: 'PENDING_DELETE' },
+  ];
+
+  selectedStatus: '' | 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = '';
+
+  baseColumns = [
+    { label: "#", field: "index" },
     { label: "Module Name", field: "moduleName" },
     { label: "Transaction Category", field: "transactionCategory"},
     { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
+    { label: "Customer Account", field: "customerAccountColumn" },
+    // { label: "Created On", field: "createdAt", type: "date" },
     { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
-  approvedColumns = [
-    { label: "ID", field: "id" },
-    { label: "Module Name", field: "moduleName" },
-    { label: "Transaction Category", field: "transactionCategory"},
-    { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
-  ];
-
-  pendingDeletionColumns = [
-    { label: "ID", field: "id" },
-    { label: "Module Name", field: "moduleName" },
-    { label: "Transaction Category", field: "transactionCategory"},
-    { label: "Source Type", field: "sourceType" },
-    { label: "Customer Account Column", field: "customerAccountColumn" },
-    { label: "Created By", field: "createdBy" },
-    { label: "Status", field: "approvalStatus" , type: "badge" },
-  ];
-
-  view = [
+   view = [
     {
       label: "View",
       icon: "visibility",
@@ -58,7 +59,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  pendingActions = [
+   pendingActions = [
     ...this.view,
     {
       label: "Edit",
@@ -77,7 +78,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  deletingActions = [
+   deletingActions = [
     ...this.view,
     {
       label: "Approve",
@@ -86,7 +87,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-  approvedActions = [
+   approvedActions = [
     ...this.view,
     {
       label: "Edit",
@@ -99,71 +100,133 @@ export class HttumConfigComponent implements OnInit {
       onClick: (row: any) => this.deleteHTTUMConfig(row),
     },
   ];
-
-  selectedTabIndex: number = 0;
 
   constructor(
     private router: Router,
-    private dialog: MatDialog,
     private route: ActivatedRoute,
+    private dialog: MatDialog,
+    private snackbar: SnackbarService,
     private httumService: ServiceService,
   ) {}
 
+  statusCards = [
+    {
+      key: 'PENDING',
+      title: 'Pending',
+      count: () => this.pending.length,
+      icon: 'pending.svg'
+    },
+    {
+      key: 'APPROVED',
+      title: 'Approved',
+      count: () => this.approved.length,
+      icon: 'approved.svg'
+    },
+    {
+      key: 'PENDING_DELETE',
+      title: 'Pending Delete',
+      count: () => this.pendingDeletion.length,
+      icon: 'rejected.svg'
+    }
+  ];
+
   ngOnInit(): void {
-    this.refresh();
+    this.loadAllHTTUMConfig();
   }
 
-  onTabChange(event: any): void {
-    this.selectedTabIndex = event.index;
+  onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'PENDING_DELETE') {
+    this.onApprovalStatusFilterChange(status);
   }
 
-  loadHTTUMByStatus(status: string): void {
+  private normalizeToArray(data: any): any[] {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    return [data];
+  }
+
+  onApprovalStatusFilterChange(statusId: string | null): void {
+    this.selectedStatus = statusId as any;
+    this.applySearchFilter();
+  }
+
+  applySearchFilter(searchValue: string = '') {
+    const normalizedSearch = searchValue.trim().toLowerCase();
+
+  if (normalizedSearch) {
+    // SEARCH ACTIVE → merge all statuses
+    this.filteredData = [
+      ...this.allData.PENDING,
+      ...this.allData.APPROVED,
+      ...this.allData.PENDING_DELETE
+    ].filter(item =>
+      Object.values(item).some(val =>
+        String(val).toLowerCase().includes(normalizedSearch)
+      )
+    );
+  } else {
+    // NO SEARCH → apply status filter
+    switch (this.selectedStatus) {
+      case 'PENDING':
+        this.filteredData = [...this.allData.PENDING];
+        break;
+      case 'APPROVED':
+        this.filteredData = [...this.allData.APPROVED];
+        break;
+      case 'PENDING_DELETE':
+        this.filteredData = [...this.allData.PENDING_DELETE];
+        break;
+      default:
+        this.filteredData = [
+          ...this.allData.PENDING,
+          ...this.allData.APPROVED,
+          ...this.allData.PENDING_DELETE
+        ];
+        break;
+    }
+  }
+  }
+
+  get currentActions(): any[] {
+    switch (this.selectedStatus) {
+      case 'PENDING':
+        return this.pendingActions;
+
+      case 'APPROVED':
+        return this.approvedActions;
+
+      case 'PENDING_DELETE':
+        return this.deletingActions;
+
+      default:
+        // ALL RECORDS
+        return this.view;
+    }
+  }
+
+  loadAllHTTUMConfig(): void {
     this.isLoading = true;
+    const baseParams = (status: string) => new HttpParams().set('status', status);
 
-    const params = new HttpParams().set('status', status);
+    forkJoin({
+      approved: this.httumService.fetchHTTUMConfig(baseParams('APPROVED')),
+      pending: this.httumService.fetchHTTUMConfig(baseParams('PENDING')),
+      pending_delete: this.httumService.fetchHTTUMConfig(baseParams('PENDING_DELETE')),
+    }).subscribe({
+      next: ({ approved, pending, pending_delete }) => {
+        this.allData.APPROVED = this.normalizeToArray(approved);
+        this.allData.PENDING = this.normalizeToArray(pending);
+        this.allData.PENDING_DELETE = this.normalizeToArray(pending_delete);
 
-    this.httumService.fetchHTTUMConfig(params).subscribe({
-      next: (res: any) => {
-        this.httumDataMap[status] = res || [];
+        this.approved = this.allData.APPROVED;
+        this.pending = this.allData.PENDING;
+        this.pendingDeletion = this.allData.PENDING_DELETE;
+
+        this.selectedStatus = 'PENDING';
+        this.applySearchFilter();
         this.isLoading = false;
       },
-      error: (err) => {
-        console.error(`Error loading ${status} httum:`, err);
-        this.isLoading = false;
-      }
+      error: () => (this.isLoading = false),
     });
-  }
-
-  updateTable(event: number) {
-    this.refresh();
-  }
-
-  refresh(): void {
-    Object.keys(this.httumDataMap).forEach(status =>
-      this.loadHTTUMByStatus(status)
-    );
-  }
-
-  updateSearch(event:any[],status){
-    console.log('SEARCH EVENT HIT', event, status);
-    this.searchGen(event[0], event[1], event[2], status)
-  }
-
-  searchGen(page, size, value: string, status) {
-    const params = new HttpParams()
-      .set("page", page)
-      .set("size", size)
-      .set("status", status)
-      .set("searchValue", value)
-    this.httumService
-      .globalHTTUMConfigSearch(params)
-      .subscribe({
-        next: (res) => {
-          console.log("search data", res.entity.data)
-          this.isLoading = false;
-          this.httumDataMap[status] = res.entity.data || [];
-        },
-      });
   }
 
   addHTTUMConfig(): void {
@@ -172,11 +235,15 @@ export class HttumConfigComponent implements OnInit {
   }
 
   viewHTTUMConfig(row: any) {
-    this.dialog.open(ViewHttumConfigComponent, {
-      width: '1000px',
-      data: { httum: row }
-    });
-    console.log('dialog', this.dialog)
+    console.log('Navigating to view HTTUM config...', row);
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        status: row.approvalStatus,
+      }
+    };
+    console.log('view', navigationExtras)
+
+    this.router.navigate(['/admin/dashboard/httum-config/view', row.id], navigationExtras);
   }
 
   editHTTUMConfig(row: any): void {
@@ -187,88 +254,109 @@ export class HttumConfigComponent implements OnInit {
     });
   }
 
+  updateSearch(event: any[]) {
+    this.searchGen(event[0], event[1], event[2]); // pass the value
+  }
+
+  searchGen(page: number, size: number, value: string) {
+    this.isLoading = true;
+
+    if (!value) {
+      // Clear search results to show default records
+      this.approvedSearchResults = [];
+      this.pendingSearchResults = [];
+      this.pendingDeletionSearchResults = [];
+      this.applySearchFilter();
+      this.isLoading = false;
+      return;
+    }
+
+    const baseParams = (status: string) => {
+      return new HttpParams()
+        .set("page", page)
+        .set("size", size)
+        .set("status", status)
+        .set("searchValue", value);
+    };
+
+    forkJoin({
+      approved: this.httumService.globalHTTUMConfigSearch(baseParams('APPROVED')),
+      pending: this.httumService.globalHTTUMConfigSearch(baseParams('PENDING')),
+      pending_delete: this.httumService.globalHTTUMConfigSearch(baseParams('PENDING_DELETE')),
+    }).subscribe({
+      next: ({ approved, pending, pending_delete }) => {
+        this.approvedSearchResults = this.normalizeToArray(approved.entity?.data);
+        this.pendingSearchResults = this.normalizeToArray(pending.entity?.data);
+        this.pendingDeletionSearchResults = this.normalizeToArray(pending_delete.entity?.data);
+
+        this.applySearchFilter();
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error searching HTTUM configs', err);
+        this.isLoading = false;
+      },
+    });
+  }
+
   approveHTTTUMConfig(data) {
     console.log('data', data);
     if (data.approvalStatus === 'PENDING_DELETE') {
-      Swal.fire({
-        title: "Delete HTTUM Configuration",
-        text: "Are you sure you want to verify the deletion of the configuration with id: " + data.id + "?",
-        icon: 'warning',
-        width: '580px',
-        showCancelButton: true,
-        confirmButtonText: "Verify",
-        customClass: {
-          title: 'swal-custom-title',
-          popup: 'swal-custom-popup',
-          confirmButton: 'swal-custom-confirm-button'
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '600px',
+        data: {
+          title: 'Delete HTTUM Configuration',
+          message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
+          confirmText: 'Delete',
+          cancelText: 'Cancel',
         }
-      }).then((result) => {
-        if (result.isConfirmed) {
-          this.httumService.verifyHTTUMConfig(data.id).subscribe(
-            (response) => {
-              console.log('Response:', response.message);
-              const verifiedInfo = `Verified deletion of record: ${data.id}, ...`;
-              Swal.fire('Deleted!', verifiedInfo, 'success');
-              this.refresh();
+      });
+    
+      dialogRef.afterClosed().subscribe(result => {
+        if (result) {
+          this.httumService.verifyHTTUMConfig(data.id).subscribe({
+            next: (res) => {
+              this.snackbar.alertSuccess(`Successfully deleted HTTUM Configuration: "${data.moduleName}"`);
+              this.loadAllHTTUMConfig(); 
             },
-            (error) => {
-              console.error('Approval error:', error);
-
+            error: (err) => {
+              console.error('Delete failed:', err);
               const errorMessage =
-                error?.error?.error ||   // backend sends { error: "..." }
-                error?.error?.message ||
+                err?.error?.error ||  
+                err?.error?.message ||
                 'Approval failed';
-
-              Swal.fire(
-                'Error!',
-                errorMessage,
-                'error'
-              );
+              this.snackbar.alertError(errorMessage);
             }
-          );
-        } else if (result.isDenied) {
-          Swal.fire("Not Verified", "", "info");
+          });
         }
       });
     } else if (data.approvalStatus === 'PENDING') {
-      Swal.fire({
-        title: 'Approve HTTUM Configuration',
-        text: `Are you sure you want to approve this configuration with id: ${data.id}?`,
-        icon: 'warning',
-        width: '580px',
-        showCancelButton: true,
-        confirmButtonText: "Verify",
-        customClass: {
-          title: 'swal-custom-title',
-          popup: 'swal-custom-popup',
-          confirmButton: 'swal-custom-confirm-button'
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '600px',
+        data: {
+          title: 'Approve HTTUM Configuration',
+          message: `Are you sure you want to approve the HTTUM configuration "${data.moduleName}"?`,
+          confirmText: 'Approve',
+          cancelText: 'Cancel',
         }
-      }).then((result) => {
-        if (result.isConfirmed) {
-          this.httumService.verifyHTTUMConfig(data.id).subscribe(
-            (response) => {
-              console.log('Response:', response.message);
-                const verifiedInfo = `Approved record: ${data.id}, ...`;
-                Swal.fire('Approved!', verifiedInfo, 'success');              
-                this.refresh();
+      });
+    
+      dialogRef.afterClosed().subscribe(result => {
+        if (result) {
+          this.httumService.verifyHTTUMConfig(data.id).subscribe({
+            next: (res) => {
+              this.snackbar.alertSuccess(res.message);
+              this.loadAllHTTUMConfig(); 
             },
-            (error) => {
-              console.error('Approval error:', error);
-
+            error: (err) => {
+              console.error('Delete failed:', err);
               const errorMessage =
-                error?.error?.error ||   // backend sends { error: "..." }
-                error?.error?.message ||
+                err?.error?.error ||   // backend sends { error: "..." }
+                err?.error?.message ||
                 'Approval failed';
-
-              Swal.fire(
-                'Error!',
-                errorMessage,
-                'error'
-              );
+              this.snackbar.alertError(errorMessage);
             }
-          )
-        } else if (result.isDenied) {
-          Swal.fire("Not Verified", "", "info");
+          });
         }
       });
     }
@@ -276,39 +364,33 @@ export class HttumConfigComponent implements OnInit {
 
   deleteHTTUMConfig(data) {
     console.log('data', data);
-    Swal.fire({
-      title: 'Delete HTTUM Configuration',
-      text: `Are you sure you want to delete this configuration with id: ${data.id}?`,
-      icon: 'warning',
-      width: '580px',
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
-    }).then((result) => {
-      if (result.isConfirmed) {
-        this.httumService.deleteHTTUMConfig(data.id).subscribe(
-          (response) => {
-            console.log('Response:', response.message);
-            const deletedInfo = `Deleted record: ${data.id}, ...`;
-            Swal.fire('Deleted!', deletedInfo, 'success');
-            this.refresh();
-          },
-          (error) => {
-            console.error('Approval error:', error);
-
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        width: '600px',
+        data: {
+          title: 'Delete HTTUM Configuration',
+          message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
+          confirmText: 'Delete',
+          cancelText: 'Cancel',
+        }
+      });
+    
+      dialogRef.afterClosed().subscribe(result => {
+        if (result) {
+          this.httumService.deleteHTTUMConfig(data.id).subscribe({
+            next: (res) => {
+              this.snackbar.alertSuccess(res.message);
+              this.loadAllHTTUMConfig(); 
+            },
+            error: (err) => {
+              console.error('Delete failed:', err);
               const errorMessage =
-                error?.error?.error ||   // backend sends { error: "..." }
-                error?.error?.message ||
-                'Approval failed';
-
-              Swal.fire(
-                'Error!',
-                errorMessage,
-                'error'
-              );
-          }
-        );
-      }
-    });
+                err?.error?.error ||   // backend sends { error: "..." }
+                err?.error?.message ||
+                'Delete failed';
+              this.snackbar.alertError(errorMessage);
+            }
+          });
+        }
+      });
   }
 }

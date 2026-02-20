@@ -1,19 +1,19 @@
-<div class="bg-white rounded-xl border border-blue-200 w-full flex flex-col">
-  <!-- Header -->
-  <div class="flex items-center justify-between px-8 pt-6 pb-4 border-b">
-    <div>
-      <h3 class="text-base font-semibold !text-[#2A5CAA]">{{ title }}</h3>
-      <p class="text-xs text-gray-500">{{ message }}</p>
-    </div>
+<div class="relative bg-white rounded-xl border border-blue-200 w-full flex flex-col">
+ <button
+  (click)="onCancel()"
+  class="absolute top-6 right-4 text-gray-400 hover:text-gray-600 transition"
+>
+  <mat-icon class="!text-[20px]">close</mat-icon>
+</button>
+  <div class="px-8 pt-6 border-b">
+    <h3 class="text-base font-semibold !text-[#2A5CAA]">
+      {{ title }}
+    </h3>
 
-    <button (click)="onCancel()" class="text-gray-400 hover:text-gray-600 transition">
-      <mat-icon class="text-xl">close</mat-icon>
-    </button>
+    <p class="text-xs text-gray-500 mt-1" [innerHTML]="message"></p>
   </div>
-
-  <!-- Content -->
   <mat-dialog-content class="overflow-visible">
-    <div class="px-4 py-1 flex justify-end gap-3">
+    <div class="px-4 py-2 flex justify-end gap-3">
       <button
         type="button"
         (click)="onCancel()"
@@ -26,6 +26,7 @@
 
       <button
         type="button"
+        [disabled]="isLoading"
         (click)="onConfirm()"
         [ngClass]="{
           'bg-[#00A5E4] hover:bg-[#2A5CAA] !text-white': !isWarning,
@@ -33,7 +34,7 @@
         }"
         class="w-32 h-10 text-sm font-medium rounded-md transition"
       >
-        {{ confirmText }}
+        {{ isLoading ? 'Saving...' : confirmText }}
       </button>
     </div>
   </mat-dialog-content>

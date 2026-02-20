@@ -45,9 +45,62 @@
   margin: 0 0 16px 0;
 }
 
+
+
 .date-inputs {
   display: flex;
-  flex-direction: column;
+  flex-direction: column;  //This forces vertical stacking
+  gap: 16px;
+  
+  ::ng-deep {
+    .mat-form-field {
+      width: 100%;
+    }
+    
+    .mat-form-field-appearance-outline {
+      .mat-form-field-wrapper {
+        padding-bottom: 0;
+      }
+      
+      .mat-form-field-infix {
+        padding: 12px 0;
+      }
+      
+      .mat-form-field-outline {
+        color: #d1d5db;
+      }
+      
+      &.mat-focused {
+        .mat-form-field-outline-thick {
+          color: #2A5CAA;
+        }
+      }
+    }
+    
+    .mat-datepicker-toggle {
+      color: #2A5CAA;
+    }
+    
+    input {
+      font-size: 14px;
+      color: #1f2937;
+    }
+    
+    .mat-form-field-label {
+      color: #6b7280;
+      font-size: 14px;
+    }
+    
+    .mat-hint {
+      color: #9ca3af;
+      font-size: 12px;
+    }
+  }
+}
+
+.date-inputs-email {
+  display: flex;
+  // flex-direction: column;
   gap: 16px;
   
   ::ng-deep {

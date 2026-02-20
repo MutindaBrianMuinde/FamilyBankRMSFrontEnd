@@ -1,5 +1,11 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, ViewChild } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
+import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { ConfigshandlerService } from '../../services/configshandler.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { FileConfiguration } from '../file-configs.component';
 
 @Component({
   standalone: false,
@@ -8,21 +14,180 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
   styleUrls: ['./view-file-configs.component.sass']
 })
 export class ViewFileConfigsComponent implements OnInit {
-  fileConfig: any;
+  private destroy$ = new Subject<void>();
+
+  fileConfig!: any;
+  loading = true;
+
+  headerTitle = 'File Configuration Details';
+  headerSubtitle = 'View configuration for this file';
+
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+  tabs: ViewTab<any>[] = [];
+  isLoading = false;
+
+  sourceLocations: any[] = [];
+
+  @ViewChild(ViewDetailsComponent)
+  viewDetailsComponent!: ViewDetailsComponent;
 
   constructor(
-    public dialogRef: MatDialogRef<ViewFileConfigsComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any
-  ) {
-    this.fileConfig = data.fileConfig;
-    console.log('File Configuration received in dialog:', this.fileConfig);
-  }
+    private route: ActivatedRoute,
+    private router: Router,
+    private fileConfigService: ConfigshandlerService,
+    private snackbar: SnackbarService
+  ) {}
 
   ngOnInit(): void {
-    // Optional: any initialization logic
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (id) {
+      this.loadFileConfig(id);
+    }
   }
 
-  getStatusText(status: boolean): string {
-    return status ? 'Active' : 'Inactive';
+  loadFileConfig(id: number): void {
+    this.loading = true;
+    this.fileConfigService
+      .getFileConfigurationById(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          this.fileConfig = Array.isArray(res) ? res[0] : res;
+          this.buildView(this.fileConfig);
+          this.getSourceLocations(); 
+          this.loading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load File Configuration');
+          this.loading = false;
+        }
+      });
+  }
+
+ getSourceLocations(): void {
+  this.isLoading = true;
+
+  this.fileConfigService.getAllFileSources().subscribe({
+    next: (res: any) => {
+      const rawData = res.result?.data || [];
+
+      this.sourceLocations = rawData
+        .filter((item: any) =>
+          item.reconFileConfig?.id === this.fileConfig.id
+        )
+        .map((item: any) => ({
+          id: item.id,
+          locationName: item.reconFileConfig?.fileName ?? 'N/A',
+          path:
+            item.localPath ||
+            item.remotePath ||
+            item.hostname ||
+            'N/A',
+          sourceType: item.sourceType ?? 'N/A',
+          status: item.status
+        }));
+
+      const sourceTab = this.tabs.find(
+        tab => tab.label === 'Source Locations'
+      );
+
+      if (sourceTab) {
+        sourceTab.data = this.sourceLocations;
+
+        if (
+          this.viewDetailsComponent.activeTabIndex ===
+          this.tabs.indexOf(sourceTab)
+        ) {
+          this.viewDetailsComponent.applyFilter();
+        }
+      }
+
+      this.isLoading = false;
+    },
+    error: (err) => {
+      this.snackbar.alertError(
+        'Failed to load Source Locations: ' + err.message
+      );
+      this.isLoading = false;
+    }
+  });
+}
+
+
+  buildView(data: any): void {
+    this.leftColumnFields = [
+      { label: 'File Name', value: data.fileName },
+      { label: 'GL Account', value: data.glMaintenanceName },
+       { label: 'File Type', value: data.fileType },
+    ];
+
+    this.rightColumnFields = [
+      { label: 'Source Type', value: data.sourceType },
+      { label: 'Extension', value: data.fileExtension },
+      { label: 'Date Format', value: data.fileDateFormat },
+    ];
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editFileConfiguration(this.fileConfig)
+      }
+    ];
+
+    this.tabs = [
+      {
+    label: 'Source Locations',
+    icon: 'files_icon.svg',
+    data: this.sourceLocations ?? [],
+    columns: [
+      { label: 'Location Name', field: 'locationName' },
+      { label: 'Source Type', field: 'sourceType' },
+      { label: 'Path / URL', field: 'path' },
+      { label: 'Status', field: 'status', type: 'badge' }
+    ],
+    actions: [
+      {
+        label: 'View',
+        icon: 'visibility',
+        onClick: (row: any) => this.viewSourceLocation(row)
+      }
+    ]
+  }
+    ];
+  }
+
+  back(): void {
+    this.router.navigate(['/admin/configurations/file-configs']);
+  }
+
+  editFileConfig(): void {
+    this.router.navigate([
+      '/admin/configurations/file-configs/edit',
+      this.fileConfig.id
+    ]);
+  }
+
+  editFileConfiguration(row: FileConfiguration): void {
+    this.router.navigate(
+      ['/admin/configurations/file-configs/create-config'],
+      {
+        queryParams: { id: row.id, mode: 'edit' }
+      }
+    );
+  }
+
+  viewSourceLocation(row: any): void {
+    this.router.navigate([
+      '/admin/configurations/src-location/file-sources/view',
+      row.id
+    ]);
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }

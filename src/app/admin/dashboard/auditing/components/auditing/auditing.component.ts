@@ -27,7 +27,7 @@ export class AuditingComponent implements OnInit {
   auditData: AuditData[] = [];
 
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Module", field: "moduleType" },
     { label: "Event Type", field: "eventType" },
     { label: "User", field: "userEmail" },
@@ -103,7 +103,6 @@ export class AuditingComponent implements OnInit {
   }
 
   ngAfterViewInit(): void {
-    // listen to paginator or sort changes
     merge(this.sort.sortChange, this.paginator.page)
       .pipe(tap(() => this.fetchByDate()))
       .subscribe();
@@ -135,10 +134,9 @@ export class AuditingComponent implements OnInit {
       )
       .subscribe({
         next: (res) => {
-          // map timestamp to human-readable string
           this.auditData = res.result.data.map((item) => ({
             ...item,
-            timestamp: new Date(item.timestamp).toLocaleString(), // readable timestamp
+            timestamp: new Date(item.timestamp).toLocaleString(),
           }));
 
           this.currentPage = res.result.currentPage;

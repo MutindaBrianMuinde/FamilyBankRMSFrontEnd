@@ -11,31 +11,31 @@
         </div>
 
         <div class="kpi-grid">
-            <app-card (click)="generateExcelReport('Generate Pending HTTUM Records Excel')"
+            <app-card (click)="generateExcelReport('Pending')"
             [cardData]="{
                 title: 'Pending',
                 count: this.pendingRecords,
-                icon: 'accounts_icon.svg',
+                icon: 'pending.svg',
             }" 
             ></app-card>
 
-            <app-card (click)="generateExcelReport('Generate Verified HTTUM Records Excel')"
+            <app-card (click)="generateExcelReport('Verified')"
             [cardData]="{
                 title: 'Verified',
                 count: this.verifiedRecords,
-                icon: 'check_icon.svg',
+                icon: 'approved.svg',
             }"
             ></app-card>
 
-            <app-card (click)="generateExcelReport('Generate Posted HTTUM Records Excel')"
+            <app-card (click)="generateExcelReport('Posted')"
             [cardData]="{
                 title: 'Posted',
                 count: this.postedRecords,
-                icon: 'undo_icon.svg',
+                icon: 'modules_icon.svg',
             }"
             ></app-card>
 
-            <app-card (click)="generateExcelReport('Generate Failed HTTUM Records Excel')"
+            <app-card (click)="generateExcelReport('Failed')"
             [cardData]="{
                 title: 'Failed',
                 count: this.failedRecords,
@@ -52,14 +52,14 @@
                         <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
                         <input type="date" formControlName="date" (change)="onDateChange($event)" [max]="maxDate"
                         placeholder="Select reconciliation date"
-                        class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+                        class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
                     </div>
 
                     <!-- Module Type -->
                     <div class="md:col-span-1">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
                         <mat-select formControlName="moduleName" placeholder="Select Module" (change)="onModuleTypeChange($event.target.value)"
-                            class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
+                            class="w-full rounded-lg border border-gray-300 h-[35px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
                             <mat-option *ngFor="let module of moduleTypes" [value]="module.name">
                                 {{ module.name }}
                             </mat-option>
@@ -70,10 +70,10 @@
                     <div class="md:col-span-1">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
                         <mat-select formControlName="status" placeholder="Select Status" (selectionChange)="onStatusChange($event.value)"
-                        class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
-                        <mat-option *ngFor="let statusOption of statusOptions" [value]="statusOption.value">
-                            {{ statusOption.value }}
-                        </mat-option>
+                            class="w-full rounded-lg border border-gray-300 h-[35px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
+                            <mat-option *ngFor="let statusOption of statusOptions" [value]="statusOption.value">
+                                {{ statusOption.value }}
+                            </mat-option>
                         </mat-select>
                     </div>
 
@@ -89,7 +89,8 @@
             [data]="currentData"
             [actions]="action"
             (statusChanged)="onStatusChange($event)"
-            (search)="updateSearch($event, selectedStatus)">
+            (search)="updateSearch($event, selectedStatus)"
+            (triggerAnalytics)="loadHTTUMByStatus(selectedStatus)">
         </app-httum-records-table>
 
         <!-- LOADER (Global, but can add per tab if needed) -->

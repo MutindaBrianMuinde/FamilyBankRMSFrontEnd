@@ -7,13 +7,12 @@ import { BehaviorSubject, firstValueFrom, takeUntil } from 'rxjs';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
-import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
-import { ServiceService } from '../../services/service.service';
+import { ServiceService, SourceCategory } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 interface Card {
   title: string;
@@ -110,7 +109,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   moduleTypes: { id: number; name: string }[] = [];
   selectedModuleId!: number;
   selectedDate: string = '';
+  sourceOptions = Object.values(SourceCategory).map((value, index) => ({
+    id: index,
+    name: value
+  }));
   selectedModuleType = '';
+  currentSearchValue: string = '';
+
   currentSelectedDate!: string;
   selectedStatus: string;
   parentContainers: DynamicCard[][] = [[], [], []];
@@ -181,6 +186,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   columnPreferences: any[] = []
   moduleStatuses: any[] = []
   columnReference: Record<string, string[]> = {};
+  selectedSource: string | null = null;
 
   checkedExists: boolean = false;
   checkExistsDate: string;
@@ -205,51 +211,51 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
-// Add this property at the top of your component class
-isViewOnlyMode: boolean = false;
+  // Add this property at the top of your component class
+  isViewOnlyMode: boolean = false;
 
-ngOnInit(): void {
-  this.getModules();
-  this.setDefaultCards();
-  this.setTabs('default');
-  this.updateColumns();
+  ngOnInit(): void {
+    this.getModules();
+    this.setDefaultCards();
+    this.setTabs('default');
+    this.updateColumns();
 
-  const navigation = this.router.getCurrentNavigation();
-  const state = navigation?.extras?.state || window.history.state;
+    const navigation = this.router.getCurrentNavigation();
+    const state = navigation?.extras?.state || window.history.state;
 
-  // Check if navigated from recon management with state data
-  if (state?.reconDate && state?.moduleName && state?.navigationId) {
-    console.log('Received navigation state:', state);
-    
-    // Enable view-only mode
-    this.isViewOnlyMode = true;
+    // Check if navigated from recon management with state data
+    if (state?.reconDate && state?.moduleName && state?.navigationId) {
+      console.log('Received navigation state:', state);
+      
+      // Enable view-only mode
+      this.isViewOnlyMode = true;
 
-    this.selectedProcessingDate = state.reconDate;
-    this.currentSelectedDate = state.reconDate;
+      this.selectedProcessingDate = state.reconDate;
+      this.currentSelectedDate = state.reconDate;
 
-    setTimeout(() => {
-      const matchingModule = this.moduleTypes.find(
-        m => m.name === state.moduleName
-      );
+      setTimeout(() => {
+        const matchingModule = this.moduleTypes.find(
+          m => m.name === state.moduleName
+        );
 
-      if (matchingModule) {
-        this.selectedModuleTypeId = matchingModule.id;
+        if (matchingModule) {
+          this.selectedModuleTypeId = matchingModule.id;
 
-        this.dateForm.patchValue({
-          reconDate: state.reconDate,
-          moduleTypeId: matchingModule.id,
-        }, { emitEvent: false });
+          this.dateForm.patchValue({
+            reconDate: state.reconDate,
+            moduleTypeId: matchingModule.id,
+          }, { emitEvent: false });
 
-        // Disable form controls in view-only mode
-        if (this.isViewOnlyMode) {
-          this.dateForm.disable();
+          // Disable form controls in view-only mode
+          if (this.isViewOnlyMode) {
+            this.dateForm.disable();
+          }
+
+          this.runPostReconLoad();
         }
-
-        this.runPostReconLoad();
-      }
-    }, 500);
+      }, 500);
+    }
   }
-}
 
   private distributeCards(): void {
     // Reset
@@ -270,14 +276,35 @@ ngOnInit(): void {
   columnPreferenceData: any;
 
   async onTabChange(tab: string) {
-    console.log("Changing Tab")
+    console.log("Changing Tab");
+
     this.activeTab = tab;
     this.currentPage = 0;
     this.updateColumns();
+
+    const hasSource = !!this.selectedSource;
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    // ✅ If source selected
+    if (hasSource) {
+
+      // If search value also exists → use global search
+      if (hasSearchValue) {
+        this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
+        return;
+      }
+
+      // If only source exists → filter by source
+      await this.getTransactionsBySource(this.activeTab);
+      return;
+    }
+
+    // ✅ If no source selected → normal behavior
     await this.getTransactionsByStatus(this.activeTab);
     await this.getHTTUMByFlag(this.activeTab);
+
     this.buildColumnPreferenceData();
-    console.log("columnPreferenceData", this.columnPreferenceData)
+    console.log("columnPreferenceData", this.columnPreferenceData);
   }
 
   buildColumnPreferenceData(): any {
@@ -299,37 +326,33 @@ ngOnInit(): void {
     }
     this.getCheckedExists();
     this.getTransactionAnalytics();
-    // this.getTransactionsByStatus('All Records');
-    await this.getStatus(0, this.pageSize); 
-    // this.buildCards()
+    await this.getStatus(0, this.pageSize);
     await this.getTablePreferences()
     this.onTabChange(this.allStatusTabs[0]);
-    // this.getHTTUMByFlag('Validate HTTUM');
-    // this.getHTTUMByFlag('Verify HTTUM');
   }
 
   selectedModuleFields: string[] = [];
-updateColumns() {
-  this.selectedModuleFields = this.columnReference[this.activeTab] || [];
+  updateColumns() {
+    this.selectedModuleFields = this.columnReference[this.activeTab] || [];
 
-  if (this.selectedModuleFields.length === 0) { 
-    this.selectedModuleFields = this.defaultColumns;
+    if (this.selectedModuleFields.length === 0) { 
+      this.selectedModuleFields = this.defaultColumns;
+    }
+
+    // Remove 'select' column in view-only mode
+    if (this.isViewOnlyMode) {
+      this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
+    }
+
+    console.log('Fields:', this.selectedModuleFields);
+    this.displayedColumns = this.selectedModuleFields.map(field => ({
+      field,
+      label: this.columnLabelMap[field] || this.toTitleCase(field),
+      type: this.columnTypes[field] || 'text'
+    }));
+
+    console.log('Displayed columns:', this.displayedColumns);
   }
-
-  // Remove 'select' column in view-only mode
-  if (this.isViewOnlyMode) {
-    this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
-  }
-
-  console.log('Fields:', this.selectedModuleFields);
-  this.displayedColumns = this.selectedModuleFields.map(field => ({
-    field,
-    label: this.columnLabelMap[field] || this.toTitleCase(field),
-    type: this.columnTypes[field] || 'text'
-  }));
-
-  console.log('Displayed columns:', this.displayedColumns);
-}
 
   toTitleCase(value: string): string {
     return value
@@ -349,12 +372,6 @@ updateColumns() {
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
 
     console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
-
-    // if (!rawDate || !moduleTypeId) {
-    //   this.isLoading = false;
-    //   this.snackbar.alertError('Please select module type and processing date');
-    //   return;
-    // }
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
@@ -463,8 +480,6 @@ updateColumns() {
     this.allRecords = 0;
     this.matchedRecords = 0;
     this.manualRecords = 0;
-    // this.parentContainers = [[], [], []];
-    // this.cardList = [];
   }
 
   async getTablePreferences() {
@@ -507,8 +522,7 @@ updateColumns() {
 
       //Run regardless of HTTP success /error
     } finally {
-      // this.activeTab = this.allStatusTabs[0]
-      // this.updateColumns();
+
     }
   }
 
@@ -580,9 +594,7 @@ updateColumns() {
   }
 
   async getHTTUMByFlag(status: string) {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
+    if (!status.includes('HTTUM')) return
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
@@ -605,6 +617,39 @@ updateColumns() {
       console.error("Error", error);
       this.isLoading = false;
     }
+  }
+
+  async getTransactionsBySource(status: string) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId || !this.selectedSource) {
+      return;
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', this.defaultTabsStatus(status))
+      .set('sourceType', this.selectedSource)
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.getBySource(params)
+          .pipe(takeUntil(this.subject))
+      )
+
+      const rows = response?.entity?.content ?? [];
+      console.log('by source', rows)
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
+
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    } finally {
+
+    }
+
   }
 
   updateTable(event: number) {
@@ -727,44 +772,119 @@ updateColumns() {
     this.getHTTUMByFlag(this.activeTab);
   }
 
+  handleCardClick(card: Card): void {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      this.snackbar.alertError('Please select module, recon and date first');
+      return;
+    }
+    
+    if (card.statusKey) {
+      this.generateExcelReport(card);
+    } else {
+      this.generateSummaryExcelReport(card);
+    }
+  }
+
   generateExcelReport(card: Card): void {
-    console.log("Generating report for card:", this.selectedProcessingDate);
-    const requiredParams = JSON.stringify(this.selectedProcessingDate);
-    this.dialog.open(B2cExcelComponent, {
-      width: '650px',
-      disableClose: true,
+    const status = card.statusKey;
+    console.log("Selected status for verification:", status);
+    console.log("Selected date for verification:", this.selectedProcessingDate);
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        title: card.subTitle,
-        date: requiredParams,
-        status: card.statusKey,
-        moduleTypeId: this.selectedModuleTypeId,
-        moduleName: this.getSelectedModuleName()
-      },
+        title: `Generate ${status} Transaction Records Excel`,
+        message: `Are you sure you want to generate excel report?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
     });
-    console.log("Report generation dialog opened, for data:", {
-      title: card.subTitle,
-      date: requiredParams,
-      status: card.statusKey,
-      moduleTypeId: this.selectedModuleTypeId,
-      moduleName: this.getSelectedModuleName()
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("date", this.selectedProcessingDate)  
+          .set("moduleId", this.selectedModuleTypeId)
+          .set("status", status)
+        console.log("Parameters for Excel report generation:", params);
+        this.reconService.generateExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
+    });
+  }
+
+  generateSummaryExcelReport(card: Card): void {
+    console.log("Selected date for verification:", this.selectedProcessingDate);
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: `Generate Summary Transaction Records Excel`,
+        message: `Are you sure you want to generate excel report?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
+    });
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("reconDate", this.selectedProcessingDate)  
+          .set("moduleTypeId", this.selectedModuleTypeId)
+        console.log("Parameters for Excel report generation:", params);
+        this.reconService.generateSummaryExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
     });
   }
 
   viewRecords(row: any) {
-    // const columns = this.displayedColumns
-    //   .map(col => col.field)
-    //   .filter(field => field !== 'action' && field !== 'select');
-
-    // const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-    //   width: '60%',
-    //   autoFocus: false,
-    //   disableClose: false,
-    //   data: {
-    //     rowData: row,
-    //     columns: columns
-    //   }
-    // });
-
     const dialogRef = this.dialog.open(TransactionProfileComponent, {
       width: '30%',
       height: '100vh',
@@ -802,20 +922,14 @@ updateColumns() {
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    // this.getStatus(0, this.pageSize);
   }
 
   onModuleTypeChange(moduleType: any) {
     this.selectedModuleTypeId = +(moduleType.id);
     this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
     this.moduleTypeName = moduleType?.name
-    // this.setTabs(this.getSelectedModuleName());
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    // await this.getStatus(0, this.pageSize); 
-    // this.buildCards()
-    // await this.getTablePreferences()
-    // this.onTabChange(this.allStatusTabs[0]);
   }
 
   getCreatedStatusClassificationId(statusName: string): number | null {
@@ -829,7 +943,7 @@ updateColumns() {
 
     if (!module) return '';
 
-    return module.name.replace(/\s+/g, '_').toUpperCase();
+    return module.name.replace(/\s+/g, '_')
   }
 
   getPageTitle(): string {
@@ -838,7 +952,7 @@ updateColumns() {
   }
 
   getTableSubtitle(): string {
-    return `${this.activeTab} (${this.totalElements[this.activeTab] || 0})`;
+    return `${this.activeTab}`;
   }
 
   getTabIcon(tab: string): string {
@@ -883,5 +997,58 @@ updateColumns() {
           this.isLoading = false;
         }
       });
+  }
+
+  updateSearch(event: any[], status: string) {
+    const [page, size, value] = event;
+    this.currentSearchValue = value?.trim() || '';
+    this.searchGen(page, size, this.currentSearchValue, status);
+  }
+
+  searchGen(page, size, value: string, status) {
+    const params = new HttpParams()
+      .set("date", this.selectedProcessingDate)
+      .set("moduleId", this.selectedModuleTypeId)
+      .set("status", this.defaultTabsStatus(status))
+      .set('source', this.selectedSource)
+      .set("search", value)
+      .set("page", page)
+      .set("size", size)
+    this.reconService
+      .globalSearch(params)
+      .subscribe({
+        next: (res) => {
+          console.log("search data", res)
+          this.isLoading = false;
+          const rows = res?.entity?.data ?? [];
+          console.log("search rows", rows)
+          this.tableData = rows;
+        },
+      });
+  }
+
+  onSourceFilterChange(source: string | null) {
+    this.selectedSource = source;
+
+    // ✅ If cleared (All records selected)
+    if (!source) {
+      this.currentSearchValue = '';
+      this.getTransactionsByStatus(this.activeTab);
+      this.getHTTUMByFlag(this.activeTab);
+      return;
+    }
+
+    // Required filters check
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    if (hasSearchValue) {
+      this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
+    } else {
+      this.getTransactionsBySource(this.activeTab);
+    }
   }
 }

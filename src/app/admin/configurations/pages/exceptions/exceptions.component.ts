@@ -29,6 +29,13 @@ interface ExceptionRecord {
   status?: string;
 }
 
+interface TransactionUploadSummary {
+  totalRecords: number;
+  totalDebit: number;
+  totalCredit: number;
+  glBalance: number;
+}
+
 @Component({
   standalone: false,
   selector: "app-exceptions",
@@ -42,22 +49,23 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   testPassed = false;
   testResultMessage = "";
   selectedFile: File | null = null;
-
-
-
-   page = 0;
+  page = 0;
   size = 10;
   sortBy = "id";
   direction = "asc";
-  
+
   moduleTypes: LookupItem[] = [];
   glAccounts: LookupItem[] = [];
   loadingModuleTypes = false;
   loadingGLAccounts = false;
 
+  summary: TransactionUploadSummary | null = null;
+  showSummary = false;
+
+
   // Table properties
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Module Type", field: "moduleName" },
     { label: "GL Account", field: "glName" },
     { label: "File Name", field: "fileName" },
@@ -144,12 +152,12 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
       )
       .subscribe({
         next: (response) => {
-          const data = response.result?.data || response;
+          const data = response;
           this.moduleTypes = Array.isArray(data)
             ? data.map((item: any) => ({
-                id: item.id,
-                name: item.name || item.moduleName,
-              }))
+              id: item.id,
+              name: item.name || item.moduleName,
+            }))
             : [];
         },
         error: (error) => {
@@ -171,10 +179,10 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
           const data = response.result?.data || response;
           this.glAccounts = Array.isArray(data)
             ? data.map((item: any) => ({
-                id: item.id,
-                name: item.glName,
-                code: item.glNumber,
-              }))
+              id: item.id,
+              name: item.glName,
+              code: item.glNumber,
+            }))
             : [];
         },
         error: (error) => {
@@ -228,10 +236,10 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         "text/xml",
         "application/pdf",
       ];
-      
+
       const allowedExtensions = [".xls", ".xlsx", ".csv", ".txt", ".xml", ".pdf"];
       const fileExtension = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
-      
+
       if (allowedTypes.includes(file.type) || allowedExtensions.includes(fileExtension)) {
         this.selectedFile = file;
         this.testPassed = false;
@@ -269,8 +277,18 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         next: (res: any) => {
           this.loading = false;
           this.testPassed = true;
-          this.testResultMessage = res.message || "Test completed successfully! You can now submit the file.";
-          this.snackBar.open("Test passed! Ready to submit.", "Close", { duration: 3000 });
+          this.testResultMessage = res.message;
+
+          this.summary = {
+            totalRecords: res.totalTransactions,
+            totalDebit: res.totalDebit,
+            totalCredit: res.totalCredit,
+            glBalance: res.glBalance,
+          };
+
+          this.showSummary = true;
+
+          this.snackBar.open(this.testResultMessage, "Close", { duration: 3000 });
         },
         error: (error: any) => {
           console.error("Test failed:", error);
@@ -303,20 +321,28 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     const moduleTypeId = this.onboardForm.value.moduleTypeId;
     const glMaintenanceId = this.onboardForm.value.glMaintenanceId;
 
-    this.exceptionshandler.onboardExceptions(moduleTypeId, glMaintenanceId, false, formData)
+    this.exceptionshandler.onboardExceptions(moduleTypeId, glMaintenanceId, true, formData)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
           this.loading = false;
           this.saveToDb = false;
-          this.snackBar.open(res.message || "Exception file uploaded successfully!", "Close", { duration: 3000 });
-          
-          // Reset form and reload table
+
+          this.summary = {
+            totalRecords: res.totalTransactions,
+            totalDebit: res.totalDebit,
+            totalCredit: res.totalCredit,
+            glBalance: res.glBalance,
+          };
+
+          this.showSummary = true;
+
+          this.snackBar.open(res.message, "Close", { duration: 3000 });
+
           this.onboardForm.reset();
           this.selectedFile = null;
-          this.testPassed = false;
-          this.testResultMessage = "";
-          // this.loadExceptions();
+          this.testPassed = true;
+          this.testResultMessage = res.message;
         },
         error: (error: any) => {
           console.error("Submission failed:", error);
@@ -372,5 +398,13 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
+  }
+
+  clearFile(fileInput: HTMLInputElement): void {
+    fileInput.value = '';
+    this.selectedFile = null;
+    this.testPassed = false;
+    this.testResultMessage = '';
+    this.summary = null;
   }
 }

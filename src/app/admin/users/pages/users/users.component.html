@@ -9,33 +9,23 @@
       [showAddButton]="true"
       searchPlaceholder="Search users..."
       [columns]="columns"
-      [data]="users"
+      [data]="filteredUsers"
       [actions]="actions"
       (add)="addNewUser()"
     >
       <div page-widgets class="kpi-grid mb-4">
-        <app-card
-          [cardData]="{
-            title: 'Total Users',
-            count: totalAccounts,
-            icon: 'accounts_icon.svg'
-          }"
-        ></app-card>
-        <app-card
-          [cardData]="{
-            title: 'Active Users',
-            count: activeAccounts,
-            icon: 'active_icon.svg'
-          }"
-        ></app-card>
-        <app-card
-          [cardData]="{
-            title: 'Locked Users',
-            count: lockedAccounts,
-            icon: 'locked_icon.svg'
-          }"
-        ></app-card>
-      </div>
+  <app-card
+    *ngFor="let card of statusCards"
+    [cardData]="{
+      title: card.title,
+      count: card.count(),
+      icon: card.icon,
+      key: card.key
+    }"
+    (cardClick)="onUserCardClick($event)"
+    [class.active]="selectedUserCard === card.key"
+  ></app-card>
+</div>
     </app-dynamic-tables>
 
     <!-- LOADER -->

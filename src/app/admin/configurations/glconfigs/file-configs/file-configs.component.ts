@@ -9,8 +9,9 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
 import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component"; // Added import
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 
-interface FileConfiguration {
+export interface FileConfiguration {
   id?: number;
   glMaintenanceId: number;
   glName?: string;
@@ -29,14 +30,14 @@ interface FileConfiguration {
 })
 export class FileConfigsComponent implements OnInit, AfterViewInit {
   columns = [
-    { label: "ID", field: "index", width: "5ch" },
-    { label: "File Name", field: "fileName", width: "7ch" },
-     { label: "GL Account", field: "glMaintenanceName", width: "7ch" },
-    { label: "File Extension", field: "fileExtension", width: "5ch" },
+    { label: "#", field: "index", width: "5ch" },
+    { label: "File Name", field: "fileName", width: "15ch" },
+     { label: "GL Account", field: "glMaintenanceName", width: "15ch" },
+    { label: "File Extension", field: "fileExtension", width: "7ch" },
     {
       label: "File Type",
       field: "fileType",
-      width: "5ch"
+      width: "10ch"
     },
     // { label: "Date Format", field: "fileDateFormat" },
     {
@@ -50,7 +51,11 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: FileConfiguration) => this.viewFileConfiguration(row),
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/file-configs/view",
+          row.id,
+        ]),
     },
     {
       label: "Edit",
@@ -136,7 +141,6 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   }
 
   viewFileConfiguration(row: FileConfiguration): void {
-    // Open dialog instead of navigation
     this.dialog.open(ViewFileConfigsComponent, {
       width: '1000px',
       maxWidth: '90vw',
@@ -156,27 +160,32 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     );
   }
 
-  deleteFileConfiguration(row: FileConfiguration): void {
-    if (
-      confirm(
-        `Are you sure you want to delete File Configuration "${row.fileName}"?`
-      )
-    ) {
-      this.configService.deleteFileConfiguration(row.id).subscribe({
-        next: (response) => {
-          this.notificationService.alertSuccess(
-            "File Configuration deleted successfully"
-          );
-          this.refresh();
-        },
-        error: (err) => {
-          const errorMsg =
-            err.error?.message || "Failed to delete File Configuration";
-          this.notificationService.alertError(errorMsg);
-        },
-      });
-    }
-  }
+   deleteFileConfiguration(row: any) {
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+          width: '600px',
+          data: {
+            title: 'Delete File Configuration',
+            message: `Are you sure you want to delete the file configuration "${row.fileName}"? This action cannot be undone.`,
+            confirmText: 'Delete',
+            cancelText: 'Cancel',
+          }
+        });
+      
+        dialogRef.afterClosed().subscribe(result => {
+          if (result) {
+            this.configService.deleteFileConfiguration(row.id).subscribe({
+              next: () => {
+                this.notificationService.alertSuccess(`File configuration "${row.fileName}" deleted successfully!`);
+                this.refresh(); 
+              },
+              error: (err) => {
+                console.error('Delete failed:', err);
+                this.notificationService.alertError(`Failed to delete file configuration: ${err.message}`);
+              }
+            });
+          }
+        });
+      }
 
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;

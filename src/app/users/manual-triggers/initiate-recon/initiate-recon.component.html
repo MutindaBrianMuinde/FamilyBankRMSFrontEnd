@@ -61,7 +61,7 @@
             <label class="block text-xs font-medium text-gray-600 mb-1">
               Transaction Date *
             </label>
-            <input type="date"
+            <input type="date" [max]="maxDate"
               [value]="step1Form.value.transactionDate ? (step1Form.value.transactionDate | date:'yyyy-MM-dd') : ''"
               (change)="step1Form.patchValue({ transactionDate: $event.target.valueAsDate })"
               formControlName="transactionDate" placeholder="YYYY-MM-DD"

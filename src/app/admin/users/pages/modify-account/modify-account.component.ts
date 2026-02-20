@@ -58,7 +58,7 @@ export class ModifyAccountComponent extends BaseComponent implements OnInit {
       roleId: this.accountForm.value.roleId
     }
     this.userService
-      .updateUserRole(dt)
+      .getUserAnalytics()
       .pipe(takeUntil(this.subject))
       .subscribe(
         (res) => {

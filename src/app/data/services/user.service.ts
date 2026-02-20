@@ -10,12 +10,13 @@ import { User } from "../../core/models/user";
 export class UserService {
   user_url = `${environment.apiUrl}/users/`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
-  getUserDetails(userId): Observable<any> {
-    const getUserDetailsUrl = `${this.user_url}${userId}`;
-
-    return this.http.get<any>(getUserDetailsUrl);
+  getUserById(userId: number): Observable<any> {
+    const getUserDetailsUrl = `${environment.apiUrl}/users/get-user-by-id`;
+    return this.http.get<any>(getUserDetailsUrl, {
+      params: { id: userId.toString() }
+    });
   }
 
   fetchAllActiveAccounts(): Observable<any> {
@@ -78,13 +79,23 @@ export class UserService {
     return this.http.put<any>(updateUserPasswordUrl, passwordDetails);
   }
 
-  updateUserRole(roleDetails): Observable<any> {
-    const updateUserRoleUrl = `${this.user_url}update-user-role`;
+  // updateUserRole(roleDetails): Observable<any> {
+  //   const updateUserRoleUrl = `${this.user_url}update-user-role`;
 
-    return this.http.put<any>(updateUserRoleUrl, roleDetails);
-  }
+  //   return this.http.put<any>(updateUserRoleUrl, roleDetails);
+  // }
 
-  resetUserPassword(email: string): Observable<any>{
+  updateUserRole(email: string, roleId: string): Observable<any> {
+  const requestBody = {
+    email,
+    roleId
+  };
+
+  const url = `${this.user_url}update-role`;
+  return this.http.put(url, requestBody);
+}
+
+  resetUserPassword(email: string): Observable<any> {
     const requestBody = { email: email };
 
     const url = `${this.user_url}reset-password`;
@@ -97,16 +108,16 @@ export class UserService {
     return this.http.put<any>(updateUserUrl, user);
   }
 
-    getUserAnalytics() {
-        return this.http.get<any>(`${this.user_url}analytics`);
-    }
+  getUserAnalytics() {
+    return this.http.get<any>(`${this.user_url}analytics`);
+  }
 
-    kickOut(email) {
-      const url = `${this.user_url}admin-kick-out`;
-      return this.http.post(url, email)
-    }
+  kickOut(email) {
+    const url = `${this.user_url}admin-kick-out`;
+    return this.http.post(url, email)
+  }
 
-    acceptTerms(): Observable<any> {
-        return this.http.post(`${this.user_url}accept-terms`, null);
-    }
+  acceptTerms(): Observable<any> {
+    return this.http.post(`${this.user_url}accept-terms`, null);
+  }
 }

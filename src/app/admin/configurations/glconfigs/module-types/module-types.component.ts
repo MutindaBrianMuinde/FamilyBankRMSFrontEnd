@@ -4,7 +4,7 @@ import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfigshandlerService, ModuleType } from "../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
@@ -27,10 +27,10 @@ export interface TableColumn {
 export class ModuleTypesComponent implements OnInit {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
-    { label: "ID", field: "index", width: "5ch" },
+    { label: "#", field: "index", width: "5ch" },
+      { label: "Module Name", field: "moduleName", width: "10ch" },
     { label: "Process Type", field: "processType", width: "10ch" },
-    { label: "Recon Type", field: "reconType", width: "7ch" },
-    { label: "Module Name", field: "moduleName", width: "7ch" },
+    { label: "Recon Type", field: "reconType", width: "10ch" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;
@@ -42,9 +42,9 @@ export class ModuleTypesComponent implements OnInit {
   moduleTypes: any[] = [];
 
   page = 0;
-  size = 10;
+  size = 100;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   actions = [
     {
@@ -87,24 +87,31 @@ export class ModuleTypesComponent implements OnInit {
     this.getModules();
   }
 
-  getModules(): void {
-    this.isLoading = true;
-    this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
-          this.dataSource = new MatTableDataSource(this.moduleTypes);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
-          this.isLoading = false;
-        },
-        error: (err) => {
-          this.snackbar.alertError("Failed to load Module Types" + err.message);
-          this.isLoading = false;
-        },
-      });
-  }
+// COMPONENT - Enhanced error handling and data verification
+getModules(): void {
+  this.isLoading = true;
+  this.moduleTypes = [];
+
+  this.configService
+    .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+    .subscribe({
+      next: (res: ModuleType[]) => {
+        
+       
+        
+      this.moduleTypes = res || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Full error object:', err);
+         this.moduleTypes = [];
+        this.isLoading = false;
+          this.snackbar.alertError(
+          'Failed to load Module Types: ' + (err?.message || 'Unknown error')
+        );
+      },
+    });
+}
 
     viewModuleType(data: any): void {
       this.dialog.open(ViewModuleTypesComponent, {

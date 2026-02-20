@@ -1,6 +1,9 @@
-import { Component, Inject, OnInit } from '@angular/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { BaseComponent } from 'src/app/shared/components/base/base.component';
+import { Component, Inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
+import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ReconService, StatusCondition } from '../../recon.service';
 
 @Component({
   selector: 'app-view-recon-status',
@@ -8,35 +11,164 @@ import { BaseComponent } from 'src/app/shared/components/base/base.component';
   templateUrl: './view-recon-status.component.html',
   styleUrl: './view-recon-status.component.sass',
 })
-export class ViewReconStatusComponent extends BaseComponent implements OnInit {
-  reconStatus: string[] = [];
+export class ViewReconStatusComponent implements OnInit, OnDestroy {
+  private subject = new Subject<void>();
+
+  statusClassification: any;
+  loading = true;
+
+  headerTitle = 'Status Classification Details';
+  headerSubtitle = 'View status configuration';
+
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+  tabs: ViewTab<any>[] = [];
+
+  moduleFeatures?: {
+    leftColumn: { label: string; value: string; clickable?: boolean }[];
+    rightColumn: { label: string; value: string; clickable?: boolean }[];
+  };
+
+  @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
 
   constructor(
-    public dialogRef: MatDialogRef<ViewReconStatusComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any,
-  ) {
-    super();
-    this.reconStatus = Object.keys(data.status || {}).filter(
-      key => key !== 'conditions'
-    );
-    console.log('File source:', this.data.status);
+    private route: ActivatedRoute,
+    private router: Router,
+    private configService: ReconService,
+    private snackbar: SnackbarService
+  ) { }
+
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    if (!idParam) return;
+
+    const id = Number(idParam);
+    this.loading = true;
+
+    this.configService.getAllStatusConditions().pipe(takeUntil(this.subject)).subscribe({
+      next: (res) => {
+        const statuses = res || [];
+        const status = statuses.find(s => s.id === id);
+
+        if (!status) {
+          this.snackbar.alertError('Status Classification not found');
+          this.loading = false;
+          return;
+        }
+
+        this.statusClassification = status;
+        this.buildView(status);
+        this.loading = false;
+      },
+      error: (err) => {
+        this.snackbar.alertError('Failed to load status classifications');
+        this.loading = false;
+      }
+    });
   }
 
-  formatColumnName(column: string): string {
-    return column
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase());
+
+  loadStatusClassification(id: number) {
+    this.configService.getAllStatusConditions(id).pipe(takeUntil(this.subject)).subscribe({
+      next: (res) => {
+        this.statusClassification = res;
+        this.buildView(res);
+        this.loading = false;
+      },
+      error: (err) => {
+        this.snackbar.alertError('Failed to load Status Classification');
+        this.loading = false;
+      }
+    });
   }
 
-  isDateColumn(column: string): boolean {
-    return column.toLowerCase().includes('date');
+  formatDotNetDate(dateArray: number[]): string {
+    if (!dateArray || dateArray.length < 3) return '';
+    const [year, month, day] = dateArray;
+    const jsDate = new Date(year, month - 1, day);
+    return `${jsDate.getDate().toString().padStart(2, '0')}/` +
+      `${(jsDate.getMonth() + 1).toString().padStart(2, '0')}/` +
+      `${jsDate.getFullYear()}`;
   }
 
-  isArray(value: any): boolean {
-    return Array.isArray(value);
+  buildView(data: any) {
+    this.leftColumnFields = [
+      { label: 'Status Name', value: data.statusName },
+      { label: 'Priority', value: data.priority },
+    ];
+
+    this.rightColumnFields = [
+      { label: 'Module', value: data.moduleName },
+      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
+    ];
+
+    this.moduleFeatures = {
+      leftColumn: [
+        {
+          label: 'Carried Forward',
+          value: data.isCarriedForward ? 'True' : 'False',
+        },
+        {
+          label: 'Manual Matching',
+          value: data.hasManualMatching ? 'True' : 'False',
+        },
+      ],
+      rightColumn: [
+         {
+          label: 'Used in Other Statuses',
+          value: data.isUsedToProcessOtherStatuses ? 'True' : 'False',
+        },
+        {
+          label: 'Reason',
+          value: data.reason || '-',
+        },
+      ],
+    };
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editStatus()
+      }
+    ];
+
+    this.tabs = [
+      {
+        label: 'Conditions',
+        icon: 'conditions_icon.svg',
+        data: data.conditions || [],
+        columns: [
+          { label: 'Operation Type', field: 'operationType' },
+          { label: 'Category', field: 'conditionCategory' },
+          { label: 'Field A', field: 'fieldA' },
+          { label: 'Operator', field: 'operator' },
+          { label: 'Field B', field: 'fieldB' },
+          { label: 'Literal Value', field: 'literalValue' }
+        ],
+        actions: []
+      }
+    ];
   }
 
-  isObject(value: any): boolean {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  back(): void {
+    this.router.navigate(['/admin/configurations/recon-status/recon-configurations']);
+  }
+
+  editStatus(): void {
+    if (!this.statusClassification) return;
+
+    console.log('Navigating to edit with data:', this.statusClassification);
+
+    this.router.navigate(['edit', this.statusClassification.id], {
+      relativeTo: this.route.parent, // important
+      state: { statusCondition: this.statusClassification }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.subject.next();
+    this.subject.complete();
   }
 }

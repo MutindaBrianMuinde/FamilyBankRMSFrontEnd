@@ -1,10 +1,24 @@
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { Injectable } from "@angular/core";
-import { Observable, of } from "rxjs";
-import { catchError } from "rxjs/operators";
+import { Observable, of, throwError } from "rxjs";
+import { catchError, map } from "rxjs/operators";
 import { environment } from "src/environments/environment";
 import { HttpParams } from "@angular/common/http";
 
+
+
+
+interface ApiResponse {
+  result?: {
+    data?: any[];
+  };
+  data?: any[];
+}
+
+export interface ModuleType {
+  id: number;
+  name: string;
+}
 @Injectable({
   providedIn: "root",
 })
@@ -16,7 +30,7 @@ export class ConfigshandlerService {
   filesconfigs_url = environment.apiUrl + "/api/v1/file-configs";
   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getAllSubsidiaries(
     page: number,
@@ -50,9 +64,9 @@ export class ConfigshandlerService {
     return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
-  createSubsidiary(subsidiaryData: any): Observable<{message: string}> {
+  createSubsidiary(subsidiaryData: any): Observable<{ message: string }> {
     const createSubsidiaryUrl = `${this.subsidiary_url}create`;
-    return this.http.post<{message: string}>(createSubsidiaryUrl, subsidiaryData);
+    return this.http.post<{ message: string }>(createSubsidiaryUrl, subsidiaryData);
   }
 
   deleteSub(id: number): Observable<any> {
@@ -68,33 +82,33 @@ export class ConfigshandlerService {
 
   updateSubsidiary(id: number, payload: any): Observable<any> {
     const url = `${this.subsidiary_url}update/${id}`;
-    return this.http.put<any>(url, payload); 
+    return this.http.put<any>(url, payload);
   }
 
   getSubsidiaryById(id: number): Observable<any> {
     const url = `${this.subsidiary_url}${id}`;
-    return this.http.get<any>(url); 
+    return this.http.get<any>(url);
   }
-  
+
   /********************************************=========CONFIGURE CURRENCY SERVICE =============********************* */
   createCurrency(currencyData: {
     currencyName: string;
     status: boolean;
-  }): Observable<{message: string}> {
-    return this.http.post<{message: string}>(`${this.currency_url}`, currencyData);
+  }): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.currency_url}`, currencyData);
   }
 
 
 
-    deleteCurrency(id: number): Observable<{message: string}> {  
-    return this.http.delete< {message: string}>(
+  deleteCurrency(id: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(
       `${this.currency_url}/${id}`,
       // { params: { id: id.toString() } }
     );
   }
 
-  getCurrencyById(id: number | string): Observable<{message: string}> {  
-    return this.http.get< {message: string}>(
+  getCurrencyById(id: number | string): Observable<{ message: string }> {
+    return this.http.get<{ message: string }>(
       `${this.currency_url}/${id}`,
       // { params: { id: id.toString() } }
     );
@@ -116,8 +130,8 @@ export class ConfigshandlerService {
     return this.http.get<any>(`${this.currency_url}`, { params });
   }
 
-  
-    updateCurrency(
+
+  updateCurrency(
     id: number,
     currencyData: { currencyName: string; status: boolean },
   ): Observable<any> {
@@ -132,21 +146,43 @@ export class ConfigshandlerService {
   }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
   }
+getAllModuleTypes(
+  page: number = 0,
+  size: number = 1000,
+  sortBy: string = 'id',
+  direction: string = 'asc'
+):  Observable<ModuleType[]> {  
+  const params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString())
+    .set('sortBy', sortBy)
+    .set('direction', direction);
 
-  getAllModuleTypes(
-    page: number,
-    size: number,
-    sortBy: string,
-    direction: string,
-  ) {
-    const params = {
-      page: page.toString(),
-      size: size.toString(),
-      sortBy: sortBy,
-      direction: direction,
-    };
-    return this.http.get<any>(`${this.moduleType_url}/getAll`, { params });
-  }
+  return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
+    map(response => {
+      if (!response) return [];
+      
+      const data = response.result?.data || response.data || response || [];
+      
+      
+      if (!Array.isArray(data)) {
+        console.warn('Data is not an array');
+        return [];
+      }
+       
+      return data.map((item, index) => ({
+        ...item,  
+        index: index + 1  
+      }));
+    }),
+    catchError(error => {
+      console.error('Error fetching module types:', error);
+      return of([]);
+    })
+  );
+}
+
+
 
   searchAllModuleTypes(params: {
     page: number;
@@ -157,7 +193,7 @@ export class ConfigshandlerService {
   }) {
     return this.http.get<any>(`${this.moduleType_url}/search`, { params });
   }
-  
+
 
   updateModuleType(id: number, data: any): Observable<any> {
     return this.http.put(`${this.moduleType_url}/update/${id}`, data);
@@ -171,7 +207,6 @@ export class ConfigshandlerService {
     return this.http.get(`${this.moduleType_url}/${id}`);
   }
 
-  // /api/v1/module-type/update/{id}
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
   downloadGLAccountTemplate(): Observable<Blob> {
@@ -280,15 +315,19 @@ export class ConfigshandlerService {
   // File Configuration Methods
   getAllFileConfigurations(): Observable<any> {
     const params = new HttpParams()
-    .set('page', '0')
-    .set('size', '1000')           
-    .set('sortBy', 'id')
-    .set('direction', 'asc');
+      .set('page', '0')
+      .set('size', '1000')
+      .set('sortBy', 'id')
+      .set('direction', 'asc');
     return this.http.get<any>(this.filesconfigs_url, { params });
   }
 
   getFileConfigurationById(id: number): Observable<any> {
     return this.http.get(`${this.filesconfigs_url}/${id}`);
+  }
+
+  getFileConfigurationByGlId(glMaintenanceId: number): Observable<any> {
+    return this.http.get(`${this.filesconfigs_url}/gl-maintenance/${glMaintenanceId}`);
   }
 
   createFileConfiguration(data: any): Observable<any> {
@@ -316,11 +355,11 @@ export class ConfigshandlerService {
   /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
 
   getAllFileSources(): Observable<any> {
-        const params = new HttpParams()
-    .set('page', '0')
-    .set('size', '1000')           
-    .set('sortBy', 'id')
-    .set('direction', 'asc');
+    const params = new HttpParams()
+      .set('page', '0')
+      .set('size', '1000')
+      .set('sortBy', 'id')
+      .set('direction', 'asc');
 
     return this.http.get(`${this.srclocation_url}`);
   }
@@ -335,6 +374,9 @@ export class ConfigshandlerService {
 
   deleteFileSource(id: number): Observable<any> {
     return this.http.delete(`${this.srclocation_url}/${id}`);
+  }
+  getFileSourceById(id: number): Observable<any> {
+    return this.http.get(`${this.srclocation_url}/${id}`);
   }
 
   activateFileSource(id: number): Observable<any> {

@@ -1,65 +1,25 @@
-<div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-h-[80vh] flex flex-col">
-  <!-- Header -->
-  <div class="flex items-center justify-between mb-6 flex-shrink-0">
-    <h2 class="text-2xl font-semibold !text-[#2A5CAA]">File Configuration Details</h2>
-    <button
-      (click)="dialogRef.close()"
-      class="text-gray-500 hover:text-gray-800 transition-colors"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="h-6 w-6"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M6 18L18 6M6 6l12 12"
-        />
-      </svg>
-    </button>
-  </div>
+<app-view-details
+  *ngIf="!loading"
 
-  <!-- Scrollable Content -->
-  <div
-    *ngIf="fileConfig"
-    class="grid grid-cols-2 gap-y-5 gap-x-8 overflow-y-auto pr-2"
-  >
-    <div class="text-gray-600 font-medium">ID:</div>
-    <div class="text-gray-900 font-medium">{{ fileConfig.id || 'N/A' }}</div>
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="back.bind(this)"
 
-    <div class="text-gray-600 font-medium">File Name:</div>
-    <div class="text-gray-900 font-medium">{{ fileConfig.fileName || 'N/A' }}</div>
+  [entityName]="fileConfig.fileName"
+  [entityStatus]="fileConfig.status ? 'Active' : 'Inactive'"
+  entityImage="assets/images/icons/files_icon.svg"
 
-    <div class="text-gray-600 font-medium">File Extension:</div>
-    <div class="text-gray-900 font-medium">{{ fileConfig.fileExtension || 'N/A' }}</div>
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs">
+</app-view-details>
 
-    <div class="text-gray-600 font-medium">File Type:</div>
-    <div class="text-gray-900 font-medium">{{ fileConfig.fileType || 'N/A' }}</div>
-
-    <div class="text-gray-600 font-medium">Source Type:</div>
-    <div class="text-gray-900 font-medium">{{ fileConfig.sourceType || 'N/A' }}</div>
-
-    <div class="text-gray-600 font-medium">GL Maintenance:</div>
-    <div class="text-gray-900 font-medium">{{ fileConfig.glName || 'N/A' }}</div>
-
-    <div class="text-gray-600 font-medium">File Date Format:</div>
-    <div class="text-gray-900 font-medium">{{ fileConfig.fileDateFormat || 'N/A' }}</div>
-
-    <div class="text-gray-600 font-medium">Status:</div>
-    <div>
-      <span
-        [ngClass]="{
-          'bg-emerald-100 text-emerald-800 border border-emerald-300': fileConfig.status,
-          'bg-rose-100 text-rose-800 border border-rose-300': !fileConfig.status
-        }"
-        class="px-4 py-2 rounded-full text-sm font-semibold inline-block"
-      >
-        {{ getStatusText(fileConfig.status) }}
-      </span>
-    </div>
+<!-- Loading State -->
+<div *ngIf="loading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading file config details...</p>
   </div>
 </div>

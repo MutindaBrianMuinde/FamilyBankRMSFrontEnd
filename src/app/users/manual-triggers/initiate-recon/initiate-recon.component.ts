@@ -38,6 +38,7 @@ export class InitiateReconComponent {
 
   transactions: any[] = [];
   glSearch: string = "";
+  maxDate = new Date().toISOString().split("T")[0];
 
   filteredModuleTypes!: Observable<LookupItem[]>;
   moduleTypeId: number;
@@ -107,7 +108,7 @@ export class InitiateReconComponent {
     takeUntil(this.destroy$)
   ).subscribe({
     next: (response) => {
-      const data = response.result?.data || response;
+      const data = response;
       this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
         id: item.id,
         name: item.moduleName || item.name

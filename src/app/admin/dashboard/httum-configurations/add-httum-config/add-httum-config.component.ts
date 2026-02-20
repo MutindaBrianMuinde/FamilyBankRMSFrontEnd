@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
+import { HttpParams } from '@angular/common/http';
 import { Subject } from "rxjs";
 import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
@@ -9,6 +10,7 @@ import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfi
   SourceType, TextPosition, TransactionCategory } from "src/app/users/services/service.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
+import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
 
 interface GlEntryDisplay extends GlEntryConfig {
   valueDisplay?: string;
@@ -73,6 +75,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
+    private reconservice : ReconService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog
   ) {
@@ -310,29 +313,30 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.showAlert('GL Entry removed successfully', 'success');
     this.saveDraftIfNotView();
   }
+loadModuleTypes(): void {
+    this.loading = true;
 
-  loadModuleTypes(): void {
-    this.loadingModuleTypes = true;
-
-    this.configService
-      .getAllModuleTypes(0, 10, "id", "desc")
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 10)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.httumService
+      .fetchModules(params)
       .subscribe({
-        next: (res: any) => {
+        next: (res: any) => { 
           this.moduleTypes = (res.result?.data || []).map((item: any) => ({
             id: item.id,
             name: item.moduleName
           }));
-
           console.log('Fetched module types:', this.moduleTypes);
-          this.loadingModuleTypes = false;
+          this.loading = false;
         },
         error: (err) => {
-          console.log("error loading auto reversal", err);
-          this.loadingModuleTypes = false;
+          console.error("Error loading module types", err); 
         }
       });
-  }
-
+}
   private loadColumns(): void {
     this.loadingColumns = true;
 
@@ -507,8 +511,9 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
           .catch(error => console.error('Back navigation failed:', error));
       },
       error: (err: any) => {
-        const msg = err.error?.message || 'Failed to save HTTUM config';
-        this.showAlert(msg, 'error');
+        console.error('HTTUM save error:', err);
+        const msg = err?.error.error || 'Failed to save HTTUM config';
+        this.snackBar.open(msg, 'Close', { duration: 1000 });
       }
     });
   }

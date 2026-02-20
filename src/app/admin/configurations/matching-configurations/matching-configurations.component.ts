@@ -27,7 +27,7 @@ export class MatchingConfigurationsComponent implements OnInit {
   moduleTypes: ModuleType[] = [];
   isLoading = true;
   columns = [
-    { label: "ID", field: "index", width: "5ch" },
+    { label: "#", field: "index", width: "5ch" },
     { label: "Rule Name", field: "matchingConfigName", width: "10ch" },
     {
       label: "Module Type",
@@ -61,7 +61,11 @@ export class MatchingConfigurationsComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: MatchingConfig) => this.viewMatchingConfig(row),
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/matching-configurations/view",
+          row.id,
+        ]),
     },
     {
       label: "Edit",
@@ -143,15 +147,35 @@ export class MatchingConfigurationsComponent implements OnInit {
 
   applyFilter(event: Event): void {
     const value = (event.target as HTMLInputElement).value.toLowerCase();
+
     if (!value) {
-      this.matchingConfigs = [...this.originalData];
+      this.loadMatchingConfigs(); // Reload original data if search is cleared
       return;
     }
-    this.matchingConfigs = this.originalData.filter(
-      (item) =>
-        item.matchingConfigName?.toLowerCase().includes(value) ||
-        item.moduleTypeName?.toLowerCase().includes(value),
-    );
+
+    this.isLoading = true;
+    this.matchingService.search(value).subscribe({
+      next: (res: MatchingConfig[]) => {
+        // Enrich with moduleTypeName
+        this.matchingConfigs = res.map((config) => ({
+          ...config,
+          moduleTypeName:
+            this.moduleTypes.find((m) => m.id === config.moduleTypeId)?.name ||
+            "Unknown",
+          rulesCount: config.rules?.length || 0,
+          pairIdentifiersCount: config.pairIdentifiers?.length || 0,
+          duplicateKeysCount: config.duplicateKeys ? 1 : 0,
+          chargeIdentifiersCount: config.chargeIdentifiers?.length || 0,
+        }));
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.notificationService.alertError(
+          err.error?.message || "Failed to search matching configurations",
+        );
+      },
+    });
   }
 
   onHeaderButton(id: string): void {

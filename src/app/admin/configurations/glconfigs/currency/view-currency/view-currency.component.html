@@ -1,42 +1,25 @@
-<div
-    class="w-full h-full !bg-[#ecf0f4]  shadow-xl p-4 flex flex-col overflow-y-auto">
-    <div class="flex items-center justify-start w-full pb-2 mb-10 gap-24">
-        <button (click)="close()"
-            class="flex items-start gap-2 px-3 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
-            ←
-        </button>
-        <h5 class="text-lg font-semibold pt-2 !text-[#2A5CAA]">Currency Details</h5>
-    </div>
-    <div *ngIf="isLoading" class="text-gray-500">Loading...</div>
-    <div *ngIf="!isLoading && currency" class="space-y-3 w-full border !border-[#2A5CAA] bg-white p-4 rounded-lg text-gray-600">
+<app-view-details
+  *ngIf="!loading"
 
-        <div class="flex justify-between">
-            <span class="font-semibold text-xs text-[#000]">ID:</span>
-            <span class="font-normal text-xs text-[#000]">{{ currency.id }}</span>
-        </div>
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="back.bind(this)"
 
-        <div class="flex justify-between">
-            <span class="font-semibold text-xs text-[#000]">Name:</span>
-            <span class="font-normal text-xs text-[#000]">{{ currency.currencyName }}</span>
-        </div>
-        <div class="flex justify-between items-center">
-            <span class="font-semibold text-xs text-[#000]">Status:</span>
-            <span [ngClass]="{
-      'text-[#2A5CAA] bg-[#2A5CAA]/10': currency.status === true,
-      'text-white bg-[#2A5CAA]': currency.status === false
-    }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
-                {{ currency.status ? 'Active' : 'Inactive' }}
-            </span>
-        </div>
+  [entityName]="currency.currencyName"
+  [entityStatus]="currency.status"
+  entityImage="assets/images/icons/currency-bag.svg"
 
-        <div class="flex justify-between" *ngIf="currency.createdAt">
-            <span class="font-semibold text-xs text-[#000]">Created At:</span>
-            <span class="font-normal text-xs text-[#000]">{{ getCreatedAt() | date:'medium' }}</span>
-        </div>
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs">
+</app-view-details>
 
-        <div class="flex justify-between">
-            <span class="font-semibold text-xs text-[#000]">Created By:</span>
-            <span class="font-normal text-xs text-[#000]">{{ currency.createdBy }}</span>
-        </div>
-    </div>
+<!-- Loading State -->
+<div *ngIf="loading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading currency details...</p>
+  </div>
 </div>

@@ -1,75 +1,41 @@
 <div class="filter-wrapper">
   <form class="filter-content" [formGroup]="filterForm">
-    <!-- Filter by Subsidiary -->
     <div class="filter subsidiary" *ngIf="filterConfig.filterBySubsidiary">
-      <!-- Multiple subsidiaries: show dropdown -->
-      <mat-select
-        *ngIf="subsidiaries.length > 1"
-        formControlName="subsidiary"
-        placeholder="Select Subsidiary"
-      >
-        <mat-option
-          *ngFor="let subsidiary of subsidiaries"
-          [value]="subsidiary.name"
-        >
+      <mat-select *ngIf="subsidiaries.length > 1" formControlName="subsidiary" placeholder="Select Subsidiary">
+        <mat-option *ngFor="let subsidiary of subsidiaries" [value]="subsidiary.name">
           {{ subsidiary.name }}
         </mat-option>
       </mat-select>
-
-      <!-- Single subsidiary: show input -->
-      <input
-        *ngIf="subsidiaries.length === 1"
-        type="text"
-        formControlName="subsidiary"
-        class="subsidiary-input"
-        readonly
-      />
+      <input *ngIf="subsidiaries.length === 1" type="text" formControlName="subsidiary" class="subsidiary-input"
+        readonly />
+      <input *ngIf="subsidiaries.length === 0" type="text" class="subsidiary-input placeholder"
+        placeholder="No subsidiaries available" readonly />
     </div>
-
-    <!-- Filter by Module Type -->
     <div class="filter module-type" *ngIf="filterConfig.filterByModuleType">
       <mat-select formControlName="moduleType" placeholder="Select Module">
-        <mat-option
-          *ngFor="let module of moduleTypes"
-          [value]="module.moduleName"
-        >
+        <mat-option *ngFor="let module of moduleTypes" [value]="module.moduleName">
           {{ module.moduleName }}
         </mat-option>
       </mat-select>
     </div>
-
-    <!-- Filter By GL Account -->
     <div class="filter process-type" *ngIf="filterConfig.filterByGlAccount">
       <mat-select formControlName="glAccount" placeholder="Select GL Account">
         <mat-option *ngFor="let gl of glAccounts" [value]="gl.glName">
-          {{ gl.glName }}
-          <!-- display name -->
+          {{ gl.glName }} ({{ gl.glNumber }})
         </mat-option>
       </mat-select>
     </div>
-
-    <!-- Filter by Date Range -->
     <div class="filter date" *ngIf="filterConfig.filterByDate">
       <div class="input-wrapper" (click)="openDatePicker()">
-        <input
-          type="text"
-          class="clickable-input"
-          placeholder="Select date"
-          [value]="
+        <input type="text" class="clickable-input" placeholder="Select date" [value]="
             filterForm.get('startDate')?.value &&
             filterForm.get('endDate')?.value
               ? filterForm.get('startDate')?.value +
                 ' - ' +
                 filterForm.get('endDate')?.value
               : filterForm.get('startDate')?.value || ''
-          "
-          readonly
-        />
-        <img
-          src="assets/images/icons/date_icon.svg"
-          alt="calendar"
-          class="input-icon"
-        />
+          " readonly />
+        <img src="assets/images/icons/date_icon.svg" alt="calendar" class="input-icon" />
       </div>
     </div>
   </form>

@@ -28,18 +28,20 @@ export class ReconStatusComponent implements OnInit {
   isLoading = true;
 
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index", width: "5ch" },
     { label: "Status Name", field: "statusName" },
     // { label: "Reason", field: "reason" },
     {
       label: "Module Type",
       field: "moduleTypeName",
-      formatter: (row: StatusCondition) => row.moduleTypeName || "N/A"
+      formatter: (row: StatusCondition) => row.moduleTypeName || "N/A",
+      width: "10ch"
     },
-    { label: "Priority", field: "priority" },
+    { label: "Priority", field: "priority", width: "5ch" },
     {
       label: "Carried Forward",
       field: "isCarriedForward",
+      width: "10ch",
       formatter: (row: StatusCondition) => ({
         text: row.isCarriedForward ? "Yes" : "No",
         badgeClass: row.isCarriedForward ? "badge-success" : "badge-warning",
@@ -48,6 +50,7 @@ export class ReconStatusComponent implements OnInit {
     {
       label: "Manual Matching",
       field: "hasManualMatching",
+      width: "10ch",
       formatter: (row: StatusCondition) => ({
         text: row.hasManualMatching ? "Yes" : "No",
         badgeClass: row.hasManualMatching ? "badge-info" : "badge-secondary",
@@ -73,7 +76,11 @@ export class ReconStatusComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: StatusCondition) => this.viewStatusCondition(row),
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/recon-status/recon-configurations/view",
+          row.id,
+        ]),
     },
     {
       label: "Edit",
@@ -102,15 +109,17 @@ export class ReconStatusComponent implements OnInit {
     private dialog: MatDialog
   ) { }
 
-  ngOnInit(): void {
-    this.moduleTypeHandler.loadModuleTypes(
-      () => this.loadStatusConditions(),
-      (err) => {
-        this.notificationService.alertError('Failed to load module types');
-        this.isLoading = false;
-      }
-    );
-  }
+ngOnInit(): void {
+  this.moduleTypeHandler.loadModuleTypes(
+    () => {
+      this.loadStatusConditions();
+    },
+    (err) => {
+      this.notificationService.alertError('Failed to load module types');
+      this.isLoading = false;
+    }
+  );
+}
 
   get moduleTypes() {
     return this.moduleTypeHandler.moduleTypes;
@@ -120,20 +129,15 @@ export class ReconStatusComponent implements OnInit {
     return this.moduleTypeHandler.moduleTypeOptions;
   }
 
-  // Update loadStatusConditions to accept optional param
   loadStatusConditions(moduleTypeId: number | null = null): void {
     this.isLoading = true;
     this.selectedModuleTypeId = moduleTypeId;
-
-    // Decide which endpoint / params to use
     if (moduleTypeId === null) {
-      // Get ALL
       this.reconService.getAllStatusConditions(0, 1000).subscribe({
         next: (res) => this.handleStatusConditionsResponse(res),
         error: (err) => this.handleError(err),
       });
     } else {
-      // Get filtered by moduleTypeId
       this.reconService.getReconStatusByModuleType(0, 10, moduleTypeId).subscribe({
         next: (res) => this.handleStatusConditionsResponse(res),
         error: (err) => this.handleError(err),
@@ -158,13 +162,9 @@ export class ReconStatusComponent implements OnInit {
     this.notificationService.alertError(err.error?.message || "Failed to load status conditions");
   }
 
-  // New handler
   onModuleTypeFilterChange(moduleTypeId: number | null): void {
     this.loadStatusConditions(moduleTypeId);
   }
-
-
-
 
   refresh(): void {
     this.loadStatusConditions();
@@ -172,15 +172,17 @@ export class ReconStatusComponent implements OnInit {
 
   applyFilter(event: Event): void {
     const value = (event.target as HTMLInputElement).value.toLowerCase();
+
     if (!value) {
-      this.statusConditions = [...this.originalData];
+      this.loadStatusConditions(this.selectedModuleTypeId); // Reload original data if search is cleared
       return;
     }
-    this.statusConditions = this.originalData.filter((item) =>
-      item.statusName?.toLowerCase().includes(value) ||
-      item.reason?.toLowerCase().includes(value) ||
-      item.moduleTypeName?.toLowerCase().includes(value)
-    );
+
+    this.isLoading = true;
+    this.reconService.search(value).subscribe({
+      next: (res) => this.handleStatusConditionsResponse(res),
+      error: (err) => this.handleError(err),
+    });
   }
 
   onHeaderButton(id: string): void {
