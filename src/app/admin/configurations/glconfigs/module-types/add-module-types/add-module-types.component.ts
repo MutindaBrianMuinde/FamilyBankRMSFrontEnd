@@ -37,6 +37,8 @@ interface ModuleTypeData {
   autoPosting: boolean;
   postingFile: boolean;
   hasBridgeFile: boolean;
+  hasSessions: boolean;
+  sessions: string[];
   processType: string;
   reconType: ReconType;
   subsidiaryId: number;
