@@ -4,6 +4,8 @@ import { CommonModule } from '@angular/common';
 import { AccessPolicyRoutingModule } from './access-policy-routing.module';
 import { ViewAccessPoliciesComponent } from './pages/view-access-policies/view-access-policies.component';
 import { ManageAccessPolicyComponent } from './pages/manage-access-policy/manage-access-policy.component';
+import { ReactiveFormsModule } from '@angular/forms';
+import { MaterialModule } from 'src/app/shared/material.module';
 
 
 @NgModule({
@@ -13,7 +15,9 @@ import { ManageAccessPolicyComponent } from './pages/manage-access-policy/manage
   ],
   imports: [
     CommonModule,
-    AccessPolicyRoutingModule
+    AccessPolicyRoutingModule,
+    ReactiveFormsModule,
+    MaterialModule
   ]
 })
 export class AccessPolicyModule { }
