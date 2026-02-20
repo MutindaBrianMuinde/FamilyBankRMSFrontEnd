@@ -35,6 +35,22 @@ const roles_users_audits = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
+  //Policies
+  {
+    path: "/admin/access-policies/view",
+    title: "Policies",
+    moduleName: "AccessPolicyModule",
+    iconType: "feather",
+    icon: "book-open",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    privileges: ["CREATE_ROLE", "VIEW_ROLES", "UPDATE_ROLE", "DELETE_ROLE"],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
 
   {
     path: "/admin/user-accounts/all",
