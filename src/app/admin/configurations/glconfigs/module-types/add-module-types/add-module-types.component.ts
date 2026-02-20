@@ -355,6 +355,8 @@ private fetchModuleType(): void {
       autoPosting: this.moduleForm.value.autoPosting ?? false,
       postingFile: this.moduleForm.value.postingFile ?? false,
       hasBridgeFile: this.moduleForm.value.hasBridgeFile ?? false,
+      hasSessions,
+      sessions: hasSessions ? this.sessions.filter(s => s.trim()) : [],
       processType: this.moduleForm.value.processType,
       reconType: this.moduleForm.value.reconType,
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0
