@@ -200,7 +200,6 @@
                 <span class="text-sm text-gray-700">Has bridge file</span>
               </label>
 
-              <!-- Has Sessions Checkbox -->
               <label class="flex items-center space-x-2 cursor-pointer">
                 <input type="checkbox" formControlName="hasSessions"
                   class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]" />
@@ -214,13 +213,12 @@
               </label>
             </div>
 
-            <!-- Sessions Input Section — shown only when hasSessions is true -->
             <div *ngIf="moduleForm.get('hasSessions')?.value"
               class="mt-4 border border-blue-200 rounded-lg p-4 bg-white">
               <div class="flex items-center justify-between mb-3">
                 <div>
                   <h5 class="text-sm font-semibold text-[#2A5CAA]">Sessions</h5>
-                  <p class="text-xs text-gray-500">Add one or more session names for this module</p>
+                  <!-- <p class="text-xs text-gray-500">Add one or more session names for this module</p> -->
                 </div>
                 <button type="button" (click)="addSession()"
                   class="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] transition">
@@ -228,11 +226,10 @@
                 </button>
               </div>
 
-              <!-- Session List -->
-              <div class="space-y-2">
-                <div *ngFor="let session of sessions; let i = index" class="flex items-center gap-2">
-                  <input type="text" [value]="session" (input)="updateSession(i, $any($event.target).value)"
-                    placeholder="Enter session name"
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div *ngFor="let session of sessions; let i = index" class="flex items-center gap-1.5">
+                  <input type="text"[(ngModel)]="sessions[i]" (input)="updateSession(i, $any($event.target).value)"
+                    placeholder="e.g 1430"
                     class="flex-1 h-9 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
                   <button type="button" (click)="removeSession(i)"
                     class="flex-shrink-0 w-8 h-9 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md transition"
@@ -244,17 +241,13 @@
                   </button>
                 </div>
 
-                <!-- Empty state -->
-                <div *ngIf="sessions.length === 0"
-                  class="text-center py-4 text-sm text-gray-400 border border-dashed border-gray-300 rounded-md">
-                  No sessions added yet. Click "Add Session" to get started.
-                </div>
+              
               </div>
 
               <!-- Validation message -->
               <div *ngIf="moduleForm.get('hasSessions')?.value && sessions.length === 0"
-                class="text-amber-600 text-xs mt-2">
-                ⚠ At least one session is required when "Has Sessions" is enabled.
+                class="text-amber-600 text-center text-xs mt-2">
+                ⚠ At least one or more session(s) is required when "Has Sessions" is enabled.
               </div>
             </div>
 
