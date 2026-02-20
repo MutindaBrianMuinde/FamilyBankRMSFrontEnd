@@ -67,6 +67,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   // Lookup Data
   subsidiaries: LookupItem[] = [];
   filteredSubsidiaries!: Observable<LookupItem[]>;
+
+
+   sessions: string[] = [];
   
   // Mode
   mode: 'create' | 'edit' = 'create';
