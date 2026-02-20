@@ -302,12 +302,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         await this.computeVariance();  
      } 
     if (this.moduleCategory === 'multi-gl') {
-      if(tab === 'Variance') {
-        await this.computeVariance();  
-      } else {
+      if(tab === 'Recon Details') {
         await this.getModuleGLs();
       }
     } else {
+      this.displayedActions = this.actions;
       await this.getTablePreferences(this.activeTab);
       await this.getTransactionsByStatus(this.activeTab);
       await this.getHTTUMByFlag(this.activeTab);
@@ -587,14 +586,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-
+    
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
       .set('status', this.defaultTabsStatus(status))
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
-
+    this.resetTableData();
     try {
       const response = await firstValueFrom(
         this.reconService.getByStatus(params)
@@ -1121,6 +1120,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
+  //Prevent UI Breakage when fetching Data returns error
+  resetTableData(){
+    this.tableData = [];
+    this.totalElements = 0;
+  }
   //Variance Details
   async computeVariance() {
 
@@ -1138,25 +1142,28 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       moduleTypeId: this.selectedModuleTypeId,
       date: this.selectedProcessingDate,
     };
-
+    this.resetTableData()
     try {
       const response = await firstValueFrom(
         this.reconService.computeVariance(params)
           .pipe(takeUntil(this.subject)))
 
       if(response){
+        console.log("Variance response", response);
         this.isLoading=false;
-          this.showCheckVarianceTransitioning = false;
-          this.showCheckVariance = false;
+        this.showCheckVarianceTransitioning = false;
+        this.showCheckVariance = false;
       }
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
 
     } catch (error) {
+      console.log("Variance Error: Current Table Data", this.tableData); 
       console.error("Error", error);
       this.isLoading = false;
-
+      this.tableData = [];
+      this.totalElements = 0;
     } finally {
     }
 
