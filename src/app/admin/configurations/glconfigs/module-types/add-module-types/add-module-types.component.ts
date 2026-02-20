@@ -137,11 +137,11 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
 
   addSession(): void {
-    this.sessions = [...this.sessions, ''];
+    this.sessions.push('');
   }
 
   removeSession(index: number): void {
-    this.sessions = this.sessions.filter((_, i) => i !== index);
+    this.sessions.splice(index, 1);
   }
 
   updateSession(index: number, value: string): void {
