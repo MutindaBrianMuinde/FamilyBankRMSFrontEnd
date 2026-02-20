@@ -144,8 +144,11 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     this.sessions.splice(index, 1);
   }
 
-  updateSession(index: number, value: string): void {
-    this.sessions = this.sessions.map((s, i) => (i === index ? value : s));
+   onSessionInput(event: Event, index: number): void {
+    const input = event.target as HTMLInputElement;
+    const numeric = input.value.replace(/\D/g, '').slice(0, 4);
+    input.value = numeric;
+    this.sessions[index] = numeric;
   }
 
 private fetchModuleType(): void {
