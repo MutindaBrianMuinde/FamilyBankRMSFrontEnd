@@ -136,6 +136,10 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   }
 
 
+    trackByIndex(index: number): number {
+    return index;
+  }
+
   addSession(): void {
     this.sessions.push('');
   }
@@ -144,12 +148,18 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     this.sessions.splice(index, 1);
   }
 
-   onSessionInput(event: Event, index: number): void {
+
+
+     onSessionInput(event: Event, index: number): void {
     const input = event.target as HTMLInputElement;
     const numeric = input.value.replace(/\D/g, '').slice(0, 4);
-    input.value = numeric;
+   if (input.value !== numeric) {
+      input.value = numeric;
+    }
+    
     this.sessions[index] = numeric;
   }
+
 
 private fetchModuleType(): void {
   this.loading = true;
