@@ -135,6 +135,19 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     return form;
   }
 
+
+  addSession(): void {
+    this.sessions = [...this.sessions, ''];
+  }
+
+  removeSession(index: number): void {
+    this.sessions = this.sessions.filter((_, i) => i !== index);
+  }
+
+  updateSession(index: number, value: string): void {
+    this.sessions = this.sessions.map((s, i) => (i === index ? value : s));
+  }
+  
 private fetchModuleType(): void {
   this.loading = true;
   
