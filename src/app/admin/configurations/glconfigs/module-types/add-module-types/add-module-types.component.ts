@@ -147,7 +147,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   updateSession(index: number, value: string): void {
     this.sessions = this.sessions.map((s, i) => (i === index ? value : s));
   }
-  
+
 private fetchModuleType(): void {
   this.loading = true;
   
@@ -275,10 +275,16 @@ private fetchModuleType(): void {
       hasDestBalance: moduleType.hasDestBalance || false,
       autoPosting: moduleType.autoPosting || false,
       postingFile: moduleType.postingFile || false,
-      hasBridgeFile: moduleType.hasBridgeFile || false
+      hasBridgeFile: moduleType.hasBridgeFile || false,
+      hasSessions: moduleType.hasSessions || false,
     });
 
-    // Add status field in edit mode
+    // Populate sessions array from backend response
+    if (moduleType.hasSessions && Array.isArray(moduleType.sessions)) {
+      this.sessions = [...moduleType.sessions];
+    } else {
+      this.sessions = [];
+    }
     if (this.mode === 'edit') {
       this.moduleForm.addControl('status', this.fb.control(moduleType.status || true));
     }
