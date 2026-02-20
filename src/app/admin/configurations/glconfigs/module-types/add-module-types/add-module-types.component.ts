@@ -127,7 +127,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasDestBalance: [false],
       autoPosting: [false],
       postingFile: [false],
-      hasBridgeFile: [false]
+      hasBridgeFile: [false],
+      hasSessions: [false],
+
     });
 
     return form;
