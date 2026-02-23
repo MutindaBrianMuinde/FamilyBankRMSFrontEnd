@@ -194,7 +194,6 @@ export class HttumRecordsComponent implements OnInit {
     this.loadHTTUMByStatus(this.selectedStatus);
   }
 
-  // Update loadHTTUMByStatus to be more efficient
   loadHTTUMByStatus(status: string): void {
     // Check if required fields are filled
     if (!this.dateForm.value.date || !this.dateForm.value.moduleName) {
@@ -261,8 +260,8 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
- getModules(): void {
-  this.isLoading = true;
+  getModules(): void {
+    this.isLoading = true;
 
     const params = new HttpParams()
       .set('page', 0)

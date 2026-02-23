@@ -210,7 +210,6 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
             { label: 'Column Name', field: 'colName' },
             { label: 'Header', field: 'header' },
             { label: 'Type', field: 'type' },
-            { label: 'Mandatory', field: 'mandatory' },
             { label: 'Format', field: 'format' }
           ]
         });
@@ -269,7 +268,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
           icon: 'balance.svg',
           data: balanceData,
           columns: [
-            { label: 'Rule Type', field: 'ruleType' },
+            { label: 'Balance Type', field: 'ruleType' },
             { label: 'Extraction Method', field: 'extractionMethod' },
             { label: 'Balance Column Index', field: 'balanceColumnIndex' },
             { label: 'Search Direction', field: 'searchDirection' },
