@@ -247,6 +247,7 @@ private listenToGLChanges(): void {
       glMaintenanceId: [null, Validators.required],
       fileDateFormat: ["", Validators.required],
       status: [true],
+      sessionId: [null], 
     });
   }
 
@@ -258,8 +259,9 @@ private listenToGLChanges(): void {
       sourceType: fileConfig.sourceType,
       glMaintenanceId: fileConfig.glMaintenanceId,
       fileDateFormat: fileConfig.fileDateFormat,
-      status: fileConfig.status ?? true
-    });
+      status: fileConfig.status ?? true,
+      sessionId: fileConfig.sessionId ?? null,
+    }, { emitEvent: false } );
   }
 
   private loadGLAccounts(): void {
