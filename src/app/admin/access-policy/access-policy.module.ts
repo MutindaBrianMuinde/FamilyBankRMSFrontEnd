@@ -6,6 +6,8 @@ import { ViewAccessPoliciesComponent } from './pages/view-access-policies/view-a
 import { ManageAccessPolicyComponent } from './pages/manage-access-policy/manage-access-policy.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MaterialModule } from 'src/app/shared/material.module';
+import { DynamicTablesComponent } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
+import { ComponentsModule } from 'src/app/shared/components/components.module';
 
 
 @NgModule({
@@ -17,7 +19,8 @@ import { MaterialModule } from 'src/app/shared/material.module';
     CommonModule,
     AccessPolicyRoutingModule,
     ReactiveFormsModule,
-    MaterialModule
+    MaterialModule,
+    ComponentsModule
   ]
 })
 export class AccessPolicyModule { }
