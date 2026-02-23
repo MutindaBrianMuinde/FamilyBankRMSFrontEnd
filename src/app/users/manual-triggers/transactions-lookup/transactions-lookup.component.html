@@ -1,4 +1,4 @@
-<section class="font-inter min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
+<section class="font-inter min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6 relative">
     <div class="flex items-start justify-between mb-4">
       <div>
@@ -39,7 +39,7 @@
         <div *ngFor="let tx of pagedTransactions" class="grid grid-cols-2 gap-6">
           <div class="flex items-center gap-2" *ngIf="tx.core && isMeaningful(tx.core); else emptyCore">
             <input type="checkbox" [(ngModel)]="tx.core.selected" class="w-4 h-4 accent-[#2A5CAA]"
-              (change)="onTransactionCheck(tx, 'source')" [disabled]="disableAll || isAlreadyPaired(tx.core.id)" />
+              (change)="onTransactionCheck(tx, 'source')" [disabled]="!isMatchMode && (disableAll || isAlreadyPaired(tx.core.id))" />
 
             <div class="border border-gray-300 rounded-xl p-4 hover:bg-gray-50 transition flex flex-col w-full">
               <div class="space-y-1">
@@ -70,7 +70,7 @@
           <div class="flex items-center gap-2" *ngIf="tx.thirdparty && isMeaningful(tx.thirdparty)">
             <input type="checkbox" [(ngModel)]="tx.thirdparty.selected" class="w-4 h-4 accent-[#2A5CAA]"
               (change)="onTransactionCheck(tx, 'destination')"
-              [disabled]="disableAll || isAlreadyPaired(tx.thirdparty.id)" />
+              [disabled]="!isMatchMode && (disableAll || isAlreadyPaired(tx.thirdparty.id))" />
 
             <div class="border border-gray-300 rounded-xl p-4 hover:bg-gray-50 transition flex flex-col w-full">
               <div class="space-y-1">
@@ -128,7 +128,7 @@
       <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
     </div>
   </div>
-  <div *ngIf="pairPopupVisible" class="fixed inset-0 z-50 flex items-center justify-center">
+  <div *ngIf="pairPopupVisible && !isMatchMode" class="fixed inset-0 z-50 flex items-center justify-center">
     <div class="absolute inset-0 bg-transparent backdrop-blur-xs"></div>
 
     <div class="relative bg-white rounded-xl shadow-xl w-150 p-4 flex flex-col gap-4 z-10">

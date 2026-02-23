@@ -28,6 +28,7 @@ export class TransactionsLookupComponent implements OnInit {
   filteredTransactions: any[] = [];
   pagedTransactions: any[] = [];
   isLoading = false;
+  isMatchMode = false;
 
   pageSize = 3;
   pageIndex = 0;
@@ -58,6 +59,7 @@ export class TransactionsLookupComponent implements OnInit {
       const moduleTypeId = +params['moduleTypeId'] || null;
       const transactionDate = params['transactionDate'] || null;
       const status = params['status'] || 'Exception';
+      this.isMatchMode = status === 'Match';
       if (!moduleTypeId || !transactionDate) {
         console.warn('ModuleTypeId or transactionDate not provided');
         return;
@@ -202,6 +204,27 @@ export class TransactionsLookupComponent implements OnInit {
   }
 
   onTransactionCheck(tx: any, type: 'source' | 'destination') {
+    if (this.isMatchMode) {
+      const source = tx?.core;
+      const destination = tx?.thirdparty;
+      const isChecked = type === 'source' ? !!source?.selected : !!destination?.selected;
+
+      if (source) source.selected = isChecked;
+      if (destination) destination.selected = isChecked;
+
+      if (isChecked && source?.id && destination?.id) {
+        this.addOrUpdatePair(source.id, destination.id);
+      } else if (source?.id || destination?.id) {
+        this.removePairByTransactionIds(source?.id, destination?.id);
+      }
+
+      this.selectedSource = isChecked ? source : null;
+      this.selectedDestination = isChecked ? destination : null;
+      this.pairPopupVisible = false;
+      this.disableAll = false;
+      return;
+    }
+
     if (this.disableAll) return;
 
     if (type === 'source') {
@@ -214,6 +237,22 @@ export class TransactionsLookupComponent implements OnInit {
       this.pairPopupVisible = true;
       this.disableAll = true;
     }
+  }
+
+  private addOrUpdatePair(leftId: number, rightId: number): void {
+    this.removePairByTransactionIds(leftId, rightId);
+    this.pairedTransactions.push({
+      leftTransactionId: leftId,
+      rightTransactionId: rightId
+    });
+  }
+
+  private removePairByTransactionIds(leftId?: number, rightId?: number): void {
+    this.pairedTransactions = this.pairedTransactions.filter(
+      p =>
+        (leftId == null || (p.leftTransactionId !== leftId && p.rightTransactionId !== leftId)) &&
+        (rightId == null || (p.leftTransactionId !== rightId && p.rightTransactionId !== rightId))
+    );
   }
 
   calculatePagination() {

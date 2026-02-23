@@ -31,9 +31,11 @@ export interface ViewTab<T = any> {
 export class ViewDetailsComponent<T = any> implements OnInit {
 
   @Input() headerTitle!: string;
+  @Input() isLoading = false;
   @Input() headerSubtitle?: string;
   @Input() backButtonLabel: string = 'Back';
   @Input() backButtonClick: () => void = () => { };
+  @Input() noRecordsMessage = 'No records available at the moment.';
 
   @Input() leftColumnFields: { label: string; value: string; clickable?: boolean; onClick?: () => void }[] = [];
   @Input() rightColumnFields: { label: string; value: string; clickable?: boolean; onClick?: () => void }[] = [];
@@ -150,6 +152,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
       this.entityStatus === 1
     ) return 'Active';
     if (this.entityStatus === 'SUCCESS') return 'Success';
+    if (this.entityStatus === 'FAILED') return 'Failed';
     if (
       this.entityStatus === 'PENDING_APPROVAL' ||
       this.entityStatus === 'REJECTED' ||
@@ -179,6 +182,10 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   transformStatus(value: any): string {
     if (value === 'Active' ||value === 1 || value === '1' || value === true || value === 'true') return 'Active';
     if (value === 'Inactive' || value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
+    if (value === 'APPROVED') return 'Approved';
+    if (value === 'PENDING_APPROVAL') return 'Pending';
+    if (value === 'REJECTED') return 'Rejected';
+    if (value === 'FAILED') return 'Failed';
     if (value === 'SUCCESS') return 'Success';
     if (value === 'Locked' || value === 'LOCKED') return 'Locked';
   }

@@ -49,7 +49,7 @@ interface DuplicateKeysDisplay {
   destinationColumns: string[];
   sourceColumnsDisplay?: string;
   destinationColumnsDisplay?: string;
- 
+
 }
 interface ChargeIdentifierDisplay extends ChargeIdentifier {
   id?: number;
@@ -65,7 +65,7 @@ interface ChargeIdentifierDisplay extends ChargeIdentifier {
   selector: "app-add-matching-configuration",
   templateUrl: "./add-matching-configuration.component.html",
   standalone: false,
-   styleUrls: ['./add-matching-configuration.component.scss']
+  styleUrls: ['./add-matching-configuration.component.scss']
 })
 export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   step1Form: FormGroup;
@@ -207,9 +207,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Apply On", field: "sourceType" },
     { label: "Identification Type", field: "identificationType" },
     {
-    label: "Conditions",
-    field: "conditionsDisplay",
- 
+      label: "Conditions",
+      field: "conditionsDisplay",
+
     },
   ];
   ruleActions: any[] = [];
@@ -219,9 +219,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   private editedChargeTemp: any = null;
 
   filteredRuleSourceColumns$!: Observable<Column[]>;
-filteredRuleDestinationColumns$!: Observable<Column[]>;
-filteredPairSourceColumns$!: Observable<Column[]>;
-filteredPairDestinationColumns$!: Observable<Column[]>;
+  filteredRuleDestinationColumns$!: Observable<Column[]>;
+  filteredPairSourceColumns$!: Observable<Column[]>;
+  filteredPairDestinationColumns$!: Observable<Column[]>;
 
 
   // New variables for select all and search (reusable pattern: duplicate for other controls if needed)
@@ -245,7 +245,7 @@ filteredPairDestinationColumns$!: Observable<Column[]>;
   ngOnInit(): void {
     this.loadModuleTypes();
     this.loadColumns();
-    this.loadGlMaintenances(); 
+    this.loadGlMaintenances();
     this.loadDraft();
     const modeParam = this.route.snapshot.paramMap.get("mode");
     const idParam = this.route.snapshot.paramMap.get("id");
@@ -350,10 +350,10 @@ filteredPairDestinationColumns$!: Observable<Column[]>;
   }
 
   displayColumn = (col: Column | string): string => {
-  if (!col) return '';
-  if (typeof col === 'string') return col;
-  return `${col.headerName} (${col.columnName})`;
-};
+    if (!col) return '';
+    if (typeof col === 'string') return col;
+    return `${col.headerName} (${col.columnName})`;
+  };
   private createRuleForm(rule?: Rule): FormGroup {
     const defaultOperatorDisplay = this.operators[0];
     return this.fb.group({
@@ -378,58 +378,68 @@ filteredPairDestinationColumns$!: Observable<Column[]>;
     });
   }
   private createPairIdentifierForm(pair?: PairIdentifier): FormGroup {
-  return this.fb.group({
-    sourceColumn: [pair?.sourceColumn || '', Validators.required],
-    sourceColumnSearch: ['', Validators.required],
+    return this.fb.group({
+      sourceColumn: [pair?.sourceColumn || '', Validators.required],
+      sourceColumnSearch: ['', Validators.required],
 
-    destinationColumn: [pair?.destinationColumn || '', Validators.required],
-    destinationColumnSearch: ['', Validators.required],
+      destinationColumn: [pair?.destinationColumn || '', Validators.required],
+      destinationColumnSearch: ['', Validators.required],
 
-    operator: [this.operators[0], Validators.required],
-    value: [pair?.value || ''],
-    group: [pair?.group || 0, [Validators.required, Validators.min(0)]],
-  });
-}
+      operator: [this.operators[0], Validators.required],
+      value: [pair?.value || ''],
+      group: [pair?.group || 0, [Validators.required, Validators.min(0)]],
+    });
+  }
 
-private initColumnAutocomplete(): void {
-  // Rule form
-  this.filteredRuleSourceColumns$ =
-    this.ruleForm.get('sourceColumnSearch')!.valueChanges.pipe(
-      startWith(''),
-      map(value => this.filterColumns(value))
+  private initColumnAutocomplete(): void {
+    // Rule form
+    this.filteredRuleSourceColumns$ =
+      this.ruleForm.get('sourceColumnSearch')!.valueChanges.pipe(
+        startWith(''),
+        map(value => this.filterColumns(value))
+      );
+
+    this.filteredRuleDestinationColumns$ =
+      this.ruleForm.get('destinationColumnSearch')!.valueChanges.pipe(
+        startWith(''),
+        map(value => this.filterColumns(value))
+      );
+
+    // Pair identifier form
+    this.filteredPairSourceColumns$ =
+      this.pairIdentifierForm.get('sourceColumnSearch')!.valueChanges.pipe(
+        startWith(''),
+        map(value => this.filterColumns(value))
+      );
+
+    this.filteredPairDestinationColumns$ =
+      this.pairIdentifierForm.get('destinationColumnSearch')!.valueChanges.pipe(
+        startWith(''),
+        map(value => this.filterColumns(value))
+      );
+  }
+
+  private filterColumns(value: string | Column): Column[] {
+    if (!value) return this.columns;
+
+    // When a Column object is passed (e.g. patched during edit or just selected),
+    // return ALL columns so the user can immediately browse and pick a different one.
+    if (typeof value === 'object') return this.columns;
+
+    const filterValue = value.toLowerCase();
+
+    // If the search value exactly matches a column's full display string
+    // (e.g. it was just patched in during edit as a string), show ALL columns.
+    const exactMatch = this.columns.some(
+      col => `${col.headerName} (${col.columnName})`.toLowerCase() === filterValue
     );
+    if (exactMatch) return this.columns;
 
-  this.filteredRuleDestinationColumns$ =
-    this.ruleForm.get('destinationColumnSearch')!.valueChanges.pipe(
-      startWith(''),
-      map(value => this.filterColumns(value))
+    return this.columns.filter(col =>
+      col.headerName.toLowerCase().includes(filterValue) ||
+      col.columnName.toLowerCase().includes(filterValue)
     );
-
-  // Pair identifier form
-  this.filteredPairSourceColumns$ =
-    this.pairIdentifierForm.get('sourceColumnSearch')!.valueChanges.pipe(
-      startWith(''),
-      map(value => this.filterColumns(value))
-    );
-
-  this.filteredPairDestinationColumns$ =
-    this.pairIdentifierForm.get('destinationColumnSearch')!.valueChanges.pipe(
-      startWith(''),
-      map(value => this.filterColumns(value))
-    );
-}
-
-private filterColumns(value: string | Column): Column[] {
-  const filterValue =
-    typeof value === 'string'
-      ? value.toLowerCase()
-      : (value?.headerName || '').toLowerCase();
-
-  return this.columns.filter(col =>
-    col.headerName.toLowerCase().includes(filterValue) ||
-    col.columnName.toLowerCase().includes(filterValue)
-  );
-}
+  }
   private createDuplicateForm(duplicate?: DuplicateKeysDisplay): FormGroup {
     return this.fb.group({
       sourceColumns: [duplicate?.sourceColumns || [], Validators.minLength(1)],
@@ -459,22 +469,22 @@ private filterColumns(value: string | Column): Column[] {
     }
   }
   onSourceColumnSelected(event: any): void {
-  const col: Column = event.option.value;
+    const col: Column = event.option.value;
 
-  this.ruleForm.patchValue({
-    sourceColumn: col.columnName,              // backend value
-    sourceColumnSearch: this.displayColumn(col) // UI display
-  });
-}
+    this.ruleForm.patchValue({
+      sourceColumn: col.columnName,              // backend value
+      sourceColumnSearch: this.displayColumn(col) // UI display
+    });
+  }
 
-onDestinationColumnSelected(event: any): void {
-  const col: Column = event.option.value;
+  onDestinationColumnSelected(event: any): void {
+    const col: Column = event.option.value;
 
-  this.ruleForm.patchValue({
-    destinationColumn: col.columnName,
-    destinationColumnSearch: this.displayColumn(col)
-  });
-}
+    this.ruleForm.patchValue({
+      destinationColumn: col.columnName,
+      destinationColumnSearch: this.displayColumn(col)
+    });
+  }
   addRuleToPreview(): void {
     if (this.ruleForm.valid) {
       const ruleValue = this.ruleForm.value;
@@ -521,10 +531,16 @@ onDestinationColumnSelected(event: any): void {
   private editedRuleTemp: any = null;
   editRule(row: RuleDisplay): void {
     this.editedRuleTemp = row;
+    // Find the full Column objects so displayColumn() renders them correctly
+    // and filterColumns() can show all options when the user opens the dropdown.
+    const sourceCol = this.columns.find(c => c.columnName === row.sourceColumn);
+    const destCol = this.columns.find(c => c.columnName === row.destinationColumn);
     this.ruleForm.patchValue({
       matchingRuleName: row.matchingRuleName,
       sourceColumn: row.sourceColumn,
+      sourceColumnSearch: sourceCol ? this.displayColumn(sourceCol) : row.sourceColumnDisplay || row.sourceColumn,
       destinationColumn: row.destinationColumn,
+      destinationColumnSearch: destCol ? this.displayColumn(destCol) : row.destinationColumnDisplay || row.destinationColumn,
       operator: row.operatorDisplay,
       value: row.value,
       group: row.group,
@@ -539,7 +555,9 @@ onDestinationColumnSelected(event: any): void {
     this.ruleForm.reset({
       matchingRuleName: "",
       sourceColumn: "",
+      sourceColumnSearch: "",
       destinationColumn: "",
+      destinationColumnSearch: "",
       operator: this.operators[0],
       value: "",
       group: 0,
@@ -557,18 +575,18 @@ onDestinationColumnSelected(event: any): void {
   }
 
   onPairSourceSelected(col: Column) {
-  this.pairIdentifierForm.patchValue({ 
-    sourceColumn: col.columnName, // store string
-    sourceColumnSearch: this.displayColumn(col) // optional, to update input
-  });
-}
+    this.pairIdentifierForm.patchValue({
+      sourceColumn: col.columnName, // store string
+      sourceColumnSearch: this.displayColumn(col) // optional, to update input
+    });
+  }
 
-onPairDestinationSelected(col: Column) {
-  this.pairIdentifierForm.patchValue({ 
-    destinationColumn: col.columnName, 
-    destinationColumnSearch: this.displayColumn(col)
-  });
-}
+  onPairDestinationSelected(col: Column) {
+    this.pairIdentifierForm.patchValue({
+      destinationColumn: col.columnName,
+      destinationColumnSearch: this.displayColumn(col)
+    });
+  }
 
   addPairIdentifierToPreview(): void {
     if (this.pairIdentifierForm.valid) {
@@ -604,8 +622,8 @@ onPairDestinationSelected(col: Column) {
       this.cdr.detectChanges();
       this.showAlert(
         "Pair Identifier " +
-          (this.isEditingPair ? "updated" : "added") +
-          " successfully",
+        (this.isEditingPair ? "updated" : "added") +
+        " successfully",
         "success",
       );
       this.resetPairForm();
@@ -621,11 +639,15 @@ onPairDestinationSelected(col: Column) {
   private editedPairTemp: any = null;
   editPairIdentifier(row: PairIdentifierDisplay): void {
     this.editedPairTemp = row;
+    // Patch with the full Column object so filterColumns() returns all columns
+    // when the user clicks the field, allowing them to pick a different column.
+    const sourceColObj = this.columns.find(c => c.columnName === row.sourceColumn) || null;
+    const destColObj = this.columns.find(c => c.columnName === row.destinationColumn) || null;
     this.pairIdentifierForm.patchValue({
       sourceColumn: row.sourceColumn,
-       sourceColumnSearch: row.sourceColumnDisplay,
+      sourceColumnSearch: sourceColObj,
       destinationColumn: row.destinationColumn,
-      destinationColumnSearch: row.destinationColumnDisplay,
+      destinationColumnSearch: destColObj,
       operator: row.operatorDisplay,
       value: row.value,
       group: row.group,
@@ -637,7 +659,9 @@ onPairDestinationSelected(col: Column) {
   private resetPairForm(): void {
     this.pairIdentifierForm.reset({
       sourceColumn: "",
+      sourceColumnSearch: "",
       destinationColumn: "",
+      destinationColumnSearch: "",
       operator: this.operators[0],
       value: "",
       group: 0,
@@ -756,7 +780,7 @@ onPairDestinationSelected(col: Column) {
         operator: chargeValue.operator,
         value: chargeValue.value,
         conditions: conditionsObj,
-         status: this.isEditingCharge ? this.editedChargeTemp.status : true,
+        status: this.isEditingCharge ? this.editedChargeTemp.status : true,
         conditionsDisplay
       };
       if (this.isEditingCharge) {
@@ -777,7 +801,7 @@ onPairDestinationSelected(col: Column) {
       this.showAlert("Please complete all required fields for charge identifier", "error");
     }
   }
-    editCharge(row: ChargeIdentifierDisplay): void {
+  editCharge(row: ChargeIdentifierDisplay): void {
     this.editedChargeTemp = row;
     const parsed = this.parseConditions(row.conditions, row.identificationType);
     this.chargeForm.patchValue({
@@ -800,7 +824,7 @@ onPairDestinationSelected(col: Column) {
       column: '',
       operator: '',
       value: '',
- 
+
     });
     this.isEditingCharge = false;
     this.editedChargeTemp = null;
@@ -898,147 +922,147 @@ onPairDestinationSelected(col: Column) {
         error: () => this.showAlert("Failed to load module types", "error"),
       });
   }
- private loadColumns(): void {
-  this.loadingColumns = true;
-  this.matchingService
-    .getAllColumns()
-    .pipe(
-      finalize(() => (this.loadingColumns = false)),
-      takeUntil(this.destroy$),
-    )
-    .subscribe({
-      next: (columns) => {
-        this.columns = columns;
-        this.initColumnAutocomplete();
-      },
-      error: () => this.showAlert("Failed to load columns", "error"),
-    });
-}
-    private loadGlMaintenances(): void {
+  private loadColumns(): void {
+    this.loadingColumns = true;
+    this.matchingService
+      .getAllColumns()
+      .pipe(
+        finalize(() => (this.loadingColumns = false)),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (columns) => {
+          this.columns = columns;
+          this.initColumnAutocomplete();
+        },
+        error: () => this.showAlert("Failed to load columns", "error"),
+      });
+  }
+  private loadGlMaintenances(): void {
     this.loadingGlMaintenances = true;
     this.matchingService
-        .getAllGlMaintenances(0, 1000, 'id', 'asc') // ← start with 'id'
-        .pipe(finalize(() => (this.loadingGlMaintenances = false)))
-        .subscribe({
+      .getAllGlMaintenances(0, 1000, 'id', 'asc') // ← start with 'id'
+      .pipe(finalize(() => (this.loadingGlMaintenances = false)))
+      .subscribe({
         next: (data) => {
-            console.log('GL loaded successfully:', data);
-            this.glMaintenances = data;
+          console.log('GL loaded successfully:', data);
+          this.glMaintenances = data;
         },
         error: (err: HttpErrorResponse) => {
-            console.error('GL load failed:', {
+          console.error('GL load failed:', {
             status: err.status,
             message: err.message,
             errorBody: err.error
-            });
-            this.showAlert('Failed to load GL maintenances', 'error');
+          });
+          this.showAlert('Failed to load GL maintenances', 'error');
         }
-        });
-    }
-    // Updated: Now takes optional type, but we use separate getters for source/destination
-    getFilteredColumns(): Column[] {
+      });
+  }
+  // Updated: Now takes optional type, but we use separate getters for source/destination
+  getFilteredColumns(): Column[] {
+    return this.columns;
+  }
+
+  // New: Filtered columns for source (reusable: copy pattern for other selects)
+  getFilteredSourceColumns(): Column[] {
+    if (!this.sourceFilter) {
       return this.columns;
     }
+    return this.columns.filter(col =>
+      col.headerName.toLowerCase().includes(this.sourceFilter) ||
+      col.columnName.toLowerCase().includes(this.sourceFilter)
+    );
+  }
 
-    // New: Filtered columns for source (reusable: copy pattern for other selects)
-    getFilteredSourceColumns(): Column[] {
-      if (!this.sourceFilter) {
-        return this.columns;
-      }
-      return this.columns.filter(col =>
-        col.headerName.toLowerCase().includes(this.sourceFilter) ||
-        col.columnName.toLowerCase().includes(this.sourceFilter)
-      );
+  // New: Filtered columns for destination (reusable: copy pattern)
+  getFilteredDestinationColumns(): Column[] {
+    if (!this.destinationFilter) {
+      return this.columns;
+    }
+    return this.columns.filter(col =>
+      col.headerName.toLowerCase().includes(this.destinationFilter) ||
+      col.columnName.toLowerCase().includes(this.destinationFilter)
+    );
+  }
+
+  // New: Toggle all for source (reusable: copy and rename for other controls)
+  toggleAllSource(): void {
+    const control = this.duplicateForm.get('sourceColumns');
+    if (!control) return;
+
+    const allValues = this.columns.map(c => c.columnName);
+    const current = control.value as string[] || [];
+
+    // If already exactly all values are selected → clear
+    const allSelected = allValues.every(val => current.includes(val));
+
+    if (allSelected) {
+      control.patchValue([]);
+    } else {
+      control.patchValue([...allValues]);
     }
 
-    // New: Filtered columns for destination (reusable: copy pattern)
-    getFilteredDestinationColumns(): Column[] {
-      if (!this.destinationFilter) {
-        return this.columns;
-      }
-      return this.columns.filter(col =>
-        col.headerName.toLowerCase().includes(this.destinationFilter) ||
-        col.columnName.toLowerCase().includes(this.destinationFilter)
-      );
+    // Force UI update in case change detection misses it
+    control.markAsTouched();
+    control.updateValueAndValidity();
+  }
+
+  // New: Get state for source select all checkbox (reusable: copy and rename)
+  getSourceAllState(): 'unchecked' | 'checked' | 'indeterminate' {
+    const values = this.duplicateForm.get('sourceColumns')?.value as string[] || [];
+    const selectedCount = values.length;
+    const total = this.columns.length;
+
+    if (selectedCount === 0) return 'unchecked';
+    if (selectedCount === total) return 'checked';
+    return 'indeterminate';
+  }
+
+  toggleAllDestination(): void {
+    const control = this.duplicateForm.get('destinationColumns');
+    if (!control) return;
+
+    const allValues = this.columns.map(c => c.columnName);
+    const current = control.value as string[] || [];
+
+    const allSelected = allValues.every(val => current.includes(val));
+
+    if (allSelected) {
+      control.patchValue([]);
+    } else {
+      control.patchValue([...allValues]);
     }
 
-    // New: Toggle all for source (reusable: copy and rename for other controls)
-    toggleAllSource(): void {
-      const control = this.duplicateForm.get('sourceColumns');
-      if (!control) return;
+    control.markAsTouched();
+    control.updateValueAndValidity();
+  }
 
-      const allValues = this.columns.map(c => c.columnName);
-      const current = control.value as string[] || [];
+  // New: Get state for destination select all checkbox (reusable)
+  getDestinationAllState(): 'unchecked' | 'checked' | 'indeterminate' {
+    const values = this.duplicateForm.get('destinationColumns')?.value as string[] || [];
+    const selectedCount = values.length;
+    const total = this.columns.length;
 
-      // If already exactly all values are selected → clear
-      const allSelected = allValues.every(val => current.includes(val));
+    if (selectedCount === 0) return 'unchecked';
+    if (selectedCount === total) return 'checked';
+    return 'indeterminate';
+  }
 
-      if (allSelected) {
-        control.patchValue([]);
-      } else {
-        control.patchValue([...allValues]);
-      }
-
-      // Force UI update in case change detection misses it
-      control.markAsTouched();
-      control.updateValueAndValidity();
-    }
-
-    // New: Get state for source select all checkbox (reusable: copy and rename)
-    getSourceAllState(): 'unchecked' | 'checked' | 'indeterminate' {
-      const values = this.duplicateForm.get('sourceColumns')?.value as string[] || [];
-      const selectedCount = values.length;
-      const total = this.columns.length;
-
-      if (selectedCount === 0)          return 'unchecked';
-      if (selectedCount === total)      return 'checked';
-      return 'indeterminate';
-    }
-
-    toggleAllDestination(): void {
-      const control = this.duplicateForm.get('destinationColumns');
-      if (!control) return;
-
-      const allValues = this.columns.map(c => c.columnName);
-      const current = control.value as string[] || [];
-
-      const allSelected = allValues.every(val => current.includes(val));
-
-      if (allSelected) {
-        control.patchValue([]);
-      } else {
-        control.patchValue([...allValues]);
-      }
-
-      control.markAsTouched();
-      control.updateValueAndValidity();
-    }
-
-    // New: Get state for destination select all checkbox (reusable)
-    getDestinationAllState(): 'unchecked' | 'checked' | 'indeterminate' {
-      const values = this.duplicateForm.get('destinationColumns')?.value as string[] || [];
-      const selectedCount = values.length;
-      const total = this.columns.length;
-
-      if (selectedCount === 0)          return 'unchecked';
-      if (selectedCount === total)      return 'checked';
-      return 'indeterminate';
-    }
-
-    private parseConditions(conditions: string | { [key: string]: string }, type: string): any {
+  private parseConditions(conditions: string | { [key: string]: string }, type: string): any {
     let parsedConditions = typeof conditions === 'string' ? JSON.parse(conditions) : conditions;
     if (type === 'COLUMN_MATCH') {
-        return {
+      return {
         column: parsedConditions.column,
         operator: parsedConditions.operator,
         value: parsedConditions.value,
-        };
+      };
     } else if (type === 'GROUP_AMOUNT') {
-        return {
+      return {
         column: parsedConditions.column,
-        };
+      };
     }
     return {};
-    }
+  }
   private saveDraft(): void {
     const draft = {
       step1: this.step1Form.value,

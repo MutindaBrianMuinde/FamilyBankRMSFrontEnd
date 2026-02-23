@@ -55,13 +55,13 @@
             <!-- Module Type -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <select formControlName="moduleTypeId" [disabled]="mode === 'view'"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <option value="">Select Module Type</option>
-                <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type" [disabled]="mode === 'view'"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option value="">Select Module Type</mat-option>
+                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                   {{ moduleType.name }}
-                </option>
-              </select>
+                </mat-option>
+              </mat-select>
               <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
               <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
                 class="text-red-600 text-xs mt-1">
@@ -156,13 +156,13 @@
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                  <select formControlName="operator"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Operator</option>
-                    <option *ngFor="let op of operators" [value]="op">
+                  <mat-select formControlName="operator" placeholder="Select Operator"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option value="" disabled>Select Operator</mat-option>
+                    <mat-option *ngFor="let op of operators" [value]="op">
                       {{ op }}
-                    </option>
-                  </select>
+                    </mat-option>
+                  </mat-select>
                   <div
                     *ngIf="pairIdentifierForm.get('operator')?.invalid && pairIdentifierForm.get('operator')?.touched"
                     class="text-red-600 text-xs mt-1">
@@ -302,13 +302,13 @@
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                  <select formControlName="operator"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Operator</option>
-                    <option *ngFor="let op of operators" [value]="op">
+                  <mat-select formControlName="operator" placeholder="Select Operator"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option value="" disabled>Select Operator</mat-option>
+                    <mat-option *ngFor="let op of operators" [value]="op">
                       {{ op }}
-                    </option>
-                  </select>
+                    </mat-option>
+                  </mat-select>
                   <div *ngIf="ruleForm.get('operator')?.invalid && ruleForm.get('operator')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Operator is required
@@ -503,13 +503,13 @@
                   <!-- GL Maintenance -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
-                    <select formControlName="glMaintenanceId"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                      <option value="">Select GL Maintenance</option>
-                      <option *ngFor="let gl of glMaintenances" [value]="gl.id">
+                    <mat-select formControlName="glMaintenanceId" placeholder="Select GL Maintenance"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option value="" disabled>Select GL Maintenance</mat-option>
+                      <mat-option *ngFor="let gl of glMaintenances" [value]="gl.id">
                         {{ gl.glName }} ({{ gl.glNumber }})
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                     <div
                       *ngIf="chargeForm.get('glMaintenanceId')?.invalid && chargeForm.get('glMaintenanceId')?.touched"
                       class="text-red-600 text-xs mt-1">
@@ -522,12 +522,12 @@
                   <!-- Apply On -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Apply On *</label>
-                    <select formControlName="sourceType"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select...</option>
-                      <option value="SOURCE">Source</option>
-                      <option value="DESTINATION">Destination</option>
-                    </select>
+                    <mat-select formControlName="sourceType" placeholder="Select..."
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option value="" disabled>Select...</mat-option>
+                      <mat-option value="SOURCE">Source</mat-option>
+                      <mat-option value="DESTINATION">Destination</mat-option>
+                    </mat-select>
                     <div *ngIf="chargeForm.get('sourceType')?.invalid && chargeForm.get('sourceType')?.touched"
                       class="text-red-600 text-xs mt-1">
                       Apply On is required
@@ -537,12 +537,12 @@
                   <!-- Identification Method -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Identification Method *</label>
-                    <select formControlName="identificationType"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select...</option>
-                      <option value="COLUMN_MATCH">Check column value</option>
-                      <option value="GROUP_AMOUNT">Group & least amount</option>
-                    </select>
+                    <mat-select formControlName="identificationType" placeholder="Select..."
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option value="" disabled>Select...</mat-option>
+                      <mat-option value="COLUMN_MATCH">Check column value</mat-option>
+                      <mat-option value="GROUP_AMOUNT">Group &amp; least amount</mat-option>
+                    </mat-select>
                     <div
                       *ngIf="chargeForm.get('identificationType')?.invalid && chargeForm.get('identificationType')?.touched"
                       class="text-red-600 text-xs mt-1">
@@ -557,24 +557,24 @@
                   <!-- Column -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Column *</label>
-                    <select formControlName="column"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                      <option value="">Select column</option>
-                      <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
+                    <mat-select formControlName="column" placeholder="Select column"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option value="" disabled>Select column</mat-option>
+                      <mat-option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
                         {{ col.headerName }} ({{ col.columnName }})
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                   </div>
                   <!-- Operator -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                    <select formControlName="operator"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select Operator</option>
-                      <option *ngFor="let op of operators" [value]="op">
+                    <mat-select formControlName="operator" placeholder="Select Operator"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option value="" disabled>Select Operator</mat-option>
+                      <mat-option *ngFor="let op of operators" [value]="op">
                         {{ op }}
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                   </div>
                   <!-- Value -->
                   <div>
@@ -591,13 +591,13 @@
                   <!-- Group By Column -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Group By Column *</label>
-                    <select formControlName="column"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                      <option value="">Select column</option>
-                      <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
+                    <mat-select formControlName="column" placeholder="Select column"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option value="" disabled>Select column</mat-option>
+                      <mat-option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
                         {{ col.headerName }} ({{ col.columnName }})
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                   </div>
                 </div>
 
@@ -613,7 +613,8 @@
 
           <div *ngIf="chargeIdentifiersPreview.length > 0">
             <app-dynamic-tables [columns]="chargeColumns" [data]="chargeIdentifiersPreview" [actions]="chargeActions"
-              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false"></app-dynamic-tables>
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false"
+              [showAddButton]="false"></app-dynamic-tables>
           </div>
           <div *ngIf="chargeIdentifiersPreview.length === 0 && hasCharges" class="text-center text-gray-500 py-8">
             No charge identifiers configured.

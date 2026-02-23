@@ -53,36 +53,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     reconType: new FormControl("", Validators.required)
   });
 
-  all: BehaviorSubject<any> = new BehaviorSubject([]);
-  matched: BehaviorSubject<any> = new BehaviorSubject([]);
-  mismatch: BehaviorSubject<any> = new BehaviorSubject([]);
-  pending: BehaviorSubject<any> = new BehaviorSubject([]);
-  manual: BehaviorSubject<any> = new BehaviorSubject([]);
-  debit: BehaviorSubject<any> = new BehaviorSubject([]);
-  charges: BehaviorSubject<any> = new BehaviorSubject([]);
-  reversal: BehaviorSubject<any> = new BehaviorSubject([]);
-  spillovers: BehaviorSubject<any> = new BehaviorSubject([]);
-  paidin: BehaviorSubject<any> = new BehaviorSubject([]);
-
-  isDataFetched: boolean = false;
   isLoading: boolean = false;
-  dateString: string;
 
   statuses: ReconStatus[] = [];
-  dynamicStatusCards: DynamicCard[] = [];
   latestStatusBreakdown: any = {};
 
   allRecords = 0;
   matchedRecords = 0;
   mismatchRecords = 0;
-  pendingRecords: number = 0;
   manualRecords: number = 0;
-  spillOverRecords: number = 0;
-  paidInRecords: number = 0;
-  debitRecords: number = 0;
-  reversalRecords: number = 0;
-  chargeRecords: number = 0;
-  finChargesRecords: number = 0;
+
   summary: any;
 
   selectedProcessingDate!: string;
@@ -105,10 +85,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   direction = "asc";
 
   selectedReconType: string = '';
-  filteredModuleTypes: string[] = [];
   moduleTypes: { id: number; name: string }[] = [];
-  selectedModuleId!: number;
-  selectedDate: string = '';
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
     id: index,
     name: value
@@ -117,7 +94,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   currentSearchValue: string = '';
 
   currentSelectedDate!: string;
-  selectedStatus: string;
   parentContainers: DynamicCard[][] = [[], [], []];
 
   activeTab: string = 'All Records';
@@ -182,7 +158,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   currentPage = 0;
   pageSize = 10;
   totalElements = 0;
-  currentTabData: any[] = [];
   columnPreferences: any[] = []
   moduleStatuses: any[] = []
   columnReference: Record<string, string[]> = {};

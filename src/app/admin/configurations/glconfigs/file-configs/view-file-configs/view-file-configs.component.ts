@@ -150,9 +150,9 @@ export class ViewFileConfigsComponent implements OnInit {
     ],
     actions: [
       {
-        label: 'Edit',
-        icon: 'edit',
-        onClick: (row: any) => this.editSourceLocation(row)
+        label: 'View',
+        icon: 'visibility',
+        onClick: (row: any) => this.viewSourceLocation(row)
       }
     ]
   }
@@ -179,9 +179,9 @@ export class ViewFileConfigsComponent implements OnInit {
     );
   }
 
-  editSourceLocation(row: any): void {
+  viewSourceLocation(row: any): void {
     this.router.navigate([
-      '/admin/configurations/source-locations/edit',
+      '/admin/configurations/src-location/file-sources/view',
       row.id
     ]);
   }

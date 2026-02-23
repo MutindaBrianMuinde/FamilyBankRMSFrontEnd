@@ -54,7 +54,7 @@ const routes: Routes = [
     component: AddCurrencyComponent,
   },
   {
-    path: "view-currency/:id",
+    path: "glconfigs/currency/view/:id",
     component: ViewCurrencyComponent,
   },
   {
