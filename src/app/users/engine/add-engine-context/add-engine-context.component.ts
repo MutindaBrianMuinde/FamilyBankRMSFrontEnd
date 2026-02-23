@@ -166,4 +166,40 @@ private createForm(): void {
 
 
 
+    private fetchEngineContext(): void {
+    if (!this.engineContextId) return;
+    this.loading = true;
+
+    this.configservice
+      .getEngineContextById(this.engineContextId)
+      .pipe(
+        finalize(() => (this.loading = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (data: any) => {
+          this.populateForm(data);
+        },
+        error: () => {
+          this.snackBar.open('Failed to load engine context', 'Close', { duration: 3000 });
+        },
+      });
+  }
+
+
+
+   private populateForm(data: any): void {
+    this.engineContextForm.patchValue({
+      moduleTypeId: data.moduleTypeId,
+      sourceType: data.sourceType,
+      columnName: data.columnName,
+      operation: data.operation,
+      operationValue: data.operationValue,
+      active: data.active ?? true,
+      description: data.description || '',
+      engageValueStreaming: data.engageValueStreaming ?? false,
+    });
+  }
+
+
 }
