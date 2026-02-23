@@ -258,29 +258,6 @@ export class ReconService {
     );
   }
 
-  // getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
-  //   const params = new HttpParams()
-  //     .set('page', page.toString())
-  //     .set('size', size.toString())
-  //     .set('sortBy', sortBy)
-  //     .set('direction', direction);
-
-  //   return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
-  //     map(response => {
-  //       console.log('Module types response:', response);
-  //       const data = response.result?.data || response.data || [];
-  //       return Array.isArray(data)
-  //         ? data.map((item: any) => ({
-  //           id: item.id,
-  //           name: item.moduleName || item.name
-  //         }))
-  //         : [];
-  //     })
-  //   );
-  // }
-
-
-
   //Test SFTP Connection
   testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {
     console.log('Testing SFTP connection:', request);

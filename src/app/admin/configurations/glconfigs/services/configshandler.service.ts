@@ -7,6 +7,15 @@ import { HttpParams } from "@angular/common/http";
 
 
 
+export interface GlSearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
+
 
 interface ApiResponse {
   result?: {
@@ -195,9 +204,12 @@ getAllModuleTypes(
   }
 
 
+
+
   updateModuleType(id: number, data: any): Observable<any> {
     return this.http.put(`${this.moduleType_url}/update/${id}`, data);
   }
+
 
   deleteModuleType(id: number): Observable<any> {
     return this.http.put(`${this.moduleType_url}/soft-delete/${id}`, {});
@@ -205,6 +217,9 @@ getAllModuleTypes(
 
   getModuleTypeById(id: number): Observable<any> {
     return this.http.get(`${this.moduleType_url}/${id}`);
+  }
+  getSessionsPergl(glMaintenanceId: number): Observable<any> {
+    return this.http.get(`${this.moduleType_url}/getSessionsPergl/${glMaintenanceId}`);
   }
 
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
@@ -309,6 +324,26 @@ getAllModuleTypes(
       { params },
     );
   }
+
+
+
+  searchAllGlmaintenance(params: {
+  page: number;
+  size: number;
+  sortBy?: string;
+  direction?: string;
+  searchValue?: string;
+}): Observable<GlSearchResult> {
+  return this.http.get<any>(`${this.glmaintenance_url}/search`, { params }).pipe(
+    map(response => ({
+      data: response.result?.data || [],
+      currentPage: response.result?.currentPage ?? 0,
+      totalItems: response.result?.totalItems ?? 0,
+      totalPages: response.result?.totalPages ?? 0,
+      message: response.message || '',
+    }))
+  );
+}
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */

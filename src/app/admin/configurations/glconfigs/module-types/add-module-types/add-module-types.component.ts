@@ -37,6 +37,8 @@ interface ModuleTypeData {
   autoPosting: boolean;
   postingFile: boolean;
   hasBridgeFile: boolean;
+  hasSessions: boolean;
+  sessions: string[];
   processType: string;
   reconType: ReconType;
   subsidiaryId: number;
@@ -65,6 +67,9 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   // Lookup Data
   subsidiaries: LookupItem[] = [];
   filteredSubsidiaries!: Observable<LookupItem[]>;
+
+
+   sessions: string[] = [];
   
   // Mode
   mode: 'create' | 'edit' = 'create';
@@ -122,11 +127,39 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       hasDestBalance: [false],
       autoPosting: [false],
       postingFile: [false],
-      hasBridgeFile: [false]
+      hasBridgeFile: [false],
+      hasSessions: [false],
+
     });
 
     return form;
   }
+
+
+    trackByIndex(index: number): number {
+    return index;
+  }
+
+  addSession(): void {
+    this.sessions.push('');
+  }
+
+  removeSession(index: number): void {
+    this.sessions.splice(index, 1);
+  }
+
+
+
+     onSessionInput(event: Event, index: number): void {
+    const input = event.target as HTMLInputElement;
+    const numeric = input.value.replace(/\D/g, '').slice(0, 4);
+   if (input.value !== numeric) {
+      input.value = numeric;
+    }
+    
+    this.sessions[index] = numeric;
+  }
+
 
 private fetchModuleType(): void {
   this.loading = true;
@@ -255,10 +288,16 @@ private fetchModuleType(): void {
       hasDestBalance: moduleType.hasDestBalance || false,
       autoPosting: moduleType.autoPosting || false,
       postingFile: moduleType.postingFile || false,
-      hasBridgeFile: moduleType.hasBridgeFile || false
+      hasBridgeFile: moduleType.hasBridgeFile || false,
+      hasSessions: moduleType.hasSessions || false,
     });
 
-    // Add status field in edit mode
+    // Populate sessions array from backend response
+    if (moduleType.hasSessions && Array.isArray(moduleType.sessions)) {
+      this.sessions = [...moduleType.sessions];
+    } else {
+      this.sessions = [];
+    }
     if (this.mode === 'edit') {
       this.moduleForm.addControl('status', this.fb.control(moduleType.status || true));
     }
@@ -301,6 +340,18 @@ private fetchModuleType(): void {
       return;
     }
 
+
+
+ const hasSessions = this.moduleForm.value.hasSessions ?? false;
+
+    // Guard: if hasSessions is true, at least one non-empty session must exist
+    if (hasSessions && this.sessions.filter(s => s.trim()).length === 0) {
+      this.snackBar.open('Please add at least one session when "Has Sessions" is enabled', 'Close', { duration: 3000 });
+      return;
+    }
+
+
+
     this.loading = true;
     
     // Construct payload exactly as backend expects
@@ -317,6 +368,8 @@ private fetchModuleType(): void {
       autoPosting: this.moduleForm.value.autoPosting ?? false,
       postingFile: this.moduleForm.value.postingFile ?? false,
       hasBridgeFile: this.moduleForm.value.hasBridgeFile ?? false,
+      hasSessions,
+      sessions: hasSessions ? this.sessions.filter(s => s.trim()) : [],
       processType: this.moduleForm.value.processType,
       reconType: this.moduleForm.value.reconType,
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0
