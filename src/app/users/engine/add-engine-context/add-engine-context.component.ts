@@ -17,6 +17,28 @@ export enum AmountOperation {
   MULTIPLY = 'MULTIPLY',
 }
 
+
+export enum SourceType {
+  SOURCE = 'SOURCE',
+  THIRD_PARTY = 'THIRD_PARTY',
+}
+
+interface EngineContextPayload {
+  moduleTypeId: number;
+  sourceType: string;
+  columnName: string;
+  operation: AmountOperation;
+  operationValue: number;
+  active: boolean;
+  description: string;
+  engageValueStreaming: boolean;
+}
+
+interface ModuleTypeLookup {
+  id: number;
+  moduleName: string;
+}
+
 @Component({
   selector: 'app-add-engine-context',
   standalone: false,
