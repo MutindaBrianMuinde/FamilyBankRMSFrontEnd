@@ -121,7 +121,6 @@
                                 <!-- SELECT ALL CHECKBOX -->
                                 <ng-container *ngSwitchCase="'checkbox'">
                                     <input
-                                    *ngIf="showSelectColumn"
                                     type="checkbox"
                                     [checked]="isAllSelected()"
                                     [indeterminate]="isIndeterminate()"
@@ -193,7 +192,6 @@
                                 <!-- ROW CHECKBOX -->
                                 <ng-container *ngSwitchCase="'checkbox'">
                                     <input
-                                    *ngIf="showSelectColumn"
                                     type="checkbox"
                                     [checked]="selection.isSelected(row)"
                                     (click)="toggleRow(row, $event)"
