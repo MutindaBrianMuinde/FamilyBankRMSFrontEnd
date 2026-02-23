@@ -148,8 +148,18 @@
                 {{ getStatusBadgeClass(row?.[col.field]).text }}
               </span>
 
-              <span *ngSwitchCase="'date'" class="text-center block">
+              <!-- <span *ngSwitchCase="'date'" class="text-center block">
                 {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
+              </span> -->
+
+              <span *ngSwitchCase="'date'" class="text-center block">
+                <ng-container *ngIf="col.field === 'createdAt'; else normalField">
+                  {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy, HH:mm' }}
+                </ng-container>
+
+                <ng-template #normalField>
+                  {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
+                </ng-template>
               </span>
 
               <span *ngSwitchDefault class="truncate block cursor-pointer text-left"

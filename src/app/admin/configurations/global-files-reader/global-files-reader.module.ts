@@ -19,12 +19,13 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'; 
 import {MatAutocompleteModule} from '@angular/material/autocomplete';
 import { PreviewconfigDialogComponent } from './dialogs/previewconfig-dialog/previewconfig-dialog.component';
+import { ViewGfrConfigurationComponent } from './pages/view-gfr-configuration/view-gfr-configuration.component';
 
 
 @NgModule({
   declarations: [
 
-    MaintainGfrConfigurationComponent, AddGfrConfigurationComponent, PreviewconfigDialogComponent
+    MaintainGfrConfigurationComponent, AddGfrConfigurationComponent, PreviewconfigDialogComponent, ViewGfrConfigurationComponent
   ],
   imports: [
     CommonModule,
