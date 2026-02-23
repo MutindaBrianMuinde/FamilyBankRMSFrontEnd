@@ -1,5 +1,5 @@
 import { Component, OnInit } from "@angular/core";
-import { FormBuilder, UntypedFormGroup } from "@angular/forms";
+import { FormBuilder, FormGroup, UntypedFormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { takeUntil } from "rxjs";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
@@ -12,6 +12,7 @@ import { NestedTreeControl } from "@angular/cdk/tree";
 import { MatTreeNestedDataSource } from "@angular/material/tree";
 import { SelectionModel } from "@angular/cdk/collections";
 import { UserError } from "../../../../shared/data/error";
+import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 
 interface Node {
   name: string;
@@ -64,13 +65,29 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
     !!node.children && node.children.length > 0;
   isLoading = true;
 
+  roleForm!: FormGroup;
+    accessPoliciesTableColumns: any[] = [
+    { label: 'Select', field: 'select', type: 'checkbox' },
+    { label: 'Policy Name', field: 'policyName' },
+    { label: 'Policy Description', field: 'policyDescription' },
+    { label: 'Modules', field: 'modules' },
+  ]
+
 constructor(
   private route: ActivatedRoute,
   private router: Router,
   private notificationAPI: NotificationService,
-  private roleService: RoleService
+  private accessPolicyService: AccessPolicy,
+  private roleService: RoleService,
+  private formBuilder: FormBuilder,
 ) {
   super();
+  this.roleForm = this.formBuilder.group({
+    roleName: ['',[Validators.required]],
+    roleDescription: ['', [Validators.required]],
+    policyId: [[], [Validators.required]],
+    allPolicies: [false, [Validators.required]],
+  });
 }
 
 ngOnInit() {
@@ -329,5 +346,43 @@ loadRole(id: string) {
   removeSelected(each: String) {
     //@ts-ignore
     this.childChanged(this.nodesDict[each]);
+  }
+  accessPolicies: any[] = [];
+    //Pagination & Sorting
+  page: number = 0;
+  size: number = 10;
+  direction: string = 'asc';
+  sortBy: string = 'id';
+  searchAccessPolicies(searchTerm: string) {
+    this.loading = true;
+    const params = {
+      page: this.page,
+      size: this.size,
+      direction: this.direction,
+      sortBy: this.sortBy,
+      searchTerm: searchTerm
+    }
+    this.accessPolicyService.searchAccessPolicies(params).subscribe({
+      next: (response: any) => {
+        this.accessPolicies = response.result?.data || [];
+        console.log('Fetched access policies:', this.accessPolicies);
+        this.loading = false;
+      },
+      error: (error: any) => {
+        console.log('error loading access policies', error);
+        this.loading = false;
+      }
+    });
+  }
+
+
+  handleAccessPolicySelection(selectedPolicies: any[] | boolean) {
+    if (Array.isArray(selectedPolicies)) {
+      this.roleForm.get('policyId')?.setValue(selectedPolicies);
+      this.roleForm.get('allPolicies')?.setValue(false);
+    } else if ((typeof selectedPolicies === 'boolean') && selectedPolicies === true) {
+      this.roleForm.get('policyId')?.setValue([]);
+      this.roleForm.get('allPolicies')?.setValue(true);
+    }
   }
 }
