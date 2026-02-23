@@ -45,6 +45,125 @@ interface ModuleTypeLookup {
   templateUrl: './add-engine-context.component.html',
   styleUrl: './add-engine-context.component.scss',
 })
-export class AddEngineContextComponent {
+export class AddEngineContextComponent  implements OnInit, OnDestroy {
+
+  engineContextForm!: FormGroup;
+
+
+   // Enums exposed to template
+  amountOperations: AmountOperation[] = Object.values(AmountOperation);
+
+  sourceTypes = [
+    { value: 'SOURCE', label: 'Core' },
+    { value: 'THIRD_PARTY', label: 'Third Party' },
+  ];
+
+
+  moduleTypes: ModuleTypeLookup[] = [];
+  amountColumns: string[] = [];
+
+
+
+  loading = false;
+  loadingModuleTypes = false;
+  loadingColumns = false;
+
+
+
+  mode: 'create' | 'edit' = 'create';
+  private engineContextId: number | null = null;
+
+  private destroy$ = new Subject<void>();
+
+
+
+
+   constructor(
+    private fb: FormBuilder,
+    private router: Router,
+    private route: ActivatedRoute,
+    private configservice: ConfigshandlerService,
+    private snackBar: MatSnackBar,
+    private dialog: MatDialog
+  ) {}
+
+  ngOnInit(): void {
+    this.createForm();
+    this.loadModuleTypes();
+    this.loadAmountColumns();
+
+    const url = this.router.url;
+    const idParam = this.route.snapshot.paramMap.get('id');
+
+    if (url.includes('/edit/')) {
+      this.mode = 'edit';
+      this.engineContextId = +idParam!;
+      this.fetchEngineContext();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+private createForm(): void {
+    this.engineContextForm = this.fb.group({
+      moduleTypeId: [null, Validators.required],
+      sourceType: ['', Validators.required],
+      columnName: ['', Validators.required],
+      operation: ['', Validators.required],
+      operationValue: [null, [Validators.required, Validators.min(0)]],
+      active: [true],
+      description: [''],
+      engageValueStreaming: [false],
+    });
+  }
+
+
+  private loadModuleTypes(): void {
+    this.loadingModuleTypes = true;
+    this.configservice
+      .getAllModuleTypes(0, 1000, 'id', 'asc')
+      .pipe(
+        finalize(() => (this.loadingModuleTypes = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (data: any[]) => {
+          this.moduleTypes = data
+            .filter((m: any) => m.status === true || m.status === undefined)
+            .map((m: any) => ({
+              id: m.id,
+              moduleName: m.moduleName,
+            }));
+        },
+        error: () => {
+          this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
+        },
+      });
+  }
+
+
+
+  private loadAmountColumns(): void {
+    this.loadingColumns = true;
+    this.configservice
+      .getAmountColumns()
+      .pipe(
+        finalize(() => (this.loadingColumns = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (columns: string[]) => {
+          this.amountColumns = columns;
+        },
+        error: () => {
+          this.snackBar.open('Failed to load amount columns', 'Close', { duration: 2000 });
+        },
+      });
+  }
+
+
 
 }
