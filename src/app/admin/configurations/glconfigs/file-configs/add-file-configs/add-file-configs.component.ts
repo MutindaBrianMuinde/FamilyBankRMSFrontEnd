@@ -177,7 +177,16 @@ private listenToGLChanges(): void {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          this.populateForm(res.result || res);
+          const data = res.result || res;
+          this.populateForm(data);
+
+
+              if (data.glMaintenanceId) {
+            this.fetchSessionsForGLThenPatch(data.glMaintenanceId, data.sessionId);
+          }
+
+
+
           if (this.mode === 'view') {
             this.configForm.disable();
           } else if (this.mode === 'edit') {
