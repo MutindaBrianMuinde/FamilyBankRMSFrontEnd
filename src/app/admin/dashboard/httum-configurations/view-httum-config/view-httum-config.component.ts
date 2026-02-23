@@ -136,7 +136,7 @@ export class ViewHttumConfigComponent {
       },
       {
         label: 'Narration Config',
-        icon: 'conditions_icon.svg',
+        icon: 'gl_icon.svg',
         data: narrationConfigs,
         columns: [
           { label: 'Custom Text', field: 'customText' },
