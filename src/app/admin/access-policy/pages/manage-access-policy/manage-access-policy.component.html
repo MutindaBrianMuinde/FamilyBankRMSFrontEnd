@@ -58,7 +58,7 @@
 
                         <!-- Module Type -->
                         <div>
-                            <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
                             <div class="relative flex items-center">
                                 <input type="text" formControlName="moduleTypeId" [matAutocomplete]="moduleAuto"
                                     (input)="searchModuleTypes($event)" placeholder="Filter by module type..."
@@ -81,29 +81,30 @@
                             </mat-autocomplete>
                         </div>
 
-                            <div>
-                                <label class="block text-xs font-medium text-gray-600 mb-1">Policy Description *</label>
-                                <textarea formControlName="policyDescription" [disabled]="mode === 'view'" rows="3"
-                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400"
-                                    placeholder="Enter Policy Description"></textarea>
+                         <div class="col-span-full md:col-span-2">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Policy Description *</label>
+                            <textarea formControlName="policyDescription" [disabled]="mode === 'view'" rows="3"
+                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400"
+                                placeholder="Enter Policy Description"></textarea>
 
-                            </div>
-                    </div>
-
-                    <div class="flex justify-end mt-4">
-                        <button (click)="submitForm()"
-                            [disabled]="loading || (mode !== 'view' && !accessPolicyForm.valid)"
-                            class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
-                            Submit
-                        </button>
+                        </div>
                     </div>
                 </form>
 
-
                 <!-- Permissions Table -->
                 <div class="permissions-table-section">
-                
-                    </div>
+                    <app-dynamic-tables-inbuilt-search [pageTitle]="'Permissions'" [pageSubtitle]="'Manage permissions'"
+                        [TableSubtitle] [TableSubtitle]="'List of all permissions'" [columns]="permissionTableColumns" (selectionChange)="handlePermissionSelection($event)"
+                        [data]="permissions" [actions]="[]" [showSearch]="true" (search)="searchPermissions($event)" [buttons]="[]" [showExcel]="false"
+                        [showPdf]="false" [showAddButton]="false"></app-dynamic-tables-inbuilt-search>
+                </div>
+
+                <div class="flex justify-end mt-4">
+                    <button (click)="submitForm()" [disabled]="loading || (mode !== 'view' && !accessPolicyForm.valid)"
+                        class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
+                        Submit
+                    </button>
+                </div>
             </div>
         </div>
     </div>
