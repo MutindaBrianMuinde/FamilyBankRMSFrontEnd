@@ -145,7 +145,7 @@ export class EngineContextComponent  implements OnInit {
 
 addEngineContext(): void {
     this.router.navigate([
-      "/admin/configurations/module-types/add",
+      "/users/engine-context/add",
     ]);
   }
 
