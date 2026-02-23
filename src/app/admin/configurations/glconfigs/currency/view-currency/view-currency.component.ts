@@ -1,6 +1,16 @@
-import { Component, Inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { ConfigshandlerService } from '../../services/configshandler.service';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { UserService } from 'src/app/data/services/user.service';
+import { User } from 'src/app/core/models/user';
+import { Subject, takeUntil } from 'rxjs';
+import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { MatDialog } from '@angular/material/dialog';
+import { AddCurrencyComponent } from '../add-currency/add-currency.component';
 
 @Component({
   selector: 'app-view-currency',
@@ -9,46 +19,180 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
   standalone: false,
 
 })
-export class ViewCurrencyComponent {
-  currency: any;
+export class ViewCurrencyComponent implements OnInit, OnDestroy {
+  private subject = new Subject<void>();
+  currency!: any;
+  loading = true;
+
   isLoading = true;
+  dataSource!: MatTableDataSource<any>;
+  @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
+  @ViewChild(MatSort, { static: true }) sort: MatSort;
+  @ViewChild("filter", { static: true }) filter: ElementRef;
+
+  glAccounts: any[] = [];
+  page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "asc";
+
+  headerTitle = 'Currency Details';
+  headerSubtitle = 'View currency configuration';
+
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+  tabs: ViewTab<any>[] = [];
 
   constructor(
+    private route: ActivatedRoute,
+    private router: Router,
     private configService: ConfigshandlerService,
-    public dialogRef: MatDialogRef<ViewCurrencyComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { id: string }
+    private snackbar: SnackbarService,
+    private dialog: MatDialog 
   ) { }
+  @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
+
   ngOnInit(): void {
-    this.loadCurrency();
+    const idParam = this.route.snapshot.paramMap.get('id');
+
+    if (idParam) {
+      const id = Number(idParam);
+      this.loadCurrency(id);
+    }
   }
 
-  loadCurrency() {
-    this.isLoading = true;
-    const currencyId = Number(this.data.id); 
-    this.configService.getCurrencyById(currencyId).subscribe({
-      next: (res: any) => {
-        this.currency = res; 
-        this.isLoading = false;
+  loadCurrency(id: number): void {
+    this.loading = true;
+
+    this.configService.getCurrencyById(id).subscribe({
+      next: (res) => {
+        this.currency = res;
+        this.buildView(res);
+        this.getGlAccounts();
+        this.loading = false;
       },
-      error: (err) => {
-        console.error('Error fetching currency:', err);
-        this.isLoading = false;
-      },
+      error: () => {
+        this.loading = false;
+      }
     });
   }
 
-  close() {
-    this.dialogRef.close();
+  getGlAccounts(): void {
+    if (!this.currency?.id) return;
+
+    this.isLoading = true;
+
+    this.configService
+      .getAllGLAccounts()
+      .subscribe({
+        next: (res: any) => {
+          const allAccounts = res.result?.data || [];
+
+          // Filter by matching currencyId
+          this.glAccounts = allAccounts.filter(
+            (account: any) => account.currencyId === this.currency.id
+          );
+
+          const glAccountTab = this.tabs.find(tab => tab.label === 'GL Accounts');
+
+          if (glAccountTab) {
+            glAccountTab.data = this.glAccounts;
+
+            if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(glAccountTab)) {
+              this.viewDetailsComponent.applyFilter();
+            }
+          }
+
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError("Failed to load GL Accounts: " + err.message);
+          this.isLoading = false;
+        },
+      });
   }
 
-  getCreatedAt(): Date | null {
-    if (!this.currency?.createdAt) return null;
-    const c = this.currency.createdAt;
-    return new Date(
-      c[0],
-      c[1] - 1,
-      c[2],
-      c[3], c[4], c[5], c[6] / 1000000
-    );
+  formatDotNetDate(dateArray: number[]): string {
+    if (!dateArray || dateArray.length < 3) return '';
+    const [year, month, day] = dateArray;
+    const jsDate = new Date(year, month - 1, day);
+    const dayStr = jsDate.getDate().toString().padStart(2, '0');
+    const monthStr = (jsDate.getMonth() + 1).toString().padStart(2, '0');
+    const yearStr = jsDate.getFullYear();
+
+    return `${dayStr}/${monthStr}/${yearStr}`;
+  }
+
+  buildView(data: any, users: any[] = []): void {
+    this.leftColumnFields = [
+      { label: 'Currency Name', value: data.currencyName },
+      { label: 'Status', value: data.status ? 'Active' : 'Inactive' },
+    ];
+
+    this.rightColumnFields = [
+      { label: 'Created By', value: data.createdBy },
+      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
+    ];
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editCurrency()
+      }
+    ];
+
+    const formattedUsers = users.map(u => ({
+      ...u,
+      roles: u.roles.map((r: any) => r.name).join(', ')
+    }));
+
+    this.tabs = [
+      {
+        label: 'GL Accounts',
+        icon: 'gl_icon.svg',
+        data: this.glAccounts ?? [],
+        columns: [
+          { label: 'Gl Account', field: 'glName' },
+          { label: 'Gl Number', field: 'glNumber' },
+          { label: 'Statement Account Number', field: 'statementAccountNumber' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+        actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id]),
+          }
+        ]
+      },
+    ];
+  }
+
+  back(): void {
+    this.router.navigate(['/admin/configurations/glconfigs/currency']);
+  }
+
+  editCurrency(): void {
+    if (!this.currency) return;
+
+    const dialogRef = this.dialog.open(AddCurrencyComponent, {
+      width: "860px",
+      maxWidth: "95vw",
+      minHeight: "50vh",
+      autoFocus: false,
+      disableClose: false,
+      data: { mode: 'update', row: this.currency },
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      this.loadCurrency(this.currency.id);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.subject.next();
+    this.subject.complete();
   }
 }

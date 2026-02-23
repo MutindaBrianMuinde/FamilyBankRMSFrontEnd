@@ -63,7 +63,7 @@ export class HttumRecordsComponent implements OnInit {
   ];
 
   approvedColumns = [
-    { label: "ID", field: "id" },
+    { label: "#", field: "index" },
     { label: "RRN", field: "rrn", width: "20ch" },
     { label: "Narration", field: "narration", width: "20ch" },
     { label: "Credit", field: "forAcid", width: "20ch" },
@@ -73,7 +73,7 @@ export class HttumRecordsComponent implements OnInit {
   ];
 
   postedColumns = [
-    { label: "ID", field: "id" },
+    { label: "#", field: "index" },
     { label: "RRN", field: "rrn", width: "20ch" },
     { label: "Narration", field: "narration", width: "20ch" },
     { label: "Credit", field: "forAcid", width: "20ch" },
@@ -83,7 +83,7 @@ export class HttumRecordsComponent implements OnInit {
   ];
 
   failedColumns = [
-    { label: "ID", field: "id" },
+    { label: "#", field: "index" },
     { label: "RRN", field: "rrn", width: "20ch" },
     { label: "Narration", field: "narration" },
     { label: "Credit", field: "forAcid" },

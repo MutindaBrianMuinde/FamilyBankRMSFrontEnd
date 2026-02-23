@@ -47,7 +47,7 @@ export class ManualTriggersComponent implements OnInit {
   selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
 
   baseColumns = [
-    { label: 'ID', field: 'index' },
+    { label: '#', field: 'index' },
     { label: 'action', field: 'action' },
     { label: 'Recon Date', field: 'reconDate', type: 'date' },
     { label: 'Requested At', field: 'requestedAt', type: 'date' },
@@ -57,7 +57,7 @@ export class ManualTriggersComponent implements OnInit {
   ];
 
   rejectedColumns = [
-    { label: 'ID', field: 'index' },
+    { label: '#', field: 'index' },
     { label: 'action', field: 'action' },
     { label: 'Recon Date', field: 'reconDate', type: 'date' },
     { label: 'Requested At', field: 'requestedAt', type: 'date' },
@@ -69,7 +69,7 @@ export class ManualTriggersComponent implements OnInit {
   ];
 
   pendingColumns = [
-    { label: 'ID', field: 'index' },
+    { label: '#', field: 'index' },
     { label: 'action', field: 'action' },
     { label: 'Recon Date', field: 'reconDate', type: 'date' },
     { label: 'Requested At', field: 'requestedAt', type: 'date' },

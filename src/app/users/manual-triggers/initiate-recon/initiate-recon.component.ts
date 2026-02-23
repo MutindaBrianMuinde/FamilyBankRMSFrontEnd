@@ -38,6 +38,7 @@ export class InitiateReconComponent {
 
   transactions: any[] = [];
   glSearch: string = "";
+  maxDate = new Date().toISOString().split("T")[0];
 
   filteredModuleTypes!: Observable<LookupItem[]>;
   moduleTypeId: number;

@@ -1,8 +1,15 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of } from 'rxjs';               // ← add of here
+import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
+
+interface ApiResponse {
+  result?: {
+    data?: any[];
+  };
+  data?: any[];
+}
 
 export interface MatchingConfig {
   id?: number;
@@ -144,17 +151,37 @@ export class MatchingConfigurationsService {
   }
 
   // Module Types
-  getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<ModuleType[]> {
-    const params = { page: page.toString(), size: size.toString(), sortBy, direction };
-    return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
+  getAllModuleTypes(
+    page: number = 0,
+    size: number = 1000,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<ModuleType[]> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<ApiResponse>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
       map(response => {
-        const data = response.result?.data || response;
-        return Array.isArray(data)
-          ? data.map((item: any) => ({
-            id: item.id,
-            name: item.name || item.moduleName
-          }))
-          : [];
+        const data = response?.result?.data ?? response?.data ?? [];
+
+        if (!Array.isArray(data)) {
+          console.warn('Expected array but received:', data);
+          return [];
+        }
+
+        return data.map((item, index) => ({
+          ...item,
+          id: item.id,
+          name: item.name || item.moduleName,
+          index: index + 1
+        })) as ModuleType[];
+      }),
+      catchError(error => {
+        console.error('Failed to fetch module types:', error);
+        return of([]);
       })
     );
   }

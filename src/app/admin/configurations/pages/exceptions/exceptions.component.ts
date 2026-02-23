@@ -65,7 +65,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   // Table properties
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Module Type", field: "moduleName" },
     { label: "GL Account", field: "glName" },
     { label: "File Name", field: "fileName" },

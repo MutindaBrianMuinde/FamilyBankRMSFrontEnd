@@ -27,7 +27,7 @@ export class AuditingComponent implements OnInit {
   auditData: AuditData[] = [];
 
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Module", field: "moduleType" },
     { label: "Event Type", field: "eventType" },
     { label: "User", field: "userEmail" },

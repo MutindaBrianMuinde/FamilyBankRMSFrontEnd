@@ -91,7 +91,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
   contextMenuPosition = { x: "0px", y: "0px" };
 
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Firstname", field: "firstName" },
     { label: "Lastname", field: "lastName" },
     { label: "Username", field: "username", width: "14ch" },

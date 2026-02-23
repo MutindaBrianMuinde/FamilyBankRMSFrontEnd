@@ -30,7 +30,7 @@ export interface FileConfiguration {
 })
 export class FileConfigsComponent implements OnInit, AfterViewInit {
   columns = [
-    { label: "ID", field: "index", width: "5ch" },
+    { label: "#", field: "index", width: "5ch" },
     { label: "File Name", field: "fileName", width: "15ch" },
      { label: "GL Account", field: "glMaintenanceName", width: "15ch" },
     { label: "File Extension", field: "fileExtension", width: "7ch" },

@@ -45,7 +45,7 @@ interface FileSource {
 export class MaintainSrcLocationComponent implements OnInit {
   columns = [
     {
-      label: "ID",
+      label: "#",
       field: "index",
       width: "5ch"
     },
