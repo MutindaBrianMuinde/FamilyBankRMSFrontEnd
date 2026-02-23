@@ -26,6 +26,11 @@ interface LookupItem {
   code?: string;
 }
 
+interface SessionItem {
+  id: number;
+  name: string;
+}
+
 interface FileConfigurationData {
   glMaintenanceId: number;
   fileType: FileType;
@@ -34,6 +39,8 @@ interface FileConfigurationData {
   fileExtension: string;
   fileDateFormat: string;
   status: boolean;
+  sessionId?: number | null;
+
 }
 
 @Component({
@@ -63,6 +70,13 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   showBulkUpload = false;
   glAccounts: LookupItem[] = [];
   loadingGLAccounts = false;
+
+
+  sessions: SessionItem[] = [];
+  loadingSessions = false;
+  hasSessions = false;
+
+
   mode: "add" | "edit" | "view" = "add";
   fileConfigurationId?: number;
   selectedFile: File | null = null;
@@ -91,7 +105,60 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
 
     this.setupRouteParams();
     this.loadGLAccounts();
+    this.listenToGLChanges();
+
   }
+
+
+
+private listenToGLChanges(): void {
+    this.configForm.get('glMaintenanceId')?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((glId: number | null) => {
+        // Reset session state
+        this.sessions = [];
+        this.hasSessions = false;
+        this.configForm.get('sessionId')?.setValue(null);
+
+        if (glId) {
+          this.fetchSessionsForGL(glId);
+        }
+      });
+  }
+
+
+
+  private fetchSessionsForGL(glMaintenanceId: number): void {
+    this.loadingSessions = true;
+    this.configservice.getSessionsPergl(glMaintenanceId)
+      .pipe(
+        finalize(() => (this.loadingSessions = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response: any) => {
+          const data = response?.result || response;
+          const sessionList = Array.isArray(data) ? data : [];
+          if (sessionList.length > 0) {
+            this.sessions = sessionList.map((s: any) => ({
+              id: s.id,
+              name: s.sessionName || s.name || `Session ${s.id}`,
+            }));
+            this.hasSessions = true;
+          } else {
+            this.sessions = [];
+            this.hasSessions = false;
+          }
+        },
+        error: () => {
+          // If endpoint errors (e.g. no sessions), treat as no sessions
+          this.sessions = [];
+              this.hasSessions = false;
+        },
+      });
+  }
+          
+
 
   private setupRouteParams(): void {
     this.route.queryParamMap.subscribe(params => {

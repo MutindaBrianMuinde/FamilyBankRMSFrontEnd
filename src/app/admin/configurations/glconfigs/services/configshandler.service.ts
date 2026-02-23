@@ -218,6 +218,9 @@ getAllModuleTypes(
   getModuleTypeById(id: number): Observable<any> {
     return this.http.get(`${this.moduleType_url}/${id}`);
   }
+  getSessionsPergl(glMaintenanceId: number): Observable<any> {
+    return this.http.get(`${this.moduleType_url}/getSessionsPergl/${glMaintenanceId}`);
+  }
 
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
 
