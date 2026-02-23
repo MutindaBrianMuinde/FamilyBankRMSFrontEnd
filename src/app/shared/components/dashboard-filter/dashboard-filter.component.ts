@@ -151,11 +151,8 @@ export class DashboardFilterComponent {
     this.configService
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
-        next: (res: any[]) => {
-          this.moduleTypes = res || [];
-          this.dataSource = new MatTableDataSource(this.moduleTypes);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
+        next: (res: any) => {
+          this.moduleTypes = res|| [];
           this.isLoading = false;
         },
         error: (err) => {

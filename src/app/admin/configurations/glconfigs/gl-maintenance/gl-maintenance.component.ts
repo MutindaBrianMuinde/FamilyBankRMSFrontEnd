@@ -1,4 +1,6 @@
 import { SelectionModel } from "@angular/cdk/collections";
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { Component, OnInit, ViewChild, AfterViewInit, Input } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
@@ -6,7 +8,7 @@ import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfigshandlerService, GlSearchResult } from "../services/configshandler.service";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
 import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
@@ -55,6 +57,9 @@ export interface TableColumn {
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   @Input() columns: TableColumn[] = [];
+
+  private searchSubject = new Subject<string>();
+  private searchValue = '';
   activeActions: any[] = [];
   baseColumns = [
     { label: "#", field: "index", width: "5ch" },
@@ -67,6 +72,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   approvedByColumn = { label: "Approved By", field: "verifiedBy", width: "12ch" };
   rejectionReasonColumn = { label: "Rejection Reason", field: "reason", width: "20ch" };
   statusColumn = { label: "Status", field: "status", type: "badge", width: "12ch" };
+  direction: string;
 
   // rejectedColumns = [
   //   ...this.baseColumns,
@@ -114,9 +120,10 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 10;
+  pageSize = 100;
   sortField = "glName";
-  sortDirection = "asc";
+  sortBy = "id";
+  sortDirection = "desc";
   totalElements = 0;
 
   constructor(
@@ -150,6 +157,8 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.loadAllGLAccounts();
+    this.onSearchGLs();
+
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
@@ -172,6 +181,59 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     requests[1].subscribe(res => { this.pendingGLs = res.result?.data || res; this.updateFilteredGLs(); });
     requests[2].subscribe(res => { this.rejectedGLs = res.result?.data || res; this.updateFilteredGLs(); this.isLoading = false; });
   }
+
+
+onSearchGLs(searchTerm?: string): void {
+  if (searchTerm !== undefined) {
+    this.searchSubject.next(searchTerm);
+    return;
+  }
+
+  this.searchSubject.pipe(
+    debounceTime(400),
+    distinctUntilChanged(),
+    switchMap(term => {
+      this.isLoading = true;
+      this.currentPage = 0; 
+
+      if (!term?.trim()) {
+            return new Observable(observer => {
+          this.loadAllGLAccounts();
+          observer.complete();
+        });
+      }
+
+
+
+        return this.configService.searchAllGlmaintenance({
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection,
+          searchValue: term.trim()
+        });
+       })
+  ).subscribe({
+    next: (result: GlSearchResult) => {
+      if (!result) return; //guard for above complete() path
+      this.activeGLs = result.data.filter(g => g.approvalStatus === 'APPROVED');
+      this.pendingGLs = result.data.filter(g => g.approvalStatus === 'PENDING');
+      this.rejectedGLs = result.data.filter(g => g.approvalStatus === 'REJECTED');
+      this.updateFilteredGLs();
+      this.isLoading = false;
+      this.notificationService.alertSuccess(result.message || 'Search completed');
+    },
+    error: (err) => {
+      this.notificationService.alertError(err.error?.message || 'Search failed');
+      this.isLoading = false;
+    }
+  });
+}
+
+ngOnDestroy(): void {
+  this.searchSubject.complete();
+}
+
 
   onApprovalStatusFilterChange(statusId: string): void {
     this.selectedApprovalStatus = statusId as any;
