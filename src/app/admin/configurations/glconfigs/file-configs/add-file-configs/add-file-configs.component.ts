@@ -382,6 +382,8 @@ private listenToGLChanges(): void {
       fileExtension: this.configForm.value.fileExtension!,
       fileDateFormat: this.configForm.value.fileDateFormat!,
       status: this.configForm.value.status ?? true,
+      sessionId: this.hasSessions ? (this.configForm.value.sessionId ?? null) : null,
+
     };
     const apiCall = this.mode === "edit"
       ? this.configservice.updateFileConfiguration(this.fileConfigurationId, fileConfigData)
