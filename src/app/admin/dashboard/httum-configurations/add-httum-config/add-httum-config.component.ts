@@ -313,7 +313,8 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.showAlert('GL Entry removed successfully', 'success');
     this.saveDraftIfNotView();
   }
-loadModuleTypes(): void {
+
+  loadModuleTypes(): void {
     this.loading = true;
 
     const params = new HttpParams()
@@ -336,7 +337,8 @@ loadModuleTypes(): void {
           console.error("Error loading module types", err); 
         }
       });
-}
+  }
+  
   private loadColumns(): void {
     this.loadingColumns = true;
 

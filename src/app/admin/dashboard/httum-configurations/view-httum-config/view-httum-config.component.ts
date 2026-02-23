@@ -161,7 +161,7 @@ export class ViewHttumConfigComponent {
     console.log('Navigating to edit with data:', this.httumConfig);
   
     this.router.navigate(['edit', this.httumConfig.id], {
-      relativeTo: this.route.parent, // important
+      relativeTo: this.route.parent,
       state: { httumConfig: this.httumConfig }
     });
   }
