@@ -200,6 +200,38 @@ private listenToGLChanges(): void {
       });
   }
 
+
+
+ private fetchSessionsForGLThenPatch(glMaintenanceId: number, sessionId: number | null): void {
+    this.loadingSessions = true;
+    this.configservice.getSessionsPergl(glMaintenanceId)
+      .pipe(
+        finalize(() => (this.loadingSessions = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response: any) => {
+          const data = response?.result || response;
+          const sessionList = Array.isArray(data) ? data : [];
+          if (sessionList.length > 0) {
+            this.sessions = sessionList.map((s: any) => ({
+              id: s.id,
+              name: s.sessionName || s.name || `Session ${s.id}`,
+            }));
+            this.hasSessions = true;
+            // Patch the sessionId without triggering the valueChanges listener loop
+            this.configForm.get('sessionId')?.setValue(sessionId ?? null, { emitEvent: false });
+          }
+        },
+        error: () => {
+          this.sessions = [];
+          this.hasSessions = false;
+        },
+      });
+  }
+
+
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
