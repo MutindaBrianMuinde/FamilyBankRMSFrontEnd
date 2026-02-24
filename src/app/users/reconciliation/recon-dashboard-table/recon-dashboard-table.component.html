@@ -1,5 +1,6 @@
 <ng-content select="[page-widgets]"></ng-content>
-<div class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
+
+<div *ngIf="showSearch" class="bg-white rounded-xl p-3 mb-3 gap-4 tailwind-only flex justify-between">
     <div class="relative w-full max-w-[600px]">
         <input type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearchChange($event)" 
         placeholder="{{ searchPlaceholder }}" 
@@ -43,10 +44,7 @@
     </div>
 
     <ng-container>
-        <button *ngIf="activeTab === 'Validate HTTUM'" [disabled]="!form"
-            (click)="validateHTTUM()" 
-            matTooltip="{{'Validate'}}"
-            matTooltipPosition="below"
+        <button (click)="validateHTTUM()" *ngIf="activeTab === 'Validate HTTUM'" [disabled]="!form"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
             background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
@@ -61,8 +59,6 @@
     <ng-container>
         <button 
             (click)="verifyHTTUM()" *ngIf="activeTab === 'Verify HTTUM'" [disabled]="!form"
-            matTooltip="{{'Verify'}}"
-            matTooltipPosition="below"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
             background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
@@ -97,131 +93,122 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <button type="button" class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
-                    matTooltip="Export to Excel">
-                    <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
+                <button *ngIf="showExcel" type="button"
+                class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
+                <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
                 </button>
 
-                <button type="button" class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
-                    matTooltip="Export to PDF">
-                    <img src="assets/images/pdf.png" alt="Pdf" class="w-9 h-9 object-contain" />
+                <button
+                    type="button"
+                    class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition"
+                    matTooltip="Export to PDF" (click)="exportToPDF()"
+                    >
+                    <img
+                        src="assets/images/pdf.png"
+                        alt="Pdf"
+                        class="w-9 h-9 object-contain"
+                    />
                 </button>
             </div>
         </div>
-        <table class="w-full border-collapse">
-            <thead>
-                <tr class="!border-b border-gray-400">
-                <th
-                    *ngFor="let col of columns"
-                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left"
-                >
-                    <ng-container [ngSwitch]="col.type">
-                        <!-- SELECT ALL CHECKBOX -->
-                        <ng-container *ngSwitchCase="'checkbox'">
-                            <input
-                                type="checkbox"
-                                [checked]="isAllSelected()"
-                                [indeterminate]="isIndeterminate()"
-                                (click)="masterToggle($event)"
-                                class="cursor-pointer accent-[#2A5CAA]"
-                            />
-                        </ng-container>
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr class="!border-b border-gray-400">
+                        <th
+                            *ngFor="let col of columns"
+                            class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-left">
+                            <ng-container [ngSwitch]="col.type">
+                                <!-- SELECT ALL CHECKBOX -->
+                                <ng-container *ngSwitchCase="'checkbox'">
+                                    <input
+                                    type="checkbox"
+                                    [checked]="isAllSelected()"
+                                    [indeterminate]="isIndeterminate()"
+                                    (click)="masterToggle($event)"
+                                    class="cursor-pointer accent-[#2A5CAA]"
+                                    />
+                                </ng-container>
 
-                        <!-- NORMAL HEADER -->
-                        <ng-container *ngSwitchDefault>
-                            {{ col.label }}
-                        </ng-container>
+                                <!-- NORMAL HEADER -->
+                                <ng-container *ngSwitchDefault>
+                                    {{ col.label }}
+                                </ng-container>
 
-                    </ng-container>
-                </th>
-
-                <th
-                    *ngIf="actions.length > 0"
-                    class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center"
-                >
-                    Actions
-                </th>
-                </tr>
-            </thead>
-
-            <tbody>
-                <!-- ✅ Loading State -->
-                <tr *ngIf="isLoading">
-                    <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
-                        class="px-4 py-10 text-center">
-                        <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
-                            <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
-                                fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10"
-                                stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor"
-                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                            </svg>
-                            <span class="text-sm">Loading records...</span>
-                        </div>
-                    </td>
-                </tr>
-
-
-                <!-- ✅ No Records State -->
-                <tr *ngIf="!isLoading && pagedData.length === 0">
-                    <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
-                        class="px-4 py-4 text-center">
-                        <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
-                            <!-- Empty Icon -->
-                            
-                            <p class="text-sm text-gray-400">
-                                {{ searchValue ? 'No results match your search criteria.' : noRecordsMessage }}
-                            </p>
-                            <!-- Clear search button if searching -->
-                            <button *ngIf="searchValue" (click)="clearSearch()"
-                                class="mt-1 text-sm text-[#2A5CAA] underline hover:text-blue-700">
-                                Clear search
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                <tr *ngFor="let row of data; let i = index"
-                    class="!border-b border-gray-300 hover:bg-gray-50 transition" (click)="rowClick.emit(row)">
-                    <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900 truncate"
-                        style="font-family: Inter, Helvetica, Arial, sans-serif">
-                        <ng-container [ngSwitch]="col.type">
-                            <!-- ROW CHECKBOX -->
-                            <ng-container *ngSwitchCase="'checkbox'">
-                                <input 
-                                type="checkbox" [checked]="selection.isSelected(row)" (click)="toggleRow(row, $event)"
-                                class="cursor-pointer accent-[#2A5CAA]" />
                             </ng-container>
+                        </th>
 
-                            <!-- BADGE -->
-                            <span *ngSwitchCase="'badge'"
-                                class="px-3 py-1.5 rounded-md text-xs font-medium border shadow-sm" [ngClass]="
-                            col.badgeClass
-                                ? col.badgeClass(row)
-                                : 'border-2 border-' +
-                                getStatusBadge(row?.[col.field]).color +
-                                '-900 text-' +
-                                getStatusBadge(row?.[col.field]).color +
-                                '-600'
-                            ">
-                                {{
-                                col.badgeText
-                                ? col.badgeText(row)
-                                : getStatusBadge(row?.[col.field]).text
-                                }}
-                            </span>
-                            <span *ngSwitchCase="'date'">
-                                {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
-                            </span>
-                            <!-- <span *ngSwitchDefault>
-                            <ng-container *ngIf="col.field === 'index'; else normalField">
-                            {{ getRowNumber(i) }}
-                            </ng-container>
-                            <ng-template #normalField>
-                            {{ row?.[col.field] }}
-                            </ng-template>
-                        </span> -->
-                            <ng-container *ngSwitchDefault>
+                        <th *ngIf="actions.length > 0" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
+                            <div class="flex justify-center">
+                            Actions
+                            </div>
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <!-- ✅ Loading State -->
+                    <tr *ngIf="isLoading">
+                        <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
+                            class="px-4 py-10 text-center">
+                            <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
+                                <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
+                                    fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10"
+                                    stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                </svg>
+                                <span class="text-sm">Loading records...</span>
+                            </div>
+                        </td>
+                    </tr>
+
+
+                    <!-- ✅ No Records State -->
+                    <tr *ngIf="!isLoading && pagedData.length === 0">
+                        <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
+                            class="px-4 py-4 text-center">
+                            <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
+                                <!-- Empty Icon -->
+                                
+                                <p class="text-sm text-gray-400">
+                                    {{ searchValue ? 'No results match your search criteria.' : noRecordsMessage }}
+                                </p>
+                                <!-- Clear search button if searching -->
+                                <button *ngIf="searchValue" (click)="clearSearch()"
+                                    class="mt-1 text-sm text-[#2A5CAA] underline hover:text-blue-700">
+                                    Clear search
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr *ngFor="let row of data; let i = index"
+                        class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
+                        <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
+                            style="font-family: Inter, Helvetica, Arial, sans-serif"
+                            [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
+                            <ng-container [ngSwitch]="col.type">
+
+                                <!-- ROW CHECKBOX -->
+                                <ng-container *ngSwitchCase="'checkbox'">
+                                    <input
+                                    type="checkbox"
+                                    [checked]="selection.isSelected(row)"
+                                    (click)="toggleRow(row, $event)"
+                                    class="cursor-pointer accent-[#2A5CAA]"
+                                    />
+                                </ng-container>
+
+                                <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
+                                    [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
+                                    {{ getStatusBadgeClass(row?.[col.field]).text }}
+                                </span>
+
+                                <span *ngSwitchCase="'date'" class="text-center block">
+                                    {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
+                                </span>
+
+                                <ng-container *ngSwitchDefault>
 
                                 <!-- INDEX -->
                                 <ng-container *ngIf="col.field === 'index'">
@@ -283,10 +270,10 @@
             </button>
 
             <span class="px-3 py-1 font-medium">
-                {{ pageIndex + 1 }} / {{ totalPages }}
+                {{ pageIndex + 1 }}
             </span>
 
-            <button (click)="nextPage()" [disabled]="pageIndex >= totalPages - 1"
+            <button (click)="nextPage()" [disabled]="pageIndex === totalPages - 1"
                 class="px-3 py-1 text-[#2a5caa] border rounded-md">
                 ›
             </button>

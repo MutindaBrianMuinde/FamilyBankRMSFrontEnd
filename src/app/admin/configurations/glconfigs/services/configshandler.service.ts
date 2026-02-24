@@ -7,6 +7,56 @@ import { HttpParams } from "@angular/common/http";
 
 
 
+export interface GlSearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
+export interface SourceLocationSearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
+export interface SubsidiarySearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
+export interface FileConfigSearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
+
+
+export interface ModuleTypeSearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
+export interface CurrencySearchResult {
+  data: any[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
 
 interface ApiResponse {
   result?: {
@@ -23,7 +73,7 @@ export interface ModuleType {
   providedIn: "root",
 })
 export class ConfigshandlerService {
-  subsidiary_url = environment.apiUrl + "/api/v1/subsidiary-config/";
+  subsidiary_url = environment.apiUrl + "/api/v1/subsidiary-config";
   currency_url = environment.apiUrl + "/api/v1/currencies";
   moduleType_url = environment.apiUrl + "/api/v1/module-type";
   glmaintenance_url = environment.apiUrl + "/api/v1/gl-maintenance";
@@ -36,7 +86,7 @@ export class ConfigshandlerService {
     page: number,
     size: number,
     sortBy: string,
-    direction: string,
+    direction: string
   ): Observable<any> {
     const params = {
       page: page.toString(),
@@ -45,7 +95,7 @@ export class ConfigshandlerService {
       direction: direction,
     };
 
-    return this.http.get<any>(`${this.subsidiary_url}getAll`, { params });
+    return this.http.get<any>(`${this.subsidiary_url}/getAll`, { params });
   }
 
   getanyDetails(anyId: string): Observable<any> {
@@ -59,18 +109,44 @@ export class ConfigshandlerService {
   }
 
   fetchAllAccessRights(): Observable<any> {
-    const fetchAllAccessRightsUrl = `${this.subsidiary_url}access-rights`;
+    const fetchAllAccessRightsUrl = `${this.subsidiary_url}/access-rights`;
 
     return this.http.get<any>(fetchAllAccessRightsUrl);
   }
 
   createSubsidiary(subsidiaryData: any): Observable<{ message: string }> {
-    const createSubsidiaryUrl = `${this.subsidiary_url}create`;
+    const createSubsidiaryUrl = `${this.subsidiary_url}/create`;
     return this.http.post<{ message: string }>(createSubsidiaryUrl, subsidiaryData);
   }
 
+  searchAllSubsidiaries(params: {
+    page: number;
+    size: number;
+    sortBy?: string;
+    direction?: string;
+    searchValue?: string;
+  }): Observable<SubsidiarySearchResult> {
+    console.log('API Request: GET', `${this.subsidiary_url}/search`, 'with params:', params);
+    return this.http.get<any>(`${this.subsidiary_url}/search`, { params }).pipe(
+      map(response => {
+        console.log('API Response:', response);
+        return {
+          data: response.result?.data || response.result?.content || response.data || [],
+          currentPage: response.result?.currentPage ?? 0,
+          totalItems: response.result?.totalItems ?? 0,
+          totalPages: response.result?.totalPages ?? 0,
+          message: response.message || '',
+        };
+      }),
+      catchError(error => {
+        console.error('Error in searchAllSubsidiaries:', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
   deleteSub(id: number): Observable<any> {
-    const url = `${this.subsidiary_url}soft-delete/${id}`;
+    const url = `${this.subsidiary_url}/soft-delete/${id}`;
     return this.http.delete<any>(url);
   }
 
@@ -81,12 +157,12 @@ export class ConfigshandlerService {
   }
 
   updateSubsidiary(id: number, payload: any): Observable<any> {
-    const url = `${this.subsidiary_url}update/${id}`;
+    const url = `${this.subsidiary_url}/update/${id}`;
     return this.http.put<any>(url, payload);
   }
 
   getSubsidiaryById(id: number): Observable<any> {
-    const url = `${this.subsidiary_url}${id}`;
+    const url = `${this.subsidiary_url}/${id}`;
     return this.http.get<any>(url);
   }
 
@@ -138,6 +214,28 @@ export class ConfigshandlerService {
     return this.http.put<any>(`${this.currency_url}/${id}`, currencyData);
   }
 
+  searchAllCurrencies(params: {
+    page: number;
+    size: number;
+    sortBy?: string;
+    direction?: string;
+    searchValue?: string;
+  }): Observable<CurrencySearchResult> {
+    return this.http.get<any>(`${this.currency_url}/search`, { params }).pipe(
+      map(response => ({
+        data: response.result?.data || response.result?.content || response.data || [],
+        currentPage: response.result?.currentPage ?? 0,
+        totalItems: response.result?.totalItems ?? 0,
+        totalPages: response.result?.totalPages ?? 0,
+        message: response.message || '',
+      })),
+      catchError(error => {
+        console.error('Error in searchAllCurrencies:', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
   /********************************************=========CONFIGURE MODULE TYPES SERVICE =============********************* */
 
   createModule(moduleData: {
@@ -146,41 +244,41 @@ export class ConfigshandlerService {
   }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
   }
-getAllModuleTypes(
-  page: number = 0,
-  size: number = 1000,
-  sortBy: string = 'id',
-  direction: string = 'asc'
-):  Observable<ModuleType[]> {  
-  const params = new HttpParams()
-    .set('page', page.toString())
-    .set('size', size.toString())
-    .set('sortBy', sortBy)
-    .set('direction', direction);
+  getAllModuleTypes(
+    page: number = 0,
+    size: number = 1000,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<ModuleType[]> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
 
-  return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
-    map(response => {
-      if (!response) return [];
-      
-      const data = response.result?.data || response.data || response || [];
-      
-      
-      if (!Array.isArray(data)) {
-        console.warn('Data is not an array');
-        return [];
-      }
-       
-      return data.map((item, index) => ({
-        ...item,  
-        index: index + 1  
-      }));
-    }),
-    catchError(error => {
-      console.error('Error fetching module types:', error);
-      return of([]);
-    })
-  );
-}
+    return this.http.get<ApiResponse>(`${this.moduleType_url}/getAll`, { params }).pipe(
+      map(response => {
+        if (!response) return [];
+
+        const data = response.result?.data || response.data || response || [];
+
+
+        if (!Array.isArray(data)) {
+          console.warn('Data is not an array');
+          return [];
+        }
+
+        return data.map((item, index) => ({
+          ...item,
+          index: index + 1
+        }));
+      }),
+      catchError(error => {
+        console.error('Error fetching module types:', error);
+        return of([]);
+      })
+    );
+  }
 
 
 
@@ -189,15 +287,42 @@ getAllModuleTypes(
     size: number;
     sortBy?: string;
     direction?: string;
+    searchValue?: string;
     keyword?: string;
-  }) {
-    return this.http.get<any>(`${this.moduleType_url}/search`, { params });
+  }): Observable<ModuleTypeSearchResult> {
+    const searchParams = { ...params };
+    // Support both param names if only one is provided
+    if (searchParams.searchValue && !searchParams.keyword) {
+      searchParams.keyword = searchParams.searchValue;
+    } else if (searchParams.keyword && !searchParams.searchValue) {
+      searchParams.searchValue = searchParams.keyword;
+    }
+
+    return this.http.get<any>(`${this.moduleType_url}/search`, { params: searchParams }).pipe(
+      map(response => {
+        const rawData = response.result?.data || response.result?.content || response.data || [];
+        return {
+          data: Array.isArray(rawData) ? rawData : [],
+          currentPage: response.result?.currentPage ?? 0,
+          totalItems: response.result?.totalItems ?? 0,
+          totalPages: response.result?.totalPages ?? 0,
+          message: response.message || '',
+        };
+      }),
+      catchError(error => {
+        console.error('Error in searchAllModuleTypes:', error);
+        return throwError(() => error);
+      })
+    );
   }
+
+
 
 
   updateModuleType(id: number, data: any): Observable<any> {
     return this.http.put(`${this.moduleType_url}/update/${id}`, data);
   }
+
 
   deleteModuleType(id: number): Observable<any> {
     return this.http.put(`${this.moduleType_url}/soft-delete/${id}`, {});
@@ -205,6 +330,9 @@ getAllModuleTypes(
 
   getModuleTypeById(id: number): Observable<any> {
     return this.http.get(`${this.moduleType_url}/${id}`);
+  }
+  getSessionsPergl(glMaintenanceId: number): Observable<any> {
+    return this.http.get(`${this.moduleType_url}/getSessionsPergl/${glMaintenanceId}`);
   }
 
   /********************************************=========CONFIGURE GL MAINTENANCE SERVICE =============********************* */
@@ -309,6 +437,26 @@ getAllModuleTypes(
       { params },
     );
   }
+
+
+
+  searchAllGlmaintenance(params: {
+    page: number;
+    size: number;
+    sortBy?: string;
+    direction?: string;
+    searchValue?: string;
+  }): Observable<GlSearchResult> {
+    return this.http.get<any>(`${this.glmaintenance_url}/search`, { params }).pipe(
+      map(response => ({
+        data: response.result?.data || [],
+        currentPage: response.result?.currentPage ?? 0,
+        totalItems: response.result?.totalItems ?? 0,
+        totalPages: response.result?.totalPages ?? 0,
+        message: response.message || '',
+      }))
+    );
+  }
   // /********************************************=========END OF GL MAINTENANCE SERVICE =============********************* */
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
@@ -320,6 +468,24 @@ getAllModuleTypes(
       .set('sortBy', 'id')
       .set('direction', 'asc');
     return this.http.get<any>(this.filesconfigs_url, { params });
+  }
+
+  searchFileConfigurations(params: {
+    searchValue: string;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    direction?: string;
+  }): Observable<FileConfigSearchResult> {
+    return this.http.get<any>(`${this.filesconfigs_url}/search`, { params }).pipe(
+      map(response => ({
+        data: response.result?.data || response.result?.content || [],
+        currentPage: response.result?.currentPage ?? 0,
+        totalItems: response.result?.totalItems ?? 0,
+        totalPages: response.result?.totalPages ?? 0,
+        message: response.message || '',
+      }))
+    );
   }
 
   getFileConfigurationById(id: number): Observable<any> {
@@ -362,6 +528,24 @@ getAllModuleTypes(
       .set('direction', 'asc');
 
     return this.http.get(`${this.srclocation_url}`);
+  }
+
+  searchAllFileSources(params: {
+    searchValue: string;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    direction?: string;
+  }): Observable<SourceLocationSearchResult> {
+    return this.http.get<any>(`${this.srclocation_url}/search`, { params }).pipe(
+      map(response => ({
+        data: response.result?.data || response.result?.content || [],
+        currentPage: response.result?.currentPage ?? 0,
+        totalItems: response.result?.totalItems ?? 0,
+        totalPages: response.result?.totalPages ?? 0,
+        message: response.message || '',
+      }))
+    );
   }
 
   createFileSource(data: any): Observable<any> {

@@ -115,11 +115,8 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
           delimiter: gfr?.reconTypes?.[0]?.fileTypes?.[0]?.delimiter,
           amountFormat: gfr?.reconTypes?.[0]?.fileTypes?.[0]?.amountFormat,
           totalColumns: gfr?.reconTypes?.[0]?.fileTypes?.[0]?.totalColumns,
-          skipLines: gfr?.reconTypes?.[0]?.fileTypes?.[0]?.skipLines,
-          createdAt: gfr.createdAt,
-          createdBy: gfr.createdBy
+          skipLines: gfr?.reconTypes?.[0]?.fileTypes?.[0]?.skipLines
         });
-        
 
         // Build tabs for Columns, Reference Pipeline, Balance Config
         this.buildTabs(gfr);
@@ -157,15 +154,6 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
     if (!timestamp) return '';
     const date = new Date(timestamp);
     return date.toLocaleString(); 
-  }
-
-  formatDotNetDate(dateArray: number[]): string {
-    if (!dateArray || dateArray.length < 3) return '';
-    const [year, month, day] = dateArray;
-    const jsDate = new Date(year, month - 1, day);
-    return `${jsDate.getDate().toString().padStart(2, '0')}/` +
-      `${(jsDate.getMonth() + 1).toString().padStart(2, '0')}/` +
-      `${jsDate.getFullYear()}`;
   }
 
   buildColumns(gfr: any): void {
@@ -222,7 +210,6 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
             { label: 'Column Name', field: 'colName' },
             { label: 'Header', field: 'header' },
             { label: 'Type', field: 'type' },
-            { label: 'Mandatory', field: 'mandatory' },
             { label: 'Format', field: 'format' }
           ]
         });
@@ -234,28 +221,62 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
     if (referencePipeline && referencePipeline.rules?.length) {
       tabs.push({
         label: 'Reference Pipeline',
-        icon: 'pipeline_icon.svg',
+        icon: 'pipeline.svg',
         data: referencePipeline.rules,
         columns: [
-          { label: 'Rule ID', field: 'id' },
-          { label: 'Description', field: 'description' },
-          { label: 'Apply To', field: 'applyTo' },
-          { label: 'Logic Operator', field: 'logicOperator' }
+          { label: 'Rule Name', field: 'name' },
+          { label: 'Rule Type', field: 'type' },
+          { label: 'Regex Pattern', field : 'regex' },
+          { label: 'Priority', field: 'priorityOrder' },
         ]
       });
     }
 
     // Balance Config Tab
-    if (fileType?.balanceConfig) {
-      tabs.push({
-        label: 'Balance Extraction',
-        icon: 'balance_icon.svg',
-        data: [fileType.balanceConfig],
-        columns: Object.keys(fileType.balanceConfig).map(key => ({
-          label: key,
-          field: key
-        }))
-      });
+    if (fileType?.balanceConfig?.enabled) {
+
+      const balanceData: any[] = [];
+
+      const openingRule = fileType.balanceConfig.openingBalanceRule;
+      const closingRule = fileType.balanceConfig.closingBalanceRule;
+
+      if (openingRule?.enabled) {
+        balanceData.push({
+          ruleType: 'Opening Balance',
+          extractionMethod: openingRule.extractionMethod,
+          balanceColumnIndex: openingRule.balanceColumnIndex,
+          searchDirection: openingRule.searchDirection,
+          regexPattern: openingRule.regexPattern,
+          useConditionalFiltering: openingRule.useConditionalFiltering
+        });
+      }
+
+      if (closingRule?.enabled) {
+        balanceData.push({
+          ruleType: 'Closing Balance',
+          extractionMethod: closingRule.extractionMethod,
+          balanceColumnIndex: closingRule.balanceColumnIndex,
+          searchDirection: closingRule.searchDirection,
+          regexPattern: closingRule.regexPattern,
+          useConditionalFiltering: closingRule.useConditionalFiltering
+        });
+      }
+
+      if (balanceData.length) {
+        tabs.push({
+          label: 'Balance Extraction',
+          icon: 'balance.svg',
+          data: balanceData,
+          columns: [
+            { label: 'Balance Type', field: 'ruleType' },
+            { label: 'Extraction Method', field: 'extractionMethod' },
+            { label: 'Balance Column Index', field: 'balanceColumnIndex' },
+            { label: 'Search Direction', field: 'searchDirection' },
+            { label: 'Regex Pattern', field: 'regexPattern' },
+            { label: 'Conditional Filtering', field: 'useConditionalFiltering' }
+          ]
+        });
+      }
     }
 
     this.tabs = tabs;

@@ -110,7 +110,6 @@ export class ViewHttumRecordsComponent {
   }
 
   buildView(data: any) {
-
     this.leftColumnFields = [
       { label: 'Recon Type', value: data.reconType },
       { label: 'Transaction ID', value: data.tranId },

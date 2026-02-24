@@ -1,12 +1,14 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ReconService, StatusCondition, OperationType, ConditionCategory } from "../../recon.service";
+import { ReconService, StatusCondition, OperationType, ConditionCategory, ReconSearchResult } from "../../recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
 import { ModuleTypeHandlerService } from "../../../glconfigs/services/module-type-handler.service";
 import { ViewReconStatusComponent } from "../view-recon-status/view-recon-status.component";
+import { Subject, Observable } from "rxjs";
+import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 
 interface ModuleType {
   id: number;
@@ -19,13 +21,15 @@ interface ModuleType {
   styleUrls: ['./recon-status.component.scss'],
   standalone: false,
 })
-export class ReconStatusComponent implements OnInit {
+export class ReconStatusComponent implements OnInit, OnDestroy {
+  private searchSubject = new Subject<string>();
   statusConditions: StatusCondition[] = [];
   originalData: StatusCondition[] = [];
-  // moduleTypes: ModuleType[] = [];
-  // moduleTypeOptions: ModuleTypeOption[] = [];
   selectedModuleTypeId: number | null = null;
   isLoading = true;
+
+  currentPage = 0;
+  pageSize = 1000;
 
   columns = [
     { label: "#", field: "index", width: "5ch" },
@@ -109,17 +113,22 @@ export class ReconStatusComponent implements OnInit {
     private dialog: MatDialog
   ) { }
 
-ngOnInit(): void {
-  this.moduleTypeHandler.loadModuleTypes(
-    () => {
-      this.loadStatusConditions();
-    },
-    (err) => {
-      this.notificationService.alertError('Failed to load module types');
-      this.isLoading = false;
-    }
-  );
-}
+  ngOnInit(): void {
+    this.moduleTypeHandler.loadModuleTypes(
+      () => {
+        this.loadStatusConditions();
+        this.onSearch();
+      },
+      (err) => {
+        this.notificationService.alertError('Failed to load module types');
+        this.isLoading = false;
+      }
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
+  }
 
   get moduleTypes() {
     return this.moduleTypeHandler.moduleTypes;
@@ -170,18 +179,42 @@ ngOnInit(): void {
     this.loadStatusConditions();
   }
 
-  applyFilter(event: Event): void {
-    const value = (event.target as HTMLInputElement).value.toLowerCase();
-
-    if (!value) {
-      this.loadStatusConditions(this.selectedModuleTypeId); // Reload original data if search is cleared
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
       return;
     }
 
-    this.isLoading = true;
-    this.reconService.search(value).subscribe({
-      next: (res) => this.handleStatusConditionsResponse(res),
-      error: (err) => this.handleError(err),
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
+
+        if (!term?.trim()) {
+          return new Observable(observer => {
+            this.loadStatusConditions(this.selectedModuleTypeId);
+            observer.complete();
+          });
+        }
+
+        return this.reconService.search({
+          searchValue: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+        });
+      })
+    ).subscribe({
+      next: (result: ReconSearchResult) => {
+        if (!result) return;
+        this.handleStatusConditionsResponse(result.data);
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+      },
+      error: (err) => {
+        this.notificationService.alertError(err.error?.message || 'Search failed');
+        this.isLoading = false;
+      }
     });
   }
 
