@@ -17,16 +17,16 @@
         >
         <div page-widgets class="kpi-grid mb-4">
             <app-card
-            *ngFor="let card of statusCards"
-            [cardData]="{
-                title: card.title,
-                count: card.count(),
-                icon: card.icon,
-                key: card.key
-            }"
-            (cardClick)="onStatusCardClick($event)"
-            [class.active]="selectedStatus === card.key"
-            >
+                *ngFor="let card of statusCards"
+                [cardData]="{
+                    title: card.title,
+                    count: card.count(),
+                    icon: card.icon,
+                    key: card.key
+                }"
+                (cardClick)="onStatusCardClick($event)"
+                [class.active]="selectedStatus === card.key"
+                >
             </app-card>
         </div>
         </app-httum-config-table>

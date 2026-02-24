@@ -9,13 +9,13 @@
         />
 
         <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
-        <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
+            <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
         </div>
 
         <button *ngIf="searchText" (click)="clearSearch()"
-        class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
-        aria-label="Clear search">
-        <mat-icon class="text-base leading-none">close</mat-icon>
+            class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
+            aria-label="Clear search">
+            <mat-icon class="text-base leading-none">close</mat-icon>
         </button>
     </div>
 
@@ -49,9 +49,6 @@
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
             background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-            <!-- <mat-icon class="!text-[17px] leading-none text-white">
-                check_circle
-            </mat-icon> -->
 
             <span
                 class="text-[14px] leading-none tracking-tight text-white">
@@ -66,9 +63,6 @@
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
             background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
-            <!-- <mat-icon class="!text-[17px] leading-none text-white">
-                check_circle
-            </mat-icon> -->
 
             <span
                 class="text-[14px] leading-none tracking-tight text-white">
@@ -92,8 +86,8 @@
 
             <div class="flex items-center gap-3">
                 <button *ngIf="showExcel" type="button"
-                class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
-                <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
+                    class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
+                    <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
                 </button>
 
                 <button
@@ -161,7 +155,6 @@
                             </div>
                         </td>
                     </tr>
-
 
                     <!-- ✅ No Records State -->
                     <tr *ngIf="!isLoading && pagedData.length === 0">
@@ -243,26 +236,25 @@
                     </tr>
                 </tbody>
             </table>
-
     </div>
 
-  <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">
-    <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
-    </span>
+    <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">
+        <span class="text-gray-500">
+        Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
+        </span>
 
-    <div class="flex items-center gap-1">
-      <button (click)="prevPage()" [disabled]="pageIndex === 0"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-        ‹
-      </button>
-      <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-        {{ pageIndex + 1 }}
-      </span>
-      <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-        ›
-      </button>
+        <div class="flex items-center gap-1">
+            <button (click)="prevPage()" [disabled]="pageIndex === 0"
+                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+                ‹
+            </button>
+            <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+                {{ pageIndex + 1 }}
+            </span>
+            <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
+                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+                ›
+            </button>
+        </div>
     </div>
-  </div>
 </div>

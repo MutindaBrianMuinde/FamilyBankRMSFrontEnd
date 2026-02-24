@@ -11,35 +11,35 @@
 
         <div class="kpi-grid">
             <app-card (click)="generateExcelReport('Pending')"
-            [cardData]="{
-                title: 'Pending',
-                count: this.pendingRecords,
-                icon: 'pending.svg',
-            }" 
+                [cardData]="{
+                    title: 'Pending',
+                    count: this.pendingRecords,
+                    icon: 'pending.svg',
+                }" 
             ></app-card>
 
             <app-card (click)="generateExcelReport('Verified')"
-            [cardData]="{
-                title: 'Verified',
-                count: this.verifiedRecords,
-                icon: 'approved.svg',
-            }"
+                [cardData]="{
+                    title: 'Verified',
+                    count: this.verifiedRecords,
+                    icon: 'approved.svg',
+                }"
             ></app-card>
 
             <app-card (click)="generateExcelReport('Posted')"
-            [cardData]="{
-                title: 'Posted',
-                count: this.postedRecords,
-                icon: 'modules_icon.svg',
-            }"
+                [cardData]="{
+                    title: 'Posted',
+                    count: this.postedRecords,
+                    icon: 'modules_icon.svg',
+                }"
             ></app-card>
 
             <app-card (click)="generateExcelReport('Failed')"
-            [cardData]="{
-                title: 'Failed',
-                count: this.failedRecords,
-                icon: 'alert_icon.svg',
-            }"
+                [cardData]="{
+                    title: 'Failed',
+                    count: this.failedRecords,
+                    icon: 'alert_icon.svg',
+                }"
             ></app-card>
         </div>
 
