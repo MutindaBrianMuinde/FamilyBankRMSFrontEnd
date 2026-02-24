@@ -4,7 +4,8 @@
     <app-dynamic-tables [pageTitle]="'File Source'" [pageSubtitle]="'Manage system file sources'"
       [TableSubtitle]="'List of all configured file sources in the system.'" [addButtonLabel]="'Add File Source'"
       [showAddButton]="true" searchPlaceholder="Search file sources..." [columns]="columns" [data]="fileSources"
-      [actions]="actions" (add)="addFileSource()" (search)="onSearch($event)" [serverSideSearch]="true">
+      [actions]="actions" (add)="addFileSource()" (search)="onSearch($event)" [serverSideSearch]="true"
+      [pageSize]="10">
     </app-dynamic-tables>
 
     <!-- LOADER -->
