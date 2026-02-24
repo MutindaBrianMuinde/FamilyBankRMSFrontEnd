@@ -64,7 +64,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   
   // Table configuration - use GlEntryDisplay for formatter
   glEntryColumns = [
-    { label: "Instrument No", field: "instrumentNo" },
+    // { label: "Instrument No", field: "instrumentNo" },
     { label: "Entry Order", field: "entryOrder" },
     { label: "Entry Type", field: "entryType" },
     { label: "Account Type", field: "accountType" },
@@ -159,10 +159,10 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   private createHttumForm(): FormGroup {
     return this.fb.group({
       transactionCategory: ['', Validators.required],
-      sourceCode: ['', Validators.required],
-      uploadStat: ['', Validators.required],
-      ccyCd: ['', Validators.required],
-      txnCode: ['', Validators.required],
+      // sourceCode: ['', Validators.required],
+      // uploadStat: ['', Validators.required],
+      // ccyCd: ['', Validators.required],
+      // txnCode: ['', Validators.required],
       moduleTypeId: ['', Validators.required],
       sourceType: ['', Validators.required],
       customerAccountColumn: ['', Validators.required]
@@ -171,7 +171,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
 
   private createGlEntryForm(glEntry?: GlEntryDisplay): FormGroup {
     const form = this.fb.group({
-      instrumentNo: [glEntry?.instrumentNo || '', Validators.required],
+      // instrumentNo: [glEntry?.instrumentNo || '', Validators.required],
       entryOrder: [glEntry?.entryOrder || this.glEntriesPreview.length + 1, [Validators.required, Validators.min(1)]],
       entryType: [glEntry?.entryType || '', Validators.required],
       accountType: [glEntry?.accountType || '', Validators.required],
@@ -274,7 +274,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   editGlEntry(row: GlEntryDisplay): void {
     this.editedGlEntryTemp = row;
     this.glEntryForm.patchValue({
-      instrumentNo: row.instrumentNo,
+      // instrumentNo: row.instrumentNo,
       entryOrder: row.entryOrder,
       entryType: row.entryType,
       accountType: row.accountType,
@@ -298,7 +298,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
 
   private resetGlEntryForm(): void {
     this.glEntryForm.reset({
-      instrumentNo: '',
+      // instrumentNo: '',
       entryOrder: this.glEntriesPreview.length + 1,
       entryType: '',
       accountType: '',
@@ -457,10 +457,10 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     
     this.httumForm.patchValue({
       transactionCategory: config.transactionCategory,
-      sourceCode: config.sourceCode,
-      uploadStat: config.uploadStat,
-      ccyCd: config.ccyCd,
-      txnCode: config.txnCode,
+      // sourceCode: config.sourceCode,
+      // uploadStat: config.uploadStat,
+      // ccyCd: config.ccyCd,
+      // txnCode: config.txnCode,
       moduleTypeId: config.moduleTypeId,
       sourceType: config.sourceType,
       customerAccountColumn: config.customerAccountColumn
