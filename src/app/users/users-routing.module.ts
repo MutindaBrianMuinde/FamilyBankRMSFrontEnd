@@ -7,6 +7,8 @@ import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiat
 import { RollbackComponent } from "./rollback/rollback.component";
 import { TransactionsLookupComponent } from "./manual-triggers/transactions-lookup/transactions-lookup.component";
 import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
+import { EngineContextComponent } from "./engine/engine-context/engine-context.component";
+import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
 
 const routes: Routes = [
   {
@@ -20,6 +22,14 @@ const routes: Routes = [
   {
     path: "manual-triggers",
     component: ManualTriggersComponent,
+  },
+  {
+    path: "engine-context",
+    component: EngineContextComponent,
+  },
+  {
+    path: "engine-context/add",
+    component: AddEngineContextComponent,
   },
   {
     path: "initiate-recon",
