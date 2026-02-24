@@ -1,14 +1,17 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import {
   MatchingConfigurationsService,
   MatchingConfig,
+  MatchingConfigSearchResult,
 } from "../matching-configurations.service";
 import { MatDialog } from "@angular/material/dialog";
 import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ViewMatchingConfigDialogComponent } from "../add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component";
+import { Subject, Observable } from "rxjs";
+import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 
 interface ModuleType {
   id: number;
@@ -21,11 +24,17 @@ interface ModuleType {
   styleUrls: ["./matching-configurations.component.sass"],
   standalone: false,
 })
-export class MatchingConfigurationsComponent implements OnInit {
+export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
+  private searchSubject = new Subject<string>();
   matchingConfigs: MatchingConfig[] = [];
   originalData: MatchingConfig[] = [];
   moduleTypes: ModuleType[] = [];
   isLoading = true;
+
+  currentPage = 0;
+  pageSize = 1000;
+  sortBy = "id";
+  sortDirection = "asc";
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Rule Name", field: "matchingConfigName", width: "10ch" },
@@ -98,6 +107,11 @@ export class MatchingConfigurationsComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadModuleTypes();
+    this.onSearch();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
   }
 
   private loadModuleTypes(): void {
@@ -145,19 +159,38 @@ export class MatchingConfigurationsComponent implements OnInit {
     this.loadMatchingConfigs();
   }
 
-  applyFilter(event: Event): void {
-    const value = (event.target as HTMLInputElement).value.toLowerCase();
-
-    if (!value) {
-      this.loadMatchingConfigs(); // Reload original data if search is cleared
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
       return;
     }
 
-    this.isLoading = true;
-    this.matchingService.search(value).subscribe({
-      next: (res: MatchingConfig[]) => {
-        // Enrich with moduleTypeName
-        this.matchingConfigs = res.map((config) => ({
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
+
+        if (!term?.trim()) {
+          return new Observable(observer => {
+            this.loadMatchingConfigs();
+            observer.complete();
+          });
+        }
+
+        return this.matchingService.search({
+          searchValue: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection
+        });
+      })
+    ).subscribe({
+      next: (result: MatchingConfigSearchResult) => {
+        if (!result) return;
+        this.matchingConfigs = result.data.map((config) => ({
           ...config,
           moduleTypeName:
             this.moduleTypes.find((m) => m.id === config.moduleTypeId)?.name ||
@@ -168,13 +201,12 @@ export class MatchingConfigurationsComponent implements OnInit {
           chargeIdentifiersCount: config.chargeIdentifiers?.length || 0,
         }));
         this.isLoading = false;
+        this.notificationService.alertSuccess(result.message || 'Search completed');
       },
       error: (err) => {
+        this.notificationService.alertError(err.error?.message || 'Search failed');
         this.isLoading = false;
-        this.notificationService.alertError(
-          err.error?.message || "Failed to search matching configurations",
-        );
-      },
+      }
     });
   }
 

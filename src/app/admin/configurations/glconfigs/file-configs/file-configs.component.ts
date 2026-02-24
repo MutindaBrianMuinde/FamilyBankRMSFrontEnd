@@ -1,15 +1,17 @@
 import { SelectionModel } from "@angular/cdk/collections";
-import { Component, OnInit, ViewChild, AfterViewInit } from "@angular/core";
-import { MatDialog } from "@angular/material/dialog"; // Added
+import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
+import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfigshandlerService, FileConfigSearchResult } from "../services/configshandler.service";
 import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
-import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component"; // Added import
+import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { Subject, Observable } from "rxjs";
+import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 
 export interface FileConfiguration {
   id?: number;
@@ -28,11 +30,11 @@ export interface FileConfiguration {
   templateUrl: "./file-configs.component.html",
   styleUrl: "./file-configs.component.scss",
 })
-export class FileConfigsComponent implements OnInit, AfterViewInit {
+export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "File Name", field: "fileName", width: "15ch" },
-     { label: "GL Account", field: "glMaintenanceName", width: "15ch" },
+    { label: "GL Account", field: "glMaintenanceName", width: "15ch" },
     { label: "File Extension", field: "fileExtension", width: "7ch" },
     {
       label: "File Type",
@@ -78,6 +80,12 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   isLoading: boolean = true;
   fileConfigurations: FileConfiguration[] = [];
 
+  private searchSubject = new Subject<string>();
+  currentPage = 0;
+  pageSize = 1000;
+  sortBy = "id";
+  sortDirection = "asc";
+
   constructor(
     public dialog: MatDialog, // Added
     private router: Router,
@@ -90,6 +98,11 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.loadFileConfigurations();
+    this.onSearch();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
   }
 
   ngAfterViewInit(): void {
@@ -160,45 +173,74 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     );
   }
 
-   deleteFileConfiguration(row: any) {
-        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-          width: '600px',
-          data: {
-            title: 'Delete File Configuration',
-            message: `Are you sure you want to delete the file configuration "${row.fileName}"? This action cannot be undone.`,
-            confirmText: 'Delete',
-            cancelText: 'Cancel',
-          }
-        });
-      
-        dialogRef.afterClosed().subscribe(result => {
-          if (result) {
-            this.configService.deleteFileConfiguration(row.id).subscribe({
-              next: () => {
-                this.notificationService.alertSuccess(`File configuration "${row.fileName}" deleted successfully!`);
-                this.refresh(); 
-              },
-              error: (err) => {
-                console.error('Delete failed:', err);
-                this.notificationService.alertError(`Failed to delete file configuration: ${err.message}`);
-              }
-            });
+  deleteFileConfiguration(row: any) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Delete File Configuration',
+        message: `Are you sure you want to delete the file configuration "${row.fileName}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.configService.deleteFileConfiguration(row.id).subscribe({
+          next: () => {
+            this.notificationService.alertSuccess(`File configuration "${row.fileName}" deleted successfully!`);
+            this.refresh();
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.notificationService.alertError(`Failed to delete file configuration: ${err.message}`);
           }
         });
       }
+    });
+  }
 
-  applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-
-    if (!this.dataSource) {
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
       return;
     }
 
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
 
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
+        if (!term?.trim()) {
+          return new Observable(observer => {
+            this.loadFileConfigurations();
+            observer.complete();
+          });
+        }
+
+        return this.configService.searchFileConfigurations({
+          searchValue: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection,
+        });
+      })
+    ).subscribe({
+      next: (result: FileConfigSearchResult) => {
+        if (!result) return;
+        this.fileConfigurations = result.data;
+        this.dataSource.data = this.fileConfigurations;
+        this.isLoading = false;
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+      },
+      error: (err) => {
+        this.notificationService.alertError(err.error?.message || 'Search failed');
+        this.isLoading = false;
+      }
+    });
   }
 
   exportToExcel(): void {
