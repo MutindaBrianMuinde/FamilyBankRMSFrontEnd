@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
@@ -54,7 +54,8 @@ export class ManageAccessPolicyComponent {
   constructor(
     private formBuilder: FormBuilder,
     private configService: ConfigshandlerService,
-    private accessPolicyService: AccessPolicy
+    private accessPolicyService: AccessPolicy,
+    private cdr: ChangeDetectorRef
   ) {
     this.accessPolicyForm = this.formBuilder.group({
       accessPolicyName: ['', [Validators.required]],
@@ -67,12 +68,12 @@ export class ManageAccessPolicyComponent {
   }
 
   ngOnInit() {
-    this.searchPermissions('');
+    this.searchPermissions();
     this.searchModuleTypes();
   }
 
 
-  searchPermissions(searchTerm: string) {
+  searchPermissions(searchTerm?: string) {
     console.log('Searching permissions with term:', searchTerm);
 
     const params = {
@@ -96,15 +97,14 @@ export class ManageAccessPolicyComponent {
     });
   }
 
-searchModuleTypes(event?: Event) {
-  const searchTerm = (event.target as HTMLInputElement)?.value || '';
-  console.log('Searching module types with term:', searchTerm);
+  searchModuleTypes(searchTerm?: string) {
+    console.log('Searching module types with term:', searchTerm);
     const params = {
       page: this.page,
       size: this.size,
       direction: this.direction,
       sortBy: this.sortBy,
-      keyword: searchTerm
+      keyword: searchTerm ? searchTerm : ''
     }
 
     this.configService
@@ -125,8 +125,9 @@ searchModuleTypes(event?: Event) {
           this.loading = false;
         }
       });
-  this.patchNewModulesIfAllSelected();
-}  onModuleSelected(module: any) {
+    this.patchNewModulesIfAllSelected();
+  }
+  onModuleSelected(module: any) {
 
   }
 
@@ -157,8 +158,8 @@ searchModuleTypes(event?: Event) {
   //Submit Access Policy
   submitForm() {
     if (!this.accessPolicyForm.valid) return
-    
-    this.loading = true 
+
+    this.loading = true
 
     this.accessPolicyService.createAccessPolicy(this.accessPolicyForm.value).subscribe({
       next: (response: any) => {
@@ -177,55 +178,60 @@ searchModuleTypes(event?: Event) {
 
 
   isAllSelected = false;
-selectedModuleIds: Set<string> = new Set();
+  selectedModuleIds: Set<string> = new Set();
 
-onModuleSelectionChange(event: MatSelectChange) {
-  const values: string[] = event.value;
+  onModuleSelectionChange(event: MatSelectChange) {
+    const values: string[] = event.value;
+    console.log("onModuleSelectionChange", values);
+    if (values.includes('__all__')) {
+      console.log("Returning from onModuleSelectionChange");
+      return; // handled by toggleSelectAll
+    }
 
-  if (values.includes('__all__')) {
-    return; // handled by toggleSelectAll
+    this.selectedModuleIds = new Set(values);
+    this.isAllSelected = false;
+    console.log("dfdfdf", this.isAllSelected)
   }
 
-  this.selectedModuleIds = new Set(values);
-  this.isAllSelected = false;
-}
+  toggleSelectAll() {
+    if (this.isAllSelected) {
+      // Deselect everything
+      this.isAllSelected = false;
+      this.selectedModuleIds.clear();
+      this.accessPolicyForm.get('moduleTypeId')?.setValue([]);
+      this.cdr.detectChanges()
+    } else {
+      // Select all
+      this.isAllSelected = true;
+      const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
+      this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
+      this.accessPolicyForm.get('moduleTypeId')?.setValue(allIds);
+    }
+  }
 
-toggleSelectAll() {
-  this.isAllSelected = !this.isAllSelected;
 
-  if (this.isAllSelected) {
-    // Select all currently loaded options
+  // Call this after backend returns new results while isAllSelected is true
+  patchNewModulesIfAllSelected() {
+    if (!this.isAllSelected) return;
+
     const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
     this.accessPolicyForm.get('moduleTypeId')?.setValue(allIds);
     this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
-  } else {
+  }
+
+  onPanelOpen(isOpen: boolean) {
+    if (isOpen && this.isAllSelected) {
+      this.patchNewModulesIfAllSelected();
+    }
+  }
+
+  hasSelectedModules(): boolean {
+    return this.selectedModuleIds.size > 0 || this.isAllSelected;
+  }
+
+  clearModuleFilter() {
     this.accessPolicyForm.get('moduleTypeId')?.setValue([]);
     this.selectedModuleIds.clear();
+    this.isAllSelected = false;
   }
-}
-
-// Call this after backend returns new results while isAllSelected is true
-patchNewModulesIfAllSelected() {
-  if (!this.isAllSelected) return;
-
-  const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
-  this.accessPolicyForm.get('moduleTypeId')?.setValue(allIds);
-  this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
-}
-
-onPanelOpen(isOpen: boolean) {
-  if (isOpen && this.isAllSelected) {
-    this.patchNewModulesIfAllSelected();
-  }
-}
-
-hasSelectedModules(): boolean {
-  return this.selectedModuleIds.size > 0 || this.isAllSelected;
-}
-
-clearModuleFilter() {
-  this.accessPolicyForm.get('moduleTypeId')?.setValue([]);
-  this.selectedModuleIds.clear();
-  this.isAllSelected = false;
-}  
 }
