@@ -209,7 +209,8 @@
                                     transformStatus(row[col.field]) === 'Inactive' ||
                                     transformStatus(row[col.field]) === 'Locked' ||
                                     transformStatus(row[col.field]) === 'Pending' ||
-                                    transformStatus(row[col.field]) === 'Rejected'
+                                    transformStatus(row[col.field]) === 'Rejected' ||
+                                    transformStatus(row[col.field]) === 'Failed'
                                     }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
                                     {{ transformStatus(row[col.field]) }}
                                 </span>

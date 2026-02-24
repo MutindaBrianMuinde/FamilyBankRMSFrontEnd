@@ -1,0 +1,25 @@
+<app-view-details
+  *ngIf="!isLoading"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="back.bind(this)"
+  [entityName]="entityName"
+  [entityStatus]="null"
+  entityImage="assets/images/icons/database.svg"
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+  [tabs]="tabs"
+  [moduleFeatures]="gfrFeatures"
+  moduleFeaturesTitle="GFR Features"
+  >
+</app-view-details>
+
+<!-- Loading State -->
+<div *ngIf="isLoading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading GFR details...</p>
+  </div>
+</div>

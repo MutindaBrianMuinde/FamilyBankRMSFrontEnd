@@ -313,7 +313,8 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.showAlert('GL Entry removed successfully', 'success');
     this.saveDraftIfNotView();
   }
-loadModuleTypes(): void {
+
+  loadModuleTypes(): void {
     this.loading = true;
 
     const params = new HttpParams()
@@ -336,7 +337,8 @@ loadModuleTypes(): void {
           console.error("Error loading module types", err); 
         }
       });
-}
+  }
+  
   private loadColumns(): void {
     this.loadingColumns = true;
 
@@ -501,8 +503,8 @@ loadModuleTypes(): void {
     ).subscribe({
       next: () => {
         const successMessage = this.mode === 'edit' 
-          ? 'GL Account updated successfully!' 
-          : 'GL Account added successfully!';
+          ? 'HTTUM config updated successfully!' 
+          : 'HTTUM config added successfully!';
         this.snackBar.open(successMessage, 'Close', { duration: 1000 });
         this.clearDraft();
         // Navigate back to parent

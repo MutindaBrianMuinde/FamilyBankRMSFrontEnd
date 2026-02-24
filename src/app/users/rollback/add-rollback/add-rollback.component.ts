@@ -3,7 +3,6 @@ import { HttpParams } from '@angular/common/http';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ServiceService } from '../../services/service.service';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
 
@@ -50,7 +49,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private dialogRef: MatDialogRef<AddRollbackComponent>,
     private notificationService: NotificationService,
     private fb: FormBuilder,
-    private configService: ConfigshandlerService,
     private rollbackservice: ServiceService,
     @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
@@ -164,7 +162,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           : [];
 
         request$ = this.rollbackservice.createRollback({
-          glMaintenanceId: glIds,  // 👈 send array here
+          glMaintenanceId: glIds,
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });

@@ -68,7 +68,7 @@ export class AccountDetailsComponent {
   loadAuditsForUser(date: string): void {
     if (!this.user?.email) return;
 
-    this._auditService.getAllByDate(date, 0, 10, 'id', 'asc')
+    this._auditService.getAllByDate(date, 0, 1000, 'id', 'asc')
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
