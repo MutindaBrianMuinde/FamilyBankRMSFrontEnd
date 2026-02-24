@@ -1,15 +1,11 @@
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
     <!-- DYNAMIC TABLE -->
-    <app-dynamic-tables
-      [pageTitle]="'Matching Configurations'"
+    <app-dynamic-tables [pageTitle]="'Matching Configurations'"
       [pageSubtitle]="'Manage system matching rules configurations.'"
-      [TableSubtitle]="'List of all configured matching rules in the system.'"
-      [addButtonLabel]="'Add Matching rules'"
-      [showAddButton]="true"
-      searchPlaceholder="Search matching rules..."
-      [columns]="columns" [data]="matchingConfigs" 
-      [actions]="actions" (add)="addMatchingConfig()">
+      [TableSubtitle]="'List of all configured matching rules in the system.'" [addButtonLabel]="'Add Matching rules'"
+      [showAddButton]="true" searchPlaceholder="Search matching rules..." [columns]="columns" [data]="matchingConfigs"
+      [actions]="actions" (add)="addMatchingConfig()" (search)="onSearch($event)" [serverSideSearch]="true">
     </app-dynamic-tables>
 
     <!-- LOADER -->
