@@ -5,7 +5,7 @@ import { Subject, finalize } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { ConfigshandlerService, Columns  } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 
 
@@ -55,12 +55,12 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
 
   sourceTypes = [
     { value: 'SOURCE', label: 'CORE' },
-    { value: 'THIRD_PARTY', label: 'THIRD PARTY' },
+    { value: 'DESTINATION', label: 'THIRD PARTY' },
   ];
 
 
   moduleTypes: ModuleTypeLookup[] = [];
-  amountColumns: string[] = [];
+  amountColumns: Columns[] = [];
 
 
 
@@ -155,7 +155,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$)
       )
       .subscribe({
-        next: (columns: string[]) => {
+        next: (columns: Columns[]) => {
           this.amountColumns = columns;
         },
         error: () => {

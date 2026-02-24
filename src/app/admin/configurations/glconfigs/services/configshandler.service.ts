@@ -16,6 +16,11 @@ export interface GlSearchResult {
 }
 
 
+export interface Columns {
+    columnKey: string;
+    displayName: string;
+}
+
 
 interface ApiResponse {
   result?: {
@@ -464,14 +469,10 @@ getAllModuleTypes(
   }
 
 
-  // getAmountColumns(): Observable<any> {
-  //   return this.http.get(`${this.engine_url}amount-columns`);
-  // }
 
-getAmountColumns(): Observable<string[]> {
-  return this.http.get<{ columnKey: string; displayName: string }[]>(`${this.engine_url}amount-columns`).pipe(
-    map(columns => columns.map(column => column.displayName)) 
-  );
+
+getAmountColumns(): Observable<Columns[]> {
+  return this.http.get<Columns[]>(`${this.engine_url}amount-columns`).pipe( map(columns => columns))
 }
 
 

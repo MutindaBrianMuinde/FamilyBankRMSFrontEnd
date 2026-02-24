@@ -76,8 +76,8 @@
                                 <mat-select formControlName="columnName" placeholder="Select Column Name"
                                     [disabled]="loadingColumns">
                                     <mat-option *ngIf="loadingColumns" disabled>Loading columns...</mat-option>
-                                    <mat-option *ngFor="let col of amountColumns" [value]="col">
-                                        {{ col }}
+                                    <mat-option *ngFor="let col of amountColumns" [value]="col.columnKey">
+                                        {{ col.displayName }}
                                     </mat-option>
                                 </mat-select>
                             </div>
