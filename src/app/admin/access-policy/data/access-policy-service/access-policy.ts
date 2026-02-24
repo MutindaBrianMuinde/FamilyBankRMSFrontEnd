@@ -19,7 +19,7 @@ export class AccessPolicy {
   }
 
   createAccessPolicy(data: any) {
-    return this.http.post<any>(`${this.api_url}create`, data);
+    return this.http.post<any>(`${this.api_url}/api/v1/policies/create-policy`, data);
   }
 
   updateAccessPolicy(id: number, data: any) {

@@ -5,6 +5,7 @@ import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynam
 import { AccessPolicy } from '../../data/access-policy-service/access-policy';
 import { firstValueFrom } from 'rxjs';
 import { MatSelectChange } from '@angular/material/select';
+import { access } from 'fs';
 @Component({
   selector: 'app-manage-access-policy',
   standalone: false,
@@ -62,9 +63,9 @@ export class ManageAccessPolicyComponent {
     this.accessPolicyForm = this.formBuilder.group({
       accessPolicyName: ['', [Validators.required]],
       accessPolicyDescription: ['', [Validators.required]],
-      moduleTypeId: ['', [Validators.required]],
+      moduleTypeIds: [{}, [Validators.required]],
       allModules: [false, [Validators.required]],
-      permissionId: [[], [Validators.required]],
+      permissionIds: [[], [Validators.required]],
       allPermissions: [false, [Validators.required]],
     });
   }
@@ -115,7 +116,8 @@ export class ManageAccessPolicyComponent {
       .subscribe({
 
         next: (res: any) => {
-          this.filteredModuleTypes = (res.result?.data || []).map((item: any) => ({
+          console.log(res);
+          this.filteredModuleTypes = (res?.data || []).map((item: any) => ({
             id: item.id,
             name: item.moduleName
           }));
@@ -136,10 +138,10 @@ export class ManageAccessPolicyComponent {
 
   handlePermissionSelection(selectedPermissions: any[] | boolean) {
     if (Array.isArray(selectedPermissions)) {
-      this.accessPolicyForm.get('permissionId')?.setValue(selectedPermissions);
+      this.accessPolicyForm.get('permissionIds')?.setValue(selectedPermissions);
       this.accessPolicyForm.get('allPermissions')?.setValue(false);
     } else if ((typeof selectedPermissions === 'boolean') && selectedPermissions === true) {
-      this.accessPolicyForm.get('permissionId')?.setValue([]);
+      this.accessPolicyForm.get('permissionIds')?.setValue([]);
       this.accessPolicyForm.get('allPermissions')?.setValue(true);
     }
   }
@@ -153,18 +155,27 @@ export class ManageAccessPolicyComponent {
   //   this.accessPolicyForm.get('moduleTypeId')?.setValue('');
   // }
   isSelectedModule(): boolean {
-    const value = this.accessPolicyForm.get('moduleTypeId')?.value;
+    const value = this.accessPolicyForm.get('moduleTypeIds')?.value;
     return !!value && typeof value === 'object' && (value as ModuleTypeOption).id !== null;
   }
   onCancel() { }
 
   //Submit Access Policy
   submitForm() {
-    if (!this.accessPolicyForm.valid) return
-
+    // if (!this.accessPolicyForm.valid) return
+    console.log(this.accessPolicyForm.value);
     this.loading = true
 
-    this.accessPolicyService.createAccessPolicy(this.accessPolicyForm.value).subscribe({
+    const payload = {
+      policyDetails : {
+        policyName : this.accessPolicyForm.get('accessPolicyName')?.value,
+        policyDescription : this.accessPolicyForm.get('accessPolicyDescription')?.value
+      }, 
+      moduleIds : Array.from(this.accessPolicyForm.get('moduleTypeIds')?.value),
+      permissionIds : (this.accessPolicyForm.get('permissionIds')?.value).map((item: any) => item.id)
+    }
+
+    this.accessPolicyService.createAccessPolicy(payload).subscribe({
       next: (response: any) => {
         this.loading = false
       },
@@ -192,8 +203,8 @@ export class ManageAccessPolicyComponent {
     }
 
     this.selectedModuleIds = new Set(values);
+    this.accessPolicyForm.get('moduleTypeIds')?.setValue(this.selectedModuleIds)
     this.isAllSelected = false;
-    console.log("dfdfdf", this.isAllSelected)
   }
 
   toggleSelectAll() {
@@ -201,14 +212,14 @@ export class ManageAccessPolicyComponent {
       // Deselect everything
       this.isAllSelected = false;
       this.selectedModuleIds.clear();
-      this.accessPolicyForm.get('moduleTypeId')?.setValue([]);
+      this.accessPolicyForm.get('moduleTypeIds')?.setValue([]);
       this.cdr.detectChanges()
     } else {
       // Select all
       this.isAllSelected = true;
       const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
       this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
-      this.accessPolicyForm.get('moduleTypeId')?.setValue(allIds);
+      this.accessPolicyForm.get('moduleTypeIds')?.setValue(allIds);
     }
   }
 
@@ -218,7 +229,7 @@ export class ManageAccessPolicyComponent {
     if (!this.isAllSelected) return;
 
     const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
-    this.accessPolicyForm.get('moduleTypeId')?.setValue(allIds);
+    this.accessPolicyForm.get('moduleTypeIds')?.setValue(allIds);
     this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
   }
 
@@ -233,7 +244,7 @@ export class ManageAccessPolicyComponent {
   }
 
   clearModuleFilter() {
-    this.accessPolicyForm.get('moduleTypeId')?.setValue([]);
+    this.accessPolicyForm.get('moduleTypeIds')?.setValue([]);
     this.selectedModuleIds.clear();
     this.isAllSelected = false;
   }
