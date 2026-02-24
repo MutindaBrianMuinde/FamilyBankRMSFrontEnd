@@ -80,11 +80,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
-    private isSelecting = false;
+  private isSelecting = false;
 
 
-  pageIndex = 0;
-  pageSize = 100;
+  @Input() pageIndex = 0;
+  @Input() pageSize = 100;
 
   @Output() rowClick = new EventEmitter<any>();
 
@@ -171,7 +171,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   onModuleKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
       const first = this.filteredModuleTypes[0];
-      this.isSelecting = true; 
+      this.isSelecting = true;
       this.moduleControl.setValue(first, { emitEvent: false });
       this.moduleTypeChanged.emit(first.id ?? null);
       event.preventDefault();
@@ -191,24 +191,24 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-  onModuleSelected(event: any): void {   
+  onModuleSelected(event: any): void {
     console.log('Option selected:', event.option.value);
-    this.isSelecting = true; 
+    this.isSelecting = true;
     const selected = event.option.value as ModuleTypeOption | null;
     this.moduleControl.setValue(selected, { emitEvent: false });
     this.moduleTypeChanged.emit(selected?.id ?? null);
 
-     setTimeout(() => {
+    setTimeout(() => {
       this.isSelecting = false;
     }, 200);
   }
 
   onModuleBlur(): void {
 
-      if (this.isSelecting) {
+    if (this.isSelecting) {
       return;
     }
-    
+
     const value = this.moduleControl.value;
 
     if (typeof value === 'string' && value.trim()) {
@@ -241,14 +241,14 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.add.emit();
   }
 
-onSearch(): void {
-  this.pageIndex = 0;
-  this.search.emit(this.searchText); 
+  onSearch(): void {
+    this.pageIndex = 0;
+    this.search.emit(this.searchText);
     // Only do client-side filtering if not server-side
-  if (!this.serverSideSearch) {
-    this.applyFilter();
+    if (!this.serverSideSearch) {
+      this.applyFilter();
+    }
   }
-}
 
   applyFilter(): void {
     const term = this.searchText?.trim().toLowerCase();
@@ -324,42 +324,42 @@ onSearch(): void {
   // }
 
   toggleRowActions(row: any, event: MouseEvent): void {
-  const button = event.currentTarget as HTMLElement;
-  const dropdownHeight = 160; // match your max-h
-  const viewportWidth = window.innerWidth;
+    const button = event.currentTarget as HTMLElement;
+    const dropdownHeight = 160; // match your max-h
+    const viewportWidth = window.innerWidth;
 
-  // Close other dropdowns
-  this.pagedData.forEach(r => {
-    if (r !== row) {
-      r.showMoreActions = false;
-      r.dropdownPosition = null;
+    // Close other dropdowns
+    this.pagedData.forEach(r => {
+      if (r !== row) {
+        r.showMoreActions = false;
+        r.dropdownPosition = null;
+      }
+    });
+
+    // If already open, close it
+    if (row.showMoreActions) {
+      row.showMoreActions = false;
+      row.dropdownPosition = null;
+      return;
     }
-  });
 
-  // If already open, close it
-  if (row.showMoreActions) {
-    row.showMoreActions = false;
-    row.dropdownPosition = null;
-    return;
+    // Decide dropdown position
+    if (viewportWidth < 850) {
+      // small screens → always bottom
+      row.dropdownPosition = 'top';
+    } else {
+      // full screen → flip if not enough space
+      const rect = button.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+
+      row.dropdownPosition = spaceBelow < dropdownHeight && spaceAbove > dropdownHeight
+        ? 'top'
+        : 'bottom';
+    }
+
+    row.showMoreActions = true;
   }
-
-  // Decide dropdown position
-  if (viewportWidth < 850) {
-    // small screens → always bottom
-    row.dropdownPosition = 'top';
-  } else {
-    // full screen → flip if not enough space
-    const rect = button.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-
-    row.dropdownPosition = spaceBelow < dropdownHeight && spaceAbove > dropdownHeight
-      ? 'top'
-      : 'bottom';
-  }
-
-  row.showMoreActions = true;
-}
 
   closeRowActions(row: any) {
     row.showMoreActions = false;
@@ -443,10 +443,10 @@ onSearch(): void {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
-      // Only do client-side filtering if not server-side
-  if (!this.serverSideSearch) {
-    this.applyFilter();
-  }
+    // Only do client-side filtering if not server-side
+    if (!this.serverSideSearch) {
+      this.applyFilter();
+    }
   }
 
   getRowNumber(index: number): number {
