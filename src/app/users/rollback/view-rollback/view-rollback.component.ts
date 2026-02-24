@@ -129,7 +129,8 @@ export class ViewRollbackComponent {
             .pipe(takeUntil(this.subject))
             .subscribe({
               next: (glAccounts) => {
-                this.glAccounts = glAccounts;
+                const allGLAccounts = glAccounts;
+                this.glAccounts = allGLAccounts.filter((sub: any) => sub.status === true);
                 this.buildTabs(this.glAccounts);
                 this.loading = false;
               },
