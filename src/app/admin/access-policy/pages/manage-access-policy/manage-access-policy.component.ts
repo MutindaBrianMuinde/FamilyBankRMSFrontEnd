@@ -29,8 +29,10 @@ export class ManageAccessPolicyComponent {
   permissionTableColumns: any[] = [
     { label: 'Select', field: 'select', type: 'checkbox' },
     { label: 'Permission Name', field: 'permissionName' },
+    { label: 'Permission Description', field: 'permissionDescription' },
     { label: 'Category', field: 'permissionCategory' },
   ]
+  
   permissions: any[] = [
     { permissionName: 'CREATE_SUBSIDIARY', permissionCategory: 'CONFIGS' },
     { permissionName: 'VIEW_SUBSIDIARY', permissionCategory: 'CONFIGS' },
@@ -77,16 +79,17 @@ export class ManageAccessPolicyComponent {
     console.log('Searching permissions with term:', searchTerm);
 
     const params = {
-      page: this.page,
-      size: this.size,
-      direction: this.direction,
-      sortBy: this.sortBy,
-      keyword: searchTerm ? searchTerm : ''
+      pageNumber: this.page,
+      pageSize: this.size,
     };
+    if(searchTerm){
+      params['permissionName'] = searchTerm;
+      // params['permissionCategory'] = searchTerm;
+    }
 
     this.accessPolicyService.searchPermissions(params).subscribe({
       next: (response) => {
-        this.permissions = response.result?.data || [];
+        this.permissions = response.result?.content || [];
         console.log('Fetched permissions:', this.permissions);
         this.loading = false;
       },

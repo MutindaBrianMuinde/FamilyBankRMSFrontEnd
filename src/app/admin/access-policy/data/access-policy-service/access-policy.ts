@@ -5,7 +5,7 @@ import { environment } from 'src/environments/environment';
   providedIn: 'root',
 })
 export class AccessPolicy {
-    api_url = environment.apiUrl + "/api/v1/source-locations";
+    api_url = environment.apiUrl;
   constructor(private http: HttpClient) { }
 
   //Access Policy APIs
@@ -32,7 +32,7 @@ export class AccessPolicy {
 
   //Permisision APIs
   searchPermissions(params: any) {
-    return this.http.get<any>(`${this.api_url}getAll`, { params });
+    return this.http.get<any>(`${this.api_url}/api/v1/policies/search-permissions`, { params });
   }
 
   
