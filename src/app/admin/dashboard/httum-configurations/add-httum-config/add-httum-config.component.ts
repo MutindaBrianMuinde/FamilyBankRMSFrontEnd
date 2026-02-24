@@ -361,7 +361,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction).subscribe({
       next: (res: any) => {
         const allCurr =  res.result?.data || [];
-        console.log('currencires', allCurr);
+        console.log('currencies', allCurr);
         this.currencies = allCurr.filter(sub => sub.status === true);
         this.loading = false;
       },

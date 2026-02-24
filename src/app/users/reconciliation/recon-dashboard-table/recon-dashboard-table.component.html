@@ -236,8 +236,8 @@
                                 <ng-container *ngFor="let action of actions">
                                     <button *ngIf="!action.show || action.show(row)"
                                         (click)="action.onClick(row); $event.stopPropagation()" matTooltip="{{
-                                !action.label ? getActionLabel(action.icon) : ''
-                            }}" matTooltipPosition="below"
+                                        !action.label ? getActionLabel(action.icon) : ''
+                                        }}" matTooltipPosition="below"
                                         class="border !border-[#2a5caa] flex items-center gap-0.5 px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
                                         style="font-family: Inter, Helvetica, Arial, sans-serif">
                                         <mat-icon class="!text-[14px] leading-none text-black">

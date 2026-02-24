@@ -11,6 +11,7 @@ interface GLMaintenance {
   glName: string;
   glNumber: string;
   currencyName: string;
+  status: boolean;
 }
 
 interface Module {
@@ -139,7 +140,9 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const glIds = selectedModule.glMaintenances.map(gl => gl.id);
+    const glIds = selectedModule.glMaintenances
+    .filter(gl => gl.status === true) 
+    .map(gl => gl.id);
 
     console.log('GL Maintenance IDs:', glIds);
   }
@@ -157,9 +160,10 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           m => m.id === formValue.glMaintenanceId
         );
 
-        const glIds = selectedModule
-          ? selectedModule.glMaintenances.map(gl => gl.id)
-          : [];
+        const glIds = selectedModule ? selectedModule.glMaintenances
+          .filter(gl => gl.status === true)
+          .map(gl => gl.id)
+        : [];
 
         request$ = this.rollbackservice.createRollback({
           glMaintenanceId: glIds,
