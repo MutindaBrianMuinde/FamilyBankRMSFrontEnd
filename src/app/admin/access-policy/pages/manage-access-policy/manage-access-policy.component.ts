@@ -155,8 +155,19 @@ export class ManageAccessPolicyComponent {
 
   //Submit Access Policy
   submitForm() {
-    if (this.accessPolicyForm.valid) {
-      this.loading = true;
-    }
+    if (!this.accessPolicyForm.valid) return
+    
+    this.loading = true 
+
+    this.accessPolicyService.createAccessPolicy(this.accessPolicyForm.value).subscribe({
+      next: (response: any) => {
+        this.loading = false
+      },
+      error: (error: any) => {
+        console.log('error loading access policies', error);
+        this.loading = false;
+      }
+    })
   }
+  
 }

@@ -14,16 +14,20 @@ export class AccessPolicy {
     return this.http.get<any>(`${this.api_url}getAll`, { params });
   }
 
-  createAccessPolicy(data: any) {
+  getAccessPolicy(params: any) {
+    return this.http.get<any>(`${this.api_url}get`, { params });
+  }
 
+  createAccessPolicy(data: any) {
+    return this.http.post<any>(`${this.api_url}create`, data);
   }
 
   updateAccessPolicy(id: number, data: any) {
 
   }
 
-  deleteAccessPolicy(id: number) {
-    
+  deleteAccessPolicy(params: any) {
+    return this.http.delete<any>(`${this.api_url}delete/`, {params});
   }
 
   //Permisision APIs
