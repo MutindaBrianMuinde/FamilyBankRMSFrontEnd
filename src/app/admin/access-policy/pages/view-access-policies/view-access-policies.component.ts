@@ -48,6 +48,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   isLoading = true;
 
   accessPolicies: any[] = [];
+  filteredAccessPolicies: any[] = [];
     //Pagination & Sorting
   page: number = 0;
   size: number = 10;
@@ -82,7 +83,6 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       icon: 'locked_icon.svg'
     }
   ];
-  filteredAccessPolicies: any[] = [];
   constructor(
     private userService: UserService,
     public dialog: MatDialog,
@@ -103,8 +103,8 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   columns = [
     { label: "Policy Name", field: "policyName" },
-    { label: "Description", field: "description" },
-    { label: "Status", field: "status", type: "badge" },
+    { label: "Description", field: "policyDescription" },
+    { label: "Status", field: "policyStatus", type: "badge" },
   ];
 
   actions = [
@@ -125,7 +125,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
 
   ngOnInit(): void {
-    this.getAllUsers();
+    this.searchAccessPolicies();
     this.getUserAnalytics();
   }
 
@@ -154,7 +154,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   }
 
   refresh() {
-    this.searchAccessPolicies("");
+    this.searchAccessPolicies();
     this.getUserAnalytics();
   }
 
@@ -180,18 +180,18 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       });
   }
 
-  searchAccessPolicies(searchTerm: string) {
+  searchAccessPolicies(searchTerm?: string) {
+    console.log("Searching access policies with term:", searchTerm);  
     this.isLoading = true;
     const params = {
-      page: this.page,
-      size: this.size,
-      direction: this.direction,
-      sortBy: this.sortBy,
-      searchTerm: searchTerm
+      pageNumber: this.page,
+      pageSize: this.size,
     }
+    if(searchTerm) params['searchTerm'] = searchTerm;
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
-        this.accessPolicies = response.result?.data || [];
+        this.accessPolicies = response.result?.content || [];
+        this.remapAccessPolicies();
         console.log('Fetched access policies:', this.accessPolicies);
         this.isLoading = false;
       },
@@ -201,6 +201,18 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       }
     });
   }
+
+  remapAccessPolicies(){
+    this.filteredAccessPolicies  = this.accessPolicies.map((policy: any) => {
+      return {
+        policyName: policy?.policyDetails?.policyName,
+        policyDescription: policy?.policyDetails?.policyDescription,
+        policyStatus: policy?.policyStatus,
+        moduleIds: policy?.moduleIds
+      }
+    })
+  }
+  
 
 
 

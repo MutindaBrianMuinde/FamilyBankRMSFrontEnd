@@ -11,7 +11,7 @@ export class AccessPolicy {
   //Access Policy APIs
 
   searchAccessPolicies(params: any) {
-    return this.http.get<any>(`${this.api_url}getAll`, { params });
+    return this.http.get<any>(`${this.api_url}/api/v1/policies/search-policies`, { params });
   }
 
   getAccessPolicy(params: any) {
