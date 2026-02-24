@@ -150,15 +150,15 @@ export class RollbackComponent implements OnInit{
         this.filteredRollbacks = [...this.rejectedRollbacks];
       break;
 
-      default:
-        // ALL RECORDS
-        this.allColumns = [...this.defaultColumns];
-        this.filteredRollbacks = [
-          ...this.pendingRollbacks,
-          ...this.approvedRollbacks,
-          ...this.rejectedRollbacks,
-        ];
-      break;
+      // default:
+      //   // ALL RECORDS
+      //   this.allColumns = [...this.defaultColumns];
+      //   this.filteredRollbacks = [
+      //     ...this.pendingRollbacks,
+      //     ...this.approvedRollbacks,
+      //     ...this.rejectedRollbacks,
+      //   ];
+      // break;
     }
   }
 

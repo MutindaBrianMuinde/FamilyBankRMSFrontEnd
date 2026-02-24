@@ -50,7 +50,7 @@ export class HttumConfigComponent implements OnInit {
     { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
-   view = [
+  view = [
     {
       label: "View",
       icon: "visibility",
@@ -58,7 +58,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   pendingActions = [
+  pendingActions = [
     ...this.view,
     {
       label: "Edit",
@@ -77,7 +77,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   deletingActions = [
+  deletingActions = [
     ...this.view,
     {
       label: "Approve",
@@ -86,7 +86,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   approvedActions = [
+  approvedActions = [
     ...this.view,
     {
       label: "Edit",
@@ -174,13 +174,13 @@ export class HttumConfigComponent implements OnInit {
         case 'PENDING_DELETE':
           this.filteredData = [...this.allData.PENDING_DELETE];
           break;
-        default:
-          this.filteredData = [
-            ...this.allData.PENDING,
-            ...this.allData.APPROVED,
-            ...this.allData.PENDING_DELETE
-          ];
-          break;
+        // default:
+        //   this.filteredData = [
+        //     ...this.allData.PENDING,
+        //     ...this.allData.APPROVED,
+        //     ...this.allData.PENDING_DELETE
+        //   ];
+        //   break;
       }
     }
   }
