@@ -15,7 +15,8 @@
     [data]="filteredGLs"
     [actions]="activeActions" 
     (add)="addGLAccount()" 
-    (search)="onSearchGLs($event)"    
+    (search)="onSearchGLs($event)"
+    [pageSize]="10"    
     [serverSideSearch]="true">
 >
       <div page-widgets class="kpi-grid mb-4">
