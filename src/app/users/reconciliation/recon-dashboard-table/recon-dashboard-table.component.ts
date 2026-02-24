@@ -74,7 +74,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() showPdf: boolean = true;
 
   @Input() showSearch = true;
-  @Input() searchPlaceholder = 'Search';
+  @Input() searchPlaceholder = 'Search...';
   @Input() ModuleTypefilter = '';
   module = '';
   component = 'recon-status';

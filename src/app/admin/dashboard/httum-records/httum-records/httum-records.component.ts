@@ -140,11 +140,11 @@ export class HttumRecordsComponent implements OnInit {
 
   get currentTableSubtitle(): string {
     switch (this.selectedStatus) {
-      case 'Pending': return 'List of pending httum in the system.';
-      case 'Verified': return 'List of approved httum in the system.';
-      case 'Posted': return 'List of posted httum in the system.';
-      case 'Failed': return 'List of failed httum in the system.';
-      default: return 'List of HTTUM in the system';
+      case 'Pending': return 'List of pending httum records in the system.';
+      case 'Verified': return 'List of approved httum records in the system.';
+      case 'Posted': return 'List of posted httum records in the system.';
+      case 'Failed': return 'List of failed httum records in the system.';
+      default: return 'List of HTTUM records in the system';
     }
   }
 
