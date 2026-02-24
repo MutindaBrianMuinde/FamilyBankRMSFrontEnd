@@ -45,6 +45,7 @@ import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-ma
 import { ViewTransactionComponent } from './manual-triggers/view-transaction/view-transaction.component';
 import { TransactionProfileComponent } from './reconciliation/transaction-profile/transaction-profile.component';
 import { EngineContextComponent } from "./engine/engine-context/engine-context.component";
+import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
 
 @NgModule({
   declarations: [
@@ -53,6 +54,7 @@ import { EngineContextComponent } from "./engine/engine-context/engine-context.c
     ReconDashboardTableComponent,
     ManualTriggersComponent,
     EngineContextComponent,
+    AddEngineContextComponent,
     InitiateReconComponent,
     TransactionsLookupComponent,
     AddRollbackComponent,

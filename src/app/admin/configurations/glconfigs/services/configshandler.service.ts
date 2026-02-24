@@ -38,6 +38,7 @@ export class ConfigshandlerService {
   glmaintenance_url = environment.apiUrl + "/api/v1/gl-maintenance";
   filesconfigs_url = environment.apiUrl + "/api/v1/file-configs";
   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
+  engine_url = environment.apiUrl + "/api/v1/recon/";
 
   constructor(private http: HttpClient) { }
 
@@ -420,4 +421,61 @@ getAllModuleTypes(
       {},
     );
   }
+
+
+
+  /*******************************************============END OF FILE SOURCES SERVICE=======================**************************** */
+
+  /******************************************=============ENGINE CONTEXT SERVICE=========================*************************************/
+
+  createEngineContext(payload: {
+    columnName: string;
+    active: boolean;
+  }): Observable<any> {
+    return this.http.post<any>(`${this.engine_url}create-pre-engine-configs`, payload);
+  }
+
+
+
+  getAllEngineContexts(
+    page: number,
+    size: number, 
+    sortBy: string,
+    direction: string,
+  ): Observable<any> {
+    const params = {
+      page: page.toString(),
+      size: size.toString(),
+      sortBy: sortBy,
+      direction: direction,
+    };
+    return this.http.get<any>(`${this.engine_url}getAllPreengineConfigs`, { params });
+  }
+
+
+  updateEngineContext(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.engine_url}updatepreengineconfigs/${id}`, data);
+  }
+
+
+
+  getEngineContextById(id: number): Observable<any> {
+    return this.http.get(`${this.engine_url}recon/get${id}`);
+  }
+
+
+  // getAmountColumns(): Observable<any> {
+  //   return this.http.get(`${this.engine_url}amount-columns`);
+  // }
+
+getAmountColumns(): Observable<string[]> {
+  return this.http.get<{ columnKey: string; displayName: string }[]>(`${this.engine_url}amount-columns`).pipe(
+    map(columns => columns.map(column => column.displayName)) 
+  );
 }
+
+
+}
+
+
+

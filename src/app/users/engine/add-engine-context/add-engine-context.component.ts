@@ -45,17 +45,17 @@ interface ModuleTypeLookup {
   templateUrl: './add-engine-context.component.html',
   styleUrl: './add-engine-context.component.scss',
 })
-export class AddEngineContextComponent  implements OnInit, OnDestroy {
+export class AddEngineContextComponent implements OnInit, OnDestroy {
 
   engineContextForm!: FormGroup;
 
 
-   // Enums exposed to template
+  // Enums exposed to template
   amountOperations: AmountOperation[] = Object.values(AmountOperation);
 
   sourceTypes = [
-    { value: 'SOURCE', label: 'Core' },
-    { value: 'THIRD_PARTY', label: 'Third Party' },
+    { value: 'SOURCE', label: 'CORE' },
+    { value: 'THIRD_PARTY', label: 'THIRD PARTY' },
   ];
 
 
@@ -78,14 +78,14 @@ export class AddEngineContextComponent  implements OnInit, OnDestroy {
 
 
 
-   constructor(
+  constructor(
     private fb: FormBuilder,
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
     private snackBar: MatSnackBar,
     private dialog: MatDialog
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.createForm();
@@ -107,7 +107,7 @@ export class AddEngineContextComponent  implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-private createForm(): void {
+  private createForm(): void {
     this.engineContextForm = this.fb.group({
       moduleTypeId: [null, Validators.required],
       sourceType: ['', Validators.required],
@@ -166,7 +166,7 @@ private createForm(): void {
 
 
 
-    private fetchEngineContext(): void {
+  private fetchEngineContext(): void {
     if (!this.engineContextId) return;
     this.loading = true;
 
@@ -188,7 +188,7 @@ private createForm(): void {
 
 
 
-   private populateForm(data: any): void {
+  private populateForm(data: any): void {
     this.engineContextForm.patchValue({
       moduleTypeId: data.moduleTypeId,
       sourceType: data.sourceType,
@@ -201,5 +201,74 @@ private createForm(): void {
     });
   }
 
+  onSubmit(): void {
+    if (this.engineContextForm.invalid) {
+      this.engineContextForm.markAllAsTouched();
+      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      return;
+    }
+
+    this.loading = true;
+
+    const payload: EngineContextPayload = {
+      moduleTypeId: this.engineContextForm.value.moduleTypeId,
+      sourceType: this.engineContextForm.value.sourceType,
+      columnName: this.engineContextForm.value.columnName,
+      operation: this.engineContextForm.value.operation,
+      operationValue: this.engineContextForm.value.operationValue,
+      active: this.engineContextForm.value.active ?? true,
+      description: this.engineContextForm.value.description || '',
+      engageValueStreaming: this.engineContextForm.value.engageValueStreaming ?? false,
+    };
+
+    const apiCall =
+      this.mode === 'edit'
+        ? this.configservice.updateEngineContext(this.engineContextId!, payload)
+        : this.configservice.createEngineContext(payload);
+
+    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.loading = false;
+        const message =
+          this.mode === 'edit'
+            ? 'Engine Context updated successfully!'
+            : 'Engine Context created successfully!';
+        this.snackBar.open(message, 'Close', { duration: 2000 });
+        this.router.navigate(['/users/engine-context']);
+      },
+      error: (error: any) => {
+        this.loading = false;
+        const errorMessage =
+          error?.error?.message || error?.message || 'Failed to save Engine Context';
+        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+      },
+    });
+  }
+
+  onCancel(): void {
+    if (this.engineContextForm.dirty) {
+      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+        disableClose: true,
+        width: '520px',
+        maxWidth: '90vw',
+        panelClass: 'app-confirm-dialog',
+        data: {
+          title: 'Unsaved Changes',
+          message:
+            'You have unsaved changes. If you leave now, your changes will be lost.',
+          confirmText: 'Leave',
+          cancelText: 'Stay',
+        },
+      });
+
+      dialogRef.afterClosed().subscribe((confirmed) => {
+        if (confirmed) {
+          this.router.navigate(['/users/engine-context']);
+        }
+      });
+    } else {
+      this.router.navigate(['/users/engine-context']);
+    }
+  }
 
 }

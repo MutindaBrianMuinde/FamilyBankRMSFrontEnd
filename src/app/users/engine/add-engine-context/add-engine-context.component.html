@@ -1,195 +1,198 @@
 <p>add-engine-context works!</p>
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-7xl mx-auto px-6 py-6">
-    <!-- Page Header -->
-    <div class="mb-6 flex items-start justify-between">
-      <div>
-        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          Engine Context
-        </h4>
-        <p class="text-sm text-gray-500">Add or update engine context</p>
-      </div>
-
-      <button (click)="onCancel()"
-        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
-        ← Back
-      </button>
-    </div>
-
-    <!-- Main Card -->
-    <div class="bg-white rounded-lg border border-blue-200">
-      <div class="px-4 pt-3 pb-1">
-        <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Engine Context' : 'Create Engine Context' }}
-        </h3>
-        <p class="text-xs text-gray-500">
-          {{ mode === 'edit' ? 'Fill in the form below to update an engine context' : 'Fill in the form below to create an engine context' }}
-        </p>
-      </div>
-
-      <!-- Form Container -->
-      <div class="px-6 pt-0.5 pb-6">
-        <form [formGroup]="engineContextForm" class="space-y-4">
-
-          <!-- Module Type & Source Type -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Module Type -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <div class="relative flex items-center">
-                <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">
-                  <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
-                    {{ module.moduleName }}
-                  </mat-option>
-                </mat-select>
-              </div>
-              <div *ngIf="engineContextForm.get('moduleTypeId')?.invalid && engineContextForm.get('moduleTypeId')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Module Type is required
-              </div>
+    <div class="max-w-7xl mx-auto px-6 py-6">
+        <!-- Page Header -->
+        <div class="mb-6 flex items-start justify-between">
+            <div>
+                <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+                    Engine Context
+                </h4>
+                <p class="text-sm text-gray-500">Add or update engine context</p>
             </div>
 
-            <!-- Source Type -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
-              <div class="relative flex items-center">
-                <mat-select formControlName="sourceType" placeholder="Select Source Type">
-                  <mat-option *ngFor="let type of sourceTypes" [value]="type.value">
-                    {{ type.label }}
-                  </mat-option>
-                </mat-select>
-              </div>
-              <div *ngIf="engineContextForm.get('sourceType')?.invalid && engineContextForm.get('sourceType')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Source Type is required
-              </div>
-            </div>
-          </div>
+            <button (click)="onCancel()"
+                class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+                ← Back
+            </button>
+        </div>
 
-          <!-- Column Name & Amount Operation -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Column Name -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Column Name *</label>
-              <div class="relative flex items-center">
-                <mat-select formControlName="columnName" placeholder="Select Column Name"
-                  [disabled]="loadingColumns">
-                  <mat-option *ngIf="loadingColumns" disabled>Loading columns...</mat-option>
-                  <mat-option *ngFor="let col of amountColumns" [value]="col">
-                    {{ col }}
-                  </mat-option>
-                </mat-select>
-              </div>
-              <div *ngIf="engineContextForm.get('columnName')?.invalid && engineContextForm.get('columnName')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Column Name is required
-              </div>
-            </div>
-
-            <!-- Amount Operation -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Amount Operation *</label>
-              <div class="relative flex items-center">
-                <mat-select formControlName="operation" placeholder="Select Operation">
-                  <mat-option *ngFor="let op of amountOperations" [value]="op">
-                    {{ op }}
-                  </mat-option>
-                </mat-select>
-              </div>
-              <div *ngIf="engineContextForm.get('operation')?.invalid && engineContextForm.get('operation')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Amount Operation is required
-              </div>
-            </div>
-          </div>
-
-          <!-- Operation Value & Description -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Operation Value -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Operation Value *</label>
-              <input type="number" formControlName="operationValue" placeholder="Enter numeric value"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="engineContextForm.get('operationValue')?.invalid && engineContextForm.get('operationValue')?.touched"
-                class="text-red-600 text-xs mt-1">
-                <span *ngIf="engineContextForm.get('operationValue')?.errors?.['required']">Operation Value is required</span>
-                <span *ngIf="engineContextForm.get('operationValue')?.errors?.['min']">Value must be greater than 0</span>
-              </div>
-            </div>
-
-            <!-- Description -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
-              <input type="text" formControlName="description" placeholder="Enter description"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-            </div>
-          </div>
-
-          <!-- Boolean Toggles -->
-          <div class="bg-gray-50 p-4 rounded-lg space-y-3">
-            <div class="pb-1">
-              <h4 class="text-lg font-semibold !text-[#2A5CAA]"
-                style="font-family: Inter, Helvetica, Arial, sans-serif">
-                Context Features
-              </h4>
-              <p class="text-sm text-gray-500">
-                Enable options that apply to this engine context
-              </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Active -->
-              <label class="flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" formControlName="active"
-                  class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]" />
-                <span class="text-sm text-gray-700">Active</span>
-              </label>
-
-              <!-- Engage Value Streaming -->
-              <label class="flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" formControlName="engageValueStreaming"
-                  class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]" />
-                <span class="text-sm text-gray-700">Engage Value Streaming</span>
-              </label>
-            </div>
-
-            <!-- Value Streaming Warning Banner -->
-            <div *ngIf="engineContextForm.get('engageValueStreaming')?.value"
-              class="mt-3 flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-lg px-4 py-3">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" fill="none"
-                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-              </svg>
-              <div>
-                <p class="text-sm font-semibold text-amber-700">⚠ Warning: Value Streaming Enabled</p>
-                <p class="text-xs text-amber-600 mt-0.5">
-                  Engaging value streaming may take a significantly longer time to process when your data is not properly
-                  aligned. Please ensure your data is well-structured before proceeding.
+        <!-- Main Card -->
+        <div class="bg-white rounded-lg border border-blue-200">
+            <div class="px-4 pt-3 pb-1">
+                <h3 class="text-base font-semibold !text-[#2A5CAA]">
+                    {{ mode === 'edit' ? 'Edit Engine Context' : 'Create Engine Context' }}
+                </h3>
+                <p class="text-xs text-gray-500">
+                    {{ mode === 'edit' ? 'Fill in the form below to update an engine context' : 'Fill in the form below
+                    to create an engine context' }}
                 </p>
-              </div>
             </div>
-          </div>
 
-          <!-- Buttons -->
-          <div class="flex justify-end gap-3 mt-6">
-            <button type="button" (click)="onCancel()" class="w-32 h-10 text-sm font-medium text-red-400
+            <!-- Form Container -->
+            <div class="px-6 pt-0.5 pb-6">
+                <form [formGroup]="engineContextForm" class="space-y-4">
+
+                    <!-- Module Type & Source Type -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Module Type -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                            <div class="relative flex items-center">
+                                <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">
+                                    <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
+                                        {{ module.moduleName }}
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <div *ngIf="engineContextForm.get('moduleTypeId')?.invalid && engineContextForm.get('moduleTypeId')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Module Type is required
+                            </div>
+                        </div>
+
+                        <!-- Source Type -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
+                            <div class="relative flex items-center">
+                                <mat-select formControlName="sourceType" placeholder="Select Source Type">
+                                    <mat-option *ngFor="let type of sourceTypes" [value]="type.value">
+                                        {{ type.label }}
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <div *ngIf="engineContextForm.get('sourceType')?.invalid && engineContextForm.get('sourceType')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Source Type is required
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column Name & Amount Operation -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Column Name -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Column Name *</label>
+                            <div class="relative flex items-center">
+                                <mat-select formControlName="columnName" placeholder="Select Column Name"
+                                    [disabled]="loadingColumns">
+                                    <mat-option *ngIf="loadingColumns" disabled>Loading columns...</mat-option>
+                                    <mat-option *ngFor="let col of amountColumns" [value]="col">
+                                        {{ col }}
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <div *ngIf="engineContextForm.get('columnName')?.invalid && engineContextForm.get('columnName')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Column Name is required
+                            </div>
+                        </div>
+
+                        <!-- Amount Operation -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Amount Operation *</label>
+                            <div class="relative flex items-center">
+                                <mat-select formControlName="operation" placeholder="Select Operation">
+                                    <mat-option *ngFor="let op of amountOperations" [value]="op">
+                                        {{ op }}
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <div *ngIf="engineContextForm.get('operation')?.invalid && engineContextForm.get('operation')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Amount Operation is required
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Operation Value & Description -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Operation Value -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Operation Value *</label>
+                            <input type="number" formControlName="operationValue" placeholder="Enter numeric value"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                            <div *ngIf="engineContextForm.get('operationValue')?.invalid && engineContextForm.get('operationValue')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                <span *ngIf="engineContextForm.get('operationValue')?.errors?.['required']">Operation
+                                    Value is required</span>
+                                <span *ngIf="engineContextForm.get('operationValue')?.errors?.['min']">Value must be
+                                    greater than 0</span>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                            <input type="text" formControlName="description" placeholder="Enter description"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                        </div>
+                    </div>
+
+                    <!-- Boolean Toggles -->
+                    <div class="bg-gray-50 p-4 rounded-lg space-y-3">
+                        <div class="pb-1">
+                            <h4 class="text-lg font-semibold !text-[#2A5CAA]"
+                                style="font-family: Inter, Helvetica, Arial, sans-serif">
+                                Context Features
+                            </h4>
+                            <p class="text-sm text-gray-500">
+                                Enable options that apply to this engine context
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Active -->
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" formControlName="active"
+                                    class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]" />
+                                <span class="text-sm text-gray-700">Active</span>
+                            </label>
+
+                            <!-- Engage Value Streaming -->
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" formControlName="engageValueStreaming"
+                                    class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]" />
+                                <span class="text-sm text-gray-700">Engage Value Streaming</span>
+                            </label>
+                        </div>
+
+                        <!-- Value Streaming Warning Banner -->
+                        <div *ngIf="engineContextForm.get('engageValueStreaming')?.value"
+                            class="mt-3 flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-lg px-4 py-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5"
+                                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                            </svg>
+                            <div>
+                                <p class="text-sm font-semibold text-amber-700">⚠ Warning: Value Streaming Enabled</p>
+                                <p class="text-xs text-amber-600 mt-0.5">
+                                    Engaging value streaming may take a significantly longer time to process when your
+                                    data is not properly
+                                    aligned. Please ensure your data is well-structured before proceeding.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button type="button" (click)="onCancel()" class="w-32 h-10 text-sm font-medium text-red-400
                border border-red-600 rounded-md
                hover:bg-red-50 transition">
-              Cancel
-            </button>
-            <button type="button" (click)="onSubmit()"
-              [disabled]="loading || !engineContextForm.valid"
-              class="w-32 h-10 text-sm font-medium text-white
+                            Cancel
+                        </button>
+                        <button type="button" (click)="onSubmit()" [disabled]="loading || !engineContextForm.valid"
+                            class="w-32 h-10 text-sm font-medium text-white
                bg-[#00A5E4] rounded-md
                hover:bg-[#2A5CAA]
                disabled:opacity-50 disabled:cursor-not-allowed transition">
-              {{ loading ? 'Saving...' : (mode === 'edit' ? 'Update' : 'Submit') }}
-            </button>
-          </div>
+                            {{ loading ? 'Saving...' : (mode === 'edit' ? 'Update' : 'Submit') }}
+                        </button>
+                    </div>
 
-        </form>
-      </div>
+                </form>
+            </div>
+        </div>
     </div>
-  </div>
 </section>
