@@ -31,10 +31,11 @@ export class EngineContextComponent  implements OnInit {
 
   columns = [
     { label: "#", field: "index", width: "5ch" },
-      { label: "Module Type", field: "moduleType", width: "10ch" },
+      { label: "Module Type", field: "moduleTypeName", width: "10ch" },
     { label: "Source Type", field: "sourceType", width: "10ch" },
-    { label: "Amt Operation", field: "amtOperation", width: "10ch" },
-    { label: "Divisor Value", field: "divisorValue", type: "badge" },
+    { label: "Amt Operation", field: "operation", width: "10ch" },
+    { label: "Divisor Value", field: "operationValue", type: "10ch" },
+    { label: "Column Name", field: "columnName", type: "10ch" },
   ];
   dataSource!: MatTableDataSource<any>;
 
@@ -95,29 +96,26 @@ export class EngineContextComponent  implements OnInit {
 
 
 
-  getEngineContext(): void {
-  this.isLoading = true;
-  this.engineContext = [];
+getEngineContext(): void {
+    this.isLoading = true;
+    this.engineContext = [];
 
-  this.configService
-    .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-    .subscribe({
-      next: (res: ModuleType[]) => {
-        
-       
-        
-      this.engineContext = res || [];
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Full error object:', err);
-         this.engineContext = [];
-        this.isLoading = false;
-          this.snackbar.alertError(
-          'Failed to load Module Types: ' + (err?.message || 'Unknown error')
-        );
-      },
-    });
+    this.configService
+        .getAllEngineContexts(this.page, this.size, this.sortBy, this.direction)
+        .subscribe({
+            next: (data: any[]) => { 
+                this.engineContext = data || [];
+                this.isLoading = false;
+            },
+            error: (err) => {
+                console.error('Full error object:', err);
+                this.engineContext = [];
+                this.isLoading = false;
+                this.snackbar.alertError(
+                    'Failed to load Engine Contexts: ' + (err?.message || 'Unknown error')
+                );
+            },
+        });
 }
 
 

@@ -442,20 +442,36 @@ getAllModuleTypes(
 
 
 
-  getAllEngineContexts(
-    page: number,
-    size: number, 
-    sortBy: string,
-    direction: string,
-  ): Observable<any> {
-    const params = {
-      page: page.toString(),
-      size: size.toString(),
-      sortBy: sortBy,
-      direction: direction,
-    };
-    return this.http.get<any>(`${this.engine_url}getAllPreengineConfigs`, { params });
-  }
+ getAllEngineContexts(
+        page: number,
+        size: number, 
+        sortBy: string,
+        direction: string,
+    ): Observable<any[]> { // Specify the return type as an array of any
+        const params = {
+            page: page.toString(),
+            size: size.toString(),
+            sortBy: sortBy,
+            direction: direction,
+        };
+
+        return this.http.get<ApiResponse>(`${this.engine_url}getAllPreengineConfigs`, { params })
+            .pipe(
+                map(response => {
+                    // Check if response is valid and has data
+                    const data = response.result?.data || response.data || [];
+                    if (!Array.isArray(data)) {
+                        console.warn('Data is not an array');
+                        return [];
+                    }
+                    return data; // Return the actual data array
+                }),
+                catchError(error => {
+                    console.error('Error fetching engine contexts:', error);
+                    return of([]); // Return an empty array on error
+                })
+            );
+    }
 
 
   updateEngineContext(id: number, data: any): Observable<any> {
@@ -467,7 +483,6 @@ getAllModuleTypes(
   getEngineContextById(id: number): Observable<any> {
     return this.http.get(`${this.engine_url}recon/get${id}`);
   }
-
 
 
 
