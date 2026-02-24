@@ -275,7 +275,9 @@ private listenToGLChanges(): void {
         next: (response) => {
           const data = response.result?.data || response;
           this.glAccounts = Array.isArray(data)
-            ? data.map((item: any) => ({
+            ? data
+            .filter((item: any) => item.status === true) 
+            .map((item: any) => ({
                 id: item.id,
                 name: item.glName,
                 code: item.glNumber,
