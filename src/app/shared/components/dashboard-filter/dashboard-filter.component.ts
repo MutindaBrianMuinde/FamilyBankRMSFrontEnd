@@ -167,7 +167,8 @@ export class DashboardFilterComponent {
 
     this.configService.getAllGLAccounts().subscribe({
       next: (res) => {
-        this.glAccounts = res.result?.data || res;
+        const allGLAccounts = res.result?.data || res;
+        this.glAccounts = allGLAccounts.filter((sub: any) => sub.status === true);
         this.totalElements = res.totalElements || this.glAccounts.length;
 
         this.dataSource.data = this.glAccounts;
