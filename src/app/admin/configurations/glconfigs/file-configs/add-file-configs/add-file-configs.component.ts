@@ -7,6 +7,7 @@ import { Observable } from "rxjs";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
+import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 
 export enum FileType {
   CORE = "CORE",
@@ -88,6 +89,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
     private snackBar: MatSnackBar
   ) {
     this.configForm = this.createForm();
@@ -266,14 +268,14 @@ private listenToGLChanges(): void {
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
-    this.configservice.getAllGLAccounts()
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'asc')
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$)
       )
       .subscribe({
         next: (response) => {
-          const data = response.result?.data || response;
+          const data = response || [];
           this.glAccounts = Array.isArray(data)
             ? data
             .filter((item: any) => item.status === true) 
