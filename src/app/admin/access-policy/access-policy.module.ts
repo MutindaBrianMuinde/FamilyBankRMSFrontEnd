@@ -8,7 +8,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MaterialModule } from 'src/app/shared/material.module';
 import { DynamicTablesComponent } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
-
+import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
 
 @NgModule({
   declarations: [
@@ -20,7 +20,8 @@ import { ComponentsModule } from 'src/app/shared/components/components.module';
     AccessPolicyRoutingModule,
     ReactiveFormsModule,
     MaterialModule,
-    ComponentsModule
+    ComponentsModule,
+    NgxMatSelectSearchModule
   ]
 })
 export class AccessPolicyModule { }

@@ -4,11 +4,12 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { AccessPolicy } from '../../data/access-policy-service/access-policy';
 import { firstValueFrom } from 'rxjs';
+import { MatSelectChange } from '@angular/material/select';
 @Component({
   selector: 'app-manage-access-policy',
   standalone: false,
   templateUrl: './manage-access-policy.component.html',
-  styleUrl: './manage-access-policy.component.sass',
+  styleUrl: './manage-access-policy.component.scss',
 })
 export class ManageAccessPolicyComponent {
 
@@ -95,14 +96,15 @@ export class ManageAccessPolicyComponent {
     });
   }
 
-  searchModuleTypes(searchTerm?: any) {
-    console.log('Searching module types with term:', searchTerm);
+searchModuleTypes(event?: Event) {
+  const searchTerm = (event.target as HTMLInputElement)?.value || '';
+  console.log('Searching module types with term:', searchTerm);
     const params = {
       page: this.page,
       size: this.size,
       direction: this.direction,
       sortBy: this.sortBy,
-      keyword: searchTerm ? searchTerm.target.value : ''
+      keyword: searchTerm
     }
 
     this.configService
@@ -123,9 +125,8 @@ export class ManageAccessPolicyComponent {
           this.loading = false;
         }
       });
-  }
-
-  onModuleSelected(module: any) {
+  this.patchNewModulesIfAllSelected();
+}  onModuleSelected(module: any) {
 
   }
 
@@ -144,9 +145,9 @@ export class ManageAccessPolicyComponent {
   }
 
 
-  clearModuleFilter() {
-    this.accessPolicyForm.get('moduleTypeId')?.setValue('');
-  }
+  // clearModuleFilter() {
+  //   this.accessPolicyForm.get('moduleTypeId')?.setValue('');
+  // }
   isSelectedModule(): boolean {
     const value = this.accessPolicyForm.get('moduleTypeId')?.value;
     return !!value && typeof value === 'object' && (value as ModuleTypeOption).id !== null;
@@ -169,5 +170,62 @@ export class ManageAccessPolicyComponent {
       }
     })
   }
-  
+
+
+
+
+
+
+  isAllSelected = false;
+selectedModuleIds: Set<string> = new Set();
+
+onModuleSelectionChange(event: MatSelectChange) {
+  const values: string[] = event.value;
+
+  if (values.includes('__all__')) {
+    return; // handled by toggleSelectAll
+  }
+
+  this.selectedModuleIds = new Set(values);
+  this.isAllSelected = false;
+}
+
+toggleSelectAll() {
+  this.isAllSelected = !this.isAllSelected;
+
+  if (this.isAllSelected) {
+    // Select all currently loaded options
+    const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
+    this.accessPolicyForm.get('moduleTypeId')?.setValue(allIds);
+    this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
+  } else {
+    this.accessPolicyForm.get('moduleTypeId')?.setValue([]);
+    this.selectedModuleIds.clear();
+  }
+}
+
+// Call this after backend returns new results while isAllSelected is true
+patchNewModulesIfAllSelected() {
+  if (!this.isAllSelected) return;
+
+  const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
+  this.accessPolicyForm.get('moduleTypeId')?.setValue(allIds);
+  this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
+}
+
+onPanelOpen(isOpen: boolean) {
+  if (isOpen && this.isAllSelected) {
+    this.patchNewModulesIfAllSelected();
+  }
+}
+
+hasSelectedModules(): boolean {
+  return this.selectedModuleIds.size > 0 || this.isAllSelected;
+}
+
+clearModuleFilter() {
+  this.accessPolicyForm.get('moduleTypeId')?.setValue([]);
+  this.selectedModuleIds.clear();
+  this.isAllSelected = false;
+}  
 }
