@@ -39,7 +39,7 @@ export class HttumConfigComponent implements OnInit {
     { id: 'PENDING_DELETE', name: 'PENDING_DELETE' },
   ];
 
-  selectedStatus: '' | 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = '';
+  selectedStatus: 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = 'PENDING';
 
   baseColumns = [
     { label: "#", field: "index" },
@@ -174,13 +174,6 @@ export class HttumConfigComponent implements OnInit {
         case 'PENDING_DELETE':
           this.filteredData = [...this.allData.PENDING_DELETE];
           break;
-        // default:
-        //   this.filteredData = [
-        //     ...this.allData.PENDING,
-        //     ...this.allData.APPROVED,
-        //     ...this.allData.PENDING_DELETE
-        //   ];
-        //   break;
       }
     }
   }
@@ -220,8 +213,7 @@ export class HttumConfigComponent implements OnInit {
         this.pending = this.allData.PENDING;
         this.pendingDeletion = this.allData.PENDING_DELETE;
 
-        this.selectedStatus = 'PENDING';
-        this.applySearchFilter();
+        this.onApprovalStatusFilterChange(this.selectedStatus);
         this.isLoading = false;
       },
       error: () => (this.isLoading = false),

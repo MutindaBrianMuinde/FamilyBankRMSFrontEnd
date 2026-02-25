@@ -265,7 +265,7 @@ export class HttumRecordsComponent implements OnInit {
 
     const params = new HttpParams()
       .set('page', 0)
-      .set('size', 10)
+      .set('size', 1000)
       .set('sortBy', "id")
       .set('direction', "asc");
     this.httumService

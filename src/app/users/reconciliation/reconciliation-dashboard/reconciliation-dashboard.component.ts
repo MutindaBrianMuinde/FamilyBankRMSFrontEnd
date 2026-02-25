@@ -80,7 +80,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   ];
 
   page = 0;
-  size = 10;
+  size = 1000;
   sortBy = "id";
   direction = "asc";
 

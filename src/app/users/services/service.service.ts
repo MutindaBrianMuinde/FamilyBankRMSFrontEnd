@@ -63,7 +63,7 @@ export interface NarrationConfig {
 }
 
 export interface GlEntryConfig {
-  // instrumentNo: string;
+  instrumentNo: string;
   entryType: EntryType;
   accountType: AccountType;
   entryOrder: number;
@@ -77,10 +77,10 @@ export interface GlEntryConfig {
 export interface HttumConfig {
   id?: number;
   transactionCategory: string;
-  // sourceCode: string;
-  // uploadStat: string;
-  // ccyCd: string;
-  // txnCode: string;
+  sourceCode: string;
+  uploadStat: string;
+  ccyCd: string;
+  txnCode: string;
   moduleTypeId: number;
   sourceType: string;
   customerAccountColumn: string;

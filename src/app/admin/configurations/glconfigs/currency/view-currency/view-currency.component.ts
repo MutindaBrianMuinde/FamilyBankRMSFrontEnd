@@ -9,6 +9,7 @@ import { MatSort } from '@angular/material/sort';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AddCurrencyComponent } from '../add-currency/add-currency.component';
+import { MatchingConfigurationsService } from '../../../matching-configurations.service';
 
 @Component({
   selector: 'app-view-currency',
@@ -46,6 +47,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private configService: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
     private snackbar: SnackbarService,
     private dialog: MatDialog 
   ) { }
@@ -81,11 +83,13 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
 
     this.isLoading = true;
 
-    this.configService
-      .getAllGLAccounts()
+    this.matchingService
+      .getAllGlMaintenances(0, 1000, 'id', 'asc')
       .subscribe({
         next: (res: any) => {
-          const allAccounts = res.result?.data || [];
+          console.log('res', res)
+          const allAccounts = res || [];
+          console.log('gl accounts', allAccounts)
 
           // Filter by matching currencyId
           this.glAccounts = allAccounts.filter(

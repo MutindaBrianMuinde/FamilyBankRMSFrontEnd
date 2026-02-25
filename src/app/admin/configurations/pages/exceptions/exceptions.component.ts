@@ -51,7 +51,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   testResultMessage = "";
   selectedFile: File | null = null;
   page = 0;
-  size = 10;
+  size = 1000;
   sortBy = "id";
   direction = "asc";
 

@@ -25,7 +25,7 @@ export class RollbackComponent implements OnInit{
     { id: 'REJECTED', name: 'Rejected' },
   ];
 
-  selectedStatus: '' | 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = '';
+  selectedStatus: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED' = 'PENDING_APPROVAL';
 
   pendingColumns = [
     { label: "#", field: "index" },
@@ -149,16 +149,6 @@ export class RollbackComponent implements OnInit{
         this.allColumns = this.rejectedColumns;
         this.filteredRollbacks = [...this.rejectedRollbacks];
       break;
-
-      // default:
-      //   // ALL RECORDS
-      //   this.allColumns = [...this.defaultColumns];
-      //   this.filteredRollbacks = [
-      //     ...this.pendingRollbacks,
-      //     ...this.approvedRollbacks,
-      //     ...this.rejectedRollbacks,
-      //   ];
-      // break;
     }
   }
 
@@ -211,17 +201,10 @@ export class RollbackComponent implements OnInit{
       rejected: this.rollbackService.fetchRollback(baseParams('REJECTED')),
     }).subscribe({
       next: ({ approved, pending, rejected }) => {
-        this.approvedRollbacks =
-          (approved.result?.data || []).map(r => this.normalizeRollback(r));
+        this.approvedRollbacks = (approved.result?.data || []).map(r => this.normalizeRollback(r));
+        this.pendingRollbacks = (pending.result?.data || []).map(r => this.normalizeRollback(r));
+        this.rejectedRollbacks = (rejected.result?.data || []).map(r => this.normalizeRollback(r));
 
-        this.pendingRollbacks =
-          (pending.result?.data || []).map(r => this.normalizeRollback(r));
-
-        this.rejectedRollbacks =
-          (rejected.result?.data || []).map(r => this.normalizeRollback(r));
-
-        // Apply current filter AFTER loading all data
-        this.selectedStatus = 'PENDING_APPROVAL';
         this.updateFilteredRollbacks();
         this.isLoading = false;
       },
