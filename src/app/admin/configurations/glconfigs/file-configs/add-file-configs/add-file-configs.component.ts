@@ -12,14 +12,14 @@ export enum FileType {
   CORE = "CORE",
   THIRD_PARTY = "THIRDPARTY",
   BRIDGE = "BRIDGE",
-  BALANCES = "BALANCE_FILE",
+  BALANCE_FILE = "BALANCE_FILE",
 }
 
 export enum SourceType {
   source = "SOURCE",
   destination = "DESTINATION",
   bridge = "BRIDGE",
-  balances = "BALANCE_FILE",
+  balance_file = "BALANCE_FILE",
 }
 
 interface LookupItem {
@@ -56,7 +56,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     "dd-MMM-yyyy", "MMM-dd-yyyy", "yyyy-MMM-dd",
     "dd/MMM/yyyy", "MMM/dd/yyyy", "yyyy/MMM/dd",
     "dd.MM.yyyy", "MM.dd.yyyy", "yyyy.MM.dd",
-    "dd-mm-yy"
+    "dd-MM-yy"
   ];
   loading = false;
   uploadingFile = false;
