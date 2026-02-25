@@ -3,9 +3,11 @@ import { FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms'
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { AccessPolicy } from '../../data/access-policy-service/access-policy';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom } from 'rxjs';
 import { MatSelectChange } from '@angular/material/select';
 import { access } from 'fs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 @Component({
   selector: 'app-manage-access-policy',
   standalone: false,
@@ -15,7 +17,12 @@ import { access } from 'fs';
 export class ManageAccessPolicyComponent {
 
   accessPolicyForm: FormGroup;
+  accessPolicy: any
   filteredModuleTypes: any[] = []
+  permissions: any[] = [];
+  selectedModuleIds: Set<string> = new Set();
+  isAllSelected = false;
+
   loadingModuleTypes: boolean = false;
   loading: boolean = false;
   draftSaved: boolean = false;
@@ -33,34 +40,18 @@ export class ManageAccessPolicyComponent {
     { label: 'Permission Description', field: 'permissionDescription' },
     { label: 'Category', field: 'permissionCategory' },
   ]
-  
-  permissions: any[] = [
-    { permissionName: 'CREATE_SUBSIDIARY', permissionCategory: 'CONFIGS' },
-    { permissionName: 'VIEW_SUBSIDIARY', permissionCategory: 'CONFIGS' },
-    { permissionName: 'EDIT_SUBSIDIARY', permissionCategory: 'CONFIGS' },
-    { permissionName: 'DELETE_SUBSIDIARY', permissionCategory: 'CONFIGS' },
-    { permissionName: 'CREATE_USER', permissionCategory: 'CONFIGS' },
-    { permissionName: 'VIEW_USER', permissionCategory: 'CONFIGS' },
-    { permissionName: 'EDIT_USER', permissionCategory: 'CONFIGS' },
-    { permissionName: 'DELETE_USER', permissionCategory: 'CONFIGS' },
-    { permissionName: 'CREATE_ROLE', permissionCategory: 'CONFIGS' },
-    { permissionName: 'VIEW_ROLE', permissionCategory: 'CONFIGS' },
-    { permissionName: 'EDIT_ROLE', permissionCategory: 'CONFIGS' },
-    { permissionName: 'DELETE_ROLE', permissionCategory: 'CONFIGS' },
-    { permissionName: 'CREATE_MODULE_TYPE', permissionCategory: 'CONFIGS' },
-    { permissionName: 'VIEW_MODULE_TYPE', permissionCategory: 'CONFIGS' },
-    { permissionName: 'EDIT_MODULE_TYPE', permissionCategory: 'CONFIGS' },
-    { permissionName: 'DELETE_MODULE_TYPE', permissionCategory: 'CONFIGS' },
-  ];
-
 
   constructor(
     private formBuilder: FormBuilder,
     private configService: ConfigshandlerService,
     private accessPolicyService: AccessPolicy,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private route: ActivatedRoute,
+    private snackbar: SnackbarService,
+    private router: Router
   ) {
     this.accessPolicyForm = this.formBuilder.group({
+      id: [''],
       accessPolicyName: ['', [Validators.required]],
       accessPolicyDescription: ['', [Validators.required]],
       moduleTypeIds: [{}, [Validators.required]],
@@ -71,11 +62,19 @@ export class ManageAccessPolicyComponent {
   }
 
   ngOnInit() {
-    this.searchPermissions();
     this.searchModuleTypes();
+    this.searchPermissions();
+    //get queryparams
+    this.route.queryParams.subscribe(params => {
+
+      //Edit Mode
+      if (params.id) {
+        this.getAccessPolicyById(params.id);
+      }
+    })
   }
 
-
+  //Search Permissions
   searchPermissions(searchTerm?: string) {
     console.log('Searching permissions with term:', searchTerm);
 
@@ -83,12 +82,12 @@ export class ManageAccessPolicyComponent {
       pageNumber: this.page,
       pageSize: this.size,
     };
-    if(searchTerm){
+    if (searchTerm) {
       params['permissionName'] = searchTerm;
       // params['permissionCategory'] = searchTerm;
     }
 
-    this.accessPolicyService.searchPermissions(params).subscribe({
+    this.accessPolicyService.searchPermissions(params, false).subscribe({
       next: (response) => {
         this.permissions = response.result?.content || [];
         console.log('Fetched permissions:', this.permissions);
@@ -101,6 +100,7 @@ export class ManageAccessPolicyComponent {
     });
   }
 
+  //Search Modules
   searchModuleTypes(searchTerm?: string) {
     console.log('Searching module types with term:', searchTerm);
     const params = {
@@ -124,6 +124,7 @@ export class ManageAccessPolicyComponent {
 
           console.log('Fetched module types:', this.filteredModuleTypes);
           this.loading = false;
+          if (this.accessPolicy) this.initializeModuleSelection()
         },
         error: (err) => {
           console.log("error loading auto reversal", err);
@@ -132,67 +133,42 @@ export class ManageAccessPolicyComponent {
       });
     this.patchNewModulesIfAllSelected();
   }
-  onModuleSelected(module: any) {
-
-  }
-
-  handlePermissionSelection(selectedPermissions: any[] | boolean) {
-    if (Array.isArray(selectedPermissions)) {
-      this.accessPolicyForm.get('permissionIds')?.setValue(selectedPermissions);
-      this.accessPolicyForm.get('allPermissions')?.setValue(false);
-    } else if ((typeof selectedPermissions === 'boolean') && selectedPermissions === true) {
-      this.accessPolicyForm.get('permissionIds')?.setValue([]);
-      this.accessPolicyForm.get('allPermissions')?.setValue(true);
-    }
-  }
-
-  displayModuleType(option: any): string {
-    return option && typeof option === 'object' ? option.name : (option || '');
-  }
 
 
-  // clearModuleFilter() {
-  //   this.accessPolicyForm.get('moduleTypeId')?.setValue('');
-  // }
-  isSelectedModule(): boolean {
-    const value = this.accessPolicyForm.get('moduleTypeIds')?.value;
-    return !!value && typeof value === 'object' && (value as ModuleTypeOption).id !== null;
-  }
-  onCancel() { }
-
-  //Submit Access Policy
-  submitForm() {
-    // if (!this.accessPolicyForm.valid) return
-    console.log(this.accessPolicyForm.value);
+  //Get Access Policy By Id
+  getAccessPolicyById(id: string) {
     this.loading = true
+    this.accessPolicyService.getAccessPolicy({ policyId: id }, true).subscribe({
 
-    const payload = {
-      policyDetails : {
-        policyName : this.accessPolicyForm.get('accessPolicyName')?.value,
-        policyDescription : this.accessPolicyForm.get('accessPolicyDescription')?.value
-      }, 
-      moduleIds : Array.from(this.accessPolicyForm.get('moduleTypeIds')?.value),
-      permissionIds : (this.accessPolicyForm.get('permissionIds')?.value).map((item: any) => item.id)
-    }
-
-    this.accessPolicyService.createAccessPolicy(payload).subscribe({
-      next: (response: any) => {
-        this.loading = false
+      next: (response) => {
+        console.log("Access Policy Response", response);
+        this.accessPolicy = response?.result
+        if (this.accessPolicy) {
+          this.accessPolicyForm.get('id')?.setValue(this.accessPolicy?.policyDetails?.id);
+          this.accessPolicyForm.get('accessPolicyName')?.setValue(this.accessPolicy?.policyDetails?.policyName);
+          this.accessPolicyForm.get('accessPolicyDescription')?.setValue(this.accessPolicy?.policyDetails?.policyDescription);
+          this.initializeModuleSelection()
+        }
       },
-      error: (error: any) => {
-        console.log('error loading access policies', error);
+      error: (error) => {
+        console.log('error loading permissions', error);
         this.loading = false;
       }
     })
   }
 
+  initializeModuleSelection() {
+    if (!this.filteredModuleTypes || !Array.isArray(this.filteredModuleTypes)) return
+    console.log("Initializing Module Selection")
+    this.accessPolicy.modules.forEach((selectedModule: any) => {
+      const matchingModule = this.filteredModuleTypes.find(module => module.id === selectedModule.id)
 
-
-
-
-
-  isAllSelected = false;
-  selectedModuleIds: Set<string> = new Set();
+      if (matchingModule) {
+        this.selectedModuleIds.add(selectedModule.id)
+      }
+    })
+    this.accessPolicyForm.get('moduleTypeIds')?.setValue(Array.from(this.selectedModuleIds));
+  }
 
   onModuleSelectionChange(event: MatSelectChange) {
     const values: string[] = event.value;
@@ -203,7 +179,7 @@ export class ManageAccessPolicyComponent {
     }
 
     this.selectedModuleIds = new Set(values);
-    this.accessPolicyForm.get('moduleTypeIds')?.setValue(this.selectedModuleIds)
+    this.accessPolicyForm.get('moduleTypeIds')?.setValue(values)
     this.isAllSelected = false;
   }
 
@@ -247,5 +223,63 @@ export class ManageAccessPolicyComponent {
     this.accessPolicyForm.get('moduleTypeIds')?.setValue([]);
     this.selectedModuleIds.clear();
     this.isAllSelected = false;
+  }
+
+  //Handle Permission Selection from the Table
+  handlePermissionSelection(selectedPermissions: any[] | boolean) {
+    if (Array.isArray(selectedPermissions)) {
+      this.accessPolicyForm.get('permissionIds')?.setValue(selectedPermissions);
+      this.accessPolicyForm.get('allPermissions')?.setValue(false);
+    } else if ((typeof selectedPermissions === 'boolean') && selectedPermissions === true) {
+      this.accessPolicyForm.get('permissionIds')?.setValue([]);
+      this.accessPolicyForm.get('allPermissions')?.setValue(true);
+    }
+  }
+
+  //Submit Access Policy
+  submitForm() {
+    // if (!this.accessPolicyForm.valid) return
+    console.log(this.accessPolicyForm.value);
+    this.loading = true
+
+    const payload = {
+      policyDetails: {
+        id: this.accessPolicyForm.get('id')?.value,
+        policyName: this.accessPolicyForm.get('accessPolicyName')?.value,
+        policyDescription: this.accessPolicyForm.get('accessPolicyDescription')?.value
+      },
+      moduleIds: this.accessPolicyForm.get('moduleTypeIds')?.value,
+      permissionIds: (this.accessPolicyForm.get('permissionIds')?.value).map((item: any) => item.id)
+    }
+
+    //Update Policy
+    if (this.accessPolicy) {
+      this.accessPolicyService.updateAccessPolicy(payload, true).subscribe({
+        next: (response: any) => {
+          this.loading = false
+          this.router.navigate(['/admin/access-policies/view'])
+        },
+        error: (error: any) => {
+          this.loading = false
+        }
+      })
+    }
+    //Create Policy
+    else {
+      this.accessPolicyService.createAccessPolicy(payload, true).subscribe({
+        next: (response: any) => {
+          this.loading = false
+        },
+        error: (error: any) => {
+          console.log('error loading access policies', error);
+          this.loading = false;
+        }
+      })
+    }
+  }
+
+  //Back to View All Policies
+  onCancel() {
+    this.router.navigate(['/admin/access-policies/view'])
   }
 }

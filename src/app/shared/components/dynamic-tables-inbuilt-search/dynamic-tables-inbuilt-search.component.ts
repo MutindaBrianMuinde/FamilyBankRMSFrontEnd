@@ -36,297 +36,305 @@ export interface ModuleTypeOption {
 })
 export class DynamicTablesInbuiltSearchComponent {
 
-  
-    @Input() showModuleTypeFilter = false;
-    @Input() moduleTypes: ModuleTypeOption[] = [];
-  
-    @Input() pageTitle = '';
-    @Input() pageSubtitle = '';
-    @Input() TableSubtitle = '';
-    @Input() addButtonLabel = 'Add';
-    @Input() showAddButton = true;
-    @Output() add = new EventEmitter<void>();
-    @Input() isLoading = false;
-    @Input() noRecordsMessage = 'No records available at the moment.';
-  
-  
-  
-    searchText: string = '';
-    @Output() search = new EventEmitter<string>();
-    @Output() selectionChange  = new EventEmitter<any[] | boolean>();
-    @Input() columns: any[] = [];
-    @Input() data: any[] = [];
-    @Input() actions: any[] = [];
-    @Input() buttons: string[] = [];
-  
-    @Input() showExcel: boolean = true;
-    @Input() showPdf: boolean = true;
-  
-    @Input() showSearch = true;
-    @Input() searchPlaceholder = 'Search';
-    @Input() ModuleTypefilter = '';
-  
-    @Input() maxVisibleActions: number = 2;
-  
-    module = '';
-    component = 'recon-status';
-  
-    @Output() moduleTypeChanged = new EventEmitter<number | null>();
-    @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
-  
-    moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
-    filteredModuleTypes: ModuleTypeOption[] = [];
-  
-    private allOption: ModuleTypeOption = { id: null, name: 'All records' };
-  
-    private destroy$ = new Subject<void>();
-    private valueChangesSub?: Subscription;
-  
-      private isSelecting = false;
-  
-  
-    pageIndex = 0;
-    pageSize = 100;
-  
-    @Output() rowClick = new EventEmitter<any>();
-  
-    filteredData: any[] = [];
-    pagedData: any[] = [];
-  
-    constructor(
-      private cdr: ChangeDetectorRef
-    ) {
-      this.moduleControl.setValue(this.allOption, { emitEvent: false });
-      this.filteredModuleTypes = [this.allOption];
-    }
-  
-    ngOnInit(): void {
-      this.valueChangesSub = this.moduleControl.valueChanges
-        .pipe(
-          debounceTime(350),
-          distinctUntilChanged((prev, curr) => {
-            const prevId = prev && typeof prev === 'object' ? prev.id : prev;
-            const currId = curr && typeof curr === 'object' ? curr.id : curr;
-            return prevId === currId;
-          }),
-          takeUntil(this.destroy$)
-        )
-        .subscribe(value => {
-          if (typeof value === 'string') {
-            return;
-          }
-          if (!value || (value && typeof value === 'object' && value.id === null)) {
-            this.moduleTypeChanged.emit(null);
-            return;
-          }
-          const selected = value as ModuleTypeOption;
-          this.moduleTypeChanged.emit(selected.id);
-        });
-      this.applyFilter();
-    }
-  
-    ngOnDestroy(): void {
-      this.destroy$.next();
-      this.destroy$.complete();
-    }
-  
-    ngOnChanges(changes: SimpleChanges): void {
-      if (changes['moduleTypes'] && this.moduleTypes?.length) {
-        this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
-  
-        const current = this.moduleControl.value;
-        if (
-          !current ||
-          (typeof current === 'object' &&
-            current.id !== null &&
-            !this.moduleTypes.some(m => m.id === current.id))
-        ) {
-          this.moduleControl.setValue(this.allOption, { emitEvent: false });
+
+  @Input() showModuleTypeFilter = false;
+  @Input() moduleTypes: ModuleTypeOption[] = [];
+
+  @Input() pageTitle = '';
+  @Input() pageSubtitle = '';
+  @Input() TableSubtitle = '';
+  @Input() addButtonLabel = 'Add';
+  @Input() showAddButton = true;
+  @Output() add = new EventEmitter<void>();
+  @Input() isLoading = false;
+  @Input() noRecordsMessage = 'No records available at the moment.';
+
+
+
+  searchText: string = '';
+  @Output() search = new EventEmitter<string>();
+  @Output() selectionChange = new EventEmitter<any[] | boolean>();
+  @Input() columns: any[] = [];
+  @Input() data: any[] = [];
+  @Input() selectedData: any[] = [];
+  @Input() actions: any[] = [];
+  @Input() buttons: string[] = [];
+
+  @Input() showExcel: boolean = true;
+  @Input() showPdf: boolean = true;
+
+  @Input() showSearch = true;
+  @Input() searchPlaceholder = 'Search';
+  @Input() ModuleTypefilter = '';
+
+  @Input() maxVisibleActions: number = 2;
+
+  module = '';
+  component = 'recon-status';
+
+  @Output() moduleTypeChanged = new EventEmitter<number | null>();
+  @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
+
+  moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
+  filteredModuleTypes: ModuleTypeOption[] = [];
+
+  private allOption: ModuleTypeOption = { id: null, name: 'All records' };
+
+  private destroy$ = new Subject<void>();
+  private valueChangesSub?: Subscription;
+
+  private isSelecting = false;
+
+
+  pageIndex = 0;
+  pageSize = 100;
+
+  @Output() rowClick = new EventEmitter<any>();
+
+  filteredData: any[] = [];
+  pagedData: any[] = [];
+  selectedIds = new Set<string>();
+
+  constructor(
+    private cdr: ChangeDetectorRef
+  ) {
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.filteredModuleTypes = [this.allOption];
+  }
+
+  ngOnInit(): void {
+    this.valueChangesSub = this.moduleControl.valueChanges
+      .pipe(
+        debounceTime(350),
+        distinctUntilChanged((prev, curr) => {
+          const prevId = prev && typeof prev === 'object' ? prev.id : prev;
+          const currId = curr && typeof curr === 'object' ? curr.id : curr;
+          return prevId === currId;
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(value => {
+        if (typeof value === 'string') {
+          return;
         }
-      }
-  
-      if (changes['data']) {
-        this.applyFilter();
+        if (!value || (value && typeof value === 'object' && value.id === null)) {
+          this.moduleTypeChanged.emit(null);
+          return;
+        }
+        const selected = value as ModuleTypeOption;
+        this.moduleTypeChanged.emit(selected.id);
+      });
+    this.applyFilter();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['moduleTypes'] && this.moduleTypes?.length) {
+      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+
+      const current = this.moduleControl.value;
+      if (
+        !current ||
+        (typeof current === 'object' &&
+          current.id !== null &&
+          !this.moduleTypes.some(m => m.id === current.id))
+      ) {
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
       }
     }
-  
-    displayModuleType(option: any): string {
-      return option && typeof option === 'object' ? option.name : (option || '');
+
+    if (changes['data']) {
+      this.applyFilter();
+      // Re-initialize AFTER filtering, so filteredData is ready
+      this.initializeSelection();
     }
-  
-    onModuleFocus(): void {
+
+    if (changes['selectedData']) {
+      this.initializeSelection();
+    }
+  }
+
+  displayModuleType(option: any): string {
+    return option && typeof option === 'object' ? option.name : (option || '');
+  }
+
+  onModuleFocus(): void {
+    this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+  }
+
+  onModuleInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const inputValue = input.value.trim().toLowerCase();
+
+    if (inputValue) {
+      this.filteredModuleTypes = [
+        this.allOption,
+        ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue)),
+      ];
+    } else {
       this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
     }
-  
-    onModuleInput(event: Event): void {
-      const input = event.target as HTMLInputElement;
-      const inputValue = input.value.trim().toLowerCase();
-  
-      if (inputValue) {
-        this.filteredModuleTypes = [
-          this.allOption,
-          ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue)),
-        ];
+  }
+
+  onModuleKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
+      const first = this.filteredModuleTypes[0];
+      this.isSelecting = true;
+      this.moduleControl.setValue(first, { emitEvent: false });
+      this.moduleTypeChanged.emit(first.id ?? null);
+      event.preventDefault();
+    }
+
+    const val = this.moduleControl.value;
+    if (
+      typeof val === 'object' &&
+      val !== null &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.key.length === 1 &&
+      /^[a-zA-Z0-9 ]$/.test(event.key)
+    ) {
+      this.moduleControl.setValue('');
+    }
+  }
+
+  onModuleSelected(event: any): void {
+    console.log('Option selected:', event.option.value);
+    this.isSelecting = true;
+    const selected = event.option.value as ModuleTypeOption | null;
+    this.moduleControl.setValue(selected, { emitEvent: false });
+    this.moduleTypeChanged.emit(selected?.id ?? null);
+
+    setTimeout(() => {
+      this.isSelecting = false;
+    }, 200);
+  }
+
+  onModuleBlur(): void {
+
+    if (this.isSelecting) {
+      return;
+    }
+
+    const value = this.moduleControl.value;
+
+    if (typeof value === 'string' && value.trim()) {
+      const matched = this.moduleTypes.find(
+        m => m.name.toLowerCase() === value.trim().toLowerCase()
+      );
+
+      if (matched) {
+        this.moduleControl.setValue(matched, { emitEvent: false });
+        this.moduleTypeChanged.emit(matched.id);
       } else {
-        this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+        this.moduleTypeChanged.emit(null);
       }
     }
-  
-    onModuleKeydown(event: KeyboardEvent): void {
-      if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
-        const first = this.filteredModuleTypes[0];
-        this.isSelecting = true; 
-        this.moduleControl.setValue(first, { emitEvent: false });
-        this.moduleTypeChanged.emit(first.id ?? null);
-        event.preventDefault();
-      }
-  
-      const val = this.moduleControl.value;
-      if (
-        typeof val === 'object' &&
-        val !== null &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !event.metaKey &&
-        event.key.length === 1 &&
-        /^[a-zA-Z0-9 ]$/.test(event.key)
-      ) {
-        this.moduleControl.setValue('');
-      }
-    }
-  
-    onModuleSelected(event: any): void {   
-      console.log('Option selected:', event.option.value);
-      this.isSelecting = true; 
-      const selected = event.option.value as ModuleTypeOption | null;
-      this.moduleControl.setValue(selected, { emitEvent: false });
-      this.moduleTypeChanged.emit(selected?.id ?? null);
-  
-       setTimeout(() => {
-        this.isSelecting = false;
-      }, 200);
-    }
-  
-    onModuleBlur(): void {
-  
-        if (this.isSelecting) {
-        return;
-      }
-      
-      const value = this.moduleControl.value;
-  
-      if (typeof value === 'string' && value.trim()) {
-        const matched = this.moduleTypes.find(
-          m => m.name.toLowerCase() === value.trim().toLowerCase()
-        );
-  
-        if (matched) {
-          this.moduleControl.setValue(matched, { emitEvent: false });
-          this.moduleTypeChanged.emit(matched.id);
-        } else {
-          this.moduleControl.setValue(this.allOption, { emitEvent: false });
-          this.moduleTypeChanged.emit(null);
-        }
-      }
-    }
-  
-    isSelectedModule(): boolean {
-      const value = this.moduleControl.value;
-      return !!value && typeof value === 'object' && (value as ModuleTypeOption).id !== null;
-    }
-  
-    clearModuleFilter(): void {
-      this.moduleControl.setValue(this.allOption, { emitEvent: false });
-      this.moduleTypeChanged.emit(null);
-    }
-  
-  
-    onAdd(): void {
-      this.add.emit();
-    }
-  
-    onSearch(): void {
-      this.search.emit(this.searchText);
-    }
-  
-    applyFilter(): void {
-      const term = this.searchText?.trim().toLowerCase();
-  
-      if (!term) {
-        this.filteredData = [...this.data];
-      } else {
-        this.filteredData = this.data.filter(row =>
-          Object.values(row).some(value =>
-            String(value).toLowerCase().includes(term)
-          )
-        );
-      }
-  
-      this.pageIndex = 0;
-      this.updatePagedData();
-    }
-  
-    updatePagedData(): void {
-      const start = this.pageIndex * this.pageSize;
-      this.pagedData = this.filteredData.slice(start, start + this.pageSize);
-    }
-  
-    get totalPages(): number[] {
-      return Array.from(
-        { length: Math.ceil(this.filteredData.length / this.pageSize) },
-        (_, i) => i
+  }
+
+  isSelectedModule(): boolean {
+    const value = this.moduleControl.value;
+    return !!value && typeof value === 'object' && (value as ModuleTypeOption).id !== null;
+  }
+
+  clearModuleFilter(): void {
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.moduleTypeChanged.emit(null);
+  }
+
+
+  onAdd(): void {
+    this.add.emit();
+  }
+
+  onSearch(): void {
+    this.search.emit(this.searchText);
+  }
+
+  applyFilter(): void {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (!term) {
+      this.filteredData = [...this.data];
+    } else {
+      this.filteredData = this.data.filter(row =>
+        Object.values(row).some(value =>
+          String(value).toLowerCase().includes(term)
+        )
       );
     }
-  
-    get pageStart(): number {
-      return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
-    }
-  
-    get pageEnd(): number {
-      return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
-    }
-  
-    goToPage(index: number): void {
-      this.pageIndex = index;
+
+    this.pageIndex = 0;
+    this.updatePagedData();
+  }
+
+  updatePagedData(): void {
+    const start = this.pageIndex * this.pageSize;
+    this.pagedData = this.filteredData.slice(start, start + this.pageSize);
+  }
+
+  get totalPages(): number[] {
+    return Array.from(
+      { length: Math.ceil(this.filteredData.length / this.pageSize) },
+      (_, i) => i
+    );
+  }
+
+  get pageStart(): number {
+    return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
+  }
+
+  get pageEnd(): number {
+    return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+  }
+
+  goToPage(index: number): void {
+    this.pageIndex = index;
+    this.updatePagedData();
+  }
+
+  prevPage(): void {
+    if (this.pageIndex > 0) {
+      this.pageIndex--;
       this.updatePagedData();
     }
-  
-    prevPage(): void {
-      if (this.pageIndex > 0) {
-        this.pageIndex--;
-        this.updatePagedData();
-      }
+  }
+
+  nextPage(): void {
+    if (this.pageIndex < this.totalPages.length - 1) {
+      this.pageIndex++;
+      this.updatePagedData();
     }
-  
-    nextPage(): void {
-      if (this.pageIndex < this.totalPages.length - 1) {
-        this.pageIndex++;
-        this.updatePagedData();
-      }
-    }
-  
-    // toggleRowActions(row: any, event: MouseEvent): void {
-    //   const button = event.currentTarget as HTMLElement;
-    //   const rect = button.getBoundingClientRect();
-    //   const spaceBelow = window.innerHeight - rect.bottom;
-    //   const dropdownHeight = 160;
-    //   this.pagedData.forEach(r => {
-    //     if (r !== row) {
-    //       r.showMoreActions = false;
-    //       r.dropdownPosition = null;
-    //     }
-    //   });
-  
-    //   const shouldOpenUpward = spaceBelow < dropdownHeight;
-    //   row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
-    //   row.showMoreActions = !row.showMoreActions;
-    // }
-  
-    toggleRowActions(row: any, event: MouseEvent): void {
+  }
+
+  // toggleRowActions(row: any, event: MouseEvent): void {
+  //   const button = event.currentTarget as HTMLElement;
+  //   const rect = button.getBoundingClientRect();
+  //   const spaceBelow = window.innerHeight - rect.bottom;
+  //   const dropdownHeight = 160;
+  //   this.pagedData.forEach(r => {
+  //     if (r !== row) {
+  //       r.showMoreActions = false;
+  //       r.dropdownPosition = null;
+  //     }
+  //   });
+
+  //   const shouldOpenUpward = spaceBelow < dropdownHeight;
+  //   row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+  //   row.showMoreActions = !row.showMoreActions;
+  // }
+
+  toggleRowActions(row: any, event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
     const dropdownHeight = 160; // match your max-h
     const viewportWidth = window.innerWidth;
-  
+
     // Close other dropdowns
     this.pagedData.forEach(r => {
       if (r !== row) {
@@ -334,14 +342,14 @@ export class DynamicTablesInbuiltSearchComponent {
         r.dropdownPosition = null;
       }
     });
-  
+
     // If already open, close it
     if (row.showMoreActions) {
       row.showMoreActions = false;
       row.dropdownPosition = null;
       return;
     }
-  
+
     // Decide dropdown position
     if (viewportWidth < 850) {
       // small screens → always bottom
@@ -351,194 +359,233 @@ export class DynamicTablesInbuiltSearchComponent {
       const rect = button.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       const spaceAbove = rect.top;
-  
+
       row.dropdownPosition = spaceBelow < dropdownHeight && spaceAbove > dropdownHeight
         ? 'top'
         : 'bottom';
     }
-  
+
     row.showMoreActions = true;
   }
-  
-    closeRowActions(row: any) {
-      row.showMoreActions = false;
-    }
-    @HostListener('document:click', ['$event'])
-    onClickOutside(event: Event) {
-      const targetElement = event.target as HTMLElement;
-      const clickedInsideDropdown = targetElement.closest('.row-actions-container');
-      const clickedOnButton = targetElement.closest('.ellipsis-btn');
-      if (clickedInsideDropdown || clickedOnButton) return;
-      this.pagedData.forEach(row => row.showMoreActions = false);
-    }
-  
-    get isAnyDropdownOpen(): boolean {
-      return this.pagedData.some(row => row.showMoreActions);
-    }
-  
-    getStatusBadgeClass(status: any): { text: string; class: string } {
-      const value = String(status)?.toLowerCase();
-      if (status === true || status === 1 || value === 'active') {
-        return {
-          text: 'Active',
-          class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
-        };
-      }
-      if (status === false || status === 0 || value === 'inactive') {
-        return {
-          text: 'Inactive',
-          class: 'text-white bg-[#2A5CAA]'
-        };
-      }
-      if (value === 'locked') {
-        return {
-          text: 'locked',
-          class: 'text-white bg-[#2A5CAA]'
-        };
-      }
-      if (value === 'approved') {
-        return {
-          text: 'Approved',
-          class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
-        };
-      }
-      if (value === 'pending') {
-        return {
-          text: 'Pending',
-          class: 'text-white bg-[#2A5CAA]'
-        };
-      }
-  
-      if (value === 'rejected') {
-        return {
-          text: 'Rejected',
-          class: 'text-red-400 bg-[#2A5CAA]/10'
-        };
-      }
+
+  closeRowActions(row: any) {
+    row.showMoreActions = false;
+  }
+  @HostListener('document:click', ['$event'])
+  onClickOutside(event: Event) {
+    const targetElement = event.target as HTMLElement;
+    const clickedInsideDropdown = targetElement.closest('.row-actions-container');
+    const clickedOnButton = targetElement.closest('.ellipsis-btn');
+    if (clickedInsideDropdown || clickedOnButton) return;
+    this.pagedData.forEach(row => row.showMoreActions = false);
+  }
+
+  get isAnyDropdownOpen(): boolean {
+    return this.pagedData.some(row => row.showMoreActions);
+  }
+
+  getStatusBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'active') {
       return {
-        text: String(status),
-        class: 'text-gray-600 bg-gray-200'
+        text: 'Active',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
       };
     }
-  
-    getActionLabel(icon: string): string {
-      const map: Record<string, string> = {
-        visibility: 'View',
-        edit: 'Edit',
-        delete: 'Delete',
-        lock: 'Lock',
-        lock_open: 'Unlock',
-        block: 'Block',
-        check_circle: 'Activate',
-        download: 'View',
-        reset_iso: 'Update Role',
-        vpn_key: 'Reset Password',
-        logout: 'Kill Session'
+    if (status === false || status === 0 || value === 'inactive') {
+      return {
+        text: 'Inactive',
+        class: 'text-white bg-[#2A5CAA]'
       };
-  
-      return map[icon] || '';
     }
-  
-    clearSearch() {
-      this.searchText = '';
-      this.search.emit('');
-      this.applyFilter();
+    if (value === 'locked') {
+      return {
+        text: 'locked',
+        class: 'text-white bg-[#2A5CAA]'
+      };
     }
-  
-    getRowNumber(index: number): number {
-      return index + 1 + this.pageIndex * this.pageSize;
+    if (value === 'approved') {
+      return {
+        text: 'Approved',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
     }
-  
-    getVisibleActions(row: any): any[] {
-      return this.actions.filter(action =>
-        !action.show || action.show(row)
-      );
+    if (value === 'pending') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
     }
-  
-    exportToExcel(): void {
-      const exportData = this.filteredData.map(row => {
-        const obj: any = {};
-        this.columns.forEach(col => {
-          if (col.type === 'badge') {
-            obj[col.label] = this.getStatusBadgeClass(row[col.field]).text;
-          } else if (col.type === 'date') {
-            obj[col.label] = row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
-          } else {
-            obj[col.label] = row[col.field];
-          }
-        });
-        return obj;
+
+    if (value === 'rejected') {
+      return {
+        text: 'Rejected',
+        class: 'text-red-400 bg-[#2A5CAA]/10'
+      };
+    }
+    return {
+      text: String(status),
+      class: 'text-gray-600 bg-gray-200'
+    };
+  }
+
+  getActionLabel(icon: string): string {
+    const map: Record<string, string> = {
+      visibility: 'View',
+      edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate',
+      download: 'View',
+      reset_iso: 'Update Role',
+      vpn_key: 'Reset Password',
+      logout: 'Kill Session'
+    };
+
+    return map[icon] || '';
+  }
+
+  clearSearch() {
+    this.searchText = '';
+    this.search.emit('');
+    this.applyFilter();
+  }
+
+  getRowNumber(index: number): number {
+    return index + 1 + this.pageIndex * this.pageSize;
+  }
+
+  getVisibleActions(row: any): any[] {
+    return this.actions.filter(action =>
+      !action.show || action.show(row)
+    );
+  }
+
+  exportToExcel(): void {
+    const exportData = this.filteredData.map(row => {
+      const obj: any = {};
+      this.columns.forEach(col => {
+        if (col.type === 'badge') {
+          obj[col.label] = this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          obj[col.label] = row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          obj[col.label] = row[col.field];
+        }
       });
-  
-      const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
-      const wb: XLSX.WorkBook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-      XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
+      return obj;
+    });
+
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
+  }
+
+  exportToPDF(): void {
+    if (!this.filteredData.length) return;
+
+    const doc = new jsPDF();
+
+    const head = [this.columns.map(col => col.label)];
+
+    const body = this.filteredData.map(row =>
+      this.columns.map(col => {
+        if (col.type === 'badge') {
+          return this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          return row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          return row[col.field];
+        }
+      })
+    );
+
+    autoTable(doc, {
+      head,
+      body,
+      startY: 20,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [42, 92, 170] },
+    });
+
+    doc.save(`${this.pageTitle || 'export'}.pdf`);
+  }
+
+  selection = new SelectionModel<any>(true, []); // true = multiple selection
+
+  //Selection
+  isAllSelected() {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected === numRows;
+  }
+
+  masterToggle(event: Event): void {
+    event.stopPropagation();
+
+    if (this.isAllSelected()) {
+      this.selection.clear();
+      this.selectionChange.emit([])
+    } else {
+      this.filteredData.forEach(row => this.selection.select(row));
+      this.selectionChange.emit(true);
     }
-  
-    exportToPDF(): void {
-      if (!this.filteredData.length) return;
-  
-      const doc = new jsPDF();
-  
-      const head = [this.columns.map(col => col.label)];
-  
-      const body = this.filteredData.map(row =>
-        this.columns.map(col => {
-          if (col.type === 'badge') {
-            return this.getStatusBadgeClass(row[col.field]).text;
-          } else if (col.type === 'date') {
-            return row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
-          } else {
-            return row[col.field];
-          }
-        })
-      );
-  
-      autoTable(doc, {
-        head,
-        body,
-        startY: 20,
-        styles: { fontSize: 8 },
-        headStyles: { fillColor: [42, 92, 170] },
-      });
-  
-      doc.save(`${this.pageTitle || 'export'}.pdf`);
+    this.cdr.detectChanges();
+  }
+
+  isIndeterminate(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected > 0 && numSelected < numRows;
+  }
+
+  initializeSelection(): void {
+    if (!this.selectedData || !Array.isArray(this.selectedData) || !this.filteredData || !Array.isArray(this.filteredData)) {
+      return;
     }
-  
-    selection = new SelectionModel<any>(true, []); // true = multiple selection
-    
-    //Selection
-    isAllSelected() {
-      const numSelected = this.selection.selected.length;
-      const numRows = this.filteredData.length;
-      return numSelected === numRows;
-    }
-  
-     masterToggle(event: Event): void {
-      event.stopPropagation();
-  
-      if (this.isAllSelected()) {
-        this.selection.clear();
-        this.selectionChange.emit([])
-      } else {
-        this.filteredData.forEach(row => this.selection.select(row));
-        this.selectionChange.emit(true);
+
+    // Clear existing selection
+    this.selection.clear();
+    this.selectedIds.clear();
+
+    // Find matching rows in filteredData and select them
+    this.selectedData.forEach((selectedRow: any) => {
+      const matchingRow = this.filteredData.find(row => row.id === selectedRow.id);
+
+      if (matchingRow) {
+        this.selection.select(matchingRow);
+        if (matchingRow.id) {
+          this.selectedIds.add(matchingRow.id);
+        }
       }
-      this.cdr.detectChanges();
-    }
-  
-    isIndeterminate(): boolean {
-      const numSelected = this.selection.selected.length;
-      const numRows = this.filteredData.length;
-      return numSelected > 0 && numSelected < numRows;
-    }
-  
-    toggleRow(row: any, event: Event): void {
+    });
+
+    this.cdr.detectChanges();
+    this.selectionChange.emit(this.selection.selected.slice());
+  }
+
+  toggleRow(row: any, event?: Event): void {
+    // Handle optional event parameter (When toggling is done from the UI)
+    if (event) {
       event.stopPropagation();
-      this.selection.toggle(row);
-      this.cdr.detectChanges();
-      this.selectionChange.emit(this.selection.selected.slice());
     }
-  
+
+    this.selection.toggle(row);
+
+    // Keep ID set in sync
+    if (row.id) {
+      if (this.selection.isSelected(row)) {
+        this.selectedIds.add(row.id);
+      } else {
+        this.selectedIds.delete(row.id);
+      }
+    }
+
+    this.cdr.detectChanges();
+    this.selectionChange.emit(this.selection.selected.slice());
+  }
+
 }

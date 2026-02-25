@@ -205,9 +205,10 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   remapAccessPolicies(){
     this.filteredAccessPolicies  = this.accessPolicies.map((policy: any) => {
       return {
+        id: policy?.policyDetails?.id,
         policyName: policy?.policyDetails?.policyName,
         policyDescription: policy?.policyDetails?.policyDescription,
-        policyStatus: policy?.policyStatus,
+        policyStatus: policy?.policyDetails?.policyStatus,
         moduleIds: policy?.moduleIds
       }
     })
@@ -222,9 +223,10 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   }
 
   editAccessPolicy(policy: any) {
+    console.log("editAccessPolicy", policy);
     const navigationExtras: NavigationExtras = {
       queryParams: {
-        policyId: policy?.id
+        id: policy?.id
       }
     }
     this.router.navigate(['/admin/access-policies/manage-access-policy'], navigationExtras);
