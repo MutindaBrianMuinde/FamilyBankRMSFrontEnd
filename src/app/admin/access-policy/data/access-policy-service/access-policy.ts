@@ -28,7 +28,7 @@ export class AccessPolicy {
   }
 
   deleteAccessPolicy(params: any, showSuccess: boolean = true) {
-    return this.http.delete<any>(`${this.api_url}delete/`, {params}).pipe(this.handleResponse(showSuccess));
+    return this.http.delete<any>(`${this.api_url}/api/v1/policies/delete-by-policyId`, {params}).pipe(this.handleResponse(showSuccess));
   }
 
   //Permisision APIs

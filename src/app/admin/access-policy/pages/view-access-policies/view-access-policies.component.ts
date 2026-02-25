@@ -121,6 +121,12 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       icon: "edit",
       onClick: (row: User) => this.editAccessPolicy(row)
     },
+
+    {
+      label: "Delete",
+      icon: "delete",
+      onClick: (row: User) => this.deleteAccessPolicy(row),
+    }
   ];
 
 
@@ -292,22 +298,29 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     this.router.navigate(["/admin/access-policies/manage-access-policy"]);
   }
 
-  applyFilter(event: Event) {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
-  }
+  //Delete Access Policy
+  deleteAccessPolicy(policy: any){
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Delete Access Policy',
+        message: `Are you sure you want to delete the Policy "${policy?.policyName}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+      }
+    });
 
-  selectedEmail: string = "";
-
-  onContextMenu(event: MouseEvent, item: any) {
-    event.preventDefault();
-    this.contextMenuPosition.x = event.clientX + "px";
-    this.contextMenuPosition.y = event.clientY + "px";
-    this.contextMenu.menuData = { item: item };
-    this.contextMenu.menu.focusFirstItem("mouse");
-    this.contextMenu.openMenu();
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.accessPolicyService.deleteAccessPolicy({id: policy.id}).subscribe({
+          next: () => {
+            this.refresh();
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+          }
+        });
+      }
+    });
   }
 }

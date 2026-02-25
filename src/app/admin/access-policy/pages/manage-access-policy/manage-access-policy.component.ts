@@ -269,6 +269,8 @@ export class ManageAccessPolicyComponent {
       this.accessPolicyService.createAccessPolicy(payload, true).subscribe({
         next: (response: any) => {
           this.loading = false
+          this.router.navigate(['/admin/access-policies/view'])
+
         },
         error: (error: any) => {
           console.log('error loading access policies', error);
