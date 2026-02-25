@@ -316,9 +316,7 @@ export class ReconDashboardTableComponent implements OnChanges {
       if (result) {
         this.httumService.markHTTUMExceptions(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
-            const successMessage = res.data.message;
-            this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-            // this.snackbar.alertSuccess(res.data.message);
+            this.snackbar.alertSuccess(res.data.message);
             this.selection.clear();
             this.triggerAnalytics.emit();
             this.pageIndex = 0;
@@ -330,8 +328,7 @@ export class ReconDashboardTableComponent implements OnChanges {
               err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
-            this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
-            // this.snackbar.alertError(errorMessage);
+            this.snackbar.alertError(errorMessage);
           }
         });
       }
@@ -363,9 +360,7 @@ export class ReconDashboardTableComponent implements OnChanges {
       if (result) {
         this.httumService.verifyHTTUMExceptions(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
-            const successMessage = res.data.message;
-            this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-            // this.snackbar.alertSuccess(res.data.message);
+            this.snackbar.alertSuccess(res.data.message);
             this.selection.clear();
             this.triggerAnalytics.emit();
             this.pageIndex = 0;
@@ -377,8 +372,7 @@ export class ReconDashboardTableComponent implements OnChanges {
               err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
-            this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
-            // this.snackbar.alertError(errorMessage);
+            this.snackbar.alertError(errorMessage);
           }
         });
       }

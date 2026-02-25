@@ -52,7 +52,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private fb: FormBuilder,
     private rollbackservice: ServiceService,
-    private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
 
@@ -192,16 +191,12 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     request$?.subscribe({
       next: (res) => {
         console.log('submitted', res);
-        const successMessage = res.message;
-        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-        // this.notificationService.alertSuccess(res.message);
+        this.notificationService.alertSuccess(res.message);
         this.dialogRef.close('success');
       },
       error: (err) => {
         this.loading = false;
-        const successMessage = err.error.message;
-        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-        // this.notificationService.alertError(err.error.message);
+        this.notificationService.alertError(err.error.message);
         this.dialogRef.close('error');
       }
     });

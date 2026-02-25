@@ -103,15 +103,11 @@ export class AddHttumRecordsComponent implements OnInit {
     Promise.all(updates)
       .then(() => {
         this.dialogRef.close(true);
-        const successMessage = "HTTUM Records updated successfully";
-        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-        // this.snackbar.showNotification("HTTUM Records updated successfully", "snackbar-success");
+        this.snackbar.showNotification("HTTUM Records updated successfully", "snackbar-success");
       })
       .catch(err => {
         this.dialogRef.close();
-        const errorMessage = err.message;
-        this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
-        // this.snackbar.showErrorNotification(err.message);
+        this.snackbar.showErrorNotification(err.message);
       });
   }
 }

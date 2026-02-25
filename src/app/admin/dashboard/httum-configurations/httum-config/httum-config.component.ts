@@ -108,7 +108,6 @@ export class HttumConfigComponent implements OnInit {
     private dialog: MatDialog,
     private snackbar: SnackbarService,
     private httumService: ServiceService,
-    private snackBar: MatSnackBar,
   ) {}
 
   statusCards = [
@@ -310,9 +309,7 @@ export class HttumConfigComponent implements OnInit {
         if (result) {
           this.httumService.verifyHTTUMConfig(data.id).subscribe({
             next: (res) => {
-              const successMessage = 'Successfully deleted HTTUM Configuration: "${data.moduleName}';
-              this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-              // this.snackbar.alertSuccess(`Successfully deleted HTTUM Configuration: "${data.moduleName}"`);
+              this.snackbar.alertSuccess(`Successfully deleted HTTUM Configuration: "${data.moduleName}"`);
               this.loadAllHTTUMConfig(); 
             },
             error: (err) => {
@@ -321,8 +318,7 @@ export class HttumConfigComponent implements OnInit {
                 err?.error?.error ||  
                 err?.error?.message ||
                 'Approval failed';
-              this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
-              // this.snackbar.alertError(errorMessage);
+              this.snackbar.alertError(errorMessage);
             }
           });
         }
@@ -342,9 +338,7 @@ export class HttumConfigComponent implements OnInit {
         if (result) {
           this.httumService.verifyHTTUMConfig(data.id).subscribe({
             next: (res) => {
-              const successMessage = res.message;
-              this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-              // this.notificationService.alertSuccess(res.message);
+              this.snackbar.alertSuccess(res.message);
               this.loadAllHTTUMConfig(); 
             },
             error: (err) => {
@@ -353,8 +347,7 @@ export class HttumConfigComponent implements OnInit {
                 err?.error?.error ||
                 err?.error?.message ||
                 'Approval failed';
-              this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
-              // this.snackbar.alertError(errorMessage);
+              this.snackbar.alertError(errorMessage);
             }
           });
         }
@@ -378,9 +371,7 @@ export class HttumConfigComponent implements OnInit {
         if (result) {
           this.httumService.deleteHTTUMConfig(data.id).subscribe({
             next: (res) => {
-              const successMessage = res.message;
-              this.snackBar.open(successMessage, 'Close', { duration: 2000 });
-              // this.snackbar.alertSuccess(res.message);
+              this.snackbar.alertSuccess(res.message);
               this.loadAllHTTUMConfig(); 
             },
             error: (err) => {
@@ -389,8 +380,7 @@ export class HttumConfigComponent implements OnInit {
                 err?.error?.error || 
                 err?.error?.message ||
                 'Delete failed';
-              this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
-              // this.snackbar.alertError(errorMessage);
+              this.snackbar.alertError(errorMessage);
             }
           });
         }

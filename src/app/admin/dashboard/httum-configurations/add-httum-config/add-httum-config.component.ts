@@ -10,6 +10,7 @@ import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfi
   SourceCode, SourceType, TextPosition, TransactionCategory, TxnCode, UploadStat} from "src/app/users/services/service.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 interface GlEntryDisplay extends GlEntryConfig {
   valueDisplay?: string;
@@ -80,7 +81,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private snackBar: MatSnackBar,
+    private snackbar: SnackbarService,
     private route: ActivatedRoute,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
@@ -542,7 +543,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
         const successMessage = this.mode === 'edit' 
           ? 'HTTUM config updated successfully!' 
           : 'HTTUM config added successfully!';
-        this.snackBar.open(successMessage, 'Close', { duration: 1000 });
+        this.snackbar.alertSuccess(successMessage);
         this.clearDraft();
         // Navigate back to parent
         this.router.navigate(['/admin/dashboard/httum-config'])
@@ -552,7 +553,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         console.error('HTTUM save error:', err);
         const msg = err?.error.error || 'Failed to save HTTUM config';
-        this.snackBar.open(msg, 'Close', { duration: 1000 });
+        this.snackbar.alertError(msg);
       }
     });
   }
