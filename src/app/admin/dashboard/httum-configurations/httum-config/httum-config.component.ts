@@ -6,8 +6,6 @@ import { forkJoin } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
-import { NotificationService } from 'src/app/data/services/notification.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-httum-config',

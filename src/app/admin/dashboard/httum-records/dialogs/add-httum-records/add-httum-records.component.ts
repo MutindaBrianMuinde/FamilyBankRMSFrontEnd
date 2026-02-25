@@ -8,7 +8,6 @@ import { Subject } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from 'src/app/users/services/service.service';
 import { ViewHttumRecordsComponent } from '../../view-httum-records/view-httum-records.component';
-import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-add-httum-records',
@@ -33,7 +32,6 @@ export class AddHttumRecordsComponent implements OnInit {
     public dialogRef: MatDialogRef<ViewHttumRecordsComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private snackbar: SnackbarService,
-    private snackBar: MatSnackBar,
     private httumService: ServiceService,
   ) {
     this.genForm = this.fb.group({

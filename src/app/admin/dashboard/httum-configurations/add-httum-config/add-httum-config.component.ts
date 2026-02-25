@@ -9,7 +9,6 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfig, ModuleType, ServiceService,
   SourceCode, SourceType, TextPosition, TransactionCategory, TxnCode, UploadStat} from "src/app/users/services/service.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
-import { MatSnackBar } from "@angular/material/snack-bar";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 interface GlEntryDisplay extends GlEntryConfig {

@@ -210,7 +210,6 @@ export class HttumRecordsComponent implements OnInit {
       .set('moduleName', this.dateForm.value.moduleName)
       .set('date', this.dateForm.value.date)
       .set('status', status);
-      
     this.httumService.fetchAllHTTUM(params).subscribe({
       next: (res: any) => {
         console.log(`Loaded ${status} records:`, res);

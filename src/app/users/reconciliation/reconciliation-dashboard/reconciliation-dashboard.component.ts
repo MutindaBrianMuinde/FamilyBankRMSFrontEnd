@@ -4,7 +4,6 @@ import { HttpParams } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { firstValueFrom, takeUntil } from 'rxjs';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -174,7 +173,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   reconDate: string | undefined;
 
   constructor(
-    private configService: ConfigshandlerService,
     private router: Router,
     private snackbar: SnackbarService,
     private dialog: MatDialog,

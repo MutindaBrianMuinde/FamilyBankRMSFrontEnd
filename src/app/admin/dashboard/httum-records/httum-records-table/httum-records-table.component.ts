@@ -81,7 +81,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   pagedData: any[] = [];
 
   loading: boolean = false;
-  selection = new SelectionModel<any>(true, []); // true = multiple selection
+  selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
 
   constructor(
@@ -142,8 +142,8 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
     }
 
     if (changes['data'] && this.data) {
-      this.filteredData = [...this.data]; // <-- assign input data to filteredData
-      this.pageIndex = 0; // reset to first page
+      this.filteredData = [...this.data];
+      this.pageIndex = 0;
       this.updatePagedData();
     }
   }
@@ -253,15 +253,15 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         this.httumService.postHttum(params).subscribe({
           next: (res) => {
             this.snackbar.alertSuccess(res.data.message);
-            this.selection.clear();          // ✅ clear selected rows
-            this.triggerAnalytics.emit();    // ✅ parent refetches data
-            this.pageIndex = 0;              // optional: reset pagination
+            this.selection.clear();
+            this.triggerAnalytics.emit();
+            this.pageIndex = 0;
             this.updatePagedData();  
           },
           error: (err) => {
             console.error('Delete failed:', err);
             const errorMessage =
-              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
             this.snackbar.alertError(errorMessage);
@@ -292,15 +292,15 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
         this.httumService.verifyHTTUM(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
             this.snackbar.alertSuccess(res.data.message);
-            this.selection.clear();          // ✅ clear selected rows
-            this.triggerAnalytics.emit();    // ✅ parent refetches data
-            this.pageIndex = 0;              // optional: reset pagination
+            this.selection.clear();
+            this.triggerAnalytics.emit();
+            this.pageIndex = 0;
             this.updatePagedData();  
           },
           error: (err) => {
             console.error('Delete failed:', err);
             const errorMessage =
-              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
             this.snackbar.alertError(errorMessage);

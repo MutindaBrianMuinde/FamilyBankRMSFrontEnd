@@ -9,13 +9,13 @@
         />
 
         <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
-        <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
+            <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
         </div>
 
         <button *ngIf="searchText" (click)="clearSearch()"
-        class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
-        aria-label="Clear search">
-        <mat-icon class="text-base leading-none">close</mat-icon>
+            class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
+            aria-label="Clear search">
+            <mat-icon class="text-base leading-none">close</mat-icon>
         </button>
     </div>
 
@@ -94,8 +94,8 @@
 
             <div class="flex items-center gap-3">
                 <button *ngIf="showExcel" type="button"
-                class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
-                <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
+                    class="flex items-center gap-1 text-gray-600 hover:text-[#2A5CAA] transition" matTooltip="Export to Excel" (click)="exportToExcel()">
+                    <img src="assets/images/xls.png" alt="Excel" class="w-9 h-9 object-contain" />
                 </button>
 
                 <button
