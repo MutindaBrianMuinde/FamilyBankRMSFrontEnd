@@ -20,6 +20,7 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 interface VerifyResponse {
   data: {
@@ -106,6 +107,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
+    private snackBar: MatSnackBar,
     private snackbar: SnackbarService,
     private httumService: ServiceService
   ) { }
@@ -314,7 +316,9 @@ export class ReconDashboardTableComponent implements OnChanges {
       if (result) {
         this.httumService.markHTTUMExceptions(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
-            this.snackbar.alertSuccess(res.data.message);
+            const successMessage = res.data.message;
+            this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+            // this.snackbar.alertSuccess(res.data.message);
             this.selection.clear();
             this.triggerAnalytics.emit();
             this.pageIndex = 0;
@@ -326,7 +330,8 @@ export class ReconDashboardTableComponent implements OnChanges {
               err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
-            this.snackbar.alertError(errorMessage);
+            this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
+            // this.snackbar.alertError(errorMessage);
           }
         });
       }
@@ -358,7 +363,9 @@ export class ReconDashboardTableComponent implements OnChanges {
       if (result) {
         this.httumService.verifyHTTUMExceptions(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
-            this.snackbar.alertSuccess(res.data.message);
+            const successMessage = res.data.message;
+            this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+            // this.snackbar.alertSuccess(res.data.message);
             this.selection.clear();
             this.triggerAnalytics.emit();
             this.pageIndex = 0;
@@ -370,7 +377,8 @@ export class ReconDashboardTableComponent implements OnChanges {
               err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
-            this.snackbar.alertError(errorMessage);
+            this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
+            // this.snackbar.alertError(errorMessage);
           }
         });
       }

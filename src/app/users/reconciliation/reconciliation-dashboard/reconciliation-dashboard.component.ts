@@ -899,10 +899,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.runPostReconLoad();
   }
 
-  onModuleTypeChange(moduleType: any) {
-    this.selectedModuleTypeId = +(moduleType.id);
-    this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
-    this.moduleTypeName = moduleType?.name
+  onModuleTypeChange(moduleTypeId: number) {
+    this.selectedModuleTypeId = moduleTypeId;
+    this.dateForm.get('moduleTypeId')?.setValue(moduleTypeId);
+    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+    this.moduleTypeName = selectedModule?.name;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
   }
@@ -941,34 +942,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return iconMap[tab] || 'exceptions.svg';
   }
 
-  getModules(searchTerm?: string): void {
+  getModules(): void {
     //Reset ID if empty
     if(this.moduleTypeName === ''){
       this.dateForm.get('moduleTypeId')?.setValue(null);
     }
-    // this.isLoading = true;
-    const params = {
-      page: this.page,
-      size: this.size,
-      sortBy: this.sortBy,
-      direction: this.direction, 
-      keyword: searchTerm || '',                                                                    
-    }
-    this.configService
-      .searchAllModuleTypes(params)
-      .subscribe({
+    this.isLoading = true;
 
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 1000)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.reconService
+      .fetchModules(params)
+      .subscribe({
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || []).map((item: any) => ({
             id: item.id,
             name: item.moduleName
           }));
 
-          console.log('Fetched module types:', this.moduleTypes);
+          console.log('Fetched modules:', this.moduleTypes);
           this.isLoading = false;
         },
         error: (err) => {
-          console.log("error loading auto reversal", err);
+          console.error('Error loading modules', err);
           this.isLoading = false;
         }
       });

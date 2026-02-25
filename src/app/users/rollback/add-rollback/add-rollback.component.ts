@@ -5,6 +5,7 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { ServiceService } from '../../services/service.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 interface GLMaintenance {
   id: number;
@@ -51,6 +52,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private fb: FormBuilder,
     private rollbackservice: ServiceService,
+    private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
 
@@ -190,12 +192,16 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     request$?.subscribe({
       next: (res) => {
         console.log('submitted', res);
-        this.notificationService.alertSuccess(res.message);
+        const successMessage = res.message;
+        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        // this.notificationService.alertSuccess(res.message);
         this.dialogRef.close('success');
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError(err.error.message);
+        const successMessage = err.error.message;
+        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        // this.notificationService.alertError(err.error.message);
         this.dialogRef.close('error');
       }
     });
