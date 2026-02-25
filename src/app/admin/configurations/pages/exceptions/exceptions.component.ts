@@ -11,6 +11,7 @@ import { SelectionModel } from "@angular/cdk/collections";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 import { ReconService } from "../../recon-status/recon.service";
+import { MatchingConfigurationsService } from "../../matching-configurations.service";
 
 interface LookupItem {
   id: number;
@@ -50,7 +51,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   testResultMessage = "";
   selectedFile: File | null = null;
   page = 0;
-  size = 10;
+  size = 1000;
   sortBy = "id";
   direction = "asc";
 
@@ -108,6 +109,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     private notificationService: NotificationService,
     private exceptionshandler: ReconService,
     private configservice: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
     private snackBar: MatSnackBar
   ) {
     this.onboardForm = this.createForm();
@@ -169,16 +171,18 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
-    this.configservice.getAllGLAccounts()
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'asc')
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$)
       )
       .subscribe({
         next: (response) => {
-          const data = response.result?.data || response;
+          const data = response || [];
           this.glAccounts = Array.isArray(data)
-            ? data.map((item: any) => ({
+            ? data
+            .filter((item: any) => item.status === true) 
+            .map((item: any) => ({
               id: item.id,
               name: item.glName,
               code: item.glNumber,

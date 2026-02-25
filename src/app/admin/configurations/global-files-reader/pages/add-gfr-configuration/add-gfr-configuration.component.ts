@@ -10,6 +10,7 @@ import { HttpParams } from '@angular/common/http';
 import { PreviewconfigDialogComponent } from '../../dialogs/previewconfig-dialog/previewconfig-dialog.component';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ConfigshandlerService } from '../../../glconfigs/services/configshandler.service';
+import { MatchingConfigurationsService } from '../../../matching-configurations.service';
 
 interface LookupItem {
   id: number;
@@ -92,6 +93,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
     private sanitizer: DomSanitizer
   ) { }
 
@@ -2353,16 +2355,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   /** ------------------------------------------------------------------------------------------------------------ */
   loadGLMaintenances(): void {
     this.loadingGLMaintenances = true;
-    this.configService
-      .getAllGLAccounts()
+    this.matchingService
+      .getAllGlMaintenances(0, 1000, 'id', 'asc')
       .pipe(
         finalize(() => (this.loadingGLMaintenances = false))
       )
       .subscribe({
         next: (response) => {
-          const data = response.result?.data || response;
+          const data = response || [];
           this.glMaintenances = Array.isArray(data)
-            ? data.map((item: any) => ({
+            ? data
+            .filter((item: any) => item.status === true) 
+            .map((item: any) => ({
                 id: item.id,
                 name: item.glName,
                 code: item.glNumber,

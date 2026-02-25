@@ -5,12 +5,14 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { ServiceService } from '../../services/service.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 interface GLMaintenance {
   id: number;
   glName: string;
   glNumber: string;
   currencyName: string;
+  status: boolean;
 }
 
 interface Module {
@@ -50,6 +52,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private fb: FormBuilder,
     private rollbackservice: ServiceService,
+    private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
 
@@ -112,7 +115,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     const params = new HttpParams()
       .set('page', 0)
-      .set('size', 10)
+      .set('size', 1000)
       .set('sortBy', "id")
       .set('direction', "asc");
     this.rollbackservice
@@ -139,7 +142,9 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const glIds = selectedModule.glMaintenances.map(gl => gl.id);
+    const glIds = selectedModule.glMaintenances
+    .filter(gl => gl.status === true) 
+    .map(gl => gl.id);
 
     console.log('GL Maintenance IDs:', glIds);
   }
@@ -157,9 +162,10 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           m => m.id === formValue.glMaintenanceId
         );
 
-        const glIds = selectedModule
-          ? selectedModule.glMaintenances.map(gl => gl.id)
-          : [];
+        const glIds = selectedModule ? selectedModule.glMaintenances
+          .filter(gl => gl.status === true)
+          .map(gl => gl.id)
+        : [];
 
         request$ = this.rollbackservice.createRollback({
           glMaintenanceId: glIds,
@@ -186,12 +192,16 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     request$?.subscribe({
       next: (res) => {
         console.log('submitted', res);
-        this.notificationService.alertSuccess(res.message);
+        const successMessage = res.message;
+        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        // this.notificationService.alertSuccess(res.message);
         this.dialogRef.close('success');
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError(err.error.message);
+        const successMessage = err.error.message;
+        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        // this.notificationService.alertError(err.error.message);
         this.dialogRef.close('error');
       }
     });

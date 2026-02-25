@@ -390,7 +390,7 @@ ngOnInit(): void {
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.reconService.getAllModuleTypes(0, 10, 'id', 'asc').pipe(
+    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({

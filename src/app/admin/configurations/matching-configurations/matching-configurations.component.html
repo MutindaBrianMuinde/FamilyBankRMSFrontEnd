@@ -5,7 +5,8 @@
       [pageSubtitle]="'Manage system matching rules configurations.'"
       [TableSubtitle]="'List of all configured matching rules in the system.'" [addButtonLabel]="'Add Matching rules'"
       [showAddButton]="true" searchPlaceholder="Search matching rules..." [columns]="columns" [data]="matchingConfigs"
-      [actions]="actions" (add)="addMatchingConfig()" (search)="onSearch($event)" [serverSideSearch]="true">
+      [actions]="actions" (add)="addMatchingConfig()" (search)="onSearch($event)" [serverSideSearch]="true"
+      [pageSize]="10">
     </app-dynamic-tables>
 
     <!-- LOADER -->

@@ -44,6 +44,8 @@ import { DragDropModule } from "@angular/cdk/drag-drop";
 import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component";
 import { ViewTransactionComponent } from './manual-triggers/view-transaction/view-transaction.component';
 import { TransactionProfileComponent } from './reconciliation/transaction-profile/transaction-profile.component';
+import { EngineContextComponent } from "./engine/engine-context/engine-context.component";
+import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
 
 @NgModule({
   declarations: [
@@ -51,6 +53,8 @@ import { TransactionProfileComponent } from './reconciliation/transaction-profil
     ViewReconComponent,
     ReconDashboardTableComponent,
     ManualTriggersComponent,
+    EngineContextComponent,
+    AddEngineContextComponent,
     InitiateReconComponent,
     TransactionsLookupComponent,
     AddRollbackComponent,
@@ -93,9 +97,9 @@ import { TransactionProfileComponent } from './reconciliation/transaction-profil
     MatDividerModule,
     MatTooltipModule,
     ReactiveFormsModule,
-    MatButtonModule, 
+    MatButtonModule,
     MatSnackBarModule,
   ],
   providers: [CdkColumnDef, DatePipe],
 })
-export class UsersModule {}
+export class UsersModule { }

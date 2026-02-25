@@ -18,9 +18,9 @@ import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import * as XLSX from 'xlsx';
-import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 interface VerifyResponse {
   data: {
@@ -41,7 +41,7 @@ export interface ModuleTypeOption {
   styleUrl: './recon-dashboard-table.component.sass'
 })
 export class ReconDashboardTableComponent implements OnChanges {
-@Input() showModuleTypeFilter = false;
+  @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
   @Input() pageTitle = '';
@@ -75,7 +75,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() showPdf: boolean = true;
 
   @Input() showSearch = true;
-  @Input() searchPlaceholder = 'Search';
+  @Input() searchPlaceholder = 'Search...';
   @Input() ModuleTypefilter = '';
   module = '';
   component = 'recon-status';
@@ -101,12 +101,13 @@ export class ReconDashboardTableComponent implements OnChanges {
   pagedData: any[] = [];
 
   loading: boolean = false;
-  selection = new SelectionModel<any>(true, []); // true = multiple selection
+  selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
 
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
+    private snackBar: MatSnackBar,
     private snackbar: SnackbarService,
     private httumService: ServiceService
   ) { }
@@ -149,7 +150,7 @@ export class ReconDashboardTableComponent implements OnChanges {
       const hasSelect = this.columns.some(c => c.field === 'select');
       if (!hasSelect) {
         this.columns = [
-          { field: 'select', label: '', type: 'checkbox' }, // Changed from 'select' to 'checkbox'
+          { field: 'select', label: '', type: 'checkbox' },
           ...this.columns
         ];
       }
@@ -170,8 +171,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     }
 
     if (changes['data'] && this.data) {
-      this.filteredData = [...this.data]; // <-- assign input data to filteredData
-      this.pageIndex = 0; // reset to first page
+      this.filteredData = [...this.data];
+      this.pageIndex = 0;
       this.updatePagedData();
     }
   }
@@ -258,7 +259,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     this.moduleTypeChanged.emit(null);
   }
 
-  // Add this new method
   updatePagedData(): void {
     const startIndex = this.pageIndex * this.pageSize;
     const endIndex = startIndex + this.pageSize;
@@ -316,19 +316,22 @@ export class ReconDashboardTableComponent implements OnChanges {
       if (result) {
         this.httumService.markHTTUMExceptions(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
-            this.snackbar.alertSuccess(res.data.message);
-            this.selection.clear();          // ✅ clear selected rows
-            this.triggerAnalytics.emit();    // ✅ parent refetches data
-            this.pageIndex = 0;              // optional: reset pagination
+            const successMessage = res.data.message;
+            this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+            // this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();
+            this.triggerAnalytics.emit();
+            this.pageIndex = 0;
             this.updatePagedData();  
           },
           error: (err) => {
             console.error('Delete failed:', err);
             const errorMessage =
-              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
-            this.snackbar.alertError(errorMessage);
+            this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
+            // this.snackbar.alertError(errorMessage);
           }
         });
       }
@@ -360,19 +363,22 @@ export class ReconDashboardTableComponent implements OnChanges {
       if (result) {
         this.httumService.verifyHTTUMExceptions(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
-            this.snackbar.alertSuccess(res.data.message);
-            this.selection.clear();          // ✅ clear selected rows
-            this.triggerAnalytics.emit();    // ✅ parent refetches data
-            this.pageIndex = 0;              // optional: reset pagination
+            const successMessage = res.data.message;
+            this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+            // this.snackbar.alertSuccess(res.data.message);
+            this.selection.clear();
+            this.triggerAnalytics.emit();
+            this.pageIndex = 0;
             this.updatePagedData();  
           },
           error: (err) => {
             console.error('Delete failed:', err);
             const errorMessage =
-              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
-            this.snackbar.alertError(errorMessage);
+            this.snackBar.open(errorMessage, 'Close', { duration: 2000 });
+            // this.snackbar.alertError(errorMessage);
           }
         });
       }

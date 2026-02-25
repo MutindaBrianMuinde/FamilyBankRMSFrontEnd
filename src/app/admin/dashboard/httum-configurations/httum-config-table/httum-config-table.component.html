@@ -109,42 +109,36 @@
       </thead>
 
       <tbody>
-          <!-- ✅ Loading State -->
-            <tr *ngIf="isLoading">
-                <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
-                    class="px-4 py-10 text-center">
-                    <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
-                        <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
-                            fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10"
-                            stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                        </svg>
-                        <span class="text-sm">Loading records...</span>
-                    </div>
-                </td>
-            </tr>
+        <!-- ✅ Loading State -->
+        <tr *ngIf="isLoading">
+          <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" class="px-4 py-10 text-center">
+            <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
+              <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
+                fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <span class="text-sm">Loading records...</span>
+            </div>
+          </td>
+        </tr>
 
-
-            <!-- ✅ No Records State -->
-            <tr *ngIf="!isLoading && pagedData.length === 0">
-                <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
-                    class="px-4 py-4 text-center">
-                    <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
-                        <!-- Empty Icon -->
-                        
-                        <p class="text-sm text-gray-400">
-                            {{ searchValue ? 'No results match your search criteria.' : noRecordsMessage }}
-                        </p>
-                        <!-- Clear search button if searching -->
-                        <button *ngIf="searchValue" (click)="clearSearch()"
-                            class="mt-1 text-sm text-[#2A5CAA] underline hover:text-blue-700">
-                            Clear search
-                        </button>
-                    </div>
-                </td>
-            </tr>
+        <!-- ✅ No Records State -->
+        <tr *ngIf="!isLoading && pagedData.length === 0">
+          <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" class="px-4 py-4 text-center">
+            <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
+              <!-- Empty Icon -->       
+              <p class="text-sm text-gray-400">
+                {{ searchValue ? 'No results match your search criteria.' : noRecordsMessage }}
+              </p>
+              <!-- Clear search button if searching -->
+              <button *ngIf="searchValue" (click)="clearSearch()"
+                class="mt-1 text-sm text-[#2A5CAA] underline hover:text-blue-700">
+                Clear search
+              </button>
+            </div>
+          </td>
+        </tr>
         <tr *ngFor="let row of pagedData; let i = index"
           class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
           <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
@@ -197,9 +191,9 @@
                     ⋮
                   </button>
                   <!-- Dropdown -->
-                  <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 
-         bg-white border border-gray-300 rounded shadow-lg
-         max-h-[120px] overflow-y-auto hide-scrollbar" [style.bottom]="row.dropdownPosition === 'top' ? '100%' : 'auto'"
+                  <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 bg-white border 
+                    border-gray-300 rounded shadow-lg max-h-[120px] overflow-y-auto hide-scrollbar" 
+                    [style.bottom]="row.dropdownPosition === 'top' ? '100%' : 'auto'"
                     [style.top]="row.dropdownPosition === 'top' ? 'auto' : '100%'"
                     [style.marginBottom]="row.dropdownPosition === 'top' ? '4px' : '0'"
                     [style.marginTop]="row.dropdownPosition === 'top' ? '0' : '4px'">
@@ -218,7 +212,6 @@
         </tr>
       </tbody>
     </table>
-
   </div>
 
   <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">

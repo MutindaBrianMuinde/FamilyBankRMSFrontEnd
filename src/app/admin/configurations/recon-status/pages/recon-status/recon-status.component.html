@@ -8,7 +8,8 @@
       filterPlaceholder="Filter by module type..." ModuleTypefilter="filter by module type..."
       [showModuleTypeFilter]="true" [showExcel]="false" [showPdf]="false" [moduleTypes]="moduleTypeOptions"
       (moduleTypeChanged)="onModuleTypeFilterChange($event)" [columns]="columns" [data]="statusConditions"
-      [actions]="actions" (add)="addStatusCondition()" (search)="onSearch($event)" [serverSideSearch]="true">
+      [actions]="actions" (add)="addStatusCondition()" (search)="onSearch($event)" [serverSideSearch]="true"
+      [pageSize]="10">
     </app-dynamic-tables>
 
     <!-- LOADER -->
