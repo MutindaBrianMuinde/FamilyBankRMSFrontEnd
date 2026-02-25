@@ -32,7 +32,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
 
   moduleTypes: any[] = [];
   page = 0;
-  size = 10;
+  size = 1000;
   sortBy = "id";
   direction = "asc";
 

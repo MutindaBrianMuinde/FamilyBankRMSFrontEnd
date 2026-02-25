@@ -17,7 +17,7 @@ export class NotificationService {
   alertSuccess(
     message: string,
     action: string = "OK",
-    duration: number = 5000,
+    duration: number = 2000,
   ): void {
     this._snackBar.open(message, action, {
       horizontalPosition: this.horizontalPosition,
@@ -30,7 +30,7 @@ export class NotificationService {
   alertError(
     message: string,
     action: string = "X",
-    duration: number = 6000,
+    duration: number = 3000,
   ): void {
     this._snackBar.open(message, action, {
       horizontalPosition: this.horizontalPosition,

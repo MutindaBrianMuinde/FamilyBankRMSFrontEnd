@@ -6,6 +6,8 @@ import { forkJoin } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
+import { NotificationService } from 'src/app/data/services/notification.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-httum-config',
@@ -39,7 +41,7 @@ export class HttumConfigComponent implements OnInit {
     { id: 'PENDING_DELETE', name: 'PENDING_DELETE' },
   ];
 
-  selectedStatus: '' | 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = '';
+  selectedStatus: 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = 'PENDING';
 
   baseColumns = [
     { label: "#", field: "index" },
@@ -50,7 +52,7 @@ export class HttumConfigComponent implements OnInit {
     { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
-   view = [
+  view = [
     {
       label: "View",
       icon: "visibility",
@@ -58,7 +60,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   pendingActions = [
+  pendingActions = [
     ...this.view,
     {
       label: "Edit",
@@ -77,7 +79,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   deletingActions = [
+  deletingActions = [
     ...this.view,
     {
       label: "Approve",
@@ -86,7 +88,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   approvedActions = [
+  approvedActions = [
     ...this.view,
     {
       label: "Edit",
@@ -174,13 +176,6 @@ export class HttumConfigComponent implements OnInit {
         case 'PENDING_DELETE':
           this.filteredData = [...this.allData.PENDING_DELETE];
           break;
-        default:
-          this.filteredData = [
-            ...this.allData.PENDING,
-            ...this.allData.APPROVED,
-            ...this.allData.PENDING_DELETE
-          ];
-          break;
       }
     }
   }
@@ -220,8 +215,7 @@ export class HttumConfigComponent implements OnInit {
         this.pending = this.allData.PENDING;
         this.pendingDeletion = this.allData.PENDING_DELETE;
 
-        this.selectedStatus = 'PENDING';
-        this.applySearchFilter();
+        this.onApprovalStatusFilterChange(this.selectedStatus);
         this.isLoading = false;
       },
       error: () => (this.isLoading = false),

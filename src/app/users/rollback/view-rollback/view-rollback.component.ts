@@ -1,5 +1,5 @@
 import { HttpParams } from '@angular/common/http';
-import { Component, EventEmitter, Output, ViewChild } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
@@ -39,7 +39,7 @@ export class ViewRollbackComponent {
   statusParam: string;
 
   headerTitle = 'Rollback Details';
-  headerSubtitle = 'View rollback';
+  headerSubtitle = 'View rollback details';
 
   rollbackFeatures?: {
     leftColumn: { label: string; value: string; clickable?: boolean }[];
@@ -74,7 +74,7 @@ export class ViewRollbackComponent {
     const params = new HttpParams()
       .set('requestStatus', this.statusParam ?? '')
       .set('page', 0)
-      .set('size', 10)
+      .set('size', 100)
       .set('sortBy', 'id')
       .set('direction', 'desc');
 
@@ -129,7 +129,8 @@ export class ViewRollbackComponent {
             .pipe(takeUntil(this.subject))
             .subscribe({
               next: (glAccounts) => {
-                this.glAccounts = glAccounts;
+                const allGLAccounts = glAccounts;
+                this.glAccounts = allGLAccounts.filter((sub: any) => sub.status === true);
                 this.buildTabs(this.glAccounts);
                 this.loading = false;
               },

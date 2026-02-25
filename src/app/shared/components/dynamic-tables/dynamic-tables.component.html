@@ -127,7 +127,6 @@
           </td>
         </tr>
 
-
         <!-- ✅ No Records State -->
         <tr *ngIf="!isLoading && pagedData.length === 0">
           <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
@@ -146,8 +145,6 @@
             </div>
           </td>
         </tr>
-
-
 
         <!--Data Rows -->
         <ng-container *ngIf="!isLoading && pagedData.length > 0">

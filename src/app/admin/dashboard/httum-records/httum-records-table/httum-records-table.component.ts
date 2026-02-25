@@ -10,7 +10,6 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import { ModuleTypeOption } from '../../httum-configurations/httum-config-table/httum-config-table.component';
 import { HttpParams } from '@angular/common/http';
 import * as XLSX from 'xlsx';
-import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 

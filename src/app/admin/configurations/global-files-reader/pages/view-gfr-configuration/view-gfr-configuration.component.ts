@@ -20,6 +20,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
   gfr!: any;
   isLoading = true;
   entityName: any;
+  entityStatus: any;
   idForDetails!: number;
 
   tabs: ViewTab<any>[] = [];
@@ -124,6 +125,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
         // Build GFR features if available
         const fileType = gfr?.reconTypes?.[0]?.fileTypes?.[0];
         this.entityName = gl?.glName;
+        this.entityStatus = gl?.status;
         if (fileType) {
           this.gfrFeatures = {
             leftColumn: fileType ? [

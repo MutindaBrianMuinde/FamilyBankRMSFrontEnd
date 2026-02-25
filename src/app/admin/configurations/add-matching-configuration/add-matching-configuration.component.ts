@@ -946,7 +946,8 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (data) => {
           console.log('GL loaded successfully:', data);
-          this.glMaintenances = data;
+          const allGLAccounts = data;
+          this.glMaintenances = allGLAccounts.filter((sub: any) => sub.status === true);
         },
         error: (err: HttpErrorResponse) => {
           console.error('GL load failed:', {
