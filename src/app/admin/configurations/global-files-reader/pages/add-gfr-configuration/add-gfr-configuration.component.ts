@@ -288,7 +288,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   createdDate = '';
 
-  // alerts: { id: number; message: string; type: string }[] = [];
+  alerts: Alert[] = [];
   private alertSeq = 0;
 
   // columns
@@ -1306,6 +1306,77 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   isRegexFilter(type: string): boolean {
     return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.isRegex || false;
+  }
+
+  // Transaction Type Identifier Management
+  addDebitIdentifier() {
+    if (this.lineConfig.debitIdentifier && this.lineConfig.debitIdentifier.trim()) {
+      const identifier = this.lineConfig.debitIdentifier.trim();
+      if (!this.lineConfig.debitIdentifiers.includes(identifier)) {
+        this.lineConfig.debitIdentifiers.push(identifier);
+        this.lineConfig.debitIdentifier = ''; // Clear input
+        this.onConfigChange();
+      }
+    }
+  }
+
+  removeDebitIdentifier(identifier: string) {
+    this.lineConfig.debitIdentifiers = this.lineConfig.debitIdentifiers.filter(id => id !== identifier);
+    this.onConfigChange();
+  }
+
+  addCreditIdentifier() {
+    if (this.lineConfig.creditIdentifier && this.lineConfig.creditIdentifier.trim()) {
+      const identifier = this.lineConfig.creditIdentifier.trim();
+      if (!this.lineConfig.creditIdentifiers.includes(identifier)) {
+        this.lineConfig.creditIdentifiers.push(identifier);
+        this.lineConfig.creditIdentifier = ''; // Clear input
+        this.onConfigChange();
+      }
+    }
+  }
+
+  removeCreditIdentifier(identifier: string) {
+    this.lineConfig.creditIdentifiers = this.lineConfig.creditIdentifiers.filter(id => id !== identifier);
+    this.onConfigChange();
+  }
+
+  onDebitIdentifierKeyPress(event: KeyboardEvent) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.addDebitIdentifier();
+    }
+  }
+
+  onCreditIdentifierKeyPress(event: KeyboardEvent) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.addCreditIdentifier();
+    }
+  }
+
+  // Toggle negative amounts checkbox
+  onHasNegativeAmountsChange() {
+    if (!this.lineConfig.hasNegativeAmounts) {
+      // Reset to ignore when unchecked
+      this.lineConfig.negativeAmountHandling = 'ignore';
+    }
+    this.onConfigChange();
+  }
+
+  // Negative Amount Handling Change
+  onNegativeAmountHandlingChange() {
+    this.onConfigChange();
+  }
+
+  getNegativeHandlingLabel(): string {
+    const option = this.NEGATIVE_AMOUNT_HANDLING_TYPES.find(t => t.value === this.lineConfig.negativeAmountHandling);
+    return option ? option.label : '';
+  }
+
+  getNegativeHandlingDescription(): string {
+    const option = this.NEGATIVE_AMOUNT_HANDLING_TYPES.find(t => t.value === this.lineConfig.negativeAmountHandling);
+    return option ? option.description : '';
   }
 
   trackByFilterIndex(index: number, item: LineFilter): number {
@@ -2588,8 +2659,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
           tranTypeIdentifierValue: tranTypeFilterObj?.tranTypeIdentifierValue ?? '',
           staticTranType: tranTypeFilterObj?.staticTranType ?? 'D',
-          debitIdentifier: tranTypeFilterObj?.debitIdentifier ?? '',
-          creditIdentifier: tranTypeFilterObj?.creditIdentifier ?? '',
+          
+          // Backward compatible migration for identifiers
+          debitIdentifier: '', // Used as input field only
+          creditIdentifier: '', // Used as input field only
+          debitIdentifiers: tranTypeFilterObj?.debitIdentifiers || 
+                           (tranTypeFilterObj?.debitIdentifier ? [tranTypeFilterObj.debitIdentifier] : []),
+          creditIdentifiers: tranTypeFilterObj?.creditIdentifiers || 
+                            (tranTypeFilterObj?.creditIdentifier ? [tranTypeFilterObj.creditIdentifier] : []),
+          // Negative amount handling
+          hasNegativeAmounts: tranTypeFilterObj?.hasNegativeAmounts || false,
+          negativeAmountHandling: tranTypeFilterObj?.negativeAmountHandling || 'ignore',
+          
           colName: tranTypeFilterObj?.colName ?? ''
         }
 
@@ -2912,8 +2993,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       tranTypeIdentifier: this.lineConfig.tranTypeIdentifier,
       tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue,
       staticTranType: this.lineConfig.staticTranType,
-      debitIdentifier: this.lineConfig.debitIdentifier,
-      creditIdentifier: this.lineConfig.creditIdentifier,
+      
+      // Send both legacy single identifiers and new array identifiers
+      debitIdentifier: this.lineConfig.debitIdentifiers.length > 0 ? this.lineConfig.debitIdentifiers[0] : '', // For backward compatibility
+      creditIdentifier: this.lineConfig.creditIdentifiers.length > 0 ? this.lineConfig.creditIdentifiers[0] : '', // For backward compatibility
+      debitIdentifiers: this.lineConfig.debitIdentifiers,
+      creditIdentifiers: this.lineConfig.creditIdentifiers,
+      // Negative amount handling
+      hasNegativeAmounts: this.lineConfig.hasNegativeAmounts,
+      negativeAmountHandling: this.lineConfig.negativeAmountHandling,
+      
       colName: this.lineConfig.colName,
     }
 
@@ -3148,7 +3237,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
 
   currentStep = 1;
-  alerts: Alert[] = [];
 
   basicConfig: BasicConfig = {
     glMaintenanceId: null,
@@ -3177,8 +3265,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     tranTypeIdentifier: 'column',
     tranTypeIdentifierValue: '',
     staticTranType: 'D', // For static_type method
+    
+    // Legacy single identifiers (backward compatibility)
     debitIdentifier: '',
     creditIdentifier: '',
+    
+    // New array-based identifiers
+    debitIdentifiers: [],
+    creditIdentifiers: [],
+    
+    // Negative amount handling
+    hasNegativeAmounts: false,
+    negativeAmountHandling: 'ignore',
+    
     colName: ''
   };
 
@@ -3206,6 +3305,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   readonly PARSING_METHODS = PARSING_METHODS;
   readonly LINE_IDENTIFIER_TYPES = LINE_IDENTIFIER_TYPES;
   readonly TRANSACTION_IDENTIFIER_TYPES = TRANSACTION_IDENTIFIER_TYPES;
+  readonly NEGATIVE_AMOUNT_HANDLING_TYPES = NEGATIVE_AMOUNT_HANDLING_TYPES;
   COLUMN_FIELDS = COLUMN_FIELDS;
 
   onBasicConfigChange(): void {
@@ -3318,8 +3418,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         if (this.lineConfig.tranTypeIdentifier !== 'column' &&
           this.lineConfig.tranTypeIdentifier !== 'amount_columns' &&
           this.lineConfig.tranTypeIdentifier !== 'static_type' &&
-          (!this.lineConfig.debitIdentifier || !this.lineConfig.creditIdentifier)) {
-          this.showAlert('Please specify debit and credit identifiers', 'danger');
+          (this.lineConfig.debitIdentifiers.length === 0 || this.lineConfig.creditIdentifiers.length === 0)) {
+          this.showAlert('Please specify at least one debit and one credit identifier', 'danger');
           return false;
         }
         return true;
@@ -3538,25 +3638,130 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             const tranTypeCol = this.columnMappings.find(c => c.colName === 'tranType');
             if (tranTypeCol) {
               const value = row['tranType'] || '';
-              row._transactionType = value.toUpperCase().includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
-                value.toUpperCase().includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+              const valueUpper = value.toUpperCase();
+              
+              // Check against all debit identifiers
+              const isDebit = this.lineConfig.debitIdentifiers.some(id => 
+                valueUpper.includes(id.toUpperCase())
+              );
+              const isCredit = this.lineConfig.creditIdentifiers.some(id => 
+                valueUpper.includes(id.toUpperCase())
+              );
+              
+              row._transactionType = isDebit ? 'DEBIT' : isCredit ? 'CREDIT' : 'UNKNOWN';
             } else {
               row._transactionType = 'UNKNOWN';
             }
           } else if (this.lineConfig.tranTypeIdentifier === 'amount_columns') {
-            // Determine based on debit/credit amount columns
+            // Determine based on debit/credit amount columns with negative handling
             const debitAmt = parseFloat(row['debitAmount']) || 0;
             const creditAmt = parseFloat(row['creditAmount']) || 0;
-            row._transactionType = debitAmt > 0 ? 'DEBIT' : creditAmt > 0 ? 'CREDIT' : 'UNKNOWN';
+            
+            // Apply negative amount handling if enabled
+            if (this.lineConfig.hasNegativeAmounts && this.lineConfig.negativeAmountHandling === 'invert_type') {
+              // Negative in debit column = credit, negative in credit column = debit
+              if (debitAmt !== 0 && creditAmt === 0) {
+                row._transactionType = debitAmt < 0 ? 'CREDIT' : 'DEBIT';
+                row._amount = Math.abs(debitAmt);
+              } else if (creditAmt !== 0 && debitAmt === 0) {
+                row._transactionType = creditAmt < 0 ? 'DEBIT' : 'CREDIT';
+                row._amount = Math.abs(creditAmt);
+              } else {
+                row._transactionType = 'UNKNOWN';
+              }
+            } else if (this.lineConfig.hasNegativeAmounts && this.lineConfig.negativeAmountHandling === 'negatives_as_debit') {
+              // Any negative amount = debit
+              if (debitAmt !== 0 && creditAmt === 0) {
+                row._transactionType = debitAmt < 0 ? 'DEBIT' : 'DEBIT';
+                row._amount = Math.abs(debitAmt);
+              } else if (creditAmt !== 0 && debitAmt === 0) {
+                row._transactionType = creditAmt < 0 ? 'DEBIT' : 'CREDIT';
+                row._amount = Math.abs(creditAmt);
+              } else {
+                row._transactionType = 'UNKNOWN';
+              }
+            } else if (this.lineConfig.hasNegativeAmounts && this.lineConfig.negativeAmountHandling === 'negatives_as_credit') {
+              // Any negative amount = credit
+              if (debitAmt !== 0 && creditAmt === 0) {
+                row._transactionType = debitAmt < 0 ? 'CREDIT' : 'DEBIT';
+                row._amount = Math.abs(debitAmt);
+              } else if (creditAmt !== 0 && debitAmt === 0) {
+                row._transactionType = creditAmt < 0 ? 'CREDIT' : 'CREDIT';
+                row._amount = Math.abs(creditAmt);
+              } else {
+                row._transactionType = 'UNKNOWN';
+              }
+            } else {
+              // ignore - use column position only, ignore sign
+              row._transactionType = debitAmt !== 0 ? 'DEBIT' : creditAmt !== 0 ? 'CREDIT' : 'UNKNOWN';
+              row._amount = Math.abs(debitAmt !== 0 ? debitAmt : creditAmt);
+            }
+          } else if (this.lineConfig.tranTypeIdentifier === 'static_type') {
+            // Static type assignment - handle negatives for single amount column
+            const amount = parseFloat(row['tranAmount']) || 0;
+            const baseTranType = this.lineConfig.staticTranType === 'D' ? 'DEBIT' : 'CREDIT';
+            
+            // Apply negative handling based on checkbox and selected option
+            if (this.lineConfig.hasNegativeAmounts && amount < 0) {
+              if (this.lineConfig.negativeAmountHandling === 'invert_type') {
+                // Invert the static type for negative amounts
+                row._transactionType = baseTranType === 'DEBIT' ? 'CREDIT' : 'DEBIT';
+              } else if (this.lineConfig.negativeAmountHandling === 'negatives_as_debit') {
+                row._transactionType = 'DEBIT';
+              } else if (this.lineConfig.negativeAmountHandling === 'negatives_as_credit') {
+                row._transactionType = 'CREDIT';
+              } else {
+                // ignore
+                row._transactionType = baseTranType;
+              }
+            } else {
+              row._transactionType = baseTranType;
+            }
+            row._amount = Math.abs(amount); // Always store absolute value
           } else {
             const testValue = line.toUpperCase();
-            if (this.lineConfig.tranTypeIdentifier === 'contains') {
-              row._transactionType = testValue.includes(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
-                testValue.includes(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
-            } else if (this.lineConfig.tranTypeIdentifier === 'starts_with') {
-              row._transactionType = testValue.startsWith(this.lineConfig.debitIdentifier.toUpperCase()) ? 'DEBIT' :
-                testValue.startsWith(this.lineConfig.creditIdentifier.toUpperCase()) ? 'CREDIT' : 'UNKNOWN';
+            
+            // Check against all identifiers in arrays
+            const matchesDebit = this.lineConfig.debitIdentifiers.some(id => {
+              const idUpper = id.toUpperCase();
+              if (this.lineConfig.tranTypeIdentifier === 'contains') {
+                return testValue.includes(idUpper);
+              } else if (this.lineConfig.tranTypeIdentifier === 'starts_with') {
+                return testValue.startsWith(idUpper);
+              } else if (this.lineConfig.tranTypeIdentifier === 'ends_with') {
+                return testValue.endsWith(idUpper);
+              }
+              return false;
+            });
+            
+            const matchesCredit = this.lineConfig.creditIdentifiers.some(id => {
+              const idUpper = id.toUpperCase();
+              if (this.lineConfig.tranTypeIdentifier === 'contains') {
+                return testValue.includes(idUpper);
+              } else if (this.lineConfig.tranTypeIdentifier === 'starts_with') {
+                return testValue.startsWith(idUpper);
+              } else if (this.lineConfig.tranTypeIdentifier === 'ends_with') {
+                return testValue.endsWith(idUpper);
+              }
+              return false;
+            });
+            
+            row._transactionType = matchesDebit ? 'DEBIT' : matchesCredit ? 'CREDIT' : 'UNKNOWN';
+            
+            // Handle negatives for single amount column (always store absolute)
+            const amount = parseFloat(row['tranAmount']) || 0;
+            if (this.lineConfig.hasNegativeAmounts && amount < 0) {
+              if (this.lineConfig.negativeAmountHandling === 'invert_type') {
+                // Invert the determined type
+                row._transactionType = row._transactionType === 'DEBIT' ? 'CREDIT' : row._transactionType === 'CREDIT' ? 'DEBIT' : 'UNKNOWN';
+              } else if (this.lineConfig.negativeAmountHandling === 'negatives_as_debit') {
+                row._transactionType = 'DEBIT';
+              } else if (this.lineConfig.negativeAmountHandling === 'negatives_as_credit') {
+                row._transactionType = 'CREDIT';
+              }
+              // else ignore - keep the determined type
             }
+            row._amount = Math.abs(amount); // Always store absolute value
           }
 
           return row;
@@ -4434,7 +4639,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         staticTranType: 'D',
         debitIdentifier: '',
         creditIdentifier: '',
-        colName: ''
+        colName: '',
+        debitIdentifiers: [],
+        creditIdentifiers: [],
+        hasNegativeAmounts: false,
+        negativeAmountHandling: 'ignore'
       };
       
       this.previewConfig = {
@@ -4671,9 +4880,18 @@ interface LineConfig {
   tranTypeFilterId: number;
   tranTypeIdentifier: string;
   tranTypeIdentifierValue: string;
-  staticTranType?: string; // For static_type method: 'DEBIT' or 'CREDIT'
-  debitIdentifier: string;
-  creditIdentifier: string;
+  staticTranType?: string; // For static_type method: 'D' or 'C'
+  
+  // Enhanced: Array-based identifiers (backward compatible)
+  debitIdentifier: string;       // Legacy: single identifier (kept for backward compatibility)
+  creditIdentifier: string;      // Legacy: single identifier (kept for backward compatibility)
+  debitIdentifiers: string[];    // New: multiple identifiers for debit
+  creditIdentifiers: string[];   // New: multiple identifiers for credit
+  
+  // Enhanced: Negative amount handling (amounts always stored as absolute)
+  hasNegativeAmounts: boolean;   // Checkbox to enable negative handling
+  negativeAmountHandling: 'ignore' | 'invert_type' | 'negatives_as_debit' | 'negatives_as_credit';
+  
   colName: string
 }
 
@@ -4824,6 +5042,29 @@ const TRANSACTION_IDENTIFIER_TYPES = [
   { value: 'starts_with', label: 'Line Starts With' },
   { value: 'ends_with', label: 'Line Ends With' },
   { value: 'regex', label: 'Regex Pattern' }
+];
+
+const NEGATIVE_AMOUNT_HANDLING_TYPES = [
+  { 
+    value: 'ignore', 
+    label: 'Ignore Sign', 
+    description: 'Transaction type determined by column position or identifier only. Negative signs are ignored. All amounts stored as absolute values.' 
+  },
+  { 
+    value: 'invert_type', 
+    label: 'Invert Transaction Type', 
+    description: 'Negative amounts indicate opposite type. E.g., -100 in debit column becomes a credit transaction with amount 100.' 
+  },
+  { 
+    value: 'negatives_as_debit', 
+    label: 'Negatives are Debits', 
+    description: 'Any negative amount is treated as a debit transaction. Common for single amount column files. Amount stored as absolute value.' 
+  },
+  { 
+    value: 'negatives_as_credit', 
+    label: 'Negatives are Credits', 
+    description: 'Any negative amount is treated as a credit transaction. Common for single amount column files. Amount stored as absolute value.' 
+  }
 ];
 
 const COLUMN_FIELDS: ColumnField[] = [
