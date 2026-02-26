@@ -60,6 +60,49 @@
               </div>
             </div>
 
+            <!-- Source Code -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Source Code *</label>
+              <input type="text" formControlName="sourceCode"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+              placeholder="Enter source code">
+              <div *ngIf="httumForm.get('sourceCode')?.invalid && httumForm.get('sourceCode')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Source Code is required
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Currency -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
+              <mat-select formControlName="ccyCd" placeholder="Select Currency"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let currency of currencies" [value]="currency.currencyName">
+                  {{ currency.currencyName }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="httumForm.get('ccyCd')?.invalid && httumForm.get('ccyCd')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Currency is required
+              </div>
+            </div>
+            
+            <!-- Transaction Code -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Code *</label>
+              <input type="text" formControlName="txnCode"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+              placeholder="Enter transaction code">
+              <div *ngIf="httumForm.get('txnCode')?.invalid && httumForm.get('txnCode')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Transaction Code is required
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Module Type -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
@@ -75,74 +118,6 @@
               </div>
             </div>
 
-            <!-- Source Code -->
-            <!-- <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Source Code *</label>
-              <mat-select formControlName="sourceCode" placeholder="Select Source Code"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <mat-option *ngFor="let source of sourceCodes" [value]="source">
-                  {{ formatEnumValue(source) }}
-                </mat-option>
-              </mat-select>
-              <div *ngIf="httumForm.get('sourceCode')?.invalid && httumForm.get('sourceCode')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Source Code is required
-              </div>
-            </div> -->
-          </div>
-
-          <!-- <div class="grid grid-cols-1 md:grid-cols-2 gap-4"> -->
-            <!-- Upload Stat  -->
-            <!-- <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Upload Stat *</label>
-              <mat-select formControlName="uploadStat" placeholder="Select Upload Stat"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <mat-option *ngFor="let upload of uploadStats" [value]="upload">
-                  {{ formatEnumValue(upload) }}
-                </mat-option>
-              </mat-select>
-              <div *ngIf="httumForm.get('uploadStat')?.invalid && httumForm.get('uploadStat')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Upload Stat  is required
-              </div>
-            </div> -->
-
-            <!-- Currency -->
-            <!-- <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
-              <mat-select formControlName="ccyCd" placeholder="Select Currency"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <mat-option *ngFor="let currency of currencies" [value]="currency.currencyName">
-                  {{ currency.currencyName }}
-                </mat-option>
-              </mat-select>
-              <div *ngIf="httumForm.get('ccyCd')?.invalid && httumForm.get('ccyCd')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Currency is required
-              </div>
-            </div>
-          </div> -->
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Transaction Code -->
-            <!-- <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Code *</label>
-              <mat-select formControlName="txnCode" placeholder="Select Transaction Code"
-                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <mat-option *ngFor="let code of txnCodes" [value]="code">
-                  {{ formatEnumValue(code) }}
-                </mat-option>
-              </mat-select>
-              <div *ngIf="httumForm.get('txnCode')?.invalid && httumForm.get('txnCode')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Transaction Code is required
-              </div>
-            </div> -->
-
-            
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Source Type -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
@@ -157,7 +132,9 @@
                 Source Type is required
               </div>
             </div>
+          </div>
 
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Customer Account Column -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Customer Account Column *</label>
@@ -224,19 +201,19 @@
                 </div>
 
                 <!-- Instrument No -->
-                <!-- <div>
+                <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Instrument No *</label>
                   <mat-select formControlName="instrumentNo" placeholder="Select Instrument No"
                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <mat-option *ngFor="let type of entryTypes" [value]="type">
-                      {{ formatEnumValue(type) }}
+                    <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+                      {{ col.headerName }} ({{ col.columnName }})
                     </mat-option>
                   </mat-select>
                   <div *ngIf="glEntryForm.get('instrumentNo')?.invalid && glEntryForm.get('instrumentNo')?.touched" 
                     class="text-red-600 text-xs mt-1">
                     Instrument No is required
                   </div>
-                </div> -->
+                </div>
 
                 <!-- Account Type -->
                 <div>
@@ -252,10 +229,10 @@
                     Account Type is required
                   </div>
                 </div>
-              </div>
+              <!-- </div> -->
 
               <!-- Second Row: Amount Source and Conditional Fields -->
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- <div class="grid grid-cols-1 md:grid-cols-3 gap-4"> -->
                 <!-- Amount Source -->
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Amount Source *</label>
