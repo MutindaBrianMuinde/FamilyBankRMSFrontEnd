@@ -49,8 +49,8 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          this.role = res;
-          this.buildView(res);
+          this.role = res?.role;
+          this.buildView(this.role);
           this.loading = false;
         },
         error: (err) => {
@@ -88,14 +88,12 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
 
     this.tabs = [
       {
-        label: 'Access Rights',
+        label: 'Access Policies',
         icon: 'access_rights_icon.svg',
-        data: data.accessRights ?? [],
+        data: data.policyDetails ?? [],
         columns: [
-          { label: 'Name', field: 'name' },
-          { label: 'Access Code', field: 'accessRights' },
-          { label: 'Category', field: 'category' },
-          { label: 'Sub Category', field: 'subCategory' }
+          { label: 'Policy Name', field: 'policyName' },
+          { label: 'Policy Description', field: 'policyDescription' },
         ]
       }
     ];
