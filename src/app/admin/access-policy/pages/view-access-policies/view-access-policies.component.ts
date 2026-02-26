@@ -239,11 +239,15 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   }
 
 
-  detailsCall(account) {
+  detailsCall(policy:any) {
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        id: policy?.id
+      }
+    }
     this.router.navigate([
-      "/admin/user-accounts/view-account",
-      account.id,
-    ]);
+      "/admin/access-policies/manage-access-policy"
+    ], navigationExtras);
   }
 
 
