@@ -12,31 +12,31 @@ export class AccessPolicy {
 
   //Access Policy APIs
   searchAccessPolicies(params: any, showSuccess: boolean = false) {
-    return this.http.get<any>(`${this.api_url}/api/v1/policies/search-policies`, { params }).pipe(this.handleResponse(showSuccess));
+    return this.http.get<any>(`${this.api_url}/api/v1/policies/search-policies`, { params }).pipe(this.handleResponse({ showSuccess }));
   }
 
   getAccessPolicy(params: any, showSuccess: boolean = true) {
-    return this.http.get<any>(`${this.api_url}/api/v1/policies/get-policy-by-id`, { params }).pipe(this.handleResponse(showSuccess));
+    return this.http.get<any>(`${this.api_url}/api/v1/policies/get-policy-by-id`, { params }).pipe(this.handleResponse({ showSuccess }));
   }
 
   createAccessPolicy(data: any, showSuccess: boolean = true) {
-    return this.http.post<any>(`${this.api_url}/api/v1/policies/create-policy`, data).pipe(this.handleResponse(showSuccess));
+    return this.http.post<any>(`${this.api_url}/api/v1/policies/create-policy`, data).pipe(this.handleResponse({ showSuccess }));
   }
 
   updateAccessPolicy(data: any, showSuccess: boolean = true) {
-    return this.http.put<any>(`${this.api_url}/api/v1/policies/update-policies`, data).pipe(this.handleResponse(showSuccess));
+    return this.http.put<any>(`${this.api_url}/api/v1/policies/update-policies`, data).pipe(this.handleResponse({ showSuccess }));
   }
 
   deleteAccessPolicy(params: any, showSuccess: boolean = true) {
-    return this.http.delete<any>(`${this.api_url}/api/v1/policies/delete-by-policyId`, {params}).pipe(this.handleResponse(showSuccess));
+    return this.http.delete<any>(`${this.api_url}/api/v1/policies/delete-by-policyId`, {params}).pipe(this.handleResponse({ showSuccess }));
   }
 
   //Permisision APIs
   searchPermissions(params: any, showSuccess: boolean = false) {
-    return this.http.get<any>(`${this.api_url}/api/v1/policies/search-permissions`, { params }).pipe(this.handleResponse(showSuccess));
+    return this.http.get<any>(`${this.api_url}/api/v1/policies/search-permissions`, { params }).pipe(this.handleResponse({ showSuccess }));
   }
 
-  private handleResponse(showSuccess: boolean = true) {
+  handleResponse({ showSuccess = true }: { showSuccess?: boolean; } = {}) {
     return (source$: Observable<any>) =>
       source$.pipe(
         tap((response: any) => {
@@ -52,6 +52,4 @@ export class AccessPolicy {
         })
       );
   }
-
-  
 }
