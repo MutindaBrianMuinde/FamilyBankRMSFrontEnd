@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -94,9 +94,27 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
         columns: [
           { label: 'Policy Name', field: 'policyName' },
           { label: 'Policy Description', field: 'policyDescription' },
+        ],
+          actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => {
+              this.viewPolicy(row.id);},
+          }
         ]
       }
     ];
+  }
+
+  //temp view policy route
+  viewPolicy(policyId: number){
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        id: policyId
+      }
+    }
+    this.router.navigate(["/admin/access-policies/manage-access-policy"], navigationExtras);
   }
 
   back(): void {
