@@ -20,13 +20,13 @@ interface Module {
   glMaintenances: GLMaintenance[];
 }
 
-type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
-
 interface RollbackDialogData {
   actionType: ActionType;
   data?: any;
   glAccounts?: any[];
 }
+
+type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
 
 @Component({
   selector: 'app-add-rollback',
@@ -170,11 +170,11 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });
-        break;
+      break;
 
       case 'UPDATE':
         request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
-        break;
+      break;
 
       case 'APPROVE':
       case 'REJECT':
@@ -183,7 +183,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           action: this.actionType,
           remarks: formValue.remarks
         });
-        break;
+      break;
     }
     console.log('request', request$)
 

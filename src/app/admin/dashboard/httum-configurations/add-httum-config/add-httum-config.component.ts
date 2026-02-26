@@ -58,10 +58,9 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   alertType: 'success' | 'error' = 'success';
   isEditingGlEntry = false;
   showPreview = true;
-  
+
   // Table configuration - use GlEntryDisplay for formatter
   glEntryColumns = [
-    // { label: "Instrument No", field: "instrumentNo" },
     { label: "Entry Order", field: "entryOrder" },
     { label: "Entry Type", field: "entryType" },
     { label: "Account Type", field: "accountType" },
@@ -173,14 +172,14 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       entryType: [glEntry?.entryType || '', Validators.required],
       accountType: [glEntry?.accountType || '', Validators.required],
       amountSource: [glEntry?.amountSource || '', Validators.required],
-      percentageValue: [glEntry?.percentageValue || ''],
-      fixedAmount: [glEntry?.fixedAmount || ''],
-      amountColumn: [glEntry?.amountColumn || ''],
+      percentageValue: [glEntry?.percentageValue || '', Validators.required],
+      fixedAmount: [glEntry?.fixedAmount || '', Validators.required],
+      amountColumn: [glEntry?.amountColumn || '', Validators.required],
       narrationConfig: this.fb.group({
-        customText: [glEntry?.narrationConfig?.customText || '', Validators.required],
-        columnName: [glEntry?.narrationConfig?.columnName || ''],
-        textPosition: [glEntry?.narrationConfig?.textPosition || ''],
-        separator: [glEntry?.narrationConfig?.separator || ''],
+        customText: [glEntry?.narrationConfig?.customText || '', [Validators.required, Validators.maxLength(100)]],
+        columnName: [glEntry?.narrationConfig?.columnName || '', Validators.required],
+        textPosition: [glEntry?.narrationConfig?.textPosition || '', Validators.required],
+        separator: [glEntry?.narrationConfig?.separator || '', Validators.required],
         useColumn: [glEntry?.narrationConfig?.useColumn || false],
         useCustomText: [glEntry?.narrationConfig?.useCustomText || false]
       })
@@ -307,7 +306,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
         customText: '',
         columnName: '',
         textPosition: '',
-        separator: ' - ',
+        separator: '',
         useColumn: false,
         useCustomText: false
       }
@@ -555,10 +554,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   }
 
   onCancel(): void {
-    const dirty =
-      this.httumForm.dirty ||
-      this.glEntryForm.dirty ||
-      this.glEntriesPreview.length > 0;
+    const dirty = this.httumForm.dirty || this.glEntryForm.dirty || this.glEntriesPreview.length > 0;
 
     if (dirty) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {

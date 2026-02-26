@@ -119,7 +119,6 @@ export class ViewHttumRecordsComponent {
       { label: 'Entered By', value: data.enteredBy },
       { label: 'Entered Date', value: this.formatTimestamp(data.enteredDate) },
       { label: 'Recon Date', value: this.formatTimestamp(data.reconDate) },
-      { label: 'Retries', value: data.retries }
     ];
 
     const formattedParticulars = (data.particulars || []).map((item: any) => ({
@@ -141,15 +140,15 @@ export class ViewHttumRecordsComponent {
           { label: 'Narration', field: 'narration' },
           { label: 'Value Date', field: 'valueDate' }
         ],
-        actions: data.status === 'PENDING'
-          ? [
-              {
-                label: 'Edit',
-                icon: 'edit.svg',
-                onClick: (row: any) => this.editParticular(row)
-              }
-            ]
-          : []
+        actions: data.status === 'PENDING' ? 
+          [
+            {
+              label: 'Edit',
+              icon: 'edit.svg',
+              onClick: (row: any) => this.editParticular(row)
+            }
+          ]
+        : []
       }
     ];
   }

@@ -109,7 +109,7 @@
       </thead>
 
       <tbody>
-        <!-- ✅ Loading State -->
+        <!-- Loading State -->
         <tr *ngIf="isLoading">
           <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" class="px-4 py-10 text-center">
             <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
@@ -123,7 +123,7 @@
           </td>
         </tr>
 
-        <!-- ✅ No Records State -->
+        <!-- No Records State -->
         <tr *ngIf="!isLoading && pagedData.length === 0">
           <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" class="px-4 py-4 text-center">
             <div class="flex flex-col items-center justify-center gap-1 text-gray-400">

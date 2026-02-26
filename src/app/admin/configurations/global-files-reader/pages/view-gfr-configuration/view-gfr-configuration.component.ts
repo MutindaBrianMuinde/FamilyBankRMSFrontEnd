@@ -119,7 +119,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
           skipLines: gfr?.reconTypes?.[0]?.fileTypes?.[0]?.skipLines
         });
 
-        // Build tabs for Columns, Reference Pipeline, Balance Config
+        // Build tabs
         this.buildTabs(gfr);
 
         // Build GFR features if available
@@ -191,14 +191,13 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
           { label: 'Applied To', field: 'applyTo' },
           { label: 'Value', field: 'value' },
           { label: 'Action', field: 'action' },
-          { label: 'Case Sensitive', field: 'caseSensitive' },
+          { label: 'Case Sensitive', field: 'caseSensitive', type: 'badge' },
         ]
       });
     }
 
     // Columns Tab (ONLY mandatory columns)
     if (fileType?.columns?.length) {
-
       const mandatoryColumns = fileType.columns.filter(
         (col: any) => col.mandatory === true
       );
@@ -236,9 +235,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
 
     // Balance Config Tab
     if (fileType?.balanceConfig?.enabled) {
-
       const balanceData: any[] = [];
-
       const openingRule = fileType.balanceConfig.openingBalanceRule;
       const closingRule = fileType.balanceConfig.closingBalanceRule;
 
@@ -275,7 +272,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
             { label: 'Balance Column Index', field: 'balanceColumnIndex' },
             { label: 'Search Direction', field: 'searchDirection' },
             { label: 'Regex Pattern', field: 'regexPattern' },
-            { label: 'Conditional Filtering', field: 'useConditionalFiltering' }
+            { label: 'Conditional Filtering', field: 'useConditionalFiltering', type: 'badge' }
           ]
         });
       }

@@ -258,7 +258,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const hasSource = !!this.selectedSource;
     const hasSearchValue = !!this.currentSearchValue?.trim();
 
-    // ✅ If source selected
+    // If source selected
     if (hasSource) {
 
       // If search value also exists → use global search
@@ -272,7 +272,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    // ✅ If no source selected → normal behavior
+    // If no source selected → normal behavior
     await this.getTransactionsByStatus(this.activeTab);
     await this.getHTTUMByFlag(this.activeTab);
 
@@ -365,7 +365,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
         this.runPostReconLoad();
       },
-
       error: (err) => {
         this.isLoading = false;
 
@@ -408,7 +407,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId);
-
     this.reconService.getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
@@ -417,7 +415,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
           if (!analytics) {
             this.resetAnalytics();
-            // this.buildCards(); // fallback cards
             return;
           }
 
@@ -437,7 +434,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
           this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
 
-          // ✅ ALWAYS rebuild cards AFTER analytics arrives
+          // ALWAYS rebuild cards AFTER analytics arrives
           this.buildCards();
         },
         error: () => {
@@ -466,8 +463,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       //Do HTTP Request and await response
       const response = await firstValueFrom(
         this.reconciliationService
-          .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
-          .pipe(takeUntil(this.subject))
+        .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
+        .pipe(takeUntil(this.subject))
       )
 
       //Run on Success
@@ -534,6 +531,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.statuses = [];
     }
   }
+  
   //Fetch Transaction for selected status
   async getTransactionsByStatus(status: string) {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
@@ -1002,7 +1000,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onSourceFilterChange(source: string | null) {
     this.selectedSource = source;
 
-    // ✅ If cleared (All records selected)
+    // If cleared (All records selected)
     if (!source) {
       this.currentSearchValue = '';
       this.getTransactionsByStatus(this.activeTab);

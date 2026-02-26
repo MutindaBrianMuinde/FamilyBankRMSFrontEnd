@@ -185,15 +185,6 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
-  // Also update fetchRecords to handle status-specific fetch
-  fetchRecords(): void {
-    if (!this.dateForm.valid || !this.selectedStatus) {
-      return;
-    }
-
-    this.loadHTTUMByStatus(this.selectedStatus);
-  }
-
   loadHTTUMByStatus(status: string): void {
     // Check if required fields are filled
     if (!this.dateForm.value.date || !this.dateForm.value.moduleName) {
@@ -286,10 +277,6 @@ export class HttumRecordsComponent implements OnInit {
       });
   }
 
-  updateTable(event: number) {
-    this.fetchRecords();
-  }
-
   viewHTTUMRecords(row: any) {
     console.log('Navigating to view HTTUM records...', row);
     const navigationExtras: NavigationExtras = {
@@ -351,7 +338,6 @@ export class HttumRecordsComponent implements OnInit {
           .set("reconType", this.dateForm.value.moduleName)
           .set("postStatus", status)
           .set("date", date);
-
         this.httumService.generateHTTUMExcelReport(params).subscribe({
           next: (res) => {
             const a = document.createElement("a");

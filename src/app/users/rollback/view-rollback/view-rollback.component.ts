@@ -82,10 +82,9 @@ export class ViewRollbackComponent {
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (response) => {
-
           const rollbackList = response?.result?.data ?? [];
 
-          // ✅ Find rollback by ID from route
+          // Find rollback by ID from route
           const rollbackData = rollbackList.find(
             (item: any) => item.id === id
           );
@@ -192,11 +191,7 @@ export class ViewRollbackComponent {
           {
             label: 'View',
             icon: 'visibility',
-            onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/gl-maintenance/view",
-          row.id,
-        ]),
+            onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id]),
           }
         ]
       }
