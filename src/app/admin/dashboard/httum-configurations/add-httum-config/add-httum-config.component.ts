@@ -156,10 +156,10 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   private createHttumForm(): FormGroup {
     return this.fb.group({
       transactionCategory: ['', Validators.required],
-      sourceCode: ['', Validators.required],
+      sourceCode: ['', Validators.required, Validators.maxLength(100)],
       uploadStat: ['O', Validators.required],
       ccyCd: ['', Validators.required],
-      txnCode: ['', Validators.required],
+      txnCode: ['', Validators.required, Validators.maxLength(100)],
       moduleTypeId: ['', Validators.required],
       sourceType: ['', Validators.required],
       customerAccountColumn: ['', Validators.required]

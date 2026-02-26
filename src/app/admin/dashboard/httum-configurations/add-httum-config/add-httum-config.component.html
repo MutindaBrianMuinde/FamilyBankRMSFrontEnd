@@ -68,7 +68,10 @@
               placeholder="Enter source code">
               <div *ngIf="httumForm.get('sourceCode')?.invalid && httumForm.get('sourceCode')?.touched"
                 class="text-red-600 text-xs mt-1">
-                Source Code is required
+                <span *ngIf="httumForm.get('sourceCode')?.hasError('required')">Source Code is required</span>
+                <span *ngIf="httumForm.get('sourceCode')?.hasError('maxlength')">Maximum 100 characters
+                  allowed
+                </span>
               </div>
             </div>
           </div>
@@ -97,7 +100,10 @@
               placeholder="Enter transaction code">
               <div *ngIf="httumForm.get('txnCode')?.invalid && httumForm.get('txnCode')?.touched"
                 class="text-red-600 text-xs mt-1">
-                Transaction Code is required
+                <span *ngIf="httumForm.get('txnCode')?.hasError('required')">Transaction Code is required</span>
+                <span *ngIf="httumForm.get('txnCode')?.hasError('maxlength')">Maximum 100 characters
+                  allowed
+                </span>
               </div>
             </div>
           </div>
