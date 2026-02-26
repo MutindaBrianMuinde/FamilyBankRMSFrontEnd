@@ -1066,7 +1066,7 @@
                 >
                 <select
                   [(ngModel)]="lineConfig.tranTypeIdentifier"
-                  (ngModelChange)="onConfigChange()"
+                  (ngModelChange)="onTranTypeIdentifierChange()"
                   class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
                   <option
@@ -1080,7 +1080,7 @@
 
               <!-- Info for Column Method -->
               <div
-                *ngIf="lineConfig.tranTypeIdentifier === 'column'"
+                *ngIf="lineConfig.tranTypeIdentifier !== 'amount_columns' && lineConfig.tranTypeIdentifier !== 'static_type' && (lineConfig.debitIdentifierMethod === 'column' || lineConfig.creditIdentifierMethod === 'column')"
                 class="bg-indigo-50 border border-indigo-200 rounded-md p-3"
               >
                 <div class="flex gap-2">
@@ -1156,11 +1156,77 @@
                 "
                 class="space-y-4"
               >
-                <!-- Debit Identifiers -->
+                <!-- Unmatched Lines Handling -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2"
-                    >Debit Identifiers</label
+                    >Unmatched Lines</label
                   >
+                  <select
+                    [(ngModel)]="lineConfig.unmatchedTranType"
+                    (ngModelChange)="onConfigChange()"
+                    class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option
+                      *ngFor="let type of UNMATCHED_TRAN_TYPES"
+                      [value]="type.value"
+                    >
+                      {{ type.label }}
+                    </option>
+                  </select>
+                  <div class="mt-2 bg-gray-50 border border-gray-200 rounded-md p-3">
+                    <div class="flex gap-2">
+                      <svg
+                        class="flex-shrink-0 text-gray-500 mt-0.5"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                      </svg>
+                      <p class="text-xs text-gray-600">
+                        <ng-container *ngIf="lineConfig.unmatchedTranType === 'unknown'">
+                          Lines that don't match any debit or credit identifier will be marked as <strong>UNKNOWN</strong>. 
+                          Both debit and credit identifiers are required.
+                        </ng-container>
+                        <ng-container *ngIf="lineConfig.unmatchedTranType === 'debit'">
+                          Lines that don't match any identifier will automatically become <strong>DEBIT</strong> transactions. 
+                          Only credit identifiers are required — debit identifiers are optional.
+                        </ng-container>
+                        <ng-container *ngIf="lineConfig.unmatchedTranType === 'credit'">
+                          Lines that don't match any identifier will automatically become <strong>CREDIT</strong> transactions. 
+                          Only debit identifiers are required — credit identifiers are optional.
+                        </ng-container>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Debit Identifiers -->
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <label class="block text-sm font-medium text-gray-700"
+                      >Debit Identifiers
+                      <span *ngIf="lineConfig.unmatchedTranType === 'debit'" class="text-gray-400 font-normal ml-1">(Optional)</span>
+                    </label>
+                    <select
+                      [(ngModel)]="lineConfig.debitIdentifierMethod"
+                      (ngModelChange)="onConfigChange()"
+                      class="border border-gray-300 rounded-md px-2 py-1 text-xs text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option
+                        *ngFor="let m of IDENTIFIER_METHODS"
+                        [value]="m.value"
+                      >
+                        {{ m.label }}
+                      </option>
+                    </select>
+                  </div>
                   <div class="space-y-2">
                     <!-- Input field -->
                     <div class="flex gap-2">
@@ -1230,9 +1296,24 @@
 
                 <!-- Credit Identifiers -->
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2"
-                    >Credit Identifiers</label
-                  >
+                  <div class="flex items-center justify-between mb-2">
+                    <label class="block text-sm font-medium text-gray-700"
+                      >Credit Identifiers
+                      <span *ngIf="lineConfig.unmatchedTranType === 'credit'" class="text-gray-400 font-normal ml-1">(Optional)</span>
+                    </label>
+                    <select
+                      [(ngModel)]="lineConfig.creditIdentifierMethod"
+                      (ngModelChange)="onConfigChange()"
+                      class="border border-gray-300 rounded-md px-2 py-1 text-xs text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option
+                        *ngFor="let m of IDENTIFIER_METHODS"
+                        [value]="m.value"
+                      >
+                        {{ m.label }}
+                      </option>
+                    </select>
+                  </div>
                   <div class="space-y-2">
                     <!-- Input field -->
                     <div class="flex gap-2">

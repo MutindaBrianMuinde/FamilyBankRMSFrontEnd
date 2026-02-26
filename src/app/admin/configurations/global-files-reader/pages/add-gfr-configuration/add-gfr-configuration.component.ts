@@ -1,15 +1,23 @@
-import { DatePipe } from '@angular/common';
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { GfrService } from '../../gfr.service';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { ActivatedRoute } from '@angular/router';
-import { debounceTime, distinctUntilChanged, map, Observable, startWith, Subject, finalize } from 'rxjs';
-import { MatDialog } from '@angular/material/dialog';
-import { HttpParams } from '@angular/common/http';
-import { PreviewconfigDialogComponent } from '../../dialogs/previewconfig-dialog/previewconfig-dialog.component';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { ConfigshandlerService } from '../../../glconfigs/services/configshandler.service';
+import { DatePipe } from "@angular/common";
+import { Component, OnInit, OnDestroy } from "@angular/core";
+import { FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { GfrService } from "../../gfr.service";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { ActivatedRoute } from "@angular/router";
+import {
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  Observable,
+  startWith,
+  Subject,
+  finalize,
+} from "rxjs";
+import { MatDialog } from "@angular/material/dialog";
+import { HttpParams } from "@angular/common/http";
+import { PreviewconfigDialogComponent } from "../../dialogs/previewconfig-dialog/previewconfig-dialog.component";
+import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
+import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
 
 interface LookupItem {
   id: number;
@@ -18,13 +26,12 @@ interface LookupItem {
 }
 
 @Component({
-  selector: 'app-add-gfr-configuration',
-  templateUrl: './add-gfr-configuration.component.html',
+  selector: "app-add-gfr-configuration",
+  templateUrl: "./add-gfr-configuration.component.html",
   standalone: false,
-  styleUrls: ['./add-gfr-configuration.component.scss']
+  styleUrls: ["./add-gfr-configuration.component.scss"],
 })
 export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
-
   action: string;
   currentConfigId: number | null = null;
 
@@ -36,53 +43,207 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   glMaintenances: LookupItem[] = [];
   loadingGLMaintenances = false;
   filteredGLMaintenances!: Observable<LookupItem[]>;
-  glMaintenanceSearchControl: string = '';
-  mgtTypes: string[] = ['Reconciliation', 'Settlement', 'Posting'];
+  glMaintenanceSearchControl: string = "";
+  mgtTypes: string[] = ["Reconciliation", "Settlement", "Posting"];
 
   // File Configurations
   fileConfigs: any[] = [];
   loadingFileConfigs = false;
 
   //previewId
-  previewId: string = ''
+  previewId: string = "";
 
   // instructions
-  showPreviewInstructions: boolean = false
+  showPreviewInstructions: boolean = false;
   private hoverTimeout: any;
 
   columns = [
-    { name: 'glAccount', colIndex: null, type: 'text', required: true, description: 'GL account number' },
-    { name: 'accountNumber', colIndex: null, type: 'text', required: false, description: 'Unique account number' },
-    { name: 'tranDate', colIndex: null, type: 'date', required: true, description: 'Transaction date' },
-    { name: 'tranId', colIndex: null, type: 'text', required: true, description: 'Transaction identifier(ID)' },
-    { name: 'tranType', colIndex: null, type: 'text', required: true, description: 'Transaction PartTranType' },
-    { name: 'valueDate', colIndex: null, type: 'date', required: false, description: 'Value Date' },
-    { name: 'tranAmount', colIndex: null, type: 'number', required: true, description: 'Transaction amount' },
-    { name: 'debitAmount', colIndex: null, type: 'number', required: false, description: 'Debit transaction amount' },
-    { name: 'creditAmount', colIndex: null, type: 'number', required: false, description: 'Credit transaction amount' },
-    { name: 'tranParticular', colIndex: null, type: 'text', required: true, description: 'Transaction particular' },
-    { name: 'tranParticular2', colIndex: null, type: 'text', required: false, description: 'Transaction particular 2' },
-    { name: 'transactionCurrency', colIndex: null, type: 'text', required: false, description: 'Transaction currency' },
-    { name: 'accountCurrency', colIndex: null, type: 'text', required: false, description: 'Currency of the account' },
-    { name: 'refNum', colIndex: null, type: 'text', required: false, description: 'Reference number for tracking' },
-    { name: 'tranRemarks', colIndex: null, type: 'text', required: false, description: 'Remarks or notes for the transaction' },
-    { name: 'rate', colIndex: null, type: 'number', required: false, description: 'Exchange or interest rate applied' },
-    { name: 'solId', colIndex: null, type: 'text', required: false, description: 'Branch system identifier' },
-    { name: 'tranEventCode', colIndex: null, type: 'text', required: false, description: 'Code representing the transaction event' },
-    { name: 'invoiceId', colIndex: null, type: 'text', required: false, description: 'Linked invoice identifier' },
-    { name: 'consumerId', colIndex: null, type: 'text', required: false, description: 'Customer/consumer identifier' },
-    { name: 'paymentTrackingId', colIndex: null, type: 'text', required: false, description: 'Identifier for tracking payment' },
-    { name: 'channel', colIndex: null, type: 'text', required: false, description: 'Transaction channel (ATM, Mobile, etc.) code' },
-    { name: 'refCurrency', colIndex: null, type: 'text', required: false, description: 'Reference currency code' },
-    { name: 'branchCode', colIndex: null, type: 'text', required: false, description: 'Branch identifier where transaction occurred' },
-    { name: 'finResponseCode', colIndex: null, type: 'text', required: false, description: 'Finacle response code' },
-    { name: 'tranStatus', colIndex: null, type: 'text', required: false, description: 'Status of the transaction' }
+    {
+      name: "glAccount",
+      colIndex: null,
+      type: "text",
+      required: true,
+      description: "GL account number",
+    },
+    {
+      name: "accountNumber",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Unique account number",
+    },
+    {
+      name: "tranDate",
+      colIndex: null,
+      type: "date",
+      required: true,
+      description: "Transaction date",
+    },
+    {
+      name: "tranId",
+      colIndex: null,
+      type: "text",
+      required: true,
+      description: "Transaction identifier(ID)",
+    },
+    {
+      name: "tranType",
+      colIndex: null,
+      type: "text",
+      required: true,
+      description: "Transaction PartTranType",
+    },
+    {
+      name: "valueDate",
+      colIndex: null,
+      type: "date",
+      required: false,
+      description: "Value Date",
+    },
+    {
+      name: "tranAmount",
+      colIndex: null,
+      type: "number",
+      required: true,
+      description: "Transaction amount",
+    },
+    {
+      name: "debitAmount",
+      colIndex: null,
+      type: "number",
+      required: false,
+      description: "Debit transaction amount",
+    },
+    {
+      name: "creditAmount",
+      colIndex: null,
+      type: "number",
+      required: false,
+      description: "Credit transaction amount",
+    },
+    {
+      name: "tranParticular",
+      colIndex: null,
+      type: "text",
+      required: true,
+      description: "Transaction particular",
+    },
+    {
+      name: "tranParticular2",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Transaction particular 2",
+    },
+    {
+      name: "transactionCurrency",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Transaction currency",
+    },
+    {
+      name: "accountCurrency",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Currency of the account",
+    },
+    {
+      name: "refNum",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Reference number for tracking",
+    },
+    {
+      name: "tranRemarks",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Remarks or notes for the transaction",
+    },
+    {
+      name: "rate",
+      colIndex: null,
+      type: "number",
+      required: false,
+      description: "Exchange or interest rate applied",
+    },
+    {
+      name: "solId",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Branch system identifier",
+    },
+    {
+      name: "tranEventCode",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Code representing the transaction event",
+    },
+    {
+      name: "invoiceId",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Linked invoice identifier",
+    },
+    {
+      name: "consumerId",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Customer/consumer identifier",
+    },
+    {
+      name: "paymentTrackingId",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Identifier for tracking payment",
+    },
+    {
+      name: "channel",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Transaction channel (ATM, Mobile, etc.) code",
+    },
+    {
+      name: "refCurrency",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Reference currency code",
+    },
+    {
+      name: "branchCode",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Branch identifier where transaction occurred",
+    },
+    {
+      name: "finResponseCode",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Finacle response code",
+    },
+    {
+      name: "tranStatus",
+      colIndex: null,
+      type: "text",
+      required: false,
+      description: "Status of the transaction",
+    },
   ];
 
-
-  isEditMode: boolean = false
-  editingConfigId: number
-
+  isEditMode: boolean = false;
+  editingConfigId: number;
 
   constructor(
     private datePipe: DatePipe,
@@ -92,12 +253,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
-    private sanitizer: DomSanitizer
-  ) { }
+    private sanitizer: DomSanitizer,
+  ) {}
 
   ngOnInit(): void {
     //initialize first step
-    this.initializeStepNavigation()
+    this.initializeStepNavigation();
     // build forms first
     this.buildForms();
 
@@ -108,46 +269,42 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.initiationForm = this.fb.group({
       tolerance: ["", [Validators.required]],
-    })
+    });
 
     // read route params (action and id)
-    this.route.queryParams.subscribe(params => {
-      this.action = params['action'];
-      const idParam = params['id'];
+    this.route.queryParams.subscribe((params) => {
+      this.action = params["action"];
+      const idParam = params["id"];
       this.currentConfigId = idParam ? +idParam : null;
 
       // if (this.action !== 'edit') {
       //   this.setupAutoConfigName();
       // }
 
-      if (this.action === 'edit' && this.currentConfigId) {
-        this.isEditMode = true
+      if (this.action === "edit" && this.currentConfigId) {
+        this.isEditMode = true;
         this.loadConfigForEdit(this.currentConfigId);
-      } else if (this.action !== 'edit') {
+      } else if (this.action !== "edit") {
         // Load draft from localStorage if available (only for new configs)
         this.loadDraftFromLocalStorage();
       }
     });
 
-    this.columnsFormArray.valueChanges.subscribe(values => {
-      this.columnMappings = values.map(v => ({
+    this.columnsFormArray.valueChanges.subscribe((values) => {
+      this.columnMappings = values.map((v) => ({
         colName: v.colName,
         colIndex: v.colIndex,
         format: v.format,
         mandatory: v.mandatory,
-        type: this.columns.find(c => c.name === v.colName)?.type ?? 'text',
-        description: this.columns.find(c => c.name === v.colName)?.description ?? ''
+        type: this.columns.find((c) => c.name === v.colName)?.type ?? "text",
+        description:
+          this.columns.find((c) => c.name === v.colName)?.description ?? "",
       }));
     });
 
-
-
     this.searchTerms
-      .pipe(
-        debounceTime(300),
-        distinctUntilChanged()
-      )
-      .subscribe(term => {
+      .pipe(debounceTime(300), distinctUntilChanged())
+      .subscribe((term) => {
         this.currentPage = 1;
         this.filterText = term;
         // Only load preview if preview has already been loaded (previewLoaded flag is true)
@@ -156,32 +313,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         }
       });
 
-
-
-
-
-
-
-
-
-
-
-
     // this.buildForm();
     this.runPreview();
-
-
-
-
-
-
 
     // Only initialize default column mappings if NOT loading draft and NOT in edit mode
     // (Draft loading and edit mode handle their own column mapping initialization)
     if (!this.isEditMode && !this.hasDraft()) {
       this.initializeColumnMappings();
     }
-    
+
     // Setup autosave on value changes (debounced)
     this.setupAutosave();
   }
@@ -190,13 +330,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Save draft immediately when component is destroyed (user navigates away)
     // This ensures data is saved even if debounce timer hasn't completed
     this.saveDraftToLocalStorage();
-    
+
     // Clean up autosave subscription
     this.autosaveSubject.complete();
   }
 
   togglePreviewInstructions() {
-    this.showPreviewInstructions = !this.showPreviewInstructions
+    this.showPreviewInstructions = !this.showPreviewInstructions;
   }
 
   showPreviewTemporarily() {
@@ -211,29 +351,33 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   get columnsFormArray(): FormArray {
-    return this.columnTypeConfigForm.get('columns') as FormArray;
+    return this.columnTypeConfigForm.get("columns") as FormArray;
   }
-
 
   private buildForms(): void {
     this.fileTypeConfigForm = this.fb.group({
       glMaintenanceId: [null, Validators.required],
-      mgtType: ['', Validators.required],
-      skipLines: ['', [Validators.required, Validators.pattern('^[0-9]*$')]],
-      delimiter: ['', Validators.required],
-      amountFormat: ['', Validators.required],
-      totalColumns: ['', [Validators.required, Validators.pattern('^[0-9]*$')]]
+      mgtType: ["", Validators.required],
+      skipLines: ["", [Validators.required, Validators.pattern("^[0-9]*$")]],
+      delimiter: ["", Validators.required],
+      amountFormat: ["", Validators.required],
+      totalColumns: ["", [Validators.required, Validators.pattern("^[0-9]*$")]],
     });
 
     this.columnTypeConfigForm = this.fb.group({
       columns: this.fb.array(
-        this.columns.map(col => this.fb.group({
-          colName: [col.name],
-          colIndex: [col.colIndex, [Validators.pattern('^[0-9]*$'), Validators.min(0)]],
-          format: [''],
-          mandatory: [col.required]
-        }))
-      )
+        this.columns.map((col) =>
+          this.fb.group({
+            colName: [col.name],
+            colIndex: [
+              col.colIndex,
+              [Validators.pattern("^[0-9]*$"), Validators.min(0)],
+            ],
+            format: [""],
+            mandatory: [col.required],
+          }),
+        ),
+      ),
     });
   }
 
@@ -243,8 +387,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     if (value < 0) {
       value = 0;
-      input.value = '0';
-      (this.columnTypeConfigForm.get('columns')['controls'][index] as FormGroup).get('colIndex')?.setValue(0);
+      input.value = "0";
+      (this.columnTypeConfigForm.get("columns")["controls"][index] as FormGroup)
+        .get("colIndex")
+        ?.setValue(0);
     }
   }
 
@@ -258,35 +404,26 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   //   });
   // }
 
-
   showOnSuccessDialog() {
     const dialogRef = this.dialog.open(PreviewconfigDialogComponent, {
       width: "500px",
       disableClose: true,
       data: {
-        action: this.action
-      }
-    })
+        action: this.action,
+      },
+    });
     dialogRef.afterClosed().subscribe(() => {
       // Clear draft from localStorage on successful save
       this.clearDraftFromLocalStorage();
-      this.action = null
+      this.action = null;
       this.ngOnInit();
-    })
+    });
   }
-
-
-
-
-
-
-
-
 
   // currentStep = 1;
   totalSteps = 6;
 
-  createdDate = '';
+  createdDate = "";
 
   alerts: Alert[] = [];
   private alertSeq = 0;
@@ -294,17 +431,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // columns
   // columnMappings: ColumnMapping[] = [];
 
-
   validationMessages: string[] = [];
-  validationClass = 'alert alert-success';
-  validationIcon = 'fas fa-check-circle me-2';
+  validationClass = "alert alert-success";
+  validationIcon = "fas fa-check-circle me-2";
 
-  initiationForm: FormGroup
-  previewDate: any
+  initiationForm: FormGroup;
+  previewDate: any;
   // previewLoaded: boolean = false
 
   _changeStep(direction: number) {
-    this.previewId = ''
+    this.previewId = "";
     if (direction === 1) {
       if (this.currentStep < this.totalSteps) {
         if (this.validateCurrentStep()) {
@@ -329,70 +465,78 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (!this.fileTypeConfigForm.valid || !this.columnTypeConfigForm.valid) {
       this.fileTypeConfigForm.markAllAsTouched();
       this.columnTypeConfigForm.markAllAsTouched();
-      this.snackBar.showErrorNotification('Please fix form errors before previewing');
+      this.snackBar.showErrorNotification(
+        "Please fix form errors before previewing",
+      );
       return;
     }
 
-
     const configData = this._buildConfigData();
 
-
     let params = new HttpParams()
-      .set('glMaintenanceId', this.basicConfig.glMaintenanceId?.toString() || '')
-      .set('fileConfigId', this.basicConfig.fileConfigId?.toString() || '')
-      .set('sourceType', this.basicConfig.sourceType || '')
-      .set('mgtType', this.basicConfig.mgtType)
-      .set('reconDate', this.previewDate!)
-      .set('page', this.currentPage.toString())
-      .set('size', this.pageSize.toString());
+      .set(
+        "glMaintenanceId",
+        this.basicConfig.glMaintenanceId?.toString() || "",
+      )
+      .set("fileConfigId", this.basicConfig.fileConfigId?.toString() || "")
+      .set("sourceType", this.basicConfig.sourceType || "")
+      .set("mgtType", this.basicConfig.mgtType)
+      .set("reconDate", this.previewDate!)
+      .set("page", this.currentPage.toString())
+      .set("size", this.pageSize.toString());
 
     this.loading = true;
     this.service.previewConfig(configData, params).subscribe({
       next: (res) => {
         this.loading = false;
-        this.previewLoaded = true
-        this.previewError = false
-        this.snackBar.showNotification('Preview test successfully', 'snackbar-success');
+        this.previewLoaded = true;
+        this.previewError = false;
+        this.snackBar.showNotification(
+          "Preview test successfully",
+          "snackbar-success",
+        );
       },
       error: (err) => {
         this.loading = false;
-        this.previewLoaded = false
-        this.previewError = true
-        this.previewErrorMessage = err.message
-        this.snackBar.showErrorNotification('Preview test failed');
-      }
+        this.previewLoaded = false;
+        this.previewError = true;
+        this.previewErrorMessage = err.message;
+        this.snackBar.showErrorNotification("Preview test failed");
+      },
     });
   }
 
   private _buildConfigData() {
     const columnsData = this.columnsFormArray.getRawValue().map((col: any) => {
-      const colIndex = col.colIndex === '' || col.colIndex === null ? null :
-        (typeof col.colIndex === 'string' ? parseInt(col.colIndex) : col.colIndex);
+      const colIndex =
+        col.colIndex === "" || col.colIndex === null
+          ? null
+          : typeof col.colIndex === "string"
+            ? parseInt(col.colIndex)
+            : col.colIndex;
 
       return {
         id: col.id || null,
         colName: col.colName,
         colIndex: colIndex,
         format: col.format,
-        mandatory: col.mandatory
+        mandatory: col.mandatory,
       };
     });
 
     return {
       ...this.fileTypeConfigForm.getRawValue(),
-      columns: columnsData
+      columns: columnsData,
     };
   }
 
-
-
   pastDateOnly = (d: Date | null): boolean => {
-    const currentDate = new Date()
+    const currentDate = new Date();
     if (d) {
       return d <= currentDate;
     }
     return false;
-  }
+  };
 
   onDateSelect(event) {
     const date = (<any>event.target).value;
@@ -412,29 +556,34 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     const configData = {
       ...this.fileTypeConfigForm.getRawValue(),
       ...this.columnTypeConfigForm.getRawValue(),
-      previewDate: this.datePipe.transform(selectedDate, 'yyyy-MM-dd')
+      previewDate: this.datePipe.transform(selectedDate, "yyyy-MM-dd"),
     };
 
     let params = new HttpParams()
-      .set('reconType', this.fileTypeConfigForm.value.reconType)
-      .set('fileType', this.fileTypeConfigForm.value.fileType)
-      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
-      .set('reconDate', this.datePipe.transform(selectedDate, 'yyyy-MM-dd')!)
-      .set('page', this.currentPage.toString())
-      .set('size', this.pageSize.toString());
-
+      .set("reconType", this.fileTypeConfigForm.value.reconType)
+      .set("fileType", this.fileTypeConfigForm.value.fileType)
+      .set("mgtType", this.fileTypeConfigForm.value.mgtType)
+      .set("reconDate", this.datePipe.transform(selectedDate, "yyyy-MM-dd")!)
+      .set("page", this.currentPage.toString())
+      .set("size", this.pageSize.toString());
 
     this.service.previewConfig(null, params).subscribe({
       next: (res) => {
         this.loading = false;
-        this.snackBar.showNotification('Preview generated successfully', 'snackbar-success');
+        this.snackBar.showNotification(
+          "Preview generated successfully",
+          "snackbar-success",
+        );
         this.currentStep = 4;
         this.showStep(4);
       },
       error: (err) => {
         this.loading = false;
-        this.snackBar.showNotification('Failed to generate preview', 'snackbar-error');
-      }
+        this.snackBar.showNotification(
+          "Failed to generate preview",
+          "snackbar-error",
+        );
+      },
     });
   }
 
@@ -472,42 +621,50 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     const errors: string[] = [];
 
     if (!this.basicConfig.glMaintenanceId) {
-      errors.push('GL Maintenance');
+      errors.push("GL Maintenance");
     }
     if (!this.basicConfig.fileConfigId) {
-      errors.push('File Configuration');
+      errors.push("File Configuration");
     }
     if (!this.basicConfig.mgtType) {
-      errors.push('Management Type');
+      errors.push("Management Type");
     }
     if (!this.basicConfig.parsingMethod) {
-      errors.push('Parsing Method');
+      errors.push("Parsing Method");
     }
-    
-    if (this.basicConfig.parsingMethod === 'delimited' && !this.basicConfig.delimiter) {
-      errors.push('Delimiter');
+
+    if (
+      this.basicConfig.parsingMethod === "delimited" &&
+      !this.basicConfig.delimiter
+    ) {
+      errors.push("Delimiter");
     }
-    
-    if (this.basicConfig.delimiter === 'custom' && !this.basicConfig.customDelimiter) {
-      errors.push('Custom Delimiter');
+
+    if (
+      this.basicConfig.delimiter === "custom" &&
+      !this.basicConfig.customDelimiter
+    ) {
+      errors.push("Custom Delimiter");
     }
-    
+
     if (!this.basicConfig.amountFormat) {
-      errors.push('Amount Format');
+      errors.push("Amount Format");
     }
-    
+
     if (!this.basicConfig.totalColumns || this.basicConfig.totalColumns <= 0) {
-      errors.push('Total Columns');
+      errors.push("Total Columns");
     }
 
     if (errors.length > 0) {
-      this.showAlert(`Please fill required fields: ${errors.join(', ')}`, 'danger');
+      this.showAlert(
+        `Please fill required fields: ${errors.join(", ")}`,
+        "danger",
+      );
       return false;
     }
 
     return true;
   }
-
 
   // Column mapping functions
   // initializeColumnMappings(columnsFromBackend?: any[]) {
@@ -550,8 +707,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // }
 
   _getDefaultFormat(type: string) {
-    const map: any = { date: 'dd/MM/yyyy', number: '0.00', text: 'text' };
-    return map[type] || 'text';
+    const map: any = { date: "dd/MM/yyyy", number: "0.00", text: "text" };
+    return map[type] || "text";
   }
 
   // Bulk actions
@@ -567,41 +724,42 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   //   });
   // }
 
-
   // clearAllMappings() {
   //   this.columnMappings.forEach(c => c.colIndex = null);
   // }
 
   setAllMandatory() {
-    this.columnMappings.forEach(c => c.mandatory = true);
+    this.columnMappings.forEach((c) => (c.mandatory = true));
   }
 
   suggestMapping(index: number) {
     const available: number[] = [];
     for (let i = 1; i <= 200; i++) {
-      if (!this.columnsFormArray.controls.some(ctrl => Number(ctrl.get('colIndex')?.value) === i)) {
+      if (
+        !this.columnsFormArray.controls.some(
+          (ctrl) => Number(ctrl.get("colIndex")?.value) === i,
+        )
+      ) {
         available.push(i);
       }
     }
     if (available.length) {
       const val = available[0];
-      this.columnsFormArray.at(index).get('colIndex')?.setValue(val);
+      this.columnsFormArray.at(index).get("colIndex")?.setValue(val);
       this.columnMappings[index].colIndex = val;
     }
   }
-
 
   // update mapping from inputs
   updateColumnMapping(index: number, field: keyof ColumnMapping, value: any) {
     const ctrl = this.columnsFormArray.at(index);
     if (!ctrl) return;
-    if (field === 'mandatory') {
-      ctrl.get('mandatory')?.setValue(!!value);
+    if (field === "mandatory") {
+      ctrl.get("mandatory")?.setValue(!!value);
     } else {
       ctrl.get(field as string)?.setValue(value);
     }
   }
-
 
   // getters used in template
   // get mappedColumns() {
@@ -628,35 +786,41 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // filtering
   filterColumns(event: Event) {
     const term = (event.target as HTMLInputElement).value.toLowerCase();
-    const items = document.querySelectorAll('.column-item');
-    items.forEach(item => {
-      const strong = item.querySelector('strong');
-      const small = item.querySelector('.text-muted');
-      const name = (strong?.textContent || '').toLowerCase();
-      const desc = (small?.textContent || '').toLowerCase();
-      (item as HTMLElement).style.display = (name.includes(term) || desc.includes(term)) ? 'block' : 'none';
+    const items = document.querySelectorAll(".column-item");
+    items.forEach((item) => {
+      const strong = item.querySelector("strong");
+      const small = item.querySelector(".text-muted");
+      const name = (strong?.textContent || "").toLowerCase();
+      const desc = (small?.textContent || "").toLowerCase();
+      (item as HTMLElement).style.display =
+        name.includes(term) || desc.includes(term) ? "block" : "none";
     });
   }
 
-
   // validation for column mappings
   validateColumnMappings(): boolean {
-    const mapped = this.columnMappings.filter(c => c.colIndex !== null);
+    const mapped = this.columnMappings.filter((c) => c.colIndex !== null);
 
     // Filter mandatory columns - exclude tranType if tranTypeIdentifier is not 'column'
-    const mandatoryUnmapped = this.columnMappings.filter(c => {
-      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+    const mandatoryUnmapped = this.columnMappings.filter((c) => {
+      if (
+        c.colName === "tranType" &&
+        this.lineConfig.tranTypeIdentifier !== "column"
+      ) {
         return false; // Don't require tranType if it's extracted from other conditions
       }
       return c.mandatory && c.colIndex === null;
     });
 
     if (mandatoryUnmapped.length > 0) {
-      this.showAlert(`Please map all mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`, 'danger');
+      this.showAlert(
+        `Please map all mandatory fields: ${mandatoryUnmapped.map((c) => c.colName).join(", ")}`,
+        "danger",
+      );
       return false;
     }
     if (mapped.length === 0) {
-      this.showAlert('Please map at least one column.', 'danger');
+      this.showAlert("Please map at least one column.", "danger");
       return false;
     }
     return true;
@@ -669,28 +833,38 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   validateConfiguration() {
     const issues: string[] = [];
-    if (!this.fileTypeConfigForm.value.reconType) issues.push('reconType is required');
-    if (!this.fileTypeConfigForm.value.fileType) issues.push('fileType is required');
-    if (!this.fileTypeConfigForm.value.mgtType) issues.push('mgtType is required');
-    if (!this.fileTypeConfigForm.value.amountFormat) issues.push('amountFormat is required');
+    if (!this.fileTypeConfigForm.value.reconType)
+      issues.push("reconType is required");
+    if (!this.fileTypeConfigForm.value.fileType)
+      issues.push("fileType is required");
+    if (!this.fileTypeConfigForm.value.mgtType)
+      issues.push("mgtType is required");
+    if (!this.fileTypeConfigForm.value.amountFormat)
+      issues.push("amountFormat is required");
 
     // Filter mandatory columns - exclude tranType if tranTypeIdentifier is not 'column'
-    const mandatoryUnmapped = this.columnMappings.filter(c => {
-      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+    const mandatoryUnmapped = this.columnMappings.filter((c) => {
+      if (
+        c.colName === "tranType" &&
+        this.lineConfig.tranTypeIdentifier !== "column"
+      ) {
         return false; // Don't require tranType if it's extracted from other conditions
       }
       return c.mandatory && c.colIndex === null;
     });
 
-    if (mandatoryUnmapped.length) issues.push(`Unmapped mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`);
+    if (mandatoryUnmapped.length)
+      issues.push(
+        `Unmapped mandatory fields: ${mandatoryUnmapped.map((c) => c.colName).join(", ")}`,
+      );
 
     this.validationMessages = issues;
     if (issues.length) {
-      this.validationClass = 'alert alert-danger';
-      this.validationIcon = 'fas fa-exclamation-triangle me-2';
+      this.validationClass = "alert alert-danger";
+      this.validationIcon = "fas fa-exclamation-triangle me-2";
     } else {
-      this.validationClass = 'alert alert-success';
-      this.validationIcon = 'fas fa-check-circle me-2';
+      this.validationClass = "alert alert-success";
+      this.validationIcon = "fas fa-check-circle me-2";
     }
   }
 
@@ -699,43 +873,26 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   // alerts
-  _showAlert(message: string, type = 'info') {
+  _showAlert(message: string, type = "info") {
     const id = ++this.alertSeq;
     // this.alerts.push({ id, message, type });
     setTimeout(() => this.dismissAlert(id), 5000);
   }
 
   _dismissAlert(id: number) {
-    const idx = this.alerts.findIndex(a => a.id === id);
+    const idx = this.alerts.findIndex((a) => a.id === id);
     if (idx >= 0) this.alerts.splice(idx, 1);
   }
 
   // actions
-  createNewConfig() { location.reload(); }
-  viewConfigurations() { this.showAlert('Redirecting to configurations list...', 'info'); }
+  createNewConfig() {
+    location.reload();
+  }
+  viewConfigurations() {
+    this.showAlert("Redirecting to configurations list...", "info");
+  }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  onEditMapping
-
+  onEditMapping;
 
   Math = Math;
 
@@ -743,7 +900,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   headerLower: string[] = []; // Cache for lowercase headers
   rows: any[][] = [];
   headerLabels: Record<string, string> = {};
-  mappedColumnsForRRNCache: Array<{index: number, name: string, header: string, xmlPath?: string}> = []; // Cache for RRN columns
+  mappedColumnsForRRNCache: Array<{
+    index: number;
+    name: string;
+    header: string;
+    xmlPath?: string;
+  }> = []; // Cache for RRN columns
 
   currentPage = 1;
   pageSize = 10;
@@ -753,41 +915,50 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // UI state
   rowsPerPageOptions = [10, 15, 20, 30, 50, 100];
   rowsPerPage = 10;
-  filterText = '';
-  firstRowAsHeaders = false; c
+  filterText = "";
+  firstRowAsHeaders = false;
+  c;
 
   // sorting (sent to server)
   sortKey: string | null = null;
-  sortDir = 'asc';
+  sortDir = "asc";
 
   previewLoaded = false;
-  previewError = false
+  previewError = false;
 
-  previewErrorMessage: string = ""
+  previewErrorMessage: string = "";
 
   // ---------- Helpers ----------
   private toTitle(key: string) {
     // convert header key names to readablle labels
     const map: any = {
-      row: 'Row',
-      transactionDate: 'Transaction Date',
-      transactionId: 'Transaction ID',
-      amount: 'Amount',
-      accountNumber: 'Account Number',
-      referenceNumber: 'Reference Number',
-      currency: 'Currency',
-      transactionType: 'Transaction Type',
-      debitAmount: 'Debit Amount',
-      creditAmount: 'Credit Amount'
+      row: "Row",
+      transactionDate: "Transaction Date",
+      transactionId: "Transaction ID",
+      amount: "Amount",
+      accountNumber: "Account Number",
+      referenceNumber: "Reference Number",
+      currency: "Currency",
+      transactionType: "Transaction Type",
+      debitAmount: "Debit Amount",
+      creditAmount: "Credit Amount",
     };
-    return map[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, s => s.toUpperCase());
+    return (
+      map[key] ??
+      key
+        .replace(/([A-Z])/g, " $1")
+        .replace(/_/g, " ")
+        .replace(/^./, (s) => s.toUpperCase())
+    );
   }
 
   private applyHeaderLabels() {
     this.headerLabels = {};
-    (this.headers || []).forEach(h => this.headerLabels[h] = this.toTitle(h));
+    (this.headers || []).forEach(
+      (h) => (this.headerLabels[h] = this.toTitle(h)),
+    );
     // Populate lowercase cache for performance
-    this.headerLower = this.headers.map(h => h.toLowerCase());
+    this.headerLower = this.headers.map((h) => h.toLowerCase());
     // Rebuild mappedColumnsForRRN cache
     this.rebuildMappedColumnsForRRN();
   }
@@ -803,38 +974,41 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     // map UI state -> API params (API expects zero-based page)
     let params = new HttpParams()
-      .set('reconType', this.fileTypeConfigForm.value.reconType)
-      .set('fileType', this.fileTypeConfigForm.value.fileType)
-      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
-      .set('reconDate', this.previewDate!)
-      .set('page', String(Math.max(0, this.currentPage - 1)))
-      .set('size', String(this.pageSize))
-      .set('searchValue', this.filterText)
-      .set('previewId', this.previewId);
-    
+      .set("reconType", this.fileTypeConfigForm.value.reconType)
+      .set("fileType", this.fileTypeConfigForm.value.fileType)
+      .set("mgtType", this.fileTypeConfigForm.value.mgtType)
+      .set("reconDate", this.previewDate!)
+      .set("page", String(Math.max(0, this.currentPage - 1)))
+      .set("size", String(this.pageSize))
+      .set("searchValue", this.filterText)
+      .set("previewId", this.previewId);
+
     // Only add sort params if sortKey is set
     if (this.sortKey) {
-      params = params.set('sort', this.sortKey).set('direction', this.sortDir); 
-    } 
+      params = params.set("sort", this.sortKey).set("direction", this.sortDir);
+    }
     this.loading = true;
     this.service.previewConfig(configData, params).subscribe({
-      next: (res: any) => { 
+      next: (res: any) => {
         this.loading = false;
         this.previewLoaded = true;
 
         //setup previewId - this is used to fetch data from backend cache since data is not stored in a db during preview
         if (!this.previewId) {
-          this.previewId = res.previewId
+          this.previewId = res.previewId;
         }
-
 
         this.headers = Array.isArray(res.headers) ? res.headers : [];
         this.rows = Array.isArray(res.rows) ? res.rows : [];
-        this.currentPage = (typeof res.page === 'number') ? (res.page + 1) : 1;
-        this.pageSize = (typeof res.size === 'number') ? res.size : this.pageSize;
+        this.currentPage = typeof res.page === "number" ? res.page + 1 : 1;
+        this.pageSize = typeof res.size === "number" ? res.size : this.pageSize;
         this.rowsPerPage = this.pageSize;
-        this.totalElements = (typeof res.totalElements === 'number') ? res.totalElements : 0;
-        this.totalPages = (typeof res.totalPages === 'number') ? res.totalPages : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
+        this.totalElements =
+          typeof res.totalElements === "number" ? res.totalElements : 0;
+        this.totalPages =
+          typeof res.totalPages === "number"
+            ? res.totalPages
+            : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
 
         // RRN is now embedded in row data from backend, no need for separate previewResults
 
@@ -843,8 +1017,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.loading = false;
         this.previewLoaded = false;
-        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.message ?? err));
-      }
+        this.snackBar.showErrorNotification(
+          "Preview test failed: " + (err?.message ?? err),
+        );
+      },
     });
   }
 
@@ -862,11 +1038,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   toggleSort(headerKey: string) {
     if (this.sortKey === headerKey) {
-      this.sortDir = (this.sortDir === 'asc') ? 'desc' : 'asc';
+      this.sortDir = this.sortDir === "asc" ? "desc" : "asc";
     } else {
       this.sortKey = headerKey;
-      this.sortDir = 'asc';
-    } 
+      this.sortDir = "asc";
+    }
     this.currentPage = 1;
     this.loadPreview();
   }
@@ -922,20 +1098,22 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     return pages;
   }
 
-
   // Format cell value based on header type (for date columns)
   formatCellValue(headerName: string, value: any): string {
-    if (value === null || value === undefined || value === '') {
-      return '';
+    if (value === null || value === undefined || value === "") {
+      return "";
     }
 
     // Check if this is a date column
-    const isDateColumn = headerName === 'tranDate' || headerName === 'valueDate';
-    
-    if (isDateColumn && typeof value === 'number' && value > 0) {
+    const isDateColumn =
+      headerName === "tranDate" || headerName === "valueDate";
+
+    if (isDateColumn && typeof value === "number" && value > 0) {
       // Convert timestamp (milliseconds) to readable date format
       const date = new Date(value);
-      return this.datePipe.transform(date, 'yyyy-MM-dd HH:mm:ss') || String(value);
+      return (
+        this.datePipe.transform(date, "yyyy-MM-dd HH:mm:ss") || String(value)
+      );
     }
 
     return String(value);
@@ -945,7 +1123,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.firstRowAsHeaders = !this.firstRowAsHeaders;
     if (this.firstRowAsHeaders && this.rows && this.rows.length > 0) {
       const firstRow = this.rows[0];
-      this.headers = this.headers.map((h, i) => String(firstRow[i] ?? this.headers[i]));
+      this.headers = this.headers.map((h, i) =>
+        String(firstRow[i] ?? this.headers[i]),
+      );
       this.applyHeaderLabels();
       this.rows = this.rows.slice(1);
     } else {
@@ -967,45 +1147,22 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   formatNumber(v: any): string {
-    if (v == null || v === '') return '';
-    const n = parseFloat(String(v).replace(/[,]/g, ''));
+    if (v == null || v === "") return "";
+    const n = parseFloat(String(v).replace(/[,]/g, ""));
     if (isNaN(n)) return String(v);
-    return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return n.toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   }
-
-
-
-
-
 
   private searchTerms = new Subject<string>();
 
-
-  //searching 
+  //searching
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
     this.searchTerms.next(filterValue);
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   pipeline: Rule[] = [];
   // previewResults removed - RRN is now embedded in row data from backend
@@ -1013,80 +1170,79 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   referencePipeline: ReferencePipeline;
 
   newRule: Partial<Rule> = {
-    type: 'DIRECT',
-    name: '',
+    type: "DIRECT",
+    name: "",
     conditions: [],
-    conditionLogic: 'AND'
+    conditionLogic: "AND",
   };
   editingIndex: number | null = null;
-  combineColsInput = '';
+  combineColsInput = "";
 
   showRegexModal = false;
   runningPreview = false;
-  regexInput = '';
-  regexFlags = '';
-  regexSample = '';
-  regexOutput: SafeHtml = '';
+  regexInput = "";
+  regexFlags = "";
+  regexSample = "";
+  regexOutput: SafeHtml = "";
 
   // Balance Extraction
   balanceConfig: BalanceConfig = {
     enabled: false,
     openingBalanceRule: {
-      balanceType: 'OPENING',
+      balanceType: "OPENING",
       enabled: false,
-      extractionMethod: 'RUNNING_BALANCE',
-      staticRowPosition: 'FIRST',
-      identifierMatchType: 'CONTAINS',
+      extractionMethod: "RUNNING_BALANCE",
+      staticRowPosition: "FIRST",
+      identifierMatchType: "CONTAINS",
       regexCaptureGroup: 1,
       // NEW: Conditional filtering defaults
       useConditionalFiltering: false,
-      searchDirection: 'FIRST',
-      conditionLogic: 'AND',
+      searchDirection: "FIRST",
+      conditionLogic: "AND",
       conditions: [],
       // XML defaults
-      xmlRecordPath: '',
-      xmlValuePath: 'Amt',
-      xmlConditionPath: 'Tp.CdOrPrtry.Cd',
-      xmlConditionValue: 'PRCD'
+      xmlRecordPath: "",
+      xmlValuePath: "Amt",
+      xmlConditionPath: "Tp.CdOrPrtry.Cd",
+      xmlConditionValue: "PRCD",
     },
     closingBalanceRule: {
-      balanceType: 'CLOSING',
+      balanceType: "CLOSING",
       enabled: true,
-      extractionMethod: 'RUNNING_BALANCE',
-      staticRowPosition: 'LAST',
-      identifierMatchType: 'CONTAINS',
+      extractionMethod: "RUNNING_BALANCE",
+      staticRowPosition: "LAST",
+      identifierMatchType: "CONTAINS",
       regexCaptureGroup: 1,
       // NEW: Conditional filtering defaults
       useConditionalFiltering: false,
-      searchDirection: 'LAST',
-      conditionLogic: 'AND',
+      searchDirection: "LAST",
+      conditionLogic: "AND",
       conditions: [],
       // XML defaults
-      xmlRecordPath: '',
-      xmlValuePath: 'Amt',
-      xmlConditionPath: 'Tp.CdOrPrtry.Cd',
-      xmlConditionValue: 'CLBD'
-    }
+      xmlRecordPath: "",
+      xmlValuePath: "Amt",
+      xmlConditionPath: "Tp.CdOrPrtry.Cd",
+      xmlConditionValue: "CLBD",
+    },
   };
 
   balancePreview: BalancePreview = {
     openingBalance: null,
     closingBalance: null,
-    openingSource: '',
-    closingSource: '',
-    status: 'FAILED',
-    errors: []
+    openingSource: "",
+    closingSource: "",
+    status: "FAILED",
+    errors: [],
   };
 
   showBalanceRegexModal = false;
-  balanceRegexInput = '';
-  balanceRegexFlags = '';
-  balanceRegexSample = '';
-  balanceRegexOutput: SafeHtml = '';
-
+  balanceRegexInput = "";
+  balanceRegexFlags = "";
+  balanceRegexSample = "";
+  balanceRegexOutput: SafeHtml = "";
 
   get colList(): string {
-    return this.headers.map((c, i) => `${i}:${c}`).join(', ');
+    return this.headers.map((c, i) => `${i}:${c}`).join(", ");
   }
 
   // Rebuild the mappedColumnsForRRN cache
@@ -1094,60 +1250,72 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.mappedColumnsForRRNCache = this.columnMappings
       .map((col, arrayIndex) => ({ col, arrayIndex }))
       .filter(({ col }) => {
-        if (this.basicConfig.parsingMethod === 'delimited') {
+        if (this.basicConfig.parsingMethod === "delimited") {
           return col.colIndex !== null && col.colIndex !== undefined;
-        } else if (this.basicConfig.parsingMethod === 'fixed_width') {
-          return (col.startPosition !== null && col.endPosition !== null) || 
-                 (col.colIndex !== null && col.colIndex !== undefined);
-        } else if (this.basicConfig.parsingMethod === 'xml') {
-          return col.xmlPath && col.xmlPath.trim() !== '';
+        } else if (this.basicConfig.parsingMethod === "fixed_width") {
+          return (
+            (col.startPosition !== null && col.endPosition !== null) ||
+            (col.colIndex !== null && col.colIndex !== undefined)
+          );
+        } else if (this.basicConfig.parsingMethod === "xml") {
+          return col.xmlPath && col.xmlPath.trim() !== "";
         }
         return false;
       })
       .map(({ col, arrayIndex }) => {
-        if (this.basicConfig.parsingMethod === 'delimited') {
+        if (this.basicConfig.parsingMethod === "delimited") {
           return {
-            index: col.colIndex !== null && col.colIndex !== undefined ? col.colIndex : arrayIndex,
+            index:
+              col.colIndex !== null && col.colIndex !== undefined
+                ? col.colIndex
+                : arrayIndex,
             name: col.colName,
-            header: col.header || col.colName
+            header: col.header || col.colName,
           };
-        } else if (this.basicConfig.parsingMethod === 'fixed_width') {
-          return {
-            index: arrayIndex,
-            name: col.colName,
-            header: col.header || col.colName
-          };
-        } else if (this.basicConfig.parsingMethod === 'xml') {
+        } else if (this.basicConfig.parsingMethod === "fixed_width") {
           return {
             index: arrayIndex,
             name: col.colName,
             header: col.header || col.colName,
-            xmlPath: col.xmlPath
+          };
+        } else if (this.basicConfig.parsingMethod === "xml") {
+          return {
+            index: arrayIndex,
+            name: col.colName,
+            header: col.header || col.colName,
+            xmlPath: col.xmlPath,
           };
         }
         return {
           index: arrayIndex,
           name: col.colName,
-          header: col.header || col.colName
+          header: col.header || col.colName,
         };
       })
-      .filter(col => col.index >= 0);
+      .filter((col) => col.index >= 0);
   }
 
   // Get only mapped columns with their actual file column indices
-  get mappedColumnsForRRN(): Array<{index: number, name: string, header: string, xmlPath?: string}> {
+  get mappedColumnsForRRN(): Array<{
+    index: number;
+    name: string;
+    header: string;
+    xmlPath?: string;
+  }> {
     return this.mappedColumnsForRRNCache;
   }
 
   // Get formatted string of mapped columns for display
   get mappedColumnsDisplay(): string {
-    return this.mappedColumnsForRRN.map(c => `${c.index}:${c.name}`).join(', ');
+    return this.mappedColumnsForRRN
+      .map((c) => `${c.index}:${c.name}`)
+      .join(", ");
   }
 
   // Check if a column index is mapped
   isColumnMapped(colIndex: number): boolean {
-    return this.columnMappings.some(col => {
-      if (this.basicConfig.parsingMethod === 'delimited') {
+    return this.columnMappings.some((col) => {
+      if (this.basicConfig.parsingMethod === "delimited") {
         return col.colIndex === colIndex;
       } else {
         return col.startPosition === colIndex;
@@ -1157,22 +1325,22 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   // Get the mapped column name for a given index
   getMappedColumnName(colIndex: number): string {
-    const mappedCol = this.columnMappings.find(col => {
-      if (this.basicConfig.parsingMethod === 'delimited') {
+    const mappedCol = this.columnMappings.find((col) => {
+      if (this.basicConfig.parsingMethod === "delimited") {
         return col.colIndex === colIndex;
       } else {
         return col.startPosition === colIndex;
       }
     });
-    return mappedCol ? mappedCol.colName : '';
+    return mappedCol ? mappedCol.colName : "";
   }
 
   copyColumn(idx: number) {
     navigator.clipboard.writeText(idx.toString()).then(() => {
-      const btn = document.querySelectorAll('.copyCol')[idx] as HTMLElement;
+      const btn = document.querySelectorAll(".copyCol")[idx] as HTMLElement;
       const old = btn.textContent;
-      btn.textContent = 'copied';
-      setTimeout(() => btn.textContent = old, 700);
+      btn.textContent = "copied";
+      setTimeout(() => (btn.textContent = old), 700);
     });
   }
 
@@ -1182,8 +1350,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     const reader = new FileReader();
     reader.onload = (e: any) => {
       const text = e.target.result;
-      const lines = text.trim().split('\n')
-        .map((l: string) => l.split(',').map(s => s.trim().replace(/"/g, '')));
+      const lines = text
+        .trim()
+        .split("\n")
+        .map((l: string) =>
+          l.split(",").map((s) => s.trim().replace(/"/g, "")),
+        );
       this.headers = lines.shift() ?? [];
       this.rows = lines.slice(0, 50);
       this.runPreview();
@@ -1192,7 +1364,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   onTypeChange() {
-    this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
+    this.combineColsInput = this.newRule.colIndexes?.join(",") || "";
     // Let user select from dropdown - don't auto-reset
   }
 
@@ -1201,16 +1373,21 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       this.newRule.conditions = [];
     }
     const firstMappedCol = this.mappedColumnsForRRN[0];
-    this.newRule.conditions = [...this.newRule.conditions, { 
-      col: firstMappedCol?.index ?? 0, 
-      operator: 'CONTAINS', 
-      value: '' 
-    }];
+    this.newRule.conditions = [
+      ...this.newRule.conditions,
+      {
+        col: firstMappedCol?.index ?? 0,
+        operator: "CONTAINS",
+        value: "",
+      },
+    ];
   }
 
   removeCondition(idx: number) {
     if (!this.newRule.conditions) return;
-    this.newRule.conditions = this.newRule.conditions.filter((_, i) => i !== idx);
+    this.newRule.conditions = this.newRule.conditions.filter(
+      (_, i) => i !== idx,
+    );
   }
 
   trackByConditionIndex(index: number, item: any): number {
@@ -1219,32 +1396,34 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   // Line Filter Management Methods
   addLineFilter() {
-    const newId = Math.max(...this.lineConfig.lineFilters.map(f => f.id), 0) + 1;
-    const newPriority = Math.max(...this.lineConfig.lineFilters.map(f => f.priority), 0) + 1;
+    const newId =
+      Math.max(...this.lineConfig.lineFilters.map((f) => f.id), 0) + 1;
+    const newPriority =
+      Math.max(...this.lineConfig.lineFilters.map((f) => f.priority), 0) + 1;
 
     this.lineConfig.lineFilters.push({
       id: newId,
-      type: 'contains',
-      value: '',
+      type: "contains",
+      value: "",
       enabled: true,
       priority: newPriority,
-      
+
       // New fields with sensible defaults
-      applyTo: 'entire_line',
+      applyTo: "entire_line",
       columnIndex: undefined,
       negate: false,
-      logicOperator: 'AND',
+      logicOperator: "AND",
       groupId: undefined,
       groupLogic: undefined,
-      action: 'INCLUDE',
+      action: "INCLUDE",
       caseSensitive: true,
-      
+
       // Regex fields
-      regexFlags: '',
+      regexFlags: "",
       captureGroup: 0,
-      
+
       // Documentation
-      description: undefined
+      description: undefined,
     });
 
     // Sort by priority
@@ -1252,7 +1431,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   removeLineFilter(filterId: number) {
-    this.lineConfig.lineFilters = this.lineConfig.lineFilters.filter(f => f.id !== filterId);
+    this.lineConfig.lineFilters = this.lineConfig.lineFilters.filter(
+      (f) => f.id !== filterId,
+    );
     // Reorder priorities
     this.lineConfig.lineFilters.forEach((filter, index) => {
       filter.priority = index + 1;
@@ -1260,10 +1441,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   moveLineFilterUp(filterId: number) {
-    const index = this.lineConfig.lineFilters.findIndex(f => f.id === filterId);
+    const index = this.lineConfig.lineFilters.findIndex(
+      (f) => f.id === filterId,
+    );
     if (index > 0) {
       const temp = this.lineConfig.lineFilters[index].priority;
-      this.lineConfig.lineFilters[index].priority = this.lineConfig.lineFilters[index - 1].priority;
+      this.lineConfig.lineFilters[index].priority =
+        this.lineConfig.lineFilters[index - 1].priority;
       this.lineConfig.lineFilters[index - 1].priority = temp;
 
       this.lineConfig.lineFilters.sort((a, b) => a.priority - b.priority);
@@ -1271,10 +1455,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   moveLineFilterDown(filterId: number) {
-    const index = this.lineConfig.lineFilters.findIndex(f => f.id === filterId);
+    const index = this.lineConfig.lineFilters.findIndex(
+      (f) => f.id === filterId,
+    );
     if (index < this.lineConfig.lineFilters.length - 1) {
       const temp = this.lineConfig.lineFilters[index].priority;
-      this.lineConfig.lineFilters[index].priority = this.lineConfig.lineFilters[index + 1].priority;
+      this.lineConfig.lineFilters[index].priority =
+        this.lineConfig.lineFilters[index + 1].priority;
       this.lineConfig.lineFilters[index + 1].priority = temp;
 
       this.lineConfig.lineFilters.sort((a, b) => a.priority - b.priority);
@@ -1282,74 +1469,92 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   toggleLineFilter(filterId: number) {
-    const filter = this.lineConfig.lineFilters.find(f => f.id === filterId);
+    const filter = this.lineConfig.lineFilters.find((f) => f.id === filterId);
     if (filter) {
       filter.enabled = !filter.enabled;
     }
   }
 
   getLineFilterTypeLabel(type: string): string {
-    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.label || type;
+    return LINE_IDENTIFIER_TYPES.find((t) => t.value === type)?.label || type;
   }
 
   getLineFilterDescription(type: string): string {
-    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.description || '';
+    return (
+      LINE_IDENTIFIER_TYPES.find((t) => t.value === type)?.description || ""
+    );
   }
 
   supportsColumnFiltering(type: string): boolean {
-    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.supportsColumn ?? false;
+    return (
+      LINE_IDENTIFIER_TYPES.find((t) => t.value === type)?.supportsColumn ??
+      false
+    );
   }
 
   needsValue(type: string): boolean {
-    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.needsValue || false;
+    return (
+      LINE_IDENTIFIER_TYPES.find((t) => t.value === type)?.needsValue || false
+    );
   }
 
   isRegexFilter(type: string): boolean {
-    return LINE_IDENTIFIER_TYPES.find(t => t.value === type)?.isRegex || false;
+    return (
+      LINE_IDENTIFIER_TYPES.find((t) => t.value === type)?.isRegex || false
+    );
   }
 
   // Transaction Type Identifier Management
   addDebitIdentifier() {
-    if (this.lineConfig.debitIdentifier && this.lineConfig.debitIdentifier.trim()) {
+    if (
+      this.lineConfig.debitIdentifier &&
+      this.lineConfig.debitIdentifier.trim()
+    ) {
       const identifier = this.lineConfig.debitIdentifier.trim();
       if (!this.lineConfig.debitIdentifiers.includes(identifier)) {
         this.lineConfig.debitIdentifiers.push(identifier);
-        this.lineConfig.debitIdentifier = ''; // Clear input
+        this.lineConfig.debitIdentifier = ""; // Clear input
         this.onConfigChange();
       }
     }
   }
 
   removeDebitIdentifier(identifier: string) {
-    this.lineConfig.debitIdentifiers = this.lineConfig.debitIdentifiers.filter(id => id !== identifier);
+    this.lineConfig.debitIdentifiers = this.lineConfig.debitIdentifiers.filter(
+      (id) => id !== identifier,
+    );
     this.onConfigChange();
   }
 
   addCreditIdentifier() {
-    if (this.lineConfig.creditIdentifier && this.lineConfig.creditIdentifier.trim()) {
+    if (
+      this.lineConfig.creditIdentifier &&
+      this.lineConfig.creditIdentifier.trim()
+    ) {
       const identifier = this.lineConfig.creditIdentifier.trim();
       if (!this.lineConfig.creditIdentifiers.includes(identifier)) {
         this.lineConfig.creditIdentifiers.push(identifier);
-        this.lineConfig.creditIdentifier = ''; // Clear input
+        this.lineConfig.creditIdentifier = ""; // Clear input
         this.onConfigChange();
       }
     }
   }
 
   removeCreditIdentifier(identifier: string) {
-    this.lineConfig.creditIdentifiers = this.lineConfig.creditIdentifiers.filter(id => id !== identifier);
+    this.lineConfig.creditIdentifiers =
+      this.lineConfig.creditIdentifiers.filter((id) => id !== identifier);
     this.onConfigChange();
   }
 
   onDebitIdentifierKeyPress(event: KeyboardEvent) {
-    if (event.key === 'Enter') {
+    if (event.key === "Enter") {
       event.preventDefault();
       this.addDebitIdentifier();
     }
   }
 
   onCreditIdentifierKeyPress(event: KeyboardEvent) {
-    if (event.key === 'Enter') {
+    if (event.key === "Enter") {
       event.preventDefault();
       this.addCreditIdentifier();
     }
@@ -1359,7 +1564,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   onHasNegativeAmountsChange() {
     if (!this.lineConfig.hasNegativeAmounts) {
       // Reset to ignore when unchecked
-      this.lineConfig.negativeAmountHandling = 'ignore';
+      this.lineConfig.negativeAmountHandling = "ignore";
     }
     this.onConfigChange();
   }
@@ -1369,14 +1574,65 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.onConfigChange();
   }
 
+  // Sync per-side methods when global identifier method changes
+  onTranTypeIdentifierChange() {
+    const method = this.lineConfig.tranTypeIdentifier;
+    // Sync both per-side methods when global method changes
+    if (method !== "static_type" && method !== "amount_columns") {
+      this.lineConfig.debitIdentifierMethod = method;
+      this.lineConfig.creditIdentifierMethod = method;
+    }
+    this.onConfigChange();
+  }
+
+  // Helper: match identifiers using the specified method
+  private matchIdentifiers(
+    identifiers: string[],
+    method: string,
+    row: any,
+    line: string,
+  ): boolean {
+    if (!identifiers || identifiers.length === 0) return false;
+
+    if (method === "column") {
+      const value = (row["tranType"] || "").toUpperCase();
+      return identifiers.some((id) => value.includes(id.toUpperCase()));
+    }
+
+    const testValue = line.toUpperCase();
+    return identifiers.some((id) => {
+      const idUpper = id.toUpperCase();
+      switch (method) {
+        case "contains":
+          return testValue.includes(idUpper);
+        case "starts_with":
+          return testValue.startsWith(idUpper);
+        case "ends_with":
+          return testValue.endsWith(idUpper);
+        case "regex":
+          try {
+            return new RegExp(id, "i").test(line);
+          } catch {
+            return false;
+          }
+        default:
+          return testValue.includes(idUpper);
+      }
+    });
+  }
+
   getNegativeHandlingLabel(): string {
-    const option = this.NEGATIVE_AMOUNT_HANDLING_TYPES.find(t => t.value === this.lineConfig.negativeAmountHandling);
-    return option ? option.label : '';
+    const option = this.NEGATIVE_AMOUNT_HANDLING_TYPES.find(
+      (t) => t.value === this.lineConfig.negativeAmountHandling,
+    );
+    return option ? option.label : "";
   }
 
   getNegativeHandlingDescription(): string {
-    const option = this.NEGATIVE_AMOUNT_HANDLING_TYPES.find(t => t.value === this.lineConfig.negativeAmountHandling);
-    return option ? option.description : '';
+    const option = this.NEGATIVE_AMOUNT_HANDLING_TYPES.find(
+      (t) => t.value === this.lineConfig.negativeAmountHandling,
+    );
+    return option ? option.description : "";
   }
 
   trackByFilterIndex(index: number, item: LineFilter): number {
@@ -1384,7 +1640,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   get activeLineFiltersCount(): number {
-    return this.lineConfig.lineFilters.filter(f => f.enabled).length;
+    return this.lineConfig.lineFilters.filter((f) => f.enabled).length;
   }
 
   get totalLineFiltersCount(): number {
@@ -1393,14 +1649,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   // Helper methods for Step 7 summary
   getMappedColumns() {
-    return this.columnMappings.filter(col => {
-      if (this.basicConfig.parsingMethod === 'xml') {
-        return col.xmlPath && col.xmlPath.trim() !== '';
-      } else if (this.basicConfig.parsingMethod === 'delimited') {
+    return this.columnMappings.filter((col) => {
+      if (this.basicConfig.parsingMethod === "xml") {
+        return col.xmlPath && col.xmlPath.trim() !== "";
+      } else if (this.basicConfig.parsingMethod === "delimited") {
         return col.colIndex !== null && col.colIndex !== undefined;
-      } else if (this.basicConfig.parsingMethod === 'fixed_width') {
-        return col.startPosition !== null && col.startPosition !== undefined && 
-               col.endPosition !== null && col.endPosition !== undefined;
+      } else if (this.basicConfig.parsingMethod === "fixed_width") {
+        return (
+          col.startPosition !== null &&
+          col.startPosition !== undefined &&
+          col.endPosition !== null &&
+          col.endPosition !== undefined
+        );
       }
       return false;
     });
@@ -1420,7 +1680,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Ensure preview date is available
     const reconDate = this.previewDate || this.previewConfig.previewDate;
     if (!reconDate) {
-      this.snackBar.showNotification('Please select a preview date first', 'snackbar-error');
+      this.snackBar.showNotification(
+        "Please select a preview date first",
+        "snackbar-error",
+      );
       return;
     }
 
@@ -1428,46 +1691,53 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     // Build full configuration including the RRN pipeline
     const configData = this.buildConfigData();
-    
+
     // Build params similar to loadPreview
     const params = new HttpParams()
-      .set('reconType', this.fileTypeConfigForm.value.reconType)
-      .set('fileType', this.fileTypeConfigForm.value.fileType)
-      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
-      .set('reconDate', reconDate)
-      .set('page', String(Math.max(0, this.currentPage - 1)))
-      .set('size', String(this.pageSize))
-      .set('searchValue', this.filterText)
-      .set('previewId', this.previewId || '')
-      .set('sort', this.sortKey)
-      .set('direction', this.sortDir);
+      .set("reconType", this.fileTypeConfigForm.value.reconType)
+      .set("fileType", this.fileTypeConfigForm.value.fileType)
+      .set("mgtType", this.fileTypeConfigForm.value.mgtType)
+      .set("reconDate", reconDate)
+      .set("page", String(Math.max(0, this.currentPage - 1)))
+      .set("size", String(this.pageSize))
+      .set("searchValue", this.filterText)
+      .set("previewId", this.previewId || "")
+      .set("sort", this.sortKey)
+      .set("direction", this.sortDir);
 
     this.service.previewRRNPipeline(configData, params).subscribe({
       next: (res: any) => {
         this.runningPreview = false;
-        
+
         // Update previewId if backend returns a new one
         if (res.previewId) {
           this.previewId = res.previewId;
         }
-        
+
         // Update table data with rows that include RRN
         if (res.rows && Array.isArray(res.rows)) {
           this.rows = res.rows;
         }
-        
+
         // Update headers - backend should return headers including 'rrn' column
         if (res.headers && Array.isArray(res.headers)) {
           this.headers = res.headers;
         }
-        
+
         // No longer need separate previewResults - RRN is in the row data
-        this.snackBar.showNotification('RRN preview generated successfully', 'snackbar-success');
+        this.snackBar.showNotification(
+          "RRN preview generated successfully",
+          "snackbar-success",
+        );
       },
       error: (err: any) => {
         this.runningPreview = false;
-        this.snackBar.showNotification('Failed to generate RRN preview: ' + (err?.error?.message || err?.message || 'Unknown error'), 'snackbar-error');
-      }
+        this.snackBar.showNotification(
+          "Failed to generate RRN preview: " +
+            (err?.error?.message || err?.message || "Unknown error"),
+          "snackbar-error",
+        );
+      },
     });
   }
 
@@ -1475,13 +1745,22 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   private getConfiguredColIndex(previewIndex: number): number {
     // Find which column mapping corresponds to this preview header index
     const headerName = this.headers[previewIndex];
-    const mapping = this.columnMappings.find(c => (c.header || c.colName) === headerName);
-    
-    if (mapping && mapping.colIndex !== null && mapping.colIndex !== undefined) {
-      const configuredIndex = typeof mapping.colIndex === 'string' ? parseInt(mapping.colIndex) : mapping.colIndex;
+    const mapping = this.columnMappings.find(
+      (c) => (c.header || c.colName) === headerName,
+    );
+
+    if (
+      mapping &&
+      mapping.colIndex !== null &&
+      mapping.colIndex !== undefined
+    ) {
+      const configuredIndex =
+        typeof mapping.colIndex === "string"
+          ? parseInt(mapping.colIndex)
+          : mapping.colIndex;
       return configuredIndex;
     }
-    
+
     // Fallback to preview index if no mapping found
     return previewIndex;
   }
@@ -1489,69 +1768,81 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // Convert configured colIndex back to preview index (reverse of getConfiguredColIndex)
   private getPreviewIndexFromConfigured(configuredColIndex: number): number {
     // Find the mapping with this configured colIndex
-    const mapping = this.columnMappings.find(c => {
-      const colIdx = typeof c.colIndex === 'string' ? parseInt(c.colIndex) : c.colIndex;
+    const mapping = this.columnMappings.find((c) => {
+      const colIdx =
+        typeof c.colIndex === "string" ? parseInt(c.colIndex) : c.colIndex;
       return colIdx === configuredColIndex;
     });
-    
+
     if (mapping) {
       // Find this mapping's header in the preview headers
       const headerName = mapping.header || mapping.colName;
-      const previewIndex = this.headers.findIndex(h => h === headerName);
+      const previewIndex = this.headers.findIndex((h) => h === headerName);
       if (previewIndex >= 0) {
         return previewIndex;
       }
     }
-    
+
     return configuredColIndex;
   }
 
   // Convert startPosition/endPosition to preview index for fixed_width
-  private getPreviewIndexFromPositions(startPos: number | null, endPos: number | null): number {
+  private getPreviewIndexFromPositions(
+    startPos: number | null,
+    endPos: number | null,
+  ): number {
     // Find the mapping with these positions
-    const mapping = this.columnMappings.find(c => 
-      c.startPosition === startPos && c.endPosition === endPos
+    const mapping = this.columnMappings.find(
+      (c) => c.startPosition === startPos && c.endPosition === endPos,
     );
-    
+
     if (mapping) {
       // Find this mapping in the preview headers
       const headerName = mapping.header || mapping.colName;
-      const previewIndex = this.headers.findIndex(h => h === headerName);
+      const previewIndex = this.headers.findIndex((h) => h === headerName);
       if (previewIndex >= 0) {
         return previewIndex;
       }
     }
-    
+
     // Fallback: find by array index in columnMappings
-    const arrayIndex = this.columnMappings.findIndex(c => 
-      c.startPosition === startPos && c.endPosition === endPos
+    const arrayIndex = this.columnMappings.findIndex(
+      (c) => c.startPosition === startPos && c.endPosition === endPos,
     );
-    
+
     return arrayIndex >= 0 ? arrayIndex : 0;
   }
 
-
   addOrUpdateRule() {
-    const cols = this.newRule.type === 'COMBINE'
-      ? this.combineColsInput.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n))
-      : this.newRule.colIndexes;
+    const cols =
+      this.newRule.type === "COMBINE"
+        ? this.combineColsInput
+            .split(",")
+            .map((s) => parseInt(s.trim()))
+            .filter((n) => !isNaN(n))
+        : this.newRule.colIndexes;
 
     // Convert preview index back to configured colIndex for backend
     let configuredColIndex: number | undefined = undefined;
     let startPosition: number | null = null;
     let endPosition: number | null = null;
-    
+
     if (this.newRule.colIndex !== undefined && this.newRule.colIndex !== null) {
-      const previewIndex = typeof this.newRule.colIndex === 'string' ? parseInt(this.newRule.colIndex) : this.newRule.colIndex;
-      
-      if (this.basicConfig.parsingMethod === 'fixed_width') {
+      const previewIndex =
+        typeof this.newRule.colIndex === "string"
+          ? parseInt(this.newRule.colIndex)
+          : this.newRule.colIndex;
+
+      if (this.basicConfig.parsingMethod === "fixed_width") {
         // For fixed_width, extract startPosition and endPosition from columnMappings
         const mapping = this.columnMappings[previewIndex];
         if (mapping) {
           startPosition = mapping.startPosition;
           endPosition = mapping.endPosition;
         } else {
-          console.warn(`No column mapping found at index ${previewIndex} for fixed_width extraction`);
+          console.warn(
+            `No column mapping found at index ${previewIndex} for fixed_width extraction`,
+          );
         }
       } else {
         // For delimited, use colIndex
@@ -1560,19 +1851,27 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     }
 
     // Convert condition columns from preview indices to configured indices
-    const configuredConditions = (this.newRule.conditions || []).map(cond => ({
-      ...cond,
-      col: this.getConfiguredColIndex(cond.col)
-    }));
+    const configuredConditions = (this.newRule.conditions || []).map(
+      (cond) => ({
+        ...cond,
+        col: this.getConfiguredColIndex(cond.col),
+      }),
+    );
 
     // Ensure start and len are numbers
-    const start = this.newRule.start !== undefined && this.newRule.start !== null
-      ? (typeof this.newRule.start === 'string' ? parseInt(this.newRule.start) : this.newRule.start)
-      : undefined;
+    const start =
+      this.newRule.start !== undefined && this.newRule.start !== null
+        ? typeof this.newRule.start === "string"
+          ? parseInt(this.newRule.start)
+          : this.newRule.start
+        : undefined;
 
-    const len = this.newRule.len !== undefined && this.newRule.len !== null
-      ? (typeof this.newRule.len === 'string' ? parseInt(this.newRule.len) : this.newRule.len)
-      : undefined;
+    const len =
+      this.newRule.len !== undefined && this.newRule.len !== null
+        ? typeof this.newRule.len === "string"
+          ? parseInt(this.newRule.len)
+          : this.newRule.len
+        : undefined;
 
     // Build the base rule object
     const rule: Rule = {
@@ -1580,19 +1879,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       name: this.newRule.name || `${this.newRule.type}-${Date.now() % 1000}`,
       start: start,
       len: len,
-      substrStart: start,  // Map to backend field name
-      substrLen: len,      // Map to backend field name
+      substrStart: start, // Map to backend field name
+      substrLen: len, // Map to backend field name
       colIndexes: cols,
       conditions: configuredConditions,
-      conditionLogic: this.newRule.conditionLogic || 'AND'
+      conditionLogic: this.newRule.conditionLogic || "AND",
     } as Rule;
 
     // Add extraction fields based on parsing method
-    if (this.basicConfig.parsingMethod === 'delimited') {
+    if (this.basicConfig.parsingMethod === "delimited") {
       if (configuredColIndex !== undefined) {
         rule.colIndex = configuredColIndex;
       }
-    } else if (this.basicConfig.parsingMethod === 'fixed_width') {
+    } else if (this.basicConfig.parsingMethod === "fixed_width") {
       // For fixed_width, include startPosition and endPosition
       if (startPosition !== null) {
         rule.startPosition = startPosition;
@@ -1600,21 +1899,24 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       if (endPosition !== null) {
         rule.endPosition = endPosition;
       }
-    } else if (this.basicConfig.parsingMethod === 'xml') {
+    } else if (this.basicConfig.parsingMethod === "xml") {
       // For XML, bind to the column's xmlPath and attributeName
       if (configuredColIndex !== undefined && configuredColIndex !== null) {
         const selectedColumn = this.columnMappings[configuredColIndex];
         if (selectedColumn) {
           // Parse xmlPath to extract path and attribute (if format is "Tag@attr")
-          let xmlPath = selectedColumn.xmlPath || '';
+          let xmlPath = selectedColumn.xmlPath || "";
           let attributeName = null;
-          
-          if (selectedColumn.extractionType === 'attribute' && xmlPath.includes('@')) {
-            const parts = xmlPath.split('@');
+
+          if (
+            selectedColumn.extractionType === "attribute" &&
+            xmlPath.includes("@")
+          ) {
+            const parts = xmlPath.split("@");
             xmlPath = parts[0];
             attributeName = parts[1] || null;
           }
-          
+
           rule.xmlPath = xmlPath;
           rule.attributeName = attributeName;
           // Keep colIndex for reference/preview purposes
@@ -1639,29 +1941,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   clearForm() {
-    this.newRule = { 
-      type: 'DIRECT', 
-      name: '', 
-      conditions: [], 
-      conditionLogic: 'AND',
-      colIndex: undefined  // Don't auto-select, let user choose
+    this.newRule = {
+      type: "DIRECT",
+      name: "",
+      conditions: [],
+      conditionLogic: "AND",
+      colIndex: undefined, // Don't auto-select, let user choose
     };
-    this.combineColsInput = '';
+    this.combineColsInput = "";
     this.editingIndex = null;
   }
 
   edit(idx: number) {
     const rule = this.pipeline[idx];
-    
+
     // Convert the rule's colIndex or positions back to preview index for the dropdown
     let previewColIndex: number | undefined = undefined;
-    
-    if (this.basicConfig.parsingMethod === 'fixed_width') {
+
+    if (this.basicConfig.parsingMethod === "fixed_width") {
       // For fixed_width, convert startPosition/endPosition to preview index
       if (rule.startPosition !== undefined || rule.endPosition !== undefined) {
         previewColIndex = this.getPreviewIndexFromPositions(
-          rule.startPosition ?? null, 
-          rule.endPosition ?? null
+          rule.startPosition ?? null,
+          rule.endPosition ?? null,
         );
       }
     } else {
@@ -1670,23 +1972,23 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         previewColIndex = this.getPreviewIndexFromConfigured(rule.colIndex);
       }
     }
-    
+
     // Convert condition columns from configured indices to preview indices
-    const previewConditions = (rule.conditions || []).map(cond => {
+    const previewConditions = (rule.conditions || []).map((cond) => {
       // Find the preview index for this configured column
       const previewCol = this.getPreviewIndexFromConfigured(cond.col);
       return {
         ...cond,
-        col: previewCol
+        col: previewCol,
       };
     });
-    
+
     this.newRule = {
       ...rule,
       colIndex: previewColIndex,
-      conditions: previewConditions
+      conditions: previewConditions,
     };
-    this.combineColsInput = this.newRule.colIndexes?.join(',') || '';
+    this.combineColsInput = this.newRule.colIndexes?.join(",") || "";
     this.editingIndex = idx;
   }
 
@@ -1698,15 +2000,21 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   moveUp(idx: number) {
     if (idx === 0) return;
-    [this.pipeline[idx - 1], this.pipeline[idx]] = [this.pipeline[idx], this.pipeline[idx - 1]];
-    this.updatePriorities()
+    [this.pipeline[idx - 1], this.pipeline[idx]] = [
+      this.pipeline[idx],
+      this.pipeline[idx - 1],
+    ];
+    this.updatePriorities();
     this.runPreview();
   }
 
   moveDown(idx: number) {
     if (idx === this.pipeline.length - 1) return;
-    [this.pipeline[idx + 1], this.pipeline[idx]] = [this.pipeline[idx], this.pipeline[idx + 1]];
-    this.updatePriorities()
+    [this.pipeline[idx + 1], this.pipeline[idx]] = [
+      this.pipeline[idx],
+      this.pipeline[idx + 1],
+    ];
+    this.updatePriorities();
     this.runPreview();
   }
 
@@ -1728,7 +2036,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         : '<div class="text-red-700">No matches</div>';
       this.regexOutput = this.sanitizer.bypassSecurityTrustHtml(output);
     } catch (err: any) {
-      this.regexOutput = this.sanitizer.bypassSecurityTrustHtml(`<div class="text-red-600">Error: ${err.message}</div>`);
+      this.regexOutput = this.sanitizer.bypassSecurityTrustHtml(
+        `<div class="text-red-600">Error: ${err.message}</div>`,
+      );
     }
   }
 
@@ -1738,13 +2048,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.balancePreview.errors = [];
 
     if (!this.balanceConfig.enabled) {
-      this.balancePreview.status = 'FAILED';
-      this.balancePreview.errors.push('Balance extraction is disabled');
+      this.balancePreview.status = "FAILED";
+      this.balancePreview.errors.push("Balance extraction is disabled");
       return;
     }
 
     // For XML parsing method, use client-side extraction
-    if (this.basicConfig.parsingMethod === 'xml') {
+    if (this.basicConfig.parsingMethod === "xml") {
       this.previewXMLBalances();
       return;
     }
@@ -1752,39 +2062,46 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // For delimited/fixed_width, use backend API
     const reconDate = this.previewDate || this.previewConfig.previewDate;
     if (!reconDate) {
-      this.snackBar.showNotification('Please select a preview date first', 'snackbar-error');
+      this.snackBar.showNotification(
+        "Please select a preview date first",
+        "snackbar-error",
+      );
       return;
     }
 
     const configData = this.buildConfigData();
-    
+
     const params = new HttpParams()
-      .set('reconType', this.fileTypeConfigForm.value.reconType)
-      .set('fileType', this.fileTypeConfigForm.value.fileType)
-      .set('mgtType', this.fileTypeConfigForm.value.mgtType)
-      .set('reconDate', reconDate)
-      .set('previewId', this.previewId || '');
+      .set("reconType", this.fileTypeConfigForm.value.reconType)
+      .set("fileType", this.fileTypeConfigForm.value.fileType)
+      .set("mgtType", this.fileTypeConfigForm.value.mgtType)
+      .set("reconDate", reconDate)
+      .set("previewId", this.previewId || "");
 
     this.service.previewBalance(configData, params).subscribe({
       next: (res: any) => {
         if (res.previewId) {
           this.previewId = res.previewId;
         }
-        
+
         if (res.openingBalance !== undefined) {
           this.balancePreview.openingBalance = res.openingBalance;
-          this.balancePreview.openingSource = res.openingSource || this.getBalanceSource(this.balanceConfig.openingBalanceRule);
+          this.balancePreview.openingSource =
+            res.openingSource ||
+            this.getBalanceSource(this.balanceConfig.openingBalanceRule);
         } else {
           this.balancePreview.openingBalance = null;
-          this.balancePreview.openingSource = 'Not configured';
+          this.balancePreview.openingSource = "Not configured";
         }
 
         if (res.closingBalance !== undefined) {
           this.balancePreview.closingBalance = res.closingBalance;
-          this.balancePreview.closingSource = res.closingSource || this.getBalanceSource(this.balanceConfig.closingBalanceRule);
+          this.balancePreview.closingSource =
+            res.closingSource ||
+            this.getBalanceSource(this.balanceConfig.closingBalanceRule);
         } else {
           this.balancePreview.closingBalance = null;
-          this.balancePreview.closingSource = 'Not configured';
+          this.balancePreview.closingSource = "Not configured";
         }
 
         if (res.errors && Array.isArray(res.errors)) {
@@ -1793,24 +2110,37 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           this.balancePreview.errors = [];
         }
 
-        const hasOpening = !this.balanceConfig.openingBalanceRule?.enabled || this.balancePreview.openingBalance !== null;
-        const hasClosing = !this.balanceConfig.closingBalanceRule?.enabled || this.balancePreview.closingBalance !== null;
+        const hasOpening =
+          !this.balanceConfig.openingBalanceRule?.enabled ||
+          this.balancePreview.openingBalance !== null;
+        const hasClosing =
+          !this.balanceConfig.closingBalanceRule?.enabled ||
+          this.balancePreview.closingBalance !== null;
 
         if (hasOpening && hasClosing) {
-          this.balancePreview.status = 'SUCCESS';
+          this.balancePreview.status = "SUCCESS";
         } else if (hasOpening || hasClosing) {
-          this.balancePreview.status = 'PARTIAL';
+          this.balancePreview.status = "PARTIAL";
         } else {
-          this.balancePreview.status = 'FAILED';
+          this.balancePreview.status = "FAILED";
         }
 
-        this.snackBar.showNotification('Balance preview generated successfully', 'snackbar-success');
+        this.snackBar.showNotification(
+          "Balance preview generated successfully",
+          "snackbar-success",
+        );
       },
       error: (err: any) => {
-        this.balancePreview.status = 'FAILED';
-        this.balancePreview.errors = [err?.error?.message || err?.message || 'Failed to extract balance'];
-        this.snackBar.showNotification('Failed to generate balance preview: ' + (err?.error?.message || err?.message || 'Unknown error'), 'snackbar-error');
-      }
+        this.balancePreview.status = "FAILED";
+        this.balancePreview.errors = [
+          err?.error?.message || err?.message || "Failed to extract balance",
+        ];
+        this.snackBar.showNotification(
+          "Failed to generate balance preview: " +
+            (err?.error?.message || err?.message || "Unknown error"),
+          "snackbar-error",
+        );
+      },
     });
   }
 
@@ -1822,72 +2152,107 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     // Extract opening balance
     if (this.balanceConfig.openingBalanceRule?.enabled) {
-      if (this.balanceConfig.openingBalanceRule.extractionMethod === 'XML_EXTRACTION') {
-        const openingBalance = this.extractXMLBalance(this.balanceConfig.openingBalanceRule);
+      if (
+        this.balanceConfig.openingBalanceRule.extractionMethod ===
+        "XML_EXTRACTION"
+      ) {
+        const openingBalance = this.extractXMLBalance(
+          this.balanceConfig.openingBalanceRule,
+        );
         this.balancePreview.openingBalance = openingBalance;
-        this.balancePreview.openingSource = this.getBalanceSource(this.balanceConfig.openingBalanceRule);
-        
+        this.balancePreview.openingSource = this.getBalanceSource(
+          this.balanceConfig.openingBalanceRule,
+        );
+
         if (openingBalance === null) {
-          this.balancePreview.errors.push('Failed to extract opening balance - check XML path and condition');
+          this.balancePreview.errors.push(
+            "Failed to extract opening balance - check XML path and condition",
+          );
         }
       } else {
-        this.balancePreview.errors.push('Opening balance: Only XML_EXTRACTION method is supported for XML files');
+        this.balancePreview.errors.push(
+          "Opening balance: Only XML_EXTRACTION method is supported for XML files",
+        );
       }
     } else {
       this.balancePreview.openingBalance = null;
-      this.balancePreview.openingSource = 'Not enabled';
+      this.balancePreview.openingSource = "Not enabled";
     }
 
     // Extract closing balance
     if (this.balanceConfig.closingBalanceRule?.enabled) {
-      if (this.balanceConfig.closingBalanceRule.extractionMethod === 'XML_EXTRACTION') {
-        const closingBalance = this.extractXMLBalance(this.balanceConfig.closingBalanceRule);
+      if (
+        this.balanceConfig.closingBalanceRule.extractionMethod ===
+        "XML_EXTRACTION"
+      ) {
+        const closingBalance = this.extractXMLBalance(
+          this.balanceConfig.closingBalanceRule,
+        );
         this.balancePreview.closingBalance = closingBalance;
-        this.balancePreview.closingSource = this.getBalanceSource(this.balanceConfig.closingBalanceRule);
-        
+        this.balancePreview.closingSource = this.getBalanceSource(
+          this.balanceConfig.closingBalanceRule,
+        );
+
         if (closingBalance === null) {
-          this.balancePreview.errors.push('Failed to extract closing balance - check XML path and condition');
+          this.balancePreview.errors.push(
+            "Failed to extract closing balance - check XML path and condition",
+          );
         }
       } else {
-        this.balancePreview.errors.push('Closing balance: Only XML_EXTRACTION method is supported for XML files');
+        this.balancePreview.errors.push(
+          "Closing balance: Only XML_EXTRACTION method is supported for XML files",
+        );
       }
     } else {
       this.balancePreview.closingBalance = null;
-      this.balancePreview.closingSource = 'Not enabled';
+      this.balancePreview.closingSource = "Not enabled";
     }
 
     // Determine status
-    const hasOpening = !this.balanceConfig.openingBalanceRule?.enabled || this.balancePreview.openingBalance !== null;
-    const hasClosing = !this.balanceConfig.closingBalanceRule?.enabled || this.balancePreview.closingBalance !== null;
+    const hasOpening =
+      !this.balanceConfig.openingBalanceRule?.enabled ||
+      this.balancePreview.openingBalance !== null;
+    const hasClosing =
+      !this.balanceConfig.closingBalanceRule?.enabled ||
+      this.balancePreview.closingBalance !== null;
 
     if (hasOpening && hasClosing) {
-      this.balancePreview.status = 'SUCCESS';
-      this.snackBar.showNotification('XML balance extraction successful', 'snackbar-success');
+      this.balancePreview.status = "SUCCESS";
+      this.snackBar.showNotification(
+        "XML balance extraction successful",
+        "snackbar-success",
+      );
     } else if (hasOpening || hasClosing) {
-      this.balancePreview.status = 'PARTIAL';
-      this.snackBar.showNotification('Partial balance extraction - check configuration', 'snackbar-info');
+      this.balancePreview.status = "PARTIAL";
+      this.snackBar.showNotification(
+        "Partial balance extraction - check configuration",
+        "snackbar-info",
+      );
     } else {
-      this.balancePreview.status = 'FAILED';
-      this.snackBar.showNotification('Balance extraction failed - check XML paths', 'snackbar-error');
+      this.balancePreview.status = "FAILED";
+      this.snackBar.showNotification(
+        "Balance extraction failed - check XML paths",
+        "snackbar-error",
+      );
     }
   }
 
   getBalanceSource(rule: BalanceRule): string {
     switch (rule.extractionMethod) {
-      case 'RUNNING_BALANCE':
+      case "RUNNING_BALANCE":
         return `Running balance from column ${rule.balanceColumnIndex}`;
-      case 'STATIC_VALUE':
+      case "STATIC_VALUE":
         return `Static value at ${rule.staticRowPosition} row, column ${rule.staticColumnIndex}`;
-      case 'ROW_IDENTIFIER':
+      case "ROW_IDENTIFIER":
         return `Row containing "${rule.identifierValue}" in column ${rule.identifierColumnIndex}`;
-      case 'CALCULATION':
+      case "CALCULATION":
         return `Calculation: ${rule.calculationExpression}`;
-      case 'REGEX_EXTRACTION':
+      case "REGEX_EXTRACTION":
         return `Regex pattern "${rule.regexPattern}" from column ${rule.regexColumnIndex}`;
-      case 'XML_EXTRACTION':
-        return `XML path: ${rule.xmlRecordPath} → ${rule.xmlValuePath}${rule.xmlConditionValue ? ` (where ${rule.xmlConditionPath} = ${rule.xmlConditionValue})` : ''}`;
+      case "XML_EXTRACTION":
+        return `XML path: ${rule.xmlRecordPath} → ${rule.xmlValuePath}${rule.xmlConditionValue ? ` (where ${rule.xmlConditionPath} = ${rule.xmlConditionValue})` : ""}`;
       default:
-        return 'Unknown';
+        return "Unknown";
     }
   }
 
@@ -1900,7 +2265,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         : '<div class="text-red-700">No matches</div>';
       this.balanceRegexOutput = this.sanitizer.bypassSecurityTrustHtml(output);
     } catch (err: any) {
-      this.balanceRegexOutput = this.sanitizer.bypassSecurityTrustHtml(`<div class="text-red-600">Error: ${err.message}</div>`);
+      this.balanceRegexOutput = this.sanitizer.bypassSecurityTrustHtml(
+        `<div class="text-red-600">Error: ${err.message}</div>`,
+      );
     }
   }
 
@@ -1911,9 +2278,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   updateClosingCalculationColumns(event: Event): void {
     const input = (event.target as HTMLInputElement).value;
     this.balanceConfig.closingBalanceRule.calculationColumns = input
-      .split(',')
-      .map(s => parseInt(s.trim()))
-      .filter(n => !isNaN(n));
+      .split(",")
+      .map((s) => parseInt(s.trim()))
+      .filter((n) => !isNaN(n));
   }
 
   /**
@@ -1923,9 +2290,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   updateOpeningCalculationColumns(event: Event): void {
     const input = (event.target as HTMLInputElement).value;
     this.balanceConfig.openingBalanceRule.calculationColumns = input
-      .split(',')
-      .map(s => parseInt(s.trim()))
-      .filter(n => !isNaN(n));
+      .split(",")
+      .map((s) => parseInt(s.trim()))
+      .filter((n) => !isNaN(n));
   }
 
   /**
@@ -1937,8 +2304,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     }
     this.balanceConfig.closingBalanceRule.conditions.push({
       columnIndex: 0,
-      matchType: 'EQUALS',
-      value: ''
+      matchType: "EQUALS",
+      value: "",
     });
   }
 
@@ -1960,8 +2327,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     }
     this.balanceConfig.openingBalanceRule.conditions.push({
       columnIndex: 0,
-      matchType: 'EQUALS',
-      value: ''
+      matchType: "EQUALS",
+      value: "",
     });
   }
 
@@ -1980,26 +2347,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   onClosingBalanceConditionMatchTypeChange(condition: BalanceCondition): void {
     // Clear value field for types that don't need it
-    if (condition.matchType === 'IS_EMPTY' || condition.matchType === 'IS_NOT_EMPTY') {
+    if (
+      condition.matchType === "IS_EMPTY" ||
+      condition.matchType === "IS_NOT_EMPTY"
+    ) {
       condition.value = undefined;
       condition.regexPattern = undefined;
       condition.regexFlags = undefined;
     }
     // Clear regex fields for non-regex types
-    else if (condition.matchType !== 'REGEX') {
+    else if (condition.matchType !== "REGEX") {
       condition.regexPattern = undefined;
       condition.regexFlags = undefined;
       // Ensure value field exists for other types
       if (!condition.value) {
-        condition.value = '';
+        condition.value = "";
       }
     }
     // Clear value field for regex type
-    else if (condition.matchType === 'REGEX') {
+    else if (condition.matchType === "REGEX") {
       condition.value = undefined;
       // Ensure regex fields exist
       if (!condition.regexPattern) {
-        condition.regexPattern = '';
+        condition.regexPattern = "";
       }
     }
   }
@@ -2010,26 +2380,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   onOpeningBalanceConditionMatchTypeChange(condition: BalanceCondition): void {
     // Clear value field for types that don't need it
-    if (condition.matchType === 'IS_EMPTY' || condition.matchType === 'IS_NOT_EMPTY') {
+    if (
+      condition.matchType === "IS_EMPTY" ||
+      condition.matchType === "IS_NOT_EMPTY"
+    ) {
       condition.value = undefined;
       condition.regexPattern = undefined;
       condition.regexFlags = undefined;
     }
     // Clear regex fields for non-regex types
-    else if (condition.matchType !== 'REGEX') {
+    else if (condition.matchType !== "REGEX") {
       condition.regexPattern = undefined;
       condition.regexFlags = undefined;
       // Ensure value field exists for other types
       if (!condition.value) {
-        condition.value = '';
+        condition.value = "";
       }
     }
     // Clear value field for regex type
-    else if (condition.matchType === 'REGEX') {
+    else if (condition.matchType === "REGEX") {
       condition.value = undefined;
       // Ensure regex fields exist
       if (!condition.regexPattern) {
-        condition.regexPattern = '';
+        condition.regexPattern = "";
       }
     }
   }
@@ -2040,44 +2413,44 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   onClosingBalanceExtractionMethodChange(): void {
     const rule = this.balanceConfig.closingBalanceRule;
-    
+
     // Clear all method-specific fields first
     // RUNNING_BALANCE fields
-    if (rule.extractionMethod !== 'RUNNING_BALANCE') {
+    if (rule.extractionMethod !== "RUNNING_BALANCE") {
       rule.useConditionalFiltering = false;
       rule.conditions = [];
     }
-    
+
     // STATIC_VALUE fields
-    if (rule.extractionMethod !== 'STATIC_VALUE') {
+    if (rule.extractionMethod !== "STATIC_VALUE") {
       rule.staticColumnIndex = undefined;
       rule.staticRowNumber = undefined;
     }
-    
+
     // ROW_IDENTIFIER fields
-    if (rule.extractionMethod !== 'ROW_IDENTIFIER') {
+    if (rule.extractionMethod !== "ROW_IDENTIFIER") {
       rule.identifierColumnIndex = undefined;
       rule.identifierValue = undefined;
       rule.identifierMatchType = undefined;
       rule.valueColumnIndex = undefined;
     }
-    
+
     // REGEX_EXTRACTION fields
-    if (rule.extractionMethod !== 'REGEX_EXTRACTION') {
+    if (rule.extractionMethod !== "REGEX_EXTRACTION") {
       rule.regexPattern = undefined;
       rule.regexFlags = undefined;
       rule.regexColumnIndex = undefined;
       rule.regexCaptureGroup = undefined;
     }
-    
+
     // CALCULATION fields
-    if (rule.extractionMethod !== 'CALCULATION') {
+    if (rule.extractionMethod !== "CALCULATION") {
       rule.calculationExpression = undefined;
       rule.calculationColumns = undefined;
     }
-    
+
     // XML_EXTRACTION fields
-    if (rule.extractionMethod !== 'XML_EXTRACTION') {
+    if (rule.extractionMethod !== "XML_EXTRACTION") {
       rule.xmlRecordPath = undefined;
       rule.xmlValuePath = undefined;
       rule.xmlConditionPath = undefined;
@@ -2091,44 +2464,44 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   onOpeningBalanceExtractionMethodChange(): void {
     const rule = this.balanceConfig.openingBalanceRule;
-    
+
     // Clear all method-specific fields first
     // RUNNING_BALANCE fields
-    if (rule.extractionMethod !== 'RUNNING_BALANCE') {
+    if (rule.extractionMethod !== "RUNNING_BALANCE") {
       rule.useConditionalFiltering = false;
       rule.conditions = [];
     }
-    
+
     // STATIC_VALUE fields
-    if (rule.extractionMethod !== 'STATIC_VALUE') {
+    if (rule.extractionMethod !== "STATIC_VALUE") {
       rule.staticColumnIndex = undefined;
       rule.staticRowNumber = undefined;
     }
-    
+
     // ROW_IDENTIFIER fields
-    if (rule.extractionMethod !== 'ROW_IDENTIFIER') {
+    if (rule.extractionMethod !== "ROW_IDENTIFIER") {
       rule.identifierColumnIndex = undefined;
       rule.identifierValue = undefined;
       rule.identifierMatchType = undefined;
       rule.valueColumnIndex = undefined;
     }
-    
+
     // REGEX_EXTRACTION fields
-    if (rule.extractionMethod !== 'REGEX_EXTRACTION') {
+    if (rule.extractionMethod !== "REGEX_EXTRACTION") {
       rule.regexPattern = undefined;
       rule.regexFlags = undefined;
       rule.regexColumnIndex = undefined;
       rule.regexCaptureGroup = undefined;
     }
-    
+
     // CALCULATION fields
-    if (rule.extractionMethod !== 'CALCULATION') {
+    if (rule.extractionMethod !== "CALCULATION") {
       rule.calculationExpression = undefined;
       rule.calculationColumns = undefined;
     }
-    
+
     // XML_EXTRACTION fields
-    if (rule.extractionMethod !== 'XML_EXTRACTION') {
+    if (rule.extractionMethod !== "XML_EXTRACTION") {
       rule.xmlRecordPath = undefined;
       rule.xmlValuePath = undefined;
       rule.xmlConditionPath = undefined;
@@ -2146,10 +2519,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       this.balancePreview = {
         openingBalance: null,
         closingBalance: null,
-        openingSource: '',
-        closingSource: '',
-        status: 'FAILED',
-        errors: []
+        openingSource: "",
+        closingSource: "",
+        status: "FAILED",
+        errors: [],
       };
     }
   }
@@ -2164,12 +2537,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Clear all method-specific fields
       rule.balanceColumnIndex = undefined;
       rule.useConditionalFiltering = false;
-      rule.searchDirection = 'LAST';
-      rule.conditionLogic = 'AND';
+      rule.searchDirection = "LAST";
+      rule.conditionLogic = "AND";
       rule.conditions = [];
       rule.staticColumnIndex = undefined;
       rule.staticRowNumber = undefined;
-      rule.staticRowPosition = 'LAST';
+      rule.staticRowPosition = "LAST";
       rule.identifierColumnIndex = undefined;
       rule.identifierValue = undefined;
       rule.identifierMatchType = undefined;
@@ -2180,10 +2553,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       rule.regexFlags = undefined;
       rule.regexColumnIndex = undefined;
       rule.regexCaptureGroup = 1;
-      rule.xmlRecordPath = '';
-      rule.xmlValuePath = 'Amt';
-      rule.xmlConditionPath = 'Tp.CdOrPrtry.Cd';
-      rule.xmlConditionValue = 'CLBD';
+      rule.xmlRecordPath = "";
+      rule.xmlValuePath = "Amt";
+      rule.xmlConditionPath = "Tp.CdOrPrtry.Cd";
+      rule.xmlConditionValue = "CLBD";
       rule.fallbackValue = undefined;
       rule.description = undefined;
     }
@@ -2199,12 +2572,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Clear all method-specific fields
       rule.balanceColumnIndex = undefined;
       rule.useConditionalFiltering = false;
-      rule.searchDirection = 'FIRST';
-      rule.conditionLogic = 'AND';
+      rule.searchDirection = "FIRST";
+      rule.conditionLogic = "AND";
       rule.conditions = [];
       rule.staticColumnIndex = undefined;
       rule.staticRowNumber = undefined;
-      rule.staticRowPosition = 'FIRST';
+      rule.staticRowPosition = "FIRST";
       rule.identifierColumnIndex = undefined;
       rule.identifierValue = undefined;
       rule.identifierMatchType = undefined;
@@ -2215,10 +2588,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       rule.regexFlags = undefined;
       rule.regexColumnIndex = undefined;
       rule.regexCaptureGroup = 1;
-      rule.xmlRecordPath = '';
-      rule.xmlValuePath = 'Amt';
-      rule.xmlConditionPath = 'Tp.CdOrPrtry.Cd';
-      rule.xmlConditionValue = 'PRCD';
+      rule.xmlRecordPath = "";
+      rule.xmlValuePath = "Amt";
+      rule.xmlConditionPath = "Tp.CdOrPrtry.Cd";
+      rule.xmlConditionValue = "PRCD";
       rule.fallbackValue = undefined;
       rule.description = undefined;
     }
@@ -2230,8 +2603,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   onClosingBalanceConditionalFilteringToggle(enabled: boolean): void {
     if (!enabled) {
-      this.balanceConfig.closingBalanceRule.searchDirection = 'LAST';
-      this.balanceConfig.closingBalanceRule.conditionLogic = 'AND';
+      this.balanceConfig.closingBalanceRule.searchDirection = "LAST";
+      this.balanceConfig.closingBalanceRule.conditionLogic = "AND";
       this.balanceConfig.closingBalanceRule.conditions = [];
     }
   }
@@ -2242,8 +2615,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    */
   onOpeningBalanceConditionalFilteringToggle(enabled: boolean): void {
     if (!enabled) {
-      this.balanceConfig.openingBalanceRule.searchDirection = 'FIRST';
-      this.balanceConfig.openingBalanceRule.conditionLogic = 'AND';
+      this.balanceConfig.openingBalanceRule.searchDirection = "FIRST";
+      this.balanceConfig.openingBalanceRule.conditionLogic = "AND";
       this.balanceConfig.openingBalanceRule.conditions = [];
     }
   }
@@ -2253,28 +2626,30 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    * Clear type-specific fields when switching filter types
    */
   onLineFilterTypeChange(filter: LineFilter): void {
-    const filterType = LINE_IDENTIFIER_TYPES.find(t => t.value === filter.type);
-    
+    const filterType = LINE_IDENTIFIER_TYPES.find(
+      (t) => t.value === filter.type,
+    );
+
     // Clear value if new type doesn't need it
     if (!filterType?.needsValue) {
-      filter.value = '';
+      filter.value = "";
     }
-    
+
     // Clear regex fields if not a regex type
     if (!filterType?.isRegex) {
-      filter.regexFlags = '';
+      filter.regexFlags = "";
       filter.captureGroup = 0;
     }
-    
+
     // Reset column settings if type doesn't support column filtering
-    if (!filterType?.supportsColumn && filter.applyTo === 'column') {
-      filter.applyTo = 'entire_line';
+    if (!filterType?.supportsColumn && filter.applyTo === "column") {
+      filter.applyTo = "entire_line";
       filter.columnIndex = undefined;
     }
-    
+
     // Set default action for skip types
-    if (filter.type === 'skip_header' || filter.type === 'skip_footer') {
-      filter.action = 'EXCLUDE';
+    if (filter.type === "skip_header" || filter.type === "skip_footer") {
+      filter.action = "EXCLUDE";
     }
   }
 
@@ -2283,14 +2658,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    * Clear column index when switching to entire_line
    */
   onLineFilterApplyToChange(filter: LineFilter): void {
-    if (filter.applyTo === 'entire_line') {
+    if (filter.applyTo === "entire_line") {
       filter.columnIndex = undefined;
-    } else if (filter.applyTo === 'column') {
+    } else if (filter.applyTo === "column") {
       // Validate that current filter type supports column filtering
-      const filterType = LINE_IDENTIFIER_TYPES.find(t => t.value === filter.type);
+      const filterType = LINE_IDENTIFIER_TYPES.find(
+        (t) => t.value === filter.type,
+      );
       if (!filterType?.supportsColumn) {
         // Revert to entire_line if type doesn't support columns
-        filter.applyTo = 'entire_line';
+        filter.applyTo = "entire_line";
         filter.columnIndex = undefined;
       } else if (filter.columnIndex === undefined) {
         // Set default column index if not set
@@ -2327,29 +2704,31 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     try {
       const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(this.xmlContent, 'text/xml');
+      const xmlDoc = parser.parseFromString(this.xmlContent, "text/xml");
 
       // Navigate to balance record path
-      const pathParts = rule.xmlRecordPath.split('.');
+      const pathParts = rule.xmlRecordPath.split(".");
       let currentNodes: Element[] = [xmlDoc.documentElement];
 
       for (let i = 1; i < pathParts.length; i++) {
         const tagName = pathParts[i];
         const nextNodes: Element[] = [];
 
-        currentNodes.forEach(node => {
+        currentNodes.forEach((node) => {
           let found = Array.from(node.getElementsByTagName(tagName));
-          
-          if (found.length === 0 && tagName.includes(':')) {
-            const localName = tagName.split(':')[1];
+
+          if (found.length === 0 && tagName.includes(":")) {
+            const localName = tagName.split(":")[1];
             found = Array.from(node.getElementsByTagName(localName));
           }
-          
+
           if (found.length === 0) {
-            const allElements = Array.from(node.getElementsByTagName('*'));
-            found = allElements.filter(el => {
-              const localName = el.localName || el.tagName.split(':').pop();
-              return localName === tagName || localName === tagName.split(':').pop();
+            const allElements = Array.from(node.getElementsByTagName("*"));
+            found = allElements.filter((el) => {
+              const localName = el.localName || el.tagName.split(":").pop();
+              return (
+                localName === tagName || localName === tagName.split(":").pop()
+              );
             });
           }
 
@@ -2368,8 +2747,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       if (rule.xmlConditionPath && rule.xmlConditionValue) {
         for (const node of currentNodes) {
-          const conditionElement = this.getElementByPath(node, rule.xmlConditionPath);
-          if (conditionElement && conditionElement.textContent?.trim() === rule.xmlConditionValue) {
+          const conditionElement = this.getElementByPath(
+            node,
+            rule.xmlConditionPath,
+          );
+          if (
+            conditionElement &&
+            conditionElement.textContent?.trim() === rule.xmlConditionValue
+          ) {
             targetNode = node;
             break;
           }
@@ -2386,32 +2771,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Extract value
       const valueElement = this.getElementByPath(targetNode, rule.xmlValuePath);
       if (valueElement) {
-        const valueText = valueElement.textContent?.trim() || '';
-        const value = parseFloat(valueText.replace(/,/g, ''));
+        const valueText = valueElement.textContent?.trim() || "";
+        const value = parseFloat(valueText.replace(/,/g, ""));
         return isNaN(value) ? null : value;
       }
 
       return null;
-
     } catch (error: any) {
       return null;
     }
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   /** ------------------------------------------------------------------------------------------------------------ */
   /**                                  Load basic File Configs for Edit                                            */
@@ -2420,9 +2789,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     this.loadingGLMaintenances = true;
     this.configService
       .getAllGLAccounts()
-      .pipe(
-        finalize(() => (this.loadingGLMaintenances = false))
-      )
+      .pipe(finalize(() => (this.loadingGLMaintenances = false)))
       .subscribe({
         next: (response) => {
           const data = response.result?.data || response;
@@ -2433,18 +2800,24 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                 code: item.glNumber,
               }))
             : [];
-          
+
           // If we're in edit mode and basicConfig.glMaintenanceId is set, update the search control and name
-          if (this.basicConfig.glMaintenanceId && this.glMaintenances.length > 0) {
-            const glMaintenance = this.glMaintenances.find(gl => gl.id === this.basicConfig.glMaintenanceId);
+          if (
+            this.basicConfig.glMaintenanceId &&
+            this.glMaintenances.length > 0
+          ) {
+            const glMaintenance = this.glMaintenances.find(
+              (gl) => gl.id === this.basicConfig.glMaintenanceId,
+            );
             if (glMaintenance) {
-              this.glMaintenanceSearchControl = this.displayGLMaintenance(glMaintenance);
-              this.basicConfig.glMaintenanceName = glMaintenance.name;  // Update the name for configuration summary
+              this.glMaintenanceSearchControl =
+                this.displayGLMaintenance(glMaintenance);
+              this.basicConfig.glMaintenanceName = glMaintenance.name; // Update the name for configuration summary
             }
           }
         },
         error: (error) => {
-          this.snackBar.showErrorNotification('Failed to load GL Maintenances');
+          this.snackBar.showErrorNotification("Failed to load GL Maintenances");
         },
       });
   }
@@ -2454,17 +2827,17 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   private _filterGLMaintenances(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.glMaintenances;
+    if (typeof value !== "string") return this.glMaintenances;
     const filterValue = value.toLowerCase();
     return this.glMaintenances.filter(
       (gl) =>
         gl.name.toLowerCase().includes(filterValue) ||
-        (gl.code && gl.code.toLowerCase().includes(filterValue))
+        (gl.code && gl.code.toLowerCase().includes(filterValue)),
     );
   }
 
   displayGLMaintenance = (item: LookupItem): string => {
-    return item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
+    return item ? `${item.name}${item.code ? " (" + item.code + ")" : ""}` : "";
   };
 
   onGLMaintenanceSelected(gl: LookupItem): void {
@@ -2477,65 +2850,73 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   onGLMaintenanceSearchChange(value: string): void {
     // Check if the entered value matches any GL Maintenance
     const matchedGL = this.glMaintenances.find(
-      gl => this.displayGLMaintenance(gl) === value
+      (gl) => this.displayGLMaintenance(gl) === value,
     );
-    
+
     if (matchedGL) {
       this.onGLMaintenanceSelected(matchedGL);
       // Reset file config when GL Maintenance changes
       this.basicConfig.fileConfigId = null;
-      this.basicConfig.fileConfigName = '';
-      this.basicConfig.sourceType = '';
+      this.basicConfig.fileConfigName = "";
+      this.basicConfig.sourceType = "";
       // Fetch file configs for the selected GL Maintenance
       this.fetchFileConfigs(matchedGL.id);
     } else {
       // Clear the selection if no match
       this.basicConfig.glMaintenanceId = null;
-      this.basicConfig.glMaintenanceName = '';
+      this.basicConfig.glMaintenanceName = "";
       this.basicConfig.fileConfigId = null;
-      this.basicConfig.fileConfigName = '';
-      this.basicConfig.sourceType = '';
+      this.basicConfig.fileConfigName = "";
+      this.basicConfig.sourceType = "";
       this.fileConfigs = [];
     }
   }
 
   fetchFileConfigs(glMaintenanceId: number) {
     this.loadingFileConfigs = true;
-    this.configService.getAllFileConfigurations().pipe(
-      finalize(() => this.loadingFileConfigs = false)
-    ).subscribe({
-      next: (response) => {
-        if (response.success && response.result?.data) {
-          // Filter file configs by glMaintenanceId
-          this.fileConfigs = response.result.data.filter(
-            (fc: any) => fc.glMaintenanceId === glMaintenanceId
+    this.configService
+      .getAllFileConfigurations()
+      .pipe(finalize(() => (this.loadingFileConfigs = false)))
+      .subscribe({
+        next: (response) => {
+          if (response.success && response.result?.data) {
+            // Filter file configs by glMaintenanceId
+            this.fileConfigs = response.result.data.filter(
+              (fc: any) => fc.glMaintenanceId === glMaintenanceId,
+            );
+          } else {
+            this.fileConfigs = [];
+          }
+        },
+        error: (error) => {
+          this.snackBar.showErrorNotification(
+            "Failed to load file configurations",
           );
-        } else {
           this.fileConfigs = [];
-        }
-      },
-      error: (error) => {
-        this.snackBar.showErrorNotification('Failed to load file configurations');
-        this.fileConfigs = [];
-      }
-    });
+        },
+      });
   }
 
   onFileConfigChange() {
-    const selectedConfig = this.fileConfigs.find(fc => fc.id === Number(this.basicConfig.fileConfigId));
+    const selectedConfig = this.fileConfigs.find(
+      (fc) => fc.id === Number(this.basicConfig.fileConfigId),
+    );
     if (selectedConfig) {
       this.basicConfig.fileConfigName = `${selectedConfig.fileName}${selectedConfig.fileExtension}`;
       this.basicConfig.sourceType = selectedConfig.sourceType;
-      
+
       // Auto-select appropriate delimiter for Excel files
       const fileExtension = selectedConfig.fileExtension?.toLowerCase();
-      if (fileExtension === '.xls' || fileExtension === '.xlsx') {
-        this.basicConfig.delimiter = '\u001F'; // ASCII Unit Separator for Excel
-        this.showAlert('Excel file detected - using safe delimiter for data extraction', 'info');
+      if (fileExtension === ".xls" || fileExtension === ".xlsx") {
+        this.basicConfig.delimiter = "\u001F"; // ASCII Unit Separator for Excel
+        this.showAlert(
+          "Excel file detected - using safe delimiter for data extraction",
+          "info",
+        );
       }
     } else {
-      this.basicConfig.fileConfigName = '';
-      this.basicConfig.sourceType = '';
+      this.basicConfig.fileConfigName = "";
+      this.basicConfig.sourceType = "";
     }
     this.onBasicConfigChange();
   }
@@ -2545,8 +2926,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     return this._filterGLMaintenances(this.glMaintenanceSearchControl);
   }
 
-
-
   /** ------------------------------------------------------------------------------------------------------------ */
   /**                                             Load Configs from Edit                                           */
   /** ------------------------------------------------------------------------------------------------------------ */
@@ -2555,23 +2934,30 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.service.getConfigurationByProductConfig(id).subscribe({
       next: (res: any) => {
-
-        this.editingConfigId = res.id
+        this.editingConfigId = res.id;
         const topConfigName = res.configName ?? null;
         const glMaintenanceId = res.glMaintenanceId ?? null;
         const fileConfigId = res.fileConfigId ?? null;
         const sourceType = res.sourceType || null; // Keep as null if not provided
-        const reconObj = (res.reconTypes && res.reconTypes.length) ? res.reconTypes[0] : null;
-        const mgtType = reconObj?.mgtType ?? ''; 
-        const fileTypeObj = (reconObj?.fileTypes && reconObj.fileTypes.length) ? reconObj.fileTypes[0] : null;
+        const reconObj =
+          res.reconTypes && res.reconTypes.length ? res.reconTypes[0] : null;
+        const mgtType = reconObj?.mgtType ?? "";
+        const fileTypeObj =
+          reconObj?.fileTypes && reconObj.fileTypes.length
+            ? reconObj.fileTypes[0]
+            : null;
         const lineFiltersArray = fileTypeObj?.lineFilters || [];
-        const tranTypeFilterObj = fileTypeObj?.trantypeFilter ? fileTypeObj.trantypeFilter : null;
+        const tranTypeFilterObj = fileTypeObj?.trantypeFilter
+          ? fileTypeObj.trantypeFilter
+          : null;
         const referencePipeline = fileTypeObj?.referencePipeline;
 
         // Look up GL Maintenance name from the loaded list
-        let glMaintenanceName = '';
+        let glMaintenanceName = "";
         if (glMaintenanceId && this.glMaintenances.length > 0) {
-          const glMaintenance = this.glMaintenances.find(gl => gl.id === glMaintenanceId);
+          const glMaintenance = this.glMaintenances.find(
+            (gl) => gl.id === glMaintenanceId,
+          );
           if (glMaintenance) {
             glMaintenanceName = glMaintenance.name;
             // Fetch file configs for this GL Maintenance
@@ -2580,7 +2966,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         }
 
         // Look up file config name (will be set after file configs load)
-        let fileConfigName = '';
+        let fileConfigName = "";
 
         this.basicConfig = {
           glMaintenanceId: glMaintenanceId,
@@ -2589,17 +2975,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           fileConfigName: fileConfigName,
           sourceType: sourceType,
           mgtType: mgtType,
-          parsingMethod: fileTypeObj?.parsingMethod ?? 'delimited',
-          delimiter: fileTypeObj?.delimiter ?? '',
-          customDelimiter: fileTypeObj?.customDelimiter ?? '',
-          amountFormat: fileTypeObj?.amountFormat ?? 'single_column',
-          totalColumns: fileTypeObj?.totalColumns ?? 0
+          parsingMethod: fileTypeObj?.parsingMethod ?? "delimited",
+          delimiter: fileTypeObj?.delimiter ?? "",
+          customDelimiter: fileTypeObj?.customDelimiter ?? "",
+          amountFormat: fileTypeObj?.amountFormat ?? "single_column",
+          totalColumns: fileTypeObj?.totalColumns ?? 0,
         };
-        
+
         // Set file config name and sourceType after file configs are loaded
         if (fileConfigId) {
           setTimeout(() => {
-            const fileConfig = this.fileConfigs.find(fc => fc.id === fileConfigId);
+            const fileConfig = this.fileConfigs.find(
+              (fc) => fc.id === fileConfigId,
+            );
             if (fileConfig) {
               this.basicConfig.fileConfigName = `${fileConfig.fileName}${fileConfig.fileExtension}`;
               // Always set sourceType from file config (source of truth)
@@ -2607,122 +2995,157 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             }
           }, 500);
         }
-        
+
         // Set GL maintenance search control for display
         if (glMaintenanceId && this.glMaintenances.length > 0) {
-          const glMaintenance = this.glMaintenances.find(gl => gl.id === glMaintenanceId);
+          const glMaintenance = this.glMaintenances.find(
+            (gl) => gl.id === glMaintenanceId,
+          );
           if (glMaintenance) {
-            this.glMaintenanceSearchControl = this.displayGLMaintenance(glMaintenance);
+            this.glMaintenanceSearchControl =
+              this.displayGLMaintenance(glMaintenance);
           }
         }
 
         this.lineConfig = {
           lineFilterId: null,
           // Use lineFilters directly from response with migration for backward compatibility
-          lineFilters: lineFiltersArray.length > 0 ? lineFiltersArray.map((filter: any) => {
-            // Detect if it's a legacy negated type (not_contains, not_equals, etc.)
-            const isLegacyNegated = filter.type && filter.type.startsWith('not_');
-            const baseType = isLegacyNegated ? filter.type.replace('not_', '') : filter.type;
-            
-            // Determine default action based on filter type
-            const defaultAction = ['skip_header', 'skip_footer'].includes(filter.type) ? 'EXCLUDE' : 'INCLUDE';
-            
-            return {
-              id: filter.id ?? null,
-              type: baseType, // Remove 'not_' prefix if present
-              value: filter.value || '',
-              enabled: filter.enabled ?? true,
-              priority: filter.priority,
-              
-              // New fields with backward-compatible defaults
-              applyTo: filter.applyTo || 'entire_line',
-              columnIndex: filter.columnIndex,
-              negate: filter.negate ?? isLegacyNegated, // Migrate from type name
-              logicOperator: filter.logicOperator || 'AND',
-              groupId: filter.groupId,
-              groupLogic: filter.groupLogic,
-              action: filter.action || defaultAction,
-              caseSensitive: filter.caseSensitive ?? true,
-              
-              // Regex fields (backward compatible)
-              regexFlags: filter.regexFlags || '',
-              captureGroup: filter.captureGroup ?? 0,
-              
-              // Documentation
-              description: filter.description
-            };
-          }) : [],
+          lineFilters:
+            lineFiltersArray.length > 0
+              ? lineFiltersArray.map((filter: any) => {
+                  // Detect if it's a legacy negated type (not_contains, not_equals, etc.)
+                  const isLegacyNegated =
+                    filter.type && filter.type.startsWith("not_");
+                  const baseType = isLegacyNegated
+                    ? filter.type.replace("not_", "")
+                    : filter.type;
+
+                  // Determine default action based on filter type
+                  const defaultAction = ["skip_header", "skip_footer"].includes(
+                    filter.type,
+                  )
+                    ? "EXCLUDE"
+                    : "INCLUDE";
+
+                  return {
+                    id: filter.id ?? null,
+                    type: baseType, // Remove 'not_' prefix if present
+                    value: filter.value || "",
+                    enabled: filter.enabled ?? true,
+                    priority: filter.priority,
+
+                    // New fields with backward-compatible defaults
+                    applyTo: filter.applyTo || "entire_line",
+                    columnIndex: filter.columnIndex,
+                    negate: filter.negate ?? isLegacyNegated, // Migrate from type name
+                    logicOperator: filter.logicOperator || "AND",
+                    groupId: filter.groupId,
+                    groupLogic: filter.groupLogic,
+                    action: filter.action || defaultAction,
+                    caseSensitive: filter.caseSensitive ?? true,
+
+                    // Regex fields (backward compatible)
+                    regexFlags: filter.regexFlags || "",
+                    captureGroup: filter.captureGroup ?? 0,
+
+                    // Documentation
+                    description: filter.description,
+                  };
+                })
+              : [],
           skipHeaderLines: 0, // Deprecated - kept for backward compatibility
           skipFooterLines: 0, // Deprecated - kept for backward compatibility
 
-          tranTypeFilterId: tranTypeFilterObj?.id ?? '',
-          tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? '',
-          tranTypeIdentifierValue: tranTypeFilterObj?.tranTypeIdentifierValue ?? '',
-          staticTranType: tranTypeFilterObj?.staticTranType ?? 'D',
-          
+          tranTypeFilterId: tranTypeFilterObj?.id ?? "",
+          tranTypeIdentifier: tranTypeFilterObj?.tranTypeIdentifier ?? "",
+          tranTypeIdentifierValue:
+            tranTypeFilterObj?.tranTypeIdentifierValue ?? "",
+          staticTranType: tranTypeFilterObj?.staticTranType ?? "D",
+
           // Backward compatible migration for identifiers
-          debitIdentifier: '', // Used as input field only
-          creditIdentifier: '', // Used as input field only
-          debitIdentifiers: tranTypeFilterObj?.debitIdentifiers || 
-                           (tranTypeFilterObj?.debitIdentifier ? [tranTypeFilterObj.debitIdentifier] : []),
-          creditIdentifiers: tranTypeFilterObj?.creditIdentifiers || 
-                            (tranTypeFilterObj?.creditIdentifier ? [tranTypeFilterObj.creditIdentifier] : []),
+          debitIdentifier: "", // Used as input field only
+          creditIdentifier: "", // Used as input field only
+          debitIdentifiers:
+            tranTypeFilterObj?.debitIdentifiers ||
+            (tranTypeFilterObj?.debitIdentifier
+              ? [tranTypeFilterObj.debitIdentifier]
+              : []),
+          creditIdentifiers:
+            tranTypeFilterObj?.creditIdentifiers ||
+            (tranTypeFilterObj?.creditIdentifier
+              ? [tranTypeFilterObj.creditIdentifier]
+              : []),
           // Negative amount handling
           hasNegativeAmounts: tranTypeFilterObj?.hasNegativeAmounts || false,
-          negativeAmountHandling: tranTypeFilterObj?.negativeAmountHandling || 'ignore',
-          
-          colName: tranTypeFilterObj?.colName ?? ''
-        }
+          negativeAmountHandling:
+            tranTypeFilterObj?.negativeAmountHandling || "ignore",
 
+          // Unmatched/inverse fallback
+          unmatchedTranType: tranTypeFilterObj?.unmatchedTranType || "unknown",
+
+          // Per-side identification methods (fall back to global tranTypeIdentifier)
+          debitIdentifierMethod:
+            tranTypeFilterObj?.debitIdentifierMethod ||
+            tranTypeFilterObj?.tranTypeIdentifier ||
+            "column",
+          creditIdentifierMethod:
+            tranTypeFilterObj?.creditIdentifierMethod ||
+            tranTypeFilterObj?.tranTypeIdentifier ||
+            "column",
+
+          colName: tranTypeFilterObj?.colName ?? "",
+        };
 
         if (referencePipeline) {
-          
           this.referencePipeline = {
             id: referencePipeline.id,
             createdBy: referencePipeline.createdBy,
             createdAt: referencePipeline.createdAt,
             updatedBy: referencePipeline.updatedBy,
             updatedAt: referencePipeline.updatedAt,
-            rules: []
+            rules: [],
           };
 
-          this.pipeline = (referencePipeline.rules || []).map((r: any, index: number) => ({
-            id: r.id,
-            type: r.type,
-            name: r.name,
-            fallbackValue: r.fallbackValue || '',
-            priorityOrder: r.priorityOrder || index + 1,
-            conditionLogic: r.conditionLogic || 'AND',
+          this.pipeline = (referencePipeline.rules || []).map(
+            (r: any, index: number) =>
+              ({
+                id: r.id,
+                type: r.type,
+                name: r.name,
+                fallbackValue: r.fallbackValue || "",
+                priorityOrder: r.priorityOrder || index + 1,
+                conditionLogic: r.conditionLogic || "AND",
 
-            // Conditions
-            conditions: (r.conditions || []).map((c: any) => ({
-              col: c.col ?? 0,
-              operator: c.operator,
-              value: c.value || '',
-              caseSensitive: c.caseSensitive ?? false
-            })),
+                // Conditions
+                conditions: (r.conditions || []).map((c: any) => ({
+                  col: c.col ?? 0,
+                  operator: c.operator,
+                  value: c.value || "",
+                  caseSensitive: c.caseSensitive ?? false,
+                })),
 
-            // Rule-type specific fields
-            colIndex: r.colIndex ?? undefined,
-            startPosition: r.startPosition ?? undefined,  // For fixed_width
-            endPosition: r.endPosition ?? undefined,      // For fixed_width
-            regex: r.regex ?? '',
-            flags: r.flags ?? '',
-            captureGroup: r.captureGroup ?? 1,
+                // Rule-type specific fields
+                colIndex: r.colIndex ?? undefined,
+                startPosition: r.startPosition ?? undefined, // For fixed_width
+                endPosition: r.endPosition ?? undefined, // For fixed_width
+                regex: r.regex ?? "",
+                flags: r.flags ?? "",
+                captureGroup: r.captureGroup ?? 1,
 
-            substrStart: r.substrStart ?? undefined,
-            substrLen: r.substrLen ?? undefined,
-            trim: r.trimResult ?? true,
+                substrStart: r.substrStart ?? undefined,
+                substrLen: r.substrLen ?? undefined,
+                trim: r.trimResult ?? true,
 
-            colIndexes: r.cols || [],
-            sep: r.valueSeparator || '',
-            prefix: r.prefix || '',
-            suffix: r.suffix || '',
-            
-            // XML-specific fields
-            xmlPath: r.xmlPath ?? undefined,
-            attributeName: r.attributeName ?? undefined
-          } as Rule));
+                colIndexes: r.cols || [],
+                sep: r.valueSeparator || "",
+                prefix: r.prefix || "",
+                suffix: r.suffix || "",
+
+                // XML-specific fields
+                xmlPath: r.xmlPath ?? undefined,
+                attributeName: r.attributeName ?? undefined,
+              }) as Rule,
+          );
 
           // Always re-run preview so RRN column shows correct values
           // Sometimes preview rows may not yet be populated when navigating into edit mode
@@ -2739,7 +3162,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           const interval = setInterval(() => {
             attempts++;
             if (this.rows && this.rows.length > 0) {
-              try { this.runPreview(); } catch (e) { /* ignore */ }
+              try {
+                this.runPreview();
+              } catch (e) {
+                /* ignore */
+              }
               clearInterval(interval);
             } else if (attempts >= maxAttempts) {
               clearInterval(interval);
@@ -2756,85 +3183,136 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           this.balanceConfig = {
             id: balanceConfigObj.id ?? null,
             enabled: balanceConfigObj.enabled ?? false,
-            openingBalanceRule: balanceConfigObj.openingBalanceRule ? {
-              id: balanceConfigObj.openingBalanceRule.id ?? null,
-              balanceType: 'OPENING',
-              enabled: balanceConfigObj.openingBalanceRule.enabled ?? false,
-              extractionMethod: balanceConfigObj.openingBalanceRule.extractionMethod ?? 'RUNNING_BALANCE',
-              balanceColumnIndex: balanceConfigObj.openingBalanceRule.balanceColumnIndex,
-              staticColumnIndex: balanceConfigObj.openingBalanceRule.staticColumnIndex,
-              staticRowPosition: balanceConfigObj.openingBalanceRule.staticRowPosition ?? 'FIRST',
-              staticRowNumber: balanceConfigObj.openingBalanceRule.staticRowNumber,
-              identifierColumnIndex: balanceConfigObj.openingBalanceRule.identifierColumnIndex,
-              identifierValue: balanceConfigObj.openingBalanceRule.identifierValue,
-              identifierMatchType: balanceConfigObj.openingBalanceRule.identifierMatchType ?? 'CONTAINS',
-              valueColumnIndex: balanceConfigObj.openingBalanceRule.valueColumnIndex,
-              calculationExpression: balanceConfigObj.openingBalanceRule.calculationExpression,
-              calculationColumns: balanceConfigObj.openingBalanceRule.calculationColumns,
-              regexPattern: balanceConfigObj.openingBalanceRule.regexPattern,
-              regexFlags: balanceConfigObj.openingBalanceRule.regexFlags,
-              regexColumnIndex: balanceConfigObj.openingBalanceRule.regexColumnIndex,
-              regexCaptureGroup: balanceConfigObj.openingBalanceRule.regexCaptureGroup ?? 1,
-              xmlRecordPath: balanceConfigObj.openingBalanceRule.xmlRecordPath ?? '',
-              xmlValuePath: balanceConfigObj.openingBalanceRule.xmlValuePath ?? 'Amt',
-              xmlConditionPath: balanceConfigObj.openingBalanceRule.xmlConditionPath ?? 'Tp.CdOrPrtry.Cd',
-              xmlConditionValue: balanceConfigObj.openingBalanceRule.xmlConditionValue ?? 'PRCD',
-              fallbackValue: balanceConfigObj.openingBalanceRule.fallbackValue,
-              description: balanceConfigObj.openingBalanceRule.description
-            } : {
-              // Default disabled opening balance rule when null from backend
-              balanceType: 'OPENING',
-              enabled: false,
-              extractionMethod: 'RUNNING_BALANCE',
-              staticRowPosition: 'FIRST',
-              identifierMatchType: 'CONTAINS',
-              regexCaptureGroup: 1,
-              xmlRecordPath: '',
-              xmlValuePath: 'Amt',
-              xmlConditionPath: 'Tp.CdOrPrtry.Cd',
-              xmlConditionValue: 'PRCD'
-            },
-            closingBalanceRule: balanceConfigObj.closingBalanceRule ? {
-              id: balanceConfigObj.closingBalanceRule.id ?? null,
-              balanceType: 'CLOSING',
-              enabled: balanceConfigObj.closingBalanceRule.enabled ?? true,
-              extractionMethod: balanceConfigObj.closingBalanceRule.extractionMethod ?? 'RUNNING_BALANCE',
-              balanceColumnIndex: balanceConfigObj.closingBalanceRule.balanceColumnIndex,
-              staticColumnIndex: balanceConfigObj.closingBalanceRule.staticColumnIndex,
-              staticRowPosition: balanceConfigObj.closingBalanceRule.staticRowPosition ?? 'LAST',
-              staticRowNumber: balanceConfigObj.closingBalanceRule.staticRowNumber,
-              identifierColumnIndex: balanceConfigObj.closingBalanceRule.identifierColumnIndex,
-              identifierValue: balanceConfigObj.closingBalanceRule.identifierValue,
-              identifierMatchType: balanceConfigObj.closingBalanceRule.identifierMatchType ?? 'CONTAINS',
-              valueColumnIndex: balanceConfigObj.closingBalanceRule.valueColumnIndex,
-              calculationExpression: balanceConfigObj.closingBalanceRule.calculationExpression,
-              calculationColumns: balanceConfigObj.closingBalanceRule.calculationColumns,
-              regexPattern: balanceConfigObj.closingBalanceRule.regexPattern,
-              regexFlags: balanceConfigObj.closingBalanceRule.regexFlags,
-              regexColumnIndex: balanceConfigObj.closingBalanceRule.regexColumnIndex,
-              regexCaptureGroup: balanceConfigObj.closingBalanceRule.regexCaptureGroup ?? 1,
-              xmlRecordPath: balanceConfigObj.closingBalanceRule.xmlRecordPath ?? '',
-              xmlValuePath: balanceConfigObj.closingBalanceRule.xmlValuePath ?? 'Amt',
-              xmlConditionPath: balanceConfigObj.closingBalanceRule.xmlConditionPath ?? 'Tp.CdOrPrtry.Cd',
-              xmlConditionValue: balanceConfigObj.closingBalanceRule.xmlConditionValue ?? 'CLBD',
-              fallbackValue: balanceConfigObj.closingBalanceRule.fallbackValue,
-              description: balanceConfigObj.closingBalanceRule.description
-            } : {
-              // Default disabled closing balance rule when null from backend
-              balanceType: 'CLOSING',
-              enabled: false,
-              extractionMethod: 'RUNNING_BALANCE',
-              staticRowPosition: 'LAST',
-              identifierMatchType: 'CONTAINS',
-              regexCaptureGroup: 1,
-              xmlRecordPath: '',
-              xmlValuePath: 'Amt',
-              xmlConditionPath: 'Tp.CdOrPrtry.Cd',
-              xmlConditionValue: 'CLBD'
-            }
+            openingBalanceRule: balanceConfigObj.openingBalanceRule
+              ? {
+                  id: balanceConfigObj.openingBalanceRule.id ?? null,
+                  balanceType: "OPENING",
+                  enabled: balanceConfigObj.openingBalanceRule.enabled ?? false,
+                  extractionMethod:
+                    balanceConfigObj.openingBalanceRule.extractionMethod ??
+                    "RUNNING_BALANCE",
+                  balanceColumnIndex:
+                    balanceConfigObj.openingBalanceRule.balanceColumnIndex,
+                  staticColumnIndex:
+                    balanceConfigObj.openingBalanceRule.staticColumnIndex,
+                  staticRowPosition:
+                    balanceConfigObj.openingBalanceRule.staticRowPosition ??
+                    "FIRST",
+                  staticRowNumber:
+                    balanceConfigObj.openingBalanceRule.staticRowNumber,
+                  identifierColumnIndex:
+                    balanceConfigObj.openingBalanceRule.identifierColumnIndex,
+                  identifierValue:
+                    balanceConfigObj.openingBalanceRule.identifierValue,
+                  identifierMatchType:
+                    balanceConfigObj.openingBalanceRule.identifierMatchType ??
+                    "CONTAINS",
+                  valueColumnIndex:
+                    balanceConfigObj.openingBalanceRule.valueColumnIndex,
+                  calculationExpression:
+                    balanceConfigObj.openingBalanceRule.calculationExpression,
+                  calculationColumns:
+                    balanceConfigObj.openingBalanceRule.calculationColumns,
+                  regexPattern:
+                    balanceConfigObj.openingBalanceRule.regexPattern,
+                  regexFlags: balanceConfigObj.openingBalanceRule.regexFlags,
+                  regexColumnIndex:
+                    balanceConfigObj.openingBalanceRule.regexColumnIndex,
+                  regexCaptureGroup:
+                    balanceConfigObj.openingBalanceRule.regexCaptureGroup ?? 1,
+                  xmlRecordPath:
+                    balanceConfigObj.openingBalanceRule.xmlRecordPath ?? "",
+                  xmlValuePath:
+                    balanceConfigObj.openingBalanceRule.xmlValuePath ?? "Amt",
+                  xmlConditionPath:
+                    balanceConfigObj.openingBalanceRule.xmlConditionPath ??
+                    "Tp.CdOrPrtry.Cd",
+                  xmlConditionValue:
+                    balanceConfigObj.openingBalanceRule.xmlConditionValue ??
+                    "PRCD",
+                  fallbackValue:
+                    balanceConfigObj.openingBalanceRule.fallbackValue,
+                  description: balanceConfigObj.openingBalanceRule.description,
+                }
+              : {
+                  // Default disabled opening balance rule when null from backend
+                  balanceType: "OPENING",
+                  enabled: false,
+                  extractionMethod: "RUNNING_BALANCE",
+                  staticRowPosition: "FIRST",
+                  identifierMatchType: "CONTAINS",
+                  regexCaptureGroup: 1,
+                  xmlRecordPath: "",
+                  xmlValuePath: "Amt",
+                  xmlConditionPath: "Tp.CdOrPrtry.Cd",
+                  xmlConditionValue: "PRCD",
+                },
+            closingBalanceRule: balanceConfigObj.closingBalanceRule
+              ? {
+                  id: balanceConfigObj.closingBalanceRule.id ?? null,
+                  balanceType: "CLOSING",
+                  enabled: balanceConfigObj.closingBalanceRule.enabled ?? true,
+                  extractionMethod:
+                    balanceConfigObj.closingBalanceRule.extractionMethod ??
+                    "RUNNING_BALANCE",
+                  balanceColumnIndex:
+                    balanceConfigObj.closingBalanceRule.balanceColumnIndex,
+                  staticColumnIndex:
+                    balanceConfigObj.closingBalanceRule.staticColumnIndex,
+                  staticRowPosition:
+                    balanceConfigObj.closingBalanceRule.staticRowPosition ??
+                    "LAST",
+                  staticRowNumber:
+                    balanceConfigObj.closingBalanceRule.staticRowNumber,
+                  identifierColumnIndex:
+                    balanceConfigObj.closingBalanceRule.identifierColumnIndex,
+                  identifierValue:
+                    balanceConfigObj.closingBalanceRule.identifierValue,
+                  identifierMatchType:
+                    balanceConfigObj.closingBalanceRule.identifierMatchType ??
+                    "CONTAINS",
+                  valueColumnIndex:
+                    balanceConfigObj.closingBalanceRule.valueColumnIndex,
+                  calculationExpression:
+                    balanceConfigObj.closingBalanceRule.calculationExpression,
+                  calculationColumns:
+                    balanceConfigObj.closingBalanceRule.calculationColumns,
+                  regexPattern:
+                    balanceConfigObj.closingBalanceRule.regexPattern,
+                  regexFlags: balanceConfigObj.closingBalanceRule.regexFlags,
+                  regexColumnIndex:
+                    balanceConfigObj.closingBalanceRule.regexColumnIndex,
+                  regexCaptureGroup:
+                    balanceConfigObj.closingBalanceRule.regexCaptureGroup ?? 1,
+                  xmlRecordPath:
+                    balanceConfigObj.closingBalanceRule.xmlRecordPath ?? "",
+                  xmlValuePath:
+                    balanceConfigObj.closingBalanceRule.xmlValuePath ?? "Amt",
+                  xmlConditionPath:
+                    balanceConfigObj.closingBalanceRule.xmlConditionPath ??
+                    "Tp.CdOrPrtry.Cd",
+                  xmlConditionValue:
+                    balanceConfigObj.closingBalanceRule.xmlConditionValue ??
+                    "CLBD",
+                  fallbackValue:
+                    balanceConfigObj.closingBalanceRule.fallbackValue,
+                  description: balanceConfigObj.closingBalanceRule.description,
+                }
+              : {
+                  // Default disabled closing balance rule when null from backend
+                  balanceType: "CLOSING",
+                  enabled: false,
+                  extractionMethod: "RUNNING_BALANCE",
+                  staticRowPosition: "LAST",
+                  identifierMatchType: "CONTAINS",
+                  regexCaptureGroup: 1,
+                  xmlRecordPath: "",
+                  xmlValuePath: "Amt",
+                  xmlConditionPath: "Tp.CdOrPrtry.Cd",
+                  xmlConditionValue: "CLBD",
+                },
           };
         }
-
 
         if (fileTypeObj?.columns && Array.isArray(fileTypeObj.columns)) {
           this.initializeColumnMappings(fileTypeObj.columns);
@@ -2851,42 +3329,42 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.loading = false;
         this.snackBar.showErrorNotification(err.message);
-      }
+      },
     });
   }
 
-
   testPreview(): void {
-
     // Reset previewId to ensure a fresh preview request instead of using cached data
-    this.previewId = '';
+    this.previewId = "";
 
     const configData = this.buildConfigData();
 
     const params = new HttpParams()
-      .set('glMaintenanceId', this.basicConfig.glMaintenanceId?.toString() || '')
-      .set('fileConfigId', this.basicConfig.fileConfigId?.toString() || '')
-      .set('sourceType', this.basicConfig.sourceType)
-      .set('fileConfigId', this.basicConfig.fileConfigId?.toString() || '')
-      .set('sourceType', this.basicConfig.sourceType)
-      .set('mgtType', this.basicConfig.mgtType)
-      .set('reconDate', this.previewConfig.previewDate!)
-      .set('page', String(Math.max(0, this.currentPage - 1)))
-      .set('size', String(this.pageSize))
-      .set('searchValue', this.filterText)
-      .set('previewId', this.previewId)
-      .set('sort', this.sortKey)
-      .set('direction', this.sortDir);
-
+      .set(
+        "glMaintenanceId",
+        this.basicConfig.glMaintenanceId?.toString() || "",
+      )
+      .set("fileConfigId", this.basicConfig.fileConfigId?.toString() || "")
+      .set("sourceType", this.basicConfig.sourceType)
+      .set("fileConfigId", this.basicConfig.fileConfigId?.toString() || "")
+      .set("sourceType", this.basicConfig.sourceType)
+      .set("mgtType", this.basicConfig.mgtType)
+      .set("reconDate", this.previewConfig.previewDate!)
+      .set("page", String(Math.max(0, this.currentPage - 1)))
+      .set("size", String(this.pageSize))
+      .set("searchValue", this.filterText)
+      .set("previewId", this.previewId)
+      .set("sort", this.sortKey)
+      .set("direction", this.sortDir);
 
     this.previewLoading = true;
 
-    this.rows = []
-    this.headers = []
-    this.totalElements = 0
-    this.totalPages = 0
-    this.currentPage = 1
-    this.pageSize = 10
+    this.rows = [];
+    this.headers = [];
+    this.totalElements = 0;
+    this.totalPages = 0;
+    this.currentPage = 1;
+    this.pageSize = 10;
 
     this.loading = true;
     this.service.previewConfig(configData, params).subscribe({
@@ -2896,17 +3374,20 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
         //setup previewId - this is used to fetch data from backend cache since data is not stored in a db during preview
         if (!this.previewId) {
-          this.previewId = res.previewId
+          this.previewId = res.previewId;
         }
-
 
         this.headers = Array.isArray(res.headers) ? res.headers : [];
         this.rows = Array.isArray(res.rows) ? res.rows : [];
-        this.currentPage = (typeof res.page === 'number') ? (res.page + 1) : 1;
-        this.pageSize = (typeof res.size === 'number') ? res.size : this.pageSize;
+        this.currentPage = typeof res.page === "number" ? res.page + 1 : 1;
+        this.pageSize = typeof res.size === "number" ? res.size : this.pageSize;
         this.rowsPerPage = this.pageSize;
-        this.totalElements = (typeof res.totalElements === 'number') ? res.totalElements : 0;
-        this.totalPages = (typeof res.totalPages === 'number') ? res.totalPages : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
+        this.totalElements =
+          typeof res.totalElements === "number" ? res.totalElements : 0;
+        this.totalPages =
+          typeof res.totalPages === "number"
+            ? res.totalPages
+            : Math.max(1, Math.ceil(this.totalElements / this.pageSize));
 
         this.applyHeaderLabels();
 
@@ -2917,29 +3398,47 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       },
       error: (err: any) => {
         this.previewLoading = false;
-        this.previewLoaded = false; 
-        this.snackBar.showErrorNotification('Preview test failed: ' + (err?.error?.message));
-      }
+        this.previewLoaded = false;
+        this.snackBar.showErrorNotification(
+          "Preview test failed: " + err?.error?.message,
+        );
+      },
     });
   }
 
   private buildConfigData() {
     const columnsData = this.columnMappings.map((col: any) => {
-      const colIndex = col.colIndex === '' || col.colIndex === null ? null :
-        (typeof col.colIndex === 'string' ? parseInt(col.colIndex) : col.colIndex);
+      const colIndex =
+        col.colIndex === "" || col.colIndex === null
+          ? null
+          : typeof col.colIndex === "string"
+            ? parseInt(col.colIndex)
+            : col.colIndex;
 
-      const startPosition = col.startPosition === '' || col.startPosition === null ? null :
-        (typeof col.startPosition === 'string' ? parseInt(col.startPosition) : col.startPosition);
+      const startPosition =
+        col.startPosition === "" || col.startPosition === null
+          ? null
+          : typeof col.startPosition === "string"
+            ? parseInt(col.startPosition)
+            : col.startPosition;
 
-      const endPosition = col.endPosition === '' || col.endPosition === null ? null :
-        (typeof col.endPosition === 'string' ? parseInt(col.endPosition) : col.endPosition);
+      const endPosition =
+        col.endPosition === "" || col.endPosition === null
+          ? null
+          : typeof col.endPosition === "string"
+            ? parseInt(col.endPosition)
+            : col.endPosition;
 
       // Parse xmlPath to extract attributeName if format is "Tag@attribute"
       let xmlPath = col.xmlPath || null;
       let attributeName = null;
-      
-      if (col.extractionType === 'attribute' && xmlPath && xmlPath.includes('@')) {
-        const parts = xmlPath.split('@');
+
+      if (
+        col.extractionType === "attribute" &&
+        xmlPath &&
+        xmlPath.includes("@")
+      ) {
+        const parts = xmlPath.split("@");
         xmlPath = parts[0];
         attributeName = parts[1] || null;
       }
@@ -2958,18 +3457,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         xmlPath: xmlPath,
         extractionType: col.extractionType || null,
         attributeName: attributeName,
-        defaultValue: col.defaultValue || null
+        defaultValue: col.defaultValue || null,
       };
     });
 
     // Build lineFilters array with all new fields
-    const lineFilters = this.lineConfig.lineFilters.map(filter => ({
+    const lineFilters = this.lineConfig.lineFilters.map((filter) => ({
       id: filter.id ?? null,
       type: filter.type,
-      value: filter.value || '',
+      value: filter.value || "",
       enabled: filter.enabled,
       priority: filter.priority,
-      
+
       // New enhanced filtering fields
       applyTo: filter.applyTo,
       columnIndex: filter.columnIndex,
@@ -2979,13 +3478,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       groupLogic: filter.groupLogic,
       action: filter.action,
       caseSensitive: filter.caseSensitive,
-      
+
       // Regex fields
-      regexFlags: filter.regexFlags || '',
+      regexFlags: filter.regexFlags || "",
       captureGroup: filter.captureGroup ?? 0,
-      
+
       // Documentation
-      description: filter.description
+      description: filter.description,
     }));
 
     const trantypeFilter = {
@@ -2993,19 +3492,31 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       tranTypeIdentifier: this.lineConfig.tranTypeIdentifier,
       tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue,
       staticTranType: this.lineConfig.staticTranType,
-      
+
       // Send both legacy single identifiers and new array identifiers
-      debitIdentifier: this.lineConfig.debitIdentifiers.length > 0 ? this.lineConfig.debitIdentifiers[0] : '', // For backward compatibility
-      creditIdentifier: this.lineConfig.creditIdentifiers.length > 0 ? this.lineConfig.creditIdentifiers[0] : '', // For backward compatibility
+      debitIdentifier:
+        this.lineConfig.debitIdentifiers.length > 0
+          ? this.lineConfig.debitIdentifiers[0]
+          : "", // For backward compatibility
+      creditIdentifier:
+        this.lineConfig.creditIdentifiers.length > 0
+          ? this.lineConfig.creditIdentifiers[0]
+          : "", // For backward compatibility
       debitIdentifiers: this.lineConfig.debitIdentifiers,
       creditIdentifiers: this.lineConfig.creditIdentifiers,
       // Negative amount handling
       hasNegativeAmounts: this.lineConfig.hasNegativeAmounts,
       negativeAmountHandling: this.lineConfig.negativeAmountHandling,
-      
-      colName: this.lineConfig.colName,
-    }
 
+      // Unmatched/inverse fallback
+      unmatchedTranType: this.lineConfig.unmatchedTranType,
+
+      // Per-side identification methods
+      debitIdentifierMethod: this.lineConfig.debitIdentifierMethod,
+      creditIdentifierMethod: this.lineConfig.creditIdentifierMethod,
+
+      colName: this.lineConfig.colName,
+    };
 
     const rrnPipeline = {
       id: this.referencePipeline?.id ?? null,
@@ -3013,30 +3524,35 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       createdAt: this.referencePipeline?.createdAt ?? null,
       updatedBy: this.referencePipeline?.updatedBy ?? null,
       updatedAt: this.referencePipeline?.updatedAt ?? null,
-      rules: (this.pipeline || []).map(rule => {
+      rules: (this.pipeline || []).map((rule) => {
         // For XML, convert colIndexes to xmlPaths
         let cols: any[] = rule.colIndexes || [];
         let xmlPaths: string[] | null = null;
-        
-        if (this.basicConfig.parsingMethod === 'xml' && cols.length > 0) {
+
+        if (this.basicConfig.parsingMethod === "xml" && cols.length > 0) {
           // Map indices to XML paths
-          xmlPaths = cols.map((idx: number) => {
-            const column = this.columnMappings[idx];
-            if (column && column.xmlPath) {
-              // Parse xmlPath to get just the path (strip @attribute if present)
-              let xmlPath = column.xmlPath;
-              if (column.extractionType === 'attribute' && xmlPath.includes('@')) {
-                xmlPath = xmlPath.split('@')[0];
+          xmlPaths = cols
+            .map((idx: number) => {
+              const column = this.columnMappings[idx];
+              if (column && column.xmlPath) {
+                // Parse xmlPath to get just the path (strip @attribute if present)
+                let xmlPath = column.xmlPath;
+                if (
+                  column.extractionType === "attribute" &&
+                  xmlPath.includes("@")
+                ) {
+                  xmlPath = xmlPath.split("@")[0];
+                }
+                return xmlPath;
               }
-              return xmlPath;
-            }
-            return null;
-          }).filter((p: any) => p !== null) as string[];
-          
+              return null;
+            })
+            .filter((p: any) => p !== null) as string[];
+
           // For XML, don't send cols (indices), only send xmlPaths
           cols = [];
         }
-        
+
         return {
           id: rule.id ?? null,
           name: rule.name,
@@ -3044,10 +3560,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           fallbackValue: rule.fallbackValue || null,
           priorityOrder: rule.priorityOrder,
           colIndex: rule.colIndex ?? null,
-          conditionLogic: rule.conditionLogic || 'AND',
+          conditionLogic: rule.conditionLogic || "AND",
           startPosition: rule.startPosition ?? null,
           endPosition: rule.endPosition ?? null,
-          value: null,  // Not used in frontend currently
+          value: null, // Not used in frontend currently
           cols: cols,
           xmlPaths: xmlPaths,
           separator: rule.sep || null,
@@ -3061,99 +3577,157 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           trimResult: rule.trim ?? true,
           xmlPath: rule.xmlPath || null,
           attributeName: rule.attributeName || null,
-          conditions: (rule.conditions || []).map(cond => ({
+          conditions: (rule.conditions || []).map((cond) => ({
             col: cond.col,
             operator: cond.operator,
             value: cond.value,
-            caseSensitive: cond.caseSensitive ?? false
-          }))
+            caseSensitive: cond.caseSensitive ?? false,
+          })),
         };
-      })
-    }
+      }),
+    };
 
     // Build balance configuration
-    const balanceConfiguration = this.balanceConfig.enabled ? {
-      id: this.balanceConfig.id ?? null,
-      enabled: this.balanceConfig.enabled,
-      openingBalanceRule: this.balanceConfig.openingBalanceRule?.enabled ? {
-        id: this.balanceConfig.openingBalanceRule.id ?? null,
-        balanceType: this.balanceConfig.openingBalanceRule.balanceType,
-        enabled: this.balanceConfig.openingBalanceRule.enabled,
-        extractionMethod: this.balanceConfig.openingBalanceRule.extractionMethod,
-        balanceColumnIndex: this.balanceConfig.openingBalanceRule.balanceColumnIndex,
-        // NEW: Conditional filtering fields for RUNNING_BALANCE
-        useConditionalFiltering: this.balanceConfig.openingBalanceRule.useConditionalFiltering ?? false,
-        searchDirection: this.balanceConfig.openingBalanceRule.searchDirection ?? 'FIRST',
-        conditionLogic: this.balanceConfig.openingBalanceRule.conditionLogic ?? 'AND',
-        conditions: this.balanceConfig.openingBalanceRule.conditions?.map(cond => ({
-          columnIndex: cond.columnIndex,
-          matchType: cond.matchType,
-          value: cond.value ?? null,
-          regexPattern: cond.regexPattern ?? null,
-          regexFlags: cond.regexFlags ?? null
-        })) ?? [],
-        // Existing fields
-        staticColumnIndex: this.balanceConfig.openingBalanceRule.staticColumnIndex,
-        staticRowPosition: this.balanceConfig.openingBalanceRule.staticRowPosition,
-        staticRowNumber: this.balanceConfig.openingBalanceRule.staticRowNumber,
-        identifierColumnIndex: this.balanceConfig.openingBalanceRule.identifierColumnIndex,
-        identifierValue: this.balanceConfig.openingBalanceRule.identifierValue,
-        identifierMatchType: this.balanceConfig.openingBalanceRule.identifierMatchType,
-        valueColumnIndex: this.balanceConfig.openingBalanceRule.valueColumnIndex,
-        calculationExpression: this.balanceConfig.openingBalanceRule.calculationExpression,
-        calculationColumns: this.balanceConfig.openingBalanceRule.calculationColumns,
-        regexPattern: this.balanceConfig.openingBalanceRule.regexPattern,
-        regexFlags: this.balanceConfig.openingBalanceRule.regexFlags,
-        regexColumnIndex: this.balanceConfig.openingBalanceRule.regexColumnIndex,
-        regexCaptureGroup: this.balanceConfig.openingBalanceRule.regexCaptureGroup,
-        xmlRecordPath: this.balanceConfig.openingBalanceRule.xmlRecordPath,
-        xmlValuePath: this.balanceConfig.openingBalanceRule.xmlValuePath,
-        xmlConditionPath: this.balanceConfig.openingBalanceRule.xmlConditionPath,
-        xmlConditionValue: this.balanceConfig.openingBalanceRule.xmlConditionValue,
-        fallbackValue: this.balanceConfig.openingBalanceRule.fallbackValue,
-        description: this.balanceConfig.openingBalanceRule.description
-      } : null,
-      closingBalanceRule: this.balanceConfig.closingBalanceRule?.enabled ? {
-        id: this.balanceConfig.closingBalanceRule.id ?? null,
-        balanceType: this.balanceConfig.closingBalanceRule.balanceType,
-        enabled: this.balanceConfig.closingBalanceRule.enabled,
-        extractionMethod: this.balanceConfig.closingBalanceRule.extractionMethod,
-        balanceColumnIndex: this.balanceConfig.closingBalanceRule.balanceColumnIndex,
-        // NEW: Conditional filtering fields for RUNNING_BALANCE
-        useConditionalFiltering: this.balanceConfig.closingBalanceRule.useConditionalFiltering ?? false,
-        searchDirection: this.balanceConfig.closingBalanceRule.searchDirection ?? 'LAST',
-        conditionLogic: this.balanceConfig.closingBalanceRule.conditionLogic ?? 'AND',
-        conditions: this.balanceConfig.closingBalanceRule.conditions?.map(cond => ({
-          columnIndex: cond.columnIndex,
-          matchType: cond.matchType,
-          value: cond.value ?? null,
-          regexPattern: cond.regexPattern ?? null,
-          regexFlags: cond.regexFlags ?? null
-        })) ?? [],
-        // Existing fields
-        staticColumnIndex: this.balanceConfig.closingBalanceRule.staticColumnIndex,
-        staticRowPosition: this.balanceConfig.closingBalanceRule.staticRowPosition,
-        staticRowNumber: this.balanceConfig.closingBalanceRule.staticRowNumber,
-        identifierColumnIndex: this.balanceConfig.closingBalanceRule.identifierColumnIndex,
-        identifierValue: this.balanceConfig.closingBalanceRule.identifierValue,
-        identifierMatchType: this.balanceConfig.closingBalanceRule.identifierMatchType,
-        valueColumnIndex: this.balanceConfig.closingBalanceRule.valueColumnIndex,
-        calculationExpression: this.balanceConfig.closingBalanceRule.calculationExpression,
-        calculationColumns: this.balanceConfig.closingBalanceRule.calculationColumns,
-        regexPattern: this.balanceConfig.closingBalanceRule.regexPattern,
-        regexFlags: this.balanceConfig.closingBalanceRule.regexFlags,
-        regexColumnIndex: this.balanceConfig.closingBalanceRule.regexColumnIndex,
-        regexCaptureGroup: this.balanceConfig.closingBalanceRule.regexCaptureGroup,
-        xmlRecordPath: this.balanceConfig.closingBalanceRule.xmlRecordPath,
-        xmlValuePath: this.balanceConfig.closingBalanceRule.xmlValuePath,
-        xmlConditionPath: this.balanceConfig.closingBalanceRule.xmlConditionPath,
-        xmlConditionValue: this.balanceConfig.closingBalanceRule.xmlConditionValue,
-        fallbackValue: this.balanceConfig.closingBalanceRule.fallbackValue,
-        description: this.balanceConfig.closingBalanceRule.description
-      } : null
-    } : null;
-
-
+    const balanceConfiguration = this.balanceConfig.enabled
+      ? {
+          id: this.balanceConfig.id ?? null,
+          enabled: this.balanceConfig.enabled,
+          openingBalanceRule: this.balanceConfig.openingBalanceRule?.enabled
+            ? {
+                id: this.balanceConfig.openingBalanceRule.id ?? null,
+                balanceType: this.balanceConfig.openingBalanceRule.balanceType,
+                enabled: this.balanceConfig.openingBalanceRule.enabled,
+                extractionMethod:
+                  this.balanceConfig.openingBalanceRule.extractionMethod,
+                balanceColumnIndex:
+                  this.balanceConfig.openingBalanceRule.balanceColumnIndex,
+                // NEW: Conditional filtering fields for RUNNING_BALANCE
+                useConditionalFiltering:
+                  this.balanceConfig.openingBalanceRule
+                    .useConditionalFiltering ?? false,
+                searchDirection:
+                  this.balanceConfig.openingBalanceRule.searchDirection ??
+                  "FIRST",
+                conditionLogic:
+                  this.balanceConfig.openingBalanceRule.conditionLogic ?? "AND",
+                conditions:
+                  this.balanceConfig.openingBalanceRule.conditions?.map(
+                    (cond) => ({
+                      columnIndex: cond.columnIndex,
+                      matchType: cond.matchType,
+                      value: cond.value ?? null,
+                      regexPattern: cond.regexPattern ?? null,
+                      regexFlags: cond.regexFlags ?? null,
+                    }),
+                  ) ?? [],
+                // Existing fields
+                staticColumnIndex:
+                  this.balanceConfig.openingBalanceRule.staticColumnIndex,
+                staticRowPosition:
+                  this.balanceConfig.openingBalanceRule.staticRowPosition,
+                staticRowNumber:
+                  this.balanceConfig.openingBalanceRule.staticRowNumber,
+                identifierColumnIndex:
+                  this.balanceConfig.openingBalanceRule.identifierColumnIndex,
+                identifierValue:
+                  this.balanceConfig.openingBalanceRule.identifierValue,
+                identifierMatchType:
+                  this.balanceConfig.openingBalanceRule.identifierMatchType,
+                valueColumnIndex:
+                  this.balanceConfig.openingBalanceRule.valueColumnIndex,
+                calculationExpression:
+                  this.balanceConfig.openingBalanceRule.calculationExpression,
+                calculationColumns:
+                  this.balanceConfig.openingBalanceRule.calculationColumns,
+                regexPattern:
+                  this.balanceConfig.openingBalanceRule.regexPattern,
+                regexFlags: this.balanceConfig.openingBalanceRule.regexFlags,
+                regexColumnIndex:
+                  this.balanceConfig.openingBalanceRule.regexColumnIndex,
+                regexCaptureGroup:
+                  this.balanceConfig.openingBalanceRule.regexCaptureGroup,
+                xmlRecordPath:
+                  this.balanceConfig.openingBalanceRule.xmlRecordPath,
+                xmlValuePath:
+                  this.balanceConfig.openingBalanceRule.xmlValuePath,
+                xmlConditionPath:
+                  this.balanceConfig.openingBalanceRule.xmlConditionPath,
+                xmlConditionValue:
+                  this.balanceConfig.openingBalanceRule.xmlConditionValue,
+                fallbackValue:
+                  this.balanceConfig.openingBalanceRule.fallbackValue,
+                description: this.balanceConfig.openingBalanceRule.description,
+              }
+            : null,
+          closingBalanceRule: this.balanceConfig.closingBalanceRule?.enabled
+            ? {
+                id: this.balanceConfig.closingBalanceRule.id ?? null,
+                balanceType: this.balanceConfig.closingBalanceRule.balanceType,
+                enabled: this.balanceConfig.closingBalanceRule.enabled,
+                extractionMethod:
+                  this.balanceConfig.closingBalanceRule.extractionMethod,
+                balanceColumnIndex:
+                  this.balanceConfig.closingBalanceRule.balanceColumnIndex,
+                // NEW: Conditional filtering fields for RUNNING_BALANCE
+                useConditionalFiltering:
+                  this.balanceConfig.closingBalanceRule
+                    .useConditionalFiltering ?? false,
+                searchDirection:
+                  this.balanceConfig.closingBalanceRule.searchDirection ??
+                  "LAST",
+                conditionLogic:
+                  this.balanceConfig.closingBalanceRule.conditionLogic ?? "AND",
+                conditions:
+                  this.balanceConfig.closingBalanceRule.conditions?.map(
+                    (cond) => ({
+                      columnIndex: cond.columnIndex,
+                      matchType: cond.matchType,
+                      value: cond.value ?? null,
+                      regexPattern: cond.regexPattern ?? null,
+                      regexFlags: cond.regexFlags ?? null,
+                    }),
+                  ) ?? [],
+                // Existing fields
+                staticColumnIndex:
+                  this.balanceConfig.closingBalanceRule.staticColumnIndex,
+                staticRowPosition:
+                  this.balanceConfig.closingBalanceRule.staticRowPosition,
+                staticRowNumber:
+                  this.balanceConfig.closingBalanceRule.staticRowNumber,
+                identifierColumnIndex:
+                  this.balanceConfig.closingBalanceRule.identifierColumnIndex,
+                identifierValue:
+                  this.balanceConfig.closingBalanceRule.identifierValue,
+                identifierMatchType:
+                  this.balanceConfig.closingBalanceRule.identifierMatchType,
+                valueColumnIndex:
+                  this.balanceConfig.closingBalanceRule.valueColumnIndex,
+                calculationExpression:
+                  this.balanceConfig.closingBalanceRule.calculationExpression,
+                calculationColumns:
+                  this.balanceConfig.closingBalanceRule.calculationColumns,
+                regexPattern:
+                  this.balanceConfig.closingBalanceRule.regexPattern,
+                regexFlags: this.balanceConfig.closingBalanceRule.regexFlags,
+                regexColumnIndex:
+                  this.balanceConfig.closingBalanceRule.regexColumnIndex,
+                regexCaptureGroup:
+                  this.balanceConfig.closingBalanceRule.regexCaptureGroup,
+                xmlRecordPath:
+                  this.balanceConfig.closingBalanceRule.xmlRecordPath,
+                xmlValuePath:
+                  this.balanceConfig.closingBalanceRule.xmlValuePath,
+                xmlConditionPath:
+                  this.balanceConfig.closingBalanceRule.xmlConditionPath,
+                xmlConditionValue:
+                  this.balanceConfig.closingBalanceRule.xmlConditionValue,
+                fallbackValue:
+                  this.balanceConfig.closingBalanceRule.fallbackValue,
+                description: this.balanceConfig.closingBalanceRule.description,
+              }
+            : null,
+        }
+      : null;
 
     // Generate unique config name: {glMaintenanceId}~{fileConfigId}{mgtType}
     const configName = this.generateConfigName();
@@ -3166,22 +3740,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       trantypeFilter,
       columns: columnsData,
       referencePipeline: rrnPipeline,
-      balanceConfig: balanceConfiguration
+      balanceConfig: balanceConfiguration,
     };
   }
 
   private generateConfigName(): string {
-    const glId = this.basicConfig.glMaintenanceId || '';
-    const fileId = this.basicConfig.fileConfigId || '';
-    const mgtType = this.basicConfig.mgtType?.toUpperCase() || '';
-    
+    const glId = this.basicConfig.glMaintenanceId || "";
+    const fileId = this.basicConfig.fileConfigId || "";
+    const mgtType = this.basicConfig.mgtType?.toUpperCase() || "";
+
     return `${glId}~${fileId}${mgtType}`;
   }
 
-
-
   saveConfiguration() {
-
     // this.currentStep = 4;
 
     const configData = this.buildConfigData();
@@ -3189,71 +3760,47 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       configData.id = this.editingConfigId;
     }
 
-    const apiCall = this.isEditMode ?
-      this.service.updateConfiguration(configData) :
-      this.service.createConfiguration(configData);
+    const apiCall = this.isEditMode
+      ? this.service.updateConfiguration(configData)
+      : this.service.createConfiguration(configData);
 
     apiCall.subscribe({
       next: (res) => {
         this.loading = false;
         this.snackBar.showNotification(
-          `Configuration ${this.isEditMode ? 'updated' : 'created'} successfully`,
-          'snackbar-success'
+          `Configuration ${this.isEditMode ? "updated" : "created"} successfully`,
+          "snackbar-success",
         );
 
-        this.showOnSuccessDialog()
-
+        this.showOnSuccessDialog();
       },
       error: (err) => {
         this.loading = false;
         this.snackBar.showErrorNotification(
-          `Failed to ${this.isEditMode ? 'update' : 'create'} configuration: ${err.message}`
+          `Failed to ${this.isEditMode ? "update" : "create"} configuration: ${err.message}`,
         );
-      }
+      },
     });
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   currentStep = 1;
 
   basicConfig: BasicConfig = {
     glMaintenanceId: null,
-    glMaintenanceName: '',
+    glMaintenanceName: "",
     fileConfigId: null,
-    fileConfigName: '',
-    sourceType: '',
-    mgtType: '',
-    parsingMethod: 'delimited',
-    delimiter: '|',
-    customDelimiter: '',
-    amountFormat: 'split_columns',
+    fileConfigName: "",
+    sourceType: "",
+    mgtType: "",
+    parsingMethod: "delimited",
+    delimiter: "|",
+    customDelimiter: "",
+    amountFormat: "split_columns",
     totalColumns: 0,
     // XML-specific
-    recordPath: '',
-    namespace: '',
-    useNamespace: false
+    recordPath: "",
+    namespace: "",
+    useNamespace: false,
   };
 
   lineConfig: LineConfig = {
@@ -3262,42 +3809,49 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     skipHeaderLines: 0, // Keep for backward compatibility
     skipFooterLines: 0, // Keep for backward compatibility
     tranTypeFilterId: null,
-    tranTypeIdentifier: 'column',
-    tranTypeIdentifierValue: '',
-    staticTranType: 'D', // For static_type method
-    
+    tranTypeIdentifier: "column",
+    tranTypeIdentifierValue: "",
+    staticTranType: "D", // For static_type method
+
     // Legacy single identifiers (backward compatibility)
-    debitIdentifier: '',
-    creditIdentifier: '',
-    
+    debitIdentifier: "",
+    creditIdentifier: "",
+
     // New array-based identifiers
     debitIdentifiers: [],
     creditIdentifiers: [],
-    
+
     // Negative amount handling
     hasNegativeAmounts: false,
-    negativeAmountHandling: 'ignore',
-    
-    colName: ''
+    negativeAmountHandling: "ignore",
+
+    // Unmatched/inverse fallback
+    unmatchedTranType: "unknown",
+
+    // Per-side identification methods
+    debitIdentifierMethod: "column",
+    creditIdentifierMethod: "column",
+
+    colName: "",
   };
 
   previewConfig: PreviewConfig = {
-    previewDate: ''
-  }
+    previewDate: "",
+  };
 
   columnMappings: ColumnMapping[] = [];
-  searchTerm = '';
+  searchTerm = "";
   previewData: PreviewRow[] = [];
-  rawFileContent = '';
+  rawFileContent = "";
   previewLoading = false;
   today: string = new Date().toISOString().slice(0, 10);
 
   // XML-specific properties
-  xmlContent: string = '';
+  xmlContent: string = "";
   xmlTree: XMLTreeNode | null = null;
   xmlValidationStatus: XMLValidationStatus | null = null;
-  private expandedNodes: Set<string> = new Set();  // Track expanded node paths
-  copiedItem: string | null = null;  // Track currently copied item for visual feedback
+  private expandedNodes: Set<string> = new Set(); // Track expanded node paths
+  copiedItem: string | null = null; // Track currently copied item for visual feedback
 
   // Expose constants to template
   MGT_TYPES = MGT_TYPES;
@@ -3306,6 +3860,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   readonly LINE_IDENTIFIER_TYPES = LINE_IDENTIFIER_TYPES;
   readonly TRANSACTION_IDENTIFIER_TYPES = TRANSACTION_IDENTIFIER_TYPES;
   readonly NEGATIVE_AMOUNT_HANDLING_TYPES = NEGATIVE_AMOUNT_HANDLING_TYPES;
+  readonly UNMATCHED_TRAN_TYPES = UNMATCHED_TRAN_TYPES;
+  readonly IDENTIFIER_METHODS = IDENTIFIER_METHODS;
   COLUMN_FIELDS = COLUMN_FIELDS;
 
   onBasicConfigChange(): void {
@@ -3328,34 +3884,33 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   initializeColumnMappings(columnsFromBackend?: ColumnMapping[]): void {
     if (columnsFromBackend && columnsFromBackend.length) {
-      this.columnMappings = columnsFromBackend.map(col => {
+      this.columnMappings = columnsFromBackend.map((col) => {
         // Combine xmlPath and attributeName for UI display (Tag@attribute format)
-        let xmlPathDisplay = col.xmlPath ?? '';
-        if (col.extractionType === 'attribute' && col.attributeName) {
+        let xmlPathDisplay = col.xmlPath ?? "";
+        if (col.extractionType === "attribute" && col.attributeName) {
           xmlPathDisplay = `${col.xmlPath}@${col.attributeName}`;
         }
-        
+
         return {
           id: col.id ?? null,
-          colName: col.colName ?? col.colName ?? '',
-          type: col.type ?? 'text',
+          colName: col.colName ?? col.colName ?? "",
+          type: col.type ?? "text",
           required: col.required ?? false,
-          header: col.header ?? '',
+          header: col.header ?? "",
           colIndex: col.colIndex ?? null,
           startPosition: col.startPosition ?? null,
           endPosition: col.endPosition ?? null,
-          format: col.format ?? this.getDefaultFormat(col.type ?? 'text'),
+          format: col.format ?? this.getDefaultFormat(col.type ?? "text"),
           mandatory: col.mandatory ?? false,
           // XML fields - combine path and attribute for UI
           xmlPath: xmlPathDisplay,
-          extractionType: col.extractionType ?? 'element',
-          attributeName: col.attributeName ?? '',  // Keep for reference
-          defaultValue: col.defaultValue ?? ''
+          extractionType: col.extractionType ?? "element",
+          attributeName: col.attributeName ?? "", // Keep for reference
+          defaultValue: col.defaultValue ?? "",
         };
       });
-    }
-    else {
-      this.columnMappings = COLUMN_FIELDS.map(field => ({
+    } else {
+      this.columnMappings = COLUMN_FIELDS.map((field) => ({
         ...field,
         colIndex: null,
         startPosition: null,
@@ -3363,110 +3918,153 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         format: this.getDefaultFormat(field.type),
         mandatory: field.required,
         // XML fields
-        xmlPath: '',
-        extractionType: 'element' as const,
-        attributeName: '',
-        defaultValue: ''
+        xmlPath: "",
+        extractionType: "element" as const,
+        attributeName: "",
+        defaultValue: "",
       }));
     }
-
   }
 
   getDefaultFormat(type: string): string {
     const formats: { [key: string]: string } = {
-      date: 'yyyy-MM-dd',
-      number: '0.00',
-      text: 'text'
+      date: "yyyy-MM-dd",
+      number: "0.00",
+      text: "text",
     };
-    return formats[type] || 'text';
+    return formats[type] || "text";
   }
 
-  showAlert(message: string, type: Alert['type'] = 'info'): void {
+  showAlert(message: string, type: Alert["type"] = "info"): void {
     const id = Date.now();
     this.alerts.push({ id, message, type });
     setTimeout(() => this.dismissAlert(id), 5000);
   }
 
   dismissAlert(id: number): void {
-    this.alerts = this.alerts.filter(a => a.id !== id);
+    this.alerts = this.alerts.filter((a) => a.id !== id);
   }
 
   validateStep(step: number): boolean {
     switch (step) {
       case 1:
         if (!this.basicConfig.glMaintenanceId || !this.basicConfig.mgtType) {
-          this.showAlert('Please fill all required fields', 'danger');
+          this.showAlert("Please fill all required fields", "danger");
           return false;
         }
-        if (this.basicConfig.delimiter === 'custom' && !this.basicConfig.customDelimiter) {
-          this.showAlert('Please specify custom delimiter', 'danger');
+        if (
+          this.basicConfig.delimiter === "custom" &&
+          !this.basicConfig.customDelimiter
+        ) {
+          this.showAlert("Please specify custom delimiter", "danger");
           return false;
         }
         return true;
 
       case 2:
         // Validate line filters - check that enabled filters with needsValue have values
-        const invalidFilters = this.lineConfig.lineFilters.filter(f =>
-          f.enabled && this.needsValue(f.type) && !f.value.trim()
+        const invalidFilters = this.lineConfig.lineFilters.filter(
+          (f) => f.enabled && this.needsValue(f.type) && !f.value.trim(),
         );
         if (invalidFilters.length > 0) {
-          this.showAlert('Please provide values for all enabled line filters that require them', 'danger');
+          this.showAlert(
+            "Please provide values for all enabled line filters that require them",
+            "danger",
+          );
           return false;
         }
 
-        // Validate transaction type identifiers
-        if (this.lineConfig.tranTypeIdentifier !== 'column' &&
-          this.lineConfig.tranTypeIdentifier !== 'amount_columns' &&
-          this.lineConfig.tranTypeIdentifier !== 'static_type' &&
-          (this.lineConfig.debitIdentifiers.length === 0 || this.lineConfig.creditIdentifiers.length === 0)) {
-          this.showAlert('Please specify at least one debit and one credit identifier', 'danger');
-          return false;
+        // Validate transaction type identifiers (adaptive based on unmatchedTranType)
+        // Applies to all identifier-based methods: column, contains, starts_with, ends_with, regex
+        if (
+          this.lineConfig.tranTypeIdentifier !== "amount_columns" &&
+          this.lineConfig.tranTypeIdentifier !== "static_type"
+        ) {
+          const unmatched = this.lineConfig.unmatchedTranType;
+          if (
+            unmatched === "unknown" &&
+            (this.lineConfig.debitIdentifiers.length === 0 ||
+              this.lineConfig.creditIdentifiers.length === 0)
+          ) {
+            this.showAlert(
+              "Please specify at least one debit and one credit identifier",
+              "danger",
+            );
+            return false;
+          } else if (
+            unmatched === "credit" &&
+            this.lineConfig.debitIdentifiers.length === 0
+          ) {
+            this.showAlert(
+              "Please specify at least one debit identifier (unmatched lines will be credits)",
+              "danger",
+            );
+            return false;
+          } else if (
+            unmatched === "debit" &&
+            this.lineConfig.creditIdentifiers.length === 0
+          ) {
+            this.showAlert(
+              "Please specify at least one credit identifier (unmatched lines will be debits)",
+              "danger",
+            );
+            return false;
+          }
         }
         return true;
 
       case 3:
-        const mandatoryUnmapped = this.columnMappings.filter(c => {
+        const mandatoryUnmapped = this.columnMappings.filter((c) => {
           // Skip tranType validation if it's not being used as a column
-          if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+          if (
+            c.colName === "tranType" &&
+            this.lineConfig.tranTypeIdentifier !== "column"
+          ) {
             return false;
           }
 
           if (!c.mandatory) return false;
-          
+
           // Check based on parsing method
-          if (this.basicConfig.parsingMethod === 'delimited') {
+          if (this.basicConfig.parsingMethod === "delimited") {
             return c.colIndex === null || c.colIndex === undefined;
-          } else if (this.basicConfig.parsingMethod === 'fixed_width') {
+          } else if (this.basicConfig.parsingMethod === "fixed_width") {
             return c.startPosition === null || c.endPosition === null;
-          } else if (this.basicConfig.parsingMethod === 'xml') {
-            return !c.xmlPath || c.xmlPath.trim() === '';
+          } else if (this.basicConfig.parsingMethod === "xml") {
+            return !c.xmlPath || c.xmlPath.trim() === "";
           }
           return false;
         });
 
         if (mandatoryUnmapped.length > 0) {
-          this.showAlert(`Please map mandatory fields: ${mandatoryUnmapped.map(c => c.colName).join(', ')}`, 'danger');
+          this.showAlert(
+            `Please map mandatory fields: ${mandatoryUnmapped.map((c) => c.colName).join(", ")}`,
+            "danger",
+          );
           return false;
         }
 
-        const mapped = this.columnMappings.filter(c => {
+        const mapped = this.columnMappings.filter((c) => {
           // Skip tranType from count if it's not being used as a column
-          if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+          if (
+            c.colName === "tranType" &&
+            this.lineConfig.tranTypeIdentifier !== "column"
+          ) {
             return false;
           }
 
-          if (this.basicConfig.parsingMethod === 'delimited') {
+          if (this.basicConfig.parsingMethod === "delimited") {
             return c.colIndex !== null && c.colIndex !== undefined;
-          } else if (this.basicConfig.parsingMethod === 'fixed_width') {
+          } else if (this.basicConfig.parsingMethod === "fixed_width") {
             return c.startPosition !== null && c.endPosition !== null;
-          } else if (this.basicConfig.parsingMethod === 'xml') {
-            return c.xmlPath && c.xmlPath.trim() !== '';
+          } else if (this.basicConfig.parsingMethod === "xml") {
+            return c.xmlPath && c.xmlPath.trim() !== "";
           }
           return false;
         });
 
         if (mapped.length === 0) {
-          this.showAlert('Please map at least one column', 'danger');
+          this.showAlert("Please map at least one column", "danger");
           return false;
         }
         return true;
@@ -3518,20 +4116,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     const reader = new FileReader();
     reader.onload = (e) => {
       this.rawFileContent = e.target?.result as string;
-      this.showAlert('File loaded successfully', 'success');
+      this.showAlert("File loaded successfully", "success");
     };
     reader.readAsText(file);
   }
 
   loadSampleData(type: keyof typeof SAMPLE_DATA): void {
     this.rawFileContent = SAMPLE_DATA[type];
-    this.showAlert(`Loaded ${type} sample data`, 'success');
+    this.showAlert(`Loaded ${type} sample data`, "success");
   }
-
 
   __testPreview(): void {
     if (!this.rawFileContent) {
-      this.showAlert('Please upload a file or load sample data', 'warning');
+      this.showAlert("Please upload a file or load sample data", "warning");
       return;
     }
 
@@ -3539,67 +4136,83 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     setTimeout(() => {
       try {
-        const lines = this.rawFileContent.split('\n').filter(l => l.trim());
+        const lines = this.rawFileContent.split("\n").filter((l) => l.trim());
         let processedLines = [...lines];
 
         // Apply line filtering pipeline in priority order
         const enabledFilters = this.lineConfig.lineFilters
-          .filter(f => f.enabled)
+          .filter((f) => f.enabled)
           .sort((a, b) => a.priority - b.priority);
 
         for (const filter of enabledFilters) {
           switch (filter.type) {
-            case 'skip_header':
+            case "skip_header":
               const headerLines = parseInt(filter.value) || 0;
               if (headerLines > 0) {
                 processedLines = processedLines.slice(headerLines);
               }
               break;
-            case 'skip_footer':
+            case "skip_footer":
               const footerLines = parseInt(filter.value) || 0;
               if (footerLines > 0) {
                 processedLines = processedLines.slice(0, -footerLines);
               }
               break;
-            case 'starts_with':
-              processedLines = processedLines.filter(line => line.startsWith(filter.value));
+            case "starts_with":
+              processedLines = processedLines.filter((line) =>
+                line.startsWith(filter.value),
+              );
               break;
-            case 'ends_with':
-              processedLines = processedLines.filter(line => line.endsWith(filter.value));
+            case "ends_with":
+              processedLines = processedLines.filter((line) =>
+                line.endsWith(filter.value),
+              );
               break;
-            case 'contains':
-              processedLines = processedLines.filter(line => line.includes(filter.value));
+            case "contains":
+              processedLines = processedLines.filter((line) =>
+                line.includes(filter.value),
+              );
               break;
-            case 'not_contains':
-              processedLines = processedLines.filter(line => !line.includes(filter.value));
+            case "not_contains":
+              processedLines = processedLines.filter(
+                (line) => !line.includes(filter.value),
+              );
               break;
-            case 'equals':
-              processedLines = processedLines.filter(line => line === filter.value);
+            case "equals":
+              processedLines = processedLines.filter(
+                (line) => line === filter.value,
+              );
               break;
-            case 'not_equals':
-              processedLines = processedLines.filter(line => line !== filter.value);
+            case "not_equals":
+              processedLines = processedLines.filter(
+                (line) => line !== filter.value,
+              );
               break;
-            case 'matches':
+            case "matches":
               try {
                 const regex = new RegExp(filter.value);
-                processedLines = processedLines.filter(line => regex.test(line));
+                processedLines = processedLines.filter((line) =>
+                  regex.test(line),
+                );
               } catch {
                 // Invalid regex, skip this filter
               }
               break;
-            case 'not_matches':
+            case "not_matches":
               try {
                 const regex = new RegExp(filter.value);
-                processedLines = processedLines.filter(line => !regex.test(line));
+                processedLines = processedLines.filter(
+                  (line) => !regex.test(line),
+                );
               } catch {
                 // Invalid regex, skip this filter
               }
               break;
-            case 'is_empty':
-              processedLines = processedLines.filter(line => !line.trim());
+            case "is_empty":
+              processedLines = processedLines.filter((line) => !line.trim());
               break;
-            case 'not_empty':
-              processedLines = processedLines.filter(line => line.trim());
+            case "not_empty":
+              processedLines = processedLines.filter((line) => line.trim());
               break;
           }
         }
@@ -3609,107 +4222,113 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           const row: PreviewRow = {
             _rowNum: idx + 1,
             _rawLine: line,
-            _transactionType: 'UNKNOWN'
+            _transactionType: "UNKNOWN",
           };
 
-          if (this.basicConfig.parsingMethod === 'delimited') {
-            const delimiter = this.basicConfig.delimiter === '\\t' ? '\t' :
-              this.basicConfig.delimiter === 'custom' ? this.basicConfig.customDelimiter :
-                this.basicConfig.delimiter;
+          if (this.basicConfig.parsingMethod === "delimited") {
+            const delimiter =
+              this.basicConfig.delimiter === "\\t"
+                ? "\t"
+                : this.basicConfig.delimiter === "custom"
+                  ? this.basicConfig.customDelimiter
+                  : this.basicConfig.delimiter;
             const parts = line.split(delimiter);
 
-            this.columnMappings.forEach(col => {
+            this.columnMappings.forEach((col) => {
               if (col.colIndex !== null && col.colIndex !== undefined) {
-                row[col.colName] = parts[col.colIndex] || '';
+                row[col.colName] = parts[col.colIndex] || "";
               }
             });
           } else {
             // Fixed width parsing
-            this.columnMappings.forEach(col => {
+            this.columnMappings.forEach((col) => {
               if (col.startPosition !== null && col.endPosition !== null) {
-                row[col.colName] = line.substring(col.startPosition, col.endPosition).trim();
+                row[col.colName] = line
+                  .substring(col.startPosition, col.endPosition)
+                  .trim();
               }
             });
           }
 
           // Determine transaction type
-          if (this.lineConfig.tranTypeIdentifier === 'column') {
-            // Use the mapped tranType column if available
-            const tranTypeCol = this.columnMappings.find(c => c.colName === 'tranType');
-            if (tranTypeCol) {
-              const value = row['tranType'] || '';
-              const valueUpper = value.toUpperCase();
-              
-              // Check against all debit identifiers
-              const isDebit = this.lineConfig.debitIdentifiers.some(id => 
-                valueUpper.includes(id.toUpperCase())
-              );
-              const isCredit = this.lineConfig.creditIdentifiers.some(id => 
-                valueUpper.includes(id.toUpperCase())
-              );
-              
-              row._transactionType = isDebit ? 'DEBIT' : isCredit ? 'CREDIT' : 'UNKNOWN';
-            } else {
-              row._transactionType = 'UNKNOWN';
-            }
-          } else if (this.lineConfig.tranTypeIdentifier === 'amount_columns') {
+          if (this.lineConfig.tranTypeIdentifier === "amount_columns") {
             // Determine based on debit/credit amount columns with negative handling
-            const debitAmt = parseFloat(row['debitAmount']) || 0;
-            const creditAmt = parseFloat(row['creditAmount']) || 0;
-            
+            const debitAmt = parseFloat(row["debitAmount"]) || 0;
+            const creditAmt = parseFloat(row["creditAmount"]) || 0;
+
             // Apply negative amount handling if enabled
-            if (this.lineConfig.hasNegativeAmounts && this.lineConfig.negativeAmountHandling === 'invert_type') {
+            if (
+              this.lineConfig.hasNegativeAmounts &&
+              this.lineConfig.negativeAmountHandling === "invert_type"
+            ) {
               // Negative in debit column = credit, negative in credit column = debit
               if (debitAmt !== 0 && creditAmt === 0) {
-                row._transactionType = debitAmt < 0 ? 'CREDIT' : 'DEBIT';
+                row._transactionType = debitAmt < 0 ? "CREDIT" : "DEBIT";
                 row._amount = Math.abs(debitAmt);
               } else if (creditAmt !== 0 && debitAmt === 0) {
-                row._transactionType = creditAmt < 0 ? 'DEBIT' : 'CREDIT';
+                row._transactionType = creditAmt < 0 ? "DEBIT" : "CREDIT";
                 row._amount = Math.abs(creditAmt);
               } else {
-                row._transactionType = 'UNKNOWN';
+                row._transactionType = "UNKNOWN";
               }
-            } else if (this.lineConfig.hasNegativeAmounts && this.lineConfig.negativeAmountHandling === 'negatives_as_debit') {
+            } else if (
+              this.lineConfig.hasNegativeAmounts &&
+              this.lineConfig.negativeAmountHandling === "negatives_as_debit"
+            ) {
               // Any negative amount = debit
               if (debitAmt !== 0 && creditAmt === 0) {
-                row._transactionType = debitAmt < 0 ? 'DEBIT' : 'DEBIT';
+                row._transactionType = debitAmt < 0 ? "DEBIT" : "DEBIT";
                 row._amount = Math.abs(debitAmt);
               } else if (creditAmt !== 0 && debitAmt === 0) {
-                row._transactionType = creditAmt < 0 ? 'DEBIT' : 'CREDIT';
+                row._transactionType = creditAmt < 0 ? "DEBIT" : "CREDIT";
                 row._amount = Math.abs(creditAmt);
               } else {
-                row._transactionType = 'UNKNOWN';
+                row._transactionType = "UNKNOWN";
               }
-            } else if (this.lineConfig.hasNegativeAmounts && this.lineConfig.negativeAmountHandling === 'negatives_as_credit') {
+            } else if (
+              this.lineConfig.hasNegativeAmounts &&
+              this.lineConfig.negativeAmountHandling === "negatives_as_credit"
+            ) {
               // Any negative amount = credit
               if (debitAmt !== 0 && creditAmt === 0) {
-                row._transactionType = debitAmt < 0 ? 'CREDIT' : 'DEBIT';
+                row._transactionType = debitAmt < 0 ? "CREDIT" : "DEBIT";
                 row._amount = Math.abs(debitAmt);
               } else if (creditAmt !== 0 && debitAmt === 0) {
-                row._transactionType = creditAmt < 0 ? 'CREDIT' : 'CREDIT';
+                row._transactionType = creditAmt < 0 ? "CREDIT" : "CREDIT";
                 row._amount = Math.abs(creditAmt);
               } else {
-                row._transactionType = 'UNKNOWN';
+                row._transactionType = "UNKNOWN";
               }
             } else {
               // ignore - use column position only, ignore sign
-              row._transactionType = debitAmt !== 0 ? 'DEBIT' : creditAmt !== 0 ? 'CREDIT' : 'UNKNOWN';
+              row._transactionType =
+                debitAmt !== 0
+                  ? "DEBIT"
+                  : creditAmt !== 0
+                    ? "CREDIT"
+                    : "UNKNOWN";
               row._amount = Math.abs(debitAmt !== 0 ? debitAmt : creditAmt);
             }
-          } else if (this.lineConfig.tranTypeIdentifier === 'static_type') {
+          } else if (this.lineConfig.tranTypeIdentifier === "static_type") {
             // Static type assignment - handle negatives for single amount column
-            const amount = parseFloat(row['tranAmount']) || 0;
-            const baseTranType = this.lineConfig.staticTranType === 'D' ? 'DEBIT' : 'CREDIT';
-            
+            const amount = parseFloat(row["tranAmount"]) || 0;
+            const baseTranType =
+              this.lineConfig.staticTranType === "D" ? "DEBIT" : "CREDIT";
+
             // Apply negative handling based on checkbox and selected option
             if (this.lineConfig.hasNegativeAmounts && amount < 0) {
-              if (this.lineConfig.negativeAmountHandling === 'invert_type') {
+              if (this.lineConfig.negativeAmountHandling === "invert_type") {
                 // Invert the static type for negative amounts
-                row._transactionType = baseTranType === 'DEBIT' ? 'CREDIT' : 'DEBIT';
-              } else if (this.lineConfig.negativeAmountHandling === 'negatives_as_debit') {
-                row._transactionType = 'DEBIT';
-              } else if (this.lineConfig.negativeAmountHandling === 'negatives_as_credit') {
-                row._transactionType = 'CREDIT';
+                row._transactionType =
+                  baseTranType === "DEBIT" ? "CREDIT" : "DEBIT";
+              } else if (
+                this.lineConfig.negativeAmountHandling === "negatives_as_debit"
+              ) {
+                row._transactionType = "DEBIT";
+              } else if (
+                this.lineConfig.negativeAmountHandling === "negatives_as_credit"
+              ) {
+                row._transactionType = "CREDIT";
               } else {
                 // ignore
                 row._transactionType = baseTranType;
@@ -3719,100 +4338,120 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             }
             row._amount = Math.abs(amount); // Always store absolute value
           } else {
-            const testValue = line.toUpperCase();
-            
-            // Check against all identifiers in arrays
-            const matchesDebit = this.lineConfig.debitIdentifiers.some(id => {
-              const idUpper = id.toUpperCase();
-              if (this.lineConfig.tranTypeIdentifier === 'contains') {
-                return testValue.includes(idUpper);
-              } else if (this.lineConfig.tranTypeIdentifier === 'starts_with') {
-                return testValue.startsWith(idUpper);
-              } else if (this.lineConfig.tranTypeIdentifier === 'ends_with') {
-                return testValue.endsWith(idUpper);
-              }
-              return false;
-            });
-            
-            const matchesCredit = this.lineConfig.creditIdentifiers.some(id => {
-              const idUpper = id.toUpperCase();
-              if (this.lineConfig.tranTypeIdentifier === 'contains') {
-                return testValue.includes(idUpper);
-              } else if (this.lineConfig.tranTypeIdentifier === 'starts_with') {
-                return testValue.startsWith(idUpper);
-              } else if (this.lineConfig.tranTypeIdentifier === 'ends_with') {
-                return testValue.endsWith(idUpper);
-              }
-              return false;
-            });
-            
-            row._transactionType = matchesDebit ? 'DEBIT' : matchesCredit ? 'CREDIT' : 'UNKNOWN';
-            
+            // Identifier-based methods: column, contains, starts_with, ends_with, regex
+            // Each side uses its own method via debitIdentifierMethod/creditIdentifierMethod
+            const matchesDebit = this.matchIdentifiers(
+              this.lineConfig.debitIdentifiers,
+              this.lineConfig.debitIdentifierMethod,
+              row,
+              line,
+            );
+            const matchesCredit = this.matchIdentifiers(
+              this.lineConfig.creditIdentifiers,
+              this.lineConfig.creditIdentifierMethod,
+              row,
+              line,
+            );
+
+            // Apply unmatched fallback
+            const fallback =
+              this.lineConfig.unmatchedTranType === "debit"
+                ? "DEBIT"
+                : this.lineConfig.unmatchedTranType === "credit"
+                  ? "CREDIT"
+                  : "UNKNOWN";
+            row._transactionType = matchesDebit
+              ? "DEBIT"
+              : matchesCredit
+                ? "CREDIT"
+                : fallback;
+
             // Handle negatives for single amount column (always store absolute)
-            const amount = parseFloat(row['tranAmount']) || 0;
+            const amount = parseFloat(row["tranAmount"]) || 0;
             if (this.lineConfig.hasNegativeAmounts && amount < 0) {
-              if (this.lineConfig.negativeAmountHandling === 'invert_type') {
-                // Invert the determined type
-                row._transactionType = row._transactionType === 'DEBIT' ? 'CREDIT' : row._transactionType === 'CREDIT' ? 'DEBIT' : 'UNKNOWN';
-              } else if (this.lineConfig.negativeAmountHandling === 'negatives_as_debit') {
-                row._transactionType = 'DEBIT';
-              } else if (this.lineConfig.negativeAmountHandling === 'negatives_as_credit') {
-                row._transactionType = 'CREDIT';
+              if (this.lineConfig.negativeAmountHandling === "invert_type") {
+                row._transactionType =
+                  row._transactionType === "DEBIT"
+                    ? "CREDIT"
+                    : row._transactionType === "CREDIT"
+                      ? "DEBIT"
+                      : "UNKNOWN";
+              } else if (
+                this.lineConfig.negativeAmountHandling === "negatives_as_debit"
+              ) {
+                row._transactionType = "DEBIT";
+              } else if (
+                this.lineConfig.negativeAmountHandling === "negatives_as_credit"
+              ) {
+                row._transactionType = "CREDIT";
               }
-              // else ignore - keep the determined type
             }
-            row._amount = Math.abs(amount); // Always store absolute value
+            row._amount = Math.abs(amount);
           }
 
           return row;
         });
 
         this.previewData = parsedData;
-        this.showAlert(`Successfully parsed ${parsedData.length} records`, 'success');
+        this.showAlert(
+          `Successfully parsed ${parsedData.length} records`,
+          "success",
+        );
       } catch (error: any) {
-        this.showAlert(`Error parsing file: ${error.message}`, 'danger');
+        this.showAlert(`Error parsing file: ${error.message}`, "danger");
       } finally {
         this.previewLoading = false;
       }
     }, 500);
   }
 
-
-
   autoDetectMappings(): void {
     // Auto-detect mappings based on preview data headers if available
     // This attempts to match column names intelligently rather than just sequential assignment
 
     if (!this.previewData || this.previewData.length === 0) {
-      this.showAlert('Please run a preview first to enable auto-detection', 'warning');
+      this.showAlert(
+        "Please run a preview first to enable auto-detection",
+        "warning",
+      );
       return;
     }
 
     // Get the first row to extract available column keys
     const firstRow = this.previewData[0];
-    const availableColumns = Object.keys(firstRow).filter(key => !key.startsWith('_'));
+    const availableColumns = Object.keys(firstRow).filter(
+      (key) => !key.startsWith("_"),
+    );
 
     let mappedCount = 0;
 
     this.columnMappings = this.columnMappings.map((col) => {
       // Skip if already mapped
-      if (this.basicConfig.parsingMethod === 'delimited' && col.colIndex !== null) {
+      if (
+        this.basicConfig.parsingMethod === "delimited" &&
+        col.colIndex !== null
+      ) {
         return col;
       }
-      if (this.basicConfig.parsingMethod !== 'delimited' && col.startPosition !== null && col.endPosition !== null) {
+      if (
+        this.basicConfig.parsingMethod !== "delimited" &&
+        col.startPosition !== null &&
+        col.endPosition !== null
+      ) {
         return col;
       }
 
       // Try to find a matching column name in preview data
-      const matchIndex = availableColumns.findIndex(availCol =>
-        availCol.toLowerCase() === col.colName.toLowerCase() ||
-        availCol.toLowerCase().includes(col.colName.toLowerCase()) ||
-        col.colName.toLowerCase().includes(availCol.toLowerCase())
+      const matchIndex = availableColumns.findIndex(
+        (availCol) =>
+          availCol.toLowerCase() === col.colName.toLowerCase() ||
+          availCol.toLowerCase().includes(col.colName.toLowerCase()) ||
+          col.colName.toLowerCase().includes(availCol.toLowerCase()),
       );
 
       if (matchIndex >= 0) {
         mappedCount++;
-        if (this.basicConfig.parsingMethod === 'delimited') {
+        if (this.basicConfig.parsingMethod === "delimited") {
           return { ...col, colIndex: matchIndex };
         }
       }
@@ -3821,26 +4460,32 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     });
 
     if (mappedCount > 0) {
-      this.showAlert(`Auto-detected ${mappedCount} column mapping(s)`, 'success');
+      this.showAlert(
+        `Auto-detected ${mappedCount} column mapping(s)`,
+        "success",
+      );
     } else {
-      this.showAlert('Could not auto-detect any mappings. Please map columns manually.', 'info');
+      this.showAlert(
+        "Could not auto-detect any mappings. Please map columns manually.",
+        "info",
+      );
     }
   }
 
   clearAllMappings(): void {
-    this.columnMappings = this.columnMappings.map(col => ({
+    this.columnMappings = this.columnMappings.map((col) => ({
       ...col,
       colIndex: null,
       startPos: null,
       endPos: null,
-      xmlPath: '',
-      defaultValue: ''
+      xmlPath: "",
+      defaultValue: "",
     }));
-    this.showAlert('Cleared all mappings', 'info');
+    this.showAlert("Cleared all mappings", "info");
   }
 
   // === XML Parsing Methods ===
-  
+
   handleXMLFileUpload(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -3857,35 +4502,36 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   loadSampleXML(): void {
     // Load the SWIFT MT940 sample XML from assets
-    fetch('/assets/data/sample-swift-mt940.xml')
-      .then(response => response.text())
-      .then(xmlContent => {
+    fetch("/assets/data/sample-swift-mt940.xml")
+      .then((response) => response.text())
+      .then((xmlContent) => {
         this.xmlContent = xmlContent;
         this.parseXMLStructure(xmlContent);
-        
+
         // Auto-configure for SWIFT MT940 structure
-        this.basicConfig.recordPath = 'Saa:DataPDU.Saa:Body.Document.BkToCstmrStmt.Stmt.Ntry';
+        this.basicConfig.recordPath =
+          "Saa:DataPDU.Saa:Body.Document.BkToCstmrStmt.Stmt.Ntry";
         this.basicConfig.useNamespace = true;
-        
-        this.showAlert('Loaded SWIFT MT940 sample XML', 'success');
+
+        this.showAlert("Loaded SWIFT MT940 sample XML", "success");
       })
-      .catch(error => {
-        this.showAlert('Failed to load sample XML file', 'danger');
+      .catch((error) => {
+        this.showAlert("Failed to load sample XML file", "danger");
       });
   }
 
   parseXMLStructure(xmlString: string): void {
     try {
       const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
+      const xmlDoc = parser.parseFromString(xmlString, "text/xml");
 
       // Check for parsing errors
-      const parserError = xmlDoc.querySelector('parsererror');
+      const parserError = xmlDoc.querySelector("parsererror");
       if (parserError) {
         this.xmlValidationStatus = {
           success: false,
-          message: 'Invalid XML structure',
-          details: parserError.textContent
+          message: "Invalid XML structure",
+          details: parserError.textContent,
         };
         return;
       }
@@ -3893,29 +4539,33 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Build tree structure
       const tree = this.buildTreeFromNode(xmlDoc.documentElement);
       this.xmlTree = tree;
-      
+
       // Auto-expand first 2 levels
       this.expandedNodes.clear();
       this.autoExpandToLevel(tree, 0, 2);
-      
+
       this.xmlValidationStatus = {
         success: true,
-        message: 'XML parsed successfully',
-        details: null
+        message: "XML parsed successfully",
+        details: null,
       };
     } catch (error: any) {
       this.xmlValidationStatus = {
         success: false,
-        message: 'Failed to parse XML',
-        details: error.message
+        message: "Failed to parse XML",
+        details: error.message,
       };
     }
   }
 
-  private autoExpandToLevel(node: XMLTreeNode, currentLevel: number, maxLevel: number): void {
+  private autoExpandToLevel(
+    node: XMLTreeNode,
+    currentLevel: number,
+    maxLevel: number,
+  ): void {
     if (currentLevel < maxLevel) {
       this.expandedNodes.add(node.path);
-      node.children.forEach(child => {
+      node.children.forEach((child) => {
         this.autoExpandToLevel(child, currentLevel + 1, maxLevel);
       });
     }
@@ -3933,17 +4583,23 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     return this.expandedNodes.has(node.path);
   }
 
-  buildTreeFromNode(node: Element, path: string = '', siblingIndex: number = 0): XMLTreeNode {
+  buildTreeFromNode(
+    node: Element,
+    path: string = "",
+    siblingIndex: number = 0,
+  ): XMLTreeNode {
     // Create unique path by including sibling index to differentiate between multiple nodes with same name
-    const currentPath = path ? `${path}.${node.nodeName}[${siblingIndex}]` : `${node.nodeName}[0]`;
+    const currentPath = path
+      ? `${path}.${node.nodeName}[${siblingIndex}]`
+      : `${node.nodeName}[0]`;
 
     const result: XMLTreeNode = {
       name: node.nodeName,
       path: currentPath,
-      type: 'element',
+      type: "element",
       attributes: [],
       children: [],
-      value: null
+      value: null,
     };
 
     // Get attributes
@@ -3953,7 +4609,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         result.attributes.push({
           name: attr.name,
           value: attr.value,
-          path: `${currentPath}@${attr.name}`
+          path: `${currentPath}@${attr.name}`,
         });
       }
     }
@@ -3961,23 +4617,27 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Get children - track indices per tag name for unique paths
     if (node.childNodes) {
       const childElementIndices: { [tagName: string]: number } = {};
-      
+
       for (let i = 0; i < node.childNodes.length; i++) {
         const child = node.childNodes[i];
         if (child.nodeType === 1) {
           // Element nodes
           const childElement = child as Element;
           const tagName = childElement.nodeName;
-          
+
           // Increment index for this tag name
           if (!childElementIndices[tagName]) {
             childElementIndices[tagName] = 0;
           }
-          
+
           result.children.push(
-            this.buildTreeFromNode(childElement, currentPath, childElementIndices[tagName])
+            this.buildTreeFromNode(
+              childElement,
+              currentPath,
+              childElementIndices[tagName],
+            ),
           );
-          
+
           childElementIndices[tagName]++;
         } else if (child.nodeType === 3 && child.nodeValue?.trim()) {
           // Text nodes
@@ -3992,20 +4652,25 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   testXMLExtraction(): void {
     try {
       const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(this.xmlContent, 'text/xml');
+      const xmlDoc = parser.parseFromString(this.xmlContent, "text/xml");
 
       // Check for parser errors
-      const parserError = xmlDoc.querySelector('parsererror');
+      const parserError = xmlDoc.querySelector("parsererror");
       if (parserError) {
-        throw new Error('Invalid XML: ' + parserError.textContent);
+        throw new Error("Invalid XML: " + parserError.textContent);
       }
 
-      if (!this.basicConfig.recordPath || this.basicConfig.recordPath.trim() === '') {
-        throw new Error('Please specify the Record Path (e.g., Document.BkToCstmrStmt.Stmt.Ntry)');
+      if (
+        !this.basicConfig.recordPath ||
+        this.basicConfig.recordPath.trim() === ""
+      ) {
+        throw new Error(
+          "Please specify the Record Path (e.g., Document.BkToCstmrStmt.Stmt.Ntry)",
+        );
       }
 
       // Navigate to record path - handle both namespace-aware and non-namespace paths
-      const pathParts = this.basicConfig.recordPath.split('.');
+      const pathParts = this.basicConfig.recordPath.split(".");
       let currentNodes: Element[] = [xmlDoc.documentElement];
 
       // Navigate through each path segment
@@ -4014,22 +4679,24 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         const nextNodes: Element[] = [];
 
         // For each current node, find matching children
-        currentNodes.forEach(node => {
+        currentNodes.forEach((node) => {
           // Try exact match first
           let found = Array.from(node.getElementsByTagName(tagName));
-          
+
           // If not found and we have namespace prefix, try without namespace
-          if (found.length === 0 && tagName.includes(':')) {
-            const localName = tagName.split(':')[1];
+          if (found.length === 0 && tagName.includes(":")) {
+            const localName = tagName.split(":")[1];
             found = Array.from(node.getElementsByTagName(localName));
           }
-          
+
           // If still not found, try with all possible namespace prefixes
           if (found.length === 0) {
-            const allElements = Array.from(node.getElementsByTagName('*'));
-            found = allElements.filter(el => {
-              const localName = el.localName || el.tagName.split(':').pop();
-              return localName === tagName || localName === tagName.split(':').pop();
+            const allElements = Array.from(node.getElementsByTagName("*"));
+            found = allElements.filter((el) => {
+              const localName = el.localName || el.tagName.split(":").pop();
+              return (
+                localName === tagName || localName === tagName.split(":").pop()
+              );
             });
           }
 
@@ -4037,7 +4704,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         });
 
         if (nextNodes.length === 0) {
-          throw new Error(`Path segment not found: ${tagName} in ${pathParts.slice(0, i + 1).join('.')}`);
+          throw new Error(
+            `Path segment not found: ${tagName} in ${pathParts.slice(0, i + 1).join(".")}`,
+          );
         }
 
         currentNodes = nextNodes;
@@ -4045,60 +4714,74 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       const records = currentNodes;
       if (records.length === 0) {
-        throw new Error(`No records found at path: ${this.basicConfig.recordPath}`);
+        throw new Error(
+          `No records found at path: ${this.basicConfig.recordPath}`,
+        );
       }
 
       const extractedData: PreviewRow[] = [];
 
-      for (let i = 0; i < Math.min(records.length, 100); i++) {  // Limit to 100 records for preview
+      for (let i = 0; i < Math.min(records.length, 100); i++) {
+        // Limit to 100 records for preview
         const record = records[i];
         const rowData: PreviewRow = {
           _rowNum: i + 1,
-          _rawLine: '',
-          _transactionType: 'UNKNOWN'
+          _rawLine: "",
+          _transactionType: "UNKNOWN",
         };
 
-        this.columnMappings.forEach(mapping => {
-          if (!mapping.xmlPath || mapping.xmlPath.trim() === '') {
-            rowData[mapping.colName || ''] = mapping.defaultValue || '';
+        this.columnMappings.forEach((mapping) => {
+          if (!mapping.xmlPath || mapping.xmlPath.trim() === "") {
+            rowData[mapping.colName || ""] = mapping.defaultValue || "";
             return;
           }
 
-          let value = '';
+          let value = "";
 
           try {
-            if (mapping.extractionType === 'attribute') {
+            if (mapping.extractionType === "attribute") {
               // Handle attribute extraction: "ElementName@attributeName" or "@attributeName"
-              if (mapping.xmlPath.includes('@')) {
-                const [elementPath, attrName] = mapping.xmlPath.split('@');
-                
+              if (mapping.xmlPath.includes("@")) {
+                const [elementPath, attrName] = mapping.xmlPath.split("@");
+
                 if (elementPath) {
                   // Get element first, then attribute
                   const element = this.getElementByPath(record, elementPath);
                   if (element) {
-                    value = element.getAttribute(attrName) || element.getAttribute(attrName.split(':').pop() || '') || '';
+                    value =
+                      element.getAttribute(attrName) ||
+                      element.getAttribute(attrName.split(":").pop() || "") ||
+                      "";
                   }
                 } else {
                   // Direct attribute on record element
-                  value = record.getAttribute(attrName) || record.getAttribute(attrName.split(':').pop() || '') || '';
+                  value =
+                    record.getAttribute(attrName) ||
+                    record.getAttribute(attrName.split(":").pop() || "") ||
+                    "";
                 }
               }
-            } else if (mapping.extractionType === 'element') {
+            } else if (mapping.extractionType === "element") {
               // Direct element text content
               const element = this.getElementByPath(record, mapping.xmlPath);
               if (element) {
-                value = element.textContent?.trim() || '';
+                value = element.textContent?.trim() || "";
               }
-            } else if (mapping.extractionType === 'mixed') {
+            } else if (mapping.extractionType === "mixed") {
               // Try element first, then attribute
               const element = this.getElementByPath(record, mapping.xmlPath);
               if (element) {
-                value = element.textContent?.trim() || '';
-              } else if (mapping.xmlPath.includes('@')) {
-                const [elementPath, attrName] = mapping.xmlPath.split('@');
-                const elem = elementPath ? this.getElementByPath(record, elementPath) : record;
+                value = element.textContent?.trim() || "";
+              } else if (mapping.xmlPath.includes("@")) {
+                const [elementPath, attrName] = mapping.xmlPath.split("@");
+                const elem = elementPath
+                  ? this.getElementByPath(record, elementPath)
+                  : record;
                 if (elem) {
-                  value = elem.getAttribute(attrName) || elem.getAttribute(attrName.split(':').pop() || '') || '';
+                  value =
+                    elem.getAttribute(attrName) ||
+                    elem.getAttribute(attrName.split(":").pop() || "") ||
+                    "";
                 }
               }
             }
@@ -4107,20 +4790,33 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             if (!value && mapping.defaultValue) {
               value = mapping.defaultValue;
             }
-
           } catch (err: any) {
-            value = mapping.defaultValue || '';
+            value = mapping.defaultValue || "";
           }
 
-          rowData[mapping.colName || ''] = value;
+          rowData[mapping.colName || ""] = value;
         });
 
         // Determine transaction type from tranType or CdtDbtInd
-        const tranTypeValue = (rowData['tranType'] || rowData['CdtDbtInd'] || '').toString().toUpperCase();
-        if (tranTypeValue.includes('DBIT') || tranTypeValue.includes('DEBIT') || tranTypeValue === 'D') {
-          rowData._transactionType = 'DEBIT';
-        } else if (tranTypeValue.includes('CRDT') || tranTypeValue.includes('CREDIT') || tranTypeValue === 'C') {
-          rowData._transactionType = 'CREDIT';
+        const tranTypeValue = (
+          rowData["tranType"] ||
+          rowData["CdtDbtInd"] ||
+          ""
+        )
+          .toString()
+          .toUpperCase();
+        if (
+          tranTypeValue.includes("DBIT") ||
+          tranTypeValue.includes("DEBIT") ||
+          tranTypeValue === "D"
+        ) {
+          rowData._transactionType = "DEBIT";
+        } else if (
+          tranTypeValue.includes("CRDT") ||
+          tranTypeValue.includes("CREDIT") ||
+          tranTypeValue === "C"
+        ) {
+          rowData._transactionType = "CREDIT";
         }
 
         extractedData.push(rowData);
@@ -4130,19 +4826,21 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       this.xmlValidationStatus = {
         success: true,
         message: `Successfully extracted ${extractedData.length} records from ${this.basicConfig.recordPath}`,
-        details: `Total found: ${records.length} records${records.length > 100 ? ' (showing first 100)' : ''}`
+        details: `Total found: ${records.length} records${records.length > 100 ? " (showing first 100)" : ""}`,
       };
-      
-      this.showAlert(`Extracted ${extractedData.length} transactions successfully`, 'success');
-      
+
+      this.showAlert(
+        `Extracted ${extractedData.length} transactions successfully`,
+        "success",
+      );
     } catch (error: any) {
       this.xmlValidationStatus = {
         success: false,
-        message: 'Extraction failed',
-        details: error.message
+        message: "Extraction failed",
+        details: error.message,
       };
       this.previewData = [];
-      this.showAlert(`Extraction failed: ${error.message}`, 'danger');
+      this.showAlert(`Extraction failed: ${error.message}`, "danger");
     }
   }
 
@@ -4151,7 +4849,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    * Example paths: "NtryDtls.TxDtls.Refs.MsgId" or "Amt" or "BkTxCd.Prtry.Cd"
    */
   private getElementByPath(rootElement: Element, path: string): Element | null {
-    const parts = path.split('.');
+    const parts = path.split(".");
     let currentElement: Element | null = rootElement;
 
     for (const tagName of parts) {
@@ -4159,19 +4857,23 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       // Try exact match first
       let found = currentElement.getElementsByTagName(tagName);
-      
+
       // If not found and we have namespace prefix, try without namespace
-      if (found.length === 0 && tagName.includes(':')) {
-        const localName = tagName.split(':')[1];
+      if (found.length === 0 && tagName.includes(":")) {
+        const localName = tagName.split(":")[1];
         found = currentElement.getElementsByTagName(localName);
       }
-      
+
       // If still not found, try matching local name
       if (found.length === 0) {
-        const allElements = Array.from(currentElement.getElementsByTagName('*'));
-        const matched = allElements.find(el => {
-          const localName = el.localName || el.tagName.split(':').pop();
-          return localName === tagName || localName === tagName.split(':').pop();
+        const allElements = Array.from(
+          currentElement.getElementsByTagName("*"),
+        );
+        const matched = allElements.find((el) => {
+          const localName = el.localName || el.tagName.split(":").pop();
+          return (
+            localName === tagName || localName === tagName.split(":").pop()
+          );
         });
         if (matched) {
           currentElement = matched;
@@ -4191,46 +4893,77 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   autoDetectXMLMappings(): void {
     if (!this.xmlTree) {
-      this.showAlert('Please load XML first to enable auto-detection', 'warning');
+      this.showAlert(
+        "Please load XML first to enable auto-detection",
+        "warning",
+      );
       return;
     }
 
     // Smart mapping based on common XML tag patterns for SWIFT and banking files
     const fieldMappings: { [key: string]: string[] } = {
       // Transaction identifiers
-      'tranId': ['MsgId', 'TranID', 'InstrId', 'TxId', 'TransactionId', 'RefNum', 'UETR'],
-      'refNum': ['InstrId', 'MsgId', 'EndToEndId', 'RefNum', 'Reference', 'TxRef'],
-      
+      tranId: [
+        "MsgId",
+        "TranID",
+        "InstrId",
+        "TxId",
+        "TransactionId",
+        "RefNum",
+        "UETR",
+      ],
+      refNum: [
+        "InstrId",
+        "MsgId",
+        "EndToEndId",
+        "RefNum",
+        "Reference",
+        "TxRef",
+      ],
+
       // Dates
-      'tranDate': ['BookgDt', 'TranDate', 'TransactionDate', 'Dt', 'Date', 'CreDtTm'],
-      'valueDate': ['ValDt', 'ValueDate', 'Dt'],
-      
+      tranDate: [
+        "BookgDt",
+        "TranDate",
+        "TransactionDate",
+        "Dt",
+        "Date",
+        "CreDtTm",
+      ],
+      valueDate: ["ValDt", "ValueDate", "Dt"],
+
       // Amounts
-      'tranAmount': ['Amt', 'Amount', 'TranAmount', 'TransactionAmount'],
-      'debitAmount': ['DbAmt', 'DebitAmount', 'Dbt'],
-      'creditAmount': ['CrAmt', 'CreditAmount', 'Cdt'],
-      
+      tranAmount: ["Amt", "Amount", "TranAmount", "TransactionAmount"],
+      debitAmount: ["DbAmt", "DebitAmount", "Dbt"],
+      creditAmount: ["CrAmt", "CreditAmount", "Cdt"],
+
       // Transaction type
-      'tranType': ['CdtDbtInd', 'TranType', 'TransactionType', 'Type', 'Cd'],
-      
+      tranType: ["CdtDbtInd", "TranType", "TransactionType", "Type", "Cd"],
+
       // Account info
-      'accountNumber': ['Acct', 'Account', 'AcctNum', 'IBAN', 'Id'],
-      'transactionCurrency': ['Ccy', 'Currency', 'Curr'],
-      
+      accountNumber: ["Acct", "Account", "AcctNum", "IBAN", "Id"],
+      transactionCurrency: ["Ccy", "Currency", "Curr"],
+
       // Description/Particulars
-      'tranParticular': ['AddtlTxInf', 'Description', 'Desc', 'Narrative', 'Ustrd'],
-      
+      tranParticular: [
+        "AddtlTxInf",
+        "Description",
+        "Desc",
+        "Narrative",
+        "Ustrd",
+      ],
+
       // Other fields
-      'glAccount': ['GLAccount', 'GL', 'LedgerAccount'],
-      'branchCode': ['Branch', 'BranchCode', 'BrnchId']
+      glAccount: ["GLAccount", "GL", "LedgerAccount"],
+      branchCode: ["Branch", "BranchCode", "BrnchId"],
     };
 
     const findMatchingPath = (
-      columnName: string, 
-      node: XMLTreeNode, 
-      currentPath: string = '',
+      columnName: string,
+      node: XMLTreeNode,
+      currentPath: string = "",
       maxDepth: number = 10,
-      currentDepth: number = 0
+      currentDepth: number = 0,
     ): string | null => {
       if (currentDepth > maxDepth) return null;
 
@@ -4239,34 +4972,35 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       // Check if current node name matches any possible name
       for (const possibleName of possibleNames) {
-        const nodeLocalName = node.name.split(':').pop() || node.name;
-        const possibleLocalName = possibleName.split(':').pop() || possibleName;
-        
+        const nodeLocalName = node.name.split(":").pop() || node.name;
+        const possibleLocalName = possibleName.split(":").pop() || possibleName;
+
         if (nodeLocalName.toLowerCase() === possibleLocalName.toLowerCase()) {
           // Return path without root element and index notation
           const cleanPath = nodePath
-            .split('.')
-            .filter(p => !p.match(/\[0\]$/))
-            .map(p => p.replace(/\[\d+\]$/, ''))
+            .split(".")
+            .filter((p) => !p.match(/\[0\]$/))
+            .map((p) => p.replace(/\[\d+\]$/, ""))
             .slice(1) // Remove root element
-            .join('.');
-          return cleanPath || node.name.replace(/\[\d+\]$/, '');
+            .join(".");
+          return cleanPath || node.name.replace(/\[\d+\]$/, "");
         }
       }
 
       // Check attributes
       for (const attr of node.attributes) {
         for (const possibleName of possibleNames) {
-          const attrLocalName = attr.name.split(':').pop() || attr.name;
-          const possibleLocalName = possibleName.split(':').pop() || possibleName;
-          
+          const attrLocalName = attr.name.split(":").pop() || attr.name;
+          const possibleLocalName =
+            possibleName.split(":").pop() || possibleName;
+
           if (attrLocalName.toLowerCase() === possibleLocalName.toLowerCase()) {
             const cleanPath = nodePath
-              .split('.')
-              .filter(p => !p.match(/\[0\]$/))
-              .map(p => p.replace(/\[\d+\]$/, ''))
+              .split(".")
+              .filter((p) => !p.match(/\[0\]$/))
+              .map((p) => p.replace(/\[\d+\]$/, ""))
               .slice(1)
-              .join('.');
+              .join(".");
             return `${cleanPath}@${attr.name}`;
           }
         }
@@ -4274,7 +5008,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       // Recursively check children
       for (const child of node.children) {
-        const result = findMatchingPath(columnName, child, nodePath, maxDepth, currentDepth + 1);
+        const result = findMatchingPath(
+          columnName,
+          child,
+          nodePath,
+          maxDepth,
+          currentDepth + 1,
+        );
         if (result) return result;
       }
 
@@ -4283,30 +5023,35 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     let mappedCount = 0;
     let skippedCount = 0;
-    
-    this.columnMappings = this.columnMappings.map(mapping => {
+
+    this.columnMappings = this.columnMappings.map((mapping) => {
       // Only auto-detect for mandatory/required fields
       if (!mapping.mandatory) {
         skippedCount++;
         return mapping;
       }
-      
+
       // Skip if already mapped
-      if (mapping.xmlPath && mapping.xmlPath.trim() !== '') {
+      if (mapping.xmlPath && mapping.xmlPath.trim() !== "") {
         return mapping;
       }
 
-      const matchedPath = findMatchingPath(mapping.colName || '', this.xmlTree!);
+      const matchedPath = findMatchingPath(
+        mapping.colName || "",
+        this.xmlTree!,
+      );
       if (matchedPath) {
         mappedCount++;
-        
+
         // Determine extraction type based on path
-        const extractionType = matchedPath.includes('@') ? 'attribute' : 'element';
-        
-        return { 
-          ...mapping, 
+        const extractionType = matchedPath.includes("@")
+          ? "attribute"
+          : "element";
+
+        return {
+          ...mapping,
           xmlPath: matchedPath,
-          extractionType: extractionType
+          extractionType: extractionType,
         };
       }
       return mapping;
@@ -4314,11 +5059,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     if (mappedCount > 0) {
       this.showAlert(
-        `Auto-detected ${mappedCount} mandatory field mapping(s)${skippedCount > 0 ? ` (skipped ${skippedCount} optional fields)` : ''}`, 
-        'success'
+        `Auto-detected ${mappedCount} mandatory field mapping(s)${skippedCount > 0 ? ` (skipped ${skippedCount} optional fields)` : ""}`,
+        "success",
       );
     } else {
-      this.showAlert('Could not auto-detect any mappings for mandatory fields. Please map tags manually.', 'info');
+      this.showAlert(
+        "Could not auto-detect any mappings for mandatory fields. Please map tags manually.",
+        "info",
+      );
     }
   }
 
@@ -4326,18 +5074,21 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (event) {
       event.stopPropagation();
     }
-    
-    navigator.clipboard.writeText(text).then(() => {
-      // Set the copied item for visual feedback
-      this.copiedItem = text;
-      
-      // Clear the feedback after 1.5 seconds
-      setTimeout(() => {
-        this.copiedItem = null;
-      }, 1500);
-    }).catch(() => {
-      this.showAlert('Failed to copy to clipboard', 'danger');
-    });
+
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        // Set the copied item for visual feedback
+        this.copiedItem = text;
+
+        // Clear the feedback after 1.5 seconds
+        setTimeout(() => {
+          this.copiedItem = null;
+        }, 1500);
+      })
+      .catch(() => {
+        this.showAlert("Failed to copy to clipboard", "danger");
+      });
   }
 
   isCopied(text: string): boolean {
@@ -4347,19 +5098,21 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   updateMapping(index: number, field: keyof ColumnMapping, value: any): void {
     this.columnMappings[index] = {
       ...this.columnMappings[index],
-      [field]: value
+      [field]: value,
     };
     this.triggerAutosave();
   }
 
   get filteredColumns(): ColumnMapping[] {
-    return this.columnMappings.filter(col => {
+    return this.columnMappings.filter((col) => {
       // Filter by search term
-      const matchesSearch = col.colName.toLowerCase().includes(this.searchTerm.toLowerCase());
+      const matchesSearch = col.colName
+        .toLowerCase()
+        .includes(this.searchTerm.toLowerCase());
 
       // If tranType column, only show it when tranTypeIdentifier is 'column'
-      if (col.colName === 'tranType') {
-        return matchesSearch && this.lineConfig.tranTypeIdentifier === 'column';
+      if (col.colName === "tranType") {
+        return matchesSearch && this.lineConfig.tranTypeIdentifier === "column";
       }
 
       return matchesSearch;
@@ -4367,15 +5120,20 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   get mappedCount(): number {
-    return this.columnMappings.filter(c => {
+    return this.columnMappings.filter((c) => {
       // If tranType column, only count it when tranTypeIdentifier is 'column'
-      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+      if (
+        c.colName === "tranType" &&
+        this.lineConfig.tranTypeIdentifier !== "column"
+      ) {
         return false;
       }
 
-      if (this.basicConfig.parsingMethod === 'xml') {
-        return c.xmlPath !== null && c.xmlPath !== undefined && c.xmlPath !== '';
-      } else if (this.basicConfig.parsingMethod === 'delimited') {
+      if (this.basicConfig.parsingMethod === "xml") {
+        return (
+          c.xmlPath !== null && c.xmlPath !== undefined && c.xmlPath !== ""
+        );
+      } else if (this.basicConfig.parsingMethod === "delimited") {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
         return c.startPosition !== null && c.endPosition !== null;
@@ -4384,9 +5142,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   get mandatoryCount(): number {
-    return this.columnMappings.filter(c => {
+    return this.columnMappings.filter((c) => {
       // If tranType column, only count it as mandatory when tranTypeIdentifier is 'column'
-      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+      if (
+        c.colName === "tranType" &&
+        this.lineConfig.tranTypeIdentifier !== "column"
+      ) {
         return false;
       }
       return c.mandatory;
@@ -4395,23 +5156,28 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
   getTypeColor(type: string): string {
     const colors: { [key: string]: string } = {
-      date: 'blue',
-      number: 'green',
-      text: 'gray'
+      date: "blue",
+      number: "green",
+      text: "gray",
     };
-    return colors[type] || 'gray';
+    return colors[type] || "gray";
   }
 
   get mappedColumns(): ColumnMapping[] {
-    return this.columnMappings.filter(c => {
+    return this.columnMappings.filter((c) => {
       // If tranType column, only include it when tranTypeIdentifier is 'column'
-      if (c.colName === 'tranType' && this.lineConfig.tranTypeIdentifier !== 'column') {
+      if (
+        c.colName === "tranType" &&
+        this.lineConfig.tranTypeIdentifier !== "column"
+      ) {
         return false;
       }
 
-      if (this.basicConfig.parsingMethod === 'xml') {
-        return c.xmlPath !== null && c.xmlPath !== undefined && c.xmlPath !== '';
-      } else if (this.basicConfig.parsingMethod === 'delimited') {
+      if (this.basicConfig.parsingMethod === "xml") {
+        return (
+          c.xmlPath !== null && c.xmlPath !== undefined && c.xmlPath !== ""
+        );
+      } else if (this.basicConfig.parsingMethod === "delimited") {
         return c.colIndex !== null && c.colIndex !== undefined;
       } else {
         return c.startPosition !== null && c.endPosition !== null;
@@ -4424,24 +5190,37 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   getParsingMethodLabel(): string {
-    return PARSING_METHODS.find(m => m.value === this.basicConfig.parsingMethod)?.label || '';
+    return (
+      PARSING_METHODS.find((m) => m.value === this.basicConfig.parsingMethod)
+        ?.label || ""
+    );
   }
 
   getDelimiterLabel(): string {
-    return DELIMITER_OPTIONS.find(d => d.value === this.basicConfig.delimiter)?.label || '';
+    return (
+      DELIMITER_OPTIONS.find((d) => d.value === this.basicConfig.delimiter)
+        ?.label || ""
+    );
   }
 
   getLineIdentifierLabel(): string {
-    const enabledFilters = this.lineConfig.lineFilters.filter(f => f.enabled);
-    if (enabledFilters.length === 0) return 'No filters';
+    const enabledFilters = this.lineConfig.lineFilters.filter((f) => f.enabled);
+    if (enabledFilters.length === 0) return "No filters";
     if (enabledFilters.length === 1) {
-      return LINE_IDENTIFIER_TYPES.find(t => t.value === enabledFilters[0].type)?.label || enabledFilters[0].type;
+      return (
+        LINE_IDENTIFIER_TYPES.find((t) => t.value === enabledFilters[0].type)
+          ?.label || enabledFilters[0].type
+      );
     }
     return `${enabledFilters.length} filters active`;
   }
 
   getTransactionIdentifierLabel(): string {
-    return TRANSACTION_IDENTIFIER_TYPES.find(t => t.value === this.lineConfig.tranTypeIdentifier)?.label || '';
+    return (
+      TRANSACTION_IDENTIFIER_TYPES.find(
+        (t) => t.value === this.lineConfig.tranTypeIdentifier,
+      )?.label || ""
+    );
   }
 
   trackByIndex(index: number): number {
@@ -4453,7 +5232,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   // ======= DRAFT MANAGEMENT (localStorage) =======
-  private readonly DRAFT_KEY = 'gfr_config_draft';
+  private readonly DRAFT_KEY = "gfr_config_draft";
   private autosaveSubject = new Subject<void>();
 
   /**
@@ -4498,12 +5277,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         pipeline: this.pipeline,
         referencePipeline: this.referencePipeline,
         previewConfig: this.previewConfig,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       };
 
       localStorage.setItem(this.DRAFT_KEY, JSON.stringify(draft));
     } catch (error) {
-      console.error('Error saving draft to localStorage:', error);
+      console.error("Error saving draft to localStorage:", error);
       // Silently fail - don't interrupt user experience
     }
   }
@@ -4514,17 +5293,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   loadDraftFromLocalStorage(): void {
     try {
       const draftJson = localStorage.getItem(this.DRAFT_KEY);
-      
+
       if (!draftJson) {
         return; // No draft found
       }
 
       const draft = JSON.parse(draftJson);
-      
+
       // Check if draft is not too old (optional - 7 days)
-      const draftAge = new Date().getTime() - new Date(draft.timestamp).getTime();
+      const draftAge =
+        new Date().getTime() - new Date(draft.timestamp).getTime();
       const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
-      
+
       if (draftAge > maxAge) {
         this.clearDraftFromLocalStorage();
         return;
@@ -4536,7 +5316,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       }
       if (draft.basicConfig) {
         this.basicConfig = { ...this.basicConfig, ...draft.basicConfig };
-        
+
         // Re-fetch file configs if GL maintenance is selected
         if (this.basicConfig.glMaintenanceId) {
           this.fetchFileConfigs(this.basicConfig.glMaintenanceId);
@@ -4545,14 +5325,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       if (draft.lineConfig) {
         this.lineConfig = { ...this.lineConfig, ...draft.lineConfig };
       }
-      
+
       // IMPORTANT: Initialize column mappings just like edit mode does
-      if (draft.columnMappings && Array.isArray(draft.columnMappings) && draft.columnMappings.length > 0) {
+      if (
+        draft.columnMappings &&
+        Array.isArray(draft.columnMappings) &&
+        draft.columnMappings.length > 0
+      ) {
         this.initializeColumnMappings(draft.columnMappings);
       } else {
         this.initializeColumnMappings();
       }
-      
+
       if (draft.balanceConfig) {
         this.balanceConfig = draft.balanceConfig;
       }
@@ -4566,12 +5350,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         this.previewConfig = { ...this.previewConfig, ...draft.previewConfig };
       }
 
-      this.snackBar.showNotification('Draft configuration restored', 'snackbar-info');
-      
+      this.snackBar.showNotification(
+        "Draft configuration restored",
+        "snackbar-info",
+      );
+
       // Show the current step
       this.showStep(this.currentStep);
     } catch (error) {
-      console.error('Error loading draft from localStorage:', error);
+      console.error("Error loading draft from localStorage:", error);
       // Clear corrupted draft
       this.clearDraftFromLocalStorage();
     }
@@ -4584,7 +5371,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     try {
       localStorage.removeItem(this.DRAFT_KEY);
     } catch (error) {
-      console.error('Error clearing draft from localStorage:', error);
+      console.error("Error clearing draft from localStorage:", error);
     }
   }
 
@@ -4604,80 +5391,89 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    * Manually clear draft and reset form (triggered by user button)
    */
   clearDraftAndReset(): void {
-    if (confirm('Are you sure you want to clear the draft and start fresh? This action cannot be undone.')) {
+    if (
+      confirm(
+        "Are you sure you want to clear the draft and start fresh? This action cannot be undone.",
+      )
+    ) {
       // Clear from localStorage
       this.clearDraftFromLocalStorage();
-      
+
       // Reset all config objects to initial state
       this.currentStep = 1;
-      
+
       this.basicConfig = {
         glMaintenanceId: null,
-        glMaintenanceName: '',
+        glMaintenanceName: "",
         fileConfigId: null,
-        fileConfigName: '',
-        sourceType: '',
-        mgtType: '',
-        parsingMethod: 'delimited',
-        delimiter: '|',
-        customDelimiter: '',
-        amountFormat: 'split_columns',
+        fileConfigName: "",
+        sourceType: "",
+        mgtType: "",
+        parsingMethod: "delimited",
+        delimiter: "|",
+        customDelimiter: "",
+        amountFormat: "split_columns",
         totalColumns: 0,
-        recordPath: '',
-        namespace: '',
-        useNamespace: false
+        recordPath: "",
+        namespace: "",
+        useNamespace: false,
       };
-      
+
       this.lineConfig = {
         lineFilterId: null,
         lineFilters: [],
         skipHeaderLines: 0,
         skipFooterLines: 0,
         tranTypeFilterId: null,
-        tranTypeIdentifier: 'column',
-        tranTypeIdentifierValue: '',
-        staticTranType: 'D',
-        debitIdentifier: '',
-        creditIdentifier: '',
-        colName: '',
+        tranTypeIdentifier: "column",
+        tranTypeIdentifierValue: "",
+        staticTranType: "D",
+        debitIdentifier: "",
+        creditIdentifier: "",
+        colName: "",
         debitIdentifiers: [],
         creditIdentifiers: [],
         hasNegativeAmounts: false,
-        negativeAmountHandling: 'ignore'
+        negativeAmountHandling: "ignore",
+        unmatchedTranType: "unknown",
+        debitIdentifierMethod: "column",
+        creditIdentifierMethod: "column",
       };
-      
+
       this.previewConfig = {
-        previewDate: ''
+        previewDate: "",
       };
-      
+
       this.balanceConfig = {
         enabled: false,
         openingBalanceRule: undefined,
-        closingBalanceRule: undefined
+        closingBalanceRule: undefined,
       };
-      
+
       this.pipeline = [];
       this.referencePipeline = undefined;
-      
+
       // Reinitialize column mappings with defaults
       this.initializeColumnMappings();
-      
+
       // Clear preview data
       this.rows = [];
       this.headers = [];
       this.previewLoaded = false;
-      this.previewId = '';
-      
+      this.previewId = "";
+
       // Reset alerts
       this.alerts = [];
-      
+
       // Show step 1
       this.showStep(1);
-      
-      this.snackBar.showNotification('Draft cleared successfully - Starting fresh', 'snackbar-success');
+
+      this.snackBar.showNotification(
+        "Draft cleared successfully - Starting fresh",
+        "snackbar-success",
+      );
     }
   }
-
 }
 
 // interface ColumnMapping {
@@ -4706,15 +5502,21 @@ interface TxnRow {
 
 interface ReferencePipeline {
   id?: number;
-  createdBy?: string,
-  createdAt?: Date,
-  updatedBy?: string,
-  updatedAt: Date
-  rules: Rule[],
+  createdBy?: string;
+  createdAt?: Date;
+  updatedBy?: string;
+  updatedAt: Date;
+  rules: Rule[];
 }
 
-type BalanceType = 'OPENING' | 'CLOSING';
-type BalanceExtractionMethod = 'RUNNING_BALANCE' | 'STATIC_VALUE' | 'ROW_IDENTIFIER' | 'CALCULATION' | 'REGEX_EXTRACTION' | 'XML_EXTRACTION';
+type BalanceType = "OPENING" | "CLOSING";
+type BalanceExtractionMethod =
+  | "RUNNING_BALANCE"
+  | "STATIC_VALUE"
+  | "ROW_IDENTIFIER"
+  | "CALCULATION"
+  | "REGEX_EXTRACTION"
+  | "XML_EXTRACTION";
 
 interface BalanceRule {
   id?: number;
@@ -4724,22 +5526,27 @@ interface BalanceRule {
 
   // For RUNNING_BALANCE
   balanceColumnIndex?: number;
-  
+
   // NEW: Conditional filtering for RUNNING_BALANCE
   useConditionalFiltering?: boolean;
-  searchDirection?: 'FIRST' | 'LAST';
-  conditionLogic?: 'AND' | 'OR';
+  searchDirection?: "FIRST" | "LAST";
+  conditionLogic?: "AND" | "OR";
   conditions?: BalanceCondition[];
 
   // For STATIC_VALUE
   staticColumnIndex?: number;
-  staticRowPosition?: 'FIRST' | 'LAST' | 'SPECIFIC';
+  staticRowPosition?: "FIRST" | "LAST" | "SPECIFIC";
   staticRowNumber?: number;
 
   // For ROW_IDENTIFIER
   identifierColumnIndex?: number;
   identifierValue?: string;
-  identifierMatchType?: 'EQUALS' | 'CONTAINS' | 'STARTS_WITH' | 'ENDS_WITH' | 'REGEX';
+  identifierMatchType?:
+    | "EQUALS"
+    | "CONTAINS"
+    | "STARTS_WITH"
+    | "ENDS_WITH"
+    | "REGEX";
   valueColumnIndex?: number;
 
   // For CALCULATION
@@ -4753,10 +5560,10 @@ interface BalanceRule {
   regexCaptureGroup?: number;
 
   // For XML
-  xmlRecordPath?: string;      // e.g., "Document.BkToCstmrStmt.Stmt.Bal"
-  xmlValuePath?: string;        // e.g., "Amt"
-  xmlConditionPath?: string;    // e.g., "Tp.CdOrPrtry.Cd"
-  xmlConditionValue?: string;   // e.g., "PRCD" or "CLBD"
+  xmlRecordPath?: string; // e.g., "Document.BkToCstmrStmt.Stmt.Bal"
+  xmlValuePath?: string; // e.g., "Amt"
+  xmlConditionPath?: string; // e.g., "Tp.CdOrPrtry.Cd"
+  xmlConditionValue?: string; // e.g., "PRCD" or "CLBD"
 
   // Common
   fallbackValue?: number;
@@ -4765,10 +5572,17 @@ interface BalanceRule {
 
 interface BalanceCondition {
   columnIndex: number;
-  matchType: 'CONTAINS' | 'EQUALS' | 'STARTS_WITH' | 'ENDS_WITH' | 'REGEX' | 'IS_EMPTY' | 'IS_NOT_EMPTY';
-  value?: string;           // For non-regex matches
-  regexPattern?: string;    // For regex matches
-  regexFlags?: string;      // For regex flags
+  matchType:
+    | "CONTAINS"
+    | "EQUALS"
+    | "STARTS_WITH"
+    | "ENDS_WITH"
+    | "REGEX"
+    | "IS_EMPTY"
+    | "IS_NOT_EMPTY";
+  value?: string; // For non-regex matches
+  regexPattern?: string; // For regex matches
+  regexFlags?: string; // For regex flags
 }
 
 interface BalanceConfig {
@@ -4783,14 +5597,26 @@ interface BalancePreview {
   closingBalance: number | null;
   openingSource: string;
   closingSource: string;
-  status: 'SUCCESS' | 'PARTIAL' | 'FAILED';
+  status: "SUCCESS" | "PARTIAL" | "FAILED";
   errors: string[];
 }
 
-
-
-type RuleType = 'DIRECT' | 'REGEX' | 'SUBSTRING' | 'COMBINE' | 'DB_LOOKUP' | 'CROSS_REFERENCE';
-type ConditionOperator = 'CONTAINS' | 'NOT_CONTAINS' | 'EQUALS' | 'NOT_EQUALS' | 'MATCHES' | 'NOT_MATCHES' | 'IS_EMPTY' | 'NOT_EMPTY';
+type RuleType =
+  | "DIRECT"
+  | "REGEX"
+  | "SUBSTRING"
+  | "COMBINE"
+  | "DB_LOOKUP"
+  | "CROSS_REFERENCE";
+type ConditionOperator =
+  | "CONTAINS"
+  | "NOT_CONTAINS"
+  | "EQUALS"
+  | "NOT_EQUALS"
+  | "MATCHES"
+  | "NOT_MATCHES"
+  | "IS_EMPTY"
+  | "NOT_EMPTY";
 
 interface Condition {
   col: number;
@@ -4804,15 +5630,15 @@ interface Rule {
   type: RuleType;
   name: string;
   conditions?: Condition[];
-  conditionLogic?: 'AND' | 'OR';
+  conditionLogic?: "AND" | "OR";
   colIndex?: number;
-  startPosition?: number;  // For fixed_width extraction
-  endPosition?: number;    // For fixed_width extraction
+  startPosition?: number; // For fixed_width extraction
+  endPosition?: number; // For fixed_width extraction
   regex?: string;
   flags?: string;
   captureGroup?: number;
-  start?: number;  // For SUBSTRING
-  len?: number;    // For SUBSTRING
+  start?: number; // For SUBSTRING
+  len?: number; // For SUBSTRING
   substrStart?: number;
   substrLen?: number;
   trim?: boolean;
@@ -4829,25 +5655,10 @@ interface Rule {
 
 // PreviewResult interface removed - RRN is now embedded in row data from backend
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 interface Alert {
   id: number;
   message: string;
-  type: 'success' | 'danger' | 'warning' | 'info';
+  type: "success" | "danger" | "warning" | "info";
 }
 
 interface BasicConfig {
@@ -4869,7 +5680,7 @@ interface BasicConfig {
 }
 
 interface PreviewConfig {
-  previewDate: string
+  previewDate: string;
 }
 
 interface LineConfig {
@@ -4881,18 +5692,29 @@ interface LineConfig {
   tranTypeIdentifier: string;
   tranTypeIdentifierValue: string;
   staticTranType?: string; // For static_type method: 'D' or 'C'
-  
+
   // Enhanced: Array-based identifiers (backward compatible)
-  debitIdentifier: string;       // Legacy: single identifier (kept for backward compatibility)
-  creditIdentifier: string;      // Legacy: single identifier (kept for backward compatibility)
-  debitIdentifiers: string[];    // New: multiple identifiers for debit
-  creditIdentifiers: string[];   // New: multiple identifiers for credit
-  
+  debitIdentifier: string; // Legacy: single identifier (kept for backward compatibility)
+  creditIdentifier: string; // Legacy: single identifier (kept for backward compatibility)
+  debitIdentifiers: string[]; // New: multiple identifiers for debit
+  creditIdentifiers: string[]; // New: multiple identifiers for credit
+
   // Enhanced: Negative amount handling (amounts always stored as absolute)
-  hasNegativeAmounts: boolean;   // Checkbox to enable negative handling
-  negativeAmountHandling: 'ignore' | 'invert_type' | 'negatives_as_debit' | 'negatives_as_credit';
-  
-  colName: string
+  hasNegativeAmounts: boolean; // Checkbox to enable negative handling
+  negativeAmountHandling:
+    | "ignore"
+    | "invert_type"
+    | "negatives_as_debit"
+    | "negatives_as_credit";
+
+  // Enhanced: Unmatched/inverse transaction type fallback
+  unmatchedTranType: "unknown" | "debit" | "credit"; // What to assign to lines not matching any identifier
+
+  // Enhanced: Per-side identification methods (allows different matching per transaction type)
+  debitIdentifierMethod: string; // Method for matching debit identifiers
+  creditIdentifierMethod: string; // Method for matching credit identifiers
+
+  colName: string;
 }
 
 interface LineFilter {
@@ -4901,33 +5723,33 @@ interface LineFilter {
   value: string;
   enabled: boolean;
   priority: number;
-  
+
   // Column-specific filtering
-  applyTo: 'entire_line' | 'column';
-  columnIndex?: number;            // 0-based column index when applyTo = 'column'
-  
+  applyTo: "entire_line" | "column";
+  columnIndex?: number; // 0-based column index when applyTo = 'column'
+
   // Negation toggle (replaces not_* filter types)
-  negate: boolean;                 // Invert the match result
-  
+  negate: boolean; // Invert the match result
+
   // Logical operators
-  logicOperator: 'AND' | 'OR';     // How this filter combines with the next filter
-  
+  logicOperator: "AND" | "OR"; // How this filter combines with the next filter
+
   // Grouping support
-  groupId?: string;                // Filters with same groupId are grouped together
-  groupLogic?: 'AND' | 'OR';       // Logic operator within the group
-  
+  groupId?: string; // Filters with same groupId are grouped together
+  groupLogic?: "AND" | "OR"; // Logic operator within the group
+
   // Action on match
-  action: 'INCLUDE' | 'EXCLUDE';   // What to do when filter matches
-  
+  action: "INCLUDE" | "EXCLUDE"; // What to do when filter matches
+
   // Case sensitivity
-  caseSensitive: boolean;          // Case-sensitive matching (for text filters)
-  
+  caseSensitive: boolean; // Case-sensitive matching (for text filters)
+
   // Regex-specific fields
-  regexFlags?: string;             // e.g., 'i', 'g', 'm' (deprecated in favor of caseSensitive)
-  captureGroup?: number;           // Which capture group to extract (0 = full match, 1+ = groups)
-  
+  regexFlags?: string; // e.g., 'i', 'g', 'm' (deprecated in favor of caseSensitive)
+  captureGroup?: number; // Which capture group to extract (0 = full match, 1+ = groups)
+
   // Documentation
-  description?: string;            // Optional user notes for this filter
+  description?: string; // Optional user notes for this filter
 }
 
 interface ColumnField {
@@ -4939,7 +5761,7 @@ interface ColumnField {
 
 interface ColumnMapping extends ColumnField {
   id?: number | null;
-  colName?: string;  // alias for backward compatibility
+  colName?: string; // alias for backward compatibility
   colIndex: number | null;
   startPosition: number | null;
   endPosition: number | null;
@@ -4947,7 +5769,7 @@ interface ColumnMapping extends ColumnField {
   mandatory: boolean;
   // XML-specific fields
   xmlPath?: string;
-  extractionType?: 'element' | 'attribute' | 'mixed';
+  extractionType?: "element" | "attribute" | "mixed";
   attributeName?: string;
   defaultValue?: string;
 }
@@ -4955,7 +5777,7 @@ interface ColumnMapping extends ColumnField {
 interface XMLTreeNode {
   name: string;
   path: string;
-  type: 'element' | 'text';
+  type: "element" | "text";
   attributes: { name: string; value: string; path: string }[];
   children: XMLTreeNode[];
   value: string | null;
@@ -4988,111 +5810,349 @@ FTR00002TOTAL RECORDS`,
   tabDelimited: `HEADER\t2024-01-15\tTRANSACTION FILE
 ACC123456\t2024-01-15\tTXN001\tDEPOSIT\t500.00\tUSD\tREF001\tBranch A
 ACC123456\t2024-01-16\tTXN002\tWITHDRAWAL\t200.00\tUSD\tREF002\tBranch B
-FOOTER\tTOTAL RECORDS: 2`
+FOOTER\tTOTAL RECORDS: 2`,
 };
 
 const RECON_TYPES = [];
-const FILE_TYPES = ['Statement', 'Transaction', 'Settlement', 'Posting'];
-const MGT_TYPES = ['Reconciliation', 'Settlement', 'Posting'];
+const FILE_TYPES = ["Statement", "Transaction", "Settlement", "Posting"];
+const MGT_TYPES = ["Reconciliation", "Settlement", "Posting"];
 
 const DELIMITER_OPTIONS = [
-  { label: 'Pipe (|)', value: '|' },
-  { label: 'Comma (,)', value: ',' },
-  { label: 'Semicolon (;)', value: ';' },
-  { label: 'Tilde (~)', value: '~' },
-  { label: 'Tab (\\t)', value: '\\t' },
-  { label: 'Excel (Special)', value: '\u001F', description: 'ASCII Unit Separator - Safe for Excel files' },
-  { label: 'Custom', value: 'custom' }
+  { label: "Pipe (|)", value: "|" },
+  { label: "Comma (,)", value: "," },
+  { label: "Semicolon (;)", value: ";" },
+  { label: "Tilde (~)", value: "~" },
+  { label: "Tab (\\t)", value: "\\t" },
+  {
+    label: "Excel (Special)",
+    value: "\u001F",
+    description: "ASCII Unit Separator - Safe for Excel files",
+  },
+  { label: "Custom", value: "custom" },
 ];
 
 const PARSING_METHODS = [
-  { value: 'delimited', label: 'Delimited (with separator)' },
-  { value: 'fixed_width', label: 'Fixed Width (position-based)' },
-  { value: 'xml', label: 'XML (Hierarchical)' }
+  { value: "delimited", label: "Delimited (with separator)" },
+  { value: "fixed_width", label: "Fixed Width (position-based)" },
+  { value: "xml", label: "XML (Hierarchical)" },
 ];
 
 const LINE_IDENTIFIER_TYPES = [
   // Special filters (entire line only)
-  { value: 'skip_header', label: 'Skip Header Lines', needsValue: true, isRegex: false, supportsColumn: false, description: 'Skip N lines from the top of the file' },
-  { value: 'skip_footer', label: 'Skip Footer Lines', needsValue: true, isRegex: false, supportsColumn: false, description: 'Skip N lines from the bottom of the file' },
-  
+  {
+    value: "skip_header",
+    label: "Skip Header Lines",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: false,
+    description: "Skip N lines from the top of the file",
+  },
+  {
+    value: "skip_footer",
+    label: "Skip Footer Lines",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: false,
+    description: "Skip N lines from the bottom of the file",
+  },
+
   // Text matching filters (support both line and column)
-  { value: 'starts_with', label: 'Starts With', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text starts with the specified value' },
-  { value: 'ends_with', label: 'Ends With', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text ends with the specified value' },
-  { value: 'contains', label: 'Contains', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text contains the specified value' },
-  { value: 'equals', label: 'Equals', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text matches the value exactly' },
-  
+  {
+    value: "starts_with",
+    label: "Starts With",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: true,
+    description: "Text starts with the specified value",
+  },
+  {
+    value: "ends_with",
+    label: "Ends With",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: true,
+    description: "Text ends with the specified value",
+  },
+  {
+    value: "contains",
+    label: "Contains",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: true,
+    description: "Text contains the specified value",
+  },
+  {
+    value: "equals",
+    label: "Equals",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: true,
+    description: "Text matches the value exactly",
+  },
+
   // Regex matching (support both line and column)
-  { value: 'matches', label: 'Matches Regex', needsValue: true, isRegex: true, supportsColumn: true, description: 'Text matches the regular expression pattern' },
-  
+  {
+    value: "matches",
+    label: "Matches Regex",
+    needsValue: true,
+    isRegex: true,
+    supportsColumn: true,
+    description: "Text matches the regular expression pattern",
+  },
+
   // Empty checks (support both line and column)
-  { value: 'is_empty', label: 'Is Empty', needsValue: false, isRegex: false, supportsColumn: true, description: 'Text is empty or contains only whitespace' },
-  
+  {
+    value: "is_empty",
+    label: "Is Empty",
+    needsValue: false,
+    isRegex: false,
+    supportsColumn: true,
+    description: "Text is empty or contains only whitespace",
+  },
+
   // Length checks (support both line and column)
-  { value: 'length_greater', label: 'Length Greater Than', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length is greater than N characters' },
-  { value: 'length_less', label: 'Length Less Than', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length is less than N characters' },
-  { value: 'length_equals', label: 'Length Equals', needsValue: true, isRegex: false, supportsColumn: true, description: 'Text length equals exactly N characters' }
+  {
+    value: "length_greater",
+    label: "Length Greater Than",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: true,
+    description: "Text length is greater than N characters",
+  },
+  {
+    value: "length_less",
+    label: "Length Less Than",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: true,
+    description: "Text length is less than N characters",
+  },
+  {
+    value: "length_equals",
+    label: "Length Equals",
+    needsValue: true,
+    isRegex: false,
+    supportsColumn: true,
+    description: "Text length equals exactly N characters",
+  },
 ];
 
 const TRANSACTION_IDENTIFIER_TYPES = [
-  { value: 'static_type', label: 'Static Assignment (All Same Type)' },
-  { value: 'amount_columns', label: 'From Amount Columns (Debit/Credit)' },
-  { value: 'column', label: 'Column Value' },
-  { value: 'contains', label: 'Line Contains' },
-  { value: 'starts_with', label: 'Line Starts With' },
-  { value: 'ends_with', label: 'Line Ends With' },
-  { value: 'regex', label: 'Regex Pattern' }
+  { value: "static_type", label: "Static Assignment (All Same Type)" },
+  { value: "amount_columns", label: "From Amount Columns (Debit/Credit)" },
+  { value: "column", label: "Column Value" },
+  { value: "contains", label: "Line Contains" },
+  { value: "starts_with", label: "Line Starts With" },
+  { value: "ends_with", label: "Line Ends With" },
+  { value: "regex", label: "Regex Pattern" },
 ];
 
 const NEGATIVE_AMOUNT_HANDLING_TYPES = [
-  { 
-    value: 'ignore', 
-    label: 'Ignore Sign', 
-    description: 'Transaction type determined by column position or identifier only. Negative signs are ignored. All amounts stored as absolute values.' 
+  {
+    value: "ignore",
+    label: "Ignore Sign",
+    description:
+      "Transaction type determined by column position or identifier only. Negative signs are ignored. All amounts stored as absolute values.",
   },
-  { 
-    value: 'invert_type', 
-    label: 'Invert Transaction Type', 
-    description: 'Negative amounts indicate opposite type. E.g., -100 in debit column becomes a credit transaction with amount 100.' 
+  {
+    value: "invert_type",
+    label: "Invert Transaction Type",
+    description:
+      "Negative amounts indicate opposite type. E.g., -100 in debit column becomes a credit transaction with amount 100.",
   },
-  { 
-    value: 'negatives_as_debit', 
-    label: 'Negatives are Debits', 
-    description: 'Any negative amount is treated as a debit transaction. Common for single amount column files. Amount stored as absolute value.' 
+  {
+    value: "negatives_as_debit",
+    label: "Negatives are Debits",
+    description:
+      "Any negative amount is treated as a debit transaction. Common for single amount column files. Amount stored as absolute value.",
   },
-  { 
-    value: 'negatives_as_credit', 
-    label: 'Negatives are Credits', 
-    description: 'Any negative amount is treated as a credit transaction. Common for single amount column files. Amount stored as absolute value.' 
-  }
+  {
+    value: "negatives_as_credit",
+    label: "Negatives are Credits",
+    description:
+      "Any negative amount is treated as a credit transaction. Common for single amount column files. Amount stored as absolute value.",
+  },
+];
+
+const IDENTIFIER_METHODS = [
+  { value: "column", label: "Column Value" },
+  { value: "contains", label: "Contains" },
+  { value: "starts_with", label: "Starts With" },
+  { value: "ends_with", label: "Ends With" },
+  { value: "regex", label: "Regex Pattern" },
+];
+
+const UNMATCHED_TRAN_TYPES = [
+  {
+    value: "unknown",
+    label: "Mark as Unknown (Default)",
+    description:
+      "Lines not matching any identifier are marked UNKNOWN. Both debit and credit identifiers are required.",
+  },
+  {
+    value: "debit",
+    label: "Treat as Debit",
+    description:
+      "Any line not matching the specified identifiers becomes a DEBIT transaction. Credit identifiers become optional.",
+  },
+  {
+    value: "credit",
+    label: "Treat as Credit",
+    description:
+      "Any line not matching the specified identifiers becomes a CREDIT transaction. Debit identifiers become optional.",
+  },
 ];
 
 const COLUMN_FIELDS: ColumnField[] = [
-  { colName: 'glAccount', type: 'text', required: true, header: 'GL account number' },
-  { colName: 'accountNumber', type: 'text', required: false, header: 'Unique account number' },
-  { colName: 'tranDate', type: 'date', required: true, header: 'Transaction date' },
-  { colName: 'tranId', type: 'text', required: true, header: 'Transaction identifier(ID)' },
-  { colName: 'tranType', type: 'text', required: true, header: 'Transaction PartTranType' },
-  { colName: 'valueDate', type: 'date', required: false, header: 'Value Date' },
-  { colName: 'tranAmount', type: 'number', required: true, header: 'Transaction amount' },
-  { colName: 'debitAmount', type: 'number', required: false, header: 'Debit transaction amount' },
-  { colName: 'creditAmount', type: 'number', required: false, header: 'Credit transaction amount' },
-  { colName: 'tranParticular', type: 'text', required: true, header: 'Transaction particular' },
-  { colName: 'tranParticular2', type: 'text', required: false, header: 'Transaction particular 2' },
-  { colName: 'transactionCurrency', type: 'text', required: false, header: 'Transaction currency' },
-  { colName: 'accountCurrency', type: 'text', required: false, header: 'Currency of the account' },
-  { colName: 'refNum', type: 'text', required: false, header: 'Reference number for tracking' },
-  { colName: 'tranRemarks', type: 'text', required: false, header: 'Remarks or notes for the transaction' },
-  { colName: 'rate', type: 'number', required: false, header: 'Exchange or interest rate applied' },
-  { colName: 'solId', type: 'text', required: false, header: 'Branch system identifier' },
-  { colName: 'tranEventCode', type: 'text', required: false, header: 'Code representing the transaction event' },
-  { colName: 'invoiceId', type: 'text', required: false, header: 'Linked invoice identifier' },
-  { colName: 'consumerId', type: 'text', required: false, header: 'Customer/consumer identifier' },
-  { colName: 'paymentTrackingId', type: 'text', required: false, header: 'Identifier for tracking payment' },
-  { colName: 'channel', type: 'text', required: false, header: 'Transaction channel (ATM, Mobile, etc.) code' },
-  { colName: 'refCurrency', type: 'text', required: false, header: 'Reference currency code' },
-  { colName: 'branchCode', type: 'text', required: false, header: 'Branch identifier where transaction occurred' },
-  { colName: 'finResponseCode', type: 'text', required: false, header: 'Finacle response code' },
-  { colName: 'tranStatus', type: 'text', required: false, header: 'Status of the transaction' }
+  {
+    colName: "glAccount",
+    type: "text",
+    required: true,
+    header: "GL account number",
+  },
+  {
+    colName: "accountNumber",
+    type: "text",
+    required: false,
+    header: "Unique account number",
+  },
+  {
+    colName: "tranDate",
+    type: "date",
+    required: true,
+    header: "Transaction date",
+  },
+  {
+    colName: "tranId",
+    type: "text",
+    required: true,
+    header: "Transaction identifier(ID)",
+  },
+  {
+    colName: "tranType",
+    type: "text",
+    required: true,
+    header: "Transaction PartTranType",
+  },
+  { colName: "valueDate", type: "date", required: false, header: "Value Date" },
+  {
+    colName: "tranAmount",
+    type: "number",
+    required: true,
+    header: "Transaction amount",
+  },
+  {
+    colName: "debitAmount",
+    type: "number",
+    required: false,
+    header: "Debit transaction amount",
+  },
+  {
+    colName: "creditAmount",
+    type: "number",
+    required: false,
+    header: "Credit transaction amount",
+  },
+  {
+    colName: "tranParticular",
+    type: "text",
+    required: true,
+    header: "Transaction particular",
+  },
+  {
+    colName: "tranParticular2",
+    type: "text",
+    required: false,
+    header: "Transaction particular 2",
+  },
+  {
+    colName: "transactionCurrency",
+    type: "text",
+    required: false,
+    header: "Transaction currency",
+  },
+  {
+    colName: "accountCurrency",
+    type: "text",
+    required: false,
+    header: "Currency of the account",
+  },
+  {
+    colName: "refNum",
+    type: "text",
+    required: false,
+    header: "Reference number for tracking",
+  },
+  {
+    colName: "tranRemarks",
+    type: "text",
+    required: false,
+    header: "Remarks or notes for the transaction",
+  },
+  {
+    colName: "rate",
+    type: "number",
+    required: false,
+    header: "Exchange or interest rate applied",
+  },
+  {
+    colName: "solId",
+    type: "text",
+    required: false,
+    header: "Branch system identifier",
+  },
+  {
+    colName: "tranEventCode",
+    type: "text",
+    required: false,
+    header: "Code representing the transaction event",
+  },
+  {
+    colName: "invoiceId",
+    type: "text",
+    required: false,
+    header: "Linked invoice identifier",
+  },
+  {
+    colName: "consumerId",
+    type: "text",
+    required: false,
+    header: "Customer/consumer identifier",
+  },
+  {
+    colName: "paymentTrackingId",
+    type: "text",
+    required: false,
+    header: "Identifier for tracking payment",
+  },
+  {
+    colName: "channel",
+    type: "text",
+    required: false,
+    header: "Transaction channel (ATM, Mobile, etc.) code",
+  },
+  {
+    colName: "refCurrency",
+    type: "text",
+    required: false,
+    header: "Reference currency code",
+  },
+  {
+    colName: "branchCode",
+    type: "text",
+    required: false,
+    header: "Branch identifier where transaction occurred",
+  },
+  {
+    colName: "finResponseCode",
+    type: "text",
+    required: false,
+    header: "Finacle response code",
+  },
+  {
+    colName: "tranStatus",
+    type: "text",
+    required: false,
+    header: "Status of the transaction",
+  },
 ];
-
