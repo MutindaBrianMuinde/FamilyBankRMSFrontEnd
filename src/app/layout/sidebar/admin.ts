@@ -9,9 +9,7 @@ const admin = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: ["CREATE_SUBSIDIARY"],
     submenu: [],
   },
   // {
@@ -25,8 +23,8 @@ const admin = [
   //   badge: "",
   //   badgeClass: "",
   //   role: ["ROLE_SUPERUSER", "All"],
-  //   privileges: ["VIEW_AUDITTRAIL"],
-  //   subsidiary: ["AdminModule"],
+  //   permissions: ["VIEW_AUDITTRAIL"],
+
   //   submenu: [],
   // },
   {
@@ -40,8 +38,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: [""],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: ["VIEW_AUDITTRAIL"],
+
     submenu: [],
   },
   {
@@ -55,14 +53,14 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    privileges: [
+    permissions: [
       "CREATE_ROLE",
       "VIEW_ROLES",
       "UPDATE_ROLE",
       "DELETE_ROLE",
       "CREATE_SUBSIDIARY",
     ],
-    subsidiary: ["AdminModule"],
+
     submenu: [
       {
         path: "/admin/configurations/subsidiary",
@@ -75,8 +73,7 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
-        subsidiary: ["AdminModule"],
+        permissions: ["CREATE_SUBSIDIARY"],
         submenu: [],
       },
       {
@@ -90,8 +87,8 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
-        subsidiary: ["AdminModule"],
+        permissions: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
+
         submenu: [],
       },
       {
@@ -105,8 +102,8 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY", "MANAGE_MODULE_TYPES"],
-        subsidiary: ["AdminModule"],
+        permissions: ["VIEW_ROLES", "CREATE_SUBSIDIARY", "MANAGE_MODULE_TYPES"],
+
         submenu: [],
       },
       {
@@ -120,13 +117,13 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        privileges: [
+        permissions: [
           "VIEW_ROLES",
           "CREATE_SUBSIDIARY",
           "MANAGE_MODULE_TYPES",
           "MANAGE_GL_MAINTENANCE",
         ],
-        subsidiary: ["AdminModule"],
+
         submenu: [],
       },
       {
@@ -140,13 +137,13 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        privileges: [
+        permissions: [
           "VIEW_ROLES",
           "CREATE_SUBSIDIARY",
           "MANAGE_MODULE_TYPES",
           "MANAGE_GL_MAINTENANCE",
         ],
-        subsidiary: ["AdminModule"],
+
         submenu: [],
       },
     ],
@@ -163,8 +160,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: ["VIEW_AUDITTRAIL"],
+
     submenu: [],
   },
   {
@@ -178,8 +175,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    privileges: ["MANAGE_MATCHING_CONFIGS"],
-    subsidiary: ["AdminModule"],
+    permissions: ["MANAGE_MATCHING_CONFIGS"],
+
     submenu: [],
   },
   {
@@ -193,8 +190,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: ["VIEW_AUDITTRAIL"],
+
     submenu: [],
   },
 
@@ -209,8 +206,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: ["VIEW_AUDITTRAIL"],
+
     submenu: [],
   },
   {
@@ -224,8 +221,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: ["VIEW_AUDITTRAIL"],
+
     submenu: [],
   },
   {
@@ -239,8 +236,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
-    subsidiary: ["AdminModule"],
+    permissions: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
+
     submenu: [],
   },
 ];

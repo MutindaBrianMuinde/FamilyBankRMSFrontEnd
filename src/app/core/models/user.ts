@@ -14,9 +14,10 @@ export interface User{
   password?: string;
   resetPasswordToken?: string;
   resetPasswordTokenExpire?: Date;
-  roles?: Role[];
+  roles?: any[];
   token?:string;
   img?: string;
   phoneNumber?:string;
   status?: string;
+
 }

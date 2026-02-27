@@ -3,7 +3,7 @@
     <!-- DYNAMIC TABLE -->
     <app-dynamic-tables [pageTitle]="'Subsidiaries'" [pageSubtitle]="'Manage system subsidiaries'"
       [TableSubtitle]="'List of all configured subsidiaries in the system.'" [addButtonLabel]="'Add Subsidiary'"
-      [showAddButton]="true" searchPlaceholder="Search subsidiaries..." [columns]="columns" [data]="subsidiaries"
+      [showAddButton]="true" [buttonPermission]="'CREATE_SUBSIDIARY'" searchPlaceholder="Search subsidiaries..." [columns]="columns" [data]="subsidiaries"
       [actions]="actions" (add)="addSubsidiary()" [serverSideSearch]="true" (search)="onSearchSubs($event)"
       [pageSize]="10">
     </app-dynamic-tables>

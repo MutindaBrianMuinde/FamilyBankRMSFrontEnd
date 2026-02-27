@@ -7,15 +7,18 @@
       {{ pageSubtitle }}
     </p>
   </div>
-
-  <button *ngIf="showAddButton" (click)="onAdd()"
-    class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-    style="
+<button *ngIf="showAddButton" (click)="onAdd()"
+      class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+      style="
       font-family: Inter, Helvetica, Arial, sans-serif;
       background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);
     ">
-    + {{ addButtonLabel }}
-  </button>
+      + {{ addButtonLabel }}
+    </button>
+  <ng-container *appHasPermission="[buttonPermission]">
+    
+  </ng-container>
+
 </div>
 
 <ng-content select="[page-widgets]"></ng-content>
@@ -90,8 +93,7 @@
     <table class="w-full border-collapse">
       <thead>
         <tr class="!border-b border-gray-400">
-          <th *ngFor="let col of columns"
-            [ngClass]="col.type === 'checkbox' ? 'col-checkbox' : ''"
+          <th *ngFor="let col of columns" [ngClass]="col.type === 'checkbox' ? 'col-checkbox' : ''"
             class="!border-b-2 cursor-pointer px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
             <!-- <div class="flex" [ngClass]="{
               'justify-center': col.type === 'badge' || col.type === 'date',
@@ -108,7 +110,7 @@
               </ng-container>
 
               <!-- NORMAL HEADER -->
-              <ng-container  *ngSwitchDefault >
+              <ng-container *ngSwitchDefault>
                 <div class="flex" [ngClass]="{
                   'justify-center': col.type === 'badge' || col.type === 'date',
                   'justify-start': col.type !== 'badge' && col.type !== 'date' }">
@@ -166,8 +168,7 @@
             class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
             <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
               style="font-family: Inter, Helvetica, Arial, sans-serif"
-                [ngClass]="col.type === 'checkbox' ? 'col-checkbox' : (col.type === 'badge' || col.type === 'date') ? 'text-center' : ''"
-              >
+              [ngClass]="col.type === 'checkbox' ? 'col-checkbox' : (col.type === 'badge' || col.type === 'date') ? 'text-center' : ''">
               <ng-container [ngSwitch]="col.type">
                 <!-- Checkbox -->
                 <ng-container *ngSwitchCase="'checkbox'">

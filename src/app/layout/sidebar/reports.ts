@@ -11,7 +11,7 @@ const report = [
       badge: "",
       badgeClass: "",
       role: ["ROLE_SUPERUSER"],
-      privileges: ["GENERATE_DAILY_RECON_REPORTS"],
+      permissions: ["GENERATE_DAILY_RECON_REPORTS"],
       subsidiary: [
         "AdminModule",
       ],
@@ -28,7 +28,7 @@ const report = [
       badge: "",
       badgeClass: "",
       role: ["ROLE_SUPERUSER"],
-      privileges: [""],
+      permissions: [""],
       subsidiary: [
         "AdminModule",
       ],
@@ -45,7 +45,7 @@ const report = [
     //   badge: "",
     //   badgeClass: "",
     //   role: ["ROLE_SUPERUSER"],
-    //   privileges: [""],
+    //   permissions: [""],
     //   subsidiary: [
     //     "AdminModule",
     //   ],

@@ -43,6 +43,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
+  @Input() buttonPermission: string = '';
   @Output() add = new EventEmitter<void>();
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';

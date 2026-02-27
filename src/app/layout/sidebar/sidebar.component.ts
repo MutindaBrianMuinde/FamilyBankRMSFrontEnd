@@ -17,7 +17,7 @@ import { RouteInfo } from "./sidebar.metadata";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { TransferPointService } from "src/app/shared/services/transfer-point.service";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
-
+import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 @Component({
   selector: "app-sidebar",
   templateUrl: "./sidebar.component.html",
@@ -55,6 +55,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private router: Router,
     private tokenStorageService: TokenStorageService,
+    private accessControlService: AccessControlService,
     private snackbar: SnackbarService,
     private transferPointManService: TransferPointService
   ) {
@@ -181,7 +182,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
       let userRole = this.currentUser.roles[0].name;
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
-      this.sidebarItems = ROUTES;
+      this.sidebarItems = ROUTES
+      // this.sidebarItems = this.filterSidebarMenus(ROUTES);
+      
     }
 
     this.bodyTag = this.document.body;
@@ -189,6 +192,33 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     // Initialize sidebar state based on screen size and localStorage
     this.initializeSidebarState();
+  }
+
+  //Filters the ROUTES based on User's Access Policies & Permissions
+  filterSidebarMenus(menus: any[]): any[] {
+    const filterItems = (items: any[]): any[] => {
+      return items.reduce((acc, item) => {
+        // Check if item has sub-menus
+        if (item.subMenus && item.subMenus.length > 0) {
+          const filteredSubMenus = filterItems(item.subMenus);
+          // Only include parent if it has at least one accessible sub-menu
+          if (filteredSubMenus.length > 0) {
+            acc.push({ ...item, subMenus: filteredSubMenus });
+          }
+          return acc;
+        }
+
+        // Leaf item — check permissions
+        const hasAccess =
+          !item.permissions?.length || // no restrictions, always show
+          this.accessControlService.canTakeAction(item.permissions);
+
+        if (hasAccess) acc.push(item);
+        return acc;
+      }, []);
+    };
+
+    return filterItems(menus);
   }
 
   initializeSidebarState() {

@@ -4,6 +4,7 @@ import {User} from "../models/user";
 const TOKEN_KEY = 'auth-token';
 const REFRESH_TOKEN_KEY = 'refresh-token';
 const USER_KEY = 'auth-user';
+const USER_ACCESS_POLICIES = 'user-access-policies';
 
 @Injectable({
   providedIn: 'root'
@@ -11,6 +12,21 @@ const USER_KEY = 'auth-user';
 export class TokenStorageService {
 
   constructor() { }
+
+  
+  public savePolicies(policies: any[]): void {
+    window.sessionStorage.removeItem(USER_ACCESS_POLICIES);
+    window.sessionStorage.setItem(USER_ACCESS_POLICIES, JSON.stringify(policies));
+  }
+
+  public getPolicies(): any {
+     const policies = window.sessionStorage.getItem(USER_ACCESS_POLICIES);
+    if (policies) {
+      return JSON.parse(policies);
+    }
+
+    return {};
+  }
 
   public saveToken(token: string): void {
     window.sessionStorage.removeItem(TOKEN_KEY);

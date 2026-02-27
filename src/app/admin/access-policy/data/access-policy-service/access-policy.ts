@@ -10,6 +10,10 @@ export class AccessPolicy {
     api_url = environment.apiUrl;
   constructor(private http: HttpClient, private snackbar: SnackbarService) { }
 
+  getRolePolicies(params: any): Observable<any>{
+    return this .http.get<any>(`${this.api_url}/api/v1/policies/get-role-details`, { params });
+  }
+
   //Access Policy APIs
   searchAccessPolicies(params: any, showSuccess: boolean = false) {
     return this.http.get<any>(`${this.api_url}/api/v1/policies/search-policies`, { params }).pipe(this.handleResponse({ showSuccess }));
