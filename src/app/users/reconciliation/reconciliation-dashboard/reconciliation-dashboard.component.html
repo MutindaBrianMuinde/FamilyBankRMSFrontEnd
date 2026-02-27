@@ -90,7 +90,8 @@
           </div>
 
           <!-- Initiate Button - Hidden in view-only mode -->
-          <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
+           <ng-container *appHasPermission="['Initialize Reconciliation', selectedModuleTypeId]">
+            <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
             <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
               class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
               style="background-color: #2a5caa">
@@ -98,6 +99,8 @@
               {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
             </button>
           </div>
+           </ng-container>
+          
         </div>
       </form>
     </div>

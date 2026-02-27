@@ -900,6 +900,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   onModuleTypeChange(moduleTypeId: number) {
+    console.log("Selected Module Type ID:", moduleTypeId);
     this.selectedModuleTypeId = moduleTypeId;
     this.dateForm.get('moduleTypeId')?.setValue(moduleTypeId);
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
