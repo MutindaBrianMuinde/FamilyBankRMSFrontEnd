@@ -630,7 +630,7 @@ export class ConfigshandlerService {
 
 
   getEngineContextById(id: number): Observable<any> {
-    return this.http.get(`${this.engine_url}recon/get${id}`);
+    return this.http.get(`${this.engine_url}getpreengineconfigs/${id}`);
   }
 
 
