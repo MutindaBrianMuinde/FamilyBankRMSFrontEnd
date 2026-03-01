@@ -13,6 +13,7 @@ import { ReconService } from 'src/app/admin/configurations/recon-status/recon.se
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface Card {
   title: string;
@@ -47,6 +48,7 @@ interface DynamicCard extends Card {
   styleUrl: './reconciliation-dashboard.component.scss'
 })
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
+protected readonly PermissionsReference = PermissionsReference;
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
