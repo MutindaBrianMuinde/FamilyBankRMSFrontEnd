@@ -18,7 +18,7 @@ export class SnackbarService {
     this._snackBar.open(text, "X", {
       horizontalPosition: this.horizontalPosition,
       verticalPosition: this.verticalPosition,
-      duration: 3000,
+      duration: 2000,
       panelClass: [colorName, "login-snackbar"],
     });
   }
@@ -45,7 +45,7 @@ export class SnackbarService {
     this._snackBar.open(text, "X", {
       horizontalPosition: this.horizontalPosition,
       verticalPosition: this.verticalPosition,
-      duration: 3000,
+      duration: 2000,
       panelClass: ["snackbar-success", "login-snackbar"],
     });
   }
@@ -55,7 +55,7 @@ export class SnackbarService {
     this._snackBar.open(text, "OK", {
       horizontalPosition: this.horizontalPosition,
       verticalPosition: this.verticalPosition,
-      duration: 0, // Persists until dismissed (robust for user acknowledgment)
+      duration: 3000, // Persists until dismissed (robust for user acknowledgment)
       panelClass: ["snackbar-danger", "login-snackbar"], // Use Tailwind-compatible classes for red error styling
     });
   }

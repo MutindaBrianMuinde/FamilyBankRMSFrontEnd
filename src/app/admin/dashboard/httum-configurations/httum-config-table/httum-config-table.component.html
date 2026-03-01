@@ -12,8 +12,8 @@
     class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
     style="
       font-family: Inter, Helvetica, Arial, sans-serif;
-      background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);
-    ">
+      background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);"
+    >
     + {{ addButtonLabel }}
   </button>
 </div>
@@ -109,7 +109,7 @@
       </thead>
 
       <tbody>
-        <!-- ✅ Loading State -->
+        <!-- Loading State -->
         <tr *ngIf="isLoading">
           <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" class="px-4 py-10 text-center">
             <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
@@ -123,7 +123,7 @@
           </td>
         </tr>
 
-        <!-- ✅ No Records State -->
+        <!-- No Records State -->
         <tr *ngIf="!isLoading && pagedData.length === 0">
           <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" class="px-4 py-4 text-center">
             <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
@@ -178,8 +178,9 @@
                   class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
                   style="font-family: Inter, Helvetica, Arial, sans-serif">
                   <mat-icon class="!text-[14px] leading-none text-black">{{ action.icon }}</mat-icon>
-                  <span *ngIf="action.label" class="text-[11px] leading-none tracking-tight text-black">{{ action.label
-                    }}</span>
+                  <span *ngIf="action.label" class="text-[11px] leading-none tracking-tight text-black">
+                    {{ action.label }}
+                  </span>
                 </button>
               </ng-container>
 

@@ -46,6 +46,7 @@ import { ViewTransactionComponent } from './manual-triggers/view-transaction/vie
 import { TransactionProfileComponent } from './reconciliation/transaction-profile/transaction-profile.component';
 import { EngineContextComponent } from "./engine/engine-context/engine-context.component";
 import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
+import { ViewEngineContextComponent } from "./engine/view-engine-context/view-engine-context.component";
 
 @NgModule({
   declarations: [
@@ -64,7 +65,8 @@ import { AddEngineContextComponent } from "./engine/add-engine-context/add-engin
     ColumnPreferenceModalComponent,
     ManualMatchingMakerCheckerComponent,
     ViewTransactionComponent,
-    TransactionProfileComponent
+    TransactionProfileComponent,
+    ViewEngineContextComponent
   ],
   imports: [
     DragDropModule,

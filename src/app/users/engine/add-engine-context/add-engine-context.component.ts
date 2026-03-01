@@ -32,6 +32,7 @@ interface EngineContextPayload {
   active: boolean;
   description: string;
   engageValueStreaming: boolean;
+  engageMultiPairerResolution: boolean;
 }
 
 interface ModuleTypeLookup {
@@ -91,15 +92,6 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
     this.createForm();
     this.loadModuleTypes();
     this.loadAmountColumns();
-
-    const url = this.router.url;
-    const idParam = this.route.snapshot.paramMap.get('id');
-
-    if (url.includes('/edit/')) {
-      this.mode = 'edit';
-      this.engineContextId = +idParam!;
-      this.fetchEngineContext();
-    }
   }
 
   ngOnDestroy(): void {
@@ -117,6 +109,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       active: [true],
       description: [''],
       engageValueStreaming: [false],
+      engageMultiPairerResolution: [false]
     });
   }
 
@@ -137,6 +130,16 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
               id: m.id,
               moduleName: m.moduleName,
             }));
+            
+          // ✅ After module types load, fetch edit data
+          const url = this.router.url;
+          const idParam = this.route.snapshot.paramMap.get('id');
+
+          if (url.includes('/edit/')) {
+            this.mode = 'edit';
+            this.engineContextId = +idParam!;
+            this.fetchEngineContext();
+          }
         },
         error: () => {
           this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
@@ -189,15 +192,24 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
 
 
   private populateForm(data: any): void {
+    const module = this.moduleTypes.find(
+      m => m.moduleName === data.moduleTypeName
+    );
+
+    const column = this.amountColumns.find(
+      c => c.columnKey.toLowerCase() === data.columnName?.toLowerCase()
+    );
+
     this.engineContextForm.patchValue({
-      moduleTypeId: data.moduleTypeId,
+      moduleTypeId: module ? module.id : null,
       sourceType: data.sourceType,
-      columnName: data.columnName,
+      columnName: column ? column.columnKey : null,
       operation: data.operation,
       operationValue: data.operationValue,
       active: data.active ?? true,
       description: data.description || '',
       engageValueStreaming: data.engageValueStreaming ?? false,
+      engageMultiPairerResolution: data.engageMultiPairerResolution ?? false
     });
   }
 
@@ -219,6 +231,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       active: this.engineContextForm.value.active ?? true,
       description: this.engineContextForm.value.description || '',
       engageValueStreaming: this.engineContextForm.value.engageValueStreaming ?? false,
+      engageMultiPairerResolution: this.engineContextForm.value.engageMultiPairerResolution ?? false
     };
 
     const apiCall =

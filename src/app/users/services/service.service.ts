@@ -41,18 +41,6 @@ export enum SourceCategory {
   DESTINATION = 'Destination'
 }
 
-export enum TxnCode {
-  AFA = 'AFA',
-}
-
-export enum SourceCode {
-  O = 'O',
-}
-
-export enum UploadStat {
-  A = 'A',
-}
-
 export interface NarrationConfig {
   customText: string;
   columnName: string;

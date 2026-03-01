@@ -57,7 +57,7 @@ export class EngineContextComponent  implements OnInit {
       icon: "visibility",
       onClick: (row: any) =>
         this.router.navigate([
-          "/admin/configurations/module-types/view",
+          "/users/engine-context/view",
           row.id,
         ]),
     },
@@ -66,7 +66,7 @@ export class EngineContextComponent  implements OnInit {
       icon: "edit",
       onClick: (row: any) =>
         this.router.navigate([
-          "/admin/configurations/module-types/edit",
+          "/users/engine-context/edit",
           row.id,
         ]),
     },

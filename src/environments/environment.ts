@@ -17,8 +17,8 @@ export const environment = {
   // baseUrl: "https://reconmaster.emtechhouse.co.ke:3326",
 
 
-  // apiUrl: "http://172.16.2.63:3324",
-  // baseUrl: "http://172.16.2.63:3324",
+  // apiUrl: "http://10.104.55.90:3324",
+  // baseUrl: "http://10.104.55.90:3324",
 
   // apiUrl: "http://172.16.1.188:3324",
   // baseUrl: "http://172.16.1.188:3324",

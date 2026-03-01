@@ -67,21 +67,7 @@ export class ViewHttumConfigComponent {
       }
     });
   }
-  
-  loadHTTUMConfigById(id: number) {
-    this.httumService.fetchHTTUMConfigById(id).pipe(takeUntil(this.subject)).subscribe({
-      next: (res) => {
-        this.httumConfig = res;
-        this.buildView(res);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.snackbar.alertError('Failed to load HTTUM Configuration');
-        this.loading = false;
-      }
-    });
-  }
-  
+
   formatDotNetDate(dateArray: number[]): string {
     if (!dateArray || dateArray.length < 3) return '';
     const [year, month, day] = dateArray;

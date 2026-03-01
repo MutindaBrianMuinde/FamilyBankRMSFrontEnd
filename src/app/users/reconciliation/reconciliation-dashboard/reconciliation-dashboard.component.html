@@ -19,24 +19,10 @@
           <i-feather name="refresh-cw" class="w-4 h-4"></i-feather>
           {{ isLoading ? 'Loading...' : 'Refresh' }}
         </button>
-
-        <!-- Export -->
-        <!-- <button class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition"
-          style="background-color: #2a5caa">
-          <i-feather name="download" class="w-4 h-4"></i-feather>
-          Export
-        </button> -->
       </div>
     </div>
 
     <!-- Summary Cards -->
-    <!-- <div class="kpi-grid">
-      <app-recon-dashboard-card
-        *ngFor="let card of cardList"
-        [cardData]="card" 
-        (click)="generateExcelReport(card)">
-      </app-recon-dashboard-card>
-    </div> -->
     <div class="kpi-wrapper">
       <div class="parent-container" *ngFor="let container of parentContainers">
         <app-recon-dashboard-card *ngFor="let card of container" [cardData]="card" (click)="handleCardClick(card)">
@@ -62,12 +48,8 @@
           <!-- Module Type -->
           <div class="md:col-span-1 relative flex flex-col">
             <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
-
-            <mat-select
-              [disabled]="isViewOnlyMode"
-              placeholder="Select Module Type"
-              [(value)]="selectedModuleTypeId"
-              (selectionChange)="onModuleTypeChange($event.value)">
+            <mat-select [disabled]="isViewOnlyMode" placeholder="Select Module Type"
+              [(value)]="selectedModuleTypeId" (selectionChange)="onModuleTypeChange($event.value)">
               <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                 {{ moduleType.name }}
               </mat-option>
@@ -78,8 +60,9 @@
           <div class="md:col-span-1 relative">
             <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
             <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-              [disabled]="isViewOnlyMode" placeholder="Select reconciliation date"
-              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+            [disabled]="isViewOnlyMode" placeholder="Select reconciliation date"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+            focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
           </div>
 
           <!-- Initiate Button - Hidden in view-only mode -->
