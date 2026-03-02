@@ -45,7 +45,7 @@ export class OtpComponent implements OnInit {
           this._tokenStorage.saveRefreshToken(res.user.refreshToken);
           this.firstTimeLogin = res?.user?.firstLogin
 
-          this.getRolePolicies(res?.user?.roles[0]?.id);
+          this.getRolePolicies(res?.user?.roles?.id);
         }
       },
       error: (err) => {
