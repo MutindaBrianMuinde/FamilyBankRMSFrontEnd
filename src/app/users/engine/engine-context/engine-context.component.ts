@@ -4,10 +4,9 @@ import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { ConfigshandlerService, ModuleType } from "../../../admin/configurations/glconfigs/services/configshandler.service";
+import { ConfigshandlerService } from "../../../admin/configurations/glconfigs/services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
-
 
 export interface TableColumn {
   label: string;
@@ -18,8 +17,6 @@ export interface TableColumn {
   maxChars?: number;
 }
 
-
-
 @Component({
   selector: 'app-engine-context',
   standalone: false,
@@ -27,11 +24,9 @@ export interface TableColumn {
   styleUrl: './engine-context.component.scss',
 })
 export class EngineContextComponent  implements OnInit {
-
-
   columns = [
     { label: "#", field: "index", width: "5ch" },
-      { label: "Module Type", field: "moduleTypeName", width: "10ch" },
+    { label: "Module Type", field: "moduleTypeName", width: "10ch" },
     { label: "Source Type", field: "sourceType", width: "10ch" },
     { label: "Amt Operation", field: "operation", width: "10ch" },
     { label: "Divisor Value", field: "operationValue", type: "10ch" },
@@ -50,39 +45,24 @@ export class EngineContextComponent  implements OnInit {
   sortBy = "id";
   direction = "desc";
 
-
   actions = [
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: any) =>
-        this.router.navigate([
-          "/users/engine-context/view",
-          row.id,
-        ]),
+      onClick: (row: any) => this.router.navigate(["/users/engine-context/view", row.id]),
     },
     {
       label: "Edit",
       icon: "edit",
-      onClick: (row: any) =>
-        this.router.navigate([
-          "/users/engine-context/edit",
-          row.id,
-        ]),
-    },
-    {
-      label: "Delete",
-      icon: "delete",
-      // onClick: (row: any) => this.confirmDelete(row),
-    },
+      onClick: (row: any) => this.router.navigate(["/users/engine-context/edit", row.id]),
+    }
   ];
 
-
- tableHeaderButtons = [
+  tableHeaderButtons = [
     { id: "create", label: "Add", icon: "add", variant: "gradient" },
   ];
 
-    constructor(
+  constructor(
     private router: Router,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService,
@@ -93,39 +73,31 @@ export class EngineContextComponent  implements OnInit {
     this.getEngineContext();
   }
 
-
-
-
-getEngineContext(): void {
+  getEngineContext(): void {
     this.isLoading = true;
     this.engineContext = [];
 
-    this.configService
-        .getAllEngineContexts(this.page, this.size, this.sortBy, this.direction)
-        .subscribe({
-            next: (data: any[]) => { 
-                this.engineContext = data || [];
-                this.isLoading = false;
-            },
-            error: (err) => {
-                console.error('Full error object:', err);
-                this.engineContext = [];
-                this.isLoading = false;
-                this.snackbar.alertError(
-                    'Failed to load Engine Contexts: ' + (err?.message || 'Unknown error')
-                );
-            },
-        });
-}
-
-
+    this.configService.getAllEngineContexts(this.page, this.size, this.sortBy, this.direction).subscribe({
+      next: (data: any[]) => { 
+        this.engineContext = data || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Full error object:', err);
+        this.engineContext = [];
+        this.isLoading = false;
+        this.snackbar.alertError(
+          'Failed to load Engine Contexts: ' + (err?.message || 'Unknown error')
+        );
+      },
+    });
+  }
 
   refresh(): void {
     this.getEngineContext();
   }
 
-
- applyFilter(event: Event | string): void {
+  applyFilter(event: Event | string): void {
     let filterValue = "";
     if (typeof event === "string") {
       filterValue = event;
@@ -139,50 +111,40 @@ getEngineContext(): void {
     );
   }
 
-
-
-addEngineContext(): void {
+  addEngineContext(): void {
     this.router.navigate([
       "/users/engine-context/add",
     ]);
   }
 
-  // viewModules(row: any) {
-  //   this.dialog.open(ViewModuleTypesComponent, {
-  //     width: '1000px',
-  //     data: { module: row }
-  //   });
-  // }
-
   onHeaderButton(id: string) {
     if (id === "create") this.addEngineContext();
   }
 
-   confirmDelete(row: any) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: '600px',
-        data: {
-          title: 'Delete Module Type',
-          message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
-          confirmText: 'Delete',
-          cancelText: 'Cancel',
-        }
-      });
+  confirmDelete(row: any) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Delete Module Type',
+        message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+      }
+    });
     
-      dialogRef.afterClosed().subscribe(result => {
-        if (result) {
-          this.configService.deleteModuleType(row.id).subscribe({
-            next: () => {
-              this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
-              this.refresh(); 
-            },
-            error: (err) => {
-              console.error('Delete failed:', err);
-              this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
-            }
-          });
-        }
-      });
-    }
-
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.configService.deleteModuleType(row.id).subscribe({
+          next: () => {
+            this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
+            this.refresh(); 
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
+          }
+        });
+      }
+    });
+  }
 }

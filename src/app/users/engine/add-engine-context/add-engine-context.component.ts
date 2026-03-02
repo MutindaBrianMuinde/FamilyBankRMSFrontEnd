@@ -7,6 +7,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfigshandlerService, Columns  } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { NotificationService } from 'src/app/data/services/notification.service';
 
 
 
@@ -84,6 +85,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
+    private notificationService: NotificationService,
     private snackBar: MatSnackBar,
     private dialog: MatDialog
   ) { }
@@ -142,7 +144,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
           }
         },
         error: () => {
-          this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
+          this.notificationService.alertError('Failed to load module types');
         },
       });
   }
@@ -162,7 +164,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
           this.amountColumns = columns;
         },
         error: () => {
-          this.snackBar.open('Failed to load amount columns', 'Close', { duration: 2000 });
+          this.notificationService.alertError('Failed to load amount columns');
         },
       });
   }
@@ -184,7 +186,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
           this.populateForm(data);
         },
         error: () => {
-          this.snackBar.open('Failed to load engine context', 'Close', { duration: 3000 });
+          this.notificationService.alertError('Failed to load engine context');
         },
       });
   }
@@ -216,7 +218,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
   onSubmit(): void {
     if (this.engineContextForm.invalid) {
       this.engineContextForm.markAllAsTouched();
-      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      this.notificationService.alertError('Please complete all required fields');
       return;
     }
 
@@ -246,14 +248,14 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
           this.mode === 'edit'
             ? 'Engine Context updated successfully!'
             : 'Engine Context created successfully!';
-        this.snackBar.open(message, 'Close', { duration: 2000 });
+        this.notificationService.alertSuccess(message);
         this.router.navigate(['/users/engine-context']);
       },
       error: (error: any) => {
         this.loading = false;
         const errorMessage =
           error?.error?.message || error?.message || 'Failed to save Engine Context';
-        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+        this.notificationService.alertError(errorMessage);
       },
     });
   }
