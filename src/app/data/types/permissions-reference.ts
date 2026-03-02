@@ -104,7 +104,7 @@ export const PermissionsReference = {
 
 
   //Onboard Exceptions
-  CREATE_ONBOARD_EXCEPTION: 'CREATE_ONBOARD_EXCEPTION',
+  ONBOARD_EXCEPTION: 'ONBOARD_EXCEPTION',
 
   //Engine Context
   CREATE_ENGINE_CONTEXT: 'CREATE_ENGINE_CONTEXT',
