@@ -5,7 +5,7 @@ import { AccessControlService } from 'src/app/data/services/_AccessControlServic
   selector: '[appHasPermission]',
   standalone: false,
 })
-export class HasPermissionDirective implements OnChanges  {
+export class HasPermissionDirective implements OnChanges {
 
   @Input('appHasPermission') permissionInput!: string | [string, any];
   @Input('appHasPermissionWarnUser') warnUser: boolean = false;
@@ -14,7 +14,7 @@ export class HasPermissionDirective implements OnChanges  {
     private viewContainer: ViewContainerRef,
     private templateRef: TemplateRef<any>,
     private accessControlService: AccessControlService
-  ) {}
+  ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['permissionInput'] || changes['warnUser']) {
@@ -57,12 +57,24 @@ export class HasPermissionDirective implements OnChanges  {
       rootNode.style.opacity = '0.6';
       rootNode.style.pointerEvents = 'none';
 
-      // Build and append message
-      const message = `You do not have access to ${this.formatPermissionName(permission)} !`;
+      // Build 403 pill
+      const pillNode = document.createElement('span');
+      pillNode.textContent = '403';
+      pillNode.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-600  w-fit';
+
+      // Build message
+      const message = `You do not have access to ${this.formatPermissionName(permission)}`;
       const messageNode = document.createElement('p');
       messageNode.textContent = message;
-      messageNode.className = 'text-red-600 text-xs mt-1';
-      rootNode.insertAdjacentElement('afterend', messageNode);
+      messageNode.className = 'my-auto text-xs text-red-500';
+
+      // Wrap both in a container
+      const container = document.createElement('div');
+      container.className = 'flex flex-row items-center gap-2 mt-1';
+      container.appendChild(pillNode);
+      container.appendChild(messageNode);
+
+      rootNode.insertAdjacentElement('afterend', container);
     }
     // default: element silently removed
   }
