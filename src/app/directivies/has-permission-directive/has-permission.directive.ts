@@ -31,10 +31,16 @@ export class HasPermissionDirective implements OnChanges {
   }
 
   private updateView(): void {
+    if (!this.permissionInput || (Array.isArray(this.permissionInput) && !this.permissionInput[0])) {
+      this.viewContainer.createEmbeddedView(this.templateRef);
+      return;
+    }
+    
     const permission = Array.isArray(this.permissionInput)
       ? this.permissionInput[0]
       : this.permissionInput;
 
+    
     const moduleId = Array.isArray(this.permissionInput)
       ? this.permissionInput[1]
       : undefined;

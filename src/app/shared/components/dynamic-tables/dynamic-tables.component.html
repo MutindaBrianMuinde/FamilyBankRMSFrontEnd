@@ -7,7 +7,9 @@
       {{ pageSubtitle }}
     </p>
   </div>
-<button *ngIf="showAddButton" (click)="onAdd()"
+
+  <ng-container *appHasPermission="[buttonPermission]">
+    <button *ngIf="showAddButton" (click)="onAdd()"
       class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
       style="
       font-family: Inter, Helvetica, Arial, sans-serif;
@@ -15,8 +17,6 @@
     ">
       + {{ addButtonLabel }}
     </button>
-  <ng-container *appHasPermission="[buttonPermission]">
-    
   </ng-container>
 
 </div>
