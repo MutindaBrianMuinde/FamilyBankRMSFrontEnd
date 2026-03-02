@@ -22,15 +22,14 @@
                     {{ mode === 'edit' ? 'Edit Engine Context' : 'Create Engine Context' }}
                 </h3>
                 <p class="text-xs text-gray-500">
-                    {{ mode === 'edit' ? 'Fill in the form below to update an engine context' : 'Fill in the form below
-                    to create an engine context' }}
+                    {{ mode === 'edit' ? 'Fill in the form below to update an engine context' :
+                    'Fill in the form below to create an engine context' }}
                 </p>
             </div>
 
             <!-- Form Container -->
             <div class="px-6 pt-0.5 pb-6">
                 <form [formGroup]="engineContextForm" class="space-y-4">
-
                     <!-- Module Type & Source Type -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <!-- Module Type -->
@@ -107,16 +106,16 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <!-- Operation Value -->
                         <div class="mb-4">
-                            <label class="block text-xs font-medium text-gray-600 mb-1">Operation Value *</label>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Operation Value</label>
                             <input type="number" formControlName="operationValue" placeholder="Enter numeric value"
                                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-                            <div *ngIf="engineContextForm.get('operationValue')?.invalid && engineContextForm.get('operationValue')?.touched"
+                            <!-- <div *ngIf="engineContextForm.get('operationValue')?.invalid && engineContextForm.get('operationValue')?.touched"
                                 class="text-red-600 text-xs mt-1">
                                 <span *ngIf="engineContextForm.get('operationValue')?.errors?.['required']">Operation
                                     Value is required</span>
                                 <span *ngIf="engineContextForm.get('operationValue')?.errors?.['min']">Value must be
                                     greater than 0</span>
-                            </div>
+                            </div> -->
                         </div>
 
                         <!-- Description -->
@@ -168,7 +167,7 @@
                             class="mt-3 bg-amber-50 border border-amber-300 rounded-lg px-5 py-4">
 
                             <p class="text-sm font-semibold text-amber-800 mb-2">
-                                ⚠️ Engage Value Streaming — Read Before Enabling
+                                ⚠️ Engage Value Streaming — Read Before Submitting
                             </p>
 
                             <div class="text-xs text-amber-700 space-y-2 leading-relaxed">
@@ -210,7 +209,7 @@
                             class="mt-3 bg-amber-50 border border-amber-300 rounded-lg px-5 py-4">
 
                             <p class="text-sm font-semibold text-amber-800 mb-2">
-                                ⚠️ Multi-Pairer Resolution — Read Before Enabling
+                                ⚠️ Multi-Pairer Resolution — Read Before Submitting
                             </p>
 
                             <div class="text-xs text-amber-700 space-y-2 leading-relaxed">
@@ -248,19 +247,15 @@
                     <!-- Buttons -->
                     <div class="flex justify-end gap-3 mt-6">
                         <button type="button" (click)="onCancel()" class="w-32 h-10 text-sm font-medium text-red-400
-               border border-red-600 rounded-md
-               hover:bg-red-50 transition">
+                            border border-red-600 rounded-md hover:bg-red-50 transition">
                             Cancel
                         </button>
                         <button type="button" (click)="onSubmit()" [disabled]="loading || !engineContextForm.valid"
-                            class="w-32 h-10 text-sm font-medium text-white
-               bg-[#00A5E4] rounded-md
-               hover:bg-[#2A5CAA]
-               disabled:opacity-50 disabled:cursor-not-allowed transition">
+                            class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md
+                            hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
                             {{ loading ? 'Saving...' : (mode === 'edit' ? 'Update' : 'Submit') }}
                         </button>
                     </div>
-
                 </form>
             </div>
         </div>
