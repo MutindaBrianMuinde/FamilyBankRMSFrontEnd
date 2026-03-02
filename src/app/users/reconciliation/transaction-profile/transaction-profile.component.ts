@@ -36,6 +36,15 @@ export class TransactionProfileComponent {
     this.snackbar.alertSuccess('RRN copied to clipboard!')
   }
 
+  formatDotNetDate(dateArray: number[]): string {
+    if (!dateArray || dateArray.length < 3) return '';
+    const [year, month, day] = dateArray;
+    const jsDate = new Date(year, month - 1, day);
+    return `${jsDate.getDate().toString().padStart(2, '0')}/` +
+    `${(jsDate.getMonth() + 1).toString().padStart(2, '0')}/` +
+    `${jsDate.getFullYear()}`;
+  }
+
   close(){
     this.dialogRef.close();
   }
