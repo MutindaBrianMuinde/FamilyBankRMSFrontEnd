@@ -253,7 +253,8 @@ export class ReconService {
       map(response => {
         const data = response.result?.data || response.data || [];
         return Array.isArray(data)
-          ? data.map(item => ({
+          ? data.filter(item => item.status === true)
+          .map(item => ({
             id: item.id,
             name: item.moduleName || item.name,
             glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount

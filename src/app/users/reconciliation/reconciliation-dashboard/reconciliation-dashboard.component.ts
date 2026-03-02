@@ -954,10 +954,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName
+            }));
 
           console.log('Fetched modules:', this.moduleTypes);
           this.isLoading = false;

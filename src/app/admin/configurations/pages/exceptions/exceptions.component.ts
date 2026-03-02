@@ -156,7 +156,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         next: (response) => {
           const data = response;
           this.moduleTypes = Array.isArray(data)
-            ? data.map((item: any) => ({
+            ? data.filter((module: any) => module.status === true).map((item: any) => ({
               id: item.id,
               name: item.name || item.moduleName,
             }))

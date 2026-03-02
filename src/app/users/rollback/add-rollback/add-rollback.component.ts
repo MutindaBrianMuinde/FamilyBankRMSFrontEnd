@@ -120,7 +120,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.modules = (res.result?.data || res.data || res) as Module[];
+          this.modules = (res.result?.data || res.data || res).filter((module: any) => module.status === true) as Module[];
 
           console.log('Fetched modules:', this.modules);
           this.loading = false;

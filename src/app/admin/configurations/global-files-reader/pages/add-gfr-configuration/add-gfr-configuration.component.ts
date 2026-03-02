@@ -2794,7 +2794,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         next: (response) => {
           const data = response.result?.data || response;
           this.glMaintenances = Array.isArray(data)
-            ? data.map((item: any) => ({
+            ? data.filter((item: any) => item.status === true).map((item: any) => ({
                 id: item.id,
                 name: item.glName,
                 code: item.glNumber,
