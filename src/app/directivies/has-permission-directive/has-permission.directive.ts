@@ -1,5 +1,6 @@
 import { Directive, Input, OnChanges, OnInit, SimpleChanges, TemplateRef, ViewContainerRef } from '@angular/core';
 import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 
 @Directive({
   selector: '[appHasPermission]',
@@ -13,7 +14,8 @@ export class HasPermissionDirective implements OnChanges {
   constructor(
     private viewContainer: ViewContainerRef,
     private templateRef: TemplateRef<any>,
-    private accessControlService: AccessControlService
+    private accessControlService: AccessControlService,
+    private snackbarService: SnackbarService
   ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -82,6 +84,6 @@ export class HasPermissionDirective implements OnChanges {
 
       rootNode.insertAdjacentElement('afterend', container);
     }
-    // default: element silently removed
+    this.snackbarService.alertError(`You do not have access to ${this.formatPermissionName(permission)}`);
   }
 }
