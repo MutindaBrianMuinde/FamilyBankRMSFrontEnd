@@ -4,7 +4,7 @@
     <app-dynamic-tables [pageTitle]="'Matching Configurations'"
       [pageSubtitle]="'Manage system matching rules configurations.'"
       [TableSubtitle]="'List of all configured matching rules in the system.'" [addButtonLabel]="'Add Matching rules'"
-      [showAddButton]="true" searchPlaceholder="Search matching rules..." [columns]="columns" [data]="matchingConfigs"
+      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_MATCHING_CONFIGURATION" searchPlaceholder="Search matching rules..." [columns]="columns" [data]="matchingConfigs"
       [actions]="actions" (add)="addMatchingConfig()" (search)="onSearch($event)" [serverSideSearch]="true"
       [pageSize]="10">
     </app-dynamic-tables>

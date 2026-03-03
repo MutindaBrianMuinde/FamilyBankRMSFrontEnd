@@ -12,6 +12,7 @@ import { ConfigshandlerService, GlSearchResult } from "../services/configshandle
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
 import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface GLAccount {
   id?: number;
@@ -57,7 +58,7 @@ export interface TableColumn {
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   @Input() columns: TableColumn[] = [];
-
+  protected readonly PermissionsReference = PermissionsReference;
   private searchSubject = new Subject<string>();
   private searchValue = '';
   activeActions: any[] = [];
