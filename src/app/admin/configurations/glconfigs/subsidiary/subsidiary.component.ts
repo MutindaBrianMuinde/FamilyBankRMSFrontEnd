@@ -9,7 +9,7 @@ import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.componen
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ViewSubsidiaryComponent } from "./view-subsidiary/view-subsidiary.component";
 import { Rows } from "lucide-angular";
-
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 export interface TableColumn {
   label: string;
   field: string;
@@ -26,6 +26,7 @@ export interface TableColumn {
   standalone: false,
 })
 export class SubsidiaryComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Subsidiary Name", field: "subsidiaryName", width: "15ch" },
