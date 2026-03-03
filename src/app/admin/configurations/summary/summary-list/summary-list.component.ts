@@ -6,6 +6,7 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
 import { forkJoin } from 'rxjs';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
     selector: 'app-summary-list',
@@ -14,6 +15,7 @@ import { forkJoin } from 'rxjs';
     standalone: false
 })
 export class SummaryListComponent implements OnInit {
+    protected readonly PermissionsReference = PermissionsReference;
     summaries: SummaryConfig[] = [];
     isLoading = true;
     moduleTypes: any[] = [];
