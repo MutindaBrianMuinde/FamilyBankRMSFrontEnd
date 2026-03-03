@@ -74,22 +74,42 @@ export class ManageAccessPolicyComponent {
     })
   }
 
+  selectedCategory: string;
+  filterByPermissionCategory(category: string) {
+    this.selectedCategory = category
+    console.log("Selected Category", this.selectedCategory);
+    this.searchPermissions()
+  }
+  pageChangeEvent(event: any){
+    console.log("Page Change Event", event);
+    this.page = event.pageNumber;
+    this.size = event.pageSize;
+    
+    this.searchPermissions()
+  }
+
+  permissionSearch: string;
+  totalDataCount: number
   //Search Permissions
   searchPermissions(searchTerm?: string) {
+    this.permissionSearch = searchTerm
     console.log('Searching permissions with term:', searchTerm);
 
     const params = {
       pageNumber: this.page,
       pageSize: this.size,
     };
-    if (searchTerm) {
-      params['permissionName'] = searchTerm;
-      // params['permissionCategory'] = searchTerm;
+    if (this.permissionSearch) {
+      params['permissionName'] = this.permissionSearch;
+    }
+    if(this.selectedCategory){
+      params['permissionCategory'] = this.selectedCategory
     }
 
     this.accessPolicyService.searchPermissions(params, false).subscribe({
       next: (response) => {
         this.permissions = response.result?.content || [];
+        this.totalDataCount = response?.result?.totalElements
         console.log('Fetched permissions:', this.permissions);
         this.loading = false;
       },

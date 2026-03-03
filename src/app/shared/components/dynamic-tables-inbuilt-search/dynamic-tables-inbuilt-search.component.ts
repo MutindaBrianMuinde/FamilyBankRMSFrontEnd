@@ -38,8 +38,10 @@ export class DynamicTablesInbuiltSearchComponent {
 
 
   @Input() showModuleTypeFilter = false;
+  @Input() showPermissionFilter: boolean = false
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
+  @Input() totalDataCount: number = 0;
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
@@ -54,6 +56,7 @@ export class DynamicTablesInbuiltSearchComponent {
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
   @Output() selectionChange = new EventEmitter<any[] | boolean>();
+  @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() selectedData: any[] = [];
@@ -73,12 +76,14 @@ export class DynamicTablesInbuiltSearchComponent {
   component = 'recon-status';
 
   @Output() moduleTypeChanged = new EventEmitter<number | null>();
+  @Output() permissionCategoryChanged = new EventEmitter<string>()
   @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
 
   moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
   filteredModuleTypes: ModuleTypeOption[] = [];
 
   private allOption: ModuleTypeOption = { id: null, name: 'All records' };
+  permissionCategories: string[] = ['CONFIG', 'MODULE'];
 
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
@@ -87,7 +92,7 @@ export class DynamicTablesInbuiltSearchComponent {
 
 
   pageIndex = 0;
-  pageSize = 100;
+  pageSize = 10;
 
   @Output() rowClick = new EventEmitter<any>();
 
@@ -124,7 +129,6 @@ export class DynamicTablesInbuiltSearchComponent {
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.id);
       });
-    this.applyFilter();
   }
 
   ngOnDestroy(): void {
@@ -148,7 +152,6 @@ export class DynamicTablesInbuiltSearchComponent {
     }
 
     if (changes['data']) {
-      this.applyFilter();
       // Re-initialize AFTER filtering, so filteredData is ready
       this.initializeSelection();
     }
@@ -215,6 +218,11 @@ export class DynamicTablesInbuiltSearchComponent {
     }, 200);
   }
 
+  onPermissionCategorySelected(event: any) {
+    console.log("onPermissionCategorySelected", event.value);
+    this.permissionCategoryChanged.emit(event.value)
+  }
+
   onModuleBlur(): void {
 
     if (this.isSelecting) {
@@ -257,41 +265,34 @@ export class DynamicTablesInbuiltSearchComponent {
     this.search.emit(this.searchText);
   }
 
-  applyFilter(): void {
-    const term = this.searchText?.trim().toLowerCase();
 
-    if (!term) {
-      this.filteredData = [...this.data];
-    } else {
-      this.filteredData = this.data.filter(row =>
-        Object.values(row).some(value =>
-          String(value).toLowerCase().includes(term)
-        )
-      );
+  pageChangeEvent() {
+    const paginationData = {
+      pageNumber: this.pageIndex,
+      pageSize: 10
     }
-
-    this.pageIndex = 0;
-    this.updatePagedData();
+    console.log("paginationData", paginationData);
+    this.paginationChange.emit(paginationData)
   }
 
   updatePagedData(): void {
     const start = this.pageIndex * this.pageSize;
-    this.pagedData = this.filteredData.slice(start, start + this.pageSize);
+    this.pagedData = this.data.slice(start, start + this.pageSize);
   }
-
+ 
   get totalPages(): number[] {
     return Array.from(
-      { length: Math.ceil(this.filteredData.length / this.pageSize) },
+      { length: Math.ceil(this.totalDataCount / this.pageSize) },
       (_, i) => i
     );
   }
 
   get pageStart(): number {
-    return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
+    return this.data.length ? this.pageIndex * this.pageSize + 1 : 0;
   }
 
   get pageEnd(): number {
-    return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+    return (this.pageIndex + 1) * this.pageSize
   }
 
   goToPage(index: number): void {
@@ -302,14 +303,14 @@ export class DynamicTablesInbuiltSearchComponent {
   prevPage(): void {
     if (this.pageIndex > 0) {
       this.pageIndex--;
-      this.updatePagedData();
+      this.pageChangeEvent()
     }
   }
 
   nextPage(): void {
     if (this.pageIndex < this.totalPages.length - 1) {
       this.pageIndex++;
-      this.updatePagedData();
+      this.pageChangeEvent()
     }
   }
 
@@ -450,7 +451,6 @@ export class DynamicTablesInbuiltSearchComponent {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
-    this.applyFilter();
   }
 
   getRowNumber(index: number): number {
@@ -480,7 +480,7 @@ export class DynamicTablesInbuiltSearchComponent {
 
     const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
     const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); 
     XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
   }
 

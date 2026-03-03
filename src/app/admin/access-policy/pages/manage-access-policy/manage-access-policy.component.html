@@ -93,10 +93,10 @@
                 <!-- Permissions Table -->
                 <div class="permissions-table-section">
                     <app-dynamic-tables-inbuilt-search [pageTitle]="'Permissions'" [pageSubtitle]="'Manage permissions'"
-                        [TableSubtitle] [TableSubtitle]="'List of all permissions'" [columns]="permissionTableColumns"
+                        [TableSubtitle] [TableSubtitle]="'List of all permissions'" [columns]="permissionTableColumns" [totalDataCount]="totalDataCount"
                         (selectionChange)="handlePermissionSelection($event)" [selectedData]="accessPolicy?.permissions" [data]="permissions" [actions]="[]"
                         [showSearch]="true" (search)="searchPermissions($event)" [buttons]="[]" [showExcel]="false"
-                        [showPdf]="false" [showAddButton]="false"></app-dynamic-tables-inbuilt-search>
+                        [showPdf]="false" [showAddButton]="false" [showPermissionFilter]="true" (permissionCategoryChanged)="filterByPermissionCategory($event)" (paginationChange)="pageChangeEvent($event)"></app-dynamic-tables-inbuilt-search>
                 </div>
 
                 <div class="flex justify-end mt-4">
