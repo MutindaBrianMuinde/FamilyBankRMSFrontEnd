@@ -1,3 +1,5 @@
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const permissions = PermissionsReference;
 const admin = [
   {
     path: "/recon-dashboard/home",
@@ -9,7 +11,7 @@ const admin = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    permissions: ["CREATE_SUBSIDIARY"],
+    permissions: [permissions.CREATE_SUBSIDIARY],
     submenu: [],
   },
   // {
@@ -175,7 +177,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: ["MANAGE_MATCHING_CONFIGS"],
+    permissions: [permissions.CREATE_MATCHING_CONFIGURATION, permissions.VIEW_MATCHING_CONFIGURATION, permissions.EDIT_MATCHING_CONFIGURATION,],
 
     submenu: [],
   },
