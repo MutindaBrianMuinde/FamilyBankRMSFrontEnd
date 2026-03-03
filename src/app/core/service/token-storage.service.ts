@@ -19,13 +19,13 @@ export class TokenStorageService {
     window.sessionStorage.setItem(USER_ACCESS_POLICIES, JSON.stringify(policies));
   }
 
-  public getPolicies(): any {
+  public getPolicies(): any[] {
      const policies = window.sessionStorage.getItem(USER_ACCESS_POLICIES);
     if (policies) {
       return JSON.parse(policies);
     }
 
-    return {};
+    return [];
   }
 
   public saveToken(token: string): void {

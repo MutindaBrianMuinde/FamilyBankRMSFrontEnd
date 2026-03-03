@@ -10,7 +10,7 @@ export class AccessControlService {
   horizontalPosition: MatSnackBarHorizontalPosition = "end";
   verticalPosition: MatSnackBarVerticalPosition = "top";
 
-  myPolicies: any;
+  myPolicies: any[];
   hasAccess: boolean = false
 
   constructor(private _snackBar: MatSnackBar, private tokenStorageService: TokenStorageService) {

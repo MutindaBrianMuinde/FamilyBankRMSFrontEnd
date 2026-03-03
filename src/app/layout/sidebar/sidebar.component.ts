@@ -179,7 +179,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.currentUser = this.tokenStorageService.getUser();
 
     if (this.currentUser) {
-      let userRole = this.currentUser.roles[0].name;
+      let userRole = this.currentUser.roles?.name;
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
       this.sidebarItems = ROUTES

@@ -57,34 +57,53 @@ export class OtpComponent implements OnInit {
 
 
   getRolePolicies(roleId: number) {
-   
-    const params = {roleId: roleId};
+
+    const params = { roleId: roleId };
     this.accessPolicyService.getRolePolicies(params).subscribe({
       next: (response: any) => {
         console.log("Fetched access policies:", response.result);
         this._tokenStorage.savePolicies(response.result);
         this.loading = false
 
-          //Navigation Logic
-          if (this.firstTimeLogin == 1) {
-            this._router.navigateByUrl("/change-password").then(() => {
+        //Navigation Logic
+        if (this.firstTimeLogin === 1) {
+          console.log("Navigate to change password")
+          this._router.navigateByUrl("/change-password").then(() => {
+            this.loading = false;
+          });
+        } else {
+          console.log("Navigate to the dashboard")
+          this._router
+            .navigate(["/recon-dashboard/home"], {
+              state: {
+                data: [""],
+              },
+            })
+            .then(() => {
               this.loading = false;
             });
-          } else {
-            this._router
-              .navigate(["/recon-dashboard/home"], {
-                state: {
-                  data: [""],
-                },
-              })
-              .then(() => {
-                this.loading = false;
-              });
-          }
+        }
       },
       error: (error: any) => {
         this.loading = false
         console.log('error loading access policies', error);
+
+        //Navigation Logic
+        if (this.firstTimeLogin == 1) {
+          this._router.navigateByUrl("/change-password").then(() => {
+            this.loading = false;
+          });
+        } else {
+          this._router
+            .navigate(["/recon-dashboard/home"], {
+              state: {
+                data: [""],
+              },
+            })
+            .then(() => {
+              this.loading = false;
+            });
+        }
       }
     })
   }
