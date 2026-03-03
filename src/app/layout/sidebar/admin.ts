@@ -1,3 +1,5 @@
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const permissions = PermissionsReference;
 const admin = [
   {
     path: "/recon-dashboard/home",
@@ -9,7 +11,7 @@ const admin = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    permissions: ["CREATE_SUBSIDIARY"],
+    permissions: [permissions.CREATE_SUBSIDIARY],
     submenu: [],
   },
   // {

@@ -180,11 +180,12 @@ getAllUsers() {
         this.users = res.users.map((user: any, index: number) => ({
           ...user,
           index: index + 1,
-          roleName: this.mapRoles(user.roles)
+          roleName: user?.roles?.name
         }));
 
         this.isLoading = false;
         this.filteredUsers = [...this.users];
+        
       },
       error: (err) => {
         this.isLoading = false;
