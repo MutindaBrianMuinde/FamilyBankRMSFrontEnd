@@ -62,6 +62,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     "dd-MMM-yyyy", "MMM-dd-yyyy", "yyyy-MMM-dd",
     "dd/MMM/yyyy", "MMM/dd/yyyy", "yyyy/MMM/dd",
     "dd.MM.yyyy", "MM.dd.yyyy", "yyyy.MM.dd",
+    "dd-MM-yy"
   ];
   loading = false;
   uploadingFile = false;
