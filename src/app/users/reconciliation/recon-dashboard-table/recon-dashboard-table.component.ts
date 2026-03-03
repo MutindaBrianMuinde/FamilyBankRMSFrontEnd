@@ -171,6 +171,7 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
       this.pageIndex = 0;
+      this.selection.clear();
       this.updatePagedData();
     }
   }
@@ -339,10 +340,13 @@ export class ReconDashboardTableComponent implements OnChanges {
       return;
     }
 
-    let exceptionId = this.selection.selected.map((selected) => {
-      return (selected.id);
-    })
+    let exceptionId = this.selection.selected.map(selected => selected.id).filter(id => !!id);
     console.log('id', exceptionId)
+
+    if (!exceptionId.length) {
+      this.snackbar.alertError('Please select record(s) to verify.');
+      return;
+    }
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
