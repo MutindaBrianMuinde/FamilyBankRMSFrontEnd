@@ -82,11 +82,17 @@
           </div>
 
           <!-- Date Picker -->
-          <div class="md:col-span-1 relative">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-            <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-              [disabled]="isViewOnlyMode" placeholder="Select reconciliation date"
-              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+           <div class="md:col-span-1">
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Date
+            </label>
+
+            <mat-form-field appearance="outline" class="custom-date-field w-full">
+              <input matInput [matDatepicker]="picker" formControlName="reconDate" (dateChange)="onDateChange($event)" [max]="maxDate"
+                [disabled]="isViewOnlyMode" placeholder="Select reconciliation date" />
+              <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+              <mat-datepicker #picker></mat-datepicker>
+            </mat-form-field>
           </div>
 
           <!-- Initiate Button - Hidden in view-only mode -->

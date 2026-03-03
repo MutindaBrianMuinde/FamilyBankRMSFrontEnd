@@ -180,7 +180,7 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
       width: "520px",
       data: {
         title: "Delete Subsidiary",
-        message: `Are you sure you want to delete "${data.subsidiaryName}"? This action cannot be undone.`,
+        message: `Are you sure you want to delete "<strong>${data.subsidiaryName}</strong>"? This action cannot be undone.`,
         confirmText: "Delete",
         cancelText: "Cancel",
       },
