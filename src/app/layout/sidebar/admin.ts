@@ -75,7 +75,7 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: ["CREATE_SUBSIDIARY"],
+        permissions: ["CREATE_SUBSIDIARY", "EDIT_SUBSIDIARY", "VIEW_SUBSIDIARY", "DELETE_SUBSIDIARY"],
         submenu: [],
       },
       {
@@ -104,7 +104,7 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        permissions: ["VIEW_ROLES", "CREATE_SUBSIDIARY", "MANAGE_MODULE_TYPES"],
+        permissions: ["CREATE_MODULE_TYPE", "EDIT_MODULE_TYPE", "VIEW_MODULE_TYPE", "DELETE_MODULE_TYPE"],
 
         submenu: [],
       },
@@ -119,7 +119,7 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER", "All"],
-        permissions: ["CREATE_GL_MAINTENANCE", "EDIT_GL_MAINTENANCE", "VIEW_GL_MAINTENANCE", "DELETE_GL_MAINTENANCE","M"],
+        permissions: ["CREATE_GL_MAINTENANCE", "EDIT_GL_MAINTENANCE", "VIEW_GL_MAINTENANCE", "DELETE_GL_MAINTENANCE", "APPROVE_GL_MAINTENANCE", "REJECT_GL_MAINTENANCE"],
         submenu: [],
       },
       {
@@ -151,7 +151,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_AUDITTRAIL"],
+    permissions: ["CREATE_FILE_SOURCE", "EDIT_FILE_SOURCE", "VIEW_FILE_SOURCE", "DELETE_FILE_SOURCE"],
 
     submenu: [],
   },
@@ -181,7 +181,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_AUDITTRAIL"],
+    permissions: ["CREATE_STATUS_CLASSIFICATION", "EDIT_STATUS_CLASSIFICATION", "VIEW_STATUS_CLASSIFICATION", "DELETE_STATUS_CLASSIFICATION"],
 
     submenu: [],
   },
@@ -197,7 +197,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_AUDITTRAIL"],
+    permissions: ["CREATE_GLOBAL_FILE_READER", "EDIT_GLOBAL_FILE_READER", "VIEW_GLOBAL_FILE_READER", "DELETE_GLOBAL_FILE_READER"],
 
     submenu: [],
   },
@@ -212,7 +212,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_AUDITTRAIL"],
+    permissions: ["CREATE_HTTUM_CONFIGURATION", "EDIT_HTTUM_CONFIGURATION", "VIEW_HTTUM_CONFIGURATION", "DELETE_HTTUM_CONFIGURATION", "APPROVE_HTTUM_CONFIGURATION", "REJECT_HTTUM_CONFIGURATION"],
 
     submenu: [],
   },
