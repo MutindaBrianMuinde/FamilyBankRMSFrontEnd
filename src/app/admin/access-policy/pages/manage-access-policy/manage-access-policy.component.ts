@@ -110,7 +110,9 @@ export class ManageAccessPolicyComponent {
       next: (response) => {
         this.permissions = response.result?.content || [];
         this.totalDataCount = response?.result?.totalElements
+        this.selectedPermissions = [...this.accessPolicyForm.get('permissionIds')?.value];
         console.log('Fetched permissions:', this.permissions);
+        console.log("Selected permissions,", this.selectedPermissions);
         this.loading = false;
       },
       error: (error) => {
@@ -119,6 +121,7 @@ export class ManageAccessPolicyComponent {
       }
     });
   }
+  selectedPermissions: any[] = [];
 
   //Search Modules
   searchModuleTypes(searchTerm?: string) {
@@ -163,6 +166,8 @@ export class ManageAccessPolicyComponent {
       next: (response) => {
         console.log("Access Policy Response", response);
         this.accessPolicy = response?.result
+        this.selectedPermissions = (this.accessPolicy?.permissions || []).map((permisssion: any) => permisssion.id).map(String)
+        console.log("Selected Permissions", this.selectedPermissions);
         if (this.accessPolicy) {
           this.accessPolicyForm.get('id')?.setValue(this.accessPolicy?.policyDetails?.id);
           this.accessPolicyForm.get('accessPolicyName')?.setValue(this.accessPolicy?.policyDetails?.policyName);
@@ -246,9 +251,12 @@ export class ManageAccessPolicyComponent {
   }
 
   //Handle Permission Selection from the Table
-  handlePermissionSelection(selectedPermissions: any[] | boolean) {
-    if (Array.isArray(selectedPermissions)) {
-      this.accessPolicyForm.get('permissionIds')?.setValue(selectedPermissions);
+  handlePermissionSelection(selectedPermissions: any | boolean) {
+
+    if (selectedPermissions) {
+      this.selectedPermissions = Array.from(selectedPermissions)
+      console.log(" Received Selected Permissions", this.selectedPermissions);
+      this.accessPolicyForm.get('permissionIds')?.setValue(this.selectedPermissions);
       this.accessPolicyForm.get('allPermissions')?.setValue(false);
     } else if ((typeof selectedPermissions === 'boolean') && selectedPermissions === true) {
       this.accessPolicyForm.get('permissionIds')?.setValue([]);
@@ -269,7 +277,7 @@ export class ManageAccessPolicyComponent {
         policyDescription: this.accessPolicyForm.get('accessPolicyDescription')?.value
       },
       moduleIds: this.accessPolicyForm.get('moduleTypeIds')?.value,
-      permissionIds: (this.accessPolicyForm.get('permissionIds')?.value).map((item: any) => item.id)
+      permissionIds: (this.accessPolicyForm.get('permissionIds')?.value || []).map(Number)
     }
 
     //Update Policy

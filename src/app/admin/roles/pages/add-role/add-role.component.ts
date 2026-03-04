@@ -39,7 +39,7 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
 
   roleForm!: FormGroup;
   rolesData: any;
-  selectedPolicies: any[] = [];
+  selectedPolicies: string[] = [];
     accessPoliciesTableColumns: any[] = [
     { label: 'Select', field: 'select', type: 'checkbox' },
     { label: 'Policy Name', field: 'policyName' },
@@ -122,10 +122,10 @@ ngOnInit() {
   }
   
 
-  handleAccessPolicySelection(selectedPolicies: any[] | boolean) {
-    console.log("Selected Policies:", selectedPolicies);
-    if (Array.isArray(selectedPolicies)) {
-      this.roleForm.get('policyIds')?.setValue(selectedPolicies);
+  handleAccessPolicySelection(selectedPolicies: any | boolean) {
+    if (selectedPolicies) {
+      this.selectedPolicies = Array.from(selectedPolicies)
+      this.roleForm.get('policyIds')?.setValue(this.selectedPolicies);
       this.roleForm.get('allPolicies')?.setValue(false);
     } else if ((typeof selectedPolicies === 'boolean') && selectedPolicies === true) {
       this.roleForm.get('policyIds')?.setValue([]);
@@ -137,6 +137,7 @@ loadRole(id: string) {
   this.roleService.getRoleById(id, true).subscribe({
     next: (response: any) => {
       this.rolesData = response?.role
+      this.selectedPolicies = (this.rolesData?.policyDetails || []).map((policy: any) => policy.id).map(String)
       this.roleForm.get('roleName')?.setValue(this.rolesData?.name);
       this.roleForm.get('roleDescription')?.setValue(this.rolesData?.description);
       this.roleForm.get('policyIds')?.setValue(this.rolesData?.policyDetails);
@@ -154,7 +155,7 @@ loadRole(id: string) {
     const role = {
       roleName: this.roleForm.value.roleName.toUpperCase(),
       roleDescription: this.roleForm.value.roleDescription,
-      policyIds: (this.roleForm.value.policyIds).map((policy: any) => policy.id),
+      policyIds: (this.roleForm.value.policyIds || []).map(Number),
     };
 
     if (!!this.rolesData) {

@@ -55,6 +55,7 @@ export class HasPermissionDirective implements OnChanges {
 
     if (hasAccess) {
       this.viewContainer.createEmbeddedView(this.templateRef);
+      return;
     } else if (this.warnUser) {
       const view = this.viewContainer.createEmbeddedView(this.templateRef);
       const rootNode = view.rootNodes[0] as HTMLElement;

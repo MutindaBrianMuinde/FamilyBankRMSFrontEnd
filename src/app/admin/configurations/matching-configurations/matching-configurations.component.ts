@@ -12,6 +12,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { ViewMatchingConfigDialogComponent } from "../add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component";
 import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface ModuleType {
   id: number;
@@ -25,6 +26,7 @@ interface ModuleType {
   standalone: false,
 })
 export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
+  protected readonly PermissionsReference = PermissionsReference;
   private searchSubject = new Subject<string>();
   matchingConfigs: MatchingConfig[] = [];
   originalData: MatchingConfig[] = [];

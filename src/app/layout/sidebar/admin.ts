@@ -89,7 +89,7 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
+        permissions: ["CREATE_CURRENCY", "EDIT_CURRENCY", "VIEW_CURRENCY", "DELETE_CURRENCY", "APPROVE_CURRENCY"],
 
         submenu: [],
       },
@@ -118,14 +118,8 @@ const admin = [
         groupTitle: false,
         badge: "",
         badgeClass: "",
-        role: ["ROLE_SUPERUSER"],
-        permissions: [
-          "VIEW_ROLES",
-          "CREATE_SUBSIDIARY",
-          "MANAGE_MODULE_TYPES",
-          "MANAGE_GL_MAINTENANCE",
-        ],
-
+        role: ["ROLE_SUPERUSER", "All"],
+        permissions: ["CREATE_GL_MAINTENANCE", "EDIT_GL_MAINTENANCE", "VIEW_GL_MAINTENANCE", "DELETE_GL_MAINTENANCE","M"],
         submenu: [],
       },
       {
@@ -139,12 +133,7 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        permissions: [
-          "VIEW_ROLES",
-          "CREATE_SUBSIDIARY",
-          "MANAGE_MODULE_TYPES",
-          "MANAGE_GL_MAINTENANCE",
-        ],
+        permissions: ['CREATE_FILE_CONFIGURATION', 'EDIT_FILE_CONFIGURATION', 'VIEW_FILE_CONFIGURATION', 'DELETE_FILE_CONFIGURATION'],
 
         submenu: [],
       },
@@ -177,7 +166,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: [permissions.CREATE_MATCHING_CONFIGURATION, permissions.VIEW_MATCHING_CONFIGURATION, permissions.EDIT_MATCHING_CONFIGURATION,],
+    permissions: ['CREATE_MATCHING_CONFIGURATION', 'EDIT_MATCHING_CONFIGURATION', 'VIEW_MATCHING_CONFIGURATION', 'DELETE_MATCHING_CONFIGURATION'],
 
     submenu: [],
   },
@@ -238,7 +227,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
+    permissions: ['CREATE_SUMMARY_CONFIGURATION', 'EDIT_SUMMARY_CONFIGURATION', 'VIEW_SUMMARY_CONFIGURATION', 'DELETE_SUMMARY_CONFIGURATION'],
 
     submenu: [],
   },

@@ -12,6 +12,7 @@ import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 export interface FileConfiguration {
   id?: number;
@@ -31,6 +32,7 @@ export interface FileConfiguration {
   styleUrl: "./file-configs.component.scss",
 })
 export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
+  protected readonly PermissionsReference = PermissionsReference;
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "File Name", field: "fileName", width: "15ch" },
