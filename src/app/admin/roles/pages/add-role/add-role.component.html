@@ -52,7 +52,7 @@
         <div class="policies-table-section">
           <app-dynamic-tables-inbuilt-search [pageTitle]="'Access Policies'"
             [TableSubtitle] [TableSubtitle]="'List of all access policies'" [columns]="accessPoliciesTableColumns"
-            (selectionChange)="handleAccessPolicySelection($event)" [data]="filteredAccessPolicies" [actions]="[]" [selectedData]="roleForm.value.policyIds"
+            (selectionChange)="handleAccessPolicySelection($event)" [data]="filteredAccessPolicies" [actions]="[]" [selectedData]="selectedPolicies"
             [showSearch]="true" (search)="searchAccessPolicies($event)" [buttons]="[]" [showExcel]="false"
             [showPdf]="false" [showAddButton]="false"></app-dynamic-tables-inbuilt-search>
         </div>

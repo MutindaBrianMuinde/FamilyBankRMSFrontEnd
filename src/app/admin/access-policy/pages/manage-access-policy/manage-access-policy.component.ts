@@ -166,7 +166,8 @@ export class ManageAccessPolicyComponent {
       next: (response) => {
         console.log("Access Policy Response", response);
         this.accessPolicy = response?.result
-        this.selectedPermissions = [...this.accessPolicy.permissions]
+        this.selectedPermissions = (this.accessPolicy?.permissions || []).map((permisssion: any) => permisssion.id).map(String)
+        console.log("Selected Permissions", this.selectedPermissions);
         if (this.accessPolicy) {
           this.accessPolicyForm.get('id')?.setValue(this.accessPolicy?.policyDetails?.id);
           this.accessPolicyForm.get('accessPolicyName')?.setValue(this.accessPolicy?.policyDetails?.policyName);
