@@ -4,7 +4,7 @@ export interface Role {
   // role: Role;
   id?: number,
   name?: string,
-  policyIds?: string[],
+  policyIds?: any[],
   policies?: string[],   //policies from the api 
   description?: string,
 
