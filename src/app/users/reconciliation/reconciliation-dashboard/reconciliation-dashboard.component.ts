@@ -12,7 +12,7 @@ import { ReconService } from 'src/app/admin/configurations/recon-status/recon.se
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
+// import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 
 interface Card {
   title: string;
@@ -95,7 +95,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   currentSelectedDate!: string;
   parentContainers: DynamicCard[][] = [[], [], []];
-  @ViewChild('reconTable') reconTable!: ReconDashboardTableComponent;
+  // @ViewChild('reconTable') reconTable!: ReconDashboardTableComponent;
 
   activeTab: string = 'All Records';
   tabs: string[] = [];
@@ -254,8 +254,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     console.log("Changing Tab");
 
     this.activeTab = tab;
-    this.tableData = [];
-    this.reconTable?.selection.clear();
+    // this.tableData = [];
+    // this.reconTable?.selection.clear();
     this.currentPage = 0;
     this.updateColumns();
 

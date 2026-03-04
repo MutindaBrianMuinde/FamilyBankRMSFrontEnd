@@ -70,12 +70,13 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-4 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === "view" ? "View File Configuration" : mode === "edit" ? "Edit File Configuration" : "New File
-          Configuration" }}
+          {{ mode === "view" ? "View File Configuration" : mode === "edit" ? "Edit File Configuration" : 
+          "New File Configuration" }}
         </h3>
         <p class="text-xs text-gray-500">
-          {{ mode === 'view' ? 'View File Configuration details' : mode === 'edit' ? 'Fill in the form below to update
-          File Configuration' : 'Fill in the form below to create a new File Configuration' }}
+          {{ mode === 'view' ? 'View File Configuration details' : mode === 'edit' ? 
+          'Fill in the form below to update File Configuration' : 
+          'Fill in the form below to create a new File Configuration' }}
         </p>
       </div>
       <div class="px-6 pt-2 pb-6">
@@ -159,7 +160,7 @@
 
             
               <!-- ROW 2b: DYNAMIC SESSION FIELD — shown only when the selected GL has sessions -->
-            <div *ngIf="hasSessions || loadingSessions" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- <div *ngIf="hasSessions || loadingSessions" class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div class="mb-4">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Session*</label>
                 <div class="relative flex items-center">
@@ -179,7 +180,7 @@
                   </ng-template>
                 </div>
               </div>
-            </div>
+            </div> -->
 
             <!-- STATUS -->
             <div *ngIf="mode !== 'add'" class="bg-gray-50 rounded-md p-4">

@@ -40,7 +40,7 @@ interface FileConfigurationData {
   fileExtension: string;
   fileDateFormat: string;
   status: boolean;
-  sessionId?: number | null;
+  // sessionId?: number | null;
 
 }
 
@@ -250,7 +250,7 @@ private listenToGLChanges(): void {
       glMaintenanceId: [null, Validators.required],
       fileDateFormat: ["", Validators.required],
       status: [true],
-      sessionId: [null], 
+      // sessionId: [null], 
     });
   }
 
@@ -263,7 +263,7 @@ private listenToGLChanges(): void {
       glMaintenanceId: fileConfig.glMaintenanceId,
       fileDateFormat: fileConfig.fileDateFormat,
       status: fileConfig.status ?? true,
-      sessionId: fileConfig.sessionId ?? null,
+      // sessionId: fileConfig.sessionId ?? null,
     }, { emitEvent: false } );
   }
 
@@ -387,7 +387,7 @@ private listenToGLChanges(): void {
       fileExtension: this.configForm.value.fileExtension!,
       fileDateFormat: this.configForm.value.fileDateFormat!,
       status: this.configForm.value.status ?? true,
-      sessionId: this.hasSessions ? (this.configForm.value.sessionId ?? null) : null,
+      // sessionId: this.hasSessions ? (this.configForm.value.sessionId ?? null) : null,
 
     };
     const apiCall = this.mode === "edit"
