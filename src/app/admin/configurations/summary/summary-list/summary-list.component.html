@@ -2,8 +2,9 @@
     <div class="max-w-9xl mx-auto px-4 py-6">
         <app-dynamic-tables [pageTitle]="'Summary Configurations'" [pageSubtitle]="'Manage summary configurations.'"
             [TableSubtitle]="'List of all configured summaries.'" [addButtonLabel]="'Add Summary Config'"
-            [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_SUMMARY_CONFIGURATION" searchPlaceholder="Search summaries..." [columns]="columns" [data]="summaries"
-            [actions]="actions" (add)="onHeaderButton('create')">
+            [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_SUMMARY_CONFIGURATION"
+            searchPlaceholder="Search summaries..." [columns]="columns" [data]="summaries" [actions]="actions"
+            (add)="onHeaderButton('create')">
         </app-dynamic-tables>
 
         <!-- LOADER -->
