@@ -122,10 +122,10 @@ ngOnInit() {
   }
   
 
-  handleAccessPolicySelection(selectedPolicies: any[] | boolean) {
-    console.log("Selected Policies:", selectedPolicies);
-    if (Array.isArray(selectedPolicies)) {
-      this.roleForm.get('policyIds')?.setValue(selectedPolicies);
+  handleAccessPolicySelection(selectedPolicies: any | boolean) {
+    if (selectedPolicies) {
+      this.selectedPolicies = Array.from(selectedPolicies)
+      this.roleForm.get('policyIds')?.setValue(this.selectedPolicies);
       this.roleForm.get('allPolicies')?.setValue(false);
     } else if ((typeof selectedPolicies === 'boolean') && selectedPolicies === true) {
       this.roleForm.get('policyIds')?.setValue([]);
@@ -154,7 +154,7 @@ loadRole(id: string) {
     const role = {
       roleName: this.roleForm.value.roleName.toUpperCase(),
       roleDescription: this.roleForm.value.roleDescription,
-      policyIds: (this.roleForm.value.policyIds).map((policy: any) => policy.id),
+      policyIds: (this.roleForm.value.policyIds || []).map(Number),
     };
 
     if (!!this.rolesData) {

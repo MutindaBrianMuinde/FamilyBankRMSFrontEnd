@@ -21,7 +21,7 @@ import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { SelectionModel } from '@angular/cdk/collections';
-
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 export interface ModuleTypeOption {
   id: number | null;
   name: string;
@@ -35,7 +35,7 @@ export interface ModuleTypeOption {
   styleUrl: './dynamic-tables-inbuilt-search.component.scss',
 })
 export class DynamicTablesInbuiltSearchComponent {
-
+  protected readonly permissions = PermissionsReference;
 
   @Input() showModuleTypeFilter = false;
   @Input() showPermissionFilter: boolean = false
@@ -47,7 +47,7 @@ export class DynamicTablesInbuiltSearchComponent {
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
-  @Output() add = new EventEmitter<void>();
+  @Output() add = new EventEmitter<void>();   
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
 
@@ -55,7 +55,7 @@ export class DynamicTablesInbuiltSearchComponent {
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
-  @Output() selectionChange = new EventEmitter<any[] | boolean>();
+  @Output() selectionChange = new EventEmitter<any | boolean>();
   @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
@@ -153,7 +153,8 @@ export class DynamicTablesInbuiltSearchComponent {
 
     if (changes['data']) {
       // Re-initialize AFTER filtering, so filteredData is ready
-      this.initializeSelection();
+      // this.initializeSelection();
+      this.reconcileSelectionFromIds()
     }
 
     if (changes['selectedData']) {
@@ -275,11 +276,6 @@ export class DynamicTablesInbuiltSearchComponent {
     this.paginationChange.emit(paginationData)
   }
 
-  updatePagedData(): void {
-    const start = this.pageIndex * this.pageSize;
-    this.pagedData = this.data.slice(start, start + this.pageSize);
-  }
- 
   get totalPages(): number[] {
     return Array.from(
       { length: Math.ceil(this.totalDataCount / this.pageSize) },
@@ -295,10 +291,7 @@ export class DynamicTablesInbuiltSearchComponent {
     return (this.pageIndex + 1) * this.pageSize
   }
 
-  goToPage(index: number): void {
-    this.pageIndex = index;
-    this.updatePagedData();
-  }
+
 
   prevPage(): void {
     if (this.pageIndex > 0) {
@@ -464,7 +457,7 @@ export class DynamicTablesInbuiltSearchComponent {
   }
 
   exportToExcel(): void {
-    const exportData = this.filteredData.map(row => {
+    const exportData = this.data.map(row => {
       const obj: any = {};
       this.columns.forEach(col => {
         if (col.type === 'badge') {
@@ -480,18 +473,18 @@ export class DynamicTablesInbuiltSearchComponent {
 
     const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
     const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); 
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
     XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
   }
 
   exportToPDF(): void {
-    if (!this.filteredData.length) return;
+    if (!this.data.length) return;
 
     const doc = new jsPDF();
 
     const head = [this.columns.map(col => col.label)];
 
-    const body = this.filteredData.map(row =>
+    const body = this.data.map(row =>
       this.columns.map(col => {
         if (col.type === 'badge') {
           return this.getStatusBadgeClass(row[col.field]).text;
@@ -519,7 +512,7 @@ export class DynamicTablesInbuiltSearchComponent {
   //Selection
   isAllSelected() {
     const numSelected = this.selection.selected.length;
-    const numRows = this.filteredData.length;
+    const numRows = this.data.length;
     return numSelected === numRows;
   }
 
@@ -530,7 +523,7 @@ export class DynamicTablesInbuiltSearchComponent {
       this.selection.clear();
       this.selectionChange.emit([])
     } else {
-      this.filteredData.forEach(row => this.selection.select(row));
+      this.data.forEach(row => this.selection.select(row));
       this.selectionChange.emit(true);
     }
     this.cdr.detectChanges();
@@ -538,54 +531,67 @@ export class DynamicTablesInbuiltSearchComponent {
 
   isIndeterminate(): boolean {
     const numSelected = this.selection.selected.length;
-    const numRows = this.filteredData.length;
+    const numRows = this.data.length;
     return numSelected > 0 && numSelected < numRows;
   }
 
   initializeSelection(): void {
-    if (!this.selectedData || !Array.isArray(this.selectedData) || !this.filteredData || !Array.isArray(this.filteredData)) {
-      return;
-    }
 
-    // Clear existing selection
-    this.selection.clear();
+    if (!Array.isArray(this.selectedData)) return;
+
+    // Reset everything
     this.selectedIds.clear();
+    this.selection.clear();
 
-    // Find matching rows in filteredData and select them
-    this.selectedData.forEach((selectedRow: any) => {
-      const matchingRow = this.filteredData.find(row => row.id === selectedRow.id);
-
-      if (matchingRow) {
-        this.selection.select(matchingRow);
-        if (matchingRow.id) {
-          this.selectedIds.add(matchingRow.id);
-        }
+    // Store ids only
+    this.selectedData.forEach(rowId => {
+      if (rowId) {
+        this.selectedIds.add(rowId);
       }
     });
+    console.log("Selected ids,", this.selectedIds);
+    // Re-map to current page objects
+    this.reconcileSelectionFromIds();
+  }
 
+  reconcileSelectionFromIds(): void {
+
+    if (!Array.isArray(this.data)) return;
+
+    this.selection.clear();
+
+    this.data.forEach(row => {
+      const rowId = String(row?.id);
+      if (this.selectedIds.has(rowId)) {
+        this.toggleRow(row)
+      }
+    });
+    console.log("Selected", this.selection.selected);
+    console.log("Selected id, ", this.selectedIds);
     this.cdr.detectChanges();
-    this.selectionChange.emit(this.selection.selected.slice());
   }
 
   toggleRow(row: any, event?: Event): void {
-    // Handle optional event parameter (When toggling is done from the UI)
+
     if (event) {
       event.stopPropagation();
     }
 
     this.selection.toggle(row);
 
-    // Keep ID set in sync
-    if (row.id) {
-      if (this.selection.isSelected(row)) {
-        this.selectedIds.add(row.id);
-      } else {
-        this.selectedIds.delete(row.id);
-      }
-    }
+    const rowId = String(row?.id);
 
-    this.cdr.detectChanges();
-    this.selectionChange.emit(this.selection.selected.slice());
+    if (!rowId) return;
+    console.log("Selected ids before toggling", this.selectedIds);
+    if (this.selection.isSelected(row)) {
+      this.selectedIds.add(rowId);
+    } else {
+      this.selectedIds.delete(rowId); 
+    }
+    console.log("Selected ids TT", this.selectedIds);
+    console.log("Selected", this.selection.selected);
+
+    this.selectionChange.emit(this.selectedIds);
   }
 
 }
