@@ -75,7 +75,7 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: ["CREATE_SUBSIDIARY"],
+        permissions: [permissions.CREATE_SUBSIDIARY, permissions.EDIT_SUBSIDIARY, permissions.VIEW_SUBSIDIARY, permissions.DELETE_SUBSIDIARY],
         submenu: [],
       },
       {

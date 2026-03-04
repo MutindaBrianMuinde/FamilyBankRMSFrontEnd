@@ -46,7 +46,7 @@ export interface TableAction<T = any> {
 export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference
   @Input() actions: TableAction[] = [];
-  userPermissions: Permissions[] = [];
+  @Input() userPermissions: Permissions[] = [];
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
