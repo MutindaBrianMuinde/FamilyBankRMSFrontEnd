@@ -185,15 +185,6 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
-  // Also update fetchRecords to handle status-specific fetch
-  fetchRecords(): void {
-    if (!this.dateForm.valid || !this.selectedStatus) {
-      return;
-    }
-
-    this.loadHTTUMByStatus(this.selectedStatus);
-  }
-
   loadHTTUMByStatus(status: string): void {
     // Check if required fields are filled
     if (!this.dateForm.value.date || !this.dateForm.value.moduleName) {
@@ -210,7 +201,6 @@ export class HttumRecordsComponent implements OnInit {
       .set('moduleName', this.dateForm.value.moduleName)
       .set('date', this.dateForm.value.date)
       .set('status', status);
-      
     this.httumService.fetchAllHTTUM(params).subscribe({
       next: (res: any) => {
         console.log(`Loaded ${status} records:`, res);
@@ -272,10 +262,11 @@ export class HttumRecordsComponent implements OnInit {
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName
+            }));
 
           console.log('Fetched module types:', this.moduleTypes);
           this.isLoading = false;
@@ -285,10 +276,6 @@ export class HttumRecordsComponent implements OnInit {
           this.isLoading = false;
         }
       });
-  }
-
-  updateTable(event: number) {
-    this.fetchRecords();
   }
 
   viewHTTUMRecords(row: any) {
@@ -352,7 +339,6 @@ export class HttumRecordsComponent implements OnInit {
           .set("reconType", this.dateForm.value.moduleName)
           .set("postStatus", status)
           .set("date", date);
-
         this.httumService.generateHTTUMExcelReport(params).subscribe({
           next: (res) => {
             const a = document.createElement("a");

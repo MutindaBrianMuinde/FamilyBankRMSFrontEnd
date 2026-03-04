@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { catchError, map  } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import {Role} from "../types/role";
+import { AccessPolicy } from 'src/app/admin/access-policy/data/access-policy-service/access-policy';
 
 @Injectable({
   providedIn: 'root'
@@ -12,17 +13,11 @@ export class RoleService {
 
   roles_url = environment.apiUrl + "/api/v1/roles/";
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, private accessPolicyService: AccessPolicy) { }
 
-getRoleById(id: number | string): Observable<Role> {
+getRoleById(id: number | string, showSuccess: boolean = true): Observable<any> {
   const getRoleDetailsUrl = `${environment.apiUrl}/api/v1/roles/${id}`;
-  return this.http.get<{ status: number; message: string; role: Role }>(getRoleDetailsUrl).pipe(
-    map(response => response.role),
-    catchError(error => {
-      console.error('Error fetching role details', error);
-      return of(null); // handle error accordingly
-    })
-  );
+  return this.http.get<any>(getRoleDetailsUrl).pipe(this.accessPolicyService.handleResponse({ showSuccess: showSuccess = true }));
 }
 
   fetchAllAccessRights(): Observable<any>{
@@ -49,16 +44,15 @@ getRoleById(id: number | string): Observable<Role> {
     return this.http.get<any>(getAllRolesUrl)
   }
 
-  createRole(role : Role): Observable<any>{
+  createRole(role : Role, showSuccess: boolean = true): Observable<any>{
     const createRoleUrl = `${this.roles_url}create-role`;
-
-    return this.http.post<any>(createRoleUrl, role)
+    return this.http.post<any>(createRoleUrl, role).pipe(this.accessPolicyService.handleResponse({ showSuccess }));
   }
 
-  deactivateRole(roleId): Observable<any>{
+  deactivateRole(roleId: number, showSuccess: boolean = true): Observable<any>{
     const deactivateRoleUrl = `${this.roles_url}deactivate-role`;
 
-    return this.http.put<any>(deactivateRoleUrl, {id: roleId})
+    return this.http.put<any>(deactivateRoleUrl, {id: roleId}).pipe(this.accessPolicyService.handleResponse({ showSuccess }));
   }
 
   getAllinactiveRoles(roleId): Observable<any>{
@@ -67,10 +61,10 @@ getRoleById(id: number | string): Observable<Role> {
     return this.http.put<any>(getAllinactiveRolesUrl, {})
   }
 
-  updateRole(role): Observable<any>{
+  updateRole(role: Role, showSuccess: boolean = true): Observable<any>{
     const getAllinactiveRolesUrl = `${this.roles_url}update-role`;
 
-    return this.http.put<any>(getAllinactiveRolesUrl, role)
+    return this.http.put<any>(getAllinactiveRolesUrl, role).pipe(this.accessPolicyService.handleResponse({ showSuccess }));
   }
 
 }

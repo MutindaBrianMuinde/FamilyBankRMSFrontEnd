@@ -4,12 +4,14 @@ import { AuthService } from "../../core/service/auth.service";
 import { Router } from "@angular/router";
 import { TokenStorageService } from "../../core/service/token-storage.service";
 import { UserService } from "../../data/services/user.service";
+import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
+import { first } from "rxjs";
 
 @Component({
-    selector: "app-otp",
-    templateUrl: "./otp.component.html",
-    styleUrls: ["./otp.component.css"],
-    standalone: false
+  selector: "app-otp",
+  templateUrl: "./otp.component.html",
+  styleUrls: ["./otp.component.css"],
+  standalone: false
 })
 export class OtpComponent implements OnInit {
   otpForm: UntypedFormGroup = new UntypedFormGroup({
@@ -17,13 +19,15 @@ export class OtpComponent implements OnInit {
   });
   error: string;
   loading: boolean = false;
+  firstTimeLogin: any;
   hasAcceptedTerms: any;
 
   constructor(
     private _auth: AuthService,
     private _router: Router,
     private _tokenStorage: TokenStorageService,
-    private _userService: UserService
+    private _userService: UserService,
+    private accessPolicyService: AccessPolicy
   ) { }
 
   ngOnInit(): void {
@@ -39,21 +43,9 @@ export class OtpComponent implements OnInit {
           this._tokenStorage.saveUser(res.user);
           this._tokenStorage.saveToken(res.user.token);
           this._tokenStorage.saveRefreshToken(res.user.refreshToken);
-          if (res.user.firstLogin == 1) {
-            this._router.navigateByUrl("/change-password").then(() => {
-              this.loading = false;
-            });
-          } else {
-            this._router
-              .navigate(["/recon-dashboard/home"], {
-                state: {
-                  data: [""],
-                },
-              })
-              .then(() => {
-                this.loading = false;
-              });
-          }
+          this.firstTimeLogin = res?.user?.firstLogin
+
+          this.getRolePolicies(res?.user?.roles?.id);
         }
       },
       error: (err) => {
@@ -61,6 +53,59 @@ export class OtpComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+
+  getRolePolicies(roleId: number) {
+
+    const params = { roleId: roleId };
+    this.accessPolicyService.getRolePolicies(params).subscribe({
+      next: (response: any) => {
+        console.log("Fetched access policies:", response.result);
+        this._tokenStorage.savePolicies(response.result);
+        this.loading = false
+
+        //Navigation Logic
+        if (this.firstTimeLogin === 1) {
+          console.log("Navigate to change password")
+          this._router.navigateByUrl("/change-password").then(() => {
+            this.loading = false;
+          });
+        } else {
+          console.log("Navigate to the dashboard")
+          this._router
+            .navigate(["/recon-dashboard/home"], {
+              state: {
+                data: [""],
+              },
+            })
+            .then(() => {
+              this.loading = false;
+            });
+        }
+      },
+      error: (error: any) => {
+        this.loading = false
+        console.log('error loading access policies', error);
+
+        //Navigation Logic
+        if (this.firstTimeLogin == 1) {
+          this._router.navigateByUrl("/change-password").then(() => {
+            this.loading = false;
+          });
+        } else {
+          this._router
+            .navigate(["/recon-dashboard/home"], {
+              state: {
+                data: [""],
+              },
+            })
+            .then(() => {
+              this.loading = false;
+            });
+        }
+      }
+    })
   }
 
   resendOtp() {

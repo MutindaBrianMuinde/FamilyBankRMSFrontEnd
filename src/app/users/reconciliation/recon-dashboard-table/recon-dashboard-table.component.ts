@@ -20,7 +20,6 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { MatSnackBar } from '@angular/material/snack-bar';
 
 interface VerifyResponse {
   data: {
@@ -107,7 +106,6 @@ export class ReconDashboardTableComponent implements OnChanges {
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
-    private snackBar: MatSnackBar,
     private snackbar: SnackbarService,
     private httumService: ServiceService
   ) { }
@@ -407,18 +405,18 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   nextPage(): void {
     if (this.pageIndex < this.totalPages - 1) {
-        this.pageChange.emit({
-          pageIndex: this.pageIndex + 1,
-          pageSize: this.pageSize
-        });
-      }
+      this.pageChange.emit({
+        pageIndex: this.pageIndex + 1,
+        pageSize: this.pageSize
+      });
+    }
   }
 
   goToPage(index: number): void {
     this.pageChange.emit({
-        pageIndex: index,
-        pageSize: this.pageSize
-      });
+      pageIndex: index,
+      pageSize: this.pageSize
+    });
   }
 
   get canShowActionButton(): boolean {

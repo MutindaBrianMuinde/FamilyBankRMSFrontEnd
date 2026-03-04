@@ -5,7 +5,6 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { ServiceService } from '../../services/service.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
-import { MatSnackBar } from '@angular/material/snack-bar';
 
 interface GLMaintenance {
   id: number;
@@ -21,13 +20,13 @@ interface Module {
   glMaintenances: GLMaintenance[];
 }
 
-type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
-
 interface RollbackDialogData {
   actionType: ActionType;
   data?: any;
   glAccounts?: any[];
 }
+
+type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
 
 @Component({
   selector: 'app-add-rollback',
@@ -121,7 +120,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.modules = (res.result?.data || res.data || res) as Module[];
+          this.modules = (res.result?.data || res.data || res).filter((module: any) => module.status === true) as Module[];
 
           console.log('Fetched modules:', this.modules);
           this.loading = false;
@@ -171,11 +170,11 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });
-        break;
+      break;
 
       case 'UPDATE':
         request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
-        break;
+      break;
 
       case 'APPROVE':
       case 'REJECT':
@@ -184,7 +183,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           action: this.actionType,
           remarks: formValue.remarks
         });
-        break;
+      break;
     }
     console.log('request', request$)
 

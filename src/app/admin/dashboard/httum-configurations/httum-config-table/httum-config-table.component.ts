@@ -374,7 +374,6 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.searchValue = '';
-    // Emit an empty search to parent with page and size
     this.searchEm.emit([this.pageIndex, this.pageSize, '']);
     this.applyFilter();
   }

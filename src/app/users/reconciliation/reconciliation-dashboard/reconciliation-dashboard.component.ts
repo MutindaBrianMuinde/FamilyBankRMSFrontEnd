@@ -4,7 +4,6 @@ import { HttpParams } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { firstValueFrom, takeUntil } from 'rxjs';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -13,6 +12,7 @@ import { ReconService } from 'src/app/admin/configurations/recon-status/recon.se
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface Card {
   title: string;
@@ -47,6 +47,7 @@ interface DynamicCard extends Card {
   styleUrl: './reconciliation-dashboard.component.scss'
 })
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
+protected readonly PermissionsReference = PermissionsReference;
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
@@ -174,7 +175,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   reconDate: string | undefined;
 
   constructor(
-    private configService: ConfigshandlerService,
     private router: Router,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
@@ -260,7 +260,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const hasSource = !!this.selectedSource;
     const hasSearchValue = !!this.currentSearchValue?.trim();
 
-    // ✅ If source selected
+    // If source selected
     if (hasSource) {
 
       // If search value also exists → use global search
@@ -274,7 +274,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    // ✅ If no source selected → normal behavior
+    // If no source selected → normal behavior
     await this.getTransactionsByStatus(this.activeTab);
     await this.getHTTUMByFlag(this.activeTab);
 
@@ -367,7 +367,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
         this.runPostReconLoad();
       },
-
       error: (err) => {
         this.isLoading = false;
 
@@ -410,7 +409,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId);
-
     this.reconService.getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
@@ -419,7 +417,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
           if (!analytics) {
             this.resetAnalytics();
-            // this.buildCards(); // fallback cards
             return;
           }
 
@@ -439,7 +436,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
           this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
 
-          // ✅ ALWAYS rebuild cards AFTER analytics arrives
+          // ALWAYS rebuild cards AFTER analytics arrives
           this.buildCards();
         },
         error: () => {
@@ -468,8 +465,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       //Do HTTP Request and await response
       const response = await firstValueFrom(
         this.reconciliationService
-          .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
-          .pipe(takeUntil(this.subject))
+        .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
+        .pipe(takeUntil(this.subject))
       )
 
       //Run on Success
@@ -536,6 +533,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.statuses = [];
     }
   }
+  
   //Fetch Transaction for selected status
   async getTransactionsByStatus(status: string) {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
@@ -900,6 +898,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   onModuleTypeChange(moduleTypeId: number) {
+    console.log("Selected Module Type ID:", moduleTypeId);
     this.selectedModuleTypeId = moduleTypeId;
     this.dateForm.get('moduleTypeId')?.setValue(moduleTypeId);
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
@@ -958,10 +957,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName
+            }));
 
           console.log('Fetched modules:', this.moduleTypes);
           this.isLoading = false;
@@ -1004,7 +1004,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onSourceFilterChange(source: string | null) {
     this.selectedSource = source;
 
-    // ✅ If cleared (All records selected)
+    // If cleared (All records selected)
     if (!source) {
       this.currentSearchValue = '';
       this.getTransactionsByStatus(this.activeTab);

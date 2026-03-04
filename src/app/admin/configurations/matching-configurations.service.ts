@@ -181,7 +181,7 @@ export class MatchingConfigurationsService {
           return [];
         }
 
-        return data.map((item, index) => ({
+        return data.filter(item => item.status === true).map((item, index) => ({
           ...item,
           id: item.id,
           name: item.name || item.moduleName,

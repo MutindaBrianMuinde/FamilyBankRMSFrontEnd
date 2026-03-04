@@ -41,18 +41,6 @@ export enum SourceCategory {
   DESTINATION = 'Destination'
 }
 
-export enum TxnCode {
-  AFA = 'AFA',
-}
-
-export enum SourceCode {
-  O = 'O',
-}
-
-export enum UploadStat {
-  A = 'A',
-}
-
 export interface NarrationConfig {
   customText: string;
   columnName: string;
@@ -63,7 +51,7 @@ export interface NarrationConfig {
 }
 
 export interface GlEntryConfig {
-  // instrumentNo: string;
+  instrumentNo: string;
   entryType: EntryType;
   accountType: AccountType;
   entryOrder: number;
@@ -77,10 +65,10 @@ export interface GlEntryConfig {
 export interface HttumConfig {
   id?: number;
   transactionCategory: string;
-  // sourceCode: string;
-  // uploadStat: string;
-  // ccyCd: string;
-  // txnCode: string;
+  sourceCode: string;
+  uploadStat: string;
+  ccyCd: string;
+  txnCode: string;
   moduleTypeId: number;
   sourceType: string;
   customerAccountColumn: string;

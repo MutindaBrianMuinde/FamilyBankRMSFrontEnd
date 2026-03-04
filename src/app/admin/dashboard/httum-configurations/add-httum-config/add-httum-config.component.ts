@@ -2,15 +2,15 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
-import { HttpParams } from '@angular/common/http';
+import { HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Subject } from "rxjs";
 import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfig, ModuleType, ServiceService,
-  SourceCode, SourceType, TextPosition, TransactionCategory, TxnCode, UploadStat} from "src/app/users/services/service.service";
+  SourceType, TextPosition, TransactionCategory } from "src/app/users/services/service.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
-import { MatSnackBar } from "@angular/material/snack-bar";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { GlMaintenance, MatchingConfigurationsService } from "src/app/admin/configurations/matching-configurations.service";
 
 interface GlEntryDisplay extends GlEntryConfig {
   valueDisplay?: string;
@@ -29,9 +29,6 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   
   // Enums for dropdowns
   transactionCategories = Object.values(TransactionCategory);
-  sourceCodes = Object.values(SourceCode);
-  uploadStats = Object.values(UploadStat);
-  txnCodes = Object.values(TxnCode);
   sourceTypes = Object.values(SourceType);
   entryTypes = Object.values(EntryType);
   accountTypes = Object.values(AccountType);
@@ -40,18 +37,22 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   
   moduleTypes: ModuleType[] = [];
   currencies: [] = [];
+  glMaintenances: GlMaintenance[] = [];
   columns: Column[] = [];
+  selectedGLNumber: string | null = null;
+  loadingGlMaintenances = false;
   loadingModuleTypes = false;
   loadingColumns = false;
   loading = false;
 
   page: number = 0;
   size: number = 200;
-  sortBy: string = "";
+  sortBy: string = "id";
   direction: string = "asc";
   
   // Use the display interface for preview
   glEntriesPreview: GlEntryDisplay[] = [];
+  customerAccountMode: 'gl' | 'column' | null = null; // null means neither selected yet
   draftSaved = false;
   currentStep = 1;
   mode: 'create' | 'edit' = 'create';
@@ -62,10 +63,9 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   alertType: 'success' | 'error' = 'success';
   isEditingGlEntry = false;
   showPreview = true;
-  
+
   // Table configuration - use GlEntryDisplay for formatter
   glEntryColumns = [
-    // { label: "Instrument No", field: "instrumentNo" },
     { label: "Entry Order", field: "entryOrder" },
     { label: "Entry Type", field: "entryType" },
     { label: "Account Type", field: "accountType" },
@@ -85,6 +85,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private httumService: ServiceService,
     private configService: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
     private cdr: ChangeDetectorRef,
     private dialog: MatDialog
   ) {
@@ -96,6 +97,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     console.log('AddHttumConfigComponent ngOnInit');
     
     this.loadModuleTypes();
+    this.loadGlMaintenances();
     this.loadCurrencies();
     this.loadColumns();
     
@@ -160,10 +162,10 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   private createHttumForm(): FormGroup {
     return this.fb.group({
       transactionCategory: ['', Validators.required],
-      // sourceCode: ['', Validators.required],
-      // uploadStat: ['', Validators.required],
-      // ccyCd: ['', Validators.required],
-      // txnCode: ['', Validators.required],
+      sourceCode: ['', [Validators.required, Validators.maxLength(100)]],
+      uploadStat: ['O', Validators.required],
+      ccyCd: ['', Validators.required],
+      txnCode: ['', [Validators.required, Validators.maxLength(100)]],
       moduleTypeId: ['', Validators.required],
       sourceType: ['', Validators.required],
       customerAccountColumn: ['', Validators.required]
@@ -172,19 +174,19 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
 
   private createGlEntryForm(glEntry?: GlEntryDisplay): FormGroup {
     const form = this.fb.group({
-      // instrumentNo: [glEntry?.instrumentNo || '', Validators.required],
+      instrumentNo: [glEntry?.instrumentNo || '', Validators.required],
       entryOrder: [glEntry?.entryOrder || this.glEntriesPreview.length + 1, [Validators.required, Validators.min(1)]],
       entryType: [glEntry?.entryType || '', Validators.required],
       accountType: [glEntry?.accountType || '', Validators.required],
       amountSource: [glEntry?.amountSource || '', Validators.required],
-      percentageValue: [glEntry?.percentageValue || ''],
-      fixedAmount: [glEntry?.fixedAmount || ''],
-      amountColumn: [glEntry?.amountColumn || ''],
+      percentageValue: [glEntry?.percentageValue || '', Validators.required],
+      fixedAmount: [glEntry?.fixedAmount || '', Validators.required],
+      amountColumn: [glEntry?.amountColumn || '', Validators.required],
       narrationConfig: this.fb.group({
-        customText: [glEntry?.narrationConfig?.customText || '', Validators.required],
-        columnName: [glEntry?.narrationConfig?.columnName || ''],
-        textPosition: [glEntry?.narrationConfig?.textPosition || ''],
-        separator: [glEntry?.narrationConfig?.separator || ''],
+        customText: [glEntry?.narrationConfig?.customText || '', [Validators.required, Validators.maxLength(100)]],
+        columnName: [glEntry?.narrationConfig?.columnName || '', Validators.required],
+        textPosition: [glEntry?.narrationConfig?.textPosition || '', Validators.required],
+        separator: [glEntry?.narrationConfig?.separator || '', Validators.required],
         useColumn: [glEntry?.narrationConfig?.useColumn || false],
         useCustomText: [glEntry?.narrationConfig?.useCustomText || false]
       })
@@ -275,7 +277,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   editGlEntry(row: GlEntryDisplay): void {
     this.editedGlEntryTemp = row;
     this.glEntryForm.patchValue({
-      // instrumentNo: row.instrumentNo,
+      instrumentNo: row.instrumentNo,
       entryOrder: row.entryOrder,
       entryType: row.entryType,
       accountType: row.accountType,
@@ -299,7 +301,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
 
   private resetGlEntryForm(): void {
     this.glEntryForm.reset({
-      // instrumentNo: '',
+      instrumentNo: '',
       entryOrder: this.glEntriesPreview.length + 1,
       entryType: '',
       accountType: '',
@@ -311,7 +313,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
         customText: '',
         columnName: '',
         textPosition: '',
-        separator: ' - ',
+        separator: '',
         useColumn: false,
         useCustomText: false
       }
@@ -343,10 +345,11 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       .fetchModules(params)
       .subscribe({
         next: (res: any) => { 
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName
+            }));
           console.log('Fetched module types:', this.moduleTypes);
           this.loading = false;
         },
@@ -354,6 +357,65 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
           console.error("Error loading module types", err); 
         }
       });
+  }
+
+  loadGlMaintenances(): void {
+    this.loadingGlMaintenances = true;
+    this.matchingService
+      .getAllGlMaintenances(0, 1000, 'id', 'asc')
+      .pipe(finalize(() => (this.loadingGlMaintenances = false)))
+      .subscribe({
+        next: (data) => {
+          const allGLAccounts = data;
+          this.glMaintenances = allGLAccounts.filter((sub: any) => sub.status === true);
+
+          if (this.mode === 'edit') {
+            const value = this.httumForm.get('customerAccountColumn')?.value;
+            if (value) {
+              const isGL = this.glMaintenances.some(gl => gl.glNumber === value);
+              this.customerAccountMode = isGL ? 'gl' : 'column';
+            }
+          }
+        },
+        error: (err: HttpErrorResponse) => {
+          console.error('GL load failed:', err);
+          this.showAlert('Failed to load GL maintenances', 'error');
+        }
+      });
+  }
+
+  onGLSelect(glNumber: string) {
+    if (glNumber) {
+      this.customerAccountMode = 'gl';
+      this.httumForm.get('customerAccountColumn')?.setValue(glNumber);
+    } else {
+      this.customerAccountMode = null;
+      this.httumForm.get('customerAccountColumn')?.setValue('');
+    }
+  }
+
+  onColumnSelect(columnName: string) {
+    if (columnName) {
+      this.customerAccountMode = 'column';
+      this.httumForm.get('customerAccountColumn')?.setValue(columnName);
+    } else {
+      this.customerAccountMode = null;
+      this.httumForm.get('customerAccountColumn')?.setValue('');
+    }
+  }
+
+  clearGLSelection() {
+    if (this.customerAccountMode === 'gl') {
+      this.httumForm.get('customerAccountColumn')?.setValue(null);
+      this.customerAccountMode = null;
+    }
+  }
+
+  clearColumnSelection() {
+    if (this.customerAccountMode === 'column') {
+      this.httumForm.get('customerAccountColumn')?.setValue(null);
+      this.customerAccountMode = null;
+    }
   }
 
   loadCurrencies(): void {
@@ -404,6 +466,21 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       col.headerName.toLowerCase().includes(term) ||
       col.columnName.toLowerCase().includes(term)
     );
+  }
+
+  // Determines which dropdown to show on edit
+  get showGLAccount(): boolean {
+    if (this.mode === 'edit' && this.httumForm.get('customerAccountColumn')?.value) {
+      return this.glMaintenances.some(gl => gl.glNumber === this.httumForm.get('customerAccountColumn')?.value);
+    }
+    return this.customerAccountMode !== 'column';
+  }
+
+  get showCustomerColumn(): boolean {
+    if (this.mode === 'edit' && this.httumForm.get('customerAccountColumn')?.value) {
+      return this.getFilteredColumns('').some(col => col.columnName === this.httumForm.get('customerAccountColumn')?.value);
+    }
+    return this.customerAccountMode !== 'gl';
   }
 
   private saveDraft(): void {
@@ -458,10 +535,10 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     
     this.httumForm.patchValue({
       transactionCategory: config.transactionCategory,
-      // sourceCode: config.sourceCode,
-      // uploadStat: config.uploadStat,
-      // ccyCd: config.ccyCd,
-      // txnCode: config.txnCode,
+      sourceCode: config.sourceCode,
+      uploadStat: config.uploadStat,
+      ccyCd: config.ccyCd,
+      txnCode: config.txnCode,
       moduleTypeId: config.moduleTypeId,
       sourceType: config.sourceType,
       customerAccountColumn: config.customerAccountColumn
@@ -482,6 +559,13 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       entryOrder: this.glEntriesPreview.length + 1,
     });
     console.log('httum form', this.httumForm, "gl entry", this.glEntryForm)
+
+    const value = config.customerAccountColumn;
+
+    if (value) {
+      const isGL = this.glMaintenances.some(gl => gl.glNumber === value);
+      this.customerAccountMode = isGL ? 'gl' : 'column';
+    }
     
     this.cdr.detectChanges();
   }
@@ -559,10 +643,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   }
 
   onCancel(): void {
-    const dirty =
-      this.httumForm.dirty ||
-      this.glEntryForm.dirty ||
-      this.glEntriesPreview.length > 0;
+    const dirty = this.httumForm.dirty || this.glEntryForm.dirty || this.glEntriesPreview.length > 0;
 
     if (dirty) {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {

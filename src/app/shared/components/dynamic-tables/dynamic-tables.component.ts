@@ -10,6 +10,7 @@ import {
   ViewChild,
   Pipe,
   HostListener,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
@@ -19,6 +20,7 @@ import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { SelectionModel } from '@angular/cdk/collections';
 
 export interface ModuleTypeOption {
   id: number | null;
@@ -41,6 +43,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
+  @Input() buttonPermission: string = '';
   @Output() add = new EventEmitter<void>();
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
@@ -91,7 +94,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   filteredData: any[] = [];
   pagedData: any[] = [];
 
-  constructor() {
+  constructor(
+    private cdr: ChangeDetectorRef
+  ) {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
   }
@@ -508,6 +513,38 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     });
 
     doc.save(`${this.pageTitle || 'export'}.pdf`);
+  }
+
+  selection = new SelectionModel<any>(true, []); // true = multiple selection
+  
+  //Selection
+  isAllSelected() {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected === numRows;
+  }
+
+   masterToggle(event: Event): void {
+    event.stopPropagation();
+
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      this.filteredData.forEach(row => this.selection.select(row));
+    }
+    this.cdr.detectChanges();
+  }
+
+  isIndeterminate(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected > 0 && numSelected < numRows;
+  }
+
+  toggleRow(row: any, event: Event): void {
+    event.stopPropagation();
+    this.selection.toggle(row);
+    this.cdr.detectChanges();
   }
 
 }

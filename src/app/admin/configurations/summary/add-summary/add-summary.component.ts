@@ -57,6 +57,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     isEditingCalculation = false;
     editedCalculationIndex = -1;
+    customCalculationOperators: string[] = ['+', '-', '*', '/'];
+    customNumericValue: string = '';
 
     operators = [
         { label: '+', value: 'plus' },
@@ -105,7 +107,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.balanceForm = this.fb.group({
             type: ['', Validators.required],
-            from: ['', Validators.required]
+            from: ['', Validators.required],
+            balanceName: [''],
+            calculation: ['']
         });
 
         this.statusForm = this.fb.group({
@@ -181,6 +185,98 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
+    onCalcValueDragStart(event: DragEvent, value: string): void {
+        if (!event.dataTransfer) return;
+        event.dataTransfer.setData('text/plain', value);
+        event.dataTransfer.effectAllowed = 'copy';
+    }
+
+    allowCalcDrop(event: DragEvent): void {
+        event.preventDefault();
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'copy';
+        }
+    }
+
+    onCalcDrop(event: DragEvent): void {
+        event.preventDefault();
+        const value = event.dataTransfer?.getData('text/plain');
+        if (value) {
+            this.appendCalculationValue(value);
+        }
+    }
+
+    appendCalculationValue(value: string): void {
+        this.appendCalculationToken(value);
+    }
+
+    appendCalculationOperator(operator: string): void {
+        this.appendCalculationToken(operator);
+    }
+
+    addCustomNumericValue(): void {
+        const value = (this.customNumericValue || '').trim();
+        if (!value) return;
+
+        if (!this.isValidNumericValue(value)) {
+            this.notificationService.alertError('Enter a valid number (example: 0.92)');
+            return;
+        }
+
+        this.appendCalculationValue(value);
+        this.customNumericValue = '';
+    }
+
+    get customCalculationValues(): string[] {
+        const balanceName = (this.balanceForm.get('balanceName')?.value || '').trim();
+        if (!balanceName) return [];
+        return [
+            `previous day - (${balanceName})`,
+            'tran amounts source',
+            'tran amount destination',
+            'float',
+            'closing balance source',
+            'closing balance destination',
+            'opening bal source',
+            'opening balance destination'
+        ];
+    }
+
+    clearCustomCalculation(): void {
+        this.balanceForm.get('calculation')?.setValue('');
+        this.balanceForm.get('calculation')?.markAsTouched();
+        this.saveDraft();
+    }
+
+    private appendCalculationToken(token: string): void {
+        const control = this.balanceForm.get('calculation');
+        const current = (control?.value || '').trim();
+        const parts = current ? current.split(/\s+/) : [];
+        const lastToken = parts.length ? parts[parts.length - 1] : '';
+
+        if (this.isMathOperator(token) && (parts.length === 0 || this.isMathOperator(lastToken))) {
+            return;
+        }
+
+        if (!this.isMathOperator(token) && parts.length > 0 && !this.isMathOperator(lastToken)) {
+            return;
+        }
+
+        parts.push(token);
+        control?.setValue(parts.join(' '));
+        control?.markAsTouched();
+        control?.updateValueAndValidity({ emitEvent: false });
+        this.saveDraft();
+    }
+
+    private isMathOperator(token: string): boolean {
+        return ['+', '-', '*', '/'].includes(token);
+    }
+
+    private isValidNumericValue(value: string): boolean {
+        return /^-?(?:\d+|\d*\.\d+)$/.test(value);
+    }
+
     removeOperand(index: number): void {
         const operands = this.operands;
         if (operands.length > 2) {
@@ -211,6 +307,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 } else {
                     this.availableStatuses = [];
                 }
+                this.saveDraft();
+            });
+
+        this.balanceForm.get('type')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(type => {
+                this.updateCustomBalanceValidators(type);
+                this.saveDraft();
+            });
+
+        this.balanceForm.get('from')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(() => {
+                this.updateCustomBalanceValidators(this.balanceForm.get('type')?.value);
                 this.saveDraft();
             });
 
@@ -255,7 +365,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
                 // Map backend data to frontend lists
                 if (data.balances) {
-                    this.balances = data.balances;
+                    this.balances = (data.balances || []).map((b: any) => this.withBalanceDisplay({
+                        ...b,
+                        from: b.from || b.obtainFrom || ''
+                    }));
                     this.includeBalances = this.balances.length > 0;
                 } else {
                     this.includeBalances = false;
@@ -277,7 +390,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                         // Handle nested structure: { balances: [], statuses: [], calculations: [] }
                         if (tree && typeof tree === 'object' && !Array.isArray(tree)) {
                             if (tree.balances) {
-                                this.balances = tree.balances;
+                                this.balances = (tree.balances || []).map((b: any) => this.withBalanceDisplay({
+                                    ...b,
+                                    from: b.from || b.obtainFrom || ''
+                                }));
                                 this.includeBalances = this.balances.length > 0;
                             } else {
                                 this.includeBalances = false;
@@ -380,7 +496,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (draft.step1?.moduleTypeId) {
                     this.loadStatuses(draft.step1.moduleTypeId);
                 }
-                this.balances = draft.balances || [];
+                this.balances = (draft.balances || []).map((b: any) => this.withBalanceDisplay({
+                    ...b,
+                    from: b.from || b.obtainFrom || ''
+                }));
                 this.statuses = draft.statuses || [];
                 this.calculations = (draft.calculations || []).map((c: any) => ({
                     ...c,
@@ -447,10 +566,36 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     addBalance(): void {
         if (this.balanceForm.invalid) return;
         const val = this.balanceForm.value;
+        const isCustom = val.type === 'CUSTOM_BALANCE';
+        const expressionParts = (val.calculation || '').trim().split(/\s+/).filter((p: string) => !!p);
+
+        if (isCustom) {
+            const hasDuplicateCustomName = this.hasDuplicateCustomBalanceName(
+                val.balanceName || '',
+                this.isEditingBalance ? this.editedBalanceIndex : -1
+            );
+
+            if (hasDuplicateCustomName) {
+                this.notificationService.alertError('Duplicate custom balance name: names must be unique');
+                return;
+            }
+        }
+
+        if (isCustom && val.from === 'CALCULATION' && expressionParts.length > 0 && this.isMathOperator(expressionParts[expressionParts.length - 1])) {
+            this.notificationService.alertError('Calculation cannot end with an operator');
+            return;
+        }
 
         // Duplicate Check
         const isDuplicate = this.balances.some((b, idx) =>
-            b.type === val.type && b.from === val.from && (!this.isEditingBalance || idx !== this.editedBalanceIndex)
+            (!this.isEditingBalance || idx !== this.editedBalanceIndex) &&
+            b.type === val.type &&
+            b.from === val.from &&
+            (
+                !isCustom ||
+                (b.balanceName || '') === (val.balanceName || '') &&
+                (b.calculation || '') === (val.calculation || '')
+            )
         );
 
         if (isDuplicate) {
@@ -459,14 +604,14 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         if (this.isEditingBalance) {
-            this.balances[this.editedBalanceIndex] = val;
+            this.balances[this.editedBalanceIndex] = this.withBalanceDisplay(val);
             this.balances = [...this.balances];
             this.isEditingBalance = false;
             this.editedBalanceIndex = -1;
         } else {
-            this.balances = [...this.balances, val];
+            this.balances = [...this.balances, this.withBalanceDisplay(val)];
         }
-        this.balanceForm.reset({ type: '', from: '' });
+        this.balanceForm.reset({ type: '', from: '', balanceName: '', calculation: '' });
         this.saveDraft();
     }
 
@@ -535,7 +680,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     updateAvailableSources(): void {
         this.availableSources = [];
         this.balances.forEach(b => {
-            this.availableSources.push(`balance_${b.type.toLowerCase()}_${b.from.toLowerCase()}`);
+            this.availableSources.push(this.getBalanceSourceKey(b));
         });
         this.statuses.forEach(s => {
             this.availableSources.push(`status_${s.statusName.toLowerCase().replace(/ /g, '_')}_${s.from.toLowerCase()}`);
@@ -649,6 +794,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     onSubmit(): void {
+        if (this.hasDuplicateCustomBalanceNameInList()) {
+            this.notificationService.alertError('Duplicate custom balance name detected: names must be unique (ignoring case and spaces)');
+            return;
+        }
+
         if (this.calculations.length === 0) {
             this.notificationService.alertError('At least one calculation is required');
             return;
@@ -661,7 +811,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             summaryComputationTree: {
                 ...this.flattenCalculations()
             },
-            balances: this.balances,
+            customBalances: this.buildCustomBalancesPayload(),
+            balances: this.balances.map(({ displayType, ...rest }) => rest),
             statuses: this.statuses
         };
 
@@ -734,6 +885,144 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     onCancel(): void {
         this.clearDraft();
         this.router.navigate(['/admin/configurations/summary']);
+    }
+
+    private updateCustomBalanceValidators(type: string): void {
+        const fromControl = this.balanceForm.get('from');
+        const balanceNameControl = this.balanceForm.get('balanceName');
+        const calculationControl = this.balanceForm.get('calculation');
+        const isCustom = type === 'CUSTOM_BALANCE';
+        const fromValue = fromControl?.value;
+
+        if (isCustom) {
+            if (fromValue && !['CALCULATION', 'FILE'].includes(fromValue)) {
+                fromControl?.setValue('');
+            }
+            fromControl?.setValidators([Validators.required]);
+            balanceNameControl?.setValidators([Validators.required]);
+            if (fromControl?.value === 'CALCULATION') {
+                calculationControl?.setValidators([Validators.required]);
+            } else {
+                calculationControl?.clearValidators();
+                calculationControl?.setValue('');
+            }
+        } else {
+            if (fromValue && !['SOURCE', 'DESTINATION'].includes(fromValue)) {
+                fromControl?.setValue('');
+            }
+            fromControl?.setValidators([Validators.required]);
+            balanceNameControl?.clearValidators();
+            calculationControl?.clearValidators();
+            balanceNameControl?.setValue('');
+            calculationControl?.setValue('');
+        }
+
+        fromControl?.updateValueAndValidity({ emitEvent: false });
+        balanceNameControl?.updateValueAndValidity({ emitEvent: false });
+        calculationControl?.updateValueAndValidity({ emitEvent: false });
+    }
+
+    private withBalanceDisplay(balance: any): any {
+        const normalizedType = balance?.type || '';
+        const displayType = normalizedType === 'CUSTOM_BALANCE' && balance?.balanceName
+            ? balance.balanceName
+            : this.formatSource(normalizedType);
+
+        return {
+            ...balance,
+            displayType
+        };
+    }
+
+    private buildCustomBalancesPayload(): Record<string, any> {
+        const customBalances: Record<string, any> = {};
+
+        this.balances.forEach((balance) => {
+            if (balance?.type !== 'CUSTOM_BALANCE') return;
+
+            const key = this.getBalanceSourceKey(balance);
+            customBalances[key] = {
+                from: balance.from || '',
+                balanceName: balance.balanceName || '',
+                obtainedBy: balance.from === 'CALCULATION' ? 'CALCULATION' : balance.from || '',
+                calculation: balance.from === 'CALCULATION'
+                    ? this.normalizeCustomBalanceCalculation(balance.calculation || '')
+                    : ''
+            };
+        });
+
+        return customBalances;
+    }
+
+    private getBalanceSourceKey(balance: any): string {
+        const type = (balance?.type || '').toLowerCase();
+        const from = (balance?.from || '').toLowerCase();
+        const customName = (balance?.balanceName || '').toLowerCase().trim().replace(/\s+/g, '_');
+
+        if (type === 'custom_balance' && customName) {
+            return `balance_${type}_${customName}`;
+        }
+
+        return `balance_${type}_${from}`;
+    }
+
+    private normalizeCustomBalanceCalculation(calculation: string): string {
+        const raw = (calculation || '').trim();
+        if (!raw) return '';
+
+        let normalized = raw;
+
+        // Convert "previous day - (Dealer portal)" => "previous_day_dealer_portal"
+        normalized = normalized.replace(/previous\s+day\s*-\s*\(([^)]+)\)/gi, (_match, balanceName) =>
+            `previous_day_${this.toSnakeCase(balanceName)}`
+        );
+
+        // Normalize known value labels to machine-friendly source tokens.
+        normalized = normalized.replace(/\btran\s+amounts\s+source\b/gi, 'tran_amounts_source');
+        normalized = normalized.replace(/\btran\s+amount\s+destination\b/gi, 'tran_amount_destination');
+        normalized = normalized.replace(/\bclosing\s+balance\s+source\b/gi, 'closing_balance_source');
+        normalized = normalized.replace(/\bclosing\s+balance\s+destination\b/gi, 'closing_balance_destination');
+        normalized = normalized.replace(/\bopening\s+bal\s+source\b/gi, 'opening_bal_source');
+        normalized = normalized.replace(/\bopening\s+balance\s+destination\b/gi, 'opening_balance_destination');
+
+        return normalized.replace(/\s+/g, ' ').trim();
+    }
+
+    private toSnakeCase(value: string): string {
+        return (value || '')
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '');
+    }
+
+    private normalizeCustomBalanceName(name: string): string {
+        return (name || '').toLowerCase().replace(/\s+/g, '');
+    }
+
+    private hasDuplicateCustomBalanceName(name: string, skipIndex: number = -1): boolean {
+        const normalized = this.normalizeCustomBalanceName(name);
+        if (!normalized) return false;
+
+        return this.balances.some((balance, idx) =>
+            idx !== skipIndex &&
+            balance?.type === 'CUSTOM_BALANCE' &&
+            this.normalizeCustomBalanceName(balance?.balanceName || '') === normalized
+        );
+    }
+
+    private hasDuplicateCustomBalanceNameInList(): boolean {
+        const seen = new Set<string>();
+
+        for (const balance of this.balances) {
+            if (balance?.type !== 'CUSTOM_BALANCE') continue;
+            const normalized = this.normalizeCustomBalanceName(balance?.balanceName || '');
+            if (!normalized) continue;
+            if (seen.has(normalized)) return true;
+            seen.add(normalized);
+        }
+
+        return false;
     }
 
     private flattenCalculations(): any {

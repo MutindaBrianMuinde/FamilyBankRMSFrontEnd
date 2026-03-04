@@ -7,6 +7,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfigshandlerService, Columns  } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { NotificationService } from 'src/app/data/services/notification.service';
 
 
 
@@ -32,6 +33,7 @@ interface EngineContextPayload {
   active: boolean;
   description: string;
   engageValueStreaming: boolean;
+  engageMultiPairerResolution: boolean;
 }
 
 interface ModuleTypeLookup {
@@ -83,6 +85,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
+    private notificationService: NotificationService,
     private snackBar: MatSnackBar,
     private dialog: MatDialog
   ) { }
@@ -91,15 +94,6 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
     this.createForm();
     this.loadModuleTypes();
     this.loadAmountColumns();
-
-    const url = this.router.url;
-    const idParam = this.route.snapshot.paramMap.get('id');
-
-    if (url.includes('/edit/')) {
-      this.mode = 'edit';
-      this.engineContextId = +idParam!;
-      this.fetchEngineContext();
-    }
   }
 
   ngOnDestroy(): void {
@@ -113,10 +107,11 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       sourceType: ['', Validators.required],
       columnName: ['', Validators.required],
       operation: ['', Validators.required],
-      operationValue: [null, [Validators.required, Validators.min(0)]],
+      operationValue: [null],
       active: [true],
       description: [''],
       engageValueStreaming: [false],
+      engageMultiPairerResolution: [false]
     });
   }
 
@@ -137,9 +132,19 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
               id: m.id,
               moduleName: m.moduleName,
             }));
+            
+          // ✅ After module types load, fetch edit data
+          const url = this.router.url;
+          const idParam = this.route.snapshot.paramMap.get('id');
+
+          if (url.includes('/edit/')) {
+            this.mode = 'edit';
+            this.engineContextId = +idParam!;
+            this.fetchEngineContext();
+          }
         },
         error: () => {
-          this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
+          this.notificationService.alertError('Failed to load module types');
         },
       });
   }
@@ -159,7 +164,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
           this.amountColumns = columns;
         },
         error: () => {
-          this.snackBar.open('Failed to load amount columns', 'Close', { duration: 2000 });
+          this.notificationService.alertError('Failed to load amount columns');
         },
       });
   }
@@ -181,7 +186,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
           this.populateForm(data);
         },
         error: () => {
-          this.snackBar.open('Failed to load engine context', 'Close', { duration: 3000 });
+          this.notificationService.alertError('Failed to load engine context');
         },
       });
   }
@@ -189,22 +194,31 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
 
 
   private populateForm(data: any): void {
+    const module = this.moduleTypes.find(
+      m => m.moduleName === data.moduleTypeName
+    );
+
+    const column = this.amountColumns.find(
+      c => c.columnKey.toLowerCase() === data.columnName?.toLowerCase()
+    );
+
     this.engineContextForm.patchValue({
-      moduleTypeId: data.moduleTypeId,
+      moduleTypeId: module ? module.id : null,
       sourceType: data.sourceType,
-      columnName: data.columnName,
+      columnName: column ? column.columnKey : null,
       operation: data.operation,
       operationValue: data.operationValue,
       active: data.active ?? true,
       description: data.description || '',
       engageValueStreaming: data.engageValueStreaming ?? false,
+      engageMultiPairerResolution: data.engageMultiPairerResolution ?? false
     });
   }
 
   onSubmit(): void {
     if (this.engineContextForm.invalid) {
       this.engineContextForm.markAllAsTouched();
-      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      this.notificationService.alertError('Please complete all required fields');
       return;
     }
 
@@ -215,10 +229,11 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       sourceType: this.engineContextForm.value.sourceType,
       columnName: this.engineContextForm.value.columnName,
       operation: this.engineContextForm.value.operation,
-      operationValue: this.engineContextForm.value.operationValue,
+      operationValue: this.engineContextForm.value.operationValue || '',
       active: this.engineContextForm.value.active ?? true,
       description: this.engineContextForm.value.description || '',
       engageValueStreaming: this.engineContextForm.value.engageValueStreaming ?? false,
+      engageMultiPairerResolution: this.engineContextForm.value.engageMultiPairerResolution ?? false
     };
 
     const apiCall =
@@ -233,14 +248,14 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
           this.mode === 'edit'
             ? 'Engine Context updated successfully!'
             : 'Engine Context created successfully!';
-        this.snackBar.open(message, 'Close', { duration: 2000 });
+        this.notificationService.alertSuccess(message);
         this.router.navigate(['/users/engine-context']);
       },
       error: (error: any) => {
         this.loading = false;
         const errorMessage =
           error?.error?.message || error?.message || 'Failed to save Engine Context';
-        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+        this.notificationService.alertError(errorMessage);
       },
     });
   }

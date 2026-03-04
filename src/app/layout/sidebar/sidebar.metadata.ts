@@ -9,9 +9,9 @@ export interface RouteInfo {
   groupTitle: boolean;
   badge: string;
   badgeClass: string;
-  role: string[];
-  privileges: string[];
-  subsidiary: string[];
+  // role: string[];
+  permissions?: string[];
+  // subsidiary: string[];
   submenu: RouteInfo[];
 }
 
