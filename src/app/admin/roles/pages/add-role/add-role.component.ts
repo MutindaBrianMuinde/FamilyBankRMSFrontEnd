@@ -39,7 +39,7 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
 
   roleForm!: FormGroup;
   rolesData: any;
-  selectedPolicies: any[] = [];
+  selectedPolicies: string[] = [];
     accessPoliciesTableColumns: any[] = [
     { label: 'Select', field: 'select', type: 'checkbox' },
     { label: 'Policy Name', field: 'policyName' },
@@ -137,6 +137,7 @@ loadRole(id: string) {
   this.roleService.getRoleById(id, true).subscribe({
     next: (response: any) => {
       this.rolesData = response?.role
+      this.selectedPolicies = (this.rolesData?.policyDetails || []).map((policy: any) => policy.id).map(String)
       this.roleForm.get('roleName')?.setValue(this.rolesData?.name);
       this.roleForm.get('roleDescription')?.setValue(this.rolesData?.description);
       this.roleForm.get('policyIds')?.setValue(this.rolesData?.policyDetails);
