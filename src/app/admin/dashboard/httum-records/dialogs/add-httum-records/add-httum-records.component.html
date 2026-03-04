@@ -2,20 +2,20 @@
     <!-- Dialog Header -->
     <div class="flex items-center justify-between px-8 pt-6 pb-4 border-b">
         <div>
-        <h3 class="text-base font-semibold !text-[#2A5CAA]">
-            Update HTTUM Records
-        </h3>
-        <p class="text-xs text-gray-500">
-            Update the records below
-        </p>
+            <h3 class="text-base font-semibold !text-[#2A5CAA]">
+                Update HTTUM Records
+            </h3>
+            <p class="text-xs text-gray-500">
+                Update the records below
+            </p>
         </div>
 
         <button
-        (click)="dialogRef.close()"
-        class="text-gray-400 hover:text-gray-600 transition"
-        aria-label="Close dialog"
-        >
-        <mat-icon class="text-xl">close</mat-icon>
+            (click)="dialogRef.close()"
+            class="text-gray-400 hover:text-gray-600 transition"
+            aria-label="Close dialog"
+            >
+            <mat-icon class="text-xl">close</mat-icon>
         </button>
     </div>
 
@@ -41,12 +41,12 @@
                                 formControlName="forAcid"
                                 placeholder="Enter Account No"
                                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                                        text-gray-900 placeholder-gray-400
-                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                text-gray-900 placeholder-gray-400
+                                focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 />
                                 <div *ngIf="particular.get('forAcid')?.hasError('required') && particular.get('forAcid')?.touched" 
                                     class="text-xs text-red-500 mt-1">
-                                Account No is required
+                                    Account No is required
                                 </div>
                             </div>
 
@@ -60,12 +60,12 @@
                                 formControlName="accCurrency"
                                 placeholder="Enter Currency"
                                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                                        text-gray-900 placeholder-gray-400
-                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                text-gray-900 placeholder-gray-400
+                                focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 />
                                 <div *ngIf="particular.get('accCurrency')?.hasError('required') && particular.get('accCurrency')?.touched" 
                                     class="text-xs text-red-500 mt-1">
-                                Currency is required
+                                    Currency is required
                                 </div>
                             </div>
                         </div>
@@ -82,12 +82,12 @@
                                 formControlName="tranType"
                                 placeholder="Enter TranType"
                                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                                        text-gray-900 placeholder-gray-400
-                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                text-gray-900 placeholder-gray-400
+                                focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 />
                                 <div *ngIf="particular.get('tranType')?.hasError('required') && particular.get('tranType')?.touched" 
                                     class="text-xs text-red-500 mt-1">
-                                TranType is required
+                                    TranType is required
                                 </div>
                             </div>
 
@@ -101,12 +101,12 @@
                                 formControlName="amount"
                                 placeholder="Enter Amount"
                                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                                        text-gray-900 placeholder-gray-400
-                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                text-gray-900 placeholder-gray-400
+                                focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 />
                                 <div *ngIf="particular.get('amount')?.hasError('required') && particular.get('amount')?.touched" 
                                     class="text-xs text-red-500 mt-1">
-                                Amount is required
+                                    Amount is required
                                 </div>
                             </div>
                         </div>
@@ -123,12 +123,12 @@
                                 formControlName="narration"
                                 placeholder="Enter Narration"
                                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                                        text-gray-900 placeholder-gray-400
-                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                text-gray-900 placeholder-gray-400
+                                focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 />
                                 <div *ngIf="particular.get('narration')?.hasError('required') && particular.get('narration')?.touched" 
                                     class="text-xs text-red-500 mt-1">
-                                Narration is required
+                                    Narration is required
                                 </div>
                             </div>
 
@@ -142,12 +142,12 @@
                                 formControlName="solId"
                                 placeholder="Enter Sol Id"
                                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
-                                        text-gray-900 placeholder-gray-400
-                                        focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                text-gray-900 placeholder-gray-400
+                                focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 />
                                 <div *ngIf="particular.get('solId')?.hasError('required') && particular.get('solId')?.touched" 
                                     class="text-xs text-red-500 mt-1">
-                                Sol Id is required
+                                    Sol Id is required
                                 </div>
                             </div>
                         </div>
@@ -163,9 +163,8 @@
                         type="button"
                         (click)="dialogRef.close()"
                         class="w-32 h-10 text-sm font-medium text-red-400
-                            border border-red-600 rounded-md
-                            hover:bg-red-50 transition"
-                    >
+                        border border-red-600 rounded-md
+                        hover:bg-red-50 transition">
                         Cancel
                     </button>
 
@@ -173,10 +172,8 @@
                         type="submit"
                         [disabled]="genForm.invalid || isLoading"
                         class="w-32 h-10 text-sm font-medium text-white
-                            bg-[#00A5E4] rounded-md
-                            hover:bg-[#2A5CAA]
-                            disabled:opacity-50 disabled:cursor-not-allowed transition"
-                    >
+                        bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]
+                        disabled:opacity-50 disabled:cursor-not-allowed transition">
                         {{ isLoading ? 'Updating...' : 'Update' }}
                     </button>
                 </div>

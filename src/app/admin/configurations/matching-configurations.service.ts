@@ -11,6 +11,14 @@ interface ApiResponse {
   data?: any[];
 }
 
+export interface MatchingConfigSearchResult {
+  data: MatchingConfig[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
 export interface MatchingConfig {
   id?: number;
   matchingConfigName: string;
@@ -76,7 +84,6 @@ export interface GlMaintenance {
   glName: string;
   glNumber: string;
   status: boolean;
-
 }
 
 @Injectable({
@@ -107,22 +114,24 @@ export class MatchingConfigurationsService {
     );
   }
 
-  search(searchValue: string, page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<MatchingConfig[]> {
-    let params = new HttpParams()
-      .set('searchValue', searchValue)
-      .set('page', page.toString())
-      .set('size', size.toString())
-      .set('sortBy', sortBy)
-      .set('direction', direction);
-
+  search(params: {
+    searchValue: string;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    direction?: string;
+  }): Observable<MatchingConfigSearchResult> {
     return this.http.get<any>(`${this.matchingApiUrl}/search`, { params }).pipe(
-      map(res => {
-        const rawData = res.result?.data || res.result?.content || [];
-        return rawData.map((item: any) => ({
+      map(res => ({
+        data: (res.result?.data || res.result?.content || []).map((item: any) => ({
           ...item,
           duplicateKeys: item.duplicateKeyResponseDTO || undefined
-        }));
-      })
+        })),
+        currentPage: res.result?.currentPage ?? 0,
+        totalItems: res.result?.totalItems ?? 0,
+        totalPages: res.result?.totalPages ?? 0,
+        message: res.message || '',
+      }))
     );
   }
 
@@ -172,7 +181,7 @@ export class MatchingConfigurationsService {
           return [];
         }
 
-        return data.map((item, index) => ({
+        return data.filter(item => item.status === true).map((item, index) => ({
           ...item,
           id: item.id,
           name: item.name || item.moduleName,
@@ -227,6 +236,7 @@ export class MatchingConfigurationsService {
             id: item.id ?? 0,
             glName: item.glName || '',
             glNumber: item.glNumber || '',
+            currencyId: item.currencyId ?? null,
             status: !!item.status
           }))
           : [];

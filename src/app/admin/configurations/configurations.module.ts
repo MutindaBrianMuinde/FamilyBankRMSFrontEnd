@@ -29,7 +29,6 @@ import { ViewCurrencyComponent } from './glconfigs/currency/view-currency/view-c
 import { AddCurrencyComponent } from './glconfigs/currency/add-currency/add-currency.component';
 import { ModuleTypesComponent } from './glconfigs/module-types/module-types.component';
 import { AddModuleTypesComponent } from './glconfigs/module-types/add-module-types/add-module-types.component';
-import { EditModuleTypeComponent } from './glconfigs/module-types/edit-module-type/edit-module-type.component';
 import { ViewModuleTypesComponent } from './glconfigs/module-types/view-module-types/view-module-types.component';
 import { GlMaintenanceComponent } from './glconfigs/gl-maintenance/gl-maintenance.component';
 import { AddGlMaintenanceComponent } from './glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component';
@@ -67,7 +66,6 @@ import { ViewSummaryComponent } from './summary/view-summary/view-summary.compon
         ViewCurrencyComponent,
         ModuleTypesComponent,
         AddModuleTypesComponent,
-        EditModuleTypeComponent,
         ViewModuleTypesComponent,
         GlMaintenanceComponent,
         AddGlMaintenanceComponent,

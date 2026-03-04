@@ -3,7 +3,6 @@ import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
 import * as XLSX from 'xlsx';
-import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -375,7 +374,6 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.searchValue = '';
-    // Emit an empty search to parent with page and size
     this.searchEm.emit([this.pageIndex, this.pageSize, '']);
     this.applyFilter();
   }

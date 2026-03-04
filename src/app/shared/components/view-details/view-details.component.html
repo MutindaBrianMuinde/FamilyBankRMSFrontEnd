@@ -80,7 +80,7 @@
                 <div class="flex-1 min-w-[200px] border !border-[#00A5E4] p-3 rounded-lg  space-y-2">
                     <div *ngFor="let col of moduleFeatures.leftColumn" class="flex justify-between items-start flex-wrap">
                         <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
-                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
+                        <span class="flex-1 text-[11px] font-bold text-[#000] text-right break-words whitespace-normal"
                             [class.cursor-pointer]="col.clickable" (click)="col.onClick?.()" [ngStyle]="{
                             color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
                             }">
@@ -93,7 +93,7 @@
                 <div class="flex-1 min-w-[200px] border !border-[#00A5E4] p-3 rounded-lg space-y-2">
                     <div *ngFor="let col of moduleFeatures.rightColumn" class="flex justify-between items-start flex-wrap">
                         <span class="text-xs font-normal text-[#000] flex-shrink-0 pr-2">{{ col.label }}:</span>
-                        <span class="ml-1 !text-[11px] font-bold break-words whitespace-normal text-right"
+                        <span class="flex-1 text-[11px] font-bold text-[#000] text-right break-words whitespace-normal"
                             [class.cursor-pointer]="col.clickable" (click)="col.onClick?.()" [ngStyle]="{
                             color: col.value === 'True' ? '#2A5CAA' : '#A0A0A0'
                             }">
@@ -209,7 +209,8 @@
                                     transformStatus(row[col.field]) === 'Inactive' ||
                                     transformStatus(row[col.field]) === 'Locked' ||
                                     transformStatus(row[col.field]) === 'Pending' ||
-                                    transformStatus(row[col.field]) === 'Rejected'
+                                    transformStatus(row[col.field]) === 'Rejected' ||
+                                    transformStatus(row[col.field]) === 'Failed'
                                     }" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center">
                                     {{ transformStatus(row[col.field]) }}
                                 </span>

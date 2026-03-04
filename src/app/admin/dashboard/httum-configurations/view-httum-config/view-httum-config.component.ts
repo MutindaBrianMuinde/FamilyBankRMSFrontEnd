@@ -67,21 +67,7 @@ export class ViewHttumConfigComponent {
       }
     });
   }
-  
-  loadHTTUMConfigById(id: number) {
-    this.httumService.fetchHTTUMConfigById(id).pipe(takeUntil(this.subject)).subscribe({
-      next: (res) => {
-        this.httumConfig = res;
-        this.buildView(res);
-        this.loading = false;
-      },
-      error: (err) => {
-        this.snackbar.alertError('Failed to load HTTUM Configuration');
-        this.loading = false;
-      }
-    });
-  }
-  
+
   formatDotNetDate(dateArray: number[]): string {
     if (!dateArray || dateArray.length < 3) return '';
     const [year, month, day] = dateArray;
@@ -136,7 +122,7 @@ export class ViewHttumConfigComponent {
       },
       {
         label: 'Narration Config',
-        icon: 'conditions_icon.svg',
+        icon: 'gl_icon.svg',
         data: narrationConfigs,
         columns: [
           { label: 'Custom Text', field: 'customText' },
@@ -161,7 +147,7 @@ export class ViewHttumConfigComponent {
     console.log('Navigating to edit with data:', this.httumConfig);
   
     this.router.navigate(['edit', this.httumConfig.id], {
-      relativeTo: this.route.parent, // important
+      relativeTo: this.route.parent,
       state: { httumConfig: this.httumConfig }
     });
   }

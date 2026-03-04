@@ -2,15 +2,14 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/co
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { ConfigshandlerService } from '../../services/configshandler.service';
-import { UserService } from 'src/app/data/services/user.service';
-import { User } from 'src/app/core/models/user';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject } from 'rxjs';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AddCurrencyComponent } from '../add-currency/add-currency.component';
+import { MatchingConfigurationsService } from '../../../matching-configurations.service';
 
 @Component({
   selector: 'app-view-currency',
@@ -48,6 +47,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private configService: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
     private snackbar: SnackbarService,
     private dialog: MatDialog 
   ) { }
@@ -83,11 +83,13 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
 
     this.isLoading = true;
 
-    this.configService
-      .getAllGLAccounts()
+    this.matchingService
+      .getAllGlMaintenances(0, 1000, 'id', 'asc')
       .subscribe({
         next: (res: any) => {
-          const allAccounts = res.result?.data || [];
+          console.log('res', res)
+          const allAccounts = res || [];
+          console.log('gl accounts', allAccounts)
 
           // Filter by matching currencyId
           this.glAccounts = allAccounts.filter(
@@ -124,7 +126,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
     return `${dayStr}/${monthStr}/${yearStr}`;
   }
 
-  buildView(data: any, users: any[] = []): void {
+  buildView(data: any): void {
     this.leftColumnFields = [
       { label: 'Currency Name', value: data.currencyName },
       { label: 'Status', value: data.status ? 'Active' : 'Inactive' },
@@ -142,11 +144,6 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
         onClick: () => this.editCurrency()
       }
     ];
-
-    const formattedUsers = users.map(u => ({
-      ...u,
-      roles: u.roles.map((r: any) => r.name).join(', ')
-    }));
 
     this.tabs = [
       {

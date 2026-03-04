@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { EditModuleTypeComponent } from './edit-module-type.component';
+import { EngineContextComponent } from './engine-context.component';
 
-describe('EditModuleTypeComponent', () => {
-  let component: EditModuleTypeComponent;
-  let fixture: ComponentFixture<EditModuleTypeComponent>;
+describe('EngineContextComponent', () => {
+  let component: EngineContextComponent;
+  let fixture: ComponentFixture<EngineContextComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EditModuleTypeComponent]
+      imports: [EngineContextComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(EditModuleTypeComponent);
+    fixture = TestBed.createComponent(EngineContextComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

@@ -5,11 +5,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { Subject, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
-import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
+import { NavigationExtras, Router } from '@angular/router';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 
 export type HttumStatus = 'Pending' | 'Verified' | 'Posted' | 'Failed';
 
@@ -116,11 +114,8 @@ export class HttumRecordsComponent implements OnInit {
     private _datePipe: DatePipe,
     private dialog: MatDialog,
     private router: Router,
-    private route: ActivatedRoute, 
     private snackbar: SnackbarService,
     private httumService: ServiceService,
-    private configService: ConfigshandlerService,
-    private reconservice: ReconService
   ) {}
 
   ngOnInit(): void {
@@ -145,11 +140,11 @@ export class HttumRecordsComponent implements OnInit {
 
   get currentTableSubtitle(): string {
     switch (this.selectedStatus) {
-      case 'Pending': return 'List of pending httum in the system.';
-      case 'Verified': return 'List of approved httum in the system.';
-      case 'Posted': return 'List of posted httum in the system.';
-      case 'Failed': return 'List of failed httum in the system.';
-      default: return 'List of HTTUM in the system';
+      case 'Pending': return 'List of pending httum records in the system.';
+      case 'Verified': return 'List of approved httum records in the system.';
+      case 'Posted': return 'List of posted httum records in the system.';
+      case 'Failed': return 'List of failed httum records in the system.';
+      default: return 'List of HTTUM records in the system';
     }
   }
 
@@ -190,16 +185,6 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
-  // Also update fetchRecords to handle status-specific fetch
-  fetchRecords(): void {
-    if (!this.dateForm.valid || !this.selectedStatus) {
-      return;
-    }
-
-    this.loadHTTUMByStatus(this.selectedStatus);
-  }
-
-  // Update loadHTTUMByStatus to be more efficient
   loadHTTUMByStatus(status: string): void {
     // Check if required fields are filled
     if (!this.dateForm.value.date || !this.dateForm.value.moduleName) {
@@ -216,7 +201,6 @@ export class HttumRecordsComponent implements OnInit {
       .set('moduleName', this.dateForm.value.moduleName)
       .set('date', this.dateForm.value.date)
       .set('status', status);
-      
     this.httumService.fetchAllHTTUM(params).subscribe({
       next: (res: any) => {
         console.log(`Loaded ${status} records:`, res);
@@ -266,22 +250,23 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
- getModules(): void {
-  this.isLoading = true;
+  getModules(): void {
+    this.isLoading = true;
 
     const params = new HttpParams()
       .set('page', 0)
-      .set('size', 10)
+      .set('size', 1000)
       .set('sortBy', "id")
       .set('direction', "asc");
     this.httumService
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).map((item: any) => ({
-            id: item.id,
-            name: item.moduleName
-          }));
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName
+            }));
 
           console.log('Fetched module types:', this.moduleTypes);
           this.isLoading = false;
@@ -291,10 +276,6 @@ export class HttumRecordsComponent implements OnInit {
           this.isLoading = false;
         }
       });
-  }
-
-  updateTable(event: number) {
-    this.fetchRecords();
   }
 
   viewHTTUMRecords(row: any) {
@@ -358,7 +339,6 @@ export class HttumRecordsComponent implements OnInit {
           .set("reconType", this.dateForm.value.moduleName)
           .set("postStatus", status)
           .set("date", date);
-
         this.httumService.generateHTTUMExcelReport(params).subscribe({
           next: (res) => {
             const a = document.createElement("a");

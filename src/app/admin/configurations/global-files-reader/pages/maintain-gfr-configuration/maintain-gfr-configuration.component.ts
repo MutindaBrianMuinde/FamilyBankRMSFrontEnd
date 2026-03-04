@@ -45,14 +45,14 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   // 🔹 ROW ACTIONS
   actions = [
     {
-      label: 'Edit',
-      icon: 'edit',
-      onClick: (row: any) => this.editFileConfig(row),
-    },
-    {
       label: 'View',
       icon: 'visibility',
       onClick: (row: any) => this.viewFileConfig(row),
+    },
+    {
+      label: 'Edit',
+      icon: 'edit',
+      onClick: (row: any) => this.editFileConfig(row),
     },
   ];
 
@@ -135,8 +135,8 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   }
 
   viewFileConfig(row: any): void {
-    this.router.navigate(['/admin/configurations/global-files-reader'], {
-      queryParams: { action: 'view', id: row.gpcId },
+    this.router.navigate(['/admin/configurations/global-files-reader/view-details', row.gpcId], {
+      state: { gfr: row }
     });
   }
 

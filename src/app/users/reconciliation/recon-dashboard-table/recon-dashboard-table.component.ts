@@ -17,6 +17,9 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 interface VerifyResponse {
   data: {
@@ -39,13 +42,27 @@ export interface ModuleTypeOption {
 export class ReconDashboardTableComponent implements OnChanges {
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
-  @Input() pageTitle = "";
-  @Input() pageSubtitle = "";
-  @Input() TableSubtitle = "";
 
-  searchText: string = "";
-  @Output() search = new EventEmitter<string>();
+  @Input() pageTitle = '';
+  @Input() label: string;
+  @Input() pageSubtitle = '';
+  @Input() TableSubtitle = '';
+  @Input() addButtonLabel = 'Add';
+  @Input() showAddButton = true;
+  @Input() isLoading = false;
+  @Input() noRecordsMessage = 'No records available at the moment.';
   @Input() columnPreferenceData: any;
+  @Output() add = new EventEmitter<void>();
+
+  searchText: string = '';
+  @Output() search = new EventEmitter<string>();
+  @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
+  @Output() rowClick = new EventEmitter<any>();
+  @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
+  @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
+  @Output() columnsChanged = new EventEmitter<any>();
+  @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
+
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
   @Input() form: any;
@@ -53,9 +70,12 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Input() buttons: string[] = [];
   @Input() activeTab: string;
 
-  @Input() isLoading = false;
-  @Input() noRecordsMessage = 'No records available at the moment.';
+  @Input() showExcel: boolean = true;
+  @Input() showPdf: boolean = true;
 
+  @Input() showSearch = true;
+  @Input() searchPlaceholder = 'Search...';
+  @Input() ModuleTypefilter = '';
   module = '';
   component = 'recon-status';
 
@@ -70,26 +90,17 @@ export class ReconDashboardTableComponent implements OnChanges {
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
-  @Input() showSearch = true;
-  @Input() searchPlaceholder = "Search";
-
-  searchTerm = "";
-  searchValue: string;
-  selectedRows = new Set<any>();
-  pagedData: any[] = [];
-
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
   @Input() totalElements = 0;
-
-  @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
-  @Output() rowClick = new EventEmitter<any>();
-  @Output() columnsChanged = new EventEmitter<any>();
-  @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
-  @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
+  searchValue: string;
+  telcom: any;
 
   filteredData: any[] = [];
-  selection = new SelectionModel<any>(true, []); // true = multiple selection
+  pagedData: any[] = [];
+
+  loading: boolean = false;
+  selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
 
   constructor(
@@ -111,8 +122,13 @@ export class ReconDashboardTableComponent implements OnChanges {
         takeUntil(this.destroy$)
       )
       .subscribe(value => {
-        if (!value || typeof value === 'string') return;
-
+        if (!value || typeof value === 'string') {
+          return;
+        }
+        if (!value || (value && typeof value === 'object' && value.id === null)) {
+          this.moduleTypeChanged.emit(null);
+          return;
+        }
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.name ?? null);
       });
@@ -132,7 +148,7 @@ export class ReconDashboardTableComponent implements OnChanges {
       const hasSelect = this.columns.some(c => c.field === 'select');
       if (!hasSelect) {
         this.columns = [
-          { field: 'select', label: '', type: 'checkbox' }, // Changed from 'select' to 'checkbox'
+          { field: 'select', label: '', type: 'checkbox' },
           ...this.columns
         ];
       }
@@ -153,8 +169,9 @@ export class ReconDashboardTableComponent implements OnChanges {
     }
 
     if (changes['data'] && this.data) {
-      this.filteredData = [...this.data]; // <-- assign input data to filteredData
-      this.pageIndex = 0; // reset to first page
+      this.filteredData = [...this.data];
+      this.pageIndex = 0;
+      this.selection.clear();
       this.updatePagedData();
     }
   }
@@ -185,7 +202,7 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
       const first = this.filteredModuleTypes[0];
       this.moduleControl.setValue(first, { emitEvent: false });
-      this.moduleTypeChanged.emit(first.name  ?? null);
+      this.moduleTypeChanged.emit(first.name ?? null);
       event.preventDefault();
     }
 
@@ -241,9 +258,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     this.moduleTypeChanged.emit(null);
   }
 
-
-
-  // Add this new method
   updatePagedData(): void {
     const startIndex = this.pageIndex * this.pageSize;
     const endIndex = startIndex + this.pageSize;
@@ -302,15 +316,15 @@ export class ReconDashboardTableComponent implements OnChanges {
         this.httumService.markHTTUMExceptions(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
             this.snackbar.alertSuccess(res.data.message);
-            this.selection.clear();          // ✅ clear selected rows
-            this.triggerAnalytics.emit();    // ✅ parent refetches data
-            this.pageIndex = 0;              // optional: reset pagination
+            this.selection.clear();
+            this.triggerAnalytics.emit();
+            this.pageIndex = 0;
             this.updatePagedData();  
           },
           error: (err) => {
             console.error('Delete failed:', err);
             const errorMessage =
-              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
             this.snackbar.alertError(errorMessage);
@@ -326,10 +340,13 @@ export class ReconDashboardTableComponent implements OnChanges {
       return;
     }
 
-    let exceptionId = this.selection.selected.map((selected) => {
-      return (selected.id);
-    })
+    let exceptionId = this.selection.selected.map(selected => selected.id).filter(id => !!id);
     console.log('id', exceptionId)
+
+    if (!exceptionId.length) {
+      this.snackbar.alertError('Please select record(s) to verify.');
+      return;
+    }
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
@@ -346,15 +363,15 @@ export class ReconDashboardTableComponent implements OnChanges {
         this.httumService.verifyHTTUMExceptions(exceptionId).subscribe({
           next: (res: VerifyResponse) => {
             this.snackbar.alertSuccess(res.data.message);
-            this.selection.clear();          // ✅ clear selected rows
-            this.triggerAnalytics.emit();    // ✅ parent refetches data
-            this.pageIndex = 0;              // optional: reset pagination
+            this.selection.clear();
+            this.triggerAnalytics.emit();
+            this.pageIndex = 0;
             this.updatePagedData();  
           },
           error: (err) => {
             console.error('Delete failed:', err);
             const errorMessage =
-              err?.error?.error ||   // backend sends { error: "..." }
+              err?.error?.error ||
               err?.error?.message ||
               'Approval failed';
             this.snackbar.alertError(errorMessage);
@@ -363,7 +380,7 @@ export class ReconDashboardTableComponent implements OnChanges {
       }
     });
   }
-  
+
   get pageStart(): number {
     return this.totalElements === 0
       ? 0
@@ -392,52 +409,23 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   nextPage(): void {
     if (this.pageIndex < this.totalPages - 1) {
-        this.pageChange.emit({
-          pageIndex: this.pageIndex + 1,
-          pageSize: this.pageSize
-        });
-      }
+      this.pageChange.emit({
+        pageIndex: this.pageIndex + 1,
+        pageSize: this.pageSize
+      });
+    }
   }
 
   goToPage(index: number): void {
     this.pageChange.emit({
-        pageIndex: index,
-        pageSize: this.pageSize
-      });
+      pageIndex: index,
+      pageSize: this.pageSize
+    });
   }
 
   get canShowActionButton(): boolean {
     return (this.TableSubtitle === 'Validate HTTUM' || this.TableSubtitle === 'Verify HTTUM') 
     && this.selection.hasValue();
-  }
-
-  isAllSelected() {
-    const numSelected = this.selection.selected.length;
-    const numRows = this.filteredData.length;
-    return numSelected === numRows;
-  }
-
-  masterToggle(event: Event): void {
-    event.stopPropagation();
-
-    if (this.isAllSelected()) {
-      this.selection.clear();
-    } else {
-      this.filteredData.forEach(row => this.selection.select(row));
-    }
-    this.cdr.detectChanges();
-  }
-
-  isIndeterminate(): boolean {
-    const numSelected = this.selection.selected.length;
-    const numRows = this.filteredData.length;
-    return numSelected > 0 && numSelected < numRows;
-  }
-
-  toggleRow(row: any, event: Event): void {
-    event.stopPropagation();
-    this.selection.toggle(row);
-    this.cdr.detectChanges();
   }
 
   formatBackendDate(value: any): Date | null {
@@ -459,32 +447,45 @@ export class ReconDashboardTableComponent implements OnChanges {
     return new Date(value);
   }
 
-  getStatusBadge(status: string) {
-    const statusLower = (status || '').toLowerCase();
-
-    switch (statusLower) {
-      case 'exception':
-        return { text: 'Exception', color: 'red' };
-      case 'match':
-        return { text: 'Match', color: 'emerald' };
-      case 'pending':
-        return { text: 'Pending', color: 'amber' };
-      case 'verified':
-        return { text: 'Verified', color: 'blue' };
-      case 'active':
-        return { text: 'Active', color: 'emerald' };
-      case 'locked':
-        return { text: 'Locked', color: 'rose' };
-      default:
-        return { text: status || 'Unknown', color: 'blue' };
+  getStatusBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'match') {
+      return {
+        text: 'Matched',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
     }
+    if (status === false || status === 0 || value === 'pending') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'exception' || value === 'exceptions') {
+      return {
+        text: 'Exception',
+        class: 'text-red-400 bg-[#2A5CAA]/10' 
+      };
+    }
+    return {
+      text: String(status),
+      class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+    };
   }
 
   getActionLabel(icon: string): string {
-    const map: any = {
-      visibility: "View",
+    const map: Record<string, string> = {
+      visibility: 'View',
+      edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate',
+      download: 'View',
+
     };
-    return map[icon] || "";
+    return map[icon] || '';
   }
 
   clearSearch() {
@@ -513,5 +514,85 @@ export class ReconDashboardTableComponent implements OnChanges {
       console.log("Dialog closed with data:", result);
       this.columnsChanged.emit(result.columnPreference);
     });
+  }
+
+  isAllSelected(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected === numRows && numRows > 0;
+  }
+
+  isIndeterminate(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.filteredData.length;
+    return numSelected > 0 && numSelected < numRows;
+  }
+
+  masterToggle(event: Event): void {
+    event.stopPropagation();
+
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      this.filteredData.forEach(row => this.selection.select(row));
+    }
+    this.cdr.detectChanges();
+  }
+
+  toggleRow(row: any, event: Event): void {
+    event.stopPropagation();
+    this.selection.toggle(row);
+    this.cdr.detectChanges();
+  }
+
+  exportToExcel(): void {
+    const exportData = this.filteredData.map(row => {
+      const obj: any = {};
+      this.columns.forEach(col => {
+        if (col.type === 'badge') {
+          obj[col.label] = this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          obj[col.label] = row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          obj[col.label] = row[col.field];
+        }
+      });
+      return obj;
+    });
+
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
+  }
+
+  exportToPDF(): void {
+    if (!this.filteredData.length) return;
+
+    const doc = new jsPDF();
+
+    const head = [this.columns.map(col => col.label)];
+
+    const body = this.filteredData.map(row =>
+      this.columns.map(col => {
+        if (col.type === 'badge') {
+          return this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          return row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          return row[col.field];
+        }
+      })
+    );
+
+    autoTable(doc, {
+      head,
+      body,
+      startY: 20,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [42, 92, 170] },
+    });
+
+    doc.save(`${this.pageTitle || 'export'}.pdf`);
   }
 }

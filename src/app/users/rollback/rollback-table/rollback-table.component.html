@@ -12,8 +12,8 @@
     class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
     style="
       font-family: Inter, Helvetica, Arial, sans-serif;
-      background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);
-    ">
+      background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);"
+    >
     + {{ addButtonLabel }}
   </button>
 </div>
@@ -23,7 +23,7 @@
 <div *ngIf="showSearch" class="bg-white rounded-xl p-3 mb-3 gap-4 tailwind-only flex justify-between">
   <div class="relative w-full max-w-[600px]">
     <input type="text" placeholder="{{ searchPlaceholder }}" [(ngModel)]="searchText" (input)="onSearch()"
-      class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
+    class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
 
     <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
       <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
@@ -39,9 +39,9 @@
   <div class="relative w-1/3 max-w-md tailwind-only" *ngIf="showModuleTypeFilter">
     <div class="relative flex items-center">
       <input type="text" [formControl]="moduleControl" [matAutocomplete]="moduleAuto" (input)="onModuleInput($event)"
-        (focus)="onModuleFocus()" (click)="onModuleFocus()" (keydown)="onModuleKeydown($event)" (blur)="onModuleBlur()"
-        placeholder="Filter by module type..."
-        class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+      (focus)="onModuleFocus()" (click)="onModuleFocus()" (keydown)="onModuleKeydown($event)" (blur)="onModuleBlur()"
+      placeholder="Filter by module type..."
+      class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
       <img src="assets/images/down-arrow.png" alt="dropdown" class="w-3 h-3 absolute right-3 pointer-events-none" />
     </div>
 
@@ -117,14 +117,12 @@
           </td>
         </tr>
 
-
         <!-- ✅ No Records State -->
         <tr *ngIf="!isLoading && pagedData.length === 0">
           <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)"
             class="px-4 py-4 text-center">
             <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
               <!-- Empty Icon -->
-            
               <p class="text-sm text-gray-400">
                 {{ searchText ? 'No results match your search criteria.' : noRecordsMessage }}
               </p>
@@ -142,14 +140,23 @@
             style="font-family: Inter, Helvetica, Arial, sans-serif"
             [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
             <ng-container [ngSwitch]="col.type">
-
               <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
                 [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
                 {{ getStatusBadgeClass(row?.[col.field]).text }}
               </span>
 
-              <span *ngSwitchCase="'date'" class="text-center block">
+              <!-- <span *ngSwitchCase="'date'" class="text-center block">
                 {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
+              </span> -->
+
+              <span *ngSwitchCase="'date'" class="text-center block">
+                <ng-container *ngIf="col.field === 'createdAt'; else normalField">
+                  {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy, HH:mm' }}
+                </ng-container>
+
+                <ng-template #normalField>
+                  {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
+                </ng-template>
               </span>
 
               <span *ngSwitchDefault class="truncate block cursor-pointer text-left"
@@ -162,7 +169,6 @@
                   {{ row?.[col.field] }}
                 </ng-template>
               </span>
-
             </ng-container>
           </td>
 
@@ -175,8 +181,9 @@
                   class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
                   style="font-family: Inter, Helvetica, Arial, sans-serif">
                   <mat-icon class="!text-[14px] leading-none text-black">{{ action.icon }}</mat-icon>
-                  <span *ngIf="action.label" class="text-[11px] leading-none tracking-tight text-black">{{ action.label
-                    }}</span>
+                  <span *ngIf="action.label" class="text-[11px] leading-none tracking-tight text-black">
+                    {{ action.label }}
+                  </span>
                 </button>
               </ng-container>
 
@@ -188,9 +195,9 @@
                     ⋮
                   </button>
                   <!-- Dropdown -->
-                  <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 
-         bg-white border border-gray-300 rounded shadow-lg
-         max-h-[120px] overflow-y-auto hide-scrollbar" [style.bottom]="row.dropdownPosition === 'top' ? '100%' : 'auto'"
+                  <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 bg-white border 
+                    border-gray-300 rounded shadow-lg max-h-[120px] overflow-y-auto hide-scrollbar" 
+                    [style.bottom]="row.dropdownPosition === 'top' ? '100%' : 'auto'"
                     [style.top]="row.dropdownPosition === 'top' ? 'auto' : '100%'"
                     [style.marginBottom]="row.dropdownPosition === 'top' ? '4px' : '0'"
                     [style.marginTop]="row.dropdownPosition === 'top' ? '0' : '4px'">
@@ -209,7 +216,6 @@
         </tr>
       </tbody>
     </table>
-
   </div>
 
   <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">

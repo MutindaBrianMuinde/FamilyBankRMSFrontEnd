@@ -103,14 +103,12 @@ export class ViewHttumRecordsComponent {
     const date = new Date(timestamp);
 
     return `${date.getDate().toString().padStart(2, '0')}/` +
-          `${(date.getMonth() + 1).toString().padStart(2, '0')}/` +
-          `${date.getFullYear()} ` +
-          `${date.getHours().toString().padStart(2, '0')}:` +
-          `${date.getMinutes().toString().padStart(2, '0')}`;
+    `${(date.getMonth() + 1).toString().padStart(2, '0')}/` + `${date.getFullYear()} ` +
+    `${date.getHours().toString().padStart(2, '0')}:` +
+    `${date.getMinutes().toString().padStart(2, '0')}`;
   }
 
   buildView(data: any) {
-
     this.leftColumnFields = [
       { label: 'Recon Type', value: data.reconType },
       { label: 'Transaction ID', value: data.tranId },
@@ -121,7 +119,6 @@ export class ViewHttumRecordsComponent {
       { label: 'Entered By', value: data.enteredBy },
       { label: 'Entered Date', value: this.formatTimestamp(data.enteredDate) },
       { label: 'Recon Date', value: this.formatTimestamp(data.reconDate) },
-      { label: 'Retries', value: data.retries }
     ];
 
     const formattedParticulars = (data.particulars || []).map((item: any) => ({
@@ -143,15 +140,15 @@ export class ViewHttumRecordsComponent {
           { label: 'Narration', field: 'narration' },
           { label: 'Value Date', field: 'valueDate' }
         ],
-        actions: data.status === 'PENDING'
-          ? [
-              {
-                label: 'Edit',
-                icon: 'edit.svg',
-                onClick: (row: any) => this.editParticular(row)
-              }
-            ]
-          : []
+        actions: data.status === 'PENDING' ? 
+          [
+            {
+              label: 'Edit',
+              icon: 'edit.svg',
+              onClick: (row: any) => this.editParticular(row)
+            }
+          ]
+        : []
       }
     ];
   }

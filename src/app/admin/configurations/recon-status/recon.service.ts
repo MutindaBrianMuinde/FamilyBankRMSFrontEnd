@@ -16,6 +16,14 @@ interface ApiResponse {
   data?: any[];
 }
 
+export interface ReconSearchResult {
+  data: StatusCondition[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
 export interface ModuleType {
   id: number;
   name: string;
@@ -138,18 +146,19 @@ export class ReconService {
     );
   }
 
-  search(searchValue: string, page: number = 0, size: number = 10): Observable<StatusCondition[]> {
-    let params = new HttpParams()
-      .set('searchValue', searchValue)
-      .set('page', page.toString())
-      .set('size', size.toString());
-
+  search(params: {
+    searchValue: string;
+    page?: number;
+    size?: number;
+  }): Observable<ReconSearchResult> {
     return this.http.get<any>(`${this.reconStatusUrl}/search`, { params }).pipe(
-      map(res => {
-        console.log('Search status conditions response:', res);
-        const data = res.entity?.data || res.data || res.result?.data || [];
-        return Array.isArray(data) ? data : [];
-      })
+      map(res => ({
+        data: (res.entity?.data || res.data || res.result?.data || []) as StatusCondition[],
+        currentPage: res.entity?.currentPage ?? res.result?.currentPage ?? 0,
+        totalItems: res.entity?.totalItems ?? res.result?.totalItems ?? 0,
+        totalPages: res.entity?.totalPages ?? res.result?.totalPages ?? 0,
+        message: res.message || '',
+      }))
     );
   }
 
@@ -244,7 +253,8 @@ export class ReconService {
       map(response => {
         const data = response.result?.data || response.data || [];
         return Array.isArray(data)
-          ? data.map(item => ({
+          ? data.filter(item => item.status === true)
+          .map(item => ({
             id: item.id,
             name: item.moduleName || item.name,
             glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount
@@ -257,29 +267,6 @@ export class ReconService {
       })
     );
   }
-
-  // getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<any[]> {
-  //   const params = new HttpParams()
-  //     .set('page', page.toString())
-  //     .set('size', size.toString())
-  //     .set('sortBy', sortBy)
-  //     .set('direction', direction);
-
-  //   return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
-  //     map(response => {
-  //       console.log('Module types response:', response);
-  //       const data = response.result?.data || response.data || [];
-  //       return Array.isArray(data)
-  //         ? data.map((item: any) => ({
-  //           id: item.id,
-  //           name: item.moduleName || item.name
-  //         }))
-  //         : [];
-  //     })
-  //   );
-  // }
-
-
 
   //Test SFTP Connection
   testSftpConnection(request: SftpTestConnectionRequest): Observable<any> {

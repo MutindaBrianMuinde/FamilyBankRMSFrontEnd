@@ -15,10 +15,10 @@ import { MatDialog } from '@angular/material/dialog';
 })
 export class HttumConfigComponent implements OnInit {
   allData: { PENDING: any[]; APPROVED: any[]; PENDING_DELETE: any[] } = {
-  PENDING: [],
-  APPROVED: [],
-  PENDING_DELETE: []
-};
+    PENDING: [],
+    APPROVED: [],
+    PENDING_DELETE: []
+  };
 
   pending: any[] = [];
   approved: any[] = []
@@ -39,7 +39,7 @@ export class HttumConfigComponent implements OnInit {
     { id: 'PENDING_DELETE', name: 'PENDING_DELETE' },
   ];
 
-  selectedStatus: '' | 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = '';
+  selectedStatus: 'APPROVED' | 'PENDING' | 'PENDING_DELETE' = 'PENDING';
 
   baseColumns = [
     { label: "#", field: "index" },
@@ -47,11 +47,10 @@ export class HttumConfigComponent implements OnInit {
     { label: "Transaction Category", field: "transactionCategory"},
     { label: "Source Type", field: "sourceType" },
     { label: "Customer Account", field: "customerAccountColumn" },
-    // { label: "Created On", field: "createdAt", type: "date" },
     { label: "Status", field: "approvalStatus" , type: "badge" },
   ];
 
-   view = [
+  view = [
     {
       label: "View",
       icon: "visibility",
@@ -59,7 +58,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   pendingActions = [
+  pendingActions = [
     ...this.view,
     {
       label: "Edit",
@@ -78,7 +77,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   deletingActions = [
+  deletingActions = [
     ...this.view,
     {
       label: "Approve",
@@ -87,7 +86,7 @@ export class HttumConfigComponent implements OnInit {
     },
   ];
 
-   approvedActions = [
+  approvedActions = [
     ...this.view,
     {
       label: "Edit",
@@ -152,38 +151,31 @@ export class HttumConfigComponent implements OnInit {
   applySearchFilter(searchValue: string = '') {
     const normalizedSearch = searchValue.trim().toLowerCase();
 
-  if (normalizedSearch) {
-    // SEARCH ACTIVE → merge all statuses
-    this.filteredData = [
-      ...this.allData.PENDING,
-      ...this.allData.APPROVED,
-      ...this.allData.PENDING_DELETE
-    ].filter(item =>
-      Object.values(item).some(val =>
-        String(val).toLowerCase().includes(normalizedSearch)
-      )
-    );
-  } else {
-    // NO SEARCH → apply status filter
-    switch (this.selectedStatus) {
-      case 'PENDING':
-        this.filteredData = [...this.allData.PENDING];
-        break;
-      case 'APPROVED':
-        this.filteredData = [...this.allData.APPROVED];
-        break;
-      case 'PENDING_DELETE':
-        this.filteredData = [...this.allData.PENDING_DELETE];
-        break;
-      default:
-        this.filteredData = [
-          ...this.allData.PENDING,
-          ...this.allData.APPROVED,
-          ...this.allData.PENDING_DELETE
-        ];
-        break;
+    if (normalizedSearch) {
+      // SEARCH ACTIVE → merge all statuses
+      this.filteredData = [
+        ...this.allData.PENDING,
+        ...this.allData.APPROVED,
+        ...this.allData.PENDING_DELETE
+      ].filter(item =>
+        Object.values(item).some(val =>
+          String(val).toLowerCase().includes(normalizedSearch)
+        )
+      );
+    } else {
+      // NO SEARCH → apply status filter
+      switch (this.selectedStatus) {
+        case 'PENDING':
+          this.filteredData = [...this.allData.PENDING];
+          break;
+        case 'APPROVED':
+          this.filteredData = [...this.allData.APPROVED];
+          break;
+        case 'PENDING_DELETE':
+          this.filteredData = [...this.allData.PENDING_DELETE];
+          break;
+      }
     }
-  }
   }
 
   get currentActions(): any[] {
@@ -220,9 +212,8 @@ export class HttumConfigComponent implements OnInit {
         this.approved = this.allData.APPROVED;
         this.pending = this.allData.PENDING;
         this.pendingDeletion = this.allData.PENDING_DELETE;
-
-        this.selectedStatus = 'PENDING';
-        this.applySearchFilter();
+        
+        this.onApprovalStatusFilterChange(this.selectedStatus);
         this.isLoading = false;
       },
       error: () => (this.isLoading = false),
@@ -255,7 +246,7 @@ export class HttumConfigComponent implements OnInit {
   }
 
   updateSearch(event: any[]) {
-    this.searchGen(event[0], event[1], event[2]); // pass the value
+    this.searchGen(event[0], event[1], event[2]);
   }
 
   searchGen(page: number, size: number, value: string) {
@@ -351,7 +342,7 @@ export class HttumConfigComponent implements OnInit {
             error: (err) => {
               console.error('Delete failed:', err);
               const errorMessage =
-                err?.error?.error ||   // backend sends { error: "..." }
+                err?.error?.error ||
                 err?.error?.message ||
                 'Approval failed';
               this.snackbar.alertError(errorMessage);
@@ -365,32 +356,32 @@ export class HttumConfigComponent implements OnInit {
   deleteHTTUMConfig(data) {
     console.log('data', data);
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: '600px',
-        data: {
-          title: 'Delete HTTUM Configuration',
-          message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
-          confirmText: 'Delete',
-          cancelText: 'Cancel',
-        }
-      });
+      width: '600px',
+      data: {
+        title: 'Delete HTTUM Configuration',
+        message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+      }
+    });
     
-      dialogRef.afterClosed().subscribe(result => {
-        if (result) {
-          this.httumService.deleteHTTUMConfig(data.id).subscribe({
-            next: (res) => {
-              this.snackbar.alertSuccess(res.message);
-              this.loadAllHTTUMConfig(); 
-            },
-            error: (err) => {
-              console.error('Delete failed:', err);
-              const errorMessage =
-                err?.error?.error ||   // backend sends { error: "..." }
-                err?.error?.message ||
-                'Delete failed';
-              this.snackbar.alertError(errorMessage);
-            }
-          });
-        }
-      });
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.httumService.deleteHTTUMConfig(data.id).subscribe({
+          next: (res) => {
+            this.snackbar.alertSuccess(res.message);
+            this.loadAllHTTUMConfig(); 
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            const errorMessage =
+              err?.error?.error || 
+              err?.error?.message ||
+              'Delete failed';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
+      }
+    });
   }
 }
