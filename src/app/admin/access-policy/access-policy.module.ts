@@ -9,11 +9,13 @@ import { MaterialModule } from 'src/app/shared/material.module';
 import { DynamicTablesComponent } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
+import { ViewAccessPolicyProfileComponent } from './pages/view-access-policy-profile/view-access-policy-profile.component';
 
 @NgModule({
   declarations: [
     ViewAccessPoliciesComponent,
-    ManageAccessPolicyComponent
+    ManageAccessPolicyComponent,
+    ViewAccessPolicyProfileComponent
   ],
   imports: [
     CommonModule,

@@ -246,7 +246,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       }
     }
     this.router.navigate([
-      "/admin/access-policies/manage-access-policy"
+      "/admin/access-policies/view-access-policy"
     ], navigationExtras);
   }
 
