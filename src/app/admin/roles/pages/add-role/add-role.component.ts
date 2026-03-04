@@ -140,7 +140,7 @@ loadRole(id: string) {
       this.selectedPolicies = (this.rolesData?.policyDetails || []).map((policy: any) => policy.id).map(String)
       this.roleForm.get('roleName')?.setValue(this.rolesData?.name);
       this.roleForm.get('roleDescription')?.setValue(this.rolesData?.description);
-      this.roleForm.get('policyIds')?.setValue(this.rolesData?.policyDetails);
+      this.roleForm.get('policyIds')?.setValue(this.selectedPolicies);
     },
     error: (err) => {
       this.notificationAPI.alertError(err.error?.message || 'Failed to load role');
@@ -150,12 +150,12 @@ loadRole(id: string) {
 }
 
 
-  onSubmit() {
+  onSubmit() {``
     this.loading = true;
     const role = {
       roleName: this.roleForm.value.roleName.toUpperCase(),
       roleDescription: this.roleForm.value.roleDescription,
-      policyIds: (this.roleForm.value.policyIds || []).map(Number),
+      policyIds: (this.selectedPolicies || []).map(Number),
     };
 
     if (!!this.rolesData) {
