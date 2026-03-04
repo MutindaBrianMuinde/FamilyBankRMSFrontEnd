@@ -93,7 +93,7 @@ ngOnInit() {
       pageNumber: this.page,
       pageSize: this.size,
     }
-    if(searchTerm) params['searchTerm'] = searchTerm;
+    if(searchTerm) params['policyName'] = searchTerm;
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
         this.accessPolicies = response.result?.content || [];
