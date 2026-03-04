@@ -43,16 +43,19 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
+      permission: this.permissionsReference.VIEW_SUBSIDIARY,
       onClick: (row: any) => this.viewsubsidiary(row),
     },
     {
       label: "Edit",
       icon: "edit",
+      permission: this.permissionsReference.EDIT_SUBSIDIARY,
       onClick: (row: any) => this.editsubsidiary(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.permissionsReference.DELETE_SUBSIDIARY,
       onClick: (row: any) => this.deletesubsidiary(row),
     },
   ];
@@ -150,7 +153,6 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
         if (!res) return;
         console.log('Search results received:', res);
         const allSubs = res.data || [];
-        // Apply status filter consistent with initial load
         this.subsidiaries = allSubs.filter((sub: any) => sub.status === true);
         this.isLoading = false;
         if (this.subsidiaries.length > 0) {
