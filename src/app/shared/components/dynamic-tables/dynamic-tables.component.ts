@@ -464,15 +464,16 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   //   );
   // }
 
- getVisibleActions(row: any): TableAction[] {
+getVisibleActions(row: any): TableAction[] {
+  // Flatten all permissions from all policies
+  const userPermissionNames = this.userPermissions
+    .flatMap((policy: any) => policy.permissions || [])
+    .map((perm: any) => perm.permissionName);
+
   return this.actions.filter(action => {
-
-    const passesShow =
-      !action.show || action.show(row);
-
+    const passesShow = !action.show || action.show(row);
     const passesPermission =
-      !action.permission ||
-      this.userPermissions.includes(action.permission);
+      !action.permission || userPermissionNames.includes(action.permission);
 
     return passesShow && passesPermission;
   });

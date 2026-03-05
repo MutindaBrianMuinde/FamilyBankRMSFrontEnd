@@ -85,17 +85,32 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       {
         label: "View",
         icon: "visibility",
+        permission: this.PermissionsReference.VIEW_GL_MAINTENANCE,
         onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id]),
       },
-      { label: 'Edit', icon: 'edit', onClick: (row: GLAccount) => this.openGL('edit', row) },
+      { 
+        label: 'Edit', 
+        icon: 'edit', 
+        permission: this.PermissionsReference.EDIT_GL_MAINTENANCE,
+        onClick: (row: GLAccount) => this.openGL('edit', row) },
     ];
   }
 
   getPendingActions() {
     return [
       ...this.getActiveActions(),
-      { label: "Approve", icon: "check_circle", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE") },
-      { label: "Reject", icon: "cancel", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT") },
+      { 
+        label: "Approve", 
+        icon: "check_circle", 
+        permission: this.PermissionsReference.APPROVE_GL_MAINTENANCE,
+        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE") 
+      },
+      { 
+        label: "Reject", 
+        icon: "cancel", 
+        permission: this.PermissionsReference.REJECT_GL_MAINTENANCE,
+        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT") 
+      },
     ];
   }
 

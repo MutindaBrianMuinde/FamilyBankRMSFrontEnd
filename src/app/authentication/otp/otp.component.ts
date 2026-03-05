@@ -62,11 +62,7 @@ export class OtpComponent implements OnInit {
     this.accessPolicyService.getRolePolicies(params).subscribe({
       next: (response: any) => {
         console.log("Fetched access policies:", response.result);
-        const permissions = response.result
-          ?.flatMap((policy: any) => policy.permissions)
-          ?.map((perm: any) => perm.permissionName);
-
-        this._tokenStorage.savePolicies(permissions);
+        this._tokenStorage.savePolicies(response.result);
         this.loading = false
 
         //Navigation Logic
