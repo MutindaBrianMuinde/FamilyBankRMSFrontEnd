@@ -19,7 +19,7 @@
         </button>
     </div>
 
-    <div class="relative w-full max-w-[200px] tailwind-only" *ngIf="showModuleTypeFilter">
+    <div class="relative w-full max-w-[pt-3] tailwind-only" *ngIf="showModuleTypeFilter">
         <div class="relative flex items-center">
             <input type="text" [formControl]="moduleControl" [matAutocomplete]="moduleAuto" (input)="onModuleInput($event)"
             (focus)="onModuleFocus()" (click)="onModuleFocus()" (keydown)="onModuleKeydown($event)" (blur)="onModuleBlur()"

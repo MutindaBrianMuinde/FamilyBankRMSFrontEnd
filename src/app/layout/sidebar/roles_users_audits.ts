@@ -1,3 +1,5 @@
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const permissions = PermissionsReference;
 const roles_users_audits = [
   {
     path: "",
@@ -20,22 +22,7 @@ const roles_users_audits = [
     submenu: [],
   },
 
-  {
-    path: "/admin/roles/view",
-    title: "Roles",
-    moduleName: "RolesModule",
-    iconType: "feather",
-    icon: "book",
-    class: "",
-    groupTitle: false,
-    badge: "",
-    badgeClass: "",
-    role: ["ROLE_SUPERUSER"],
-    permissions: ["CREATE_ROLE", "VIEW_ROLES", "UPDATE_ROLE", "DELETE_ROLE"],
-    subsidiary: ["AdminModule"],
-    submenu: [],
-  },
-  //Policies
+    //Policies
   {
     path: "/admin/access-policies/view",
     title: "Policies",
@@ -47,7 +34,23 @@ const roles_users_audits = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: ["CREATE_ROLE", "VIEW_ROLES", "UPDATE_ROLE", "DELETE_ROLE"],
+    permissions: [permissions.CREATE_POLICY, permissions.EDIT_POLICY, permissions.VIEW_POLICY, permissions.DELETE_POLICY, permissions.APPROVE_POLICY, permissions.REJECT_POLICY],
+    subsidiary: ["AdminModule"],
+    submenu: [],
+  },
+
+  {
+    path: "/admin/roles/view",
+    title: "Roles",
+    moduleName: "RolesModule",
+    iconType: "feather",
+    icon: "book",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    permissions: [permissions.CREATE_ROLE, permissions.EDIT_ROLE, permissions.VIEW_ROLE, permissions.DELETE_ROLE, permissions.APPROVE_ROLE, permissions.REJECT_ROLE],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -63,7 +66,7 @@ const roles_users_audits = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: ["VIEW_USERS", "CREATE_USER", "DELETE_USER", "UPDATE_USER"],
+    permissions: [permissions.CREATE_USER, permissions.EDIT_USER, permissions.VIEW_USER, permissions.DELETE_USER, permissions.LOCK_USER, permissions.KILL_USER_SESSION, permissions.FORCE_RESET_USER_PASSWORD],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -79,7 +82,7 @@ const roles_users_audits = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: ["VIEW_AUDITTRAIL"],
+    permissions: [permissions.VIEW_AUDIT_TRAIL],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -95,7 +98,7 @@ const roles_users_audits = [
     badge: "",
     badgeClass: "",
     role: [""],
-    permissions: ["VIEW_AUDITTRAIL"],
+    permissions: [permissions.VIEW_SYSTEM_HEALTH],
     subsidiary: ["AdminModule"],
     submenu: [],
   },

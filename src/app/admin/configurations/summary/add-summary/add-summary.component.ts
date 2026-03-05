@@ -69,7 +69,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     ];
 
     balanceColumns = [
-        { label: 'Type', field: 'displayType' },
+        { label: "#", field: "index" },
+        { label: 'Type', field: 'type' },
         { label: 'From', field: 'from' }
     ];
     balanceActions = [
@@ -78,6 +79,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     ];
 
     statusColumns = [
+        { label: "#", field: "index" },
         { label: 'Status Name', field: 'statusName' },
         { label: 'From', field: 'from' }
     ];

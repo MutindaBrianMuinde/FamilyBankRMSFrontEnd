@@ -210,7 +210,7 @@
                   </button>
                 </ng-container>
 
-                <ng-container *ngIf="actions.length > maxVisibleActions">
+                <ng-container *ngIf="getVisibleActions(row).length > maxVisibleActions">
                   <div class="relative">
                     <button
                       class="ellipsis-btn px-1 py-1 border text-[#000] !border-[#2A5CAA] rounded hover:bg-gray-100"
