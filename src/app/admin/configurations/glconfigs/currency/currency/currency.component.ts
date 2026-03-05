@@ -19,7 +19,7 @@ import { PermissionsReference } from "src/app/data/types/permissions-reference";
   standalone: false,
 })
 export class CurrencyComponent implements OnInit, OnDestroy {
-  protected readonly PermissionsReference = PermissionsReference;
+  protected readonly permissionsReference = PermissionsReference;
   currencies: any[] = [];
   isLoading = true;
   page: number = 0;
@@ -44,16 +44,19 @@ export class CurrencyComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
+      permission: this.permissionsReference.VIEW_CURRENCY,
       onClick: (row: any) => this.viewCurrency(row),
     },
     {
       label: "Edit",
       icon: "edit",
+      permission: this.permissionsReference.EDIT_CURRENCY,
       onClick: (row: any) => this.editCurrency(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.permissionsReference.DELETE_CURRENCY,
       onClick: (row: any) => this.deleteCurrency(row),
     },
   ];
