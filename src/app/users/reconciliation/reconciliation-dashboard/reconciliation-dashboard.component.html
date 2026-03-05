@@ -34,6 +34,7 @@
     <div class="bg-white rounded-xl border p-4 mb-6">
       <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+
           <!-- Recon Type -->
           <div class="md:col-span-1">
             <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
@@ -48,10 +49,22 @@
           <!-- Module Type -->
           <div class="md:col-span-1 relative flex flex-col">
             <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
-            <mat-select [disabled]="isViewOnlyMode" placeholder="Select Module Type"
-              [(value)]="selectedModuleTypeId" (selectionChange)="onModuleTypeChange($event.value)">
+            <mat-select [disabled]="isViewOnlyMode"
+                        [(value)]="selectedModuleTypeId"
+                        (selectionChange)="onModuleTypeChange($event.value)"
+                        placeholder="Select Module Type">
               <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                 {{ moduleType.name }}
+              </mat-option>
+            </mat-select>
+          </div>
+
+          <!-- Session: only shows if module has sessions -->
+          <div class="md:col-span-1 relative flex flex-col" *ngIf="selectedModuleHasSessions">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Session</label>
+            <mat-select [disabled]="isViewOnlyMode" formControlName="sessionId" placeholder="Select Session">
+              <mat-option *ngFor="let session of sessions" [value]="session.id">
+                {{ session.name }}
               </mat-option>
             </mat-select>
           </div>
@@ -60,16 +73,17 @@
           <div class="md:col-span-1 relative">
             <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
             <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-            [disabled]="isViewOnlyMode" placeholder="Select reconciliation date"
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
-            focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+                  [disabled]="isViewOnlyMode"
+                  placeholder="Select reconciliation date"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+                          focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
           </div>
 
           <!-- Initiate Button - Hidden in view-only mode -->
           <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
             <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
-              class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-              style="background-color: #2a5caa">
+                    class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    style="background-color: #2a5caa">
               <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
               {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
             </button>

@@ -13,6 +13,7 @@ import { TokenStorageService } from 'src/app/core/service/token-storage.service'
 import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 interface Card {
   title: string;
@@ -29,6 +30,19 @@ export enum ReconType {
   IMTS = 'IMTS',
   ATM = 'ATM',
   CONTROLLED = 'Controlled'
+}
+
+interface Session {
+  id: number;
+  sessionName: string;
+  sessionOrder?: number;
+}
+
+interface ModuleType {
+  id: number;
+  name: string;
+  hasSessions: boolean;
+  sessions: Session[]; // Always an array
 }
 
 interface ReconStatus {
@@ -50,7 +64,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
-    reconType: new FormControl("", Validators.required)
+    reconType: new FormControl("", Validators.required),
+    sessionId: new FormControl("")
   });
 
   isLoading: boolean = false;
@@ -85,12 +100,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   direction = "asc";
 
   selectedReconType: string = '';
-  moduleTypes: { id: number; name: string }[] = [];
+  moduleTypes: ModuleType[] = [];
+  sessions: any[] = [];
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
     id: index,
     name: value
   }));
-  selectedModuleType = '';
+  selectedModuleType: ModuleType | null = null;
+  selectedModuleHasSessions: boolean = false;
   currentSearchValue: string = '';
 
   currentSelectedDate!: string;
@@ -180,6 +197,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     private dialog: MatDialog,
     private reconService: ServiceService,
     private reconciliationService: ReconService,
+    private configService: ConfigshandlerService,
     private tokenStorageService: TokenStorageService,
     private _datePipe: DatePipe,
   ) {
@@ -214,16 +232,31 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         );
 
         if (matchingModule) {
+          this.selectedModuleType = matchingModule; // ✅ assign the full module
           this.selectedModuleTypeId = matchingModule.id;
 
           this.dateForm.patchValue({
             reconDate: state.reconDate,
             moduleTypeId: matchingModule.id,
+            sessionId: state.sessionId || (matchingModule.sessions[0]?.id ?? null)
           }, { emitEvent: false });
+
+          // Populate sessions
+          this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
 
           // Disable form controls in view-only mode
           if (this.isViewOnlyMode) {
             this.dateForm.disable();
+          }
+
+          // Populate sessions properly
+          if (matchingModule.hasSessions && matchingModule.sessions?.length) {
+            this.sessions = matchingModule.sessions.map(s => ({
+              id: s.id,
+              sessionName: s.sessionName
+            }));
+          } else {
+            this.sessions = [];
           }
 
           this.runPostReconLoad();
@@ -900,10 +933,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   onModuleTypeChange(moduleTypeId: number) {
+    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
+    this.selectedModuleType = selectedModule;
     this.selectedModuleTypeId = moduleTypeId;
-    this.dateForm.get('moduleTypeId')?.setValue(moduleTypeId);
-    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
-    this.moduleTypeName = selectedModule?.name;
+    this.moduleTypeName = selectedModule?.name || '';
+
+    // Populate sessions
+    this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
+
+    // Set default session if none selected
+    if (this.sessions.length && !this.dateForm.get('sessionId')?.value) {
+      this.dateForm.get('sessionId')?.setValue(this.sessions[0].id);
+    } else {
+      this.dateForm.get('sessionId')?.setValue(null);
+    }
+
     this.resetUIForNewSelection();
     this.runPostReconLoad();
   }
@@ -959,6 +1003,39 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .subscribe({
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName,
+              hasSessions: !!item.hasSessions,           // ensure boolean
+              sessions: item.sessions?.map((s: any) => ({
+                id: s.id,
+                sessionName: s.sessionName,
+                sessionOrder: s.sessionOrder
+              })) || []
+            }));
+
+          console.log('Fetched modules:', this.moduleTypes);
+          this.isLoading = false;
+        },
+        error: (err) => {
+          console.error('Error loading modules', err);
+          this.isLoading = false;
+        }
+      });
+  }
+
+  getSessionsByModuleId(): void {
+    //Reset ID if empty
+    if(this.moduleTypeName === ''){
+      this.dateForm.get('moduleTypeId')?.setValue(null);
+    }
+    this.isLoading = true;
+
+    this.configService
+      .getSessionsPergl(this.selectedModuleTypeId)
+      .subscribe({
+        next: (res: any) => {
+          this.sessions = (res.result?.data || []).filter((module: any) => module.status === true)
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName
