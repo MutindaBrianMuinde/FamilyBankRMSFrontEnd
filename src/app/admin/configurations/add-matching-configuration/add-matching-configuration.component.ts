@@ -227,6 +227,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   // New variables for select all and search (reusable pattern: duplicate for other controls if needed)
   sourceFilter: string = '';
   destinationFilter: string = '';
+  markAsInput: string = ''; // temporary input holder
 
   constructor(
     private fb: FormBuilder,
@@ -454,6 +455,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       column: [''],
       operator: [''],
       value: [''],
+      status: [charge?.conditions?.status || '']
     });
   }
   private disableForms(): void {
@@ -738,23 +740,21 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   addChargeToPreview(): void {
     if (this.chargeForm.valid) {
       const chargeValue = this.chargeForm.value;
-      let conditionsObj: { [key: string]: any } = {};
+      const conditionsObj: any = {
+        status: chargeValue.status?.trim() || '' // <-- store here
+      };
       if (chargeValue.identificationType === 'COLUMN_MATCH') {
         if (chargeValue.column && chargeValue.operator && chargeValue.value) {
-          conditionsObj = {
-            column: chargeValue.column,
-            operator: this.operatorMap[chargeValue.operator],
-            value: chargeValue.value
-          };
+          conditionsObj.column = chargeValue.column;
+          conditionsObj.operator = this.operatorMap[chargeValue.operator];
+          conditionsObj.value = chargeValue.value;
         } else {
           this.showAlert("Please complete all conditions for COLUMN_MATCH", "error");
           return;
         }
       } else if (chargeValue.identificationType === 'GROUP_AMOUNT') {
         if (chargeValue.column) {
-          conditionsObj = {
-            column: chargeValue.column
-          };
+          conditionsObj.column = chargeValue.column;
         } else {
           this.showAlert("Please select Group By Column for GROUP_AMOUNT", "error");
           return;
@@ -767,7 +767,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       let conditionsDisplay = '-';
       if (chargeValue.identificationType === 'COLUMN_MATCH') {
         const friendlyOp = this.reverseOperatorMap[conditionsObj.operator] || conditionsObj.operator;
-        conditionsDisplay = `${conditionsObj.column || ''} ${friendlyOp || ''} ${conditionsObj.value || ''}`.trim() || '[No conditions]';
+        conditionsDisplay = `${conditionsObj.column || ''} ${friendlyOp || ''} ${conditionsObj.value || ''}`.trim() || conditionsObj.status || '[No conditions]';
       } else if (chargeValue.identificationType === 'GROUP_AMOUNT') {
         conditionsDisplay = `GROUP_BY ${conditionsObj.column || ''}`.trim() || '[No conditions]';
       }
@@ -781,7 +781,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         value: chargeValue.value,
         conditions: conditionsObj,
         status: this.isEditingCharge ? this.editedChargeTemp.status : true,
-        conditionsDisplay
+        conditionsDisplay,
       };
       if (this.isEditingCharge) {
         this.chargeIdentifiersPreview = this.chargeIdentifiersPreview.filter(
@@ -794,8 +794,9 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         `Charge Identifier ${this.isEditingCharge ? "updated" : "added"} successfully`,
         "success"
       );
-      this.resetChargeForm();
+      this.resetChargeForm(); 
       this.saveDraft();
+      this.markAsInput = '';
     } else {
       this.chargeForm.markAllAsTouched();
       this.showAlert("Please complete all required fields for charge identifier", "error");
@@ -811,6 +812,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       column: parsed.column,
       operator: this.reverseOperatorMap[parsed.operator || ''] || '',
       value: parsed.value,
+      status: row.conditions?.status 
     });
     this.removeChargeFromPreview(row);
     this.isEditingCharge = true;
