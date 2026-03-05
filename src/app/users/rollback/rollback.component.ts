@@ -217,7 +217,7 @@ export class RollbackComponent implements OnInit{
 
   openRollbackDialog(actionType: 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT', data?: any) {
     const dialogRef = this.dialog.open(AddRollbackComponent, {
-      width: '700px',
+      width: '900px',
       autoFocus: true,
       data: { actionType, data },
     });

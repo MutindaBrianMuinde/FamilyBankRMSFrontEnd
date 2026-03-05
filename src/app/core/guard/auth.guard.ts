@@ -16,16 +16,15 @@ export class AuthGuard  {
     route: ActivatedRouteSnapshot,
     state: RouterStateSnapshot): boolean | UrlTree {
     
-    // const navigation = this.router.currentNavigation()
-    // const permissions = navigation?.extras?.state?.['data']?.permissions ?? []
+    const navigation = this.router.currentNavigation()
+    const permissions = navigation?.extras?.state?.['data']?.permissions ?? []
 
-    // const hasAccess = this.accessControlService.canTakeAction(permissions);
+    const hasAccess = this.accessControlService.canTakeAction(permissions);
 
-    // if (hasAccess ) {
-    //   return true;
-    // } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
-    //   return this.router.createUrlTree(['/unauthorized']); 
-    // }
-    return true;
+    if (hasAccess ) {
+      return true;
+    } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
+      return this.router.createUrlTree(['/authentication/unauthorized']); 
+    }
   }
 }

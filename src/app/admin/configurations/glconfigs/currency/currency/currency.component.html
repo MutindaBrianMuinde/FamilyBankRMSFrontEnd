@@ -3,7 +3,7 @@
     <!-- DYNAMIC TABLE -->
     <app-dynamic-tables [pageTitle]="'Currencies'" [pageSubtitle]="'Manage system currencies'"
       [TableSubtitle]="'List of all configured currencies in the system.'" [addButtonLabel]="'Add Currency'"
-      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_CURRENCY" searchPlaceholder="Search currencies..." [columns]="columns" [data]="currencies"
+      [showAddButton]="true" [buttonPermission]="permissionsReference.CREATE_CURRENCY" searchPlaceholder="Search currencies..." [columns]="columns" [data]="currencies"
       [actions]="actions" (add)="addCurrency()" [serverSideSearch]="true" (search)="onSearch($event)" [pageSize]="10">
     </app-dynamic-tables>
 

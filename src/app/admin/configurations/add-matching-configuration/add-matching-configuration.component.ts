@@ -128,7 +128,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   isEditingDuplicate = false;
   isEditingCharge = false;
   ruleColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Rule Name", field: "matchingRuleName" },
     {
       label: "Source Column",
@@ -157,7 +157,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Priority", field: "priority" },
   ];
   pairColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     {
       label: "Source Column",
       field: "sourceColumnDisplay",
@@ -184,7 +184,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Group", field: "group" },
   ];
   duplicateColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     {
       label: "Source Columns",
       field: "sourceColumnsDisplay",
@@ -197,7 +197,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     },
   ];
   chargeColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     // { label: "Charge ID", field: "id"},
     // { label: "GL Maintenance ID", field: "glMaintenanceId" },
     { label: "GL Account", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
