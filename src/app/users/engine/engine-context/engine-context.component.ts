@@ -25,9 +25,7 @@ export interface TableColumn {
   styleUrl: './engine-context.component.scss',
 })
 export class EngineContextComponent  implements OnInit {
-protected readonly PermissionsReference = PermissionsReference;
-
-
+  protected readonly PermissionsReference = PermissionsReference;
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Module Type", field: "moduleTypeName", width: "10ch" },
@@ -53,11 +51,13 @@ protected readonly PermissionsReference = PermissionsReference;
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_ENGINE_CONTEXT,
       onClick: (row: any) => this.router.navigate(["/users/engine-context/view", row.id]),
     },
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_ENGINE_CONTEXT,
       onClick: (row: any) => this.router.navigate(["/users/engine-context/edit", row.id]),
     }
   ];
