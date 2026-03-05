@@ -30,7 +30,7 @@ import { UserError } from "../../../../shared/data/error";
 import { ResetPasswordComponent } from "../reset-password/reset-password.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { UpdateRoleComponent } from "../update-role/update-role.component";
-
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 @Component({
   selector: "app-users",
   templateUrl: "./users.component.html",
@@ -38,6 +38,7 @@ import { UpdateRoleComponent } from "../update-role/update-role.component";
   standalone: false,
 })
 export class UsersComponent extends BaseComponent implements OnInit {
+  protected readonly permissionsReference = PermissionsReference
   users: User[] = [];
   dataSource!: MatTableDataSource<any>;
   selection = new SelectionModel<any>(true, []);
@@ -104,6 +105,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.permissionsReference.VIEW_USER,
       onClick: (row: User) => this.detailsCall(row),
     },
     { label: "Edit", icon: "edit", onClick: (row: User) => this.editCall(row) },
@@ -111,27 +113,32 @@ export class UsersComponent extends BaseComponent implements OnInit {
       label: "Lock",
       icon: "lock",
       onClick: (row: User) => this.lockAccountCall(row),
+      permission: this.permissionsReference.LOCK_USER,
       show: (row: User) => this.getNormalizedStatus(row) === "active",
     },
     {
       label: "Unlock",
       icon: "lock_open",
+      permission: this.permissionsReference.LOCK_USER,
       onClick: (row: User) => this.unLockAccountCall(row),
       show: (row: User) => this.getNormalizedStatus(row) === "locked",
     },
     {
       label: "Update Role",
       icon: "admin_panel_settings",
+      permission: this.permissionsReference.EDIT_ROLE,
       onClick: (row: User) => this.updateRole(row),
     },
     {
       label: "Reset Password",
       icon: "vpn_key",
+      permission: this.permissionsReference.FORCE_RESET_USER_PASSWORD,
       onClick: (row: User) => this.resetPassword(row),
     },
     {
       label: "Kill Session",
       icon: "logout",
+      permission: this.permissionsReference.KILL_USER_SESSION,
       onClick: (row: User) => this.killSession(row),
     },
   ];
