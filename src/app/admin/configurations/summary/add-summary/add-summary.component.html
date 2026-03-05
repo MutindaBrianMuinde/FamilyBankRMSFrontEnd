@@ -251,6 +251,13 @@
                                             <mat-option value="DESTINATION">Destination</mat-option>
                                         </mat-select>
                                     </div>
+                                    <div class="flex items-end pb-2">
+                                        <label class="inline-flex items-center space-x-2 cursor-pointer">
+                                            <input type="checkbox" formControlName="includePending"
+                                                class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                            <span class="text-sm text-gray-700">Include Pending</span>
+                                        </label>
+                                    </div>
                                 </div>
                                 <div class="flex justify-end mt-4 mb-1">
                                     <button type="button" (click)="addStatus()" [disabled]="statusForm.invalid"

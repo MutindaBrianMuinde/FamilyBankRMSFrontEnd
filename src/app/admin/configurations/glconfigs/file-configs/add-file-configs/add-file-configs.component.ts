@@ -12,6 +12,7 @@ import { MatchingConfigurationsService } from "../../../matching-configurations.
 export enum FileType {
   CORE = "CORE",
   THIRD_PARTY = "THIRDPARTY",
+  FLOAT = "FLOAT",
   BRIDGE = "BRIDGE",
 }
 
