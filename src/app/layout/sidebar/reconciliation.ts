@@ -1,3 +1,6 @@
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const permissions = PermissionsReference;
+
 const reconciliation = [
   {
     path: "",
@@ -10,7 +13,7 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: [""],
-    permissions: [""],
+    permissions: ["VIEW_AUDITTRAIL","VIEW_ROLLBACK", "VIEW_ONBOARD_EXCEPTIONS", "VIEW_ENGINE_CONTEXT", "VIEW_RECONCILIATION_DASHBOARD", "VIEW_RECONCILIATION_RECORDS",   "CREATE_RECONCILIATION_RECORDS"],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -99,7 +102,7 @@ const reconciliation = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER", "All"],
+    role: ["SUPER_USER", "All"],
     permissions: ["VIEW_AUDITTRAIL", "VIEW_HTTUM_RECORDS", "VALIDATE_HTTUM", "VERIFY_HTTUM"],
     subsidiary: ["AdminModule"],
     submenu: [],
