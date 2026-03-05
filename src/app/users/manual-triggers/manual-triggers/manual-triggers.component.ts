@@ -7,7 +7,7 @@ import { ServiceService } from '../../services/service.service';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
 import { ManualMatchingMakerCheckerComponent } from '../manual-matching-maker-checker/manual-matching-maker-checker.component';
 import { Transaction, ViewTransactionComponent } from '../view-transaction/view-transaction.component';
-
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 export interface ManualReconInitPayload {
   transactions: string;
   moduleTypeId: number;
@@ -31,6 +31,7 @@ interface ManualRequest {
 interface TableAction<T> {
   label: string;
   icon: string;
+  permission?: string;
   onClick: (row: T) => void;
 }
 
@@ -41,10 +42,12 @@ interface TableAction<T> {
   styleUrls: ['./manual-triggers.component.scss'],
 })
 export class ManualTriggersComponent implements OnInit {
+
   isLoading = false;
   selectedTabIndex = 0;
 
   selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
+  protected readonly PermissionsReference = PermissionsReference;
 
   baseColumns = [
     { label: '#', field: 'index' },
@@ -85,6 +88,7 @@ export class ManualTriggersComponent implements OnInit {
     {
       label: 'View',
       icon: 'visibility',
+      permission: this.PermissionsReference.VIEW_MANUAL_MATCHING,
       onClick: (row) => this.viewTransactionDialog(row)
     }
   ];
@@ -93,6 +97,7 @@ export class ManualTriggersComponent implements OnInit {
     {
       label: 'View',
       icon: 'visibility',
+      permission: this.PermissionsReference.VIEW_MANUAL_MATCHING,
       onClick: (row) => this.viewTransactionDialog(row)
     }
   ];
@@ -101,16 +106,19 @@ export class ManualTriggersComponent implements OnInit {
     {
       label: 'View',
       icon: 'visibility',
+      permission: this.PermissionsReference.VIEW_MANUAL_MATCHING,
       onClick: (row) => this.viewTransactionDialog(row)
     },
     {
       label: 'Approve',
       icon: 'check_circle',
+      permission: this.PermissionsReference.APPROVE_MANUAL_MATCHING,
       onClick: (row) => this.openMakerCheckerDialog(row, 'APPROVED')
     },
     {
       label: 'Reject',
       icon: 'cancel',
+      permission: this.PermissionsReference.REJECT_MANUAL_MATCHING,
       onClick: (row) => this.openMakerCheckerDialog(row, 'REJECTED')
     }
   ];
@@ -119,6 +127,7 @@ export class ManualTriggersComponent implements OnInit {
     {
       label: 'View',
       icon: 'visibility',
+      permission: this.PermissionsReference.VIEW_MANUAL_MATCHING,
       onClick: (row) => this.viewTransactionDialog(row)
     }
   ];

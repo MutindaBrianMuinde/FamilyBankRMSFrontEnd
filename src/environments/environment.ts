@@ -7,8 +7,9 @@ export const environment = {
 
   // vinamic: "http://172.16.1.188:3324",
   
-  // apiUrl: "http://172.16.1.188:3324",
-  // baseUrl: "http://172.16.1.188:3324",
+  // apiUrl: "http://172.16.1.132:3324",
+  // baseUrl: "http://172.16.1.132:3324",
+
 
   apiUrl: "http://localhost:3324",
   baseUrl: "http://localhost:3324",

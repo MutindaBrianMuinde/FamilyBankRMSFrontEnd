@@ -5,6 +5,7 @@ import { ConfigshandlerService } from "../../glconfigs/services/configshandler.s
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ReconService } from "../../recon-status/recon.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";  
 
 @Component({
   selector: 'app-recon-management',
@@ -13,8 +14,8 @@ import { ReconService } from "../../recon-status/recon.service";
   standalone: false
 })
 export class ReconManagementComponent implements OnInit {
-
-
+  
+  protected readonly PermissionsReference = PermissionsReference;
   selectedModuleTypeId: number | null = null;
 
   columns = [
@@ -47,6 +48,7 @@ export class ReconManagementComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_RECON_MANAGEMENT_RECORDS,
       onClick: (row: any) => {
         this.router.navigate(
           ["/users/reconciliation-dashboard"],

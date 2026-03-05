@@ -1,3 +1,6 @@
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const permissions = PermissionsReference;
+
 const reconciliation = [
   {
     path: "",
@@ -10,7 +13,7 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: [""],
-    permissions: [""],
+    permissions: ["VIEW_ENGINE_CONTEXT"],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -25,7 +28,7 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_ONBOARD_EXCEPTIONS", "CREATE_ONBOARD_EXCEPTIONS", "EDIT_ONBOARD_EXCEPTIONS", "DELETE_ONBOARD_EXCEPTIONS", "APPROVE_ONBOARD_EXCEPTIONS", "REJECT_ONBOARD_EXCEPTIONS"],
+    permissions: ["ONBOARD_EXCEPTION"],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -55,7 +58,7 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_AUDITTRAIL", "VIEW_RECONCILIATION_DASHBOARD", "VIEW_RECONCILIATION_RECORDS", "DELETE_RECONCILIATION_RECORDS", "EDIT_RECONCILIATION_RECORDS", "APPROVE_RECONCILIATION_RECORDS", "REJECT_RECONCILIATION_RECORDS", "CREATE_RECONCILIATION_RECORDS"],
+    permissions: ["INITIALIZE_RECONCILIATION", "DOWNLOAD_SUMMARY", "CHECK_VARIANCE",],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -99,8 +102,8 @@ const reconciliation = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_AUDITTRAIL", "VIEW_HTTUM_RECORDS", "VALIDATE_HTTUM", "VERIFY_HTTUM"],
+    role: ["SUPER_USER", "All"],
+    permissions: [ "VIEW_HTTUM_RECORDS", "VALIDATE_HTTUM", "VERIFY_HTTUM"],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -115,7 +118,7 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_AUDITTRAIL", "ROLLBACK", "CREATE_ROLLBACK", "DELETE_ROLLBACK", "APPEND_ROLLBACK", "REJECT_ROLLBACK", "VIEW_ROLLBACK", "EDIT_ROLLBACK"],
+    permissions: ["CREATE_ROLLBACK", "APPROVE_ROLLBACK", "VIEW_ROLLBACK", "EDIT_ROLLBACK"],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
