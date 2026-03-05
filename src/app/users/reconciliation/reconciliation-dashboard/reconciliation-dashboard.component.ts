@@ -45,6 +45,12 @@ interface ModuleType {
   sessions: Session[]; // Always an array
 }
 
+interface InitReconPayload {
+  moduleTypeId: number;
+  reconDate: string;
+  sessionId?: number; // optional
+}
+
 interface ReconStatus {
   name: string;
   key: string;
@@ -208,10 +214,33 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   isViewOnlyMode: boolean = false;
 
   ngOnInit(): void {
+    this.dateForm = new FormGroup({
+      moduleTypeId: new FormControl("", Validators.required),
+      reconDate: new FormControl("", Validators.required),
+      reconType: new FormControl("", Validators.required),
+      sessionId: new FormControl("") // optional by default
+    });
+
     this.getModules();
     this.setDefaultCards();
     this.setTabs('default');
     this.updateColumns();
+
+    // Watch for module changes to update session validator dynamically
+    this.dateForm.get('moduleTypeId')?.valueChanges.subscribe((moduleId) => {
+      const selectedModule = this.moduleTypes.find(m => m.id === moduleId);
+      this.selectedModuleType = selectedModule || null;
+
+      if (selectedModule?.hasSessions) {
+        // Add required validator for sessionId
+        this.dateForm.get('sessionId')?.setValidators([Validators.required]);
+      } else {
+        // Remove validator for sessionId
+        this.dateForm.get('sessionId')?.clearValidators();
+        this.dateForm.get('sessionId')?.setValue(null);
+      }
+      this.dateForm.get('sessionId')?.updateValueAndValidity();
+    });
 
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras?.state || window.history.state;
@@ -380,17 +409,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const rawDate = this.dateForm.get('reconDate')?.value;
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+    const sessionId = this.dateForm.get('sessionId')?.value;
 
-    console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
+    console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId, 'and sessionId', sessionId);
+
+    // If module requires sessions, ensure session is selected
+    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+    if (selectedModule?.hasSessions && !sessionId) {
+      this.isLoading = false;
+      this.snackbar.alertError(
+        `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
+      );
+      return;
+    }
 
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
     this.selectedModuleTypeId = Number(moduleTypeId);
 
-    const body = {
+    const body: InitReconPayload  = {
       moduleTypeId: this.selectedModuleTypeId,
       reconDate: this.selectedProcessingDate
     };
+
+    if (selectedModule?.hasSessions) {
+      body.sessionId = sessionId; // <-- add sessionId if required
+    }
 
     console.log('Reconciliation initiation body:', body);
 
@@ -933,20 +977,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   onModuleTypeChange(moduleTypeId: number) {
+    this.selectedModuleTypeId = moduleTypeId; // optional: keep it for convenience
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
     this.selectedModuleType = selectedModule;
-    this.selectedModuleTypeId = moduleTypeId;
     this.moduleTypeName = selectedModule?.name || '';
 
-    // Populate sessions
+    // Handle sessions
     this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
-
-    // Set default session if none selected
-    if (this.sessions.length && !this.dateForm.get('sessionId')?.value) {
+    if (selectedModule?.hasSessions && this.sessions.length) {
       this.dateForm.get('sessionId')?.setValue(this.sessions[0].id);
+      this.dateForm.get('sessionId')?.setValidators([Validators.required]);
     } else {
       this.dateForm.get('sessionId')?.setValue(null);
+      this.dateForm.get('sessionId')?.clearValidators();
     }
+    this.dateForm.get('sessionId')?.updateValueAndValidity();
 
     this.resetUIForNewSelection();
     this.runPostReconLoad();
@@ -1006,10 +1051,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
-              hasSessions: !!item.hasSessions,           // ensure boolean
+              hasSessions: !!item.hasSessions,
               sessions: item.sessions?.map((s: any) => ({
                 id: s.id,
-                sessionName: s.sessionName,
+                sessionName: s.sessionName,   // ✅ Use sessionName
                 sessionOrder: s.sessionOrder
               })) || []
             }));
