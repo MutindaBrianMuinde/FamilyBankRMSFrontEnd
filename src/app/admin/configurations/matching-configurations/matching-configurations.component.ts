@@ -72,6 +72,7 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_MATCHING_CONFIGURATION,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/matching-configurations/view",
@@ -81,11 +82,13 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_MATCHING_CONFIGURATION,
       onClick: (row: MatchingConfig) => this.editMatchingConfig(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.PermissionsReference.DELETE_MATCHING_CONFIGURATION,
       color: "warn",
       onClick: (row: MatchingConfig) => this.deleteMatchingConfig(row),
     },

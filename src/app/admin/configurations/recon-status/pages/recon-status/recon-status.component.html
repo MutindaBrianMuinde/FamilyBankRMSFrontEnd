@@ -4,7 +4,7 @@
     <!-- DYNAMIC TABLE -->
     <app-dynamic-tables [pageTitle]="'Reconciliation Status'" [pageSubtitle]="'Manage system Reconciliation Statuses'"
       [TableSubtitle]="'List of all configured Reconciliation Statuses in the system.'"
-      [addButtonLabel]="'Add Status Condition'" [showAddButton]="true" searchPlaceholder="Search status conditions..."
+      [addButtonLabel]="'Add Status Condition'" [buttonPermission]="PermissionsReference.CREATE_STATUS_CLASSIFICATION" [showAddButton]="true" searchPlaceholder="Search status conditions..."
       filterPlaceholder="Filter by module type..." ModuleTypefilter="filter by module type..."
       [showModuleTypeFilter]="true" [showExcel]="false" [showPdf]="false" [moduleTypes]="moduleTypeOptions"
       (moduleTypeChanged)="onModuleTypeFilterChange($event)" [columns]="columns" [data]="statusConditions"

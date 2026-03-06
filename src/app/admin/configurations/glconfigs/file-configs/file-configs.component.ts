@@ -55,6 +55,7 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_FILE_CONFIGURATION,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/file-configs/view",
@@ -64,11 +65,13 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_FILE_CONFIGURATION,
       onClick: (row: FileConfiguration) => this.editFileConfiguration(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.PermissionsReference.DELETE_FILE_CONFIGURATION,
       onClick: (row: FileConfiguration) => this.deleteFileConfiguration(row),
     },
   ];
