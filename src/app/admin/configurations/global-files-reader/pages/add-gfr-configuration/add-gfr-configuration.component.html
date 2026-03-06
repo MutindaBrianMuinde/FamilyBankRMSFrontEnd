@@ -2293,7 +2293,7 @@
                           updateMapping(
                             columnMappings.indexOf(column),
                             'colIndex',
-                            $event === '' ? null : +$event
+                            $event == null || $event === '' ? null : +$event
                           )
                         "
                         class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
@@ -2337,7 +2337,7 @@
                           updateMapping(
                             columnMappings.indexOf(column),
                             'startPosition',
-                            $event === '' ? null : +$event
+                            $event == null || $event === '' ? null : +$event
                           )
                         "
                         class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"
@@ -2357,7 +2357,7 @@
                           updateMapping(
                             columnMappings.indexOf(column),
                             'endPosition',
-                            $event === '' ? null : +$event
+                            $event == null || $event === '' ? null : +$event
                           )
                         "
                         class="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm text-slate-900"

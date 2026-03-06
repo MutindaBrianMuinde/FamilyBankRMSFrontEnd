@@ -3095,12 +3095,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.service.getConfigurationByProductConfig(id).subscribe({
       next: (res: any) => {
-        console.log('Edit mode - Full response from backend:', res);
+        console.log("Edit mode - Full response from backend:", res);
         this.editingConfigId = res.id;
         const topConfigName = res.configName ?? null;
         const moduleTypeId = res.moduleTypeId ?? null;
         const sessionId = res.sessionId ?? null;
-        console.log('Edit mode - Extracted values:', { moduleTypeId, sessionId });
+        console.log("Edit mode - Extracted values:", {
+          moduleTypeId,
+          sessionId,
+        });
         const glMaintenanceId = res.glMaintenanceId ?? null;
         const fileConfigId = res.fileConfigId ?? null;
         const sourceType = res.sourceType || null; // Keep as null if not provided
@@ -3155,10 +3158,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
             }
           } else {
             // Module type not found, but still keep the IDs for saving
-            console.warn(`Module type with ID ${moduleTypeId} not found in loaded list`);
+            console.warn(
+              `Module type with ID ${moduleTypeId} not found in loaded list`,
+            );
           }
         } else if (moduleTypeId) {
-          console.warn(`Module types not loaded yet, module ID: ${moduleTypeId}`);
+          console.warn(
+            `Module types not loaded yet, module ID: ${moduleTypeId}`,
+          );
         }
 
         // Look up GL Maintenance name from the loaded list
@@ -3957,12 +3964,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       balanceConfig: balanceConfiguration,
     };
 
-    console.log('buildConfigData - Request body being sent:', {
+    console.log("buildConfigData - Request body being sent:", {
       moduleTypeId: configData.moduleTypeId,
       sessionId: configData.sessionId,
       glMaintenanceId: configData.glMaintenanceId,
       fileConfigId: configData.fileConfigId,
-      fullConfig: configData
+      fullConfig: configData,
     });
 
     return configData;
