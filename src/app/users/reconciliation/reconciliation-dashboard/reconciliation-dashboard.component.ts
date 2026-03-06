@@ -1069,33 +1069,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       });
   }
 
-  getSessionsByModuleId(): void {
-    //Reset ID if empty
-    if(this.moduleTypeName === ''){
-      this.dateForm.get('moduleTypeId')?.setValue(null);
-    }
-    this.isLoading = true;
-
-    this.configService
-      .getSessionsPergl(this.selectedModuleTypeId)
-      .subscribe({
-        next: (res: any) => {
-          this.sessions = (res.result?.data || []).filter((module: any) => module.status === true)
-            .map((item: any) => ({
-              id: item.id,
-              name: item.moduleName
-            }));
-
-          console.log('Fetched modules:', this.moduleTypes);
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Error loading modules', err);
-          this.isLoading = false;
-        }
-      });
-  }
-
   updateSearch(event: any[], status: string) {
     const [page, size, value] = event;
     this.currentSearchValue = value?.trim() || '';
