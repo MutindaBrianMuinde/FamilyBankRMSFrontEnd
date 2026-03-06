@@ -290,7 +290,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       if (this.action === "edit" && this.currentConfigId) {
         this.isEditMode = true;
-        this.loadConfigForEdit(this.currentConfigId);
+        // Wait for module types and GL maintenances to load before loading config
+        this.loadConfigForEditWhenReady(this.currentConfigId);
       } else if (this.action !== "edit") {
         // Load draft from localStorage if available (only for new configs)
         this.loadDraftFromLocalStorage();
@@ -3076,15 +3077,30 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   /** ------------------------------------------------------------------------------------------------------------ */
   /**                                             Load Configs from Edit                                           */
   /** ------------------------------------------------------------------------------------------------------------ */
+  private loadConfigForEditWhenReady(id: number): void {
+    // Check if data is ready, if not, wait a bit and retry
+    const checkAndLoad = () => {
+      if (this.moduleTypes.length > 0 && this.allGLMaintenances.length > 0) {
+        this.loadConfigForEdit(id);
+      } else {
+        // Retry after a short delay
+        setTimeout(checkAndLoad, 100);
+      }
+    };
+    checkAndLoad();
+  }
+
   private loadConfigForEdit(id: number): void {
     this.loading = true;
 
     this.service.getConfigurationByProductConfig(id).subscribe({
       next: (res: any) => {
+        console.log('Edit mode - Full response from backend:', res);
         this.editingConfigId = res.id;
         const topConfigName = res.configName ?? null;
         const moduleTypeId = res.moduleTypeId ?? null;
         const sessionId = res.sessionId ?? null;
+        console.log('Edit mode - Extracted values:', { moduleTypeId, sessionId });
         const glMaintenanceId = res.glMaintenanceId ?? null;
         const fileConfigId = res.fileConfigId ?? null;
         const sourceType = res.sourceType || null; // Keep as null if not provided
@@ -3137,7 +3153,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                 sessionName = session.sessionName;
               }
             }
+          } else {
+            // Module type not found, but still keep the IDs for saving
+            console.warn(`Module type with ID ${moduleTypeId} not found in loaded list`);
           }
+        } else if (moduleTypeId) {
+          console.warn(`Module types not loaded yet, module ID: ${moduleTypeId}`);
         }
 
         // Look up GL Maintenance name from the loaded list
@@ -3925,7 +3946,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Generate unique config name: {glMaintenanceId}~{fileConfigId}{mgtType}
     const configName = this.generateConfigName();
 
-    return {
+    const configData = {
       id: null,
       ...this.basicConfig,
       configName,
@@ -3935,6 +3956,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       referencePipeline: rrnPipeline,
       balanceConfig: balanceConfiguration,
     };
+
+    console.log('buildConfigData - Request body being sent:', {
+      moduleTypeId: configData.moduleTypeId,
+      sessionId: configData.sessionId,
+      glMaintenanceId: configData.glMaintenanceId,
+      fileConfigId: configData.fileConfigId,
+      fullConfig: configData
+    });
+
+    return configData;
   }
 
   private generateConfigName(): string {
