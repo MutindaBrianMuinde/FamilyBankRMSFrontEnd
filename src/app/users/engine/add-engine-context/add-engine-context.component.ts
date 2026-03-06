@@ -104,9 +104,9 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
   private createForm(): void {
     this.engineContextForm = this.fb.group({
       moduleTypeId: [null, Validators.required],
-      sourceType: ['', Validators.required],
-      columnName: ['', Validators.required],
-      operation: ['', Validators.required],
+      sourceType: [''],
+      columnName: [''],
+      operation: [''],
       operationValue: [null],
       active: [true],
       description: [''],
