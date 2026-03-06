@@ -39,8 +39,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   fileTypeConfigForm: FormGroup;
   columnTypeConfigForm: FormGroup;
 
+  // Module Types
+  moduleTypes: any[] = [];
+  loadingModuleTypes = false;
+  moduleTypeSearchControl: string = "";
+  sessions: any[] = [];
+
   // GL Maintenance
-  glMaintenances: LookupItem[] = [];
+  allGLMaintenances: LookupItem[] = []; // Store full list from API
+  glMaintenances: LookupItem[] = []; // Filtered list based on module type
   loadingGLMaintenances = false;
   filteredGLMaintenances!: Observable<LookupItem[]>;
   glMaintenanceSearchControl: string = "";
@@ -262,9 +269,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // build forms first
     this.buildForms();
 
-    // fetch lookups
+    // fetch lookups - start with module types and GL maintenances
+    this.loadModuleTypes();
     this.loadGLMaintenances();
-    this.setupGLMaintenanceAutocomplete();
     this.setupGLMaintenanceAutocomplete();
 
     this.initiationForm = this.fb.group({
@@ -620,6 +627,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     // Simple validation based on basicConfig values
     const errors: string[] = [];
 
+    if (!this.basicConfig.moduleTypeId) {
+      errors.push("Module Type");
+    }
+    if (this.basicConfig.hasSessions && !this.basicConfig.sessionId) {
+      errors.push("Session");
+    }
     if (!this.basicConfig.glMaintenanceId) {
       errors.push("GL Maintenance");
     }
@@ -2783,6 +2796,133 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   /** ------------------------------------------------------------------------------------------------------------ */
+  /**                                  Load Module Types                                                          */
+  /** ------------------------------------------------------------------------------------------------------------ */
+  loadModuleTypes(): void {
+    this.loadingModuleTypes = true;
+    this.configService
+      .getAllModuleTypes(0, 1000, "moduleName", "asc")
+      .pipe(finalize(() => (this.loadingModuleTypes = false)))
+      .subscribe({
+        next: (response) => {
+          this.moduleTypes = response || [];
+
+          // If we're in edit mode and basicConfig.moduleTypeId is set, update the search control and name
+          if (this.basicConfig.moduleTypeId && this.moduleTypes.length > 0) {
+            const moduleType = this.moduleTypes.find(
+              (mt) => mt.id === this.basicConfig.moduleTypeId,
+            );
+            if (moduleType) {
+              this.moduleTypeSearchControl = this.displayModuleType(moduleType);
+              this.basicConfig.moduleTypeName = moduleType.moduleName;
+              this.basicConfig.hasSessions = moduleType.hasSessions;
+              this.sessions = moduleType.sessions || [];
+            }
+          }
+        },
+        error: (error) => {
+          this.snackBar.showErrorNotification("Failed to load Module Types");
+        },
+      });
+  }
+
+  displayModuleType = (item: any): string => {
+    return item ? `${item.moduleName}` : "";
+  };
+
+  getFilteredModuleTypes(): any[] {
+    if (!this.moduleTypeSearchControl) return this.moduleTypes;
+    const filterValue = this.moduleTypeSearchControl.toLowerCase();
+    return this.moduleTypes.filter((mt) =>
+      mt.moduleName.toLowerCase().includes(filterValue),
+    );
+  }
+
+  onModuleTypeSelected(moduleType: any): void {
+    this.basicConfig.moduleTypeId = moduleType.id;
+    this.basicConfig.moduleTypeName = moduleType.moduleName;
+    this.basicConfig.hasSessions = moduleType.hasSessions;
+    this.moduleTypeSearchControl = this.displayModuleType(moduleType);
+
+    // Reset session when module type changes
+    this.basicConfig.sessionId = null;
+    this.basicConfig.sessionName = "";
+
+    // Load sessions if module has sessions
+    this.sessions = moduleType.sessions || [];
+
+    // Reset GL Maintenance and downstream fields when module type changes
+    this.basicConfig.glMaintenanceId = null;
+    this.basicConfig.glMaintenanceName = "";
+    this.glMaintenanceSearchControl = "";
+    this.basicConfig.fileConfigId = null;
+    this.basicConfig.fileConfigName = "";
+    this.basicConfig.sourceType = "";
+    this.fileConfigs = [];
+
+    // Filter GL Maintenances to show only those belonging to the selected module type
+    // Get the IDs from the module type's glMaintenances array
+    const moduleGLIds = (moduleType.glMaintenances || []).map(
+      (gl: any) => gl.id,
+    );
+
+    // If module type has GL maintenances, filter the full list; otherwise show all
+    if (moduleGLIds.length > 0) {
+      // Filter from the full list to only show ones in this module
+      this.glMaintenances = this.allGLMaintenances.filter((gl) =>
+        moduleGLIds.includes(gl.id),
+      );
+    } else {
+      // If no GL maintenances in module, show all available GL maintenances
+      this.glMaintenances = [...this.allGLMaintenances];
+    }
+
+    this.onBasicConfigChange();
+  }
+
+  onModuleTypeSearchChange(value: string): void {
+    // Check if the entered value matches any Module Type
+    const matchedMT = this.moduleTypes.find(
+      (mt) => this.displayModuleType(mt) === value,
+    );
+
+    if (matchedMT) {
+      this.onModuleTypeSelected(matchedMT);
+    } else {
+      // Clear the selection if no match
+      this.basicConfig.moduleTypeId = null;
+      this.basicConfig.moduleTypeName = "";
+      this.basicConfig.hasSessions = false;
+      this.basicConfig.sessionId = null;
+      this.basicConfig.sessionName = "";
+      this.sessions = [];
+      this.basicConfig.glMaintenanceId = null;
+      this.basicConfig.glMaintenanceName = "";
+      this.glMaintenanceSearchControl = "";
+      this.basicConfig.fileConfigId = null;
+      this.basicConfig.fileConfigName = "";
+      this.basicConfig.sourceType = "";
+      this.fileConfigs = [];
+      // Show all GL maintenances when module type is cleared
+      this.glMaintenances = [...this.allGLMaintenances];
+    }
+  }
+
+  onSessionChange(): void {
+    if (this.basicConfig.sessionId) {
+      const selectedSession = this.sessions.find(
+        (s) => s.id === this.basicConfig.sessionId,
+      );
+      if (selectedSession) {
+        this.basicConfig.sessionName = selectedSession.sessionName;
+      }
+    } else {
+      this.basicConfig.sessionName = "";
+    }
+    this.onBasicConfigChange();
+  }
+
+  /** ------------------------------------------------------------------------------------------------------------ */
   /**                                  Load basic File Configs for Edit                                            */
   /** ------------------------------------------------------------------------------------------------------------ */
   loadGLMaintenances(): void {
@@ -2793,13 +2933,20 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (response) => {
           const data = response.result?.data || response;
-          this.glMaintenances = Array.isArray(data)
-            ? data.filter((item: any) => item.status === true).map((item: any) => ({
-                id: item.id,
-                name: item.glName,
-                code: item.glNumber,
-              }))
+          const fullList = Array.isArray(data)
+            ? data
+                .filter((item: any) => item.status === true)
+                .map((item: any) => ({
+                  id: item.id,
+                  name: item.glName,
+                  code: item.glNumber,
+                }))
             : [];
+
+          // Store the full list
+          this.allGLMaintenances = fullList;
+          // Initially show all GL maintenances
+          this.glMaintenances = [...fullList];
 
           // If we're in edit mode and basicConfig.glMaintenanceId is set, update the search control and name
           if (
@@ -2936,6 +3083,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         this.editingConfigId = res.id;
         const topConfigName = res.configName ?? null;
+        const moduleTypeId = res.moduleTypeId ?? null;
+        const sessionId = res.sessionId ?? null;
         const glMaintenanceId = res.glMaintenanceId ?? null;
         const fileConfigId = res.fileConfigId ?? null;
         const sourceType = res.sourceType || null; // Keep as null if not provided
@@ -2951,6 +3100,45 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           ? fileTypeObj.trantypeFilter
           : null;
         const referencePipeline = fileTypeObj?.referencePipeline;
+
+        // Look up Module Type name from the loaded list
+        let moduleTypeName = "";
+        let hasSessions = false;
+        let sessionName = "";
+        if (moduleTypeId && this.moduleTypes.length > 0) {
+          const moduleType = this.moduleTypes.find(
+            (mt) => mt.id === moduleTypeId,
+          );
+          if (moduleType) {
+            moduleTypeName = moduleType.moduleName;
+            hasSessions = moduleType.hasSessions || false;
+            this.sessions = moduleType.sessions || [];
+            // Set module type search control for display
+            this.moduleTypeSearchControl = this.displayModuleType(moduleType);
+
+            // Set GL maintenances from the module type
+            const moduleGLIds = (moduleType.glMaintenances || []).map(
+              (gl: any) => gl.id,
+            );
+            if (moduleGLIds.length > 0) {
+              // Filter to show only GL maintenances belonging to this module
+              this.glMaintenances = this.allGLMaintenances.filter((gl) =>
+                moduleGLIds.includes(gl.id),
+              );
+            } else {
+              // Show all if module has no specific GL maintenances
+              this.glMaintenances = [...this.allGLMaintenances];
+            }
+
+            // Look up session name if sessionId is present
+            if (sessionId && this.sessions.length > 0) {
+              const session = this.sessions.find((s) => s.id === sessionId);
+              if (session) {
+                sessionName = session.sessionName;
+              }
+            }
+          }
+        }
 
         // Look up GL Maintenance name from the loaded list
         let glMaintenanceName = "";
@@ -2969,6 +3157,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         let fileConfigName = "";
 
         this.basicConfig = {
+          moduleTypeId: moduleTypeId,
+          moduleTypeName: moduleTypeName,
+          hasSessions: hasSessions,
+          sessionId: sessionId,
+          sessionName: sessionName,
           glMaintenanceId: glMaintenanceId,
           glMaintenanceName: glMaintenanceName,
           fileConfigId: fileConfigId,
@@ -3786,6 +3979,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   currentStep = 1;
 
   basicConfig: BasicConfig = {
+    moduleTypeId: null,
+    moduleTypeName: "",
+    hasSessions: false,
+    sessionId: null,
+    sessionName: "",
     glMaintenanceId: null,
     glMaintenanceName: "",
     fileConfigId: null,
@@ -5317,9 +5515,41 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       if (draft.basicConfig) {
         this.basicConfig = { ...this.basicConfig, ...draft.basicConfig };
 
+        // Restore module type if selected
+        if (this.basicConfig.moduleTypeId) {
+          const moduleType = this.moduleTypes.find(
+            (mt) => mt.id === this.basicConfig.moduleTypeId,
+          );
+          if (moduleType) {
+            this.moduleTypeSearchControl = this.displayModuleType(moduleType);
+            this.sessions = moduleType.sessions || [];
+
+            // Filter GL maintenances based on module type
+            const moduleGLIds = (moduleType.glMaintenances || []).map(
+              (gl: any) => gl.id,
+            );
+            if (moduleGLIds.length > 0) {
+              this.glMaintenances = this.allGLMaintenances.filter((gl) =>
+                moduleGLIds.includes(gl.id),
+              );
+            } else {
+              this.glMaintenances = [...this.allGLMaintenances];
+            }
+          }
+        }
+
         // Re-fetch file configs if GL maintenance is selected
         if (this.basicConfig.glMaintenanceId) {
           this.fetchFileConfigs(this.basicConfig.glMaintenanceId);
+
+          // Set GL maintenance search control for display
+          const glMaintenance = this.glMaintenances.find(
+            (gl) => gl.id === this.basicConfig.glMaintenanceId,
+          );
+          if (glMaintenance) {
+            this.glMaintenanceSearchControl =
+              this.displayGLMaintenance(glMaintenance);
+          }
         }
       }
       if (draft.lineConfig) {
@@ -5403,6 +5633,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       this.currentStep = 1;
 
       this.basicConfig = {
+        moduleTypeId: null,
+        moduleTypeName: "",
+        hasSessions: false,
+        sessionId: null,
+        sessionName: "",
         glMaintenanceId: null,
         glMaintenanceName: "",
         fileConfigId: null,
@@ -5418,6 +5653,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         namespace: "",
         useNamespace: false,
       };
+
+      // Reset module type related fields
+      this.moduleTypeSearchControl = "";
+      this.sessions = [];
+      this.glMaintenances = [...this.allGLMaintenances]; // Reset to show all GL maintenances
+      this.glMaintenanceSearchControl = "";
+      this.fileConfigs = [];
 
       this.lineConfig = {
         lineFilterId: null,
@@ -5662,6 +5904,11 @@ interface Alert {
 }
 
 interface BasicConfig {
+  moduleTypeId: number | null;
+  moduleTypeName?: string;
+  hasSessions?: boolean;
+  sessionId?: number | null;
+  sessionName?: string;
   glMaintenanceId: number | null;
   glMaintenanceName?: string;
   fileConfigId: number | null;

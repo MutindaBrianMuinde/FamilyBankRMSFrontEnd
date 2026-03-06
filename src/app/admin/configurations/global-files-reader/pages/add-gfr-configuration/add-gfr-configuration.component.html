@@ -313,6 +313,65 @@
           <div class="grid grid-cols-2 gap-4 mb-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Module Type *</label
+              >
+              <input
+                type="text"
+                [(ngModel)]="moduleTypeSearchControl"
+                (ngModelChange)="onModuleTypeSearchChange($event)"
+                placeholder="Search Module Type"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+                list="moduleTypeList"
+              />
+              <datalist id="moduleTypeList">
+                <option
+                  *ngFor="let mt of getFilteredModuleTypes()"
+                  [value]="displayModuleType(mt)"
+                ></option>
+              </datalist>
+              <div
+                *ngIf="loadingModuleTypes"
+                class="text-xs text-gray-500 mt-1"
+              >
+                Loading...
+              </div>
+              <div
+                *ngIf="!basicConfig.moduleTypeId && moduleTypeSearchControl"
+                class="text-xs text-red-500 mt-1"
+              >
+                Please select a valid Module Type from the list
+              </div>
+            </div>
+
+            <div *ngIf="basicConfig.hasSessions">
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Session *</label
+              >
+              <select
+                [(ngModel)]="basicConfig.sessionId"
+                (ngModelChange)="onSessionChange()"
+                [disabled]="!basicConfig.moduleTypeId || sessions.length === 0"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
+              >
+                <option value="">Select Session...</option>
+                <option *ngFor="let session of sessions" [value]="session.id">
+                  {{ session.sessionName }}
+                </option>
+              </select>
+              <div
+                *ngIf="
+                  !basicConfig.sessionId &&
+                  basicConfig.moduleTypeId &&
+                  sessions.length === 0
+                "
+                class="text-xs text-orange-500 mt-1"
+              >
+                No sessions found for this Module Type
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
                 >GL Maintenance *</label
               >
               <input
@@ -320,6 +379,7 @@
                 [(ngModel)]="glMaintenanceSearchControl"
                 (ngModelChange)="onGLMaintenanceSearchChange($event)"
                 placeholder="Search GL Maintenance"
+                [disabled]="!basicConfig.moduleTypeId"
                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-slate-900 bg-gray-100"
                 list="glMaintenanceList"
               />
@@ -544,6 +604,21 @@
               >
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="bg-white bg-opacity-60 rounded px-3 py-2">
+                <div class="text-xs text-gray-600 mb-1">Module Type</div>
+                <div class="text-sm font-medium text-gray-900">
+                  {{ basicConfig.moduleTypeName || "Not selected" }}
+                </div>
+              </div>
+              <div
+                *ngIf="basicConfig.hasSessions"
+                class="bg-white bg-opacity-60 rounded px-3 py-2"
+              >
+                <div class="text-xs text-gray-600 mb-1">Session</div>
+                <div class="text-sm font-medium text-gray-900">
+                  {{ basicConfig.sessionName || "Not selected" }}
+                </div>
+              </div>
               <div class="bg-white bg-opacity-60 rounded px-3 py-2">
                 <div class="text-xs text-gray-600 mb-1">GL Maintenance</div>
                 <div class="text-sm font-medium text-gray-900">
@@ -1080,7 +1155,12 @@
 
               <!-- Info for Column Method -->
               <div
-                *ngIf="lineConfig.tranTypeIdentifier !== 'amount_columns' && lineConfig.tranTypeIdentifier !== 'static_type' && (lineConfig.debitIdentifierMethod === 'column' || lineConfig.creditIdentifierMethod === 'column')"
+                *ngIf="
+                  lineConfig.tranTypeIdentifier !== 'amount_columns' &&
+                  lineConfig.tranTypeIdentifier !== 'static_type' &&
+                  (lineConfig.debitIdentifierMethod === 'column' ||
+                    lineConfig.creditIdentifierMethod === 'column')
+                "
                 class="bg-indigo-50 border border-indigo-200 rounded-md p-3"
               >
                 <div class="flex gap-2">
@@ -1173,7 +1253,9 @@
                       {{ type.label }}
                     </option>
                   </select>
-                  <div class="mt-2 bg-gray-50 border border-gray-200 rounded-md p-3">
+                  <div
+                    class="mt-2 bg-gray-50 border border-gray-200 rounded-md p-3"
+                  >
                     <div class="flex gap-2">
                       <svg
                         class="flex-shrink-0 text-gray-500 mt-0.5"
@@ -1190,17 +1272,30 @@
                         <line x1="12" y1="8" x2="12.01" y2="8"></line>
                       </svg>
                       <p class="text-xs text-gray-600">
-                        <ng-container *ngIf="lineConfig.unmatchedTranType === 'unknown'">
-                          Lines that don't match any debit or credit identifier will be marked as <strong>UNKNOWN</strong>. 
-                          Both debit and credit identifiers are required.
+                        <ng-container
+                          *ngIf="lineConfig.unmatchedTranType === 'unknown'"
+                        >
+                          Lines that don't match any debit or credit identifier
+                          will be marked as <strong>UNKNOWN</strong>. Both debit
+                          and credit identifiers are required.
                         </ng-container>
-                        <ng-container *ngIf="lineConfig.unmatchedTranType === 'debit'">
-                          Lines that don't match any identifier will automatically become <strong>DEBIT</strong> transactions. 
-                          Only credit identifiers are required — debit identifiers are optional.
+                        <ng-container
+                          *ngIf="lineConfig.unmatchedTranType === 'debit'"
+                        >
+                          Lines that don't match any identifier will
+                          automatically become
+                          <strong>DEBIT</strong> transactions. Only credit
+                          identifiers are required — debit identifiers are
+                          optional.
                         </ng-container>
-                        <ng-container *ngIf="lineConfig.unmatchedTranType === 'credit'">
-                          Lines that don't match any identifier will automatically become <strong>CREDIT</strong> transactions. 
-                          Only debit identifiers are required — credit identifiers are optional.
+                        <ng-container
+                          *ngIf="lineConfig.unmatchedTranType === 'credit'"
+                        >
+                          Lines that don't match any identifier will
+                          automatically become
+                          <strong>CREDIT</strong> transactions. Only debit
+                          identifiers are required — credit identifiers are
+                          optional.
                         </ng-container>
                       </p>
                     </div>
@@ -1212,7 +1307,11 @@
                   <div class="flex items-center justify-between mb-2">
                     <label class="block text-sm font-medium text-gray-700"
                       >Debit Identifiers
-                      <span *ngIf="lineConfig.unmatchedTranType === 'debit'" class="text-gray-400 font-normal ml-1">(Optional)</span>
+                      <span
+                        *ngIf="lineConfig.unmatchedTranType === 'debit'"
+                        class="text-gray-400 font-normal ml-1"
+                        >(Optional)</span
+                      >
                     </label>
                     <select
                       [(ngModel)]="lineConfig.debitIdentifierMethod"
@@ -1299,7 +1398,11 @@
                   <div class="flex items-center justify-between mb-2">
                     <label class="block text-sm font-medium text-gray-700"
                       >Credit Identifiers
-                      <span *ngIf="lineConfig.unmatchedTranType === 'credit'" class="text-gray-400 font-normal ml-1">(Optional)</span>
+                      <span
+                        *ngIf="lineConfig.unmatchedTranType === 'credit'"
+                        class="text-gray-400 font-normal ml-1"
+                        >(Optional)</span
+                      >
                     </label>
                     <select
                       [(ngModel)]="lineConfig.creditIdentifierMethod"
@@ -4204,9 +4307,7 @@
                     <p class="text-xs text-gray-700">
                       <strong>Default behavior:</strong> Last non-empty value in
                       column
-                      {{
-                        balanceConfig.closingBalanceRule.balanceColumnIndex
-                      }}
+                      {{ balanceConfig.closingBalanceRule.balanceColumnIndex }}
                       will be used as closing balance.
                     </p>
                   </div>
@@ -4905,9 +5006,7 @@
                     <p class="text-xs text-gray-700">
                       <strong>Default behavior:</strong> First non-empty value
                       in column
-                      {{
-                        balanceConfig.openingBalanceRule.balanceColumnIndex
-                      }}
+                      {{ balanceConfig.openingBalanceRule.balanceColumnIndex }}
                       will be used as opening balance.
                     </p>
                   </div>
