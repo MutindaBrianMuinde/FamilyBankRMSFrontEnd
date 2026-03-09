@@ -24,7 +24,7 @@ export class AuthGuard  {
     if (hasAccess ) {
       return true;
     } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
-      return this.router.createUrlTree(['/authentication/unauthorized']); 
+      return this.router.createUrlTree(['/unauthorized']); 
     }
   }
 }
