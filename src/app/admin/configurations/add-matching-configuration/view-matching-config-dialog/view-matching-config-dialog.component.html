@@ -1,0 +1,124 @@
+<div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-h-[90vh] flex flex-col">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-4 flex-shrink-0">
+    <div>
+      <h2 class="text-2xl font-semibold !text-[#2A5CAA]">Matching Configuration Details</h2>
+      <p class="text-xs text-gray-500">Comprehensive view of all configuration settings</p>
+    </div>
+    <button (click)="dialogRef.close()" class="text-gray-500 hover:text-gray-800 transition-colors">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Scrollable Content -->
+  <div class="overflow-y-auto pr-2 space-y-8 pb-4 custom-scrollbar">
+
+    <!-- Section 1: Basic Information -->
+    <div class="bg-blue-50/50 p-4 rounded-xl border border-blue-100">
+      <h3 class="text-sm font-bold text-black uppercase tracking-wider mb-4 flex items-center gap-2">
+        <mat-icon class="text-sm h-4 w-4 !text-[#2A5CAA]">info</mat-icon>
+        Basic Information
+      </h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-[10px] font-bold text-gray-400 uppercase">Configuration Name</label>
+          <div class="text-sm font-semibold text-gray-800 mt-1">{{ matchingConfig.matchingConfigName }}</div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-gray-400 uppercase">Module Type</label>
+          <div class="text-sm font-semibold text-gray-800 mt-1">{{ matchingConfig.moduleTypeName || 'N/A' }}</div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-gray-400 uppercase">Status</label>
+          <div class="mt-1">
+            <span [ngClass]="{
+                'bg-emerald-100 text-emerald-800 border border-emerald-200': matchingConfig.status,
+                'bg-rose-100 text-rose-800 border border-rose-200': !matchingConfig.status
+              }" class="px-3 py-1 rounded-full text-[11px] font-bold inline-block">
+              {{ getStatusText(matchingConfig.status) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Pair Identifiers -->
+    <div>
+      <h3 class="text-sm font-bold text-black uppercase tracking-wider mb-3 flex items-center gap-2">
+        <mat-icon class="text-sm h-4 w-4 !text-[#2A5CAA]">link</mat-icon>
+        Pair Identifiers
+      </h3>
+      <div *ngIf="matchingConfig.pairIdentifiers && matchingConfig.pairIdentifiers.length > 0; else noPairs">
+        <app-dynamic-tables [columns]="pairColumns" [data]="matchingConfig.pairIdentifiers" [actions]="[]"
+          [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+      </div>
+      <ng-template #noPairs>
+        <div class="text-xs text-gray-500 italic p-4 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+          No pair identifiers configured.
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Section 3: Matching Rules -->
+    <div>
+      <h3 class="text-sm font-bold text-black uppercase tracking-wider mb-3 flex items-center gap-2">
+        <mat-icon class="text-sm h-4 w-4 !text-[#2A5CAA]">gavel</mat-icon>
+        Matching Rules
+      </h3>
+      <div *ngIf="matchingConfig.rules && matchingConfig.rules.length > 0; else noRules">
+        <app-dynamic-tables [columns]="ruleColumns" [data]="matchingConfig.rules" [actions]="[]" [showSearch]="false"
+          [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+      </div>
+      <ng-template #noRules>
+        <div class="text-xs text-gray-500 italic p-4 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+          No matching rules configured.
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Section 4: Duplicate Keys -->
+    <div>
+      <h3 class="text-sm font-bold text-black uppercase tracking-wider mb-3 flex items-center gap-2">
+        <mat-icon class="text-sm h-4 w-4 !text-[#2A5CAA]">content_copy</mat-icon>
+        Duplicate Keys
+      </h3>
+      <div *ngIf="formattedDuplicateKeys.length > 0; else noDuplicates">
+        <app-dynamic-tables [columns]="duplicateColumns" [data]="formattedDuplicateKeys" [actions]="[]"
+          [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+      </div>
+      <ng-template #noDuplicates>
+        <div class="text-xs text-gray-500 italic p-4 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+          No duplicate keys configured.
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Section 5: Charge Identifiers -->
+    <div>
+      <h3 class="text-sm font-bold text-black uppercase tracking-wider mb-3 flex items-center gap-2">
+        <mat-icon class="text-sm h-4 w-4 !text-[#2A5CAA]">payments</mat-icon>
+        Charge Identifiers
+      </h3>
+      <div *ngIf="formattedChargeIdentifiers.length > 0; else noCharges">
+        <app-dynamic-tables [columns]="chargeColumns" [data]="formattedChargeIdentifiers" [actions]="[]"
+          [showSearch]="false" [buttons]="[]" [showAddButton]="false"></app-dynamic-tables>
+      </div>
+      <ng-template #noCharges>
+        <div class="text-xs text-gray-500 italic p-4 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+          No charge identifiers configured.
+        </div>
+      </ng-template>
+    </div>
+
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="flex justify-end pt-4 mt-2 border-t border-gray-100 flex-shrink-0">
+    <button (click)="dialogRef.close()"
+      class="px-6 py-2 bg-[#2A5CAA] text-white rounded-lg font-medium hover:bg-[#1F4E8C] transition shadow-md hover:shadow-lg active:scale-95 text-sm">
+      Close View
+    </button>
+  </div>
+</div>

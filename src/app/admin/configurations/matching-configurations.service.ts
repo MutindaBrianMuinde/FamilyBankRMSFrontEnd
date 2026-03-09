@@ -1,8 +1,23 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of } from 'rxjs';               // ← add of here
+import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { environment } from 'src/environments/environment'; 
+import { environment } from 'src/environments/environment';
+
+interface ApiResponse {
+  result?: {
+    data?: any[];
+  };
+  data?: any[];
+}
+
+export interface MatchingConfigSearchResult {
+  data: MatchingConfig[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
 
 export interface MatchingConfig {
   id?: number;
@@ -33,6 +48,19 @@ export interface Rule {
   group: number;
   tolerance: number;
   priority: number;
+  matchConditions?: MatchCondition[];
+}
+
+export interface MatchCondition {
+  id?: number;
+  appliedTo: string;
+  applyToSpecificColumn: boolean;
+  columnName?: string;
+  operator: string;
+  conditionValue?: string;
+  logicalOperator: string;
+  sequenceOrder: number;
+  status?: boolean;
 }
 
 export interface PairIdentifier {
@@ -69,7 +97,6 @@ export interface GlMaintenance {
   glName: string;
   glNumber: string;
   status: boolean;
-
 }
 
 @Injectable({
@@ -79,10 +106,9 @@ export class MatchingConfigurationsService {
   private matchingApiUrl = `${environment.apiUrl}/api/v1/matching-configs`;
   private moduleTypeUrl = `${environment.apiUrl}/api/v1/module-type`;
   private columnsUrl = `${environment.apiUrl}/api/v1/columns`;
-  private glMaintenanceUrl = `${environment.apiUrl}/api/v1/gl-maintenance`;  
-  constructor(private http: HttpClient) {}
+  private glMaintenanceUrl = `${environment.apiUrl}/api/v1/gl-maintenance`;
+  constructor(private http: HttpClient) { }
 
-  // Matching Config CRUD
   getAll(): Observable<MatchingConfig[]> {
     let params = new HttpParams()
       .set('page', '0')
@@ -93,7 +119,6 @@ export class MatchingConfigurationsService {
     return this.http.get<any>(this.matchingApiUrl, { params }).pipe(
       map(res => {
         const rawData = res.result?.data || res.result?.content || [];
-        // Map each item to rename duplicateKeyResponseDTO to duplicateKeys
         return rawData.map((item: any) => ({
           ...item,
           duplicateKeys: item.duplicateKeyResponseDTO || undefined
@@ -102,11 +127,31 @@ export class MatchingConfigurationsService {
     );
   }
 
+  search(params: {
+    searchValue: string;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    direction?: string;
+  }): Observable<MatchingConfigSearchResult> {
+    return this.http.get<any>(`${this.matchingApiUrl}/search`, { params }).pipe(
+      map(res => ({
+        data: (res.result?.data || res.result?.content || []).map((item: any) => ({
+          ...item,
+          duplicateKeys: item.duplicateKeyResponseDTO || undefined
+        })),
+        currentPage: res.result?.currentPage ?? 0,
+        totalItems: res.result?.totalItems ?? 0,
+        totalPages: res.result?.totalPages ?? 0,
+        message: res.message || '',
+      }))
+    );
+  }
+
   getById(id: number): Observable<MatchingConfig> {
     return this.http.get<any>(`${this.matchingApiUrl}/${id}`).pipe(
       map(res => {
-        const config = res; // Assuming direct object, adjust if wrapped (e.g., res.result)
-        // Rename duplicateKeyResponseDTO to duplicateKeys
+        const config = res;
         return {
           ...config,
           duplicateKeys: config.duplicateKeyResponseDTO || undefined
@@ -128,17 +173,37 @@ export class MatchingConfigurationsService {
   }
 
   // Module Types
-  getAllModuleTypes(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: string = 'asc'): Observable<ModuleType[]> {
-    const params = { page: page.toString(), size: size.toString(), sortBy, direction };
-    return this.http.get<any>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
+  getAllModuleTypes(
+    page: number = 0,
+    size: number = 1000,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<ModuleType[]> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<ApiResponse>(`${this.moduleTypeUrl}/getAll`, { params }).pipe(
       map(response => {
-        const data = response.result?.data || response;
-        return Array.isArray(data)
-          ? data.map((item: any) => ({
-              id: item.id,
-              name: item.name || item.moduleName
-            }))
-          : [];
+        const data = response?.result?.data ?? response?.data ?? [];
+
+        if (!Array.isArray(data)) {
+          console.warn('Expected array but received:', data);
+          return [];
+        }
+
+        return data.filter(item => item.status === true).map((item, index) => ({
+          ...item,
+          id: item.id,
+          name: item.name || item.moduleName,
+          index: index + 1
+        })) as ModuleType[];
+      }),
+      catchError(error => {
+        console.error('Failed to fetch module types:', error);
+        return of([]);
       })
     );
   }
@@ -156,39 +221,40 @@ export class MatchingConfigurationsService {
         const data = response.result?.data || response.content || response;
         return Array.isArray(data)
           ? data.map((item: any) => ({
-              id: item.id,
-              columnName: item.columnName,
-              headerName: item.headerName,
-              dataType: item.dataType,
-              status: item.status
-            }))
+            id: item.id,
+            columnName: item.columnName,
+            headerName: item.headerName,
+            dataType: item.dataType,
+            status: item.status
+          }))
           : [];
       })
     );
   }
-// GL Maintenances
-getAllGlMaintenances(  page: number = 0,  size: number = 1000,  sortBy: string = 'id',  direction: 'asc' | 'desc' = 'asc')
-: Observable<GlMaintenance[]> {
-  const params = new HttpParams()
-    .set('page', page.toString())
-    .set('size', size.toString())
+  // GL Maintenances
+  getAllGlMaintenances(page: number = 0, size: number = 1000, sortBy: string = 'id', direction: 'asc' | 'desc' = 'asc')
+    : Observable<GlMaintenance[]> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
 
-    .set('sortBy', sortBy)
-    .set('direction', direction);
+      .set('sortBy', sortBy)
+      .set('direction', direction);
 
-  return this.http.get<any>(this.glMaintenanceUrl, { params }).pipe(
-    map((res) => {
-      const data = res?.success ? res?.result?.data : res?.result?.content ?? [];
-      return Array.isArray(data)
-        ? data.map((item: any) => ({
+    return this.http.get<any>(this.glMaintenanceUrl, { params }).pipe(
+      map((res) => {
+        const data = res?.success ? res?.result?.data : res?.result?.content ?? [];
+        return Array.isArray(data)
+          ? data.map((item: any) => ({
             id: item.id ?? 0,
             glName: item.glName || '',
             glNumber: item.glNumber || '',
+            currencyId: item.currencyId ?? null,
             status: !!item.status
           }))
-        : [];
-    }),
-    catchError(() => of([]))
-  );
-}
+          : [];
+      }),
+      catchError(() => of([]))
+    );
+  }
 }

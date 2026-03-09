@@ -1,0 +1,497 @@
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
+    <!-- Page Header -->
+    <div class="mb-6 flex items-start justify-between">
+      <div>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+          {{ mode ==='edit' ? 'Edit HTTUM Config' : 'Add HTTUM Config' }}
+        </h4>
+        <p class="text-sm text-gray-500">Configure HTTUM Configurations</p>
+      </div>
+
+      <button
+        (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA] hover:bg-[#1F4E8C] transition">
+        ← Back
+      </button>
+    </div>
+
+    <!-- Alert Message -->
+    <div *ngIf="alertMessage" 
+      class="mb-4 p-3 rounded-md text-sm font-medium"
+      [ngClass]="{
+        'bg-green-100 text-green-800': alertType === 'success',
+        'bg-red-100 text-red-800': alertType === 'error'
+      }">
+      {{ alertMessage }}
+    </div>
+
+    <!-- Main Card -->
+    <div class="bg-white rounded-lg border border-blue-200">
+      <div class="px-4 pt-3 pb-1">
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">
+          {{ mode === 'edit' ? 'Update HTTUM Config' : 'Create HTTUM Config' }}
+        </h3>
+        <p class="text-xs text-gray-500 mt-1">
+          {{ mode === 'edit' ? 'Update the HTTUM details below' : 'Fill in the details to create a new HTTUM config' }}
+        </p>
+        <span *ngIf="draftSaved" class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+          Draft auto-saved
+        </span>
+      </div>
+
+      <div class="px-6 pt-0.5 pb-6 space-y-6">
+        <!-- Step 1: Basic Info -->
+        <form [formGroup]="httumForm" *ngIf="currentStep === 1" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Transaction Category -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Category *</label>
+              <mat-select formControlName="transactionCategory" placeholder="Select Transaction Category"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let category of transactionCategories" [value]="category">
+                  {{ formatEnumValue(category) }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="httumForm.get('transactionCategory')?.invalid && httumForm.get('transactionCategory')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Transaction Category is required
+              </div>
+            </div>
+
+            <!-- Source Code -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Source Code *</label>
+              <input type="text" formControlName="sourceCode"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+              placeholder="Enter source code">
+              <div *ngIf="httumForm.get('sourceCode')?.invalid && httumForm.get('sourceCode')?.touched"
+                class="text-red-600 text-xs mt-1">
+                <span *ngIf="httumForm.get('sourceCode')?.hasError('required')">Source Code is required</span>
+                <span *ngIf="httumForm.get('sourceCode')?.hasError('maxlength')">Maximum 100 characters
+                  allowed
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Currency -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
+              <mat-select formControlName="ccyCd" placeholder="Select Currency"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let currency of currencies" [value]="currency.currencyName">
+                  {{ currency.currencyName }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="httumForm.get('ccyCd')?.invalid && httumForm.get('ccyCd')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Currency is required
+              </div>
+            </div>
+            
+            <!-- Transaction Code -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Code *</label>
+              <input type="text" formControlName="txnCode"
+              class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+              placeholder="Enter transaction code">
+              <div *ngIf="httumForm.get('txnCode')?.invalid && httumForm.get('txnCode')?.touched"
+                class="text-red-600 text-xs mt-1">
+                <span *ngIf="httumForm.get('txnCode')?.hasError('required')">Transaction Code is required</span>
+                <span *ngIf="httumForm.get('txnCode')?.hasError('maxlength')">Maximum 100 characters
+                  allowed
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Module Type -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="httumForm.get('moduleTypeId')?.invalid && httumForm.get('moduleTypeId')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Module Type is required
+              </div>
+            </div>
+
+            <!-- Source Type -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
+              <mat-select formControlName="sourceType" placeholder="Select Source Type"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option *ngFor="let source of sourceTypes" [value]="source">
+                  {{ formatEnumValue(source) }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="httumForm.get('sourceType')?.invalid && httumForm.get('sourceType')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Source Type is required
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- GL Account -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                GL Accounts
+              </label>
+
+              <div class="relative">
+                <mat-select
+                  [value]="customerAccountMode === 'gl' ? httumForm.get('customerAccountColumn')?.value : null"
+                  [disabled]="customerAccountMode === 'column'"
+                  placeholder="Select GL Account"
+                  (selectionChange)="onGLSelect($event.value)"
+                  class="w-full pr-10">
+
+                  <mat-option *ngFor="let gl of glMaintenances" [value]="gl.glNumber">
+                    {{ gl.glName }} ({{ gl.glNumber }})
+                  </mat-option>
+
+                </mat-select>
+
+                <!-- Clear Button -->
+                <button
+                  *ngIf="customerAccountMode === 'gl'"
+                  type="button"
+                  (click)="clearGLSelection()"
+                  class="absolute right-7 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-500">
+                  <mat-icon class="text-base">close</mat-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- Customer Account Column -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                Customer Account Column *
+              </label>
+
+              <div class="relative">
+                <mat-select
+                  [value]="customerAccountMode === 'column' ? httumForm.get('customerAccountColumn')?.value : null"
+                  [disabled]="customerAccountMode === 'gl'"
+                  placeholder="Select Column"
+                  (selectionChange)="onColumnSelect($event.value)"
+                  class="w-full pr-10">
+
+                  <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+                    {{ col.headerName }} ({{ col.columnName }})
+                  </mat-option>
+
+                </mat-select>
+
+                <!-- Clear Button -->
+                <button
+                  *ngIf="customerAccountMode === 'column'"
+                  type="button"
+                  (click)="clearColumnSelection()"
+                  class="absolute right-7 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-500">
+                  <mat-icon class="text-base">close</mat-icon>
+                </button>
+              </div>
+
+              <div *ngIf="httumForm.get('customerAccountColumn')?.invalid && httumForm.get('customerAccountColumn')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Customer Account Column is required
+              </div>
+            </div>
+          </div>
+
+          <!-- Navigation -->
+          <div class="flex justify-end mt-4">
+            <button (click)="changeStep(1)"
+              [disabled]="loading || !httumForm.valid"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
+              Next
+            </button>
+          </div>
+        </form>
+
+        <!-- Step 2: GL Entries -->
+        <div *ngIf="currentStep === 2">
+          <div class="mb-4">
+            <span class="text-base font-semibold text-blue-800 flex items-center">
+              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 11 12 14 22 4"></polyline>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+              GL Entry Configurations
+            </span>
+            <p class="text-xs text-gray-500 mt-1">Configure GL entries for httum transactions</p>
+          </div>
+
+          <!-- Add GL Entry Form -->
+          <div>
+            <form [formGroup]="glEntryForm" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Entry Order -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Entry Order *</label>
+                  <input type="number" formControlName="entryOrder" readonly
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-100">
+                </div>
+
+                <!-- Entry Type -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Entry Type *</label>
+                  <mat-select formControlName="entryType" placeholder="Select Entry Type"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let type of entryTypes" [value]="type">
+                      {{ formatEnumValue(type) }}
+                    </mat-option>
+                  </mat-select>
+                  <div *ngIf="glEntryForm.get('entryType')?.invalid && glEntryForm.get('entryType')?.touched" 
+                    class="text-red-600 text-xs mt-1">
+                    Entry Type is required
+                  </div>
+                </div>
+
+                <!-- Instrument No -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Instrument No *</label>
+                  <mat-select formControlName="instrumentNo" placeholder="Select Instrument No"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+                      {{ col.headerName }} ({{ col.columnName }})
+                    </mat-option>
+                  </mat-select>
+                  <div *ngIf="glEntryForm.get('instrumentNo')?.invalid && glEntryForm.get('instrumentNo')?.touched" 
+                    class="text-red-600 text-xs mt-1">
+                    Instrument No is required
+                  </div>
+                </div>
+
+                <!-- Account Type -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Account Type *</label>
+                  <mat-select formControlName="accountType" placeholder="Select Account Type"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let type of accountTypes" [value]="type">
+                      {{ formatEnumValue(type) }}
+                    </mat-option>
+                  </mat-select>
+                  <div *ngIf="glEntryForm.get('accountType')?.invalid && glEntryForm.get('accountType')?.touched" 
+                    class="text-red-600 text-xs mt-1">
+                    Account Type is required
+                  </div>
+                </div>
+              <!-- </div> -->
+
+              <!-- Second Row: Amount Source and Conditional Fields -->
+              <!-- <div class="grid grid-cols-1 md:grid-cols-3 gap-4"> -->
+                <!-- Amount Source -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Amount Source *</label>
+                  <mat-select formControlName="amountSource" placeholder="Select Amount Source"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let source of amountSources" [value]="source">
+                      {{ formatEnumValue(source) }}
+                    </mat-option>
+                  </mat-select>
+                  <div *ngIf="glEntryForm.get('amountSource')?.invalid && glEntryForm.get('amountSource')?.touched" 
+                    class="text-red-600 text-xs mt-1">
+                    Amount Source is required
+                  </div>
+                </div>
+
+                <!-- Conditional Fields based on Amount Source -->
+                <div>
+                  <!-- Percentage Value -->
+                  <div *ngIf="glEntryForm.get('amountSource')?.value === 'PERCENTAGE'">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Percentage Value * (%)</label>
+                    <input type="number" formControlName="percentageValue" min="0" max="100" step="0.01"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter percentage">
+                    <div *ngIf="glEntryForm.get('percentageValue')?.invalid && glEntryForm.get('percentageValue')?.touched" 
+                      class="text-red-600 text-xs mt-1">
+                      <span *ngIf="glEntryForm.get('percentageValue')?.hasError('required')">Percentage value is required</span>
+                      <span
+                        *ngIf="glEntryForm.get('percentageValue')?.hasError('min') || glEntryForm.get('percentageValue')?.hasError('max')">
+                        Percentage value must be between 0 and 100
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Fixed Value -->
+                  <div *ngIf="glEntryForm.get('amountSource')?.value === 'FIXED'">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Fixed Amount *</label>
+                    <input type="number" formControlName="fixedAmount" min="0"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter fixed amount">
+                    <div *ngIf="glEntryForm.get('fixedAmount')?.invalid && glEntryForm.get('fixedAmount')?.touched" 
+                      class="text-red-600 text-xs mt-1">
+                      Fixed amount is required
+                    </div>
+                  </div>
+
+                  <!-- Column Name -->
+                  <div *ngIf="glEntryForm.get('amountSource')?.value === 'COLUMN'">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Column *</label>
+                    <mat-select formControlName="amountColumn" placeholder="Select Column"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+                        {{ col.headerName }} ({{ col.columnName }})
+                      </mat-option>
+                    </mat-select>
+                    <div *ngIf="glEntryForm.get('amountColumn')?.invalid && glEntryForm.get('amountColumn')?.touched" 
+                      class="text-red-600 text-xs mt-1">
+                      Column is required
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Narration Configuration Section -->
+              <div class="border-t border-gray-200 pt-4 mt-4">
+                <div class="mb-4">
+                  <span class="text-base font-semibold text-blue-800 flex items-center">
+                    <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 11 12 14 22 4"></polyline>
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    Narration Configurations
+                  </span>
+                  <p class="text-xs text-gray-500 mt-1">Configure Narration entries for httum transactions</p>
+                </div>
+                
+                <div formGroupName="narrationConfig" class="space-y-4">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Custom Text -->
+                    <div>
+                      <label class="block text-xs font-medium text-gray-600 mb-1">Custom Text *</label>
+                      <input type="text" formControlName="customText"
+                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                      placeholder="Enter custom text">
+                      <div *ngIf="glEntryForm.get('narrationConfig.customText')?.invalid && glEntryForm.get('narrationConfig.customText')?.touched" 
+                        class="text-red-600 text-xs mt-1">
+                        <span *ngIf="glEntryForm.get('narrationConfig.customText')?.hasError('required')">Custom Text is required</span>
+                        <span *ngIf="glEntryForm.get('narrationConfig.customText')?.hasError('maxlength')">Maximum 100 characters
+                          allowed</span>
+                      </div>
+                    </div>
+
+                    <!-- Column Name -->
+                    <div>
+                      <label class="block text-xs font-medium text-gray-600 mb-1">Column for Narration</label>
+                      <mat-select formControlName="columnName" placeholder="Select Column"
+                        class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                        <mat-option *ngFor="let col of getFilteredColumns('')" [value]="col.columnName">
+                          {{ col.headerName }} ({{ col.columnName }})
+                        </mat-option>
+                      </mat-select>
+                      <div *ngIf="glEntryForm.get('narrationConfig.columnName')?.invalid && glEntryForm.get('narrationConfig.columnName')?.touched" 
+                        class="text-red-600 text-xs mt-1">
+                        Column for Narration is required
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Second Row: Text Position and Separator -->
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Text Position -->
+                    <div>
+                      <label class="block text-xs font-medium text-gray-600 mb-1">Text Position</label>
+                      <mat-select formControlName="textPosition"
+                        placeholder="Select Text Position" 
+                        class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md 
+                        text-gray-900 appearance-none gl-select-small-placeholder">
+                        <mat-option *ngFor="let position of textPositions" [value]="position">
+                          {{ formatEnumValue(position) }}
+                        </mat-option>
+                      </mat-select>
+                      <div *ngIf="glEntryForm.get('narrationConfig.textPosition')?.invalid && glEntryForm.get('narrationConfig.textPosition')?.touched" 
+                        class="text-red-600 text-xs mt-1">
+                        Text Position is required
+                      </div>
+                    </div>
+
+                    <!-- Separator -->
+                    <div>
+                      <label class="block text-xs font-medium text-gray-600 mb-1">Separator</label>
+                      <input type="text" formControlName="separator"
+                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                      placeholder="Enter separator">
+                      <div *ngIf="glEntryForm.get('narrationConfig.separator')?.invalid && glEntryForm.get('narrationConfig.separator')?.touched" 
+                        class="text-red-600 text-xs mt-1">
+                        Separator is required
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Checkboxes Row -->
+                  <div class="flex items-end space-x-6">
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="checkbox" formControlName="useColumn"
+                      class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
+                      <span class="text-sm text-gray-700">Use Column in Narration</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                      <input type="checkbox" formControlName="useCustomText"
+                      class="w-4 h-4 accent-[#2A5CAA] border-gray-300 rounded focus:ring-2 focus:ring-[#2A5CAA]">
+                      <span class="text-sm text-gray-700">Use Custom Text in Narration</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            
+              <!-- Add Button -->
+              <div class="flex justify-end mt-6">
+                <button type="button" (click)="addGlEntryToPreview()" 
+                  [disabled]="!glEntryForm.valid"
+                  class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2">
+                  <span>{{ isEditingGlEntry  ? 'Update GL Entry' : 'Add GL Entry' }}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+          <br>
+
+          <!-- GL Entries Preview -->
+          <div *ngIf="glEntriesPreview.length > 0" class="mt-8">
+            <app-dynamic-tables
+              [columns]="glEntryColumns"
+              [data]="glEntriesPreview"
+              [actions]="glEntryActions"
+              [showSearch]="false"
+              [buttons]="[]"
+              [showAddButton]="false">
+            </app-dynamic-tables>
+          </div>
+          
+          <div *ngIf="glEntriesPreview.length === 0" class="text-center text-gray-500 py-8">
+            No GL entries configured.
+          </div>
+
+          <!-- Navigation -->
+          <div class="flex justify-between mt-6">
+            <button (click)="changeStep(-1)" 
+              class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+              Prev
+            </button>
+            <div class="flex gap-3">
+              <button (click)="onCancel()" 
+                class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
+                Cancel
+              </button>
+              <button (click)="onSubmit()" [disabled]="loading || glEntriesPreview.length === 0"
+                class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed">
+                {{ mode === 'edit' ? 'Update' : 'Submit' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

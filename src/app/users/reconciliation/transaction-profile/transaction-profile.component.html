@@ -1,0 +1,93 @@
+<div class="wrapper w-full h-full px-4 py-3 bg-[#ecf0f4]">
+    <div class="transaction-container w-[100%] flex flex-col gap-11">
+        <div class="transaction-header w-full flex flex-row justify-between">
+            <div class="banner-text w-[50%] flex flex-col">
+                <div class="banner-title">
+                    Transaction Profile
+                </div>
+                <div class="banner-description">
+                    View Transaction Profile
+                </div>
+            </div>
+            <div class="banner-buttons">
+                <button (click)="close()" class="text-gray-400 hover:text-gray-600 transition">
+                    <mat-icon class="text-2xl">close</mat-icon>
+                </button>
+            </div>
+        </div>
+        <div class="transaction-main-body w-full flex flex-row border rounded-xl bg-white !border-[#2A5CAA] px-4 py-4">
+            <div class="left-side w-[50%] flex flex-col gap-2">
+                <!-- RRN -->
+                <div class="detail !gap-0">
+                    <div class="key !text-xs !text-[#000] font-semibold">RRN:</div>
+
+                    <button type="button" (click)="copyRRN(transactionData?.rrn)" 
+                    class="group flex items-center !gap-0.5 w-fit px-0.5 !text-xs !text-[#2A5CAA] !font-semibold
+                        active:scale-95  transition">
+                        <span class="select-all">
+                            {{ transactionData?.rrn }}
+                        </span>
+
+                        <!-- Material copy icon -->
+                        <mat-icon class="text-[16px] !font-semibold group-hover:opacity-100 transition">
+                            content_copy
+                        </mat-icon>
+                    </button>
+                </div>
+
+
+                <!-- AMOUNT -->
+                <div class="detail">
+                    <div class="key text-xs text-[#000] font-semibold">Amount:</div>
+                    <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.tranAmount}}</div>
+                </div>
+
+                <!-- TRAN DATE -->
+                <div class="detail">
+                    <div class="key text-xs text-[#000] font-semibold">Tran Date:</div>
+                    <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.tranDate | date}}</div>
+                </div>
+            </div>
+            <div class="right-side w-[50%]">
+                <div class="right-container ml-auto flex flex-col gap-2 h-full">
+                    <div class="detail">
+                        <div class="key text-xs text-[#000] font-semibold">Status:</div>
+                        <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.status}}</div>
+                    </div>
+
+                    <div class="detail">
+                        <div class="key text-xs text-[#000] font-semibold">Tran Type:</div>
+                        <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.tranType}}</div>
+                    </div>
+this.formatDotNetDate(data.reconDate)
+                    <div class="detail">
+                        <div class="key text-xs text-[#000] font-semibold">Value Date:</div>
+                        <div class="value !text-xs !text-[#000] !font-normal">{{this.formatDotNetDate(transactionData?.valueDate)}}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="transaction-additional-details">
+            <!-- Display small additional details as requested by user -->
+            <div class="transaction-small-details">
+
+            </div>
+
+            <!-- Display Remarks, Description, Tran Particulars -->
+            <div
+                class="transaction-big-details border rounded-xl bg-white !border-[#2A5CAA] px-4 py-4 flex flex-col px-2 gap-3">
+                <div class="subheader w-full border-b pb-2 !text-sm font-bold !text-[#2A5CAA]">Additional Details</div>
+                <!-- Remarks -->
+                <div class="detail">
+                    <div class="key text-xs text-[#000] font-semibold">Remarks:</div>
+                    <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.tranRemarks}}</div>
+                </div>
+                <!-- Tran Particular -->
+                <div class="detail">
+                    <div class="key text-xs text-[#000] font-semibold">Tran Particular:</div>
+                    <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.tranParticular}}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

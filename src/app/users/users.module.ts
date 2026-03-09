@@ -41,6 +41,12 @@ import { RollbackTableComponent } from "./rollback/rollback-table/rollback-table
 import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
 import { ColumnPreferenceModalComponent } from './reconciliation/column-preference-modal/column-preference-modal.component';
 import { DragDropModule } from "@angular/cdk/drag-drop";
+import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component";
+import { ViewTransactionComponent } from './manual-triggers/view-transaction/view-transaction.component';
+import { TransactionProfileComponent } from './reconciliation/transaction-profile/transaction-profile.component';
+import { EngineContextComponent } from "./engine/engine-context/engine-context.component";
+import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
+import { ViewEngineContextComponent } from "./engine/view-engine-context/view-engine-context.component";
 import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/gl-recon-analytics.component';
 
 @NgModule({
@@ -49,6 +55,8 @@ import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/g
     ViewReconComponent,
     ReconDashboardTableComponent,
     ManualTriggersComponent,
+    EngineContextComponent,
+    AddEngineContextComponent,
     InitiateReconComponent,
     TransactionsLookupComponent,
     AddRollbackComponent,
@@ -56,7 +64,11 @@ import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/g
     RollbackTableComponent,
     ViewRollbackComponent,
     ColumnPreferenceModalComponent,
-    GlReconAnalyticsComponent
+    GlReconAnalyticsComponent,
+    ManualMatchingMakerCheckerComponent,
+    ViewTransactionComponent,
+    TransactionProfileComponent,
+    ViewEngineContextComponent
   ],
   imports: [
     DragDropModule,
@@ -89,9 +101,9 @@ import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/g
     MatDividerModule,
     MatTooltipModule,
     ReactiveFormsModule,
-    MatButtonModule, 
+    MatButtonModule,
     MatSnackBarModule,
   ],
   providers: [CdkColumnDef, DatePipe],
 })
-export class UsersModule {}
+export class UsersModule { }

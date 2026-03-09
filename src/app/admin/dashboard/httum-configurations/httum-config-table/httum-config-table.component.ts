@@ -1,0 +1,435 @@
+import { Component, EventEmitter, Input, Output, OnChanges, OnDestroy, SimpleChanges, ViewChild, HostListener } from '@angular/core';
+import { FormControl } from '@angular/forms';
+import { MatAutocomplete } from '@angular/material/autocomplete';
+import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+export interface ModuleTypeOption {
+  id: number | null; 
+  name: string;
+}
+
+@Component({
+  selector: 'app-httum-config-table',
+  standalone: false,
+  templateUrl: './httum-config-table.component.html',
+  styleUrl: './httum-config-table.component.sass',
+})
+export class HttumConfigTableComponent implements OnChanges, OnDestroy {
+  @Input() showModuleTypeFilter = false;
+  @Input() moduleTypes: ModuleTypeOption[] = [];
+
+  @Input() pageTitle = '';
+  @Input() pageSubtitle = '';
+  @Input() TableSubtitle = '';
+  @Input() addButtonLabel = 'Add';
+  @Input() showAddButton = true;
+  @Input() isLoading = false;
+  @Input() noRecordsMessage = 'No records available at the moment.';
+  @Output() add = new EventEmitter<void>();
+
+  searchText: string = '';
+  @Output() search = new EventEmitter<string>();
+  @Output("search") searchEm: EventEmitter<any[]> = new EventEmitter<any[]>();
+
+  @Input() columns: any[] = [];
+  @Input() data: any[] = [];
+  @Input() actions: any[] = [];
+  @Input() buttons: string[] = [];
+
+  @Input() showExcel: boolean = true;
+  @Input() showPdf: boolean = true;
+
+  @Input() showSearch = true;
+  @Input() searchPlaceholder = 'Search';
+  @Input() ModuleTypefilter = '';
+  @Input() maxVisibleActions: number = 2;
+  module = '';
+  component = 'recon-status';
+
+  @Output() moduleTypeChanged = new EventEmitter<number | null>();
+  @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
+
+  moduleControl = new FormControl<ModuleTypeOption | string | null>(null);
+  filteredModuleTypes: ModuleTypeOption[] = [];
+
+  private allOption: ModuleTypeOption = { id: null, name: 'All records' };
+
+  private destroy$ = new Subject<void>();
+  private valueChangesSub?: Subscription;
+
+  pageIndex = 0;
+  pageSize = 10;
+
+  @Output() rowClick = new EventEmitter<any>();
+
+  filteredData: any[] = [];
+  pagedData: any[] = [];
+
+  searchValue: string; 
+  private search$ = new Subject<string>();
+
+  constructor() {
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.filteredModuleTypes = [this.allOption];
+  }
+
+  ngOnInit(): void {
+    this.valueChangesSub = this.moduleControl.valueChanges
+      .pipe(
+        debounceTime(350),
+        distinctUntilChanged((prev, curr) => {
+          const prevId = prev && typeof prev === 'object' ? prev.id : prev;
+          const currId = curr && typeof curr === 'object' ? curr.id : curr;
+          return prevId === currId;
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(value => {
+        if (typeof value === 'string') {
+          return;
+        }
+        if (!value || (value && typeof value === 'object' && value.id === null)) {
+          this.moduleTypeChanged.emit(null);
+          return;
+        }
+        const selected = value as ModuleTypeOption;
+        this.moduleTypeChanged.emit(selected.id);
+      });
+    this.search$.pipe(
+      debounceTime(400), 
+      distinctUntilChanged())
+      .subscribe(value => { 
+        this.searchEm.emit([ this.pageIndex, this.pageSize, value ]); 
+    });
+    this.applyFilter();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['moduleTypes'] && this.moduleTypes?.length) {
+      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+
+      const current = this.moduleControl.value;
+      if (
+        !current ||
+        (typeof current === 'object' &&
+          current.id !== null &&
+          !this.moduleTypes.some(m => m.id === current.id))
+      ) {
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+      }
+    }
+
+    if (changes['data']) {
+      this.applyFilter();
+    }
+  }
+
+  displayModuleType(option: any): string {
+    return option && typeof option === 'object' ? option.name : (option || '');
+  }
+
+  onModuleFocus(): void {
+    this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+  }
+
+  onModuleInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const inputValue = input.value.trim().toLowerCase();
+
+    if (inputValue) {
+      this.filteredModuleTypes = [
+        this.allOption,
+        ...this.moduleTypes.filter(m => m.name.toLowerCase().includes(inputValue)),
+      ];
+    } else {
+      this.filteredModuleTypes = [this.allOption, ...this.moduleTypes];
+    }
+  }
+
+  onModuleKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
+      const first = this.filteredModuleTypes[0];
+      this.moduleControl.setValue(first, { emitEvent: false });
+      this.moduleTypeChanged.emit(first.id ?? null);
+      event.preventDefault();
+    }
+
+    const val = this.moduleControl.value;
+    if (
+      typeof val === 'object' &&
+      val !== null &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.key.length === 1 &&
+      /^[a-zA-Z0-9 ]$/.test(event.key)
+    ) {
+      this.moduleControl.setValue('');
+    }
+  }
+
+  onModuleSelected(event: any): void {
+    const selected = event.option.value as ModuleTypeOption | null;
+    this.moduleControl.setValue(selected, { emitEvent: false });
+    this.moduleTypeChanged.emit(selected?.id ?? null);
+  }
+
+  onModuleBlur(): void {
+    const value = this.moduleControl.value;
+
+    if (typeof value === 'string' && value.trim()) {
+      const matched = this.moduleTypes.find(
+        m => m.name.toLowerCase() === value.trim().toLowerCase()
+      );
+
+      if (matched) {
+        this.moduleControl.setValue(matched, { emitEvent: false });
+        this.moduleTypeChanged.emit(matched.id);
+      } else {
+        this.moduleControl.setValue(this.allOption, { emitEvent: false });
+        this.moduleTypeChanged.emit(null);
+      }
+    }
+  }
+
+  isSelectedModule(): boolean {
+    const value = this.moduleControl.value;
+    return !!value && typeof value === 'object' && (value as ModuleTypeOption).id !== null;
+  }
+
+  clearModuleFilter(): void {
+    this.moduleControl.setValue(this.allOption, { emitEvent: false });
+    this.moduleTypeChanged.emit(null);
+  }
+
+
+  onAdd(): void {
+    this.add.emit();
+  }
+
+  onSearchChange(value: string) { 
+    this.searchValue = value; 
+    this.search$.next(value); 
+  }
+
+  applyFilter(): void {
+    const term = this.searchValue?.trim().toLowerCase();
+
+    if (!term) {
+      this.filteredData = [...this.data];
+    } else {
+      this.filteredData = this.data.filter(row =>
+        Object.values(row).some(value =>
+          String(value).toLowerCase().includes(term)
+        )
+      );
+    }
+
+    this.pageIndex = 0;
+    this.updatePagedData();
+  }
+
+  updatePagedData(): void {
+    const start = this.pageIndex * this.pageSize;
+    this.pagedData = this.filteredData.slice(start, start + this.pageSize);
+  }
+
+  get totalPages(): number[] {
+    return Array.from(
+      { length: Math.ceil(this.filteredData.length / this.pageSize) },
+      (_, i) => i
+    );
+  }
+
+  get pageStart(): number {
+    return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
+  }
+
+  get pageEnd(): number {
+    return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+  }
+
+  goToPage(index: number): void {
+    this.pageIndex = index;
+    this.updatePagedData();
+  }
+
+  prevPage(): void {
+    if (this.pageIndex > 0) {
+      this.pageIndex--;
+      this.updatePagedData();
+    }
+  }
+
+  nextPage(): void {
+    if (this.pageIndex < this.totalPages.length - 1) {
+      this.pageIndex++;
+      this.updatePagedData();
+    }
+  }
+
+  toggleRowActions(row: any, event: MouseEvent): void {
+    const button = event.currentTarget as HTMLElement;
+    const rect = button.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const dropdownHeight = 160; 
+    this.pagedData.forEach(r => {
+      if (r !== row) {
+        r.showMoreActions = false;
+        r.dropdownPosition = null;
+      }
+    });
+
+    const shouldOpenUpward = spaceBelow < dropdownHeight;
+    row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+    row.showMoreActions = !row.showMoreActions;
+  }
+
+  closeRowActions(row: any) {
+    row.showMoreActions = false;
+  }
+  @HostListener('document:click', ['$event'])
+  onClickOutside(event: Event) {
+    const targetElement = event.target as HTMLElement;
+    const clickedInsideDropdown = targetElement.closest('.row-actions-container');
+    const clickedOnButton = targetElement.closest('.ellipsis-btn');
+    if (clickedInsideDropdown || clickedOnButton) return;
+    this.pagedData.forEach(row => row.showMoreActions = false);
+  }
+
+  get isAnyDropdownOpen(): boolean {
+    return this.pagedData.some(row => row.showMoreActions);
+  }
+
+  getVisibleActions(row: any): any[] {
+    return this.actions.filter(action =>
+      !action.show || action.show(row)
+    );
+  }
+
+  formatBackendDate(value: any): Date | null {
+    if (!value) return null;
+
+    // LocalDate → [yyyy, mm, dd]
+    if (Array.isArray(value) && value.length === 3) {
+      const [year, month, day] = value;
+      return new Date(year, month - 1, day);
+    }
+
+    // LocalDateTime → [yyyy, mm, dd, hh, mm, ss, nanos]
+    if (Array.isArray(value) && value.length >= 6) {
+      const [year, month, day, hour, minute, second] = value;
+      return new Date(year, month - 1, day, hour, minute, second);
+    }
+
+    // Already a valid date/string
+    return new Date(value);
+  }
+
+  getStatusBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'approved') {
+      return {
+        text: 'Approved',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (status === false || status === 0 || value === 'pending') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'pending_delete') {
+      return {
+        text: 'Pending Delete',
+        class: 'text-red-400 bg-[#2A5CAA]/10'
+      };
+    }
+  }
+
+  getActionLabel(icon: string): string {
+    const map: Record<string, string> = {
+      visibility: 'View',
+      edit: 'Edit',
+      delete: 'Delete',
+      lock: 'Lock',
+      lock_open: 'Unlock',
+      block: 'Block',
+      check_circle: 'Activate',
+      download: 'View',
+
+    };
+    return map[icon] || '';
+  }
+
+  clearSearch() {
+    this.searchText = '';
+    this.searchValue = '';
+    this.searchEm.emit([this.pageIndex, this.pageSize, '']);
+    this.applyFilter();
+  }
+
+  getRowNumber(index: number): number {
+    return index + 1 + this.pageIndex * this.pageSize;
+  }
+
+  exportToExcel(): void {
+    const exportData = this.filteredData.map(row => {
+      const obj: any = {};
+      this.columns.forEach(col => {
+        if (col.type === 'badge') {
+          obj[col.label] = this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          obj[col.label] = row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          obj[col.label] = row[col.field];
+        }
+      });
+      return obj;
+    });
+
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
+  }
+
+  exportToPDF(): void {
+    if (!this.filteredData.length) return;
+
+    const doc = new jsPDF();
+
+    const head = [this.columns.map(col => col.label)];
+
+    const body = this.filteredData.map(row =>
+      this.columns.map(col => {
+        if (col.type === 'badge') {
+          return this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          return row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          return row[col.field];
+        }
+      })
+    );
+
+    autoTable(doc, {
+      head,
+      body,
+      startY: 20,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [42, 92, 170] },
+    });
+
+    doc.save(`${this.pageTitle || 'export'}.pdf`);
+  }
+}

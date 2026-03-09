@@ -333,11 +333,11 @@ ngOnInit(): void {
         conditionCategoryDisplay: this.formatEnumValue(conditionValue.conditionCategory)
       };
 
-      if (this.isEditingCondition) {
-        this.conditionsPreview = this.conditionsPreview.filter(c => c !== this.editedConditionTemp);
-      }
+    
 
       this.conditionsPreview = [...this.conditionsPreview, conditionDisplay];
+      this.conditionsPreview.sort((a, b) => a.sequenceOrder - b.sequenceOrder);
+
       this.cdr.detectChanges();
 
       this.showAlert('Condition ' + (this.isEditingCondition ? 'updated' : 'added') + ' successfully', 'success');
@@ -360,7 +360,8 @@ ngOnInit(): void {
       fieldB: row.fieldB,
       literalValue: row.literalValue
     });
-    this.removeConditionFromPreview(row);
+    // this.removeConditionFromPreview(row);
+    this.conditionsPreview = this.conditionsPreview.filter(c => c !== row);
     this.isEditingCondition = true;
     this.cdr.detectChanges();
   }
@@ -381,10 +382,7 @@ ngOnInit(): void {
 
   removeConditionFromPreview(row: ConditionDisplay): void {
     this.conditionsPreview = this.conditionsPreview.filter(c => c !== row);
-    // Update sequence orders
-    this.conditionsPreview.forEach((cond, index) => {
-      cond.sequenceOrder = index;
-    });
+ 
     this.cdr.detectChanges();
     this.showAlert('Condition removed successfully', 'success');
     this.saveDraftIfNotView();
@@ -392,7 +390,7 @@ ngOnInit(): void {
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.reconService.getAllModuleTypes(0, 10, 'id', 'asc').pipe(
+    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({

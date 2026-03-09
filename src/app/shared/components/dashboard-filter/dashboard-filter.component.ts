@@ -1,4 +1,3 @@
-// import { CommonModule } from '@angular/common';
 import { Component, Input, ViewChild } from "@angular/core";
 import { FormBuilder, FormGroup } from "@angular/forms";
 import { MatDialog } from "@angular/material/dialog";
@@ -9,28 +8,7 @@ import { MatTableDataSource } from "@angular/material/table";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { NotificationService } from "src/app/data/services/notification.service";
-
-interface GLAccount {
-  id?: number;
-  glName: string;
-  glNumber: string;
-  statementAccountNumber: string;
-  subsidiaryId: number;
-  subsidiaryName: string;
-  currencyId: number;
-  currencyName: string;
-  currencyCode: string;
-  moduleTypeId: number;
-  moduleTypeName: string;
-  processType: "SETTLEMENT" | "RECONCILIATION";
-  varianceCheck: boolean;
-  autoPosting: boolean;
-  postingFile: boolean;
-  tolerance: number;
-  accessFee: number;
-  reconType: string;
-  status: boolean;
-}
+import { MatchingConfigurationsService, GlMaintenance } from "src/app/admin/configurations/matching-configurations.service";
 
 @Component({
   selector: "app-dashboard-filter",
@@ -53,7 +31,7 @@ export class DashboardFilterComponent {
 
   subsidiaries: any[] = [];
   moduleTypes: any[] = [];
-  glAccounts: GLAccount[] = [];
+  glAccounts: GlMaintenance[] = [];
   totalElements: number = 0;
   placeholdername: string = "Select Subsidiary";
   filterForm!: FormGroup;
@@ -67,6 +45,7 @@ export class DashboardFilterComponent {
     private formBuilder: FormBuilder,
     private dialog: MatDialog,
     private configService: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
     private snackbar: SnackbarService,
     private notificationService: NotificationService,
   ) {
@@ -94,17 +73,15 @@ export class DashboardFilterComponent {
   openDatePicker() {
     const dialogRef = this.dialog.open(DateRangePickerComponent, {
       maxHeight: "85vh",
-      data: { mode: "single-date" }, // or 'range' if needed
+      data: { mode: "single-date" },
     });
 
     dialogRef.afterClosed().subscribe((result: any) => {
       if (!result) return;
 
       if (result.date) {
-        // Single-date mode
         this.filterForm.patchValue({ startDate: result.date, endDate: "" });
       } else if (result.start && result.end) {
-        // Range mode
         this.filterForm.patchValue({
           startDate: result.start,
           endDate: result.end,
@@ -126,17 +103,11 @@ export class DashboardFilterComponent {
       .subscribe({
         next: (res: any) => {
           const data = res.result?.data || [];
-
-          // Only keep active subsidiaries
           const activeSubsidiaries = data.filter((sub: any) => sub.status);
-
-          // Map to consistent {id, name} format
           this.subsidiaries = activeSubsidiaries.map((sub: any) => ({
             id: sub.id,
             name: sub.subsidiaryName,
           }));
-
-          // If only one active subsidiary, automatically fill the form and hide dropdown
           if (this.subsidiaries.length === 1) {
             this.filterForm.patchValue({
               subsidiary: this.subsidiaries[0].name,
@@ -161,10 +132,7 @@ export class DashboardFilterComponent {
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
-          this.dataSource = new MatTableDataSource(this.moduleTypes);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
+          this.moduleTypes = res|| [];
           this.isLoading = false;
         },
         error: (err) => {
@@ -177,10 +145,11 @@ export class DashboardFilterComponent {
   loadGLAccounts(): void {
     this.isLoading = true;
 
-    this.configService.getAllGLAccounts().subscribe({
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'asc').subscribe({
       next: (res) => {
-        this.glAccounts = res.result?.data || res;
-        this.totalElements = res.totalElements || this.glAccounts.length;
+        const allGLAccounts = res || [];
+        this.glAccounts = allGLAccounts.filter((sub: any) => sub.status === true);
+        this.totalElements = this.glAccounts.length;
 
         this.dataSource.data = this.glAccounts;
 
@@ -198,8 +167,7 @@ export class DashboardFilterComponent {
       error: (err) => {
         console.error("Error fetching GL accounts:", err);
         this.isLoading = false;
-        const errorMsg =
-          err.error?.message || err.message || "Failed to load GL accounts";
+        const errorMsg = err.error?.message || err.message || "Failed to load GL accounts";
         this.notificationService.alertError(errorMsg);
       },
     });

@@ -1,4 +1,14 @@
-import { Component } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { ConfigshandlerService } from '../../services/configshandler.service';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
+import { MatchingConfigurationsService } from '../../../matching-configurations.service';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { ReconService } from '../../../recon-status/recon.service';
+import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
 
 @Component({
   selector: 'app-view-module-types',
@@ -7,5 +17,224 @@ import { Component } from '@angular/core';
   standalone: false,
 })
 export class ViewModuleTypesComponent {
+  private subject = new Subject<void>();
+  loading = true;
 
+  page = 0;
+  size = 100;
+  sortBy = "id";
+  direction = "desc";
+
+  module!: any;
+  isLoading = true;
+  moduleTypes: any[] = [];
+  dataSource!: MatTableDataSource<any>;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+
+  glAccounts: any[] = [];
+  matchingRules: any[] = [];
+  statusConditions: any[] = [];
+
+  tabs: ViewTab<any>[] = [];
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+
+  headerTitle = 'Module Details';
+  headerSubtitle = 'View module configuration';
+
+  moduleFeatures?: {
+    leftColumn: { label: string; value: string; clickable?: boolean }[];
+    rightColumn: { label: string; value: string; clickable?: boolean }[];
+  };
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private configService: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
+    private statusService: ReconService,
+    private snackbar: SnackbarService
+  ) { }
+
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    if (idParam) {
+      const id = Number(idParam);
+      this.loadModuleDetails(id);
+    }
+  }
+
+  loadModuleDetails(id: number): void {
+    this.loading = true;
+
+    forkJoin({
+      module: this.configService.getModuleTypeById(id),
+      gls: this.configService.getAllGLAccounts(),
+      matching: this.matchingService.getAll(),
+      statuses: this.statusService.getAllStatusConditions(0, 100, 'id', 'asc')
+    }).pipe(takeUntil(this.subject))
+      .subscribe({
+        next: ({ module, gls, matching, statuses }) => {
+          this.module = module;
+
+          this.moduleFeatures = {
+            leftColumn: [
+              { label: 'Third Party Combined Files', value: module.isThirdPartyCombinedFiles ? 'True' : 'False' },
+              { label: 'Core Combined Files', value: module.isCoreCombinedFiles ? 'True' : 'False' },
+              { label: 'Many-to-Many Matching', value: module.hasManyToManyMatching ? 'True' : 'False' },
+              { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
+              { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'},
+              { label: 'Variance Check', value: module.varianceCheck ? 'True' : 'False' },
+            ],
+            rightColumn: [
+              { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
+              { label: 'Has Destination Balance', value: module.hasDestBalance ? 'True' : 'False' },
+              { label: 'Auto Posting', value: module.autoPosting ? 'True' : 'False' },
+              { label: 'Posting File', value: module.postingFile ? 'True' : 'False' },
+              { label: 'Has Sessions', value: module.hasSessions ? 'True' : 'False' },
+            ]
+          };
+
+          this.glAccounts = (gls?.result?.data ?? []).filter(
+            (gl: any) => gl.moduleTypeId === module.id
+          );
+
+          this.matchingRules = (matching || [])
+          .filter(config => config.moduleTypeId === module.id)
+          .flatMap(config => config.rules ?? [])
+          .map(rule => ({
+            ...rule,
+            matchingConfigName: matching
+              .find(cfg => (cfg.rules ?? []).includes(rule))
+              ?.matchingConfigName
+          }));
+
+          this.statusConditions = (statuses || []).filter(
+            (status: any) => status.moduleTypeId === module.id
+          );
+
+          this.buildColumns(module);
+          this.buildTabs(this.glAccounts, this.matchingRules, this.statusConditions);
+
+          this.loading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load module data: ' + err.message);
+          this.loading = false;
+        }
+      });
+  }
+
+  buildColumns(module: any): void {
+    this.leftColumnFields = [
+      { label: 'Module Name', value: module.moduleName },
+      { label: 'Recon Type', value: module.reconType },
+    ];
+
+    this.rightColumnFields = [
+      { label: 'Process Type', value: module.processType },
+      { label: 'Subsidiary', value: module.subsidiaryName },
+    ];
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editModuleType(this.module.id)
+      }
+    ];
+  }
+
+  buildTabs(gls: any[], matching: any[], statuses: any[]): void {
+    this.tabs = [
+      {
+        label: 'GL Accounts',
+        icon: 'gl_icon.svg',
+        data: gls,
+        columns: [
+          { label: 'Gl Account', field: 'glName' },
+          { label: 'Gl Number', field: 'glNumber' },
+          { label: 'Statement Account Number', field: 'statementAccountNumber' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+          actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/gl-maintenance/view",
+          row.id,
+        ]),
+          }
+        ]
+      },
+      {
+        label: 'Matching Rules',
+        icon: 'matching_icon.svg',
+        data: this.matchingRules,
+        columns: [
+          { label: 'Rule Name', field: 'matchingRuleName' },
+          { label: 'Source Column', field: 'sourceColumn' },
+          { label: 'Destination Column', field: 'destinationColumn' },
+          { label: 'Operator', field: 'operator' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+          actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.router.navigate([
+              "/admin/configurations/matching-configurations/view",
+              row.id,
+            ]),
+          }
+        ]
+      },
+      {
+        label: 'Status Classifications',
+        icon: 'status_icon.svg',
+        data: this.statusConditions,
+        columns: [
+          { label: 'Status Name', field: 'statusName' },
+          { label: 'Priority', field: 'priority' },
+          { label: 'Description', field: 'reason' },
+          { label: 'Status', field: 'isActive', type: 'badge' }
+        ],
+          actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.router.navigate([
+              "/admin/configurations/recon-status/recon-configurations/view",
+              row.id,
+            ]),
+          }
+        ]
+      }
+    ];
+  }
+
+  ngOnDestroy(): void {
+    this.subject.next();
+    this.subject.complete();
+  }
+
+
+
+  editModuleType(moduleTypeId: number): void {
+    // Navigate to the existing edit route for module types
+    this.router.navigate([
+      '/admin/configurations/module-types/edit',
+      moduleTypeId
+    ]);
+  }
+
+  viewGlAccount(): void {
+    this.router.navigate([
+      '/admin/configurations/gl-maintenance/view',
+    ]);
+  }
 }

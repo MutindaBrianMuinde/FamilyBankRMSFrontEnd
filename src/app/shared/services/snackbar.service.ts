@@ -18,7 +18,7 @@ export class SnackbarService {
     this._snackBar.open(text, "X", {
       horizontalPosition: this.horizontalPosition,
       verticalPosition: this.verticalPosition,
-      duration: 3000,
+      duration: 2000,
       panelClass: [colorName, "login-snackbar"],
     });
   }
@@ -45,7 +45,7 @@ export class SnackbarService {
     this._snackBar.open(text, "X", {
       horizontalPosition: this.horizontalPosition,
       verticalPosition: this.verticalPosition,
-      duration: 3000,
+      duration: 2000,
       panelClass: ["snackbar-success", "login-snackbar"],
     });
   }
@@ -55,8 +55,29 @@ export class SnackbarService {
     this._snackBar.open(text, "OK", {
       horizontalPosition: this.horizontalPosition,
       verticalPosition: this.verticalPosition,
-      duration: 0, // Persists until dismissed (robust for user acknowledgment)
+      duration: 3000, // Persists until dismissed (robust for user acknowledgment)
       panelClass: ["snackbar-danger", "login-snackbar"], // Use Tailwind-compatible classes for red error styling
+    });
+  }
+
+
+    // NEW: alertInfo - Shows informational messages with blue/info styling
+  alertInfo(text: string): void {
+    this._snackBar.open(text, "X", {
+      horizontalPosition: this.horizontalPosition,
+      verticalPosition: this.verticalPosition,
+      duration: 4000, // Slightly longer than success to ensure user notices
+      panelClass: ["snackbar-info", "login-snackbar"],
+    });
+  }
+
+  // OPTIONAL: alertWarning - Shows warning messages with yellow/warning styling
+  alertWarning(text: string): void {
+    this._snackBar.open(text, "X", {
+      horizontalPosition: this.horizontalPosition,
+      verticalPosition: this.verticalPosition,
+      duration: 5000, // Longer duration for warnings
+      panelClass: ["snackbar-warning", "login-snackbar"],
     });
   }
 }

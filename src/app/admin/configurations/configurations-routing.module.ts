@@ -11,18 +11,27 @@ import { ModuleTypesComponent } from "./glconfigs/module-types/module-types.comp
 import { AddModuleTypesComponent } from "./glconfigs/module-types/add-module-types/add-module-types.component";
 import { ViewModuleTypesComponent } from "./glconfigs/module-types/view-module-types/view-module-types.component";
 import { AddGlMaintenanceComponent } from "./glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component";
-import { ViewGlMaintenanceComponent } from "./glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component";
 import { GlMaintenanceComponent } from "./glconfigs/gl-maintenance/gl-maintenance.component";
 import { ViewFileConfigsComponent } from "./glconfigs/file-configs/view-file-configs/view-file-configs.component";
 import { AddFileConfigsComponent } from "./glconfigs/file-configs/add-file-configs/add-file-configs.component";
 import { FileConfigsComponent } from "./glconfigs/file-configs/file-configs.component";
 import { MatchingConfigurationsComponent } from "./matching-configurations/matching-configurations.component";
 import { AddMatchingConfigurationComponent } from "./add-matching-configuration/add-matching-configuration.component";
+import { ViewGlMaintenanceComponent } from "./glconfigs/gl-maintenance/view-gl-maintenance/view-gl-maintenance.component";
+import { SummaryListComponent } from "./summary/summary-list/summary-list.component";
+import { AddSummaryComponent } from "./summary/add-summary/add-summary.component";
+import { ExceptionsComponent } from "./pages/exceptions/exceptions.component";
+import { ViewMatchingConfigurationComponent } from "./view-matching-configuration/view-matching-configuration.component";
+import { ViewSummaryComponent } from "./summary/view-summary/view-summary.component"; 
 
 const routes: Routes = [
   {
     path: "view",
     component: ReconManagementComponent,
+  },
+  {
+    path: "onboard-exceptions",
+    component: ExceptionsComponent,
   },
   {
     path: "subsidiary",
@@ -33,7 +42,7 @@ const routes: Routes = [
     component: AddSubsidiaryComponent,
   },
   {
-    path: "view-subsidiary",
+    path: "view-subsidiary/:id",
     component: ViewSubsidiaryComponent,
   },
   {
@@ -45,7 +54,7 @@ const routes: Routes = [
     component: AddCurrencyComponent,
   },
   {
-    path: "view-currency",
+    path: "glconfigs/currency/view/:id",
     component: ViewCurrencyComponent,
   },
   {
@@ -54,7 +63,7 @@ const routes: Routes = [
       { path: '', component: ModuleTypesComponent },
       { path: 'add', component: AddModuleTypesComponent },
       { path: 'edit/:id', component: AddModuleTypesComponent },
-      { path: 'view/:id', component: AddModuleTypesComponent },
+      { path: 'view/:id', component: ViewModuleTypesComponent },
     ]
   },
   {
@@ -63,7 +72,9 @@ const routes: Routes = [
       { path: '', component: GlMaintenanceComponent },
       { path: 'add', component: AddGlMaintenanceComponent },
       { path: 'edit/:id', component: AddGlMaintenanceComponent },
-      { path: 'view/:id', component: AddGlMaintenanceComponent },
+      { path: 'view/:id', component: ViewGlMaintenanceComponent },
+
+
     ]
   },
   {
@@ -72,23 +83,39 @@ const routes: Routes = [
       { path: '', component: FileConfigsComponent },
       { path: 'create-config', component: AddFileConfigsComponent },
       { path: 'edit-config/:id', component: AddFileConfigsComponent },
-      { path: 'view-config/:id', component: AddFileConfigsComponent },
+      { path: 'view/:id', component: ViewFileConfigsComponent },
+
+
     ]
   },
+
   {
     path: 'matching-configurations',
-    component: MatchingConfigurationsComponent,
-    data: {
-      title: 'Matching Configurations Component'
-    }
+    children: [
+      { path: '', component: MatchingConfigurationsComponent },
+      { path: 'add', component: AddMatchingConfigurationComponent },
+      // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
+      { path: 'view/:id', component: ViewMatchingConfigurationComponent } 
+    ]
   },
-  {
-    path: 'matching-configurations/add',
-    component: AddMatchingConfigurationComponent,
-    data: {
-      title: 'Add Matching Configuration'
-    }
-  },
+  // {
+  //   path: 'matching-configurations',
+  //   component: MatchingConfigurationsComponent,
+  //   data: {
+  //     title: 'Matching Configurations Component'
+  //   }
+  // },
+  // {
+  //   path: 'matching-configurations/add',
+  //   component: AddMatchingConfigurationComponent,
+  //   data: {
+  //     title: 'Add Matching Configuration'
+  //   }
+  // },
+  // {
+  //   path: 'view-matching/:id',
+  //   component: ViewMatchingConfigurationComponent
+  // },
   {
     path: 'matching-configurations/:mode/:id',
     component: AddMatchingConfigurationComponent,
@@ -100,9 +127,9 @@ const routes: Routes = [
     path: "file-configs/view-config",
     component: ViewFileConfigsComponent,
   },
-  { 
-    path: 'global-files-reader', 
-    loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule) 
+  {
+    path: 'global-files-reader',
+    loadChildren: () => import('./global-files-reader/global-files-reader.module').then(m => m.GlobalFilesReaderModule)
   },
   {
     path: 'src-location',
@@ -112,6 +139,35 @@ const routes: Routes = [
     path: 'recon-status',
     loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
   },
+  {
+    path: 'summary',
+    component: SummaryListComponent,
+    data: {
+      title: 'Summary Configurations'
+    }
+  },
+  {
+    path: 'summary/add',
+    component: AddSummaryComponent,
+    data: {
+      title: 'Add Summary Configuration'
+    }
+  },
+  {
+    path: 'summary/edit/:id',
+    component: AddSummaryComponent,
+    data: {
+      title: 'Edit Summary Configuration'
+    }
+  },
+  {
+    path: 'summary/view/:id',
+    component: ViewSummaryComponent,
+    data: {
+      title: 'View Summary Configuration'
+    }
+  },
+
 ];
 
 @NgModule({

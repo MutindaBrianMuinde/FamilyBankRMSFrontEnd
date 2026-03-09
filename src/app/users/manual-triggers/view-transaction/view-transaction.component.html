@@ -1,0 +1,111 @@
+<div class="wrapper w-full h-full px-4 py-3 bg-[#ecf0f4]">
+  <div class="w-full flex flex-col gap-8">
+    <div class="w-full flex flex-row justify-start gap-6 items-center">
+       <button (click)="cancel()"
+            class="flex items-start gap-2 px-3 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+            ←
+        </button>
+      <div class="flex flex-col">
+        <div class="text-lg font-semibold text-[#2A5CAA]">
+          Manual Matching Profile
+        </div>
+        <div class="text-sm text-gray-500">
+          View Matched Transaction Details
+        </div>
+      </div>
+    </div>
+    <div class="border rounded-xl bg-white border-[#2A5CAA] px-3 py-6">
+      <div class="flex justify-between">
+        <span class="key text-xs text-[#000] font-semibold">Recon Date:</span>
+        <span class="value !text-xs !text-[#000] !font-normal">{{ transaction.reconDate | date:'mediumDate' }}</span>
+      </div>
+
+      <div class="flex justify-between">
+        <span class="key text-xs text-[#000] font-semibold">Status:</span>
+        <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.status }}</span>
+      </div>
+
+      <div class="flex justify-between">
+        <span class="key text-xs text-[#000] font-semibold">Reason:</span>
+        <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.reason || 'N/A' }}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="key text-xs text-[#000] font-semibold">Requested By:</span>
+        <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.requestedBy }}</span>
+      </div>
+
+      <div class="flex justify-between">
+        <span class="key text-xs text-[#000] font-semibold">Reviewed By:</span>
+        <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.reviewedBy || 'N/A' }}</span>
+      </div>
+
+    </div>
+    <div class="flex flex-col gap-6">
+
+      <!-- SOURCE CARD -->
+      <div class="border rounded-xl bg-white border-[#2A5CAA] px-3 py-6">
+
+        <div class="text-sm font-bold text-[#2A5CAA] mb-2">
+          SOURCE
+        </div>
+
+        <div class="flex flex-col gap-2 text-xs">
+
+          <div class="flex justify-between">
+            <span class="key text-xs text-[#000] font-semibold">RRN:</span>
+            <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.leftRrn }}</span>
+          </div>
+
+          <div class="flex justify-between">
+            <span class="key text-xs text-[#000] font-semibold">Tran Type:</span>
+            <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.leftTranType }}</span>
+          </div>
+
+          <div class="flex justify-between">
+            <span class="key text-xs text-[#000] font-semibold">Amount:</span>
+            <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.leftTranAmount }}</span>
+          </div>
+
+          <div class="flex justify-between">
+            <span class="key text-xs text-[#000] font-semibold">Particulars:</span>
+            <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.leftTranParticular }}</span>
+          </div>
+
+        </div>
+      </div>
+
+
+      <!-- DESTINATION CARD -->
+      <div class="border rounded-xl bg-white border-[#2A5CAA] px-3 py-6">
+
+        <div class="text-sm font-bold text-[#2A5CAA] mb-2">
+          DESTINATION
+        </div>
+
+        <div class="flex flex-col gap-2 text-xs">
+
+          <div class="flex justify-between">
+            <span class="key text-xs text-[#000] font-semibold">RRN:</span>
+            <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.rightRrn || 'N/A' }}</span>
+          </div>
+
+          <div class="flex justify-between">
+            <span class="key text-xs text-[#000] font-semibold">Tran Type:</span>
+            <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.rightTranType }}</span>
+          </div>
+
+          <div class="flex justify-between">
+            <span class="key text-xs text-[#000] font-semibold">Amount:</span>
+            <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.rightTranAmount }}</span>
+          </div>
+
+          <div class="flex justify-between">
+            <span class="key text-xs text-[#000] font-semibold">Particulars:</span>
+            <span class="value !text-xs !text-[#000] !font-normal">{{ transaction?.rightTranParticular }}</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

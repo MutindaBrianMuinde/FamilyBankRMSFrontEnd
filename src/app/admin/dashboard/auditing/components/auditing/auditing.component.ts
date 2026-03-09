@@ -27,8 +27,7 @@ export class AuditingComponent implements OnInit {
   auditData: AuditData[] = [];
 
   columns = [
-    { label: "ID", field: "index" },
-
+    { label: "#", field: "index" },
     { label: "Module", field: "moduleType" },
     { label: "Event Type", field: "eventType" },
     { label: "User", field: "userEmail" },
@@ -43,10 +42,8 @@ export class AuditingComponent implements OnInit {
   dataSource: MatTableDataSource<AuditData> = new MatTableDataSource<AuditData>(
     [],
   );
-
-  // pages: number[] = [];
   totalRows = 0;
-  pageSize = 10;
+  pageSize = 7;
   currentPage = 0;
   pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
 
@@ -74,7 +71,7 @@ export class AuditingComponent implements OnInit {
   prevPage() {
     if (this.page > 1) {
       this.page--;
-      this.currentPage = this.page - 1; // API is 0-indexed
+      this.currentPage = this.page - 1;
       this.fetchByDate();
     }
   }
@@ -106,7 +103,6 @@ export class AuditingComponent implements OnInit {
   }
 
   ngAfterViewInit(): void {
-    // listen to paginator or sort changes
     merge(this.sort.sortChange, this.paginator.page)
       .pipe(tap(() => this.fetchByDate()))
       .subscribe();
@@ -138,10 +134,9 @@ export class AuditingComponent implements OnInit {
       )
       .subscribe({
         next: (res) => {
-          // map timestamp to human-readable string
           this.auditData = res.result.data.map((item) => ({
             ...item,
-            timestamp: new Date(item.timestamp).toLocaleString(), // readable timestamp
+            timestamp: new Date(item.timestamp).toLocaleString(),
           }));
 
           this.currentPage = res.result.currentPage;

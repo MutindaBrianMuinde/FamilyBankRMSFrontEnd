@@ -1,13 +1,17 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
 import {
   MatchingConfigurationsService,
   MatchingConfig,
+  MatchingConfigSearchResult,
 } from "../matching-configurations.service";
 import { MatDialog } from "@angular/material/dialog";
 import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ViewMatchingConfigDialogComponent } from "../add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component";
+import { Subject, Observable } from "rxjs";
+import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 
 interface ModuleType {
   id: number;
@@ -20,35 +24,42 @@ interface ModuleType {
   styleUrls: ["./matching-configurations.component.sass"],
   standalone: false,
 })
-export class MatchingConfigurationsComponent implements OnInit {
+export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
+  private searchSubject = new Subject<string>();
   matchingConfigs: MatchingConfig[] = [];
   originalData: MatchingConfig[] = [];
   moduleTypes: ModuleType[] = [];
   isLoading = true;
+
+  currentPage = 0;
+  pageSize = 1000;
+  sortBy = "id";
+  sortDirection = "asc";
   columns = [
-    { label: "ID", field: "index" },
-    { label: "Rule Name", field: "matchingConfigName" },
+    { label: "#", field: "index", width: "5ch" },
+    { label: "Rule Name", field: "matchingConfigName", width: "10ch" },
     {
-      label: "Module Name",
+      label: "Module Type",
       field: "moduleTypeName",
       formatter: (row: MatchingConfig) => row.moduleTypeName || "N/A",
+      width: "10ch"
     },
-    {
-      label: "Rules Count",
-      field: "rulesCount",
-    },
-    {
-      label: "Pair Identifiers Count",
-      field: "pairIdentifiersCount",
-    },
-    {
-      label: "Duplicate Keys Count",
-      field: "duplicateKeysCount",
-    },
-    {
-      label: "Charge Identifiers Count",
-      field: "chargeIdentifiersCount",
-    },
+    // {
+    //   label: "Rules",
+    //   field: "rulesCount",
+    // },
+    // {
+    //   label: "Pair Identifiers",
+    //   field: "pairIdentifiersCount",
+    // },
+    // {
+    //   label: "Duplicate Keys",
+    //   field: "duplicateKeysCount",
+    // },
+    // {
+    //   label: "Charge Identifiers",
+    //   field: "chargeIdentifiersCount",
+    // },
     {
       label: "Status",
       field: "status",
@@ -59,7 +70,11 @@ export class MatchingConfigurationsComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: MatchingConfig) => this.viewMatchingConfig(row),
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/matching-configurations/view",
+          row.id,
+        ]),
     },
     {
       label: "Edit",
@@ -88,10 +103,15 @@ export class MatchingConfigurationsComponent implements OnInit {
     private matchingService: MatchingConfigurationsService,
     private notificationService: NotificationService,
     private dialog: MatDialog,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadModuleTypes();
+    this.onSearch();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
   }
 
   private loadModuleTypes(): void {
@@ -139,17 +159,55 @@ export class MatchingConfigurationsComponent implements OnInit {
     this.loadMatchingConfigs();
   }
 
-  applyFilter(event: Event): void {
-    const value = (event.target as HTMLInputElement).value.toLowerCase();
-    if (!value) {
-      this.matchingConfigs = [...this.originalData];
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
       return;
     }
-    this.matchingConfigs = this.originalData.filter(
-      (item) =>
-        item.matchingConfigName?.toLowerCase().includes(value) ||
-        item.moduleTypeName?.toLowerCase().includes(value),
-    );
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
+
+        if (!term?.trim()) {
+          return new Observable(observer => {
+            this.loadMatchingConfigs();
+            observer.complete();
+          });
+        }
+
+        return this.matchingService.search({
+          searchValue: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection
+        });
+      })
+    ).subscribe({
+      next: (result: MatchingConfigSearchResult) => {
+        if (!result) return;
+        this.matchingConfigs = result.data.map((config) => ({
+          ...config,
+          moduleTypeName:
+            this.moduleTypes.find((m) => m.id === config.moduleTypeId)?.name ||
+            "Unknown",
+          rulesCount: config.rules?.length || 0,
+          pairIdentifiersCount: config.pairIdentifiers?.length || 0,
+          duplicateKeysCount: config.duplicateKeys ? 1 : 0,
+          chargeIdentifiersCount: config.chargeIdentifiers?.length || 0,
+        }));
+        this.isLoading = false;
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+      },
+      error: (err) => {
+        this.notificationService.alertError(err.error?.message || 'Search failed');
+        this.isLoading = false;
+      }
+    });
   }
 
   onHeaderButton(id: string): void {
@@ -163,7 +221,12 @@ export class MatchingConfigurationsComponent implements OnInit {
   }
 
   viewMatchingConfig(data: MatchingConfig): void {
-    this.router.navigate(["view", data.id], { relativeTo: this.route });
+    this.dialog.open(ViewMatchingConfigDialogComponent, {
+      width: '1100px',
+      maxWidth: '95vw',
+      panelClass: 'app-maker-checker-dialog',
+      data: { config: data }
+    });
   }
 
   editMatchingConfig(data: MatchingConfig): void {
@@ -178,7 +241,7 @@ export class MatchingConfigurationsComponent implements OnInit {
         message: `Are you sure you want to delete the matching rule "${data.matchingConfigName}"? This action cannot be undone.`,
         confirmText: "Delete",
         cancelText: "Cancel",
-        
+
       },
     });
 

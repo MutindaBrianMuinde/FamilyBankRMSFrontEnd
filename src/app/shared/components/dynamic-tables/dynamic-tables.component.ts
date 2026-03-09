@@ -8,14 +8,20 @@ import {
   OnDestroy,
   SimpleChanges,
   ViewChild,
+  Pipe,
+  HostListener,
 } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
+import * as XLSX from 'xlsx';
+import { saveAs } from 'file-saver';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 export interface ModuleTypeOption {
-  id: number | null; // null = All
+  id: number | null;
   name: string;
 }
 
@@ -28,7 +34,7 @@ export interface ModuleTypeOption {
 export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() showModuleTypeFilter = false;
-  @Input() moduleTypes: ModuleTypeOption[] = []; // pass from parent
+  @Input() moduleTypes: ModuleTypeOption[] = [];
 
   @Input() pageTitle = '';
   @Input() pageSubtitle = '';
@@ -36,23 +42,33 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
   @Output() add = new EventEmitter<void>();
+  @Input() isLoading = false;
+  @Input() noRecordsMessage = 'No records available at the moment.';
+  @Input() serverSideSearch = false;
+
+
+
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
-  // @Input() datasource: any[] = [];
   @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
+
+  @Input() showExcel: boolean = true;
+  @Input() showPdf: boolean = true;
 
   @Input() showSearch = true;
   @Input() searchPlaceholder = 'Search';
   @Input() ModuleTypefilter = '';
+
+  @Input() maxVisibleActions: number = 2;
+
   module = '';
   component = 'recon-status';
 
-  // ── Module filter ───────────────────────────────────────────────
   @Output() moduleTypeChanged = new EventEmitter<number | null>();
   @ViewChild('moduleAuto') moduleAutocomplete!: MatAutocomplete;
 
@@ -64,9 +80,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
-  // ── Pagination ──────────────────────────────────────────────────
-  pageIndex = 0;
-  pageSize = 10;
+  private isSelecting = false;
+
+
+  @Input() pageIndex = 0;
+  @Input() pageSize = 100;
 
   @Output() rowClick = new EventEmitter<any>();
 
@@ -79,10 +97,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Debounced handling of module filter changes
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
-        debounceTime(350),                // wait 350ms after last keystroke
+        debounceTime(350),
         distinctUntilChanged((prev, curr) => {
           const prevId = prev && typeof prev === 'object' ? prev.id : prev;
           const currId = curr && typeof curr === 'object' ? curr.id : curr;
@@ -91,18 +108,13 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         takeUntil(this.destroy$)
       )
       .subscribe(value => {
-        // Skip if still typing (string) — wait for selection or blur
         if (typeof value === 'string') {
           return;
         }
-
-        // null / undefined / allOption → emit null
         if (!value || (value && typeof value === 'object' && value.id === null)) {
           this.moduleTypeChanged.emit(null);
           return;
         }
-
-        // Valid selected option
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.id);
       });
@@ -159,12 +171,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   onModuleKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && this.filteredModuleTypes.length > 0) {
       const first = this.filteredModuleTypes[0];
+      this.isSelecting = true;
       this.moduleControl.setValue(first, { emitEvent: false });
       this.moduleTypeChanged.emit(first.id ?? null);
       event.preventDefault();
     }
 
-    // Optional: start fresh typing if printable char & current is object
     const val = this.moduleControl.value;
     if (
       typeof val === 'object' &&
@@ -180,18 +192,26 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   onModuleSelected(event: any): void {
+    console.log('Option selected:', event.option.value);
+    this.isSelecting = true;
     const selected = event.option.value as ModuleTypeOption | null;
     this.moduleControl.setValue(selected, { emitEvent: false });
-
-    // Immediate emit on selection (better UX)
     this.moduleTypeChanged.emit(selected?.id ?? null);
+
+    setTimeout(() => {
+      this.isSelecting = false;
+    }, 200);
   }
 
   onModuleBlur(): void {
+
+    if (this.isSelecting) {
+      return;
+    }
+
     const value = this.moduleControl.value;
 
     if (typeof value === 'string' && value.trim()) {
-      // Try to match typed string exactly (case-insensitive)
       const matched = this.moduleTypes.find(
         m => m.name.toLowerCase() === value.trim().toLowerCase()
       );
@@ -200,12 +220,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         this.moduleControl.setValue(matched, { emitEvent: false });
         this.moduleTypeChanged.emit(matched.id);
       } else {
-        // No exact match → reset to All
         this.moduleControl.setValue(this.allOption, { emitEvent: false });
         this.moduleTypeChanged.emit(null);
       }
     }
-    // If already object → keep it (no action needed)
   }
 
   isSelectedModule(): boolean {
@@ -218,7 +236,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.moduleTypeChanged.emit(null);
   }
 
-  // ── Rest of your methods (unchanged) ─────────────────────────────
 
   onAdd(): void {
     this.add.emit();
@@ -226,7 +243,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   onSearch(): void {
     this.pageIndex = 0;
-    this.applyFilter();
+    this.search.emit(this.searchText);
+    // Only do client-side filtering if not server-side
+    if (!this.serverSideSearch) {
+      this.applyFilter();
+    }
   }
 
   applyFilter(): void {
@@ -285,17 +306,120 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-  getStatusBadge(status: any) {
-    if (status === true || status === 1) return { text: 'Active', color: 'emerald' };
-    if (status === false || status === 0) return { text: 'Inactive', color: 'rose' };
+  // toggleRowActions(row: any, event: MouseEvent): void {
+  //   const button = event.currentTarget as HTMLElement;
+  //   const rect = button.getBoundingClientRect();
+  //   const spaceBelow = window.innerHeight - rect.bottom;
+  //   const dropdownHeight = 160;
+  //   this.pagedData.forEach(r => {
+  //     if (r !== row) {
+  //       r.showMoreActions = false;
+  //       r.dropdownPosition = null;
+  //     }
+  //   });
 
-    switch (String(status)?.toLowerCase()) {
-      case 'active': return { text: 'Active', color: 'emerald' };
-      case 'inactive': return { text: 'Inactive', color: 'rose' };
-      case 'locked': return { text: 'Locked', color: 'rose' };
-      case 'deleted': return { text: 'Deleted', color: 'slate' };
-      default: return { text: String(status), color: 'gray' };
+  //   const shouldOpenUpward = spaceBelow < dropdownHeight;
+  //   row.dropdownPosition = shouldOpenUpward ? 'top' : 'bottom';
+  //   row.showMoreActions = !row.showMoreActions;
+  // }
+
+  toggleRowActions(row: any, event: MouseEvent): void {
+    const button = event.currentTarget as HTMLElement;
+    const dropdownHeight = 160; // match your max-h
+    const viewportWidth = window.innerWidth;
+
+    // Close other dropdowns
+    this.pagedData.forEach(r => {
+      if (r !== row) {
+        r.showMoreActions = false;
+        r.dropdownPosition = null;
+      }
+    });
+
+    // If already open, close it
+    if (row.showMoreActions) {
+      row.showMoreActions = false;
+      row.dropdownPosition = null;
+      return;
     }
+
+    // Decide dropdown position
+    if (viewportWidth < 850) {
+      // small screens → always bottom
+      row.dropdownPosition = 'top';
+    } else {
+      // full screen → flip if not enough space
+      const rect = button.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+
+      row.dropdownPosition = spaceBelow < dropdownHeight && spaceAbove > dropdownHeight
+        ? 'top'
+        : 'bottom';
+    }
+
+    row.showMoreActions = true;
+  }
+
+  closeRowActions(row: any) {
+    row.showMoreActions = false;
+  }
+  @HostListener('document:click', ['$event'])
+  onClickOutside(event: Event) {
+    const targetElement = event.target as HTMLElement;
+    const clickedInsideDropdown = targetElement.closest('.row-actions-container');
+    const clickedOnButton = targetElement.closest('.ellipsis-btn');
+    if (clickedInsideDropdown || clickedOnButton) return;
+    this.pagedData.forEach(row => row.showMoreActions = false);
+  }
+
+  get isAnyDropdownOpen(): boolean {
+    return this.pagedData.some(row => row.showMoreActions);
+  }
+
+  getStatusBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'active') {
+      return {
+        text: 'Active',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (status === false || status === 0 || value === 'inactive') {
+      return {
+        text: 'Inactive',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'locked') {
+      return {
+        text: 'locked',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+    if (value === 'approved') {
+      return {
+        text: 'Approved',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      };
+    }
+    if (value === 'pending') {
+      return {
+        text: 'Pending',
+        class: 'text-white bg-[#2A5CAA]'
+      };
+    }
+
+    if (value === 'rejected') {
+      return {
+        text: 'Rejected',
+        class: 'text-red-400 bg-[#2A5CAA]/10'
+      };
+    }
+    return {
+      text: String(status),
+      class: 'text-gray-600 bg-gray-200'
+    };
   }
 
   getActionLabel(icon: string): string {
@@ -307,16 +431,83 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       lock_open: 'Unlock',
       block: 'Block',
       check_circle: 'Activate',
+      download: 'View',
+      reset_iso: 'Update Role',
+      vpn_key: 'Reset Password',
+      logout: 'Kill Session'
     };
+
     return map[icon] || '';
   }
 
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
+    // Only do client-side filtering if not server-side
+    if (!this.serverSideSearch) {
+      this.applyFilter();
+    }
   }
 
   getRowNumber(index: number): number {
     return index + 1 + this.pageIndex * this.pageSize;
   }
+
+  getVisibleActions(row: any): any[] {
+    return this.actions.filter(action =>
+      !action.show || action.show(row)
+    );
+  }
+
+  exportToExcel(): void {
+    const exportData = this.filteredData.map(row => {
+      const obj: any = {};
+      this.columns.forEach(col => {
+        if (col.type === 'badge') {
+          obj[col.label] = this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          obj[col.label] = row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          obj[col.label] = row[col.field];
+        }
+      });
+      return obj;
+    });
+
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(exportData);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    XLSX.writeFile(wb, `${this.pageTitle || 'export'}.xlsx`);
+  }
+
+  exportToPDF(): void {
+    if (!this.filteredData.length) return;
+
+    const doc = new jsPDF();
+
+    const head = [this.columns.map(col => col.label)];
+
+    const body = this.filteredData.map(row =>
+      this.columns.map(col => {
+        if (col.type === 'badge') {
+          return this.getStatusBadgeClass(row[col.field]).text;
+        } else if (col.type === 'date') {
+          return row[col.field] ? new Date(row[col.field]).toLocaleDateString() : '';
+        } else {
+          return row[col.field];
+        }
+      })
+    );
+
+    autoTable(doc, {
+      head,
+      body,
+      startY: 20,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [42, 92, 170] },
+    });
+
+    doc.save(`${this.pageTitle || 'export'}.pdf`);
+  }
+
 }

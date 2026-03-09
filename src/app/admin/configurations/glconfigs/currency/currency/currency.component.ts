@@ -1,4 +1,6 @@
-import { Component, OnInit, ViewChild } from "@angular/core";
+import { Component, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { Subject, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
 import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
@@ -15,18 +17,19 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
   styleUrl: "./currency.component.scss",
   standalone: false,
 })
-export class CurrencyComponent implements OnInit {
+export class CurrencyComponent implements OnInit, OnDestroy {
   currencies: any[] = [];
   isLoading = true;
   page: number = 0;
   size: number = 200;
-  sortBy: string = "";
-  direction: string = "asc";
+  sortBy: string = "id";
+  direction: string = "desc";
+
+  private searchSubject = new Subject<string>();
 
 
-  /* TABLE COLUMNS */
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Currency Name", field: "currencyName" },
     {
       label: "Status",
@@ -35,7 +38,6 @@ export class CurrencyComponent implements OnInit {
     },
   ];
 
-  /* ACTIONS (UNCHANGED LOGIC) */
   actions = [
     {
       label: "View",
@@ -59,15 +61,19 @@ export class CurrencyComponent implements OnInit {
     private router: Router,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadCurrencies();
+    this.onSearch();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
   }
 
 
-   refresh() {
-    // this.loadCurrencies(this.page, this.size, this.sortBy, this.direction);
+  refresh() {
     this.loadCurrencies();
   }
 
@@ -76,7 +82,8 @@ export class CurrencyComponent implements OnInit {
 
     this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction).subscribe({
       next: (res: any) => {
-        this.currencies = res.result?.data || [];
+        const allCurr = res.result?.data || [];
+        this.currencies = allCurr.filter((sub: any) => sub.status === true);
         this.isLoading = false;
       },
       error: (err) => {
@@ -89,9 +96,47 @@ export class CurrencyComponent implements OnInit {
     });
   }
 
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
+      return;
+    }
 
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.page = 0;
 
-  /* DIALOG HANDLERS */
+        if (!term?.trim()) {
+          return of(null).pipe(
+            tap(() => this.loadCurrencies())
+          );
+        }
+
+        return this.configService.searchAllCurrencies({
+          page: this.page,
+          size: this.size,
+          sortBy: this.sortBy,
+          direction: this.direction,
+          searchValue: term.trim()
+        });
+      })
+    ).subscribe({
+      next: (res: any) => {
+        if (!res) return;
+        this.currencies = res.data || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Search failed:', err);
+        this.isLoading = false;
+        this.snackbar.alertError(err.error?.message || 'Search failed');
+      }
+    });
+  }
+
   openCurrencyDialog(
     mode: "add" | "view" | "update" | "delete",
     data?: any
@@ -102,34 +147,39 @@ export class CurrencyComponent implements OnInit {
       data: { mode, row: data },
     });
 
-     dialogRef.afterClosed().subscribe(() => this.refresh());
+    dialogRef.afterClosed().subscribe(() => this.refresh());
   }
 
   addCurrency(): void {
     this.openCurrencyDialog("add");
   }
 
-  editCurrency(data: any){
+  editCurrency(data: any) {
     this.openCurrencyDialog("update", data);
   }
 
   viewCurrency(data: any): void {
-    this.openCurrencyDialog("view", data);
+    console.log("view currency", data);
+    this.router.navigate([
+      '/admin/configurations/glconfigs/currency/view',
+      data.id
+    ]);
   }
 
 
-    deleteCurrency(data: any): void {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: "520px",
-        data: {
-          title: "Delete Currency",
-          message: `Are you sure you want to delete "${data.currencyName}"? This action cannot be undone.`,
-          confirmText: "Delete",
-          cancelText: "Cancel",
-        },
-      });
-  
-      dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+  deleteCurrency(data: any): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "520px",
+      data: {
+        title: "Delete Currency",
+        message: `Are you sure you want to delete "${data.currencyName}"? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+      },
+    });
+
+    dialogRef.afterClosed().subscribe({
+      next: (confirmed: boolean) => {
         if (confirmed && data.id) {
           this.configService.deleteCurrency(data.id).subscribe({
             next: (response) => {
@@ -143,7 +193,7 @@ export class CurrencyComponent implements OnInit {
             },
           });
         }
-      });
-    }
-  
+      }
+    });
+  }
 }

@@ -1,0 +1,263 @@
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+    <div class="max-w-7xl mx-auto px-6 py-6">
+        <!-- Page Header -->
+        <div class="mb-6 flex items-start justify-between">
+            <div>
+                <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+                    Engine Context
+                </h4>
+                <p class="text-sm text-gray-500">Add or update engine context</p>
+            </div>
+
+            <button (click)="onCancel()"
+                class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+                ← Back
+            </button>
+        </div>
+
+        <!-- Main Card -->
+        <div class="bg-white rounded-lg border border-blue-200">
+            <div class="px-4 pt-3 pb-1">
+                <h3 class="text-base font-semibold !text-[#2A5CAA]">
+                    {{ mode === 'edit' ? 'Edit Engine Context' : 'Create Engine Context' }}
+                </h3>
+                <p class="text-xs text-gray-500">
+                    {{ mode === 'edit' ? 'Fill in the form below to update an engine context' :
+                    'Fill in the form below to create an engine context' }}
+                </p>
+            </div>
+
+            <!-- Form Container -->
+            <div class="px-6 pt-0.5 pb-6">
+                <form [formGroup]="engineContextForm" class="space-y-4">
+                    <!-- Module Type & Source Type -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Module Type -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+                            <div class="relative flex items-center">
+                                <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">
+                                    <mat-option *ngFor="let module of moduleTypes" [value]="module.id">
+                                        {{ module.moduleName }}
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <div *ngIf="engineContextForm.get('moduleTypeId')?.invalid && engineContextForm.get('moduleTypeId')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Module Type is required
+                            </div>
+                        </div>
+
+                        <!-- Source Type -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Source Type *</label>
+                            <div class="relative flex items-center">
+                                <mat-select formControlName="sourceType" placeholder="Select Source Type">
+                                    <mat-option *ngFor="let type of sourceTypes" [value]="type.value">
+                                        {{ type.label }}
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <!-- <div *ngIf="engineContextForm.get('sourceType')?.invalid && engineContextForm.get('sourceType')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Source Type is required
+                            </div> -->
+                        </div>
+                    </div>
+
+                    <!-- Column Name & Amount Operation -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Column Name -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Column Name *</label>
+                            <div class="relative flex items-center">
+                                <mat-select formControlName="columnName" placeholder="Select Column Name"
+                                    [disabled]="loadingColumns">
+                                    <mat-option *ngIf="loadingColumns" disabled>Loading columns...</mat-option>
+                                    <mat-option *ngFor="let col of amountColumns" [value]="col.columnKey">
+                                        {{ col.displayName }}
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <!-- <div *ngIf="engineContextForm.get('columnName')?.invalid && engineContextForm.get('columnName')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Column Name is required
+                            </div> -->
+                        </div>
+
+                        <!-- Amount Operation -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Amount Operation *</label>
+                            <div class="relative flex items-center">
+                                <mat-select formControlName="operation" placeholder="Select Operation">
+                                    <mat-option *ngFor="let op of amountOperations" [value]="op">
+                                        {{ op }}
+                                    </mat-option>
+                                </mat-select>
+                            </div>
+                            <!-- <div *ngIf="engineContextForm.get('operation')?.invalid && engineContextForm.get('operation')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                Amount Operation is required
+                            </div> -->
+                        </div>
+                    </div>
+
+                    <!-- Operation Value & Description -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Operation Value -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Operation Value</label>
+                            <input type="number" formControlName="operationValue" placeholder="Enter numeric value"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                            <!-- <div *ngIf="engineContextForm.get('operationValue')?.invalid && engineContextForm.get('operationValue')?.touched"
+                                class="text-red-600 text-xs mt-1">
+                                <span *ngIf="engineContextForm.get('operationValue')?.errors?.['required']">Operation
+                                    Value is required</span>
+                                <span *ngIf="engineContextForm.get('operationValue')?.errors?.['min']">Value must be
+                                    greater than 0</span>
+                            </div> -->
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                            <input type="text" formControlName="description" placeholder="Enter description"
+                                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                        </div>
+                    </div>
+
+                    <!-- Boolean Toggles -->
+                    <div class="bg-gray-50 p-4 rounded-lg space-y-3">
+                        <div class="pb-1">
+                            <h4 class="text-lg font-semibold !text-[#2A5CAA]"
+                                style="font-family: Inter, Helvetica, Arial, sans-serif">
+                                Context Features
+                            </h4>
+                            <p class="text-sm text-gray-500">
+                                Enable options that apply to this engine context
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <!-- Active -->
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" formControlName="active"
+                                    class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]" />
+                                <span class="text-sm text-gray-700">Active</span>
+                            </label>
+
+                            <!-- Engage Value Streaming -->
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" formControlName="engageValueStreaming"
+                                    class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]" />
+                                <span class="text-sm text-gray-700">Engage Value Streaming</span>
+                            </label>
+
+                            <!-- Engage Multi-pairer Resolution -->
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" formControlName="engageMultiPairerResolution"
+                                    class="w-4 h-4 accent-[#00a5e4] border-gray-300 rounded focus:ring-2 focus:ring-[#2a5caa]" />
+                                <span class="text-sm text-gray-700">Engage Multi-pairer Resolution</span>
+                            </label>
+                        </div>
+
+                        <!-- Value Streaming Warning Banner -->
+                        <div *ngIf="engineContextForm.get('engageValueStreaming')?.value 
+                            && !engineContextForm.get('engageMultiPairerResolution')?.value"
+                            class="mt-3 bg-amber-50 border border-amber-300 rounded-lg px-5 py-4">
+
+                            <p class="text-sm font-semibold text-amber-800 mb-2">
+                                ⚠️ Engage Value Streaming — Read Before Enabling
+                            </p>
+
+                            <div class="text-xs text-amber-700 space-y-2 leading-relaxed">
+
+                                <p><strong>What this does:</strong>
+                                    Activates a fallback linear scan across all third-party transactions when
+                                    index-based lookup fails.
+                                </p>
+
+                                <p><strong>How records are reconciled:</strong>
+                                    The engine first attempts indexed matching. If no candidates are found,
+                                    it streams through remaining TP records one by one until a match is found
+                                    or all are exhausted.
+                                </p>
+
+                                <p><strong>When to enable:</strong>
+                                    Use only when TPI logic cannot be indexed (e.g. dynamic operators like
+                                    CONTAINS or REGEX).
+                                </p>
+
+                                <p class="text-green-700">
+                                    ✅ <strong>Best Case:</strong> Index handles most matches. Streaming is rare.
+                                </p>
+
+                                <p class="text-red-700">
+                                    ❌ <strong>Worst Case:</strong> High index miss rate → O(n²) scans.
+                                    Large datasets may timeout.
+                                </p>
+
+                                <p class="font-semibold text-red-800">
+                                    ⚠️ Risk: Severe performance degradation and non-deterministic matching.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Multi-Pairer Resolution Warning Banner -->
+                        <div *ngIf="engineContextForm.get('engageMultiPairerResolution')?.value 
+                            && !engineContextForm.get('engageValueStreaming')?.value"
+                            class="mt-3 bg-amber-50 border border-amber-300 rounded-lg px-5 py-4">
+
+                            <p class="text-sm font-semibold text-amber-800 mb-2">
+                                ⚠️ Multi-Pairer Resolution — Read Before Enabling
+                            </p>
+
+                            <div class="text-xs text-amber-700 space-y-2 leading-relaxed">
+
+                                <p><strong>What this does:</strong>
+                                    Exhausts all structural candidates for a core transaction before marking it unmatched.
+                                </p>
+
+                                <p><strong>How records are reconciled:</strong>
+                                    All TP records matching the TPI are collected and checked against
+                                    matching rules (amount tolerance, GL, rule checks). First valid match wins.
+                                </p>
+
+                                <p><strong>When to enable:</strong>
+                                    When multiple TP records share the same pairing field and
+                                    MRC fields distinguish the correct match.
+                                </p>
+
+                                <p class="text-green-700">
+                                    ✅ <strong>Best Case:</strong> First candidate matches → minimal impact.
+                                </p>
+
+                                <p class="text-red-700">
+                                    ❌ <strong>Worst Case:</strong> Large candidate buckets →
+                                    performance degrades proportionally to bucket size × failure rate.
+                                </p>
+
+                                <p class="font-semibold text-red-800">
+                                    ⚠️ Risk: Slower execution and potentially misleading failure reasons.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button type="button" (click)="onCancel()" class="w-32 h-10 text-sm font-medium text-red-400
+                            border border-red-600 rounded-md hover:bg-red-50 transition">
+                            Cancel
+                        </button>
+                        <button type="button" (click)="onSubmit()" [disabled]="loading || !engineContextForm.valid"
+                            class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md
+                            hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
+                            {{ loading ? 'Saving...' : (mode === 'edit' ? 'Update' : 'Submit') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,12 +1,12 @@
-<section class="min-h-screen  pt-20 pl-0 lg:pl-64 transition-all">
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
     <!-- Page Header -->
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="banner-title">
+        <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
           {{ selectedReconType }} Reconciliation
-        </h1>
-        <p class="banner-subtitle ">
+        </h2>
+        <p class="text-sm text-gray-500">
           Manage {{ selectedReconType }} Reconciliation
         </p>
       </div>
@@ -19,27 +19,13 @@
           <i-feather name="refresh-cw" class="w-4 h-4"></i-feather>
           {{ isLoading ? 'Loading...' : 'Refresh' }}
         </button>
-
-        <!-- Export -->
-        <button class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition"
-          style="background-color: #2a5caa">
-          <i-feather name="download" class="w-4 h-4"></i-feather>
-          Export
-        </button>
       </div>
     </div>
 
     <!-- Summary Cards -->
-    <!-- <div class="kpi-grid">
-      <app-recon-dashboard-card
-        *ngFor="let card of cardList"
-        [cardData]="card" 
-        (click)="generateExcelReport(card)">
-      </app-recon-dashboard-card>
-    </div> -->
     <div class="kpi-wrapper">
       <div class="parent-container" *ngFor="let container of parentContainers">
-        <app-recon-dashboard-card *ngFor="let card of container" [cardData]="card" (click)="generateExcelReport(card)">
+        <app-recon-dashboard-card *ngFor="let card of container" [cardData]="card" (click)="handleCardClick(card)">
         </app-recon-dashboard-card>
       </div>
     </div>
@@ -48,43 +34,52 @@
     <div class="bg-white rounded-xl border p-4 mb-6">
       <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-          <!-- Date Picker -->
-          <div class="md:col-span-1 relative">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-            <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-              placeholder="Select reconciliation date"
-              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[42px] focus:ring-1 focus:ring-blue-500 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
-          </div>
 
           <!-- Recon Type -->
           <div class="md:col-span-1">
             <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
-            <select
-              class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
-              [value]="selectedReconType" (change)="onReconTypeChange($event.target.value)">
-              <option value="" disabled hidden>Select recon type</option>
-              <option *ngFor="let reconType of reconTypes" [value]="reconType">
+            <mat-select [disabled]="isViewOnlyMode" formControlName="reconType"
+              (selectionChange)="onReconTypeChange($event.value)" placeholder="Select Recon Type">
+              <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
                 {{ reconType }}
-              </option>
-            </select>
+              </mat-option>
+            </mat-select>
           </div>
 
           <!-- Module Type -->
-          <div class="md:col-span-1">
+          <div class="md:col-span-1 relative flex flex-col">
             <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
-            <select formControlName="moduleTypeId" (change)="onModuleTypeChange($event.target.value)"
-              class="w-full rounded-lg border border-gray-300 h-[42px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
-              <option value="" disabled hidden>Select Module Type</option>
-              <option *ngFor="let module of moduleTypes" [value]="module.id">
-                {{ module.moduleName }}
-              </option>
-            </select>
+            <mat-select [disabled]="isViewOnlyMode" formControlName="moduleTypeId"
+              (selectionChange)="onModuleTypeChange($event.value)" placeholder="Select Module Type">
+              <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+                {{ moduleType.name }}
+              </mat-option>
+            </mat-select>
           </div>
 
-          <!-- Initiate Button -->
-          <div class="md:col-span-1 flex justify-start md:justify-end">
+          <!-- Session: only shows if module has sessions -->
+          <div *ngIf="selectedModuleType?.hasSessions" class="md:col-span-1 relative flex flex-col">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Session</label>
+            <mat-select [disabled]="isViewOnlyMode" formControlName="sessionId" placeholder="Select Session">
+              <mat-option *ngFor="let session of sessions" [value]="session.id">
+                {{ session.sessionName  }}
+              </mat-option>
+            </mat-select>
+          </div>
+
+          <!-- Date Picker -->
+          <div class="md:col-span-1 relative">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+            <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
+              [disabled]="isViewOnlyMode" placeholder="Select reconciliation date"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+              focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+          </div>
+
+          <!-- Initiate Button - Hidden in view-only mode -->
+          <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
             <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
-              class="w-full md:w-[140px] h-[42px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
               style="background-color: #2a5caa">
               <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
               {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
@@ -92,6 +87,13 @@
           </div>
         </div>
       </form>
+    </div>
+
+    <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+      <div class="flex items-center gap-2">
+        <span class="text-blue-600">ℹ️</span>
+        <span class="text-sm text-blue-800">You are viewing a read-only snapshot of this reconciliation.</span>
+      </div>
     </div>
 
     <!--Single-GL Module  Tabs -->
@@ -126,19 +128,20 @@
     <div class="flex flex-wrap gap-2 mb-4">
       <button *ngFor="let tab of allStatusTabs" (click)="onTabChange(tab)"
         [class]="activeTab === tab 
-          ? 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
-          : 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
+          ? '!flex !items-center gap-2 !px-4 !py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
+          : '!flex !items-center gap-2 !px-4 !py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
         <img [src]="'assets/images/' + getTabIcon(tab)" [alt]="tab + ' Icon'" class="w-4 h-4" />
         {{ tab }}
       </button>
     </div>
 
-    <!-- Single / Default Module Table Component -->
-    <app-recon-dashboard-table [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()" [data]="tableData"
-      [columns]="displayedColumns" [columnPreferenceData]="columnPreferenceData" [actions]="displayedActions"
-      [pageIndex]="currentPage" [pageSize]="pageSize" [totalElements]="totalElements"
-      (pageChange)="onPageChange($event)" (triggerAnalytics)="getTransactionAnalytics()"
-      (columnsChanged)="onColumnsChanged($event)">
+    <!-- Table Component -->
+    <app-recon-dashboard-table #reconTable [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()" [activeTab]="activeTab"
+      [data]="tableData" [columns]="displayedColumns" [columnPreferenceData]="columnPreferenceData" [actions]="actions"
+      [pageIndex]="currentPage" [pageSize]="pageSize" [totalElements]="totalElements" [form]="dateForm.valid"
+      (pageChange)="onPageChange($event)" (triggerAnalytics)="runPostReconLoad()" (search)="updateSearch($event, activeTab)"
+      (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"               
+      (moduleTypeChanged)="onSourceFilterChange($event)">
     </app-recon-dashboard-table>
 
     }

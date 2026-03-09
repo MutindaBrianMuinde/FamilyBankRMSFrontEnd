@@ -1,19 +1,18 @@
-<section class="min-h-screen bg-gray-100 pt-20 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-6xl mx-auto px-6">
+<section class="min-h-screen bg-gray-100 pt-23 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-9xl mx-auto px-6">
 
     <!-- Page Header -->
     <div class="mb-6 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          {{ mode === 'view' ? 'View Matching Configuration' : (mode === 'edit' ? 'Edit Matching Configuration' : 'Add Matching Configuration') }}
+          {{ mode === 'view' ? 'View Matching Configuration' : (mode === 'edit' ? 'Edit Matching Configuration' : 
+          'Add Matching Configuration') }}
         </h4>
-        <p class="text-xs text-gray-500">Configure matching rules and pair identifiers</p>
+        <p class="text-sm text-gray-500">Configure matching rules and pair identifiers</p>
       </div>
 
-      <button
-        (click)="onCancel()"
-        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA] hover:bg-[#1F4E8C] transition"
-      >
+      <button (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA] hover:bg-[#1F4E8C] transition">
         ← Back
       </button>
     </div>
@@ -22,12 +21,15 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' : 'Create Matching Configuration' }}
+          {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' : 
+          'Create Matching Configuration' }}
         </h3>
         <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 'View details of this configuration' : 'Fill in the details to create a new configuration' }}
+          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 
+          'View details of this configuration' : 'Fill in the details to create a new configuration' }}
         </p>
-        <span *ngIf="draftSaved && mode !== 'view'" class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+        <span *ngIf="draftSaved && mode !== 'view'"
+          class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
           Draft auto-saved
         </span>
       </div>
@@ -40,37 +42,37 @@
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Config Name *</label>
               <input type="text" formControlName="matchingConfigName" [disabled]="mode === 'view'"
-                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                     placeholder="Enter Config Name">
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter Config Name">
               <div *ngIf="step1Form.get('matchingConfigName')?.invalid && step1Form.get('matchingConfigName')?.touched"
-                   class="text-red-600 text-xs mt-1">
+                class="text-red-600 text-xs mt-1">
                 <span *ngIf="step1Form.get('matchingConfigName')?.hasError('required')">Config Name is required</span>
-                <span *ngIf="step1Form.get('matchingConfigName')?.hasError('maxlength')">Maximum 100 characters allowed</span>
+                <span *ngIf="step1Form.get('matchingConfigName')?.hasError('maxlength')">Maximum 100 characters
+                  allowed</span>
               </div>
             </div>
 
             <!-- Module Type -->
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <select formControlName="moduleTypeId" [disabled]="mode === 'view'"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                <option value="">Select Module Type</option>
-                <option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type" [disabled]="mode === 'view'"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <mat-option value="">Select Module Type</mat-option>
+                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
                   {{ moduleType.name }}
-                </option>
-              </select>
+                </mat-option>
+              </mat-select>
               <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
               <div *ngIf="step1Form.get('moduleTypeId')?.invalid && step1Form.get('moduleTypeId')?.touched"
-                   class="text-red-600 text-xs mt-1">
+                class="text-red-600 text-xs mt-1">
                 Module Type is required
               </div>
             </div>
           </div>
 
           <div class="flex justify-end mt-4">
-            <button (click)="changeStep(1)"
-                    [disabled]="loading || (mode !== 'view' && !step1Form.valid)"
-                    class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
+            <button (click)="changeStep(1)" [disabled]="loading || (mode !== 'view' && !step1Form.valid)"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
               Next
             </button>
           </div>
@@ -80,7 +82,9 @@
         <div *ngIf="currentStep === 2">
           <div class="mb-4">
             <span class="text-base font-semibold text-blue-800 flex items-center">
-              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
                 <polyline points="9 11 12 14 22 4"></polyline>
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
               </svg>
@@ -91,64 +95,106 @@
 
           <div *ngIf="mode !== 'view'">
             <form [formGroup]="pairIdentifierForm" class="space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Source Column *</label>
-                  <select formControlName="sourceColumn"
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                    <option value="">Select Source Column</option>
-                    <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
-                      {{ col.headerName }} ({{ col.columnName }})
-                    </option>
-                  </select>
-                  <div *ngIf="pairIdentifierForm.get('sourceColumn')?.invalid && pairIdentifierForm.get('sourceColumn')?.touched" class="text-red-600 text-xs mt-1">
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Source Column*
+                  </label>
+
+                  <div class="relative flex items-center">
+                    <input type="text" [readonly]="mode === 'view'" formControlName="sourceColumnSearch"
+                      [matAutocomplete]="autoSource" placeholder="Select Source Column..." class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
+                    placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+
+                    <!-- Dropdown arrow -->
+                    <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                      class="w-3 h-3 absolute right-3 pointer-events-none" />
+
+                    <mat-autocomplete #autoSource="matAutocomplete" [displayWith]="displayColumn"
+                      (optionSelected)="onPairSourceSelected($event.option.value)" [panelWidth]="'350px'">
+                      <mat-option *ngFor="let col of filteredPairSourceColumns$ | async" [value]="col">
+                        {{ col.headerName }} ({{ col.columnName }})
+                      </mat-option>
+                    </mat-autocomplete>
+                  </div>
+
+                  <div *ngIf="
+              pairIdentifierForm.get('sourceColumnSearch')?.invalid &&
+              pairIdentifierForm.get('sourceColumnSearch')?.touched
+            " class="text-red-600 text-xs mt-1">
                     Source Column is required
                   </div>
                 </div>
+                
                 <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Destination Column *</label>
-                  <select formControlName="destinationColumn"
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                    <option value="">Select Destination Column</option>
-                    <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
-                      {{ col.headerName }} ({{ col.columnName }})
-                    </option>
-                  </select>
-                  <div *ngIf="pairIdentifierForm.get('destinationColumn')?.invalid && pairIdentifierForm.get('destinationColumn')?.touched" class="text-red-600 text-xs mt-1">
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Destination Column *
+                  </label>
+
+                  <div class="relative flex items-center">
+                    <input type="text" [readonly]="mode === 'view'" formControlName="destinationColumnSearch"
+                      [matAutocomplete]="autoDestination" placeholder="Select Destination Column..." class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
+                    placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+
+                    <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                      class="w-3 h-3 absolute right-3 pointer-events-none" />
+
+                    <mat-autocomplete #autoDestination="matAutocomplete"
+                      (optionSelected)="onPairDestinationSelected($event.option.value)" [displayWith]="displayColumn"
+                      [panelWidth]="'350px'">
+                      <mat-option *ngFor="let col of filteredPairDestinationColumns$ | async" [value]="col">
+                        {{ col.headerName }} ({{ col.columnName }})
+                      </mat-option>
+                    </mat-autocomplete>
+                  </div>
+
+                  <div *ngIf="
+              pairIdentifierForm.get('destinationColumnSearch')?.invalid &&
+              pairIdentifierForm.get('destinationColumnSearch')?.touched
+            " class="text-red-600 text-xs mt-1">
                     Destination Column is required
                   </div>
                 </div>
+                
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                  <select formControlName="operator"
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Operator</option>
-                    <option *ngFor="let op of operators" [value]="op">
+                  <mat-select formControlName="operator" placeholder="Select Operator"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let op of operators" [value]="op">
                       {{ op }}
-                    </option>
-                  </select>
-                  <div *ngIf="pairIdentifierForm.get('operator')?.invalid && pairIdentifierForm.get('operator')?.touched" class="text-red-600 text-xs mt-1">
+                    </mat-option>
+                  </mat-select>
+                  <div
+                    *ngIf="pairIdentifierForm.get('operator')?.invalid && pairIdentifierForm.get('operator')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Operator is required
                   </div>
                 </div>
-                <div>
+                
+                <!-- Value field - shown only for operators that need it -->
+                <div *ngIf="shouldShowValueField(pairIdentifierForm.get('operator')?.value)">
                   <label class="block text-xs font-medium text-gray-600 mb-1">Value</label>
                   <input type="text" formControlName="value"
-                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                         placeholder="Enter Value">
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter Value">
                 </div>
-                <div>
+                
+                <!-- Group field - shown only for operators that need it -->
+                <div *ngIf="shouldShowGroupField(pairIdentifierForm.get('operator')?.value)">
                   <label class="block text-xs font-medium text-gray-600 mb-1">Group *</label>
                   <input type="number" formControlName="group" min="0"
-                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                         placeholder="Enter Group">
-                  <div *ngIf="pairIdentifierForm.get('group')?.invalid && pairIdentifierForm.get('group')?.touched" class="text-red-600 text-xs mt-1">
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter Group">
+                  <div *ngIf="pairIdentifierForm.get('group')?.invalid && pairIdentifierForm.get('group')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Group is required and must be >= 0
                   </div>
                 </div>
               </div>
-              <div class="flex justify-end mt-4">
-                <button type="button" (click)="addPairIdentifierToPreview()" class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 flex items-center space-x-2">
+              
+              <div class="flex justify-end mt-4 mb-1">
+                <button type="button" (click)="addPairIdentifierToPreview()"
+                  class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
                   <span>{{ isEditingPair ? 'Update Pair Identifier' : 'Add Pair Identifier to Preview' }}</span>
                 </button>
               </div>
@@ -156,24 +202,20 @@
           </div>
 
           <div *ngIf="pairIdentifiersPreview.length > 0">
-            <app-dynamic-tables
-              [columns]="pairColumns"
-              [data]="pairIdentifiersPreview"
-              [actions]="pairActions"
-              [showSearch]="false"
-              [buttons]="[]"
-              [showAddButton]="false"
-            ></app-dynamic-tables>
+            <app-dynamic-tables [columns]="pairColumns" [data]="pairIdentifiersPreview" [actions]="pairActions"
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false"></app-dynamic-tables>
           </div>
           <div *ngIf="pairIdentifiersPreview.length === 0" class="text-center text-gray-500 py-8">
             No pair identifiers configured.
           </div>
 
           <div class="flex justify-between mt-6">
-            <button (click)="changeStep(-1)" class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+            <button (click)="changeStep(-1)"
+              class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
               Prev
             </button>
-            <button (click)="changeStep(1)" class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800">
+            <button (click)="changeStep(1)"
+              class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA]">
               Next
             </button>
           </div>
@@ -183,7 +225,9 @@
         <div *ngIf="currentStep === 3">
           <div class="mb-4">
             <span class="text-base font-semibold text-blue-800 flex items-center">
-              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
                 <polyline points="9 11 12 14 22 4"></polyline>
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
               </svg>
@@ -194,93 +238,262 @@
 
           <div *ngIf="mode !== 'view'">
             <form [formGroup]="ruleForm" class="space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Rule Name *</label>
                   <input type="text" formControlName="matchingRuleName"
-                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                         placeholder="Enter Rule Name">
-                  <div *ngIf="ruleForm.get('matchingRuleName')?.invalid && ruleForm.get('matchingRuleName')?.touched" class="text-red-600 text-xs mt-1">
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter Rule Name">
+                  <div *ngIf="ruleForm.get('matchingRuleName')?.invalid && ruleForm.get('matchingRuleName')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Rule Name is required
                   </div>
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Source Column *</label>
-                  <select formControlName="sourceColumn"
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                    <option value="">Select Source Column</option>
-                    <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
-                      {{ col.headerName }} ({{ col.columnName }})
-                    </option>
-                  </select>
-                  <div *ngIf="ruleForm.get('sourceColumn')?.invalid && ruleForm.get('sourceColumn')?.touched" class="text-red-600 text-xs mt-1">
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Source Column*
+                  </label>
+
+                  <div class="relative flex items-center">
+                    <input type="text" [readonly]="mode === 'view'" formControlName="sourceColumnSearch"
+                      [matAutocomplete]="autoSource" placeholder="Select Source Column..." class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
+                    placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+
+                    <!-- Dropdown arrow -->
+                    <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                      class="w-3 h-3 absolute right-3 pointer-events-none" />
+
+                    <mat-autocomplete #autoSource="matAutocomplete" [displayWith]="displayColumn" [panelWidth]="'350px'"
+                      (optionSelected)="onSourceColumnSelected($event)">
+                      <mat-option *ngFor="let col of filteredRuleSourceColumns$ | async" [value]="col">
+                        {{ col.headerName }} ({{ col.columnName }})
+                      </mat-option>
+                    </mat-autocomplete>
+                  </div>
+
+                  <div *ngIf="ruleForm.get('sourceColumnSearch')?.invalid && ruleForm.get('sourceColumnSearch')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Source Column is required
                   </div>
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Destination Column *</label>
-                  <select formControlName="destinationColumn"
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                    <option value="">Select Destination Column</option>
-                    <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
-                      {{ col.headerName }} ({{ col.columnName }})
-                    </option>
-                  </select>
-                  <div *ngIf="ruleForm.get('destinationColumn')?.invalid && ruleForm.get('destinationColumn')?.touched" class="text-red-600 text-xs mt-1">
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Destination Column *
+                  </label>
+
+                  <div class="relative flex items-center">
+                    <input type="text" [readonly]="mode === 'view'" formControlName="destinationColumnSearch"
+                      [matAutocomplete]="autoDestination" placeholder="Select Destination Column..." class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
+                    placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+
+                    <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                      class="w-3 h-3 absolute right-3 pointer-events-none" />
+
+                    <mat-autocomplete #autoDestination="matAutocomplete" [displayWith]="displayColumn"
+                      [panelWidth]="'350px'" (optionSelected)="onDestinationColumnSelected($event)">
+                      <mat-option *ngFor="let col of filteredRuleDestinationColumns$ | async" [value]="col">
+                        {{ col.headerName }} ({{ col.columnName }})
+                      </mat-option>
+                    </mat-autocomplete>
+                  </div>
+
+                  <div *ngIf="ruleForm.get('destinationColumnSearch')?.invalid && ruleForm.get('destinationColumnSearch')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Destination Column is required
                   </div>
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                  <select formControlName="operator"
-                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <option value="">Select Operator</option>
-                    <option *ngFor="let op of operators" [value]="op">
+                  <mat-select formControlName="operator" placeholder="Select Operator"
+                    class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option *ngFor="let op of operators" [value]="op">
                       {{ op }}
-                    </option>
-                  </select>
-                  <div *ngIf="ruleForm.get('operator')?.invalid && ruleForm.get('operator')?.touched" class="text-red-600 text-xs mt-1">
+                    </mat-option>
+                  </mat-select>
+                  <div *ngIf="ruleForm.get('operator')?.invalid && ruleForm.get('operator')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Operator is required
                   </div>
                 </div>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Value</label>
                   <input type="text" formControlName="value"
-                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                         placeholder="Enter Value">
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter Value">
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Group *</label>
                   <input type="number" formControlName="group" min="0"
-                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                         placeholder="Enter Group">
-                  <div *ngIf="ruleForm.get('group')?.invalid && ruleForm.get('group')?.touched" class="text-red-600 text-xs mt-1">
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter Group">
+                  <!-- <div *ngIf="ruleForm.get('group')?.invalid && ruleForm.get('group')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Group is required and must be >= 0
-                  </div>
+                  </div> -->
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Tolerance *</label>
                   <input type="number" formControlName="tolerance" min="0"
-                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                         placeholder="Enter Tolerance">
-                  <div *ngIf="ruleForm.get('tolerance')?.invalid && ruleForm.get('tolerance')?.touched" class="text-red-600 text-xs mt-1">
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter Tolerance">
+                  <div *ngIf="ruleForm.get('tolerance')?.invalid && ruleForm.get('tolerance')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Tolerance is required and must be >= 0
                   </div>
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Priority *</label>
                   <input type="number" formControlName="priority" min="0"
-                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                         placeholder="Enter Priority">
-                  <div *ngIf="ruleForm.get('priority')?.invalid && ruleForm.get('priority')?.touched" class="text-red-600 text-xs mt-1">
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                    placeholder="Enter Priority">
+                  <div *ngIf="ruleForm.get('priority')?.invalid && ruleForm.get('priority')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Priority is required and must be >= 0
                   </div>
                 </div>
               </div>
+
+              <!-- Conditions Section -->
+              <div class="border-t border-gray-200 pt-4 mt-4">
+                <div class="flex items-center justify-between mb-4">
+                  <div class="mb-4">
+                    <span class="text-base font-semibold text-blue-800 flex items-center">
+                      <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                      </svg>
+                      Match Conditions (Optional)
+                    </span>
+                    <p class="text-xs text-gray-500 mt-1">Add conditions to refine the matching rule</p>
+                  </div>
+                  <button type="button" (click)="openConditionForm()"
+                    class="px-3 py-1.5 text-sm bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 flex items-center gap-1.5 border border-blue-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Condition
+                  </button>
+                </div>
+
+                <!-- Condition Form (hidden by default) -->
+                <div *ngIf="showConditionForm" class="p-4 rounded-lg mb-4">
+                  <form [formGroup]="conditionForm" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <!-- Sequence Order (disabled, auto-calculated) -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Sequence Order</label>
+                        <input type="number" formControlName="sequenceOrder" readonly
+                          class="w-full h-10 px-3 text-sm bg-gray-100 border border-gray-300 rounded-md text-gray-600 cursor-not-allowed">
+                      </div>
+
+                      <!-- Applied To -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Applied To *</label>
+                        <mat-select formControlName="appliedTo" placeholder="Select Source Type"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                          <mat-option value="SOURCE">Source</mat-option>
+                          <mat-option value="DESTINATION">Destination</mat-option>
+                        </mat-select>
+                        <div *ngIf="conditionForm.get('appliedTo')?.invalid && conditionForm.get('appliedTo')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Source Type is required
+                        </div>
+                      </div>
+
+                      <!-- Column Name (shown when applyToSpecificColumn is true) -->
+                      <div *ngIf="conditionForm.get('applyToSpecificColumn')?.value">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Column Name *</label>
+                        <mat-select formControlName="columnName" placeholder="Select column"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                          <mat-option *ngFor="let col of columns" [value]="col.columnName">
+                            {{ col.headerName }} ({{ col.columnName }})
+                          </mat-option>
+                        </mat-select>
+                        <div *ngIf="conditionForm.get('columnName')?.invalid && conditionForm.get('columnName')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Column Name is required
+                        </div>
+                      </div>
+
+                      <!-- Operator -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
+                        <mat-select formControlName="operator" placeholder="Select Operator"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                          <mat-option *ngFor="let op of conditionOperators" [value]="op">
+                            {{ op }}
+                          </mat-option>
+                        </mat-select>
+                        <div *ngIf="conditionForm.get('operator')?.invalid && conditionForm.get('operator')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Operator is required
+                        </div>
+                      </div>
+
+                      <!-- Condition Value (required for all operators except IS_EMPTY) -->
+                      <div *ngIf="!isValueOptional()">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Condition Value *</label>
+                        <input type="text" formControlName="conditionValue"
+                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900"
+                          placeholder="Enter value">
+                        <div *ngIf="conditionForm.get('conditionValue')?.invalid && conditionForm.get('conditionValue')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Condition Value is required
+                        </div>
+                      </div>
+
+                      <!-- Logical Operator -->
+                      <div *ngIf="(conditionForm.get('sequenceOrder')?.value || 0) > 0">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Logical Operator *</label>
+                        <mat-select formControlName="logicalOperator" placeholder="Select Logical Operator"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                          <mat-option value="AND">AND</mat-option>
+                          <mat-option value="OR">OR</mat-option>
+                        </mat-select>
+                        <div *ngIf="conditionForm.get('logicalOperator')?.invalid && conditionForm.get('logicalOperator')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Logical Operator is required
+                        </div>
+                      </div>
+
+                      <!-- Apply To Specific Column (checkbox) -->
+                      <div class="flex items-center h-22">
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                          <input type="checkbox" formControlName="applyToSpecificColumn" class="rounded border-gray-300">
+                          <span>Apply to specific column</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2">
+                      <button type="button" (click)="cancelConditionForm()"
+                        class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50">
+                        Cancel
+                      </button>
+                      <button type="button" (click)="addConditionToRule()"
+                        class="px-4 py-2 bg-[#00A5E4] text-white rounded-md hover:bg-[#2A5CAA]">
+                        {{ isEditingCondition ? 'Update Condition' : 'Add Condition' }}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- Conditions Table -->
+                <div *ngIf="ruleConditions.length > 0" class="mt-4">
+                  <app-dynamic-tables [columns]="conditionColumns" [data]="ruleConditions" [actions]="conditionActions"
+                    [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false">
+                  </app-dynamic-tables>
+                </div>
+                <div *ngIf="ruleConditions.length === 0 && !showConditionForm" class="text-center text-gray-500 py-4 bg-gray-50 rounded-lg">
+                  No conditions added. Click "Add Condition" to create one.
+                </div>
+              </div>
+
               <div class="flex justify-end mt-4">
-                <button type="button" (click)="addRuleToPreview()" class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 flex items-center space-x-2">
+                <button type="button" (click)="addRuleToPreview()"
+                  class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
                   <span>{{ isEditingRule ? 'Update Rule' : 'Add Rule to Preview' }}</span>
                 </button>
               </div>
@@ -288,130 +501,128 @@
           </div>
 
           <div *ngIf="rulesPreview.length > 0">
-            <app-dynamic-tables
-              [columns]="ruleColumns"
-              [data]="rulesPreview"
-              [actions]="ruleActions"
-              [showSearch]="false"
-              [buttons]="[]"
-              [showAddButton]="false"
-            ></app-dynamic-tables>
+            <app-dynamic-tables [columns]="ruleColumns" [data]="rulesPreview" [actions]="ruleActions"
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false">
+            </app-dynamic-tables>
           </div>
           <div *ngIf="rulesPreview.length === 0" class="text-center text-gray-500 py-8">
             No rules configured.
           </div>
 
           <div class="flex justify-between mt-6">
-            <button (click)="changeStep(-1)" class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+            <button (click)="changeStep(-1)"
+              class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
               Prev
             </button>
-            <button (click)="changeStep(1)" class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800">
+            <button (click)="changeStep(1)"
+              class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA]">
               Next
             </button>
           </div>
         </div>
-<!-- Step 4: Duplicate Keys -->
-<div *ngIf="currentStep === 4">
-  <div class="mb-4">
-    <span class="text-base font-semibold text-blue-800 flex items-center">
-      <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="9 11 12 14 22 4"></polyline>
-        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-      </svg>
-      Duplicate Keys
-    </span>
-    <p class="text-xs text-gray-500 mt-1">Configured duplicate keys for this matching configuration</p>
-  </div>
+        <!-- Step 4: Duplicate Keys -->
+        <div *ngIf="currentStep === 4">
+          <div class="mb-4">
+            <span class="text-base font-semibold text-blue-800 flex items-center">
+              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <polyline points="9 11 12 14 22 4"></polyline>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+              Duplicate Keys
+            </span>
+            <p class="text-xs text-gray-500 mt-1">Configured duplicate keys for this matching configuration</p>
+          </div>
 
-  <div *ngIf="mode !== 'view'">
-    <form [formGroup]="duplicateForm" class="space-y-6">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div *ngIf="mode !== 'view'">
+            <form [formGroup]="duplicateForm" class="space-y-6">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-        <!-- Source Columns -->
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Source Columns *</label>
-          <mat-select multiple formControlName="sourceColumns"
-                      placeholder="Select source columns"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-            <!-- Select All -->
-            <mat-option (click)="toggleAllSource(); $event.stopPropagation()" class="text-cyan-600">
-              <mat-pseudo-checkbox [state]="getSourceAllState()" color="primary"></mat-pseudo-checkbox>
-              <span class="ml-2 text-gray-900">Select All</span>
-            </mat-option>
-            <mat-option *ngFor="let col of getFilteredSourceColumns()" [value]="col.columnName" class="text-gray-900">
-              {{ col.headerName }} ({{ col.columnName }})
-            </mat-option>
-          </mat-select>
-          <div *ngIf="duplicateForm.get('sourceColumns')?.invalid && duplicateForm.get('sourceColumns')?.touched"
-               class="text-red-600 text-xs mt-1">
-            At least one source column is required
+                <!-- Source Columns -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Source Columns *</label>
+                  <mat-select multiple formControlName="sourceColumns" placeholder="Select source columns"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <!-- Select All -->
+                    <mat-option (click)="toggleAllSource(); $event.stopPropagation()" class="text-cyan-600">
+                      <mat-pseudo-checkbox [state]="getSourceAllState()" color="primary"></mat-pseudo-checkbox>
+                      <span class="ml-2 text-gray-900">Select All</span>
+                    </mat-option>
+                    <mat-option *ngFor="let col of getFilteredSourceColumns()" [value]="col.columnName"
+                      class="text-gray-900">
+                      {{ col.headerName }} ({{ col.columnName }})
+                    </mat-option>
+                  </mat-select>
+                  <div
+                    *ngIf="duplicateForm.get('sourceColumns')?.invalid && duplicateForm.get('sourceColumns')?.touched"
+                    class="text-red-600 text-xs mt-1">
+                    At least one source column is required
+                  </div>
+                </div>
+
+                <!-- Destination Columns -->
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Destination Columns *</label>
+                  <mat-select multiple formControlName="destinationColumns" placeholder="Select destination columns"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <!-- Select All -->
+                    <mat-option (click)="toggleAllDestination(); $event.stopPropagation()" class="text-cyan-600">
+                      <mat-pseudo-checkbox [state]="getDestinationAllState()" color="primary"></mat-pseudo-checkbox>
+                      <span class="ml-2 text-gray-900">Select All</span>
+                    </mat-option>
+                    <mat-option *ngFor="let col of getFilteredDestinationColumns()" [value]="col.columnName"
+                      class="text-gray-900">
+                      {{ col.headerName }} ({{ col.columnName }})
+                    </mat-option>
+                  </mat-select>
+                  <div
+                    *ngIf="duplicateForm.get('destinationColumns')?.invalid && duplicateForm.get('destinationColumns')?.touched"
+                    class="text-red-600 text-xs mt-1">
+                    At least one destination column is required
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="flex justify-end mt-4">
+                <button type="button" (click)="addDuplicateToPreview()"
+                  class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] transition">
+                  {{ isEditingDuplicate ? 'Update Duplicate Keys' : 'Add Duplicate Keys to Preview' }}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Preview and navigation – unchanged -->
+          <div *ngIf="duplicateKeysPreview">
+            <app-dynamic-tables [columns]="duplicateColumns" [data]="duplicateKeysPreview ? [duplicateKeysPreview] : []"
+              [actions]="duplicateActions" [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false"
+              [showAddButton]="false"></app-dynamic-tables>
+          </div>
+
+          <div *ngIf="!duplicateKeysPreview" class="text-center text-gray-500 py-8">
+            No duplicate keys configured.
+          </div>
+
+          <div class="flex justify-between mt-6">
+            <button (click)="changeStep(-1)"
+              class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50 transition">
+              Prev
+            </button>
+            <button (click)="changeStep(1)"
+              class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] transition">
+              Next
+            </button>
           </div>
         </div>
-
-        <!-- Destination Columns -->
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Destination Columns *</label>
-          <mat-select multiple formControlName="destinationColumns"
-                      placeholder="Select destination columns"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-            <!-- Select All -->
-            <mat-option (click)="toggleAllDestination(); $event.stopPropagation()" class="text-cyan-600">
-              <mat-pseudo-checkbox [state]="getDestinationAllState()" color="primary"></mat-pseudo-checkbox>
-              <span class="ml-2 text-gray-900">Select All</span>
-            </mat-option>
-            <mat-option *ngFor="let col of getFilteredDestinationColumns()" [value]="col.columnName" class="text-gray-900">
-              {{ col.headerName }} ({{ col.columnName }})
-            </mat-option>
-          </mat-select>
-          <div *ngIf="duplicateForm.get('destinationColumns')?.invalid && duplicateForm.get('destinationColumns')?.touched"
-               class="text-red-600 text-xs mt-1">
-            At least one destination column is required
-          </div>
-        </div>
-
-      </div>
-
-      <div class="flex justify-end mt-4">
-        <button type="button" (click)="addDuplicateToPreview()"
-                class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 transition">
-          {{ isEditingDuplicate ? 'Update Duplicate Keys' : 'Add Duplicate Keys to Preview' }}
-        </button>
-      </div>
-    </form>
-  </div>
-
-  <!-- Preview and navigation – unchanged -->
-  <div *ngIf="duplicateKeysPreview">
-    <app-dynamic-tables
-      [columns]="duplicateColumns"
-      [data]="duplicateKeysPreview ? [duplicateKeysPreview] : []"
-      [actions]="duplicateActions"
-      [showSearch]="false"
-      [buttons]="[]"
-      [showAddButton]="false"
-    ></app-dynamic-tables>
-  </div>
-
-  <div *ngIf="!duplicateKeysPreview" class="text-center text-gray-500 py-8">
-    No duplicate keys configured.
-  </div>
-
-  <div class="flex justify-between mt-6">
-    <button (click)="changeStep(-1)"
-            class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50 transition">
-      Prev
-    </button>
-    <button (click)="changeStep(1)"
-            class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 transition">
-      Next
-    </button>
-  </div>
-</div>
         <!-- Step 5: Charge Identifiers -->
         <div *ngIf="currentStep === 5">
           <div class="mb-4">
             <span class="text-base font-semibold text-blue-800 flex items-center">
-              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
                 <polyline points="9 11 12 14 22 4"></polyline>
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
               </svg>
@@ -432,29 +643,31 @@
                   <!-- GL Maintenance -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
-                    <select formControlName="glMaintenanceId"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                      <option value="">Select GL Maintenance</option>
-                      <option *ngFor="let gl of glMaintenances" [value]="gl.id">
+                    <mat-select formControlName="glMaintenanceId" placeholder="Select GL Maintenance"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option *ngFor="let gl of glMaintenances" [value]="gl.id">
                         {{ gl.glName }} ({{ gl.glNumber }})
-                      </option>
-                    </select>
-                    <div *ngIf="chargeForm.get('glMaintenanceId')?.invalid && chargeForm.get('glMaintenanceId')?.touched" class="text-red-600 text-xs mt-1">
+                      </mat-option>
+                    </mat-select>
+                    <div
+                      *ngIf="chargeForm.get('glMaintenanceId')?.invalid && chargeForm.get('glMaintenanceId')?.touched"
+                      class="text-red-600 text-xs mt-1">
                       GL Maintenance is required
                     </div>
-                    <div *ngIf="loadingGlMaintenances" class="text-blue-600 text-xs mt-1">Loading GL maintenances...</div>
+                    <div *ngIf="loadingGlMaintenances" class="text-blue-600 text-xs mt-1">Loading GL maintenances...
+                    </div>
                   </div>
 
                   <!-- Apply On -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Apply On *</label>
-                    <select formControlName="sourceType"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select...</option>
-                      <option value="SOURCE">Source</option>
-                      <option value="DESTINATION">Destination</option>
-                    </select>
-                    <div *ngIf="chargeForm.get('sourceType')?.invalid && chargeForm.get('sourceType')?.touched" class="text-red-600 text-xs mt-1">
+                    <mat-select formControlName="sourceType" placeholder="Select Source Type"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option value="SOURCE">Source</mat-option>
+                      <mat-option value="DESTINATION">Destination</mat-option>
+                    </mat-select>
+                    <div *ngIf="chargeForm.get('sourceType')?.invalid && chargeForm.get('sourceType')?.touched"
+                      class="text-red-600 text-xs mt-1">
                       Apply On is required
                     </div>
                   </div>
@@ -462,68 +675,78 @@
                   <!-- Identification Method -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Identification Method *</label>
-                    <select formControlName="identificationType"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select...</option>
-                      <option value="COLUMN_MATCH">Check column value</option>
-                      <option value="GROUP_AMOUNT">Group & least amount</option>
-                    </select>
-                    <div *ngIf="chargeForm.get('identificationType')?.invalid && chargeForm.get('identificationType')?.touched" class="text-red-600 text-xs mt-1">
+                    <mat-select formControlName="identificationType" placeholder="Select Identification Type"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option value="COLUMN_MATCH">Check column value</mat-option>
+                      <mat-option value="GROUP_AMOUNT">Group &amp; least amount</mat-option>
+                    </mat-select>
+                    <div
+                      *ngIf="chargeForm.get('identificationType')?.invalid && chargeForm.get('identificationType')?.touched"
+                      class="text-red-600 text-xs mt-1">
                       Identification Method is required
                     </div>
                   </div>
                 </div>
 
                 <!-- COLUMN_MATCH Config -->
-                <div *ngIf="chargeForm.get('identificationType')?.value === 'COLUMN_MATCH'" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                <div *ngIf="chargeForm.get('identificationType')?.value === 'COLUMN_MATCH'"
+                  class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                   <!-- Column -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Column *</label>
-                    <select formControlName="column"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                      <option value="">Select column</option>
-                      <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
+                    <mat-select formControlName="column" placeholder="Select column"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
                         {{ col.headerName }} ({{ col.columnName }})
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                   </div>
                   <!-- Operator -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
-                    <select formControlName="operator"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <option value="">Select Operator</option>
-                      <option *ngFor="let op of operators" [value]="op">
+                    <mat-select formControlName="operator" placeholder="Select Operator"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option *ngFor="let op of operators" [value]="op">
                         {{ op }}
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
                   </div>
                   <!-- Value -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Value *</label>
                     <input type="text" formControlName="value"
-                           class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
-                           placeholder="Enter value">
+                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
+                      placeholder="Enter value">
                   </div>
                 </div>
 
                 <!-- GROUP_AMOUNT Config -->
-                <div *ngIf="chargeForm.get('identificationType')?.value === 'GROUP_AMOUNT'" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div *ngIf="chargeForm.get('identificationType')?.value === 'GROUP_AMOUNT'"
+                  class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                   <!-- Group By Column -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Group By Column *</label>
-                    <select formControlName="column"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none max-h-32 overflow-y-auto">
-                      <option value="">Select column</option>
-                      <option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
+                    <mat-select formControlName="column" placeholder="Select column"
+                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                      <mat-option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
                         {{ col.headerName }} ({{ col.columnName }})
-                      </option>
-                    </select>
+                      </mat-option>
+                    </mat-select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Classify As *</label>
+                    <input type="text" [(ngModel)]="markAsInput" formControlName="status"
+                    name="markAsInput" placeholder="Group transactions as (e.g., tax, commission, fee)"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
                   </div>
                 </div>
 
                 <div class="flex justify-end mt-4">
-                  <button type="button" (click)="addChargeToPreview()" class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 flex items-center space-x-2">
+                  <button type="button" (click)="addChargeToPreview()"
+                    class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
                     <span>{{ isEditingCharge ? 'Update Charge Identifier' : 'Add Charge Identifier to Preview' }}</span>
                   </button>
                 </div>
@@ -532,29 +755,26 @@
           </div>
 
           <div *ngIf="chargeIdentifiersPreview.length > 0">
-            <app-dynamic-tables
-              [columns]="chargeColumns"
-              [data]="chargeIdentifiersPreview"
-              [actions]="chargeActions"
-              [showSearch]="false"
-              [buttons]="[]"
-              [showAddButton]="false"
-            ></app-dynamic-tables>
+            <app-dynamic-tables [columns]="chargeColumns" [data]="chargeIdentifiersPreview" [actions]="chargeActions"
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false"
+              [showAddButton]="false"></app-dynamic-tables>
           </div>
           <div *ngIf="chargeIdentifiersPreview.length === 0 && hasCharges" class="text-center text-gray-500 py-8">
             No charge identifiers configured.
           </div>
 
           <div class="flex justify-between mt-6">
-            <button (click)="changeStep(-1)" class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
+            <button (click)="changeStep(-1)"
+              class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
               Prev
             </button>
             <div class="flex gap-3">
-              <button (click)="onCancel()" class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
+              <button (click)="onCancel()"
+                class="px-6 py-2 border border-red-600 text-red-600 rounded-md hover:bg-red-50">
                 Close
               </button>
               <button *ngIf="mode !== 'view'" (click)="onSubmit()" [disabled]="loading"
-                      class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-blue-800 disabled:opacity-50">
+                class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] disabled:opacity-50">
                 {{ mode === 'edit' ? 'Update' : 'Submit' }}
               </button>
             </div>

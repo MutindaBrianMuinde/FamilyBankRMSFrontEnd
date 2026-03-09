@@ -2,7 +2,7 @@
   width: 100%;
   height: fit-content;
   padding: 1.5rem 0rem;
-  background-color: #edeeef;
+  // background-color: #edeeef;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -46,10 +46,10 @@
   padding-left: 10px;
 }
 
-::ng-deep .cdk-overlay-pane {
-  border-radius: 6px !important;
-  margin-top: 15px !important;
-}
+// ::ng-deep .cdk-overlay-pane {
+//   border-radius: 6px !important;
+//   margin-top: 15px !important;
+// }
 
 .input-wrapper {
   position: relative;
@@ -61,6 +61,7 @@
   width: 100%;
   padding: 0.6rem 2.5rem 0.6rem 1rem;
   font-size: 14px;
+  height: 35px;
   border-radius: 6px;
   border: 1px solid var(--dark-blue);
   background-color: whitey;

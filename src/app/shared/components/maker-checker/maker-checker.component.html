@@ -1,5 +1,5 @@
 <div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
-  <div class="flex items-center justify-between px-6 pt-6 pb-0 border-b">
+  <div class="flex items-center justify-between px-6 pt-3 border-b">
     <div>
       <h3 class="text-base font-semibold !text-[#2A5CAA]">{{ title }}</h3>
       <p *ngIf="subtitle" class="text-xs text-gray-500">{{ subtitle }}</p>
@@ -9,8 +9,8 @@
     </button>
   </div>
 
-  <mat-dialog-content class="px-8 pt-4 pb-6">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+  <mat-dialog-content>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-2">
       <div>
         <label class="block text-xs font-medium text-gray-600 mb-1">GL Name</label>
         <input type="text" [value]="glName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
@@ -38,21 +38,21 @@
     </div>
 
     <!-- Selected Action (read-only) -->
-    <div class="mb-4">
+    <!-- <div class="mb-4">
       <label class="block text-xs font-medium text-gray-600 mb-1">Selected Action</label>
       <div class="text-sm font-medium" [ngClass]="decision === 'APPROVE' ? 'text-green-600' : 'text-red-600'">
         {{ decision === 'APPROVE' ? 'Approve GL Account' : 'Reject GL Account' }}
       </div>
-    </div>
+    </div> -->
 
     <!-- Reason – only for Reject -->
     <div *ngIf="decision === 'REJECT'">
       <label class="block text-xs font-medium text-gray-600 mb-1">Rejection Reason <span class="text-red-600">*</span></label>
       <textarea
-        rows="3"
+        rows="2"
         [(ngModel)]="reason"
         placeholder="Enter reason for rejection"
-        class="w-full px-3 py-2 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
+        class="w-full px-3 py-2 text-sm border rounded-md"
         [ngClass]="{'border-red-500': reason.trim() === ''}"
       ></textarea>
     </div>
@@ -69,10 +69,10 @@
     <button
       (click)="onConfirm()"
       [disabled]="loading || (decision === 'REJECT' && reason.trim() === '')"
-      class="w-32 h-10 text-sm font-medium text-white rounded-md transition"
+      class="w-52 h-10 text-sm font-medium text-white rounded-md transition"
       [ngClass]="{
-        'bg-green-600 hover:bg-green-700': decision === 'APPROVE',
-        'bg-red-600 hover:bg-red-700': decision === 'REJECT',
+        'bg-[#00a5e4] hover:bg-[#2A5CAA]': decision === 'APPROVE',
+        'bg-[#00a5e5] hover:bg-[#2A5CAE]': decision === 'REJECT',
         'opacity-50 cursor-not-allowed': loading || (decision === 'REJECT' && reason.trim() === '')
       }"
     >

@@ -26,6 +26,8 @@ import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
 import { MakerCheckerComponent } from "./maker-checker/maker-checker.component";
 import { ReconDashboardCardComponent } from "./recon-dashboard-card/recon-dashboard-card.component";
 import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-ingestion-trends.component";
+import { ViewDetailsComponent } from './view-details/view-details.component';
+import { CardInputComponent } from './card-input/card-input.component';
 @NgModule({
   declarations: [
     FileUploadComponent,
@@ -45,6 +47,8 @@ import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-inges
     DynamicTablesComponent,
     MakerCheckerComponent,
     DataIngestionTrendsComponent,
+    ViewDetailsComponent,
+    CardInputComponent,
   ],
   imports: [
     CommonModule,
@@ -71,6 +75,8 @@ import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-inges
     BreakdownCardComponent,
     ProgressBarComponent,
     DataIngestionTrendsComponent,
+    ViewDetailsComponent,
+    CardInputComponent
   ],
 })
 export class ComponentsModule {}

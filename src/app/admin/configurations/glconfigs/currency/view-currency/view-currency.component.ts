@@ -1,12 +1,195 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { ConfigshandlerService } from '../../services/configshandler.service';
+import { Subject } from 'rxjs';
+import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { MatDialog } from '@angular/material/dialog';
+import { AddCurrencyComponent } from '../add-currency/add-currency.component';
+import { MatchingConfigurationsService } from '../../../matching-configurations.service';
 
 @Component({
   selector: 'app-view-currency',
   templateUrl: './view-currency.component.html',
-  styleUrl: './view-currency.component.sass',
-standalone: false,
+  styleUrl: './view-currency.component.scss',
+  standalone: false,
 
 })
-export class ViewCurrencyComponent {
+export class ViewCurrencyComponent implements OnInit, OnDestroy {
+  private subject = new Subject<void>();
+  currency!: any;
+  loading = true;
 
+  isLoading = true;
+  dataSource!: MatTableDataSource<any>;
+  @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
+  @ViewChild(MatSort, { static: true }) sort: MatSort;
+  @ViewChild("filter", { static: true }) filter: ElementRef;
+
+  glAccounts: any[] = [];
+  page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "asc";
+
+  headerTitle = 'Currency Details';
+  headerSubtitle = 'View currency configuration';
+
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+  tabs: ViewTab<any>[] = [];
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private configService: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
+    private snackbar: SnackbarService,
+    private dialog: MatDialog 
+  ) { }
+  @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
+
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+
+    if (idParam) {
+      const id = Number(idParam);
+      this.loadCurrency(id);
+    }
+  }
+
+  loadCurrency(id: number): void {
+    this.loading = true;
+
+    this.configService.getCurrencyById(id).subscribe({
+      next: (res) => {
+        this.currency = res;
+        this.buildView(res);
+        this.getGlAccounts();
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+      }
+    });
+  }
+
+  getGlAccounts(): void {
+    if (!this.currency?.id) return;
+
+    this.isLoading = true;
+
+    this.matchingService
+      .getAllGlMaintenances(0, 1000, 'id', 'asc')
+      .subscribe({
+        next: (res: any) => {
+          console.log('res', res)
+          const allAccounts = res || [];
+          console.log('gl accounts', allAccounts)
+
+          // Filter by matching currencyId
+          this.glAccounts = allAccounts.filter(
+            (account: any) => account.currencyId === this.currency.id
+          );
+
+          const glAccountTab = this.tabs.find(tab => tab.label === 'GL Accounts');
+
+          if (glAccountTab) {
+            glAccountTab.data = this.glAccounts;
+
+            if (this.viewDetailsComponent?.activeTabIndex === this.tabs.indexOf(glAccountTab)) {
+              this.viewDetailsComponent.applyFilter();
+            }
+          }
+
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError("Failed to load GL Accounts: " + err.message);
+          this.isLoading = false;
+        },
+      });
+  }
+
+  formatDotNetDate(dateArray: number[]): string {
+    if (!dateArray || dateArray.length < 3) return '';
+    const [year, month, day] = dateArray;
+    const jsDate = new Date(year, month - 1, day);
+    const dayStr = jsDate.getDate().toString().padStart(2, '0');
+    const monthStr = (jsDate.getMonth() + 1).toString().padStart(2, '0');
+    const yearStr = jsDate.getFullYear();
+
+    return `${dayStr}/${monthStr}/${yearStr}`;
+  }
+
+  buildView(data: any): void {
+    this.leftColumnFields = [
+      { label: 'Currency Name', value: data.currencyName },
+      { label: 'Status', value: data.status ? 'Active' : 'Inactive' },
+    ];
+
+    this.rightColumnFields = [
+      { label: 'Created By', value: data.createdBy },
+      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
+    ];
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editCurrency()
+      }
+    ];
+
+    this.tabs = [
+      {
+        label: 'GL Accounts',
+        icon: 'gl_icon.svg',
+        data: this.glAccounts ?? [],
+        columns: [
+          { label: 'Gl Account', field: 'glName' },
+          { label: 'Gl Number', field: 'glNumber' },
+          { label: 'Statement Account Number', field: 'statementAccountNumber' },
+          { label: 'Status', field: 'status', type: 'badge' }
+        ],
+        actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id]),
+          }
+        ]
+      },
+    ];
+  }
+
+  back(): void {
+    this.router.navigate(['/admin/configurations/glconfigs/currency']);
+  }
+
+  editCurrency(): void {
+    if (!this.currency) return;
+
+    const dialogRef = this.dialog.open(AddCurrencyComponent, {
+      width: "860px",
+      maxWidth: "95vw",
+      minHeight: "50vh",
+      autoFocus: false,
+      disableClose: false,
+      data: { mode: 'update', row: this.currency },
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      this.loadCurrency(this.currency.id);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.subject.next();
+    this.subject.complete();
+  }
 }

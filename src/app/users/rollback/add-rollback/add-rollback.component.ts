@@ -1,25 +1,32 @@
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ServiceService } from '../../services/service.service';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject, takeUntil, finalize } from 'rxjs';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subject } from 'rxjs';
 
-interface LookupItem {
+interface GLMaintenance {
   id: number;
   glName: string;
   glNumber: string;
+  currencyName: string;
+  status: boolean;
 }
 
-type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
+interface Module {
+  id: number;
+  moduleName: string;
+  glMaintenances: GLMaintenance[];
+}
 
 interface RollbackDialogData {
   actionType: ActionType;
   data?: any;
   glAccounts?: any[];
 }
+
+type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
 
 @Component({
   selector: 'app-add-rollback',
@@ -34,7 +41,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   isReadonly = false;
   loadingGLAccounts = false;
 
-  glAccounts: LookupItem[] = [];
+  modules: Module [] = [];
 
   private destroy$ = new Subject<void>();
   maxDate = new Date().toISOString().split('T')[0];
@@ -43,9 +50,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private dialogRef: MatDialogRef<AddRollbackComponent>,
     private notificationService: NotificationService,
     private fb: FormBuilder,
-    private configService: ConfigshandlerService,
     private rollbackservice: ServiceService,
-    private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
   ) {}
 
@@ -63,15 +68,15 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     if (this.actionType === 'ADD') {
       this.rollbackForm.get('glMaintenanceId')?.setValidators([Validators.required]);
       this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
-      this.rollbackForm.get('reason')?.setValidators([Validators.required]);
+      this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     if (this.actionType === 'UPDATE') {
-      this.rollbackForm.get('reason')?.setValidators([Validators.required]);
+      this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     if (this.actionType === 'APPROVE' || this.actionType === 'REJECT') {
-      this.rollbackForm.get('remarks')?.setValidators([Validators.required]);
+      this.rollbackForm.get('remarks')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
     // IMPORTANT
@@ -104,28 +109,42 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
   }
 
   loadGLAccounts(): void {
-    this.loadingGLAccounts = true;
+    this.loading = true;
 
-    this.configService.getAllGLAccounts()
-      .pipe(
-        finalize(() => (this.loadingGLAccounts = false)),
-        takeUntil(this.destroy$)
-      )
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 1000)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.rollbackservice
+      .fetchModules(params)
       .subscribe({
-        next: (res) => {
-          console.log('res', res)
-          const data = res?.result?.data || res || [];
-          this.glAccounts = data.map((item: any) => ({
-            id: item.id,
-            glName: item.glName,
-            glNumber: item.glNumber
-          }));
-          console.log('accounts', this.glAccounts);
+        next: (res: any) => {
+          this.modules = (res.result?.data || res.data || res).filter((module: any) => module.status === true) as Module[];
+
+          console.log('Fetched modules:', this.modules);
+          this.loading = false;
         },
-        error: () => {
-          this.snackBar.open('Failed to load GL accounts', 'Close', { duration: 2000 });
+        error: (err) => {
+          console.error('Error loading modules', err);
+          this.loading = false;
         }
       });
+  }
+
+  onModuleChange(moduleId: number): void {
+    const selectedModule = this.modules.find(m => m.id === moduleId);
+
+    if (!selectedModule) {
+      this.rollbackForm.patchValue({ glMaintenanceId: [] });
+      return;
+    }
+
+    const glIds = selectedModule.glMaintenances
+    .filter(gl => gl.status === true) 
+    .map(gl => gl.id);
+
+    console.log('GL Maintenance IDs:', glIds);
   }
 
   onSubmit() {
@@ -137,16 +156,25 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     switch (this.actionType) {
       case 'ADD':
+        const selectedModule = this.modules.find(
+          m => m.id === formValue.glMaintenanceId
+        );
+
+        const glIds = selectedModule ? selectedModule.glMaintenances
+          .filter(gl => gl.status === true)
+          .map(gl => gl.id)
+        : [];
+
         request$ = this.rollbackservice.createRollback({
-          glMaintenanceId: [formValue.glMaintenanceId],
+          glMaintenanceId: glIds,
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });
-        break;
+      break;
 
       case 'UPDATE':
         request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
-        break;
+      break;
 
       case 'APPROVE':
       case 'REJECT':
@@ -155,7 +183,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
           action: this.actionType,
           remarks: formValue.remarks
         });
-        break;
+      break;
     }
     console.log('request', request$)
 
@@ -167,7 +195,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading = false;
-        this.notificationService.alertError(err.message);
+        this.notificationService.alertError(err.error.message);
+        this.dialogRef.close('error');
       }
     });
   }

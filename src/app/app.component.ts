@@ -2,8 +2,7 @@ import { Component, OnDestroy, OnInit } from "@angular/core";
 import { Event, Router, NavigationStart, NavigationEnd } from "@angular/router";
 import { BnNgIdleService } from "bn-ng-idle";
 import { AuthService } from "./core/service/auth.service";
-import { md5 } from "blueimp-md5"
-import { UserError } from "./shared/data/error";
+import  md5  from "blueimp-md5"
 import { Subscription } from "rxjs";
 
 
@@ -17,55 +16,45 @@ export class AppComponent implements OnInit, OnDestroy {
 
     currentUrl: string;
     private idleSubscription: Subscription;
-    //   isOnEdge = true;
 
     constructor(
         public _router: Router,
-        private bnIdle: BnNgIdleService, 
+        private bnIdle: BnNgIdleService,
         private authService: AuthService
     ) {
+        // Idle timeout: 5 minutes (300 seconds)
+        // bn-ng-idle expects SECONDS, not milliseconds
+        this.idleSubscription = this.bnIdle.startWatching(30 * 60).subscribe((isIdle) => {
+            if (isIdle) {
+                console.log('User has been idle for 5 minutes, logging out...');
+                this.authService.logout();
+            }
+        });
 
-        const userAgent = window.navigator.userAgent;
+        const isOldTab = localStorage.getItem("id");
 
-    //    if (userAgent.indexOf('Edg/') > -1) {
-    //         // Idle timeout: 5 minutes (300 seconds)
-    //         // bn-ng-idle expects SECONDS, not milliseconds
-    //         this.idleSubscription = this.bnIdle.startWatching(5 * 60).subscribe((isIdle) => {
-    //             if (isIdle) {
-    //                 console.log('User has been idle for 5 minutes, logging out...');
-    //                 this.authService.logout();
-    //             }
-    //         });
+        if (performance.navigation.type == performance.navigation.TYPE_RELOAD) {
+            console.info("This page is reloaded");
+        } else if (isOldTab) {
+            console.info("Multiple sessions of this site are not allowed");
+        } else {
+            let hash = md5(new Date().getTime().toString());
+            localStorage.setItem("id", hash);
+        }
 
-//  const isOldTab = localStorage.getItem("id");
-
-//             if (performance.navigation.type == performance.navigation.TYPE_RELOAD) {
-//                 console.info("This page is reloaded");
-//             } else if (isOldTab) {
-//                 console.info("Multiple sessions of this site are not allowed");
-//             } else {
-//                 let hash = md5(new Date().getTime().toString());
-//                 localStorage.setItem("id", hash);
-//             }
-
-//             this._router.events.subscribe((routerEvent: Event) => {
-//                 if (routerEvent instanceof NavigationStart) {
-//                     this.currentUrl = routerEvent.url.substring(
-//                         routerEvent.url.lastIndexOf("/") + 1
-//                     );
-//                 }
-//                 if (routerEvent instanceof NavigationEnd) {
-//                 }
-//                 window.scrollTo(0, 0);
-//             });
-//         } else {
-//             throw new UserError("This application only works on Edge browser.")
-//         }
-    // }
+        this._router.events.subscribe((routerEvent: Event) => {
+            if (routerEvent instanceof NavigationStart) {
+                this.currentUrl = routerEvent.url.substring(
+                    routerEvent.url.lastIndexOf("/") + 1
+                );
+            }
+            if (routerEvent instanceof NavigationEnd) {
+            }
+            window.scrollTo(0, 0);
+        });
     }
 
-
-   ngOnInit(): void {
+    ngOnInit(): void {
         // Validate token and start auto-refresh if valid
         this.authService.validateToken().subscribe({
             next: (isValid) => {

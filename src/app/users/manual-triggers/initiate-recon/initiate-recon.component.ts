@@ -29,7 +29,7 @@ export class InitiateReconComponent {
   glAccounts: any[] = [];
   filteredGLAccounts: any[] = [];
   model: ManualReconInitPayload = {
-    glId: 0,
+    moduleTypeId: 0,
     transactionIds: [],
     transactions: "",
     reason: "",
@@ -38,6 +38,7 @@ export class InitiateReconComponent {
 
   transactions: any[] = [];
   glSearch: string = "";
+  maxDate = new Date().toISOString().split("T")[0];
 
   filteredModuleTypes!: Observable<LookupItem[]>;
   moduleTypeId: number;
@@ -62,63 +63,18 @@ export class InitiateReconComponent {
   ) {
   }
 
-  // ngOnInit(): void {
-  //   const today = new Date();
-  //   const formattedToday = today.toISOString().split('T')[0];
-
-  //   this.step1Form = new FormGroup({
-  //     moduleTypeSearch: new FormControl('', Validators.required),
-  //     moduleTypeId: new FormControl(null),
-  //     transactionDate: new FormControl(null, Validators.required)
-  //   });
-
-  //   this.step1Form.get('transactionDate')!.valueChanges.subscribe(val => {
-  //     console.log('transactionDate changed:', val);
-  //   });
-
-  //   this.loadModuleTypes();
-
-  //   // Connect autocomplete filtering
-  //   this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
-  //     startWith(''),
-  //     map(value => this._filterModuleTypes(value))
-  //   );
-  //   const pairs = history.state?.pairs;
-  //   if (pairs && Array.isArray(pairs) && pairs.length > 0) {
-  //     this.model.transactionIds = []; // store all transaction IDs individually
-  //     const displayStrings: string[] = [];
-
-  //     pairs.forEach(pair => {
-  //       this.model.transactionIds.push(pair.leftTransactionId);
-  //       this.model.transactionIds.push(pair.rightTransactionId);
-
-  //       displayStrings.push(`${pair.leftTransactionId}-${pair.rightTransactionId}`);
-  //     });
-
-  //     this.model.transactions = displayStrings.join(', ');
-  //   }
-  // }
-
   ngOnInit(): void {
     this.step1Form = new FormGroup({
       moduleTypeSearch: new FormControl('', Validators.required),
       moduleTypeId: new FormControl(null),
       transactionDate: new FormControl(null, Validators.required)
     });
-
-    // Check if we have state from transaction lookup
     const state = history.state;
-
-    // First, load module types
     this.loadModuleTypes(state);
-
-    // Connect autocomplete filtering
     this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
       startWith(''),
       map(value => this._filterModuleTypes(value))
     );
-
-    // Restore other fields
     if (state) {
       if (state.pairs && Array.isArray(state.pairs) && state.pairs.length > 0) {
         this.model.transactionIds = [];
@@ -146,62 +102,49 @@ export class InitiateReconComponent {
   }
 
   private loadModuleTypes(state?: any): void {
-    this.loadingModuleTypes = true;
-    this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
-      finalize(() => this.loadingModuleTypes = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (response) => {
-        const data = response.result?.data || response;
-        this.moduleTypes = Array.isArray(data) ? data.map((item: any) => ({
+  this.loadingModuleTypes = true;
+  this.configservice.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
+    finalize(() => this.loadingModuleTypes = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: (response) => {
+      const data = response;
+      this.moduleTypes = Array.isArray(data) ? data.filter((module: any) => module.status === true)
+        .map((item: any) => ({
           id: item.id,
           name: item.moduleName || item.name
         })) : [];
 
-        // Restore moduleType if state exists
-        if (state?.moduleTypeId) {
-          const selectedModule = this.moduleTypes.find(m => m.id === state.moduleTypeId);
-          if (selectedModule) {
-            this.step1Form.patchValue({
-              moduleTypeId: selectedModule.id,
-              moduleTypeSearch: selectedModule.name
-            });
-          }
+      let moduleToRestore = null;
+
+      if (state?.moduleTypeId) {
+        moduleToRestore = this.moduleTypes.find(m => m.id === state.moduleTypeId);
+      } else {
+        const draft = this.reconService.getDraft();
+        if (draft?.id) {
+          moduleToRestore = this.moduleTypes.find(m => m.id === draft.id);
         }
-
-        // Refresh the autocomplete observable
-        this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
-          startWith(''),
-          map(value => this._filterModuleTypes(value))
-        );
-      },
-      error: (error) => {
-        console.error('Error loading module types:', error);
-        this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
       }
-    });
-  }
 
-
-  onGlChange(): void {
-    if (!this.model.glId) {
-      this.transactions = [];
-      this.model.transactionIds = [];
-      return;
+      if (moduleToRestore) {
+        this.step1Form.patchValue({
+          moduleTypeId: moduleToRestore.id,
+          moduleTypeSearch: moduleToRestore 
+        });
+      }
+      this.filteredModuleTypes = this.step1Form.get('moduleTypeSearch')!.valueChanges.pipe(
+        startWith(this.step1Form.get('moduleTypeSearch')!.value || ''),  
+        map(value => this._filterModuleTypes(value))
+      );
+    },
+    error: (error) => {
+      console.error('Error loading module types:', error);
+      this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
     }
-  }
-
-  isValid(): boolean {
-    return (
-      !!this.model.glId &&
-      this.model.transactionIds.length > 0 &&
-      !!this.model.action
-    );
-  }
+  });
+}
 
   manualMatch(): void {
-    if (!this.isValid()) return;
-
     if (this.model.transactionIds.length === 0) {
       this.notificationService.alertError('No transactions selected');
       return;
@@ -223,14 +166,14 @@ export class InitiateReconComponent {
     this.loading = true;
     this.reconService.manualMatch(payload).subscribe({
       next: (res) => {
-        this.notificationService.alertSuccess('Transactions matched successfully');
+        this.notificationService.alertSuccess('Transaction requests sent successfully');
         this.loading = false;
-
-        // Clear selections after success
+        this.reconService.clearDraft();
+        this.close();
         this.model.transactions = '';
         this.model.transactionIds = [];
         this.model.reason = '';
-        this.model.glId = 0;
+        this.model.moduleTypeId = 0;
       },
       error: (err) => {
         const errorMsg = err.error?.message || 'Failed to match transactions';
@@ -257,9 +200,12 @@ export class InitiateReconComponent {
       return;
     }
 
-    const formattedDate = transactionDate.toISOString().split('T')[0];
+    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+  if (selectedModule) {
+    this.reconService.saveDraft(selectedModule);
+  }
 
-    // Map action for API
+    const formattedDate = transactionDate.toISOString().split('T')[0];
     const actionMap: Record<string, string> = {
       MATCH: 'Exception',
       UNMATCH: 'Match',
@@ -276,11 +222,13 @@ export class InitiateReconComponent {
     });
   }
 
-  private _filterModuleTypes(value: string): LookupItem[] {
-    if (typeof value !== 'string') return this.moduleTypes;
-    const filterValue = value.toLowerCase();
-    return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
-  }
+  private _filterModuleTypes(value: string | LookupItem): LookupItem[] {
+  const filterValue = typeof value === 'string' 
+    ? value.toLowerCase() 
+    : (value?.name || '').toLowerCase();
+  
+  return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
+}
 
   onModuleTypeSelected(event: any): void {
     const moduleType = event.option.value as LookupItem;

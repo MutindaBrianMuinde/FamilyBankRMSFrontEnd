@@ -1,0 +1,123 @@
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
+import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { RoleService } from '../../data/services/role.service';
+import { MatDialog } from '@angular/material/dialog';
+import { UpdateRoleComponent } from '../update-role/update-role.component';
+
+@Component({
+  selector: 'app-view-role',
+  standalone: false,
+  templateUrl: './view-role.component.html',
+  styleUrl: './view-role.component.sass'
+})
+export class ViewRoleComponent implements OnInit, OnDestroy {
+  private subject = new Subject<void>();
+  role: any;
+  loading = true;
+
+  headerTitle = 'Role Details';
+  headerSubtitle = 'View role configuration';
+
+  leftColumnFields: any[] = [];
+  rightColumnFields: any[] = [];
+  entityActions: any[] = [];
+  tabs: ViewTab<any>[] = [];
+
+  @ViewChild(ViewDetailsComponent) viewDetailsComponent!: ViewDetailsComponent;
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private roleService: RoleService,
+    private snackbar: SnackbarService,
+    private dialog: MatDialog
+  ) { }
+
+  ngOnInit(): void {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    if (idParam) {
+      this.loadRole(Number(idParam));
+    }
+  }
+
+  loadRole(id: number): void {
+    this.loading = true;
+    this.roleService.getRoleById(id)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          this.role = res;
+          this.buildView(res);
+          this.loading = false;
+        },
+        error: (err) => {
+          this.snackbar.alertError('Failed to load role: ' + err.message);
+          this.loading = false;
+        }
+      });
+  }
+
+  transformStatus(value: any): string {
+    if (value === 1 || value === '1' || value === true || value === 'true') return 'Active';
+    if (value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
+    if (value === 'pending') return 'Pending';
+    return value ?? '-';
+  }
+
+  buildView(data: any): void {
+    this.leftColumnFields = [
+      { label: 'Role Name', value: data.name },
+      { label: 'Status', value: this.transformStatus(data.status) }
+    ];
+
+    this.rightColumnFields = [
+      { label: 'Created On', value: new Date(data.creationDate).toLocaleDateString() },
+      { label: 'Last Updated', value: new Date(data.updateDate).toLocaleDateString() }
+    ];
+
+    this.entityActions = [
+      {
+        label: 'Edit',
+        icon: 'edit.svg',
+        onClick: () => this.editRole(this.role.id)
+      }
+    ];
+
+    this.tabs = [
+      {
+        label: 'Access Rights',
+        icon: 'access_rights_icon.svg',
+        data: data.accessRights ?? [],
+        columns: [
+          { label: 'Name', field: 'name' },
+          { label: 'Access Code', field: 'accessRights' },
+          { label: 'Category', field: 'category' },
+          { label: 'Sub Category', field: 'subCategory' }
+        ]
+      }
+    ];
+  }
+
+  back(): void {
+    this.router.navigate(['/admin/roles/view']);
+  }
+
+  editRole(id: number): void {
+    if (!this.role) return;
+
+    this.router.navigate(['/admin/roles/edit', id], {
+      state: {
+        function_type: 'UPDATE',
+        data: this.role
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.subject.next();
+    this.subject.complete();
+  }
+}

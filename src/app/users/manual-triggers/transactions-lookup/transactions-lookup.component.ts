@@ -28,8 +28,9 @@ export class TransactionsLookupComponent implements OnInit {
   filteredTransactions: any[] = [];
   pagedTransactions: any[] = [];
   isLoading = false;
+  isMatchMode = false;
 
-  pageSize = 5;
+  pageSize = 3;
   pageIndex = 0;
   totalPages: number = 0;
 
@@ -45,6 +46,12 @@ export class TransactionsLookupComponent implements OnInit {
   sources: any[] = [];
   destinations: any[] = [];
 
+  allSources: any[] = [];
+  allDestinations: any[] = [];
+
+  searchText: string = '';
+  @Output() search = new EventEmitter<string>();
+
   constructor(private router: Router, private reconService: ServiceService, private route: ActivatedRoute,) { }
 
   ngOnInit(): void {
@@ -52,6 +59,7 @@ export class TransactionsLookupComponent implements OnInit {
       const moduleTypeId = +params['moduleTypeId'] || null;
       const transactionDate = params['transactionDate'] || null;
       const status = params['status'] || 'Exception';
+      this.isMatchMode = status === 'Match';
       if (!moduleTypeId || !transactionDate) {
         console.warn('ModuleTypeId or transactionDate not provided');
         return;
@@ -61,10 +69,45 @@ export class TransactionsLookupComponent implements OnInit {
     });
   }
 
-  fetchTransactions(moduleId: number, date: string, status: string) {
-    this.isLoading = true;
+  isMeaningful(tx: any): boolean {
+    if (!tx) return false;
 
-    // Fetch SOURCE
+    return Boolean(
+      tx.rrn ||
+      tx.tranParticular ||
+      tx.tranType && tx.tranType !== 'N/A' ||
+      (tx.amount && tx.amount !== 0)
+    );
+  }
+
+ fetchTransactions(moduleId: number, date: string, status: string) {
+  this.isLoading = true;
+
+  // Check if UNMATCH action
+  if (status === 'Match') { // assuming UNMATCH is mapped to 'Match'
+    this.reconService.getTransactionPairs(0, 200).subscribe({
+      next: (res) => {
+        const pairs = res.entity.content;
+
+        this.sources = pairs.map(p => ({
+          ...p.left,
+          selected: false
+        }));
+
+        this.destinations = pairs.map(p => ({
+          ...p.right,
+          selected: false
+        }));
+
+        this.filteredTransactions = this.mergeTransactionsForUI();
+        this.calculatePagination();
+        this.updatePagedTransactions();
+        this.isLoading = false;
+      },
+      error: () => this.isLoading = false
+    });
+  } else {
+    // Fallback: existing getTransactions logic for MATCH/Exception
     this.reconService.getTransactions(date, moduleId, status, 'SOURCE').subscribe({
       next: (res) => {
         this.sources = res.entity.content.map(tx => ({
@@ -76,7 +119,6 @@ export class TransactionsLookupComponent implements OnInit {
           selected: false
         }));
 
-        // Fetch DESTINATION
         this.reconService.getTransactions(date, moduleId, status, 'DESTINATION').subscribe({
           next: (res2) => {
             this.destinations = res2.entity.content.map(tx => ({
@@ -88,7 +130,6 @@ export class TransactionsLookupComponent implements OnInit {
               selected: false
             }));
 
-            // Merge for display if needed
             this.filteredTransactions = this.mergeTransactionsForUI();
             this.calculatePagination();
             this.updatePagedTransactions();
@@ -100,37 +141,90 @@ export class TransactionsLookupComponent implements OnInit {
       error: () => this.isLoading = false
     });
   }
+}
 
-  // Merge for UI display: show a row with source and destination, even if counts differ
+
   mergeTransactionsForUI() {
-    const max = Math.max(this.sources.length, this.destinations.length);
+  const rows = [];
+  const max = Math.max(this.sources.length, this.destinations.length);
 
-    return Array.from({ length: max }).map((_, i) => ({
-      core: this.sources[i] ?? null,
-      thirdparty: this.destinations[i] ?? null
-    }));
+  for (let i = 0; i < max; i++) {
+    rows.push({
+      core: this.sources[i] || null,
+      thirdparty: this.destinations[i] || null
+    });
   }
 
-  applyFilter(value: string): void {
-    const search = value.toLowerCase();
+  return rows;
+}
 
-    this.filteredTransactions = this.mergeTransactionsForUI().filter(tx =>
-      (tx.core &&
-        (tx.core.rrn?.toLowerCase().includes(search) ||
-          tx.core.tranType?.toLowerCase().includes(search) ||
-          tx.core.tranParticular?.toLowerCase().includes(search))) ||
-      (tx.thirdparty &&
-        (tx.thirdparty.rrn?.toLowerCase().includes(search) ||
-          tx.thirdparty.tranType?.toLowerCase().includes(search) ||
-          tx.thirdparty.tranParticular?.toLowerCase().includes(search)))
-    );
+  applyFilter(value?: string): void {
+    const raw = (value ?? this.searchText ?? '')
+      .toLowerCase()
+      .trim();
+
+    const [srcTerm, dstTerm] = raw
+      .split(',')
+      .map(v => v?.trim());
+
+    this.sources = srcTerm
+      ? this.allSources.filter(tx => this.matches(tx, srcTerm))
+      : [...this.allSources];
+
+    this.destinations = dstTerm
+      ? this.allDestinations.filter(tx => this.matches(tx, dstTerm))
+      : [...this.allDestinations];
+
+    this.filteredTransactions = this.mergeTransactionsForUI();
 
     this.pageIndex = 0;
     this.calculatePagination();
     this.updatePagedTransactions();
   }
 
+
+  private normalize(value: any): string {
+    return String(value ?? '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private matches(tx: any, term?: string): boolean {
+    if (!tx || !term) return false;
+
+    const t = this.normalize(term);
+
+    return (
+      this.normalize(tx.rrn).includes(t) ||
+      this.normalize(tx.tranType).includes(t) ||
+      this.normalize(tx.tranParticular).includes(t) ||
+      String(tx.amount).includes(t)
+    );
+  }
+
   onTransactionCheck(tx: any, type: 'source' | 'destination') {
+    if (this.isMatchMode) {
+      const source = tx?.core;
+      const destination = tx?.thirdparty;
+      const isChecked = type === 'source' ? !!source?.selected : !!destination?.selected;
+
+      if (source) source.selected = isChecked;
+      if (destination) destination.selected = isChecked;
+
+      if (isChecked && source?.id && destination?.id) {
+        this.addOrUpdatePair(source.id, destination.id);
+      } else if (source?.id || destination?.id) {
+        this.removePairByTransactionIds(source?.id, destination?.id);
+      }
+
+      this.selectedSource = isChecked ? source : null;
+      this.selectedDestination = isChecked ? destination : null;
+      this.pairPopupVisible = false;
+      this.disableAll = false;
+      return;
+    }
+
     if (this.disableAll) return;
 
     if (type === 'source') {
@@ -143,6 +237,22 @@ export class TransactionsLookupComponent implements OnInit {
       this.pairPopupVisible = true;
       this.disableAll = true;
     }
+  }
+
+  private addOrUpdatePair(leftId: number, rightId: number): void {
+    this.removePairByTransactionIds(leftId, rightId);
+    this.pairedTransactions.push({
+      leftTransactionId: leftId,
+      rightTransactionId: rightId
+    });
+  }
+
+  private removePairByTransactionIds(leftId?: number, rightId?: number): void {
+    this.pairedTransactions = this.pairedTransactions.filter(
+      p =>
+        (leftId == null || (p.leftTransactionId !== leftId && p.rightTransactionId !== leftId)) &&
+        (rightId == null || (p.leftTransactionId !== rightId && p.rightTransactionId !== rightId))
+    );
   }
 
   calculatePagination() {
@@ -196,7 +306,7 @@ export class TransactionsLookupComponent implements OnInit {
       ['users/initiate-recon'],
       {
         state: {
-          pairs: this.pairedTransactions, 
+          pairs: this.pairedTransactions,
           moduleTypeId,
           transactionDate,
           status
@@ -262,4 +372,15 @@ export class TransactionsLookupComponent implements OnInit {
     leftTransactionId: number;
     rightTransactionId: number;
   }[] = [];
+
+  clearSearch() {
+    this.searchText = '';
+    this.search.emit('');
+    this.applyFilter();
+  }
+
+  onSearch(): void {
+    this.pageIndex = 0;
+    this.applyFilter();
+  }
 }

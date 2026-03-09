@@ -1,14 +1,19 @@
 import { SelectionModel } from "@angular/cdk/collections";
-import { Component, OnInit, ViewChild, AfterViewInit } from "@angular/core";
-import { MatMenuTrigger } from "@angular/material/menu";
+import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
+import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfigshandlerService, FileConfigSearchResult } from "../services/configshandler.service";
+import { AddFileConfigsComponent } from "./add-file-configs/add-file-configs.component";
+import { ViewFileConfigsComponent } from "./view-file-configs/view-file-configs.component";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { Subject, Observable } from "rxjs";
+import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 
-interface FileConfiguration {
+export interface FileConfiguration {
   id?: number;
   glMaintenanceId: number;
   glName?: string;
@@ -18,41 +23,29 @@ interface FileConfiguration {
   fileDateFormat: string;
   status: boolean;
 }
+
 @Component({
   standalone: false,
   selector: "app-file-configs",
   templateUrl: "./file-configs.component.html",
   styleUrl: "./file-configs.component.scss",
 })
-export class FileConfigsComponent implements OnInit, AfterViewInit {
-  // displayedColumns: string[] = [
-  //   "fileName",
-  //   "fileExtension",
-  //   "fileType",
-  //   "fileDateFormat",
-  //   "glMaintenanceName",
-  //   "status",
-  //   "actions",
-  // ];
-
+export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
   columns = [
-    { label: "ID", field: "index" },
-    { label: "File Name", field: "fileName" },
-    { label: "File Extension", field: "fileExtension" },
+    { label: "#", field: "index", width: "5ch" },
+    { label: "File Name", field: "fileName", width: "15ch" },
+    { label: "GL Account", field: "glMaintenanceName", width: "15ch" },
+    { label: "File Extension", field: "fileExtension", width: "7ch" },
     {
       label: "File Type",
       field: "fileType",
-      // type: "badge",
-      // badgeFn: (v: any) => this.getFileTypeClass(v),
+      width: "10ch"
     },
-    { label: "Date Format", field: "fileDateFormat" },
-    { label: "GL Maintenance", field: "glMaintenanceName" },
+    // { label: "Date Format", field: "fileDateFormat" },
     {
       label: "Status",
       field: "status",
       type: "badge",
-      // badgeFn: (v: any) => this.getStatusClass(v),
-      // textFn: (v: any) => this.getStatusText(v),
     },
   ];
 
@@ -60,17 +53,21 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: any) => this.viewFileConfiguration(row),
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/file-configs/view",
+          row.id,
+        ]),
     },
     {
       label: "Edit",
       icon: "edit",
-      onClick: (row: any) => this.editFileConfiguration(row),
+      onClick: (row: FileConfiguration) => this.editFileConfiguration(row),
     },
     {
       label: "Delete",
       icon: "delete",
-      onClick: (row: any) => this.deleteFileConfiguration(row),
+      onClick: (row: FileConfiguration) => this.deleteFileConfiguration(row),
     },
   ];
 
@@ -78,26 +75,34 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  contextMenu: MatMenuTrigger;
-  contextMenuPosition = { x: "0px", y: "0px" };
   selection = new SelectionModel<FileConfiguration>(true, []);
 
-  data: any;
-  error: any;
   isLoading: boolean = true;
   fileConfigurations: FileConfiguration[] = [];
 
+  private searchSubject = new Subject<string>();
+  currentPage = 0;
+  pageSize = 1000;
+  sortBy = "id";
+  sortDirection = "asc";
+
   constructor(
+    public dialog: MatDialog, // Added
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
   ) {
     this.dataSource = new MatTableDataSource<FileConfiguration>([]);
   }
 
   ngOnInit(): void {
     this.loadFileConfigurations();
+    this.onSearch();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
   }
 
   ngAfterViewInit(): void {
@@ -108,13 +113,13 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       });
     }
   }
+
   loadFileConfigurations(): void {
     this.isLoading = true;
 
     this.configService.getAllFileConfigurations().subscribe({
       next: (res) => {
         this.fileConfigurations = res.result?.data || res;
-
         this.dataSource.data = this.fileConfigurations;
 
         setTimeout(() => {
@@ -139,118 +144,105 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       },
     });
   }
+
   refresh(): void {
     this.loadFileConfigurations();
   }
-   addFileConfiguration(): void {
-    console.log("Navigating to add GL Account");
-    console.log(this.route);
-  this.router.navigate(['/admin/configurations/file-configs/create-config']);
-}
-  // addFileConfiguration(): void {
-  //   const dialogConfig = new MatDialogConfig();
-  //   dialogConfig.disableClose = false;
-  //   dialogConfig.autoFocus = true;
-  //   dialogConfig.width = "95vw";
-  //   dialogConfig.maxWidth = "1000px";
-  //   dialogConfig.maxHeight = "90vh";
-  //   dialogConfig.panelClass = "file-configuration-dialog";
 
-  //   const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
+  addFileConfiguration(): void {
+    this.router.navigate(['/admin/configurations/file-configs/create-config']);
+  }
 
-  //   dialogRef.afterClosed().subscribe((result) => {
-  //     if (result) {
-  //       this.refresh();
-  //     }
-  //   });
-  // }
-  // viewFileConfiguration(data: FileConfiguration): void {
-  //   this.router.navigate(
-  //     [`/admin/configurations/file-configuration/view-file-configuration`],
-  //     {
-  //       state: {
-  //         function_type: "VIEW",
-  //         data,
-  //       },
-  //     }
-  //   );
-  // }
-  // editFileConfiguration(data: FileConfiguration): void {
-  //   const dialogConfig = new MatDialogConfig();
-  //   dialogConfig.disableClose = false;
-  //   dialogConfig.autoFocus = true;
-  //   dialogConfig.width = "95vw";
-  //   dialogConfig.maxWidth = "1000px";
-  //   dialogConfig.maxHeight = "90vh";
-  //   dialogConfig.panelClass = "file-configuration-dialog";
-  //   dialogConfig.data = {
-  //     mode: "edit",
-  //     fileConfiguration: data,
-  //   };
+  viewFileConfiguration(row: FileConfiguration): void {
+    this.dialog.open(ViewFileConfigsComponent, {
+      width: '1000px',
+      maxWidth: '90vw',
+      maxHeight: '90vh',
+      panelClass: "app-maker-checker-dialog", // Reuse consistent styling
+      disableClose: false,
+      data: { fileConfig: row } // Pass the selected row
+    });
+  }
 
-  //   const dialogRef = this.dialog.open(AddFileConfigsComponent, dialogConfig);
-
-  //   dialogRef.afterClosed().subscribe((result) => {
-  //     if (result) {
-  //       this.notificationService.alertSuccess(
-  //         "File Configuration updated successfully"
-  //       );
-  //       this.refresh();
-  //     }
-  //   });
-  // }
-  viewFileConfiguration(data: FileConfiguration): void {
+  editFileConfiguration(row: FileConfiguration): void {
     this.router.navigate(
       ['/admin/configurations/file-configs/create-config'],
       {
-        queryParams: { id: data.id, mode: 'view' }
+        queryParams: { id: row.id, mode: 'edit' }
       }
     );
   }
 
-  editFileConfiguration(data: FileConfiguration): void {
-    this.router.navigate(
-      ['/admin/configurations/file-configs/create-config'],
-      {
-        queryParams: { id: data.id, mode: 'edit' }
+  deleteFileConfiguration(row: any) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Delete File Configuration',
+        message: `Are you sure you want to delete the file configuration "${row.fileName}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
       }
-    );
-  }
-  deleteFileConfiguration(data: FileConfiguration): void {
-    if (
-      confirm(
-        `Are you sure you want to delete File Configuration "${data.fileName}"?`
-      )
-    ) {
-      this.configService.deleteFileConfiguration(data.id).subscribe({
-        next: (response) => {
-          this.notificationService.alertSuccess(
-            "File Configuration deleted successfully"
-          );
-          this.refresh();
-        },
-        error: (err) => {
-          const errorMsg =
-            err.error?.message || "Failed to delete File Configuration";
-          this.notificationService.alertError(errorMsg);
-        },
-      });
-    }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.configService.deleteFileConfiguration(row.id).subscribe({
+          next: () => {
+            this.notificationService.alertSuccess(`File configuration "${row.fileName}" deleted successfully!`);
+            this.refresh();
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.notificationService.alertError(`Failed to delete file configuration: ${err.message}`);
+          }
+        });
+      }
+    });
   }
 
-  applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-
-    if (!this.dataSource) {
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
       return;
     }
 
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
 
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
+        if (!term?.trim()) {
+          return new Observable(observer => {
+            this.loadFileConfigurations();
+            observer.complete();
+          });
+        }
+
+        return this.configService.searchFileConfigurations({
+          searchValue: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection,
+        });
+      })
+    ).subscribe({
+      next: (result: FileConfigSearchResult) => {
+        if (!result) return;
+        this.fileConfigurations = result.data;
+        this.dataSource.data = this.fileConfigurations;
+        this.isLoading = false;
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+      },
+      error: (err) => {
+        this.notificationService.alertError(err.error?.message || 'Search failed');
+        this.isLoading = false;
+      }
+    });
   }
+
   exportToExcel(): void {
     this.notificationService.alertInfo("Exporting to Excel...");
 
@@ -271,12 +263,15 @@ export class FileConfigsComponent implements OnInit, AfterViewInit {
       },
     });
   }
+
   getStatusClass(status: boolean): string {
     return status ? "badge-success" : "badge-danger";
   }
+
   getStatusText(status: boolean): string {
     return status ? "Active" : "Inactive";
   }
+
   getFileTypeClass(fileType: string): string {
     return fileType === "CORE" ? "badge-primary" : "badge-info";
   }

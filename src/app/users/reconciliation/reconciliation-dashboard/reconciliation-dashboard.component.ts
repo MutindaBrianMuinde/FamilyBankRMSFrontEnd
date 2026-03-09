@@ -1,18 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { NavigationExtras, Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
-import { ChangeDetectorRef, Component, computed, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { BehaviorSubject, finalize, firstValueFrom, take, takeUntil } from 'rxjs';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { firstValueFrom, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
-import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
-import { ServiceService } from '../../services/service.service';
+import { ServiceService, SourceCategory } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { TransactionProfileComponent } from '../transaction-profile/transaction-profile.component';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
+import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 
 interface Card {
   title: string;
@@ -29,6 +30,25 @@ export enum ReconType {
   IMTS = 'IMTS',
   ATM = 'ATM',
   CONTROLLED = 'Controlled'
+}
+
+interface Session {
+  id: number;
+  sessionName: string;
+  sessionOrder?: number;
+}
+
+interface ModuleType {
+  id: number;
+  name: string;
+  hasSessions: boolean;
+  sessions: Session[]; // Always an array
+}
+
+interface InitReconPayload {
+  moduleTypeId: number;
+  reconDate: string;
+  sessionId?: number; // optional
 }
 
 interface ReconStatus {
@@ -50,54 +70,25 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
-
+    reconType: new FormControl("", Validators.required),
+    sessionId: new FormControl("")
   });
 
-  all: BehaviorSubject<any> = new BehaviorSubject([]);
-  matched: BehaviorSubject<any> = new BehaviorSubject([]);
-  mismatch: BehaviorSubject<any> = new BehaviorSubject([]);
-  pending: BehaviorSubject<any> = new BehaviorSubject([]);
-  manual: BehaviorSubject<any> = new BehaviorSubject([]);
-  debit: BehaviorSubject<any> = new BehaviorSubject([]);
-  charges: BehaviorSubject<any> = new BehaviorSubject([]);
-  reversal: BehaviorSubject<any> = new BehaviorSubject([]);
-  spillovers: BehaviorSubject<any> = new BehaviorSubject([]);
-  paidin: BehaviorSubject<any> = new BehaviorSubject([]);
-
-  isDataFetched: boolean = false;
   isLoading: boolean = false;
-  dateString: string;
 
   statuses: ReconStatus[] = [];
-  dynamicStatusCards: DynamicCard[] = [];
   latestStatusBreakdown: any = {};
 
   allRecords = 0;
   matchedRecords = 0;
   mismatchRecords = 0;
-  pendingRecords: number = 0;
   manualRecords: number = 0;
-  spillOverRecords: number = 0;
-  paidInRecords: number = 0;
-  debitRecords: number = 0;
-  reversalRecords: number = 0;
-  chargeRecords: number = 0;
-  finChargesRecords: number = 0;
 
-  tabTotals: Record<string, number> = {
-    'All Records': 0,
-    'Matches': 0,
-    'Exceptions': 0,
-    'Pending': 0,
-    'Manual': 0,
-    'Auto Reversal': 0,
-    'Charges': 0,
-    'Spillovers': 0
-  };
+  summary: any;
 
   selectedProcessingDate!: string;
   selectedModuleTypeId!: number;
-
+  moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
 
@@ -121,19 +112,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
   page = 0;
-  size = 10;
+  size = 1000;
   sortBy = "id";
   direction = "asc";
 
-  selectedReconType: string = 'Mobile';
-  filteredModuleTypes: string[] = [];
-  moduleTypes: any[] = [];
-  selectedModuleId!: number;
-  selectedDate: string = '';
-  selectedModuleType = '';
+  selectedReconType: string = '';
+  moduleTypes: ModuleType[] = [];
+  sessions: any[] = [];
+  sourceOptions = Object.values(SourceCategory).map((value, index) => ({
+    id: index,
+    name: value
+  }));
+  selectedModuleType: ModuleType | null = null;
+  selectedModuleHasSessions: boolean = false;
+  currentSearchValue: string = '';
+
   currentSelectedDate!: string;
-  selectedStatus: string;
   parentContainers: DynamicCard[][] = [[], [], []];
+  @ViewChild('reconTable') reconTable!: ReconDashboardTableComponent;
 
   activeTab: string = 'All Records';
   tabs: string[] = [];
@@ -144,7 +140,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   //Single-GL Module Settings
   defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
-  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual'];
+  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
   allStatusTabs: string[] = [...this.defaultTabs]
 
   //Multiple-GL Module Settings
@@ -158,6 +154,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       case 'Matches': return 'Match';
       case 'Pending': return 'Pending';
       case 'Manual': return 'Manual';
+      case 'Validate HTTUM': return 'n';
+      case 'Verify HTTUM': return 'y';
       default: return defaultTabName;
     }
   }
@@ -193,17 +191,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
       { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' }
+      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' },
+      { title: 'Summary', subTitle: 'Generate Summary Transactions Records Excel', count: this.summary, icon: 'accounts_icon.svg' }
     ],
   };
 
   currentPage = 0;
   pageSize = 10;
   totalElements = 0;
-  currentTabData: any[] = [];
   columnPreferences: any[] = []
   moduleStatuses: any[] = []
   columnReference: Record<string, string[]> = {};
+  selectedSource: string | null = null;
 
   checkedExists: boolean = false;
   checkExistsDate: string;
@@ -216,12 +215,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   reconDate: string | undefined;
 
   constructor(
-    private configService: ConfigshandlerService,
     private router: Router,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
     private reconService: ServiceService,
     private reconciliationService: ReconService,
+    private configService: ConfigshandlerService,
     private tokenStorageService: TokenStorageService,
     private _datePipe: DatePipe,
     private changeDetector: ChangeDetectorRef
@@ -229,22 +228,50 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     super();
   }
 
+  // Add this property at the top of your component class
+  isViewOnlyMode: boolean = false;
+
   ngOnInit(): void {
+    this.dateForm = new FormGroup({
+      moduleTypeId: new FormControl("", Validators.required),
+      reconDate: new FormControl("", Validators.required),
+      reconType: new FormControl("", Validators.required),
+      sessionId: new FormControl("") // optional by default
+    });
+
     this.getModules();
     this.setDefaultCards();
-    // this.distributeCards();
     this.setTabs('default');
     this.updateColumns();
+
+    // Watch for module changes to update session validator dynamically
+    this.dateForm.get('moduleTypeId')?.valueChanges.subscribe((moduleId) => {
+      const selectedModule = this.moduleTypes.find(m => m.id === moduleId);
+      this.selectedModuleType = selectedModule || null;
+
+      if (selectedModule?.hasSessions) {
+        // Add required validator for sessionId
+        this.dateForm.get('sessionId')?.setValidators([Validators.required]);
+      } else {
+        // Remove validator for sessionId
+        this.dateForm.get('sessionId')?.clearValidators();
+        this.dateForm.get('sessionId')?.setValue(null);
+      }
+      this.dateForm.get('sessionId')?.updateValueAndValidity();
+    });
 
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras?.state || window.history.state;
 
+    // Check if navigated from recon management with state data
     if (state?.reconDate && state?.moduleName && state?.navigationId) {
       console.log('Received navigation state:', state);
+      
+      // Enable view-only mode
+      this.isViewOnlyMode = true;
 
       this.selectedProcessingDate = state.reconDate;
       this.currentSelectedDate = state.reconDate;
-
 
       setTimeout(() => {
         const matchingModule = this.moduleTypes.find(
@@ -252,19 +279,38 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         );
 
         if (matchingModule) {
+          this.selectedModuleType = matchingModule; // ✅ assign the full module
           this.selectedModuleTypeId = matchingModule.id;
 
           this.dateForm.patchValue({
             reconDate: state.reconDate,
             moduleTypeId: matchingModule.id,
+            sessionId: state.sessionId || (matchingModule.sessions[0]?.id ?? null)
           }, { emitEvent: false });
+
+          // Populate sessions
+          this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
+
+          // Disable form controls in view-only mode
+          if (this.isViewOnlyMode) {
+            this.dateForm.disable();
+          }
+
+          // Populate sessions properly
+          if (matchingModule.hasSessions && matchingModule.sessions?.length) {
+            this.sessions = matchingModule.sessions.map(s => ({
+              id: s.id,
+              sessionName: s.sessionName
+            }));
+          } else {
+            this.sessions = [];
+          }
 
           this.runPostReconLoad();
         }
       }, 500);
     }
   }
-
 
   private distributeCards(): void {
     // Reset
@@ -285,13 +331,37 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   columnPreferenceData: any;
 
   async onTabChange(tab: string) {
-    console.log("Changing Tab")
+    console.log("Changing Tab");
+
     this.activeTab = tab;
+    this.tableData = [];
+    this.reconTable?.selection.clear();
     this.currentPage = 0;
     this.updateColumns();
+
+    const hasSource = !!this.selectedSource;
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    // If source selected
+    if (hasSource) {
+
+      // If search value also exists → use global search
+      if (hasSearchValue) {
+        this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
+        return;
+      }
+
+      // If only source exists → filter by source
+      await this.getTransactionsBySource(this.activeTab);
+      return;
+    }
+
+    // If no source selected → normal behavior
     await this.getTransactionsByStatus(this.activeTab);
+    await this.getHTTUMByFlag(this.activeTab);
+
     this.buildColumnPreferenceData();
-    console.log("columnPreferenceData", this.columnPreferenceData)
+    console.log("columnPreferenceData", this.columnPreferenceData);
   }
 
   buildColumnPreferenceData(): any {
@@ -302,7 +372,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       email: this.tokenStorageService.getUser().email,
       moduleTypeId: this.selectedModuleTypeId,
       statusClassificationName: this.activeTab,
-      allColumns: Object.keys(this.tableData[0]),  //From tableData[0], extract the keys into an array... A list of all columns
+      allColumns: ['select',...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
       columnPreference: this.columnReference[this.activeTab]  // A list of configured columns... mark this ones as checked
     }
   }
@@ -350,12 +420,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!selectedModuleFields) {
       this.selectedModuleFields = this.columnReference[this.activeTab] || [];
 
-      if (this.selectedModuleFields.length === 0) { this.selectedModuleFields = this.defaultColumns }
-    } else {
-      //Multi GL Mode
-      this.selectedModuleFields = selectedModuleFields
+    if (this.selectedModuleFields.length === 0) { 
+      this.selectedModuleFields = this.defaultColumns;
     }
 
+    // Remove 'select' column in view-only mode
+    if (this.isViewOnlyMode) {
+      this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
+    }
 
     console.log('Fields:', this.selectedModuleFields);
     this.displayedColumns = this.selectedModuleFields.map(field => ({
@@ -370,8 +442,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   toTitleCase(value: string): string {
     return value
-      .replace(/([A-Z])/g, ' $1')      // split camelCase
-      .replace(/^./, str => str.toUpperCase()) // capitalize first letter
+      .replace(/([A-Z])/g, ' $1')   
+      .replace(/^./, str => str.toUpperCase()) 
       .trim();
   }
 
@@ -384,12 +456,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const rawDate = this.dateForm.get('reconDate')?.value;
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+    const sessionId = this.dateForm.get('sessionId')?.value;
 
-    console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId);
+    console.log('Initiating recon for date:', rawDate, 'and moduleTypeId:', moduleTypeId, 'and sessionId', sessionId);
 
-    if (!rawDate || !moduleTypeId) {
+    // If module requires sessions, ensure session is selected
+    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+    if (selectedModule?.hasSessions && !sessionId) {
       this.isLoading = false;
-      this.snackbar.alertError('Please select module type and processing date');
+      this.snackbar.alertError(
+        `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
+      );
       return;
     }
 
@@ -397,10 +474,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentSelectedDate = this.selectedProcessingDate;
     this.selectedModuleTypeId = Number(moduleTypeId);
 
-    const body = {
+    const body: InitReconPayload  = {
       moduleTypeId: this.selectedModuleTypeId,
       reconDate: this.selectedProcessingDate
     };
+
+    if (selectedModule?.hasSessions) {
+      body.sessionId = sessionId; // <-- add sessionId if required
+    }
 
     console.log('Reconciliation initiation body:', body);
 
@@ -412,7 +493,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
         this.runPostReconLoad();
       },
-
       error: (err) => {
         this.isLoading = false;
 
@@ -455,19 +535,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId);
-
     this.reconService.getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
           const analytics = res?.entity?.[0];
+
           if (!analytics) {
             this.resetAnalytics();
             return;
           }
-
-          this.allRecords = analytics.totalCount ?? 0;
-          this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
 
           const distinctStatuses = analytics.distinctStatuses || [];
 
@@ -479,19 +556,28 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             };
           });
 
+          this.allRecords = analytics.totalCount ?? 0;
+          this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
+
           this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
           this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
 
+          // ALWAYS rebuild cards AFTER analytics arrives
           this.buildCards();
         },
-        error: () => this.resetAnalytics()
+        error: () => {
+          this.resetAnalytics();
+          this.buildCards();
+        }
       });
   }
 
   public resetAnalytics() {
     this.latestStatusBreakdown = {};
     this.statuses = [];
-    // this.cardList = [];
+    this.allRecords = 0;
+    this.matchedRecords = 0;
+    this.manualRecords = 0;
   }
 
   async getTablePreferences() {
@@ -506,8 +592,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       //Do HTTP Request and await response
       const response = await firstValueFrom(
         this.reconciliationService
-          .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
-          .pipe(takeUntil(this.subject))
+        .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
+        .pipe(takeUntil(this.subject))
       )
 
       //Run on Success
@@ -535,8 +621,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
       //Run regardless of HTTP success /error
     } finally {
-      // this.activeTab = this.allStatusTabs[0]
-      // this.updateColumns();
+
     }
   }
 
@@ -575,6 +660,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.statuses = [];
     }
   }
+  
   //Fetch Transaction for selected status
   async getTransactionsByStatus(status: string) {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
@@ -605,6 +691,70 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     }
 
+  }
+
+  async getHTTUMByFlag(status: string) {
+    if (!status.includes('HTTUM')) return
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('verifiedFlag', this.defaultTabsStatus(status))
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.fetchHTTUMTransactions(params)
+          .pipe(takeUntil(this.subject))
+      )
+      const rows = response?.entity?.content ?? [];
+      console.log('httum', rows)      
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
+
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    }
+  }
+
+  async getTransactionsBySource(status: string) {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId || !this.selectedSource) {
+      return;
+    }
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('status', this.defaultTabsStatus(status))
+      .set('sourceType', this.selectedSource)
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.getBySource(params)
+          .pipe(takeUntil(this.subject))
+      )
+
+      const rows = response?.entity?.content ?? [];
+      console.log('by source', rows)
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
+
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    } finally {
+
+    }
+
+  }
+
+  updateTable(event: number) {
+    this.getTransactionsByStatus(this.activeTab);
+    this.getHTTUMByFlag(this.activeTab);
   }
 
   private buildCards(): void {
@@ -643,6 +793,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       statusKey: 'Manual'
     };
 
+    const summary = {
+      title: 'Summary',
+      subTitle: 'Generate Summary Transactions Records Excel',
+      count: this.summary,
+      icon: 'accounts_icon.svg',
+    };
+
     const statusCards = Object.keys(breakdown)
       .filter(status => status !== 'Match' && status !== 'Manual')
       .map(statusKey => {
@@ -657,7 +814,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         };
       });
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
   }
 
   private buildCardsFromStatuses(): void {
@@ -687,6 +844,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       statusKey: 'Manual'
     };
 
+    const summary = {
+      title: 'Summary',
+      subTitle: 'Generate Summary Transactions Records Excel',
+      count: this.summary,
+      icon: 'accounts_icon.svg',
+    };
+
     const statusCards = this.statuses
       .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
       .map(status => ({
@@ -697,7 +861,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         statusKey: status.key
       }));
 
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard];
+    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
   }
 
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
@@ -705,45 +869,134 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
     this.getTransactionsByStatus(this.activeTab);
+    this.getHTTUMByFlag(this.activeTab);
+  }
+
+  handleCardClick(card: Card): void {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      this.snackbar.alertError('Please select module, recon and date first');
+      return;
+    }
+    
+    if (card.statusKey) {
+      this.generateExcelReport(card);
+    } else {
+      this.generateSummaryExcelReport(card);
+    }
   }
 
   generateExcelReport(card: Card): void {
-    console.log("Generating report for card:", this.selectedProcessingDate);
-    const requiredParams = JSON.stringify(this.selectedProcessingDate);
-    this.dialog.open(B2cExcelComponent, {
-      width: '650px',
-      disableClose: true,
+    const status = card.statusKey;
+    console.log("Selected status for verification:", status);
+    console.log("Selected date for verification:", this.selectedProcessingDate);
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
       data: {
-        title: card.subTitle,
-        date: requiredParams,
-        status: card.statusKey,
-        moduleTypeId: this.selectedModuleTypeId,
-        moduleName: this.getSelectedModuleName()
-      },
+        title: `Generate ${status} Transaction Records Excel`,
+        message: `Are you sure you want to generate excel report?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
     });
-    console.log("Report generation dialog opened, for data:", {
-      title: card.subTitle,
-      date: requiredParams,
-      status: card.statusKey,
-      moduleTypeId: this.selectedModuleTypeId,
-      moduleName: this.getSelectedModuleName()
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("date", this.selectedProcessingDate)  
+          .set("moduleId", this.selectedModuleTypeId)
+          .set("status", status)
+        console.log("Parameters for Excel report generation:", params);
+        this.reconService.generateExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
+    });
+  }
+
+  generateSummaryExcelReport(card: Card): void {
+    console.log("Selected date for verification:", this.selectedProcessingDate);
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: `Generate Summary Transaction Records Excel`,
+        message: `Are you sure you want to generate excel report?`,
+        confirmText: 'Generate',
+        cancelText: 'Cancel',
+      }
+    });
+    
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const params = new HttpParams()
+          .set("reconDate", this.selectedProcessingDate)  
+          .set("moduleTypeId", this.selectedModuleTypeId)
+        console.log("Parameters for Excel report generation:", params);
+        this.reconService.generateSummaryExcelReport(params).subscribe({
+          next: (res) => {
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
+          }
+        });
+      }
     });
   }
 
   viewRecords(row: any) {
-    const columns = this.displayedColumns
-      .map(col => col.field)
-      .filter(field => field !== 'action' && field !== 'select');
-
-    const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-      width: '60%',
-      autoFocus: false,
-      disableClose: false,
+    const dialogRef = this.dialog.open(TransactionProfileComponent, {
+      width: '30%',
+      height: '100vh',
+      position: {
+        top: '0',
+        right: '0',
+      },
+      panelClass: 'right-side-dialog',
       data: {
-        rowData: row,
-        columns: columns
+        ...row
       }
-    });
+    })
   }
 
   setDefaultCards(): void {
@@ -769,46 +1022,27 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-    // this.getStatus(0, this.pageSize);
   }
-  selectedModule: any;
-  moduleMode: string = 'single-gl'
-  async onModuleTypeChange(moduleTypeId: number) {
-    console.log("Selected Module Type ID:", moduleTypeId);
-    this.selectedModuleTypeId = +moduleTypeId;
-    this.dateForm.get('moduleTypeId')?.setValue(this.selectedModuleTypeId);
 
-    //Regardless of Number of GLs in Module, check if Recon exists & Fetch Analytics
+  onModuleTypeChange(moduleTypeId: number) {
+    this.selectedModuleTypeId = moduleTypeId; // optional: keep it for convenience
+    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
+    this.selectedModuleType = selectedModule;
+    this.moduleTypeName = selectedModule?.name || '';
+
+    // Handle sessions
+    this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
+    if (selectedModule?.hasSessions && this.sessions.length) {
+      this.dateForm.get('sessionId')?.setValue(this.sessions[0].id);
+      this.dateForm.get('sessionId')?.setValidators([Validators.required]);
+    } else {
+      this.dateForm.get('sessionId')?.setValue(null);
+      this.dateForm.get('sessionId')?.clearValidators();
+    }
+    this.dateForm.get('sessionId')?.updateValueAndValidity();
+
     this.resetUIForNewSelection();
     this.runPostReconLoad();
-
-    // // Determine number of GLs in selected module
-    // this.selectedModule = this.moduleTypes.find(
-    //   (module: any) => module.id === this.selectedModuleTypeId
-    // );
-    // console.log("Selected Module:", this.selectedModule);
-    // if (this.selectedModule && Array.isArray(this.selectedModule?.glMaintenances) && this.selectedModule?.glMaintenances?.length > 1) {
-    //   console.log("Multi GL Mode")
-    //   // Show Multi GL Tabs
-    //   this.moduleMode = 'multi-gl';
-    //   //Set Multi GL Mode Tabs and select the first Tab
-    //   if (this.selectedModule.varianceCheck) {
-    //     this.allStatusTabs = this.multiGLModuleTabs
-    //   } else {
-    //     //Remove Variance Tab
-    //     this.allStatusTabs = this.multiGLModuleTabs.filter(tab => tab !== 'Variance')
-    //   }
-    //   console.log("TABS:", this.allStatusTabs);
-    //   this.onMultiGLTabChange(this.allStatusTabs[0]);
-    // } else {
-    //   console.log("Single GL Mode")
-    //   //Single GL Module
-    //   await this.getStatus(0, this.pageSize);
-    //   this.displayedActions = this.actions
-    //   // this.buildCards();
-    //   await this.getTablePreferences();
-    //   this.onTabChange(this.allStatusTabs[0]);
-    // }
   }
 
   getCreatedStatusClassificationId(statusName: string): number | null {
@@ -822,7 +1056,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     if (!module) return '';
 
-    return module.name.replace(/\s+/g, '_').toUpperCase();
+    return module.name.replace(/\s+/g, '_')
   }
 
   getPageTitle(): string {
@@ -831,7 +1065,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   getTableSubtitle(): string {
-    return `${this.activeTab} (${this.tabTotals[this.activeTab] || 0})`;
+    return `${this.activeTab}`;
   }
 
   getTabIcon(tab: string): string {
@@ -842,26 +1076,98 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       'Auto Reversal': 'reversals.svg',
       'Pending': 'transaction.svg',
     };
-    return iconMap[tab] || 'records.svg';
+    return iconMap[tab] || 'exceptions.svg';
   }
 
   getModules(): void {
+    //Reset ID if empty
+    if(this.moduleTypeName === ''){
+      this.dateForm.get('moduleTypeId')?.setValue(null);
+    }
     this.isLoading = true;
 
-    this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+    const params = new HttpParams()
+      .set('page', 0)
+      .set('size', 1000)
+      .set('sortBy', "id")
+      .set('direction', "asc");
+    this.reconService
+      .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = res.result?.data || []
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName,
+              hasSessions: !!item.hasSessions,
+              sessions: item.sessions?.map((s: any) => ({
+                id: s.id,
+                sessionName: s.sessionName,   // ✅ Use sessionName
+                sessionOrder: s.sessionOrder
+              })) || []
+            }));
 
-          console.log('Fetched module types:', this.moduleTypes);
+          console.log('Fetched modules:', this.moduleTypes);
           this.isLoading = false;
         },
         error: (err) => {
-          console.log("error loading auto reversal", err);
+          console.error('Error loading modules', err);
           this.isLoading = false;
         }
       });
+  }
+
+  updateSearch(event: any[], status: string) {
+    const [page, size, value] = event;
+    this.currentSearchValue = value?.trim() || '';
+    this.searchGen(page, size, this.currentSearchValue, status);
+  }
+
+  searchGen(page, size, value: string, status) {
+    const params = new HttpParams()
+      .set("date", this.selectedProcessingDate)
+      .set("moduleId", this.selectedModuleTypeId)
+      .set("status", this.defaultTabsStatus(status))
+      .set('source', this.selectedSource)
+      .set("search", value)
+      .set("page", page)
+      .set("size", size)
+    this.reconService
+      .globalSearch(params)
+      .subscribe({
+        next: (res) => {
+          console.log("search data", res)
+          this.isLoading = false;
+          const rows = res?.entity?.data ?? [];
+          console.log("search rows", rows)
+          this.tableData = rows;
+        },
+      });
+  }
+
+  onSourceFilterChange(source: string | null) {
+    this.selectedSource = source;
+
+    // If cleared (All records selected)
+    if (!source) {
+      this.currentSearchValue = '';
+      this.getTransactionsByStatus(this.activeTab);
+      this.getHTTUMByFlag(this.activeTab);
+      return;
+    }
+
+    // Required filters check
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
+      return;
+    }
+
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    if (hasSearchValue) {
+      this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
+    } else {
+      this.getTransactionsBySource(this.activeTab);
+    }
   }
 
 

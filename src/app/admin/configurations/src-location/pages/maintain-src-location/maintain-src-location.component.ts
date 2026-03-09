@@ -1,15 +1,17 @@
-import { Component, Inject, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import {
-  MAT_DIALOG_DATA,
   MatDialog,
-  MatDialogConfig,
 } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
-import { AddSrcLocationComponent } from "../add-src-location/add-src-location.component";
+import { ConfigshandlerService, SourceLocationSearchResult } from "../../../glconfigs/services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { ReusableSrcLocationComponent } from "../reusable-src-location/reusable-src-location.component";
+import { MoverService } from "../mover.service";
+import { Subject, Observable } from "rxjs";
+import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
+import { ViewsourcesComponent } from "../viewsources/viewsources.component";
 
 interface FileSource {
   id?: number;
@@ -39,43 +41,39 @@ interface FileSource {
   styleUrls: ["./maintain-src-location.component.scss"],
   standalone: false,
 })
-export class MaintainSrcLocationComponent implements OnInit {
+export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   columns = [
     {
-      label: "ID",
+      label: "#",
       field: "index",
+      width: "5ch"
     },
     {
       label: "Source Type",
       field: "sourceType",
-      // type: "badge",
-      // badgeText: (row: any) => row.sourceType,
-      // badgeClass: (row: any) => this.getSourceTypeBadge(row.sourceType),
+      width: "10ch"
     },
     {
       label: "Hostname",
       field: "hostname",
       fallback: "N/A",
+      width: "10ch"
     },
-    // {
-    //   label: "Username",
-    //   field: "username",
-    // },
     {
       label: "Port",
       field: "port",
       fallback: "N/A",
+      width: "5ch"
     },
     {
       label: "File Name",
       field: "reconFileConfigName",
+      width: "10ch"
     },
     {
       label: "Status",
       field: "status",
       type: "badge",
-      // badgeText: (row: any) => this.getStatusText(row.status),
-      // badgeClass: (row: any) => this.getStatusClass(row.status),
     },
   ];
 
@@ -83,12 +81,24 @@ export class MaintainSrcLocationComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: FileSource) => this.viewFileSource(row),
+      // onClick: (row: FileSource) => this.viewFileSource(row),
+
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/src-location/file-sources/view",
+          row.id,
+        ]),
+
     },
     {
       label: "Edit",
       icon: "edit",
       onClick: (row: FileSource) => this.editFileSource(row),
+    },
+    {
+      label: "Download",
+      icon: "drive_file_move",
+      onClick: (row: FileSource) => this.downloadFiles(row),
     },
     {
       label: "Delete",
@@ -102,17 +112,37 @@ export class MaintainSrcLocationComponent implements OnInit {
   filteredFileSources: FileSource[] = [];
   isLoading = true;
 
+  private searchSubject = new Subject<string>();
+  private destroy$ = new Subject<void>();
+
+  currentPage = 0;
+  pageSize = 1000;
+  sortBy = "id";
+  sortDirection = "asc";
+
+
   constructor(
     private dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
-    private snackbar: SnackbarService
-  ) {}
+    private snackbar: SnackbarService,
+    private moverService: MoverService
+
+  ) { }
 
   ngOnInit(): void {
     this.loadFileSources();
+    this.onSearch();
   }
+
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.searchSubject.complete();
+  }
+
 
   loadFileSources(): void {
     this.isLoading = true;
@@ -123,10 +153,8 @@ export class MaintainSrcLocationComponent implements OnInit {
 
         this.fileSources = rawData.map((item: any) => ({
           ...item,
-
           reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
           reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
-
           sourceType: item.sourceType ?? "N/A",
           status:
             item.status === true || item.status === false ? item.status : false,
@@ -161,48 +189,99 @@ export class MaintainSrcLocationComponent implements OnInit {
     }
   }
 
-  applyFilter(event: Event): void {
-    const value = (event.target as HTMLInputElement).value.toLowerCase().trim();
-
-    if (!value) {
-      this.filteredFileSources = [...this.fileSources];
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
       return;
     }
 
-    this.filteredFileSources = this.fileSources.filter((fs) =>
-      Object.values(fs).some((v) =>
-        String(v ?? "")
-          .toLowerCase()
-          .includes(value)
-      )
-    );
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
+
+        if (!term?.trim()) {
+          return new Observable(observer => {
+            this.loadFileSources();
+            observer.complete();
+          });
+        }
+
+        return this.configService.searchAllFileSources({
+          searchValue: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection
+        });
+      })
+    ).subscribe({
+      next: (result: SourceLocationSearchResult) => {
+        if (!result) return;
+        this.fileSources = result.data.map((item: any) => ({
+          ...item,
+          reconFileConfigId: item.reconFileConfig?.id ?? 'N/A',
+          reconFileConfigName: item.reconFileConfig?.fileName ?? 'N/A',
+          sourceType: item.sourceType ?? 'N/A',
+          status: item.status === true || item.status === false ? item.status : false,
+        }));
+        this.filteredFileSources = [...this.fileSources];
+        this.isLoading = false;
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+      },
+      error: (err) => {
+        this.notificationService.alertError(err.error?.message || 'Search failed');
+        this.isLoading = false;
+      }
+    });
   }
 
   addFileSource(): void {
     this.router
-      .navigate(["/admin/configurations/src-location/add"])
-      .then(() => {});
+      .navigate(["/admin/configurations/src-location/file-sources/add"])
+      .then(() => { });
   }
 
-  viewFileSource(data: FileSource): void {
-    console.log("Viewing file source:", data);
-    this.router.navigate(["/admin/configurations/src-location/add"], {
-      state: {
-        function_type: "VIEW",
-        data: data,
-      },
+  viewFileSource(row: any) {
+    this.dialog.open(ViewsourcesComponent, {
+      width: '30%',
+      height: '100vh',
+      position: { top: '0', right: '0' },
+      data: { id: row.id },
+      panelClass: 'right-side-dialog'
     });
   }
 
-   editFileSource(data: FileSource): void {
+
+
+  // editFileSource(data: FileSource): void {
+  //   console.log("Editing file source:", data);
+  //   this.router.navigate(["/admin/configurations/src-location/file-sources/add"], {
+  //     queryParams: { id: data.id }
+  //   });
+  // }
+
+  editFileSource(data: FileSource): void {
     console.log("Editing file source:", data);
-    this.router.navigate(["/admin/configurations/src-location/add"], {
+    this.router.navigate(["/admin/configurations/src-location/file-sources/add", data.id,], {
       state: {
         function_type: "EDIT",
         data: data,
       },
     });
   }
+
+  downloadFiles(row: FileSource): void {
+    this.moverService.openMoveFilesDialog(
+      row.sourceType,
+      () => this.refresh(), // Callback to refresh table after success
+      row.id,               // sourceLocationId
+      row.username
+    );
+  }
+
 
   deactivateFileSource(row: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
@@ -212,17 +291,15 @@ export class MaintainSrcLocationComponent implements OnInit {
         message: `Are you sure you want to delete the file source "${row.sourceType}"? This action cannot be undone.`,
         confirmText: 'Delete',
         cancelText: 'Cancel',
-        // isWarning: true   // makes the confirm button red
       }
     });
-  
+
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        // User clicked "Delete"
         this.configService.deleteFileSource(row.id).subscribe({
           next: () => {
             this.snackbar.alertSuccess(`source type "${row.sourceType}" deleted successfully!`);
-            this.refresh(); // reload table
+            this.refresh();
           },
           error: (err) => {
             console.error('Delete failed:', err);

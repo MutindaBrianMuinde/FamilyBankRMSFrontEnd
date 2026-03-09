@@ -1,11 +1,14 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ReconService, StatusCondition, OperationType, ConditionCategory } from "../../recon.service";
+import { ReconService, StatusCondition, OperationType, ConditionCategory, ReconSearchResult } from "../../recon.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ModuleTypeOption } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
 import { ModuleTypeHandlerService } from "../../../glconfigs/services/module-type-handler.service";
+import { ViewReconStatusComponent } from "../view-recon-status/view-recon-status.component";
+import { Subject, Observable } from "rxjs";
+import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 
 interface ModuleType {
   id: number;
@@ -18,42 +21,47 @@ interface ModuleType {
   styleUrls: ['./recon-status.component.scss'],
   standalone: false,
 })
-export class ReconStatusComponent implements OnInit {
+export class ReconStatusComponent implements OnInit, OnDestroy {
+  private searchSubject = new Subject<string>();
   statusConditions: StatusCondition[] = [];
   originalData: StatusCondition[] = [];
-  // moduleTypes: ModuleType[] = [];
-  // moduleTypeOptions: ModuleTypeOption[] = [];
   selectedModuleTypeId: number | null = null;
   isLoading = true;
-  
+
+  currentPage = 0;
+  pageSize = 1000;
+
   columns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index", width: "5ch" },
     { label: "Status Name", field: "statusName" },
-    { label: "Reason", field: "reason" },
-    { label: "Priority", field: "priority" },
-    { 
-      label: "Module Type", 
+    // { label: "Reason", field: "reason" },
+    {
+      label: "Module Type",
       field: "moduleTypeName",
-      formatter: (row: StatusCondition) => row.moduleTypeName || "N/A"
+      formatter: (row: StatusCondition) => row.moduleTypeName || "N/A",
+      width: "10ch"
     },
-    { 
-      label: "Carried Forward", 
+    { label: "Priority", field: "priority", width: "5ch" },
+    {
+      label: "Carried Forward",
       field: "isCarriedForward",
+      width: "10ch",
       formatter: (row: StatusCondition) => ({
         text: row.isCarriedForward ? "Yes" : "No",
         badgeClass: row.isCarriedForward ? "badge-success" : "badge-warning",
       })
     },
-    { 
-      label: "Manual Matching", 
+    {
+      label: "Manual Matching",
       field: "hasManualMatching",
+      width: "10ch",
       formatter: (row: StatusCondition) => ({
         text: row.hasManualMatching ? "Yes" : "No",
         badgeClass: row.hasManualMatching ? "badge-info" : "badge-secondary",
       })
     },
-    { 
-      label: "Status", 
+    {
+      label: "Status",
       field: "status",
       type: "badge",
       formatter: (row: StatusCondition) => ({
@@ -61,18 +69,22 @@ export class ReconStatusComponent implements OnInit {
         badgeClass: row.status ? "badge-success" : "badge-warning",
       })
     },
-    { 
-      label: "Conditions Count", 
-      field: "conditionsCount",
-      formatter: (row: StatusCondition) => row.conditions?.length || 0
-    },
+    // { 
+    //   label: "Conditions Count", 
+    //   field: "conditionsCount",
+    //   formatter: (row: StatusCondition) => row.conditions?.length || 0
+    // },
   ];
 
   actions = [
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: StatusCondition) => this.viewStatusCondition(row),
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/recon-status/recon-configurations/view",
+          row.id,
+        ]),
     },
     {
       label: "Edit",
@@ -99,11 +111,14 @@ export class ReconStatusComponent implements OnInit {
     public moduleTypeHandler: ModuleTypeHandlerService,
 
     private dialog: MatDialog
-  ) {}
+  ) { }
 
- ngOnInit(): void {
+  ngOnInit(): void {
     this.moduleTypeHandler.loadModuleTypes(
-      () => this.loadStatusConditions(),
+      () => {
+        this.loadStatusConditions();
+        this.onSearch();
+      },
       (err) => {
         this.notificationService.alertError('Failed to load module types');
         this.isLoading = false;
@@ -111,78 +126,96 @@ export class ReconStatusComponent implements OnInit {
     );
   }
 
-
-
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
+  }
 
   get moduleTypes() {
     return this.moduleTypeHandler.moduleTypes;
   }
-  
+
   get moduleTypeOptions() {
     return this.moduleTypeHandler.moduleTypeOptions;
   }
 
-// Update loadStatusConditions to accept optional param
-loadStatusConditions(moduleTypeId: number | null = null): void {
-  this.isLoading = true;
-  this.selectedModuleTypeId = moduleTypeId;
-
-  // Decide which endpoint / params to use
-  if (moduleTypeId === null) {
-    // Get ALL
-    this.reconService.getAllStatusConditions(0, 1000).subscribe({
-      next: (res) => this.handleStatusConditionsResponse(res),
-      error: (err) => this.handleError(err),
-    });
-  } else {
-    // Get filtered by moduleTypeId
-    this.reconService.getReconStatusByModuleType(0, 10, moduleTypeId).subscribe({
-      next: (res) => this.handleStatusConditionsResponse(res),
-      error: (err) => this.handleError(err),
-    });
+  loadStatusConditions(moduleTypeId: number | null = null): void {
+    this.isLoading = true;
+    this.selectedModuleTypeId = moduleTypeId;
+    if (moduleTypeId === null) {
+      this.reconService.getAllStatusConditions(0, 1000).subscribe({
+        next: (res) => this.handleStatusConditionsResponse(res),
+        error: (err) => this.handleError(err),
+      });
+    } else {
+      this.reconService.getReconStatusByModuleType(0, 10, moduleTypeId).subscribe({
+        next: (res) => this.handleStatusConditionsResponse(res),
+        error: (err) => this.handleError(err),
+      });
+    }
   }
-}
 
-private handleStatusConditionsResponse(res: any[]) {
-  this.statusConditions = res.map(condition => ({
-    ...condition,
-    moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
-    conditionsCount: condition.conditions?.length || 0,
-    status: condition.status ?? condition.isActive ?? true,
-  }));
-  this.originalData = [...this.statusConditions];
-  this.isLoading = false;
-}
-
-
-private handleError(err: any) {
-  this.isLoading = false;
-  this.notificationService.alertError(err.error?.message || "Failed to load status conditions");
-}
-
-// New handler
-onModuleTypeFilterChange(moduleTypeId: number | null): void {
-  this.loadStatusConditions(moduleTypeId);
-}
+  private handleStatusConditionsResponse(res: any[]) {
+    this.statusConditions = res.map(condition => ({
+      ...condition,
+      moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
+      conditionsCount: condition.conditions?.length || 0,
+      status: condition.status ?? condition.isActive ?? true,
+    }));
+    this.originalData = [...this.statusConditions];
+    this.isLoading = false;
+  }
 
 
+  private handleError(err: any) {
+    this.isLoading = false;
+    this.notificationService.alertError(err.error?.message || "Failed to load status conditions");
+  }
 
+  onModuleTypeFilterChange(moduleTypeId: number | null): void {
+    this.loadStatusConditions(moduleTypeId);
+  }
 
   refresh(): void {
     this.loadStatusConditions();
   }
 
-  applyFilter(event: Event): void {
-    const value = (event.target as HTMLInputElement).value.toLowerCase();
-    if (!value) {
-      this.statusConditions = [...this.originalData];
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
       return;
     }
-    this.statusConditions = this.originalData.filter((item) =>
-      item.statusName?.toLowerCase().includes(value) ||
-      item.reason?.toLowerCase().includes(value) ||
-      item.moduleTypeName?.toLowerCase().includes(value)
-    );
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.currentPage = 0;
+
+        if (!term?.trim()) {
+          return new Observable(observer => {
+            this.loadStatusConditions(this.selectedModuleTypeId);
+            observer.complete();
+          });
+        }
+
+        return this.reconService.search({
+          searchValue: term.trim(),
+          page: this.currentPage,
+          size: this.pageSize,
+        });
+      })
+    ).subscribe({
+      next: (result: ReconSearchResult) => {
+        if (!result) return;
+        this.handleStatusConditionsResponse(result.data);
+        this.notificationService.alertSuccess(result.message || 'Search completed');
+      },
+      error: (err) => {
+        this.notificationService.alertError(err.error?.message || 'Search failed');
+        this.isLoading = false;
+      }
+    });
   }
 
   onHeaderButton(id: string): void {
@@ -198,26 +231,21 @@ onModuleTypeFilterChange(moduleTypeId: number | null): void {
       .catch(error => console.error('Add navigation failed:', error));
   }
 
- viewStatusCondition(row: StatusCondition): void {
-  console.log('View clicked for row:', row);
-  if (row.id) {
-    this.router.navigate(['view', row.id], { 
-      relativeTo: this.route,
-      state: { statusCondition: row }
+  viewStatusCondition(row: StatusCondition): void {
+    console.log('View clicked for row:', row);
+    this.dialog.open(ViewReconStatusComponent, {
+      width: '1000px',
+      data: { status: row }
     });
-  } else {
-    console.error('Row ID is undefined');
-    this.notificationService.alertError('Cannot view: Status condition ID is missing');
   }
-}
 
-editStatusCondition(data: StatusCondition): void {
-  console.log('Navigating to edit with data:', data);
-  this.router.navigate(['edit', data.id], { 
-    relativeTo: this.route,
-    state: { statusCondition: data }
-  });
-}
+  editStatusCondition(data: StatusCondition): void {
+    console.log('Navigating to edit with data:', data);
+    this.router.navigate(['edit', data.id], {
+      relativeTo: this.route,
+      state: { statusCondition: data }
+    });
+  }
   deleteStatusCondition(data: StatusCondition): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: "520px",

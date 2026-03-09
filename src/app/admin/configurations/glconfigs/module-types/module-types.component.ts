@@ -1,12 +1,24 @@
-import { Component, OnInit, ViewChild } from "@angular/core";
+import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
+import { Observable, Subject, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
+import { ConfigshandlerService, ModuleType } from "../services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
+import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
+
+export interface TableColumn {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date';
+  extraField?: string;
+  width?: string;
+  maxChars?: number;
+}
 
 @Component({
   selector: "app-module-types",
@@ -14,17 +26,18 @@ import { MatDialog } from "@angular/material/dialog";
   templateUrl: "./module-types.component.html",
   styleUrl: "./module-types.component.scss",
 })
-export class ModuleTypesComponent implements OnInit {
+export class ModuleTypesComponent implements OnInit, OnDestroy {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
-    { label: "ID", field: "index" },
-    { label: "Process Type", field: "processType" },
-    { label: "Recon Type", field: "reconType" },
-    { label: "Module Name", field: "moduleName" },
+    { label: "#", field: "index", width: "5ch" },
+    { label: "Module Name", field: "moduleName", width: "10ch" },
+    { label: "Process Type", field: "processType", width: "10ch" },
+    { label: "Recon Type", field: "reconType", width: "10ch" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;
 
+  private searchSubject = new Subject<string>();
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -32,9 +45,9 @@ export class ModuleTypesComponent implements OnInit {
   moduleTypes: any[] = [];
 
   page = 0;
-  size = 10;
+  size = 100;
   sortBy = "id";
-  direction = "asc";
+  direction = "desc";
 
   actions = [
     {
@@ -71,31 +84,98 @@ export class ModuleTypesComponent implements OnInit {
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.getModules();
+    this.onSearch();
   }
 
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
+  }
+
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
+      return;
+    }
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.page = 0;
+
+        if (!term?.trim()) {
+          return of(null).pipe(
+            tap(() => this.getModules())
+          );
+        }
+
+        return this.configService.searchAllModuleTypes({
+          page: this.page,
+          size: this.size,
+          sortBy: this.sortBy,
+          direction: this.direction,
+          searchValue: term.trim()
+        });
+      })
+    ).subscribe({
+      next: (res: any) => {
+        if (!res) return;
+        this.moduleTypes = res.data || [];
+        // Add index if not present, consistent with getAll
+        this.moduleTypes = this.moduleTypes.map((item, index) => ({
+          ...item,
+          index: index + 1
+        }));
+        this.isLoading = false;
+        if (this.moduleTypes.length > 0) {
+          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        }
+      },
+      error: (err) => {
+        console.error('Search failed:', err);
+        this.isLoading = false;
+        this.snackbar.alertError(err.error?.message || 'Search failed');
+      }
+    });
+  }
+
+  // COMPONENT - Enhanced error handling and data verification
   getModules(): void {
     this.isLoading = true;
+    this.moduleTypes = [];
+
     this.configService
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
-          this.dataSource = new MatTableDataSource(this.moduleTypes);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
+        next: (res: ModuleType[]) => {
+          this.moduleTypes = res || [];
           this.isLoading = false;
         },
         error: (err) => {
-          this.snackbar.alertError("Failed to load Module Types" + err.message);
+          console.error('Full error object:', err);
+          this.moduleTypes = [];
           this.isLoading = false;
+          this.snackbar.alertError(
+            'Failed to load Module Types: ' + (err?.message || 'Unknown error')
+          );
         },
       });
   }
 
+  viewModuleType(data: any): void {
+    this.dialog.open(ViewModuleTypesComponent, {
+      width: '30%',
+      height: '100vh',
+      position: { top: '0', right: '0' },
+      data: { id: data.id },
+      panelClass: 'right-side-dialog'
+    });
+  }
   refresh(): void {
     this.getModules();
   }
@@ -107,11 +187,7 @@ export class ModuleTypesComponent implements OnInit {
     } else {
       filterValue = (event.target as HTMLInputElement).value;
     }
-    this.moduleTypes = this.moduleTypes.filter((item) =>
-      Object.values(item).some((val) =>
-        String(val).toLowerCase().includes(filterValue.trim().toLowerCase())
-      )
-    );
+    this.onSearch(filterValue);
   }
 
   addModuleType(): void {
@@ -120,54 +196,41 @@ export class ModuleTypesComponent implements OnInit {
     ]);
   }
 
+  viewModules(row: any) {
+    this.dialog.open(ViewModuleTypesComponent, {
+      width: '1000px',
+      data: { module: row }
+    });
+  }
+
   onHeaderButton(id: string) {
     if (id === "create") this.addModuleType();
   }
 
-  // confirmDelete(row: any): void {
-  //   const confirmed = confirm(
-  //     `Are you sure you want to delete "${row.moduleName}"?`
-  //   );
+  confirmDelete(row: any) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Delete Module Type',
+        message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+      }
+    });
 
-  //   if (!confirmed) return;
-
-  //   // this.configService.deleteModuleType(row.id).subscribe({
-  //   //   next: () => {
-  //   //     this.snackbar.alertSuccess("Module Type deleted successfully");
-  //   //     this.refresh();
-  //   //   },
-  //   //   error: () => {
-  //   //     this.snackbar.alertError("Failed to delete Module Type");
-  //   //   },
-  //   // });
-  // }
-
-   confirmDelete(row: any) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: '600px',
-        data: {
-          title: 'Delete Module Type',
-          message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
-          confirmText: 'Delete',
-          cancelText: 'Cancel',
-          // isWarning: true   // makes the confirm button red
-        }
-      });
-    
-      dialogRef.afterClosed().subscribe(result => {
-        if (result) {
-          // User clicked "Delete"
-          this.configService.deleteModuleType(row.id).subscribe({
-            next: () => {
-              this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
-              this.refresh(); // reload table
-            },
-            error: (err) => {
-              console.error('Delete failed:', err);
-              this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
-            }
-          });
-        }
-      });
-    }
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.configService.deleteModuleType(row.id).subscribe({
+          next: () => {
+            this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
+            this.refresh();
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
+          }
+        });
+      }
+    });
+  }
 }

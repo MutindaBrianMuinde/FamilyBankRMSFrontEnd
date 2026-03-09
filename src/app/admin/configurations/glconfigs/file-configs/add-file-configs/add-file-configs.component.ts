@@ -7,10 +7,12 @@ import { Observable } from "rxjs";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
+import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 
 export enum FileType {
   CORE = "CORE",
   THIRD_PARTY = "THIRDPARTY",
+  FLOAT = "FLOAT",
   BRIDGE = "BRIDGE",
 }
 
@@ -26,6 +28,11 @@ interface LookupItem {
   code?: string;
 }
 
+interface SessionItem {
+  id: number;
+  name: string;
+}
+
 interface FileConfigurationData {
   glMaintenanceId: number;
   fileType: FileType;
@@ -34,6 +41,8 @@ interface FileConfigurationData {
   fileExtension: string;
   fileDateFormat: string;
   status: boolean;
+  // sessionId?: number | null;
+
 }
 
 @Component({
@@ -54,6 +63,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     "dd-MMM-yyyy", "MMM-dd-yyyy", "yyyy-MMM-dd",
     "dd/MMM/yyyy", "MMM/dd/yyyy", "yyyy/MMM/dd",
     "dd.MM.yyyy", "MM.dd.yyyy", "yyyy.MM.dd",
+    "dd-MM-yy"
   ];
   loading = false;
   uploadingFile = false;
@@ -63,6 +73,13 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   showBulkUpload = false;
   glAccounts: LookupItem[] = [];
   loadingGLAccounts = false;
+
+
+  sessions: SessionItem[] = [];
+  loadingSessions = false;
+  hasSessions = false;
+
+
   mode: "add" | "edit" | "view" = "add";
   fileConfigurationId?: number;
   selectedFile: File | null = null;
@@ -74,6 +91,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
+    private matchingService: MatchingConfigurationsService,
     private snackBar: MatSnackBar
   ) {
     this.configForm = this.createForm();
@@ -91,7 +109,60 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
 
     this.setupRouteParams();
     this.loadGLAccounts();
+    this.listenToGLChanges();
+
   }
+
+
+
+private listenToGLChanges(): void {
+    this.configForm.get('glMaintenanceId')?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((glId: number | null) => {
+        // Reset session state
+        this.sessions = [];
+        this.hasSessions = false;
+        this.configForm.get('sessionId')?.setValue(null);
+
+        if (glId) {
+          this.fetchSessionsForGL(glId);
+        }
+      });
+  }
+
+
+
+  private fetchSessionsForGL(glMaintenanceId: number): void {
+    this.loadingSessions = true;
+    this.configservice.getSessionsPergl(glMaintenanceId)
+      .pipe(
+        finalize(() => (this.loadingSessions = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response: any) => {
+          const data = response?.result || response;
+          const sessionList = Array.isArray(data) ? data : [];
+          if (sessionList.length > 0) {
+            this.sessions = sessionList.map((s: any) => ({
+              id: s.id,
+              name: s.sessionName || s.name || `Session ${s.id}`,
+            }));
+            this.hasSessions = true;
+          } else {
+            this.sessions = [];
+            this.hasSessions = false;
+          }
+        },
+        error: () => {
+          // If endpoint errors (e.g. no sessions), treat as no sessions
+          this.sessions = [];
+              this.hasSessions = false;
+        },
+      });
+  }
+          
+
 
   private setupRouteParams(): void {
     this.route.queryParamMap.subscribe(params => {
@@ -110,7 +181,16 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          this.populateForm(res.result || res);
+          const data = res.result || res;
+          this.populateForm(data);
+
+
+              if (data.glMaintenanceId) {
+            this.fetchSessionsForGLThenPatch(data.glMaintenanceId, data.sessionId);
+          }
+
+
+
           if (this.mode === 'view') {
             this.configForm.disable();
           } else if (this.mode === 'edit') {
@@ -124,6 +204,38 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       });
   }
 
+
+
+ private fetchSessionsForGLThenPatch(glMaintenanceId: number, sessionId: number | null): void {
+    this.loadingSessions = true;
+    this.configservice.getSessionsPergl(glMaintenanceId)
+      .pipe(
+        finalize(() => (this.loadingSessions = false)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (response: any) => {
+          const data = response?.result || response;
+          const sessionList = Array.isArray(data) ? data : [];
+          if (sessionList.length > 0) {
+            this.sessions = sessionList.map((s: any) => ({
+              id: s.id,
+              name: s.sessionName || s.name || `Session ${s.id}`,
+            }));
+            this.hasSessions = true;
+            // Patch the sessionId without triggering the valueChanges listener loop
+            this.configForm.get('sessionId')?.setValue(sessionId ?? null, { emitEvent: false });
+          }
+        },
+        error: () => {
+          this.sessions = [];
+          this.hasSessions = false;
+        },
+      });
+  }
+
+
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
@@ -132,12 +244,14 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   private createForm(): FormGroup {
     return this.fb.group({
       fileName: ["", [Validators.required, Validators.maxLength(100)]],
-      fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
+      fileExtension: [""],
+      // fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
       fileType: ["", Validators.required],
       sourceType: ["", Validators.required],
       glMaintenanceId: [null, Validators.required],
       fileDateFormat: ["", Validators.required],
       status: [true],
+      // sessionId: [null], 
     });
   }
 
@@ -149,22 +263,25 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       sourceType: fileConfig.sourceType,
       glMaintenanceId: fileConfig.glMaintenanceId,
       fileDateFormat: fileConfig.fileDateFormat,
-      status: fileConfig.status ?? true
-    });
+      status: fileConfig.status ?? true,
+      // sessionId: fileConfig.sessionId ?? null,
+    }, { emitEvent: false } );
   }
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
-    this.configservice.getAllGLAccounts()
+    this.matchingService.getAllGlMaintenances(0, 1000, 'id', 'asc')
       .pipe(
         finalize(() => (this.loadingGLAccounts = false)),
         takeUntil(this.destroy$)
       )
       .subscribe({
         next: (response) => {
-          const data = response.result?.data || response;
+          const data = response || [];
           this.glAccounts = Array.isArray(data)
-            ? data.map((item: any) => ({
+            ? data
+            .filter((item: any) => item.status === true) 
+            .map((item: any) => ({
                 id: item.id,
                 name: item.glName,
                 code: item.glNumber,
@@ -271,6 +388,8 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       fileExtension: this.configForm.value.fileExtension!,
       fileDateFormat: this.configForm.value.fileDateFormat!,
       status: this.configForm.value.status ?? true,
+      // sessionId: this.hasSessions ? (this.configForm.value.sessionId ?? null) : null,
+
     };
     const apiCall = this.mode === "edit"
       ? this.configservice.updateFileConfiguration(this.fileConfigurationId, fileConfigData)

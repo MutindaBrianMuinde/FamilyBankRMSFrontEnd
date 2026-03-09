@@ -1,15 +1,17 @@
 import { SelectionModel } from "@angular/cdk/collections";
-import { Component, OnInit, ViewChild, AfterViewInit } from "@angular/core";
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { Component, OnInit, ViewChild, AfterViewInit, Input } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NotificationService } from "src/app/data/services/notification.service";
-import { ConfigshandlerService } from "../services/configshandler.service";
-import { AddGlMaintenanceComponent } from "./add-gl-maintenance/add-gl-maintenance.component";
+import { ConfigshandlerService, GlSearchResult } from "../services/configshandler.service";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
+import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
 
 interface GLAccount {
   id?: number;
@@ -31,11 +33,21 @@ interface GLAccount {
   accessFee: number;
   reconType: string;
   status: boolean;
-  approvalStatus: string; // Added
-  reason?: string; // Added for rejection
-  createdBy: string; // Added
-  verifiedBy?: string; // Added (approved by)
+  approvalStatus: string;
+  reason?: string;
+  createdBy: string;
+  verifiedBy?: string;
 }
+
+export interface TableColumn {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date';
+  extraField?: string;
+  width?: string;
+  maxChars?: number;
+}
+
 
 @Component({
   standalone: false,
@@ -44,71 +56,75 @@ interface GLAccount {
   styleUrls: ["./gl-maintenance.component.scss"],
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
+  @Input() columns: TableColumn[] = [];
+
+  private searchSubject = new Subject<string>();
+  private searchValue = '';
+  activeActions: any[] = [];
   baseColumns = [
-    { label: "ID", field: "index" },
-    { label: "GL Name", field: "glName" },
-    { label: "GL Number", field: "glNumber" },
-    //{ label: "Statement Account Number", field: "statementAccountNumber" },
-    { label: "Currency", field: "currencyName", extraField: "currencyCode" },
-    { label: "Module Type", field: "moduleTypeName" },
-    { label: "Status", field: "status", type: "badge" },
-    { label: "Approval Status", field: "approvalStatus" },
-    { label: "Created By", field: "createdBy" }, 
-    { label: "Approved By", field: "verifiedBy" }, 
+    { label: "#", field: "index", width: "5ch" },
+    { label: "GL Account", field: "glName", width: "15ch" },
+    { label: "Currency", field: "currencyName", width: "8ch" },
+    { label: "Module Type", field: "moduleTypeName", width: "10ch" },
   ];
 
-  rejectedColumns = [
-    ...this.baseColumns,
-    { label: "Rejection Reason", field: "reason" }, // Added for rejected tab
-  ];
+  requestedByColumn = { label: "Requested By", field: "createdBy", width: "12ch" };
+  approvedByColumn = { label: "Approved By", field: "verifiedBy", width: "12ch" };
+  rejectionReasonColumn = { label: "Rejection Reason", field: "reason", width: "20ch" };
+  statusColumn = { label: "Status", field: "status", type: "badge", width: "12ch" };
+  direction: string;
 
-  activeActions = [
-    {
-      label: 'View',
-      icon: 'visibility',
-      onClick: (row: GLAccount) => this.openGL('view', row),
-    },
-    {
-      label: 'Edit',
-      icon: 'edit',
-      onClick: (row: GLAccount) => this.openGL('edit', row),
-    },
-  ];
+  // rejectedColumns = [
+  //   ...this.baseColumns,
+  //   { label: "Rejection Reason", field: "reason" },
+  // ];
 
-  pendingActions = [
-    ...this.activeActions,
-    {
-      label: "Approve",
-      icon: "check_circle",
-      onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE"),
-    },
-    {
-      label: "Reject",
-      icon: "cancel",
-      onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT"),
-    },
-  ];
+  getActiveActions() {
+    return [
+      {
+        label: "View",
+        icon: "visibility",
+        onClick: (row: any) => this.onView(row),
+      },
+      { label: 'Edit', icon: 'edit', onClick: (row: GLAccount) => this.openGL('edit', row) },
+    ];
+  }
 
-  rejectedActions = this.activeActions; // No approve/reject on rejected
+  getPendingActions() {
+    return [
+      ...this.getActiveActions(),
+      { label: "Approve", icon: "check_circle", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE") },
+      { label: "Reject", icon: "cancel", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT") },
+    ];
+  }
+
+  rejectedActions = this.getActiveActions;
+
+  filteredGLs: GLAccount[] = [];
+  activeGLs: GLAccount[] = [];
+  pendingGLs: GLAccount[] = [];
+  rejectedGLs: GLAccount[] = [];
+
+  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
+  approvalStatusOptions = [
+    { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'PENDING', name: 'PENDING' },
+    { id: 'REJECTED', name: 'REJECTED' },
+  ];
 
   dataSource: MatTableDataSource<GLAccount> = new MatTableDataSource<GLAccount>([]);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
   selection = new SelectionModel<GLAccount>(true, []);
+  isLoading = true;
 
-  isLoading: boolean = true;
-  activeGLs: GLAccount[] = [];
-  pendingGLs: GLAccount[] = [];
-  rejectedGLs: GLAccount[] = [];
-
-  currentPage: number = 0;
-  pageSize: number = 10;
-  sortField: string = "glName";
-  sortDirection: string = "asc";
-  totalElements: number = 0;
-
-  selectedTabIndex: number = 0; // For tab change
+  currentPage = 0;
+  pageSize = 100;
+  sortField = "glName";
+  sortBy = "id";
+  sortDirection = "desc";
+  totalElements = 0;
 
   constructor(
     public dialog: MatDialog,
@@ -116,12 +132,37 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
     private notificationService: NotificationService
-  ) {}
+  ) { }
+
+  statusCards = [
+    {
+      key: 'APPROVED',
+      title: 'Approved GLs',
+      count: () => this.activeGLs.length,
+      icon: 'approved.svg'
+    },
+    {
+      key: 'PENDING',
+      title: 'Pending Approval',
+      count: () => this.pendingGLs.length,
+      icon: 'pending.svg'
+    },
+    {
+      key: 'REJECTED',
+      title: 'Rejected GLs',
+      count: () => this.rejectedGLs.length,
+      icon: 'rejected.svg'
+    }
+  ];
 
   ngOnInit(): void {
-    this.loadActiveGLs();
-    this.loadPendingGLs();
-    this.loadRejectedGLs();
+    this.loadAllGLAccounts();
+    this.onSearchGLs();
+
+  }
+
+  onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
+    this.onApprovalStatusFilterChange(status);
   }
 
   ngAfterViewInit(): void {
@@ -129,72 +170,125 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     this.dataSource.sort = this.sort;
   }
 
-  onTabChange(event: any): void {
-    this.selectedTabIndex = event.index;
-    // Reload if needed, but since loaded on init, optional
-  }
-
-  loadActiveGLs(): void {
+  loadAllGLAccounts(): void {
     this.isLoading = true;
-    this.configService.getGLAccountsByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection).subscribe({
-      next: (res) => {
-        this.activeGLs = res.result?.data || res;
-        this.totalElements = res.totalElements || this.activeGLs.length;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error fetching active GL accounts:", err);
-        this.isLoading = false;
-        const errorMsg = err.error?.message || err.message || "Failed to load active GL accounts";
-        this.notificationService.alertError(errorMsg);
-      },
-    });
+    const requests: Observable<any>[] = [
+      this.configService.getGLAccountsByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.configService.getGLAccountsByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.configService.getGLAccountsByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+    ];
+    requests[0].subscribe(res => { this.activeGLs = res.result?.data || res; this.updateFilteredGLs(); });
+    requests[1].subscribe(res => { this.pendingGLs = res.result?.data || res; this.updateFilteredGLs(); });
+    requests[2].subscribe(res => { this.rejectedGLs = res.result?.data || res; this.updateFilteredGLs(); this.isLoading = false; });
   }
 
-  loadPendingGLs(): void {
-    this.isLoading = true;
-    this.configService.getGLAccountsByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection).subscribe({
-      next: (res) => {
-        this.pendingGLs = res.result?.data || res;
-        this.totalElements = res.totalElements || this.pendingGLs.length;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error fetching pending GL accounts:", err);
-        this.isLoading = false;
-        const errorMsg = err.error?.message || err.message || "Failed to load pending GL accounts";
-        this.notificationService.alertError(errorMsg);
-      },
-    });
+
+onSearchGLs(searchTerm?: string): void {
+  if (searchTerm !== undefined) {
+    this.searchSubject.next(searchTerm);
+    return;
   }
 
-  loadRejectedGLs(): void {
-    this.isLoading = true;
-    this.configService.getGLAccountsByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection).subscribe({
-      next: (res) => {
-        this.rejectedGLs = res.result?.data || res;
-        this.totalElements = res.totalElements || this.rejectedGLs.length;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error fetching rejected GL accounts:", err);
-        this.isLoading = false;
-        const errorMsg = err.error?.message || err.message || "Failed to load rejected GL accounts";
-        this.notificationService.alertError(errorMsg);
-      },
-    });
+  this.searchSubject.pipe(
+    debounceTime(400),
+    distinctUntilChanged(),
+    switchMap(term => {
+      this.isLoading = true;
+      this.currentPage = 0; 
+
+      if (!term?.trim()) {
+            return new Observable(observer => {
+          this.loadAllGLAccounts();
+          observer.complete();
+        });
+      }
+
+
+
+        return this.configService.searchAllGlmaintenance({
+          page: this.currentPage,
+          size: this.pageSize,
+          sortBy: this.sortBy,
+          direction: this.sortDirection,
+          searchValue: term.trim()
+        });
+       })
+  ).subscribe({
+    next: (result: GlSearchResult) => {
+      if (!result) return; //guard for above complete() path
+      this.activeGLs = result.data.filter(g => g.approvalStatus === 'APPROVED');
+      this.pendingGLs = result.data.filter(g => g.approvalStatus === 'PENDING');
+      this.rejectedGLs = result.data.filter(g => g.approvalStatus === 'REJECTED');
+      this.updateFilteredGLs();
+      this.isLoading = false;
+      this.notificationService.alertSuccess(result.message || 'Search completed');
+    },
+    error: (err) => {
+      this.notificationService.alertError(err.error?.message || 'Search failed');
+      this.isLoading = false;
+    }
+  });
+}
+
+ngOnDestroy(): void {
+  this.searchSubject.complete();
+}
+
+
+  onApprovalStatusFilterChange(statusId: string): void {
+    this.selectedApprovalStatus = statusId as any;
+
+    this.updateColumnsForStatus(this.selectedApprovalStatus);
+
+    switch (statusId) {
+      case 'APPROVED':
+        this.filteredGLs = [...this.activeGLs];
+        this.activeActions = this.getActiveActions();
+        break;
+      case 'PENDING':
+        this.filteredGLs = [...this.pendingGLs];
+        this.activeActions = this.getPendingActions();
+        break;
+      case 'REJECTED':
+        this.filteredGLs = [...this.rejectedGLs];
+        this.activeActions = this.getActiveActions();
+        break;
+      default:
+        this.filteredGLs = [...this.activeGLs, ...this.pendingGLs, ...this.rejectedGLs];
+        this.activeActions = this.getActiveActions();
+        break;
+    }
   }
 
-  refresh(): void {
-    this.loadActiveGLs();
-    this.loadPendingGLs();
-    this.loadRejectedGLs();
+  updateColumnsForStatus(status: 'APPROVED' | 'PENDING' | 'REJECTED') {
+    switch (status) {
+      case 'APPROVED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn,];
+        break;
+      case 'PENDING':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn,];
+        break;
+      case 'REJECTED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.rejectionReasonColumn, this.statusColumn,];
+        break;
+      default:
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn,];
+        break;
+    }
+  }
+
+  updateFilteredGLs(): void {
+    this.onApprovalStatusFilterChange(this.selectedApprovalStatus || '');
   }
 
   openGL(action: 'view' | 'edit', row: GLAccount) {
     if (action === 'view') {
-      console.log('Viewing GL Account:', row);
-      this.router.navigate(['/admin/configurations/gl-maintenance/view', row.id]);
+      this.dialog.open(ViewGlMaintenanceComponent, {
+        width: '1000px',
+        maxWidth: '90vw',
+        panelClass: "app-maker-checker-dialog",
+        data: { glAccount: row }
+      });
     } else {
       this.router.navigate(['/admin/configurations/gl-maintenance/edit', row.id]);
     }
@@ -205,8 +299,12 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   }
 
   applyFilter(event: Event): void {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    const filterValue = (event.target as HTMLInputElement).value.toLowerCase();
+    this.filteredGLs = this.filteredGLs.filter(gl =>
+      gl.glName.toLowerCase().includes(filterValue) ||
+      gl.moduleTypeName.toLowerCase().includes(filterValue) ||
+      gl.currencyName.toLowerCase().includes(filterValue)
+    );
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
@@ -215,13 +313,13 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   onPageChange(event: any): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.refresh();
+    this.loadAllGLAccounts();
   }
 
   onSortChange(event: any): void {
     this.sortField = event.active;
     this.sortDirection = event.direction;
-    this.refresh();
+    this.loadAllGLAccounts();
   }
 
   exportToExcel(): void {
@@ -255,12 +353,22 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
     return processType === "SETTLEMENT" ? "badge-primary" : "badge-info";
   }
 
+  onView(row: any) {
+    console.log('Navigating to view gl accounts...', row);
+    const moduleTypeId = Number(row.moduleTypeId)
+    this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id], {
+      queryParams: {
+        moduleTypeId: moduleTypeId,
+      }
+    });
+  }
+
   openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
     const actionLabel = actionType === "APPROVE" ? "Approve GL Account" : "Reject GL Account";
 
     const dialogRef = this.dialog.open(MakerCheckerComponent, {
       disableClose: true,
-      width: "900px",
+      width: "1000px",
       maxWidth: "90vw",
       panelClass: "app-maker-checker-dialog",
       data: {
@@ -291,8 +399,8 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
               this.notificationService.alertSuccess(
                 `GL Account "${row.glName}" ${decision.toLowerCase()}d successfully`
               );
-              this.refresh();
-              dialogRef.close();  
+              this.loadAllGLAccounts();
+              dialogRef.close();
             },
             error: (err) => {
               const errorMsg = err.error?.message || `Failed to ${decision.toLowerCase()} GL account`;
@@ -301,39 +409,6 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
           });
         }
       }
-    });
- 
-  }
-
-  processGLApproval(row: GLAccount, actionType: "APPROVE" | "REJECT") {
-    let apiCall: Observable<any>;
-    let reason: string | null = null;
-
-    if (actionType === "REJECT") {
-      reason = prompt('Please enter rejection reason:');
-      if (!reason) {
-        this.notificationService.alertError('Rejection reason is required');
-        return;
-      }
-    }
-
-    if (actionType === "APPROVE") {
-      apiCall = this.configService.approveGLAccount(row.id!);
-    } else {
-      apiCall = this.configService.rejectGLAccount(row.id!, reason!);
-    }
-
-    apiCall.subscribe({
-      next: () => {
-        this.notificationService.alertSuccess(
-          `GL Account "${row.glName}" ${actionType.toLowerCase()}d successfully`
-        );
-        this.refresh();
-      },
-      error: (err) => {
-        const errorMsg = err.error?.message || "Failed to process GL approval";
-        this.notificationService.alertError(errorMsg);
-      },
     });
   }
 }

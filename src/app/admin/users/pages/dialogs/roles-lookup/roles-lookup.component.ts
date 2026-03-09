@@ -1,5 +1,5 @@
 import { SelectionModel } from '@angular/cdk/collections';
-import { Component, Inject, OnInit, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Inject, OnInit, Output, ViewChild } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatMenuTrigger } from '@angular/material/menu';
@@ -22,6 +22,10 @@ export class RolesLookupComponent extends BaseComponent implements OnInit {
   roles: any;
   isLoading: boolean = true;
 
+  searchText: string = '';
+  filteredData: any[] = [];
+  @Output() search = new EventEmitter<string>();
+
   displayedColumns: string[] = ["id", "name", "creationDate"];
   dataSource!: MatTableDataSource<any>;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -30,23 +34,23 @@ export class RolesLookupComponent extends BaseComponent implements OnInit {
   contextMenuPosition = { x: "0px", y: "0px" };
 
   columns = [
-  { label: 'ID', field: 'id' },
-  { label: 'Name', field: 'name' },
-  { label: 'Created On', field: 'creationDate', type: "date" }
-];
+    { label: 'ID', field: 'id' },
+    { label: 'Name', field: 'name' },
+    { label: 'Created On', field: 'creationDate', type: "date" }
+  ];
 
-actions = [
-  {
-    label: 'Select',
-    icon: 'check',
-    onClick: (row: any) => this.onSelectRow(row)
-  }
-];
+  actions = [
+    {
+      label: 'Select',
+      icon: 'check',
+      onClick: (row: any) => this.onSelectRow(row)
+    }
+  ];
 
-tableHeaderButtons = [
-];
+  tableHeaderButtons = [
+  ];
 
- onHeaderButton(id: string) {
+  onHeaderButton(id: string) {
     switch (id) {
       case "refresh":
         this.refresh();
@@ -69,7 +73,6 @@ tableHeaderButtons = [
     public dialogRef: MatDialogRef<AddAccountComponent>,
     @Inject(MAT_DIALOG_DATA) public data,
     private fb: UntypedFormBuilder,
-    // private agendasCategoryService: AgendasCategoryService
     private roleService: RoleService
   ) {
     super();
@@ -79,7 +82,34 @@ tableHeaderButtons = [
   }
 
   ngOnInit(): void {
-    this.fetchAllMeetings();
+    this.fetchAllRoles();
+  }
+
+  fetchAllRoles() {
+    this.isLoading = true;
+    this.roleService.getAllActiveRoles()
+      .pipe(takeUntil(this.subject))
+      .subscribe(
+        (res) => {
+          this.roles = res.roles;
+          this.dataSource = new MatTableDataSource<any>(this.roles);
+          this.dataSource.paginator = this.paginator;
+          this.dataSource.sort = this.sort;
+
+          // optional: filter all fields
+          this.dataSource.filterPredicate = (data, filter: string) => {
+            const lowerFilter = filter.trim().toLowerCase();
+            return Object.values(data)
+              .some(val => String(val).toLowerCase().includes(lowerFilter));
+          };
+
+          this.isLoading = false;
+        },
+        (err) => {
+          console.error(err);
+          this.isLoading = false;
+        }
+      );
   }
 
   fetchAllMeetings() {
@@ -115,25 +145,45 @@ tableHeaderButtons = [
     this.dialogRef.close();
   }
 
-  applyFilter(event: Event) {
-    const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+  formatDate(timestamp: number): string {
+    const date = new Date(timestamp);
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  }
+
+  applyFilter(): void {
+    const term = this.searchText?.trim().toLowerCase();
+
+    if (!term) {
+      this.filteredData = [...this.data];
+    } else {
+      this.filteredData = this.data.filter(row =>
+        Object.values(row).some(value =>
+          String(value).toLowerCase().includes(term)
+        )
+      );
+    }
+  }
+
+  clearSearch(): void {
+    this.searchText = '';
+    this.onSearch();
+  }
+
+  onSearch(): void {
+    const filterValue = this.searchText?.trim().toLowerCase() || '';
+    this.dataSource.filter = filterValue;
+
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
   }
-
-  formatDate(timestamp: number): string {
-  const date = new Date(timestamp);
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true
-  });
-}
 
 }

@@ -12,8 +12,8 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle'; 
-import { MatProgressBarModule } from '@angular/material/progress-bar'; 
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { ConfigurationsRoutingModule } from './configurations-routing.module';
@@ -29,7 +29,6 @@ import { ViewCurrencyComponent } from './glconfigs/currency/view-currency/view-c
 import { AddCurrencyComponent } from './glconfigs/currency/add-currency/add-currency.component';
 import { ModuleTypesComponent } from './glconfigs/module-types/module-types.component';
 import { AddModuleTypesComponent } from './glconfigs/module-types/add-module-types/add-module-types.component';
-import { EditModuleTypeComponent } from './glconfigs/module-types/edit-module-type/edit-module-type.component';
 import { ViewModuleTypesComponent } from './glconfigs/module-types/view-module-types/view-module-types.component';
 import { GlMaintenanceComponent } from './glconfigs/gl-maintenance/gl-maintenance.component';
 import { AddGlMaintenanceComponent } from './glconfigs/gl-maintenance/add-gl-maintenance/add-gl-maintenance.component';
@@ -41,17 +40,24 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { EditGlMaintenanceComponent } from './glconfigs/gl-maintenance/edit-gl-maintenance/edit-gl-maintenance.component';
 import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
 import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
 import { MatchingConfigurationsComponent } from './matching-configurations/matching-configurations.component';
 import { AddMatchingConfigurationComponent } from './add-matching-configuration/add-matching-configuration.component';
+import { ViewMatchingConfigDialogComponent } from './add-matching-configuration/view-matching-config-dialog/view-matching-config-dialog.component';
+import { ExceptionsComponent } from './pages/exceptions/exceptions.component';
+import { ViewMatchingConfigurationComponent } from './view-matching-configuration/view-matching-configuration.component';
+
+import { SummaryListComponent } from './summary/summary-list/summary-list.component';
+import { AddSummaryComponent } from './summary/add-summary/add-summary.component';
+import { ViewSummaryComponent } from './summary/view-summary/view-summary.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
         BatchFileDownloadResponseComponent,
         ReconManagementComponent,
+        ExceptionsComponent,
         SubsidiaryComponent,
         AddSubsidiaryComponent,
         ViewSubsidiaryComponent,
@@ -60,19 +66,22 @@ import { AddMatchingConfigurationComponent } from './add-matching-configuration/
         ViewCurrencyComponent,
         ModuleTypesComponent,
         AddModuleTypesComponent,
-        EditModuleTypeComponent,
         ViewModuleTypesComponent,
         GlMaintenanceComponent,
         AddGlMaintenanceComponent,
         ViewGlMaintenanceComponent,
-        EditGlMaintenanceComponent,
         FileConfigsComponent,
         AddFileConfigsComponent,
-        ViewFileConfigsComponent, 
+        ViewFileConfigsComponent,
         MatchingConfigurationsComponent,
         AddMatchingConfigurationComponent,
+        ViewMatchingConfigDialogComponent,
+        ViewMatchingConfigurationComponent,
 
 
+        SummaryListComponent,
+        AddSummaryComponent,
+        ViewSummaryComponent
     ],
     imports: [
         CommonModule,
@@ -92,12 +101,12 @@ import { AddMatchingConfigurationComponent } from './add-matching-configuration/
         MatCheckboxModule,
         MatStepperModule,
         MatAutocompleteModule,
-         MatSelectModule,
-         MatProgressSpinnerModule,
+        MatSelectModule,
+        MatProgressSpinnerModule,
         MatDividerModule,
         MatTooltipModule,
         ReactiveFormsModule,
-        MatButtonModule, 
+        MatButtonModule,
         MatSnackBarModule,
         MatDialogModule
     ]

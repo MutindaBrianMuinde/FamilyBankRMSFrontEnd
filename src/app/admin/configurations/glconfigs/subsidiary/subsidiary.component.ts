@@ -1,10 +1,23 @@
-import { Component, OnInit, ViewChild } from "@angular/core";
+import { Component, Input, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { Subject, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
 import { MatDialog, MatDialogConfig } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../services/configshandler.service";
 import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.component";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { ViewSubsidiaryComponent } from "./view-subsidiary/view-subsidiary.component";
+import { Rows } from "lucide-angular";
+
+export interface TableColumn {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date';
+  extraField?: string;
+  width?: string;
+  maxChars?: number;
+}
 
 @Component({
   selector: "app-subsidiary",
@@ -12,12 +25,12 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
   styleUrl: "./subsidiary.component.sass",
   standalone: false,
 })
-export class SubsidiaryComponent implements OnInit {
+export class SubsidiaryComponent implements OnInit, OnDestroy {
   columns = [
-    { label: "ID", field: "index" },
-    { label: "Subsidiary Name", field: "subsidiaryName" },
-    { label: "Subsidiary Code", field: "subsidiaryCode" },
-    { label: "Short Name", field: "shortName" },
+    { label: "#", field: "index", width: "5ch" },
+    { label: "Subsidiary Name", field: "subsidiaryName", width: "15ch" },
+    { label: "Subsidiary Code", field: "subsidiaryCode", width: "7ch" },
+    { label: "Short Name", field: "shortName", width: "7ch" },
     {
       label: "Status",
       field: "status",
@@ -47,19 +60,26 @@ export class SubsidiaryComponent implements OnInit {
   isLoading: boolean = true;
 
   page: number = 0;
-  size: number = 10;
-  sortBy: string = "";
-  direction: string = "asc";
+  size: number = 200;
+  sortBy: string = "id";
+  direction: string = "desc";
+
+  private searchSubject = new Subject<string>();
 
   constructor(
     public dialog: MatDialog,
     private router: Router,
     private configService: ConfigshandlerService,
     private snackbar: SnackbarService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
+    this.onSearchSubs();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
   }
 
   refresh() {
@@ -73,26 +93,82 @@ export class SubsidiaryComponent implements OnInit {
     direction: string
   ) {
     this.isLoading = true;
+    console.log('Loading all subsidiaries...');
 
     this.configService
       .getAllSubsidiaries(page, size, sortBy, direction)
-      .subscribe(
-        (res) => {
-          this.subsidiaries = res.result?.data || res;
+      .subscribe({
+        next: (res) => {
+          const allSubs = res.result?.data || res;
+          this.subsidiaries = allSubs.filter((sub: any) => sub.status === true);
           this.isLoading = false;
         },
-        (err) => {
+        error: (err) => {
           console.error("Error fetching subsidiaries:", err);
           this.isLoading = false;
           this.snackbar.alertError(
             "Failed to load subsidiaries: " + err.message
           );
         }
-      );
+      });
+  }
+
+  onSearchSubs(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      console.log('Search input emitted from template:', searchTerm);
+      this.searchSubject.next(searchTerm);
+      return;
+    }
+
+    console.log('Initializing debounced search subscriber...');
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.page = 0;
+
+        if (!term?.trim()) {
+          console.log('Search term empty, reloading original list.');
+          return of(null).pipe(
+            tap(() => this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction))
+          );
+        }
+
+        console.log('Triggering backend search API for:', term.trim());
+        return this.configService.searchAllSubsidiaries({
+          page: this.page,
+          size: this.size,
+          sortBy: this.sortBy,
+          direction: this.direction,
+          searchValue: term.trim()
+        });
+      })
+    ).subscribe({
+      next: (res: any) => {
+        if (!res) return;
+        console.log('Search results received:', res);
+        const allSubs = res.data || [];
+        // Apply status filter consistent with initial load
+        this.subsidiaries = allSubs.filter((sub: any) => sub.status === true);
+        this.isLoading = false;
+        if (this.subsidiaries.length > 0) {
+          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        }
+      },
+      error: (err) => {
+        console.error('Search operation failed:', err);
+        this.isLoading = false;
+        this.snackbar.alertError(err.error?.message || 'Search failed');
+      }
+    });
   }
 
   viewsubsidiary(data: any) {
-    this.openSubsidiaryDialog("view", data);
+    this.router.navigate([
+      '/admin/configurations/view-subsidiary',
+      data.id
+    ]);
   }
 
   editsubsidiary(data: any) {
@@ -136,7 +212,7 @@ export class SubsidiaryComponent implements OnInit {
     data?: any
   ) {
     const dialogRef = this.dialog.open(AddSubsidiaryComponent, {
-      width: "960px",
+      width: "860px",
       maxWidth: "95vw",
       minHeight: "50vh",
       panelClass: ["clean-dialog", "top-aligned-dialog"],
@@ -147,25 +223,4 @@ export class SubsidiaryComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(() => this.refresh());
   }
-
-  applyFilter(event: Event) {
-    const query = (event.target as HTMLInputElement).value.toLowerCase();
-    this.subsidiaries = this.subsidiaries.filter((sub) =>
-      Object.values(sub).some((v) => String(v).toLowerCase().includes(query))
-    );
-  }
-
-  // onHeaderButton(id: string) {
-  //   switch (id) {
-  //     case "refresh":
-  //       this.refresh();
-  //       break;
-
-  //     case "create":
-  //       this.addSubsidiary();
-  //       break;
-  //     default:
-  //       console.warn("Unhandled header action", id);
-  //   }
-  // }
 }
