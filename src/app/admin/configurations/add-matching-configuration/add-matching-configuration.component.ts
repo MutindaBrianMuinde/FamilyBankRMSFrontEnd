@@ -14,11 +14,7 @@ import {
   GlMaintenance
 } from "../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
-// New import for pseudo checkbox (add to your module if not present)
-import { MatPseudoCheckboxState } from '@angular/material/core';
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
-import { error } from "console";
 
 interface ModuleType {
   id: number;
