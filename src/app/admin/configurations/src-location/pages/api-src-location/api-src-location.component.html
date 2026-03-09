@@ -228,7 +228,7 @@
                 </div>
               </div>
 
-              <div class="form-field">
+              <div class="form-field" *appHasPermission="[permissionsReference.VIEW_FILE_CONFIGURATION]; warnUser: true">
                 <label class="field-label">Recon File *</label>
                 <select formControlName="reconFileConfigId" class="field-select">
                   <option value="">Select Recon File</option>

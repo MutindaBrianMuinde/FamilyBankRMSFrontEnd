@@ -70,12 +70,13 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-4 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === "view" ? "View File Configuration" : mode === "edit" ? "Edit File Configuration" : "New File
-          Configuration" }}
+          {{ mode === "view" ? "View File Configuration" : mode === "edit" ? "Edit File Configuration" : 
+          "New File Configuration" }}
         </h3>
         <p class="text-xs text-gray-500">
-          {{ mode === 'view' ? 'View File Configuration details' : mode === 'edit' ? 'Fill in the form below to update
-          File Configuration' : 'Fill in the form below to create a new File Configuration' }}
+          {{ mode === 'view' ? 'View File Configuration details' : mode === 'edit' ? 
+          'Fill in the form below to update File Configuration' : 
+          'Fill in the form below to create a new File Configuration' }}
         </p>
       </div>
       <div class="px-6 pt-2 pb-6">
@@ -114,7 +115,7 @@
               </div>
             </div>
 
-            <div class="mb-4">
+            <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_GL_MAINTENANCE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">GL Account*</label>
               <div class="relative flex items-center">
                 <mat-select formControlName="glMaintenanceId" [disabled]="mode === 'view'"

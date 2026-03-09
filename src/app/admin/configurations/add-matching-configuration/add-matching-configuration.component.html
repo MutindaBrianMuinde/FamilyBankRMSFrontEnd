@@ -5,8 +5,8 @@
     <div class="mb-6 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          {{ mode === 'view' ? 'View Matching Configuration' : (mode === 'edit' ? 'Edit Matching Configuration' : 'Add
-          Matching Configuration') }}
+          {{ mode === 'view' ? 'View Matching Configuration' : (mode === 'edit' ? 'Edit Matching Configuration' : 
+          'Add Matching Configuration') }}
         </h4>
         <p class="text-sm text-gray-500">Configure matching rules and pair identifiers</p>
       </div>
@@ -21,12 +21,12 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' : 'Create
-          Matching Configuration' }}
+          {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' : 
+          'Create Matching Configuration' }}
         </h3>
         <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 'View details of this
-          configuration' : 'Fill in the details to create a new configuration' }}
+          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 
+          'View details of this configuration' : 'Fill in the details to create a new configuration' }}
         </p>
         <span *ngIf="draftSaved && mode !== 'view'"
           class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
@@ -53,7 +53,7 @@
             </div>
 
             <!-- Module Type -->
-            <div>
+            <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
               <mat-select formControlName="moduleTypeId" placeholder="Select Module Type" [disabled]="mode === 'view'"
                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
@@ -501,7 +501,7 @@
               <form [formGroup]="chargeForm" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <!-- GL Maintenance -->
-                  <div>
+                  <div *appHasPermission="[permissionsReference.VIEW_GL_MAINTENANCE]; warnUser: true">
                     <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
                     <mat-select formControlName="glMaintenanceId" placeholder="Select GL Maintenance"
                       class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">

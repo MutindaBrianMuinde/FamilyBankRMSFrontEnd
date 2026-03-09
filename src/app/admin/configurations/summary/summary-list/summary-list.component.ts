@@ -38,17 +38,20 @@ export class SummaryListComponent implements OnInit {
         {
             label: "View",
             icon: "visibility",
+            permission: this.PermissionsReference.VIEW_SUMMARY_CONFIGURATION,
             onClick: (row: SummaryConfig) => this.viewSummary(row),
         },
         {
             label: "Edit",
             icon: "edit",
+            permission: this.PermissionsReference.EDIT_SUMMARY_CONFIGURATION,
             onClick: (row: SummaryConfig) => this.editSummary(row),
         },
         {
             label: "Delete",
             icon: "delete",
             color: "warn",
+            permission: this.PermissionsReference.DELETE_SUMMARY_CONFIGURATION,
             onClick: (row: SummaryConfig) => this.deleteSummary(row),
         },
     ];

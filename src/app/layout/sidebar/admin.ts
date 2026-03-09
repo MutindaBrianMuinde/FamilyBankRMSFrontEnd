@@ -75,7 +75,12 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: ["CREATE_SUBSIDIARY", "EDIT_SUBSIDIARY", "VIEW_SUBSIDIARY", "DELETE_SUBSIDIARY"],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+        ],
         submenu: [],
       },
       {
@@ -89,7 +94,12 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: ["CREATE_CURRENCY", "EDIT_CURRENCY", "VIEW_CURRENCY", "DELETE_CURRENCY", "APPROVE_CURRENCY"],
+        permissions: [
+          permissions.CREATE_CURRENCY,
+          permissions.EDIT_CURRENCY,
+          permissions.VIEW_CURRENCY,
+          permissions.DELETE_CURRENCY,
+        ],
 
         submenu: [],
       },
@@ -104,7 +114,12 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        permissions: ["CREATE_MODULE_TYPE", "EDIT_MODULE_TYPE", "VIEW_MODULE_TYPE", "DELETE_MODULE_TYPE"],
+        permissions: [
+          permissions.CREATE_MODULE_TYPE,
+          permissions.EDIT_MODULE_TYPE,
+          permissions.VIEW_MODULE_TYPE,
+          permissions.DELETE_MODULE_TYPE,
+        ],
 
         submenu: [],
       },
@@ -119,7 +134,14 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER", "All"],
-        permissions: ["CREATE_GL_MAINTENANCE", "EDIT_GL_MAINTENANCE", "VIEW_GL_MAINTENANCE", "DELETE_GL_MAINTENANCE", "APPROVE_GL_MAINTENANCE", "REJECT_GL_MAINTENANCE"],
+        permissions: [
+          permissions.CREATE_GL_MAINTENANCE,
+          permissions.EDIT_GL_MAINTENANCE,
+          permissions.VIEW_GL_MAINTENANCE,
+          permissions.DELETE_GL_MAINTENANCE,
+          permissions.APPROVE_GL_MAINTENANCE,
+          permissions.REJECT_GL_MAINTENANCE,
+        ],
         submenu: [],
       },
       {
@@ -133,7 +155,12 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        permissions: ['CREATE_FILE_CONFIGURATION', 'EDIT_FILE_CONFIGURATION', 'VIEW_FILE_CONFIGURATION', 'DELETE_FILE_CONFIGURATION'],
+        permissions: [
+          permissions.CREATE_FILE_CONFIGURATION,
+          permissions.EDIT_FILE_CONFIGURATION,
+          permissions.VIEW_FILE_CONFIGURATION,
+          permissions.DELETE_FILE_CONFIGURATION,
+        ],
 
         submenu: [],
       },
@@ -151,7 +178,12 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["CREATE_FILE_SOURCE", "EDIT_FILE_SOURCE", "VIEW_FILE_SOURCE", "DELETE_FILE_SOURCE"],
+    permissions: [
+      permissions.CREATE_FILE_SOURCE,
+      permissions.EDIT_FILE_SOURCE,
+      permissions.VIEW_FILE_SOURCE,
+      permissions.DELETE_FILE_SOURCE,
+    ],
 
     submenu: [],
   },
@@ -166,7 +198,12 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: ['CREATE_MATCHING_CONFIGURATION', 'EDIT_MATCHING_CONFIGURATION', 'VIEW_MATCHING_CONFIGURATION', 'DELETE_MATCHING_CONFIGURATION'],
+    permissions: [
+      permissions.CREATE_MATCHING_CONFIGURATION,
+      permissions.EDIT_MATCHING_CONFIGURATION,
+      permissions.VIEW_MATCHING_CONFIGURATION,
+      permissions.DELETE_MATCHING_CONFIGURATION,
+    ],
 
     submenu: [],
   },
@@ -181,7 +218,12 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["CREATE_STATUS_CLASSIFICATION", "EDIT_STATUS_CLASSIFICATION", "VIEW_STATUS_CLASSIFICATION", "DELETE_STATUS_CLASSIFICATION"],
+    permissions: [
+      permissions.CREATE_STATUS_CLASSIFICATION,
+      permissions.EDIT_STATUS_CLASSIFICATION,
+      permissions.VIEW_STATUS_CLASSIFICATION,
+      permissions.DELETE_STATUS_CLASSIFICATION,
+    ],
 
     submenu: [],
   },
@@ -197,7 +239,12 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["CREATE_GLOBAL_FILE_READER", "EDIT_GLOBAL_FILE_READER", "VIEW_GLOBAL_FILE_READER", "DELETE_GLOBAL_FILE_READER"],
+    permissions: [
+      permissions.CREATE_GLOBAL_FILE_READER,
+      permissions.EDIT_GLOBAL_FILE_READER,
+      permissions.VIEW_GLOBAL_FILE_READER,
+      permissions.DELETE_GLOBAL_FILE_READER,
+    ],
 
     submenu: [],
   },
@@ -233,7 +280,12 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: ['CREATE_SUMMARY_CONFIGURATION', 'EDIT_SUMMARY_CONFIGURATION', 'VIEW_SUMMARY_CONFIGURATION', 'DELETE_SUMMARY_CONFIGURATION'],
+    permissions: [
+      permissions.CREATE_SUMMARY_CONFIGURATION,
+      permissions.EDIT_SUMMARY_CONFIGURATION,
+      permissions.VIEW_SUMMARY_CONFIGURATION,
+      permissions.DELETE_SUMMARY_CONFIGURATION,
+    ],
 
     submenu: [],
   },

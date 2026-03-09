@@ -27,6 +27,7 @@ import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ReconService } from "../../../recon-status/recon.service";
 import { MoverService } from "../mover.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -109,6 +110,7 @@ interface ReconFileConfig {
   styleUrls: ["./add-src-location.component.scss"],
 })
 export class AddSrcLocationComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   mainForm: UntypedFormGroup;
   loading = false;
   isEditMode = false;

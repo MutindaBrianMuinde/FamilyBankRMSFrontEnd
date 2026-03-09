@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { GfrService } from '../../gfr.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-maintain-gfr-configuration',
@@ -12,7 +13,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
   standalone: false,
 })
 export class MaintainGfrConfigurationComponent implements OnInit {
-
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   reconConfigs: any[] = [];
@@ -47,11 +48,13 @@ export class MaintainGfrConfigurationComponent implements OnInit {
     {
       label: 'View',
       icon: 'visibility',
+      permission: this.permissionsReference.VIEW_GLOBAL_FILE_READER,
       onClick: (row: any) => this.viewFileConfig(row),
     },
     {
       label: 'Edit',
       icon: 'edit',
+      permission: this.permissionsReference.EDIT_GLOBAL_FILE_READER,
       onClick: (row: any) => this.editFileConfig(row),
     },
   ];
