@@ -124,7 +124,6 @@
     </app-recon-dashboard-table>
 
     } @else {
-      <div>SINGLE GL MODE</div>
     <div class="flex flex-wrap gap-2 mb-4">
       <button *ngFor="let tab of allStatusTabs" (click)="onTabChange(tab)"
         [class]="activeTab === tab 

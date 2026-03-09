@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { NavigationExtras, Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { firstValueFrom, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
@@ -41,6 +41,9 @@ interface Session {
 interface ModuleType {
   id: number;
   name: string;
+  currency: string;
+  glMaintenances: any[],
+  varianceCheck: boolean,
   hasSessions: boolean;
   sessions: Session[]; // Always an array
 }
@@ -124,6 +127,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     name: value
   }));
   selectedModuleType: ModuleType | null = null;
+  moduleMode: string = 'single-gl';
   selectedModuleHasSessions: boolean = false;
   currentSearchValue: string = '';
 
@@ -144,8 +148,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   allStatusTabs: string[] = [...this.defaultTabs]
 
   //Multiple-GL Module Settings
-  multiGLModuleTabs: string[] = ['Variance', 'Reconciliation']
-  varianceTabColumns: string[] = ['glName', 'glNumber', 'moduleTypeName', 'currencyName', 'variance', 'status'];
+  multiGLModuleTabs: string[] = ['Variance','Reconciliation']
+  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'sourceVariance', 'destinationVariance', 'netComputedVariance'];
   reconTabColumns: string[] = ['glName', 'glNumber', 'moduleTypeName']; //From this list, append reconstatuses + Actions
 
   defaultTabsStatus(defaultTabName: string): string {
@@ -275,7 +279,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
       setTimeout(() => {
         const matchingModule = this.moduleTypes.find(
-          m => m.moduleName === state.moduleName
+          m => m.name === state.moduleName
         );
 
         if (matchingModule) {
@@ -337,6 +341,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.tableData = [];
     this.reconTable?.selection.clear();
     this.currentPage = 0;
+
+    //If Variance is selected while in single-gl Mode
+    if(tab === 'Variance') {
+      this.computeVariance();
+      return;
+    }
+
     this.updateColumns();
 
     const hasSource = !!this.selectedSource;
@@ -386,29 +397,26 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // this.getTransactionsByStatus('All Records');
 
     // Determine number of GLs in selected module
-    this.selectedModule = this.moduleTypes.find(
+    this.selectedModuleType = this.moduleTypes.find(
       (module: any) => module.id === this.selectedModuleTypeId
     );
-    console.log("Selected Module:", this.selectedModule);
-    if (this.selectedModule && Array.isArray(this.selectedModule?.glMaintenances) && this.selectedModule?.glMaintenances?.length > 1) {
+    console.log("Selected Module:", this.selectedModuleType);
+
+    if (this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances?.length > 1) {
       console.log("Multi GL Mode")
       // Show Multi GL Tabs
       this.moduleMode = 'multi-gl';
       //Set Multi GL Mode Tabs and select the first Tab
-      if (this.selectedModule.varianceCheck) {
-        this.allStatusTabs = this.multiGLModuleTabs
-      } else {
-        //Remove Variance Tab
-        this.allStatusTabs = this.multiGLModuleTabs.filter(tab => tab !== 'Variance')
-      }
-      console.log("TABS:", this.allStatusTabs);
+      this.rebuildTabs()
+      console.log("MULTI-GL TABS:", this.allStatusTabs);
       this.onMultiGLTabChange(this.allStatusTabs[0]);
     } else {
+      this.moduleMode = 'single-gl'
       console.log("Single GL Mode")
       //Single GL Module
       await this.getStatus(0, this.pageSize);
       this.displayedActions = this.actions
-      // this.buildCards();
+      this.rebuildTabs()
       await this.getTablePreferences();
       this.onTabChange(this.allStatusTabs[0]);
     }
@@ -417,12 +425,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedModuleFields: string[] = [];
   //In Multi GL Mode, parse the columns to the method
   updateColumns(selectedModuleFields?: string[]) {
-    if (!selectedModuleFields) {
-      this.selectedModuleFields = this.columnReference[this.activeTab] || [];
-
-    if (this.selectedModuleFields.length === 0) { 
-      this.selectedModuleFields = this.defaultColumns;
-    }
+  
+    this.selectedModuleFields = selectedModuleFields ?? this.columnReference[this.activeTab] ?? this.defaultColumns ?? []
 
     // Remove 'select' column in view-only mode
     if (this.isViewOnlyMode) {
@@ -437,7 +441,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }));
 
     console.log('Displayed columns:', this.displayedColumns);
-  }
+  
+}
 
 
   toTitleCase(value: string): string {
@@ -581,12 +586,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   async getTablePreferences() {
-    //Synchronous work
-    this.allStatusTabs = [
-      ...this.defaultTabs,
-      ...this.moduleStatuses.map((status: any) => status.statusName)
-    ]
-    this.changeDetector.detectChanges();
+
     console.log("allStatusTabs", this.allStatusTabs)
     try {
       //Do HTTP Request and await response
@@ -1009,6 +1009,18 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
+  rebuildTabs(){
+    if(this.selectedModuleType){
+      if(this.moduleMode === 'single-gl'){
+        const tabs = this.selectedModuleType.varianceCheck ? ['Variance',...this.defaultTabs] : this.defaultTabs;
+      this.allStatusTabs = [...tabs, ...this.moduleStatuses.map((status: any) => status.statusName)]
+      } else {
+        this.allStatusTabs = this.selectedModuleType.varianceCheck ? ['Variance',...this.multiGLModuleTabs] : this.multiGLModuleTabs;
+      }
+    }
+    this.changeDetector.detectChanges();
+  }
+
   public resetUIForNewSelection(): void {
     this.tableData = [];
     this.totalElements = 0;
@@ -1099,6 +1111,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
+              currency: item.currency,
+              glMaintenances: item.glMaintenances,
+              varianceCheck: item.varianceCheck,
               hasSessions: !!item.hasSessions,
               sessions: item.sessions?.map((s: any) => ({
                 id: s.id,
@@ -1176,16 +1191,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (this.selectedMultiGLTab === 'Variance') {
       return 'Variance Details';
     } else {
-      const moduleName = this.getSelectedModuleName();
       return 'GL Reconciliation'
     }
   }
 
   getMultiGLTableSubtitle(): string {
     if (this.selectedMultiGLTab === 'Variance') {
-      return `${this.selectedModule?.currency} ${this.selectedModule?.variance}`
+      return `${this.selectedModuleType?.currency}`
     } else {
-      return `"General Ledgers" (${this.tabTotals[this.activeTab] || 0})`;
+      return `"General Ledgers"`;
     }
   }
 
@@ -1235,7 +1249,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           .pipe(takeUntil(this.subject))
       )
 
-      const rows = response?.entity?.content ?? [];
+      const rows = response?.entity ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
 
@@ -1285,8 +1299,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   viewGLReconDetails(row: any) {
     const navExtras: NavigationExtras = {
       queryParams: {
-        moduleTypeId: this.selectedModule?.id,
-        moduleTypeName: this.selectedModule?.name,
+        moduleTypeId: this.selectedModuleType?.id,
+        moduleTypeName: this.selectedModuleType?.name,
         glId: row?.glId,
         glName: row?.glName,
         date: this.selectedProcessingDate
@@ -1296,7 +1310,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   multiGLMode(): boolean {
-    return this.selectedModule && Array.isArray(this.selectedModule?.glMaintenances) && this.selectedModule?.glMaintenances.length > 1
+    return this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1
   }
 
 

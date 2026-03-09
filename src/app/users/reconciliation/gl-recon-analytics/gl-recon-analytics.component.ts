@@ -7,9 +7,7 @@ import { BehaviorSubject, finalize, firstValueFrom, take, takeUntil } from 'rxjs
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { B2cExcelComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-excel/b2c-excel.component';
 import { MatDialog } from '@angular/material/dialog';
-import { B2cImtViewRecordsComponent } from 'src/app/admin/dashboard/b2c-imt/dialogs/b2c-imt-view-records/b2c-imt-view-records.component';
 import { ServiceService } from '../../services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { tap, throwError, catchError } from 'rxjs';
@@ -661,43 +659,21 @@ export class GlReconAnalyticsComponent extends BaseComponent implements OnInit {
       this.getTransactionsByStatus(this.activeTab);
     }
   
-    generateExcelReport(card: Card): void {
-      console.log("Generating report for card:", this.selectedProcessingDate);
-      const requiredParams = JSON.stringify(this.selectedProcessingDate);
-      this.dialog.open(B2cExcelComponent, {
-        width: '650px',
-        disableClose: true,
-        data: {
-          title: card.subTitle,
-          date: requiredParams,
-          status: card.statusKey,
-          moduleTypeId: this.selectedModuleTypeId,
-          moduleName: this.getSelectedModuleName()
-        },
-      });
-      console.log("Report generation dialog opened, for data:", {
-        title: card.subTitle,
-        date: requiredParams,
-        status: card.statusKey,
-        moduleTypeId: this.selectedModuleTypeId,
-        moduleName: this.getSelectedModuleName()
-      });
-    }
   
     viewRecords(row: any) {
-      const columns = this.displayedColumns
-        .map(col => col.field)
-        .filter(field => field !== 'action' && field !== 'select');
+    //   const columns = this.displayedColumns
+    //     .map(col => col.field)
+    //     .filter(field => field !== 'action' && field !== 'select');
   
-      const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
-        width: '60%',
-        autoFocus: false,
-        disableClose: false,
-        data: {
-          rowData: row,
-          columns: columns
-        }
-      });
+    //   const dialogRef = this.dialog.open(B2cImtViewRecordsComponent, {
+    //     width: '60%',
+    //     autoFocus: false,
+    //     disableClose: false,
+    //     data: {
+    //       rowData: row,
+    //       columns: columns
+    //     }
+    //   });
     }
   
     setDefaultCards(): void {
