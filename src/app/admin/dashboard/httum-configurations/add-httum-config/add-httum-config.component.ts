@@ -11,6 +11,7 @@ import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfi
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { GlMaintenance, MatchingConfigurationsService } from "src/app/admin/configurations/matching-configurations.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface GlEntryDisplay extends GlEntryConfig {
   valueDisplay?: string;
@@ -24,6 +25,7 @@ interface GlEntryDisplay extends GlEntryConfig {
   standalone: false,
 })
 export class AddHttumConfigComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   httumForm: FormGroup;
   glEntryForm: FormGroup;
   

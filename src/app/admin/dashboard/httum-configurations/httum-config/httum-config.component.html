@@ -7,6 +7,7 @@
             searchPlaceholder="Search HTTUM configs..."
             [columns]="baseColumns"
             [addButtonLabel]="'Add HTTUM Config'"
+            [buttonPermission]="permissionsReference.CREATE_HTTUM_CONFIGURATION"
             [showModuleTypeFilter]="false"
             [moduleTypes]="statusOptions"
             (moduleTypeChanged)="onApprovalStatusFilterChange($event)"

@@ -58,7 +58,13 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["INITIALIZE_RECONCILIATION", "DOWNLOAD_SUMMARY", "CHECK_VARIANCE",],
+    permissions: [
+      permissions.INITIALIZE_RECONCILIATION,
+      permissions.DOWNLOAD_SUMMARY,
+      permissions.CHECK_VARIANCE,
+      permissions.VALIDATE_HTTUM,
+      permissions.VERIFY_HTTUM
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -102,8 +108,12 @@ const reconciliation = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["SUPER_USER", "All"],
-    permissions: [ "VIEW_HTTUM_RECORDS", "VALIDATE_HTTUM", "VERIFY_HTTUM"],
+    role: ["ROLE_SUPERUSER", "All"],
+    permissions: [
+      permissions.VIEW_HTTUM,
+      permissions.APPROVE_HTTUM,
+      permissions.POST_HTTUM
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -118,7 +128,13 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["CREATE_ROLLBACK", "APPROVE_ROLLBACK", "VIEW_ROLLBACK", "EDIT_ROLLBACK"],
+    permissions: [
+      permissions.CREATE_ROLLBACK, 
+      permissions.APPROVE_ROLLBACK, 
+      permissions.VIEW_ROLLBACK, 
+      permissions.EDIT_ROLLBACK,
+      permissions.REJECT_ROLLBACK 
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },

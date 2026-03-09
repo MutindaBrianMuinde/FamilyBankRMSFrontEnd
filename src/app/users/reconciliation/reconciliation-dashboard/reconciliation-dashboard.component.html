@@ -46,7 +46,7 @@
           </div>
 
           <!-- Module Type -->
-          <div class="md:col-span-1 relative flex flex-col">
+          <div class="md:col-span-1 relative flex flex-col"  *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
             <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
             <mat-select [disabled]="isViewOnlyMode" placeholder="Select Module Type"
               [(value)]="selectedModuleTypeId" (selectionChange)="onModuleTypeChange($event.value)">

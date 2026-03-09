@@ -212,7 +212,13 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["CREATE_HTTUM_CONFIGURATION", "EDIT_HTTUM_CONFIGURATION", "VIEW_HTTUM_CONFIGURATION", "DELETE_HTTUM_CONFIGURATION", "APPROVE_HTTUM_CONFIGURATION", "REJECT_HTTUM_CONFIGURATION"],
+    permissions: [
+      permissions.CREATE_HTTUM_CONFIGURATION,
+      permissions.EDIT_HTTUM_CONFIGURATION,
+      permissions.VIEW_HTTUM_CONFIGURATION,
+      permissions.DELETE_HTTUM_CONFIGURATION,
+      permissions.APPROVE_HTTUM_CONFIGURATION
+    ],
 
     submenu: [],
   },
