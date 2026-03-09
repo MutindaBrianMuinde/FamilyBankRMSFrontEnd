@@ -1,0 +1,105 @@
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+    <div class="max-w-7xl mx-auto px-6 py-6">
+        <div class="mb-4 flex items-start justify-between">
+            <div>
+                <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">File Upload Scheduler</h4>
+                <p class="text-sm text-gray-500">Add a new file upload scheduler</p>
+            </div>
+            <button type="button" (click)="onCancel()"
+                class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+                ← Back
+            </button>
+        </div>
+
+        <div class="bg-white rounded-lg border border-blue-200 p-4">
+            <form [formGroup]="mainForm" (ngSubmit)="onSubmit()" class="space-y-6">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Source Type -->
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Source Type*</label>
+                        <mat-select formControlName="sourceType" (selectionChange)="onSourceTypeChange()"
+                            placeholder="Select Source Type">
+                            <mat-option *ngFor="let type of sourceTypes" [value]="type">{{ type }}</mat-option>
+                        </mat-select>
+                        <div *ngIf="mainForm.get('sourceType')?.invalid && mainForm.get('sourceType')?.touched"
+                            class="text-xs text-red-600 mt-1">
+                            Source Type is required
+                        </div>
+                    </div>
+
+                    <!-- Source Location -->
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">File Source*</label>
+                        <mat-select formControlName="sourceLocationId" placeholder="Select Source Location">
+                            <mat-option *ngFor="let src of fileSources" [value]="src.id">
+                                {{ src.sourceType }} - {{ src.reconFileConfig?.fileName }}
+                            </mat-option>
+                        </mat-select>
+                        <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"
+                            class="text-xs text-red-600 mt-1">
+                            Source Location is required
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Cron Expression -->
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Cron Expression*</label>
+                        <input formControlName="cronExpression" type="text" placeholder="e.g., 0 0 * * *"
+                            class="w-full h-10 px-3 text-sm border text-gray-600 border-gray-300 rounded-md" />
+                    </div>
+
+                    <!-- Input Time -->
+                    <div class="relative w-full">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Upload Time</label>
+                        <input type="text" placeholder="Select upload time" readonly [value]="selectedTime"
+                            (click)="toggleDropdown()"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-600 cursor-pointer focus:ring-2 focus:ring-blue-500" />
+
+                        <ul *ngIf="isOpen"
+                            class="absolute z-50 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-40 overflow-auto">
+                            <li *ngFor="let t of timeList" (click)="selectTime(t)"
+                                class="px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 cursor-pointer">
+                                {{ t }}
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Frequency -->
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Frequency*</label>
+                        <mat-select formControlName="frequency" placeholder="Select Frequency">
+                            <mat-option value="DAILY">Daily</mat-option>
+                            <mat-option value="WEEKLY">Weekly</mat-option>
+                            <mat-option value="MONTHLY">Monthly</mat-option>
+                            <mat-option value="HOURLY">Hourly</mat-option>
+                            <mat-option value="CUSTOM">Custom</mat-option>
+                        </mat-select>
+                    </div>
+
+                    <!-- Custom Regex -->
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Custom Regex</label>
+                        <input formControlName="customRegex" type="text" placeholder="Optional regex for file names"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md" />
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-4">
+                    <button type="button" (click)="onCancel()"
+                        class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="w-42 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">
+                        Save Scheduler
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>

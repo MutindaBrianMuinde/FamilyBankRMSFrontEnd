@@ -58,8 +58,8 @@ export interface CurrencySearchResult {
 }
 
 export interface Columns {
-    columnKey: string;
-    displayName: string;
+  columnKey: string;
+  displayName: string;
 }
 
 
@@ -83,6 +83,7 @@ export class ConfigshandlerService {
   moduleType_url = environment.apiUrl + "/api/v1/module-type";
   glmaintenance_url = environment.apiUrl + "/api/v1/gl-maintenance";
   filesconfigs_url = environment.apiUrl + "/api/v1/file-configs";
+  filescheduler_url = environment.apiUrl + "/api/v1/scheduler-configs";
   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
   engine_url = environment.apiUrl + "/api/v1/recon/";
 
@@ -524,6 +525,35 @@ export class ConfigshandlerService {
   uploadFileConfigurationsBulk(formData: FormData): Observable<any> {
     return this.http.post(`${this.filesconfigs_url}/bulk-upload`, formData);
   }
+
+  /*******************************************============FILE SCHEDULER SERVICE=======================**************************** */
+  
+  getSchedulerConfigById(id: number): Observable<any> {
+    return this.http.get(`${this.filescheduler_url}/${id}`);
+  }
+
+  getAllSchedulerConfigs(): Observable<any> {
+    return this.http.get(`${this.filescheduler_url}`);
+  }
+
+  createSchedulerConfig(payload: any): Observable<any> {
+    return this.http.post(`${this.filescheduler_url}`, payload);
+  }
+
+  updateSchedulerConfig(id: number, payload: any): Observable<any> {
+    return this.http.put(`${this.filescheduler_url}/${id}`, payload);
+  }
+
+  deleteSchedulerConfig(id: number): Observable<any> {
+    return this.http.delete(`${this.filescheduler_url}/${id}`);
+  }
+
+  getSchedulerConfigBySourceId(sourceId: number): Observable<any> {
+    return this.http.get(`${this.filescheduler_url}/source/${sourceId}`);
+  }
+
+  /*******************************************============END FILE SCHEDULER SERVICE=======================**************************** */
+
   /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
 
   getAllFileSources(): Observable<any> {
@@ -591,36 +621,36 @@ export class ConfigshandlerService {
 
 
 
- getAllEngineContexts(
-        page: number,
-        size: number, 
-        sortBy: string,
-        direction: string,
-    ): Observable<any[]> { // Specify the return type as an array of any
-        const params = {
-            page: page.toString(),
-            size: size.toString(),
-            sortBy: sortBy,
-            direction: direction,
-        };
+  getAllEngineContexts(
+    page: number,
+    size: number,
+    sortBy: string,
+    direction: string,
+  ): Observable<any[]> { // Specify the return type as an array of any
+    const params = {
+      page: page.toString(),
+      size: size.toString(),
+      sortBy: sortBy,
+      direction: direction,
+    };
 
-        return this.http.get<ApiResponse>(`${this.engine_url}getAllPreengineConfigs`, { params })
-            .pipe(
-                map(response => {
-                    // Check if response is valid and has data
-                    const data = response.result?.data || response.data || [];
-                    if (!Array.isArray(data)) {
-                        console.warn('Data is not an array');
-                        return [];
-                    }
-                    return data; // Return the actual data array
-                }),
-                catchError(error => {
-                    console.error('Error fetching engine contexts:', error);
-                    return of([]); // Return an empty array on error
-                })
-            );
-    }
+    return this.http.get<ApiResponse>(`${this.engine_url}getAllPreengineConfigs`, { params })
+      .pipe(
+        map(response => {
+          // Check if response is valid and has data
+          const data = response.result?.data || response.data || [];
+          if (!Array.isArray(data)) {
+            console.warn('Data is not an array');
+            return [];
+          }
+          return data; // Return the actual data array
+        }),
+        catchError(error => {
+          console.error('Error fetching engine contexts:', error);
+          return of([]); // Return an empty array on error
+        })
+      );
+  }
 
 
   updateEngineContext(id: number, data: any): Observable<any> {
@@ -635,9 +665,9 @@ export class ConfigshandlerService {
 
 
 
-getAmountColumns(): Observable<Columns[]> {
-  return this.http.get<Columns[]>(`${this.engine_url}amount-columns`).pipe( map(columns => columns))
-}
+  getAmountColumns(): Observable<Columns[]> {
+    return this.http.get<Columns[]>(`${this.engine_url}amount-columns`).pipe(map(columns => columns))
+  }
 
 
 }

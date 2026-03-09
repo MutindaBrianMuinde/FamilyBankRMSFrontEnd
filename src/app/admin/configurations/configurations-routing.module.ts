@@ -23,6 +23,10 @@ import { AddSummaryComponent } from "./summary/add-summary/add-summary.component
 import { ExceptionsComponent } from "./pages/exceptions/exceptions.component";
 import { ViewMatchingConfigurationComponent } from "./view-matching-configuration/view-matching-configuration.component";
 import { ViewSummaryComponent } from "./summary/view-summary/view-summary.component"; 
+import { SchedulerComponent } from "./glconfigs/scheduler/scheduler/scheduler.component";
+import { AddSchedulerComponent } from "./glconfigs/scheduler/add-scheduler/add-scheduler.component";
+import { EditSchedulerComponent } from "./glconfigs/scheduler/edit-scheduler/edit-scheduler.component";
+import { ViewSchedulerComponent } from "./glconfigs/scheduler/view-scheduler/view-scheduler.component";
 
 const routes: Routes = [
   {
@@ -84,8 +88,16 @@ const routes: Routes = [
       { path: 'create-config', component: AddFileConfigsComponent },
       { path: 'edit-config/:id', component: AddFileConfigsComponent },
       { path: 'view/:id', component: ViewFileConfigsComponent },
+    ]
+  },
 
-
+   {
+    path: 'file-scheduler',
+    children: [
+      { path: '', component: SchedulerComponent },
+      { path: 'create-scheduler', component: AddSchedulerComponent },
+      { path: 'edit-scheduler/:id', component: EditSchedulerComponent },
+      { path: 'view/:id', component: ViewSchedulerComponent },
     ]
   },
 
