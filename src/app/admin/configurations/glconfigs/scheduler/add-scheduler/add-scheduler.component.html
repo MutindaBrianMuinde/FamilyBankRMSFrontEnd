@@ -13,7 +13,6 @@
 
         <div class="bg-white rounded-lg border border-blue-200 p-4">
             <form [formGroup]="mainForm" (ngSubmit)="onSubmit()" class="space-y-6">
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Source Type -->
                     <div>
@@ -27,7 +26,6 @@
                             Source Type is required
                         </div>
                     </div>
-
                     <!-- Source Location -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">File Source*</label>
@@ -42,7 +40,6 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Cron Expression -->
                     <div>
@@ -50,7 +47,6 @@
                         <input formControlName="cronExpression" type="text" placeholder="e.g., 0 0 * * *"
                             class="w-full h-10 px-3 text-sm border text-gray-600 border-gray-300 rounded-md" />
                     </div>
-
                     <!-- Input Time -->
                     <div class="relative w-full">
                         <label class="block text-xs font-medium text-gray-600 mb-1">Upload Time</label>
@@ -67,7 +63,6 @@
                         </ul>
                     </div>
                 </div>
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Frequency -->
                     <div>
@@ -80,7 +75,6 @@
                             <mat-option value="CUSTOM">Custom</mat-option>
                         </mat-select>
                     </div>
-
                     <!-- Custom Regex -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Custom Regex</label>
@@ -88,13 +82,12 @@
                             class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md" />
                     </div>
                 </div>
-
                 <div class="flex justify-end gap-4">
                     <button type="button" (click)="onCancel()"
                         class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition">
                         Cancel
                     </button>
-                    <button type="submit"
+                    <button type="submit" [disabled]="isLoading"
                         class="w-42 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">
                         Save Scheduler
                     </button>

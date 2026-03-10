@@ -59,7 +59,7 @@ export class AddSchedulerComponent {
     private notificationService: NotificationService,
   ) {
     this.generateTimes();
-   }
+  }
 
   ngOnInit(): void {
     this.mainForm = this.fb.group({
@@ -100,8 +100,8 @@ export class AddSchedulerComponent {
       },
     });
   }
-  
-   toggleDropdown() {
+
+  toggleDropdown() {
     this.isOpen = !this.isOpen;
   }
 
@@ -109,9 +109,9 @@ export class AddSchedulerComponent {
     this.selectedTime = t;
     this.mainForm.get('inputTime')?.setValue(t);
     this.isOpen = false;
-}
+  }
 
-    generateTimes() {
+  generateTimes() {
     for (let h = 0; h < 24; h++) {
       for (let m = 0; m < 60; m += 30) {
         const hh = h.toString().padStart(2, '0');
@@ -146,6 +146,8 @@ export class AddSchedulerComponent {
     }
   }
   onSubmit(): void {
+    this.isLoading = true;
+
     if (this.mainForm.invalid) {
       this.mainForm.markAllAsTouched();
       return;
@@ -153,8 +155,16 @@ export class AddSchedulerComponent {
 
     const payload = this.mainForm.value;
     this.configService.createSchedulerConfig(payload).subscribe({
-      next: () => this.router.navigate(['/admin/configurations/file-scheduler']),
-      error: err => console.error(err),
+      next: () => {
+        this.router.navigate(['/admin/configurations/file-scheduler']);
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.notificationService.alertError(
+          err.error?.message || "Failed to add file upload scheduler"
+        );
+      },
     });
   }
 
