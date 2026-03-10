@@ -8,6 +8,7 @@ import { MatSelectChange } from '@angular/material/select';
 import { access } from 'fs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 @Component({
   selector: 'app-manage-access-policy',
   standalone: false,
@@ -15,7 +16,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
   styleUrl: './manage-access-policy.component.scss',
 })
 export class ManageAccessPolicyComponent {
-
+  protected readonly permissionsReference = PermissionsReference
   accessPolicyForm: FormGroup;
   accessPolicy: any
   filteredModuleTypes: any[] = []
@@ -54,7 +55,7 @@ export class ManageAccessPolicyComponent {
       id: [''],
       accessPolicyName: ['', [Validators.required]],
       accessPolicyDescription: ['', [Validators.required]],
-      moduleTypeIds: [{}, [Validators.required]],
+      moduleTypeIds: [[], [Validators.required]],
       allModules: [false, [Validators.required]],
       permissionIds: [[], [Validators.required]],
       allPermissions: [false, [Validators.required]],

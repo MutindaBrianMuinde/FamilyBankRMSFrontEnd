@@ -10,6 +10,7 @@ import { DynamicTablesComponent } from 'src/app/shared/components/dynamic-tables
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
 import { ViewAccessPolicyProfileComponent } from './pages/view-access-policy-profile/view-access-policy-profile.component';
+import { SharedModule } from 'src/app/shared/shared.module';
 
 @NgModule({
   declarations: [
@@ -18,6 +19,7 @@ import { ViewAccessPolicyProfileComponent } from './pages/view-access-policy-pro
     ViewAccessPolicyProfileComponent
   ],
   imports: [
+    SharedModule,
     CommonModule,
     AccessPolicyRoutingModule,
     ReactiveFormsModule,
