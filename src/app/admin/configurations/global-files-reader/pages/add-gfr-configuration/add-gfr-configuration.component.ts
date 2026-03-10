@@ -2116,8 +2116,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       .set("reconDate", reconDate)
       .set("previewId", this.previewId || "");
 
+    this.balanceExtractionLoading = true;
     this.service.previewBalance(configData, params).subscribe({
       next: (res: any) => {
+        this.balanceExtractionLoading = false;
         if (res.previewId) {
           this.previewId = res.previewId;
         }
@@ -2169,6 +2171,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         );
       },
       error: (err: any) => {
+        this.balanceExtractionLoading = false;
         this.balancePreview.status = "FAILED";
         this.balancePreview.errors = [
           err?.error?.message || err?.message || "Failed to extract balance",
@@ -2674,6 +2677,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     // Set defaults based on new source type
     if (rule.sourceType === "DATABASE_QUERY") {
+      rule.extractionMethod = "DATABASE_QUERY_BALANCE";
       rule.queryType = "closing_balance_yesterday";
       rule.databaseQuery = "";
     } else if (rule.sourceType === "FILE_EXTRACTION") {
@@ -2684,6 +2688,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       rule.identifierMatchType = "CONTAINS";
       rule.regexCaptureGroup = 1;
     } else if (rule.sourceType === "CALCULATED") {
+      rule.extractionMethod = "CALCULATE_FROM_TRANSACTIONS";
       rule.calculationConfig = {
         useOpeningBalance: true,
         openingBalanceSource: "opening_rule",
@@ -2745,6 +2750,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     // Set defaults based on new source type
     if (rule.sourceType === "DATABASE_QUERY") {
+      rule.extractionMethod = "DATABASE_QUERY_BALANCE";
       rule.queryType = "opening_balance_today";
       rule.databaseQuery = "";
     } else if (rule.sourceType === "FILE_EXTRACTION") {
@@ -3776,8 +3782,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                     balanceConfigObj.openingBalanceRule.sourceType ??
                     "FILE_EXTRACTION",
                   extractionMethod:
-                    balanceConfigObj.openingBalanceRule.extractionMethod ??
-                    "RUNNING_BALANCE",
+                    balanceConfigObj.openingBalanceRule.sourceType ===
+                    "DATABASE_QUERY"
+                      ? "DATABASE_QUERY_BALANCE"
+                      : (balanceConfigObj.openingBalanceRule.extractionMethod ??
+                        "RUNNING_BALANCE"),
                   balanceColumnIndex:
                     balanceConfigObj.openingBalanceRule.balanceColumnIndex,
                   staticColumnIndex:
@@ -3849,8 +3858,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                     balanceConfigObj.closingBalanceRule.sourceType ??
                     "FILE_EXTRACTION",
                   extractionMethod:
-                    balanceConfigObj.closingBalanceRule.extractionMethod ??
-                    "RUNNING_BALANCE",
+                    balanceConfigObj.closingBalanceRule.sourceType ===
+                    "CALCULATED"
+                      ? "CALCULATE_FROM_TRANSACTIONS"
+                      : balanceConfigObj.closingBalanceRule.sourceType ===
+                          "DATABASE_QUERY"
+                        ? "DATABASE_QUERY_BALANCE"
+                        : (balanceConfigObj.closingBalanceRule
+                            .extractionMethod ?? "RUNNING_BALANCE"),
                   balanceColumnIndex:
                     balanceConfigObj.closingBalanceRule.balanceColumnIndex,
                   staticColumnIndex:
@@ -4241,12 +4256,16 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                     : null,
 
                 // FILE_EXTRACTION fields — only sent for FILE_EXTRACTION
+                // DATABASE_QUERY sends stable marker; CALCULATED not applicable for opening
                 extractionMethod:
                   this.balanceConfig.openingBalanceRule.sourceType ===
                   "FILE_EXTRACTION"
                     ? (this.balanceConfig.openingBalanceRule.extractionMethod ??
                       null)
-                    : null,
+                    : this.balanceConfig.openingBalanceRule.sourceType ===
+                        "DATABASE_QUERY"
+                      ? "DATABASE_QUERY_BALANCE"
+                      : null,
                 balanceColumnIndex:
                   this.balanceConfig.openingBalanceRule.sourceType ===
                   "FILE_EXTRACTION"
@@ -4487,12 +4506,19 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                     : null,
 
                 // FILE_EXTRACTION fields — only sent for FILE_EXTRACTION
+                // Stable markers: DATABASE_QUERY → "DATABASE_QUERY_BALANCE", CALCULATED → "CALCULATE_FROM_TRANSACTIONS"
                 extractionMethod:
                   this.balanceConfig.closingBalanceRule.sourceType ===
                   "FILE_EXTRACTION"
                     ? (this.balanceConfig.closingBalanceRule.extractionMethod ??
                       null)
-                    : null,
+                    : this.balanceConfig.closingBalanceRule.sourceType ===
+                        "CALCULATED"
+                      ? "CALCULATE_FROM_TRANSACTIONS"
+                      : this.balanceConfig.closingBalanceRule.sourceType ===
+                          "DATABASE_QUERY"
+                        ? "DATABASE_QUERY_BALANCE"
+                        : null,
                 balanceColumnIndex:
                   this.balanceConfig.closingBalanceRule.sourceType ===
                   "FILE_EXTRACTION"
@@ -4770,6 +4796,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   previewData: PreviewRow[] = [];
   rawFileContent = "";
   previewLoading = false;
+  balanceExtractionLoading = false;
   today: string = new Date().toISOString().slice(0, 10);
 
   // XML-specific properties
@@ -6486,7 +6513,9 @@ type BalanceExtractionMethod =
   | "ROW_IDENTIFIER"
   | "CALCULATION"
   | "REGEX_EXTRACTION"
-  | "XML_EXTRACTION";
+  | "XML_EXTRACTION"
+  | "CALCULATE_FROM_TRANSACTIONS"
+  | "DATABASE_QUERY_BALANCE";
 
 interface BalanceRule {
   id?: number;

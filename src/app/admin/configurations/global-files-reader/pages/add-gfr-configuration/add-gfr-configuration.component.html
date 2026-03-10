@@ -6224,22 +6224,31 @@
           <div class="mb-6">
             <button
               (click)="previewBalances()"
-              class="w-full px-4 py-3 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 flex items-center justify-center space-x-2"
+              [disabled]="balanceExtractionLoading"
+              class="w-full px-4 py-3 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
-              </svg>
-              <span>Test Balance Extraction</span>
+              <ng-container *ngIf="balanceExtractionLoading">
+                <div
+                  class="animate-spin rounded-full h-5 w-5 border-b-2 border-white"
+                ></div>
+                <span>Extracting...</span>
+              </ng-container>
+              <ng-container *ngIf="!balanceExtractionLoading">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>Test Balance Extraction</span>
+              </ng-container>
             </button>
           </div>
 
