@@ -441,8 +441,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }));
 
     console.log('Displayed columns:', this.displayedColumns);
-  
-}
+  }
 
 
   toTitleCase(value: string): string {
