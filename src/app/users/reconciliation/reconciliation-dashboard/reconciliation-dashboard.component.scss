@@ -1,3 +1,21 @@
+
+.banner-title{
+    display: flex;
+    flex-direction: row;
+    gap: .5rem;
+    font-size: 25px;
+    font-family: 'Inter';
+    font-weight: 600;
+    color: #2a5caa;
+}
+
+.banner-subtitle{
+    font-size: 12px;
+    font-family: 'Inter';
+    font-weight: 400;
+}
+
+
 .tailwind-date-field {
   width: 100%;
 }

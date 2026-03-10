@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject, Observable } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
@@ -68,9 +68,6 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   // Lookup Data
   subsidiaries: LookupItem[] = [];
   filteredSubsidiaries!: Observable<LookupItem[]>;
-
-
-   sessions: string[] = [];
   
   // Mode
   mode: 'create' | 'edit' = 'create';
@@ -130,28 +127,34 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       postingFile: [false],
       hasBridgeFile: [false],
       hasSessions: [false],
-
+      sessions: this.fb.array([])
     });
 
     return form;
   }
 
+  get sessions(): FormArray {
+    return this.moduleForm.get('sessions') as FormArray;
+  }
 
-    trackByIndex(index: number): number {
+  trackByIndex(index: number): number {
     return index;
   }
 
   addSession(): void {
-    this.sessions.push('');
+    this.sessions.push(
+      this.fb.group({
+        sessionName: ['', Validators.required],
+        sessionOrder: [this.sessions.length + 1]
+      })
+    );
   }
 
   removeSession(index: number): void {
-    this.sessions.splice(index, 1);
+    this.sessions.removeAt(index);
   }
 
-
-
-     onSessionInput(event: Event, index: number): void {
+  onSessionInput(event: Event, index: number): void {
     const input = event.target as HTMLInputElement;
     const numeric = input.value.replace(/\D/g, '').slice(0, 4);
    if (input.value !== numeric) {
@@ -162,52 +165,52 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
   }
 
 
-private fetchModuleType(): void {
-  this.loading = true;
-  
-  this.configservice
-    .getAllModuleTypes(0, 1000, 'id', 'asc')
-    .pipe(
-      takeUntil(this.destroy$),
-      finalize(() => this.loading = false)
-    )
-    .subscribe({
-      next: (modules: any[]) => {
-        
-        const moduleType = modules.find(
-          (m: any) => m.id === this.moduleTypeId
-        );
+  private fetchModuleType(): void {
+    this.loading = true;
+    
+    this.configservice
+      .getAllModuleTypes(0, 1000, 'id', 'asc')
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => this.loading = false)
+      )
+      .subscribe({
+        next: (modules: any[]) => {
+          
+          const moduleType = modules.find(
+            (m: any) => m.id === this.moduleTypeId
+          );
 
-        if (!moduleType) {
-          this.snackBar.open('Module type not found', 'Close', { duration: 3000 });
-          return;
-        }
+          if (!moduleType) {
+            this.snackBar.open('Module type not found', 'Close', { duration: 3000 });
+            return;
+          }
 
-        if (this.subsidiaries.length === 0) {
-          const checkSubsidiaries = setInterval(() => {
-            if (this.subsidiaries.length > 0) {
-              clearInterval(checkSubsidiaries);
-              this.populateForm(moduleType);
-            }
-          }, 100);
+          if (this.subsidiaries.length === 0) {
+            const checkSubsidiaries = setInterval(() => {
+              if (this.subsidiaries.length > 0) {
+                clearInterval(checkSubsidiaries);
+                this.populateForm(moduleType);
+              }
+            }, 100);
 
-          setTimeout(() => clearInterval(checkSubsidiaries), 5000);
-        } else {
-          this.populateForm(moduleType);
-        }
+            setTimeout(() => clearInterval(checkSubsidiaries), 5000);
+          } else {
+            this.populateForm(moduleType);
+          }
 
-        if (this.isViewMode) {
-          this.moduleForm.disable();
-        }
-      },
-      error: (err) => {
-        console.error('Failed to fetch module type', err);
-        this.snackBar.open('Failed to load module type', 'Close', {
-          duration: 3000,
-        });
-      },
-    });
-}
+          if (this.isViewMode) {
+            this.moduleForm.disable();
+          }
+        },
+        error: (err) => {
+          console.error('Failed to fetch module type', err);
+          this.snackBar.open('Failed to load module type', 'Close', {
+            duration: 3000,
+          });
+        },
+      });
+  }
 
   private setupAutocomplete(): void {
     this.filteredSubsidiaries = this.moduleForm.get('subsidiarySearch')!.valueChanges.pipe(
@@ -219,32 +222,32 @@ private fetchModuleType(): void {
   }
 
   private loadSubsidiaries(): void {
-  this.loadingSubsidiaries = true;
-  this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
-    finalize(() => this.loadingSubsidiaries = false),
-    takeUntil(this.destroy$)
-  ).subscribe({
-    next: (response) => {
-      const data = response.result?.data || response;
+    this.loadingSubsidiaries = true;
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+      finalize(() => this.loadingSubsidiaries = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response) => {
+        const data = response.result?.data || response;
 
-      // Filter only active subsidiaries
-      const activeSubsidiaries = Array.isArray(data)
-        ? data.filter((item: any) => item.status === true)
-        : [];
+        // Filter only active subsidiaries
+        const activeSubsidiaries = Array.isArray(data)
+          ? data.filter((item: any) => item.status === true)
+          : [];
 
-      // Map to required format
-      this.subsidiaries = activeSubsidiaries.map((item: any) => ({
-        id: item.subsidiaryId || item.id,
-        name: item.subsidiaryName || item.name,
-        code: item.subsidiaryCode || item.code
-      }));
-    },
-    error: (error) => {
-      console.error('Error loading subsidiaries:', error);
-      this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
-    }
-  });
-}
+        // Map to required format
+        this.subsidiaries = activeSubsidiaries.map((item: any) => ({
+          id: item.subsidiaryId || item.id,
+          name: item.subsidiaryName || item.name,
+          code: item.subsidiaryCode || item.code
+        }));
+      },
+      error: (error) => {
+        console.error('Error loading subsidiaries:', error);
+        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
+      }
+    });
+  }
 
   // private loadModuleType(id: number): void {
   //   this.loading = true;
@@ -261,18 +264,18 @@ private fetchModuleType(): void {
   // }
 
   private loadModuleType(id: number): void {
-  this.loading = true;
-  this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
-    next: (moduleType) => {
-      this.populateForm(moduleType);
-      this.loading = false;
-    },
-    error: (err) => {
-      this.loading = false;
-      this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
-    }
-  });
-}
+    this.loading = true;
+    this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (moduleType) => {
+        this.populateForm(moduleType);
+        this.loading = false;
+      },
+      error: (err) => {
+        this.loading = false;
+        this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
+      }
+    });
+  }
 
   private populateForm(moduleType: any): void {
     this.moduleForm.patchValue({
@@ -293,12 +296,21 @@ private fetchModuleType(): void {
       hasSessions: moduleType.hasSessions || false,
     });
 
-    // Populate sessions array from backend response
+    // CLEAR EXISTING
+    this.sessions.clear();
+
+    // ADD SESSIONS FROM BACKEND
     if (moduleType.hasSessions && Array.isArray(moduleType.sessions)) {
-      this.sessions = [...moduleType.sessions];
-    } else {
-      this.sessions = [];
+      moduleType.sessions.forEach((session: any, index: number) => {
+        this.sessions.push(
+          this.fb.group({
+            sessionName: [session.sessionName || '', Validators.required],
+            sessionOrder: [session.sessionOrder ?? index + 1]
+          })
+        );
+      });
     }
+
     if (this.mode === 'edit') {
       this.moduleForm.addControl('status', this.fb.control(moduleType.status || true));
     }
@@ -341,17 +353,13 @@ private fetchModuleType(): void {
       return;
     }
 
-
-
- const hasSessions = this.moduleForm.value.hasSessions ?? false;
+    const hasSessions = this.moduleForm.value.hasSessions ?? false;
 
     // Guard: if hasSessions is true, at least one non-empty session must exist
-    if (hasSessions && this.sessions.filter(s => s.trim()).length === 0) {
+    if (hasSessions && this.sessions.value.filter((s: any) => s.sessionName?.trim()).length === 0) {
       this.snackBar.open('Please add at least one session when "Has Sessions" is enabled', 'Close', { duration: 3000 });
       return;
     }
-
-
 
     this.loading = true;
     
@@ -370,7 +378,7 @@ private fetchModuleType(): void {
       postingFile: this.moduleForm.value.postingFile ?? false,
       hasBridgeFile: this.moduleForm.value.hasBridgeFile ?? false,
       hasSessions,
-      sessions: hasSessions ? this.sessions.filter(s => s.trim()) : [],
+      sessions: hasSessions ? this.sessions.value : [],
       processType: this.moduleForm.value.processType,
       reconType: this.moduleForm.value.reconType,
       subsidiaryId: this.moduleForm.value.subsidiaryId || 0

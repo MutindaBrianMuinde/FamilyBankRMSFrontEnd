@@ -81,15 +81,22 @@
                         style="font-family: Inter, Helvetica, Arial, sans-serif">
                         {{ pageTitle }}
                     </h4>
-                    <div class="icon-container  rounded flex items-center justify-center w-6 h-6 cursor-pointer" (click)="openSettings()">
+                    <div class="icon-container  rounded flex items-center justify-center w-6 h-6 cursor-pointer"
+                        (click)="openSettings()">
                         <!-- <img src="assets/images/icons/columns.png" alt="Table Settings" class="w-[20px] h-[20px] object-contain" /> -->
-                         <span class="icon-settings material-symbols-outlined !text-[16px]">view_column</span>
+                        <span class="icon-settings material-symbols-outlined !text-[16px]">view_column</span>
                     </div>
                 </div>
 
-                <p class="text-sm text-gray-500">
+                <!-- Display Normal Subtitle -->
+                <p *ngIf="moduleMode && moduleMode === 'single-gl'" class="text-sm text-gray-500">
                     {{ TableSubtitle }}
                 </p>
+
+                <!-- Display Total Variance -->
+                <div *ngIf="moduleMode && moduleMode === 'multi-gl'" class="text-sm text-gray-500">
+
+                </div>
             </div>
 
             <div class="flex items-center gap-3">
@@ -182,7 +189,7 @@
                             </div>
                         </td>
                     </tr>
-                    <tr *ngFor="let row of data; let i = index"
+                    <tr *ngFor="let row of pagedData; let i = index"
                         class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
                         <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
                             style="font-family: Inter, Helvetica, Arial, sans-serif"

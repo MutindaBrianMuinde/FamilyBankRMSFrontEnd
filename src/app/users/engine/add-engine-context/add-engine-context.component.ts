@@ -3,7 +3,6 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, finalize } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfigshandlerService, Columns  } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
@@ -19,7 +18,6 @@ export enum AmountOperation {
   MULTIPLY = 'MULTIPLY',
 }
 
-
 export enum SourceType {
   SOURCE = 'SOURCE',
   THIRD_PARTY = 'THIRD_PARTY',
@@ -27,12 +25,12 @@ export enum SourceType {
 
 interface EngineContextPayload {
   moduleTypeId: number;
-  sourceType: string;
-  columnName: string;
-  operation: AmountOperation;
-  operationValue: number;
+  sourceType?: string;
+  columnName?: string;
+  operation?: AmountOperation;
+  operationValue?: number;
   active: boolean;
-  description: string;
+  description?: string;
   engageValueStreaming: boolean;
   engageMultiPairerResolution: boolean;
 }
@@ -51,8 +49,6 @@ interface ModuleTypeLookup {
 export class AddEngineContextComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
   engineContextForm!: FormGroup;
-
-
   // Enums exposed to template
   amountOperations: AmountOperation[] = Object.values(AmountOperation);
 
@@ -61,25 +57,16 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
     { value: 'DESTINATION', label: 'THIRD PARTY' },
   ];
 
-
   moduleTypes: ModuleTypeLookup[] = [];
   amountColumns: Columns[] = [];
-
-
 
   loading = false;
   loadingModuleTypes = false;
   loadingColumns = false;
 
-
-
   mode: 'create' | 'edit' = 'create';
   private engineContextId: number | null = null;
-
   private destroy$ = new Subject<void>();
-
-
-
 
   constructor(
     private fb: FormBuilder,
@@ -87,7 +74,6 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private configservice: ConfigshandlerService,
     private notificationService: NotificationService,
-    private snackBar: MatSnackBar,
     private dialog: MatDialog
   ) { }
 
@@ -105,9 +91,9 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
   private createForm(): void {
     this.engineContextForm = this.fb.group({
       moduleTypeId: [null, Validators.required],
-      sourceType: ['', Validators.required],
-      columnName: ['', Validators.required],
-      operation: ['', Validators.required],
+      sourceType: [''],
+      columnName: [''],
+      operation: [''],
       operationValue: [null],
       active: [true],
       description: [''],
@@ -115,7 +101,6 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       engageMultiPairerResolution: [false]
     });
   }
-
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
@@ -150,8 +135,6 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       });
   }
 
-
-
   private loadAmountColumns(): void {
     this.loadingColumns = true;
     this.configservice
@@ -169,8 +152,6 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
         },
       });
   }
-
-
 
   private fetchEngineContext(): void {
     if (!this.engineContextId) return;
@@ -191,8 +172,6 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
         },
       });
   }
-
-
 
   private populateForm(data: any): void {
     const module = this.moduleTypes.find(
@@ -225,30 +204,43 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
 
     this.loading = true;
 
-    const payload: EngineContextPayload = {
-      moduleTypeId: this.engineContextForm.value.moduleTypeId,
-      sourceType: this.engineContextForm.value.sourceType,
-      columnName: this.engineContextForm.value.columnName,
-      operation: this.engineContextForm.value.operation,
-      operationValue: this.engineContextForm.value.operationValue || '',
-      active: this.engineContextForm.value.active ?? true,
-      description: this.engineContextForm.value.description || '',
-      engageValueStreaming: this.engineContextForm.value.engageValueStreaming ?? false,
-      engageMultiPairerResolution: this.engineContextForm.value.engageMultiPairerResolution ?? false
+    const formValue = this.engineContextForm.value;
+
+    const payload: any = {
+      moduleTypeId: formValue.moduleTypeId,
+      active: formValue.active ?? true,
+      engageValueStreaming: formValue.engageValueStreaming ?? false,
+      engageMultiPairerResolution: formValue.engageMultiPairerResolution ?? false,
     };
 
-    const apiCall =
-      this.mode === 'edit'
-        ? this.configservice.updateEngineContext(this.engineContextId!, payload)
-        : this.configservice.createEngineContext(payload);
+    // Only include other optional fields if they have values
+    if (formValue.sourceType) {
+      payload.sourceType = formValue.sourceType;
+    }
+
+    if (formValue.columnName) {
+      payload.columnName = formValue.columnName;
+    }
+
+    if (formValue.sourceType) {
+      payload.columnName = formValue.columnName;
+    }
+    
+    if (formValue.operationValue) {
+      payload.operationValue = formValue.operationValue;
+    }
+    
+    if (formValue.description) {
+      payload.description = formValue.description;
+    }
+
+    const apiCall = this.mode === 'edit' ? this.configservice.updateEngineContext(this.engineContextId!, payload)
+    : this.configservice.createEngineContext(payload);
 
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
-        const message =
-          this.mode === 'edit'
-            ? 'Engine Context updated successfully!'
-            : 'Engine Context created successfully!';
+        const message = this.mode === 'edit' ? 'Engine Context updated successfully!' : 'Engine Context created successfully!';
         this.notificationService.alertSuccess(message);
         this.router.navigate(['/users/engine-context']);
       },
@@ -286,5 +278,4 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       this.router.navigate(['/users/engine-context']);
     }
   }
-
 }

@@ -86,7 +86,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
         label: "View",
         icon: "visibility",
         permission: this.PermissionsReference.VIEW_GL_MAINTENANCE,
-        onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id]),
+        onClick: (row: any) => this.onView(row),
       },
       { 
         label: 'Edit', 
@@ -367,6 +367,16 @@ ngOnDestroy(): void {
 
   getProcessTypeClass(processType: string): string {
     return processType === "SETTLEMENT" ? "badge-primary" : "badge-info";
+  }
+
+  onView(row: any) {
+    console.log('Navigating to view gl accounts...', row);
+    const moduleTypeId = Number(row.moduleTypeId)
+    this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id], {
+      queryParams: {
+        moduleTypeId: moduleTypeId,
+      }
+    });
   }
 
   openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {

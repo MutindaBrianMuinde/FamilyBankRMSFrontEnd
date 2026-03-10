@@ -81,7 +81,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     statusColumns = [
         { label: "#", field: "index" },
         { label: 'Status Name', field: 'statusName' },
-        { label: 'From', field: 'from' }
+        { label: 'From', field: 'from' },
+        { label: 'Include Pending', field: 'includePendingLabel' }
     ];
     statusActions = [
         { label: 'Edit', icon: 'edit', onClick: (row: any, index: number) => this.editStatus(row, index) },
@@ -114,7 +115,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.statusForm = this.fb.group({
             statusId: ['', Validators.required],
-            from: ['', Validators.required]
+            from: ['', Validators.required],
+            includePending: [false]
         });
 
         this.calculationForm = this.fb.group({
@@ -375,7 +377,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 }
 
                 if (data.statuses) {
-                    this.statuses = data.statuses;
+                    this.statuses = this.normalizeStatuses(data.statuses);
                     this.includeStatuses = this.statuses.length > 0;
                 } else {
                     this.includeStatuses = false;
@@ -400,7 +402,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             }
 
                             if (tree.statuses) {
-                                this.statuses = tree.statuses;
+                                this.statuses = this.normalizeStatuses(tree.statuses);
                                 this.includeStatuses = this.statuses.length > 0;
                             } else {
                                 this.includeStatuses = false;
@@ -500,7 +502,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     ...b,
                     from: b.from || b.obtainFrom || ''
                 }));
-                this.statuses = draft.statuses || [];
+                this.statuses = this.normalizeStatuses(draft.statuses || []);
                 this.calculations = (draft.calculations || []).map((c: any) => ({
                     ...c,
                     computed_name: c.computed_name || c.computedValueName
@@ -638,7 +640,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         // Duplicate Check
         const isDuplicate = this.statuses.some((s, idx) =>
-            s.statusId == val.statusId && s.from === val.from && (!this.isEditingStatus || idx !== this.editedStatusIndex)
+            s.statusId == val.statusId &&
+            s.from === val.from &&
+            !!s.includePending === !!val.includePending &&
+            (!this.isEditingStatus || idx !== this.editedStatusIndex)
         );
 
         if (isDuplicate) {
@@ -647,7 +652,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         const selected = this.availableStatuses.find(s => s.id == val.statusId);
-        const item = { ...val, statusName: selected ? selected.statusName : 'Unknown' };
+        const item = {
+            ...val,
+            statusName: selected ? selected.statusName : 'Unknown',
+            includePendingLabel: val.includePending ? 'Yes' : 'No'
+        };
 
         if (this.isEditingStatus) {
             this.statuses[this.editedStatusIndex] = item;
@@ -657,7 +666,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         } else {
             this.statuses = [...this.statuses, item];
         }
-        this.statusForm.reset({ statusId: '', from: '' });
+        this.statusForm.reset({ statusId: '', from: '', includePending: false });
         this.saveDraft();
     }
 
@@ -683,7 +692,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.availableSources.push(this.getBalanceSourceKey(b));
         });
         this.statuses.forEach(s => {
-            this.availableSources.push(`status_${s.statusName.toLowerCase().replace(/ /g, '_')}_${s.from.toLowerCase()}`);
+            this.availableSources.push(this.getStatusSourceKey(s));
         });
         // Include previously computed values from the current chain
         this.calculations.forEach(c => {
@@ -813,7 +822,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             },
             customBalances: this.buildCustomBalancesPayload(),
             balances: this.balances.map(({ displayType, ...rest }) => rest),
-            statuses: this.statuses
+            statuses: this.statuses.map(({ includePendingLabel, ...rest }) => rest)
         };
 
         if (this.mode === 'edit' && this.summaryId) {
@@ -964,6 +973,21 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         return `balance_${type}_${from}`;
+    }
+
+    private getStatusSourceKey(status: any): string {
+        const statusName = (status?.statusName || '').toLowerCase().trim().replace(/\s+/g, '_');
+        const from = (status?.from || '').toLowerCase();
+        const pendingSegment = status?.includePending ? '_plus_pending' : '';
+        return `status_${statusName}${pendingSegment}_${from}`;
+    }
+
+    private normalizeStatuses(statuses: any[]): any[] {
+        return (statuses || []).map((status) => ({
+            ...status,
+            includePending: !!status?.includePending,
+            includePendingLabel: status?.includePending ? 'Yes' : 'No'
+        }));
     }
 
     private normalizeCustomBalanceCalculation(calculation: string): string {

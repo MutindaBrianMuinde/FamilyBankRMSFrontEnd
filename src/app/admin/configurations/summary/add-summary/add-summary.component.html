@@ -75,8 +75,8 @@
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" [(ngModel)]="includeBalances" (change)="saveDraft()"
                                 class="sr-only peer">
-                            <div
-                                class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#2A5CAA]/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#2A5CAA]">
+                            <div [ngClass]="includeBalances ? 'bg-[#2A5CAA] after:translate-x-full after:border-white' : 'bg-gray-200'"
+                                class="relative w-11 h-6 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#2A5CAA]/30 rounded-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all">
                             </div>
                             <span class="ml-3 text-sm font-medium text-gray-900">Display balances in summary?</span>
                         </label>
@@ -218,8 +218,8 @@
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" [(ngModel)]="includeStatuses" (change)="saveDraft()"
                                 class="sr-only peer">
-                            <div
-                                class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#2A5CAA]/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#2A5CAA]">
+                            <div [ngClass]="includeStatuses ? 'bg-[#2A5CAA] after:translate-x-full after:border-white' : 'bg-gray-200'"
+                                class="relative w-11 h-6 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#2A5CAA]/30 rounded-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all">
                             </div>
                             <span class="ml-3 text-sm font-medium text-gray-900">Display transaction summations by
                                 status?</span>
@@ -250,6 +250,13 @@
                                             <mat-option value="SOURCE">Source</mat-option>
                                             <mat-option value="DESTINATION">Destination</mat-option>
                                         </mat-select>
+                                    </div>
+                                    <div class="flex items-end pb-2">
+                                        <label class="inline-flex items-center space-x-2 cursor-pointer">
+                                            <input type="checkbox" formControlName="includePending"
+                                                class="h-4 w-4 rounded border-gray-300 text-[#2A5CAA] focus:ring-[#2A5CAA]">
+                                            <span class="text-sm text-gray-700">Include Pending</span>
+                                        </label>
                                     </div>
                                 </div>
                                 <div class="flex justify-end mt-4 mb-1">
