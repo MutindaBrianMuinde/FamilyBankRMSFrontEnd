@@ -97,8 +97,35 @@
       </div>
     </div>
 
-    <!-- Tabs -->
-    <div  class="flex flex-wrap gap-2 mb-4">
+    <!--Single-GL Module  Tabs -->
+
+
+    <!-- Single-GL Module Table Component -->
+    @if (
+    multiGLMode()
+    ) {
+
+    <!-- Multi-GL Module Tabs -->
+    <div class="flex flex-wrap gap-2 mb-4">
+      <button *ngFor="let tab of allStatusTabs" (click)="onMultiGLTabChange(tab)"
+        [class]="activeTab === tab 
+          ? 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
+          : 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
+        <img [src]="'assets/images/' + getTabIcon(tab)" [alt]="tab + ' Icon'" class="w-4 h-4" />
+        {{ tab }}
+      </button>
+    </div>
+
+    <!-- Multi-GL Module Table Component -->
+    <app-recon-dashboard-table [moduleMode]="moduleMode" [pageTitle]="getMultiGLPageTitle()"
+      [TableSubtitle]="getMultiGLTableSubtitle()" [data]="tableData" [columns]="displayedColumns"
+      [columnPreferenceData]="columnPreferenceData" [actions]="actions" [pageIndex]="currentPage" [pageSize]="pageSize"
+      [totalElements]="totalElements" (pageChange)="onPageChange($event)" (triggerAnalytics)="getMutliGLData()"
+      (columnsChanged)="onColumnsChanged($event)">
+    </app-recon-dashboard-table>
+
+    } @else {
+    <div class="flex flex-wrap gap-2 mb-4">
       <button *ngFor="let tab of allStatusTabs" (click)="onTabChange(tab)"
         [class]="activeTab === tab 
           ? '!flex !items-center gap-2 !px-4 !py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
@@ -116,5 +143,7 @@
       (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"               
       (moduleTypeChanged)="onSourceFilterChange($event)">
     </app-recon-dashboard-table>
+
+    }
   </div>
 </section>
