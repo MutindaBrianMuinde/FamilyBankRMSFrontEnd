@@ -6438,7 +6438,7 @@
         </div>
 
         <!-- Navigation Buttons -->
-        <div class="mt-8 flex justify-between">
+        <div *ngIf="currentStep === 6" class="mt-8 flex justify-between">
           <button
             (click)="goToStep(5)"
             class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-gray-50 flex items-center space-x-2"
