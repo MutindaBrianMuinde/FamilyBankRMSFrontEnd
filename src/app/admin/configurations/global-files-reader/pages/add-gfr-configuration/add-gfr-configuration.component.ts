@@ -4115,7 +4115,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       caseSensitive: filter.caseSensitive,
 
       // Regex fields
-      regexFlags: filter.regexFlags || "",
+      regexFlags: filter.regexFlags || null,
       captureGroup: filter.captureGroup ?? 0,
 
       // Documentation
@@ -4125,18 +4125,18 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     const trantypeFilter = {
       id: this.lineConfig.tranTypeFilterId,
       tranTypeIdentifier: this.lineConfig.tranTypeIdentifier,
-      tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue,
+      tranTypeIdentifierValue: this.lineConfig.tranTypeIdentifierValue || null,
       staticTranType: this.lineConfig.staticTranType,
 
       // Send both legacy single identifiers and new array identifiers
       debitIdentifier:
         this.lineConfig.debitIdentifiers.length > 0
           ? this.lineConfig.debitIdentifiers[0]
-          : "", // For backward compatibility
+          : null, // For backward compatibility
       creditIdentifier:
         this.lineConfig.creditIdentifiers.length > 0
           ? this.lineConfig.creditIdentifiers[0]
-          : "", // For backward compatibility
+          : null, // For backward compatibility
       debitIdentifiers: this.lineConfig.debitIdentifiers,
       creditIdentifiers: this.lineConfig.creditIdentifiers,
       // Negative amount handling
@@ -4150,7 +4150,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       debitIdentifierMethod: this.lineConfig.debitIdentifierMethod,
       creditIdentifierMethod: this.lineConfig.creditIdentifierMethod,
 
-      colName: this.lineConfig.colName,
+      colName: this.lineConfig.colName || null,
     };
 
     const rrnPipeline = {
@@ -4454,9 +4454,12 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                         staticOpeningValue:
                           this.balanceConfig.closingBalanceRule
                             .calculationConfig.staticOpeningValue ?? null,
-                        openingBalanceQuery:
-                          this.balanceConfig.closingBalanceRule
-                            .calculationConfig.openingBalanceQuery ?? null,
+                        openingBalanceQuery: (() => {
+                          const oq: any = this.balanceConfig.closingBalanceRule
+                            .calculationConfig.openingBalanceQuery;
+                          if (!oq || !oq.query) return null;
+                          return oq;
+                        })(),
                         applyTransactionFiltering:
                           this.balanceConfig.closingBalanceRule
                             .calculationConfig.applyTransactionFiltering ??
@@ -4475,7 +4478,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                               negate: filter.negate ?? false,
                               logicOperator: filter.logicOperator ?? "AND",
                               caseSensitive: filter.caseSensitive ?? false,
-                              regexFlags: filter.regexFlags || "",
+                              regexFlags: filter.regexFlags || null,
                               captureGroup: filter.captureGroup ?? 0,
                               description: filter.description ?? null,
                             }),
@@ -4672,6 +4675,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     const configData = {
       id: null,
       ...this.basicConfig,
+      sessionName: this.basicConfig.sessionName || null,
       configName,
       lineFilters,
       trantypeFilter,
