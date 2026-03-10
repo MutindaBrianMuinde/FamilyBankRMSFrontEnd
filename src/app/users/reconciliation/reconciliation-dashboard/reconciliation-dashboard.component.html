@@ -60,7 +60,8 @@
           <!-- Session: only shows if module has sessions -->
           <div *ngIf="selectedModuleType?.hasSessions" class="md:col-span-1 relative flex flex-col">
             <label class="block text-sm font-medium text-gray-700 mb-1">Session</label>
-            <mat-select [disabled]="isViewOnlyMode" formControlName="sessionId" placeholder="Select Session">
+            <mat-select [disabled]="isViewOnlyMode" formControlName="sessionId" 
+              (selectionChange)="onSessionChange($event.value)" placeholder="Select Session">
               <mat-option *ngFor="let session of sessions" [value]="session.id">
                 {{ session.sessionName  }}
               </mat-option>

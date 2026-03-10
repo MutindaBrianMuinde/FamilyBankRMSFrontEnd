@@ -976,6 +976,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.runPostReconLoad();
   }
 
+  onSessionChange(sessionId: number): void {
+    const selectedModule = this.selectedModuleType;
+    if (!selectedModule?.hasSessions) {
+      return;
+    }
+
+    // Find the selected session details
+    const selectedSession = this.sessions.find(s => s.id === sessionId);
+    
+    console.log('Session changed:', {
+      sessionId, sessionName: selectedSession?.sessionName,
+      moduleTypeId: this.selectedModuleTypeId, moduleName: selectedModule?.name
+    });
+
+    this.resetUIForNewSelection();
+    this.runPostReconLoad();
+  }
+
   onModuleTypeChange(moduleTypeId: number) {
     this.selectedModuleTypeId = moduleTypeId; // optional: keep it for convenience
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
