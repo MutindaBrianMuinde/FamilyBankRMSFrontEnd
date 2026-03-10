@@ -8,6 +8,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 export enum FileType {
   CORE = "CORE",
@@ -51,6 +52,7 @@ interface FileConfigurationData {
   styleUrl: "./add-file-configs.component.scss",
 })
 export class AddFileConfigsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   configForm: FormGroup;
   SourceTypes: SourceType[] = Object.values(SourceType);
   fileTypes: FileType[] = Object.values(FileType);

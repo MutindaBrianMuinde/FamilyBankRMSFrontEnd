@@ -17,6 +17,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { DeleteConfirmationDialogComponent } from "src/app/shared/components/delete-confirmation-dialog/delete-confirmation-dialog.component";
 // New import for pseudo checkbox (add to your module if not present)
 import { MatPseudoCheckboxState } from '@angular/material/core';
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface ModuleType {
   id: number;
@@ -68,6 +69,7 @@ interface ChargeIdentifierDisplay extends ChargeIdentifier {
   styleUrls: ['./add-matching-configuration.component.scss']
 })
 export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   step1Form: FormGroup;
   ruleForm: FormGroup;
   pairIdentifierForm: FormGroup;

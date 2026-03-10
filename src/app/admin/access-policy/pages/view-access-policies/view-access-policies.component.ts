@@ -31,6 +31,7 @@ import { ResetPasswordComponent } from "src/app/admin/users/pages/reset-password
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { UpdateRoleComponent } from "src/app/admin/roles/pages/update-role/update-role.component";
 import { AccessPolicy } from "../../data/access-policy-service/access-policy";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 @Component({
   selector: 'app-view-access-policies',
@@ -39,7 +40,7 @@ import { AccessPolicy } from "../../data/access-policy-service/access-policy";
   styleUrl: './view-access-policies.component.sass',
 })
 export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit {
-
+  protected readonly PermissionsReference = PermissionsReference;
   users: User[] = [];
   dataSource!: MatTableDataSource<any>;
   selection = new SelectionModel<any>(true, []);
@@ -112,6 +113,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_POLICY,
       onClick: (row: User) => this.detailsCall(row),
     },
 
@@ -119,12 +121,14 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_POLICY,
       onClick: (row: User) => this.editAccessPolicy(row)
     },
 
     {
       label: "Delete",
       icon: "delete",
+      permission: this.PermissionsReference.DELETE_POLICY,
       onClick: (row: User) => this.deleteAccessPolicy(row),
     }
   ];

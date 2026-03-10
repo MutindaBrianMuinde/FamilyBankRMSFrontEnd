@@ -33,7 +33,7 @@
                     <!-- Module Type & Source Type -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <!-- Module Type -->
-                        <div class="mb-4">
+                        <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                             <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
                             <div class="relative flex items-center">
                                 <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">

@@ -34,7 +34,14 @@ const roles_users_audits = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: [permissions.CREATE_POLICY, permissions.EDIT_POLICY, permissions.VIEW_POLICY, permissions.DELETE_POLICY, permissions.APPROVE_POLICY, permissions.REJECT_POLICY],
+    permissions: [
+      permissions.CREATE_POLICY, 
+      permissions.EDIT_POLICY, 
+      permissions.VIEW_POLICY, 
+      permissions.DELETE_POLICY, 
+      permissions.APPROVE_POLICY, 
+      permissions.REJECT_POLICY
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -50,7 +57,14 @@ const roles_users_audits = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: [permissions.CREATE_ROLE, permissions.EDIT_ROLE, permissions.VIEW_ROLE, permissions.DELETE_ROLE, permissions.APPROVE_ROLE, permissions.REJECT_ROLE],
+    permissions: [
+      permissions.CREATE_ROLE, 
+      permissions.EDIT_ROLE, 
+      permissions.VIEW_ROLE, 
+      permissions.DELETE_ROLE, 
+      permissions.APPROVE_ROLE, 
+      permissions.REJECT_ROLE
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -66,7 +80,15 @@ const roles_users_audits = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: [permissions.CREATE_USER, permissions.EDIT_USER, permissions.VIEW_USER, permissions.DELETE_USER, permissions.LOCK_USER, permissions.KILL_USER_SESSION, permissions.FORCE_RESET_USER_PASSWORD],
+    permissions: [
+      permissions.CREATE_USER, 
+      permissions.EDIT_USER, 
+      permissions.VIEW_USER, 
+      permissions.DELETE_USER, 
+      permissions.LOCK_USER, 
+      permissions.KILL_USER_SESSION, 
+      permissions.FORCE_RESET_USER_PASSWORD
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },

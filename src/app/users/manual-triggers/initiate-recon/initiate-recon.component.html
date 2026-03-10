@@ -35,7 +35,7 @@
               Module Type *
             </label>
 
-            <div class="relative flex items-center">
+            <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <input type="text" formControlName="moduleTypeSearch" [matAutocomplete]="autoModuleType"
                 placeholder="Select module type..."
                 class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 cursor-pointer placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />

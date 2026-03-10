@@ -12,6 +12,7 @@ import { ServiceService } from "../../services/service.service";
 import { finalize, map, Observable, startWith, Subject, takeUntil } from "rxjs";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface LookupItem {
   id: number;
@@ -26,6 +27,7 @@ interface LookupItem {
   styleUrl: "./initiate-recon.component.sass",
 })
 export class InitiateReconComponent {
+  protected readonly permissionsReference = PermissionsReference;
   glAccounts: any[] = [];
   filteredGLAccounts: any[] = [];
   model: ManualReconInitPayload = {
