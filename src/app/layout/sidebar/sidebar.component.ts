@@ -182,8 +182,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
       let userRole = this.currentUser.roles?.name;
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
-      // this.sidebarItems = ROUTES
-      this.sidebarItems = this.filterSidebarMenus(ROUTES);
+      this.sidebarItems = ROUTES
+      // this.sidebarItems = this.filterSidebarMenus(ROUTES);
       
     }
 
@@ -196,22 +196,32 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   //Filters the ROUTES based on User's Access Policies & Permissions
   filterSidebarMenus(menus: any[]): any[] {
-    const filterItems = (items: any[]): any[] => {
-      return items.reduce((acc, item) => {
-        // Check if item has sub-menus
-        if (item.subMenus && item.subMenus.length > 0) {
-          const filteredSubMenus = filterItems(item.subMenus);
-          // Only include parent if it has at least one accessible sub-menu
-          if (filteredSubMenus.length > 0) {
-            acc.push({ ...item, subMenus: filteredSubMenus });
+     const filterItems = (items: any[]): any[] => {
+      return items.reduce((acc: any[], item: any) => {
+        // Normalize child list (support both "submenu" and legacy "subMenus")
+        const children = item.submenu ?? item.subMenus;
+
+        if (Array.isArray(children) && children.length > 0) {
+          const filteredChildren = filterItems(children);
+          // Only include parent if it has at least one accessible child
+          if (filteredChildren.length > 0) {
+            // Preserve original child key shape
+            const newItem = { ...item };
+            if (item.hasOwnProperty('submenu')) {
+              newItem.submenu = filteredChildren;
+            } else if (item.hasOwnProperty('subMenus')) {
+              newItem.subMenus = filteredChildren;
+            } else {
+              newItem.submenu = filteredChildren;
+            }
+            acc.push(newItem);
           }
           return acc;
         }
 
         // Leaf item — check permissions
         const hasAccess =
-          !item.permissions?.length || // no restrictions, always show
-          this.accessControlService.canTakeAction(item.permissions);
+          !item.permissions?.length || this.accessControlService.canTakeAction(item.permissions);
 
         if (hasAccess) acc.push(item);
         return acc;

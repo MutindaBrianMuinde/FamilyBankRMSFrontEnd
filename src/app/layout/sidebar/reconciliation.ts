@@ -13,7 +13,7 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: [""],
-    permissions: ["VIEW_ENGINE_CONTEXT"],
+    permissions: [],
     subsidiary: ["AdminModule"],
     submenu: [],
   },

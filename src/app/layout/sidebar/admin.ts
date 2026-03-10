@@ -11,7 +11,7 @@ const admin = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    permissions: [permissions.CREATE_SUBSIDIARY],
+    permissions: [],
     submenu: [],
   },
   // {
@@ -40,7 +40,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: [""],
-    permissions: ["VIEW_AUDITTRAIL"],
+    permissions: [],
 
     submenu: [],
   },
@@ -55,13 +55,7 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: [
-      "CREATE_ROLE",
-      "VIEW_ROLES",
-      "UPDATE_ROLE",
-      "DELETE_ROLE",
-      "CREATE_SUBSIDIARY",
-    ],
+    permissions: [],
 
     submenu: [
       {
