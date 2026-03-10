@@ -126,7 +126,8 @@ export class ViewFileConfigsComponent implements OnInit {
     this.rightColumnFields = [
       { label: 'Source Type', value: data.sourceType },
       { label: 'Extension', value: data.fileExtension },
-      { label: 'Date Format', value: data.fileDateFormat },
+      { label: 'File Contains Date', value: data.fileHasDate ? 'Yes' : 'No' },
+      { label: 'Date Format', value: data.fileHasDate ? (data.fileDateFormat || 'N/A') : 'N/A' },
     ];
 
     this.entityActions = [
