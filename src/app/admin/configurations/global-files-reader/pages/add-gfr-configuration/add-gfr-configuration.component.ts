@@ -4455,8 +4455,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                           this.balanceConfig.closingBalanceRule
                             .calculationConfig.staticOpeningValue ?? null,
                         openingBalanceQuery: (() => {
-                          const oq: any = this.balanceConfig.closingBalanceRule
-                            .calculationConfig.openingBalanceQuery;
+                          const oq: any =
+                            this.balanceConfig.closingBalanceRule
+                              .calculationConfig.openingBalanceQuery;
                           if (!oq || !oq.query) return null;
                           return oq;
                         })(),
