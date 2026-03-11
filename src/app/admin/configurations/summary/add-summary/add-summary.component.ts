@@ -73,18 +73,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'From', field: 'from' }
     ];
     balanceActions = [
-        { label: 'Edit', icon: 'edit', onClick: (row: any, index: number) => this.editBalance(row, index) },
-        { label: 'Delete', icon: 'delete', color: 'warn', onClick: (row: any, index: number) => this.removeBalance(row, index) }
+        { label: 'Edit', icon: 'edit', onClick: (row: any) => this.editBalance(row) },
+        { label: 'Delete', icon: 'delete', color: 'warn', onClick: (row: any) => this.removeBalance(row) }
     ];
 
     statusColumns = [
         { label: 'Status Name', field: 'statusName' },
         { label: 'From', field: 'from' },
-        { label: 'Include Pending', field: 'includePendingLabel' }
+        { label: 'Include Pending', field: 'includePendingLabel' },
+        { label: 'Include Charges', field: 'includeChargesLabel' }
     ];
     statusActions = [
-        { label: 'Edit', icon: 'edit', onClick: (row: any, index: number) => this.editStatus(row, index) },
-        { label: 'Delete', icon: 'delete', color: 'warn', onClick: (row: any, index: number) => this.removeStatus(row, index) }
+        { label: 'Edit', icon: 'edit', onClick: (row: any) => this.editStatus(row) },
+        { label: 'Delete', icon: 'delete', color: 'warn', onClick: (row: any) => this.removeStatus(row) }
     ];
 
     private destroy$ = new Subject<void>();
@@ -114,7 +115,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.statusForm = this.fb.group({
             statusId: ['', Validators.required],
             from: ['', Validators.required],
-            includePending: [false]
+            includePending: [false],
+            includeCharges: [false]
         });
 
         this.calculationForm = this.fb.group({
@@ -568,11 +570,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const val = this.balanceForm.value;
         const isCustom = val.type === 'CUSTOM_BALANCE';
         const expressionParts = (val.calculation || '').trim().split(/\s+/).filter((p: string) => !!p);
+        const canUpdateExisting = this.isEditingBalance && this.editedBalanceIndex > -1;
 
         if (isCustom) {
             const hasDuplicateCustomName = this.hasDuplicateCustomBalanceName(
                 val.balanceName || '',
-                this.isEditingBalance ? this.editedBalanceIndex : -1
+                canUpdateExisting ? this.editedBalanceIndex : -1
             );
 
             if (hasDuplicateCustomName) {
@@ -588,7 +591,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         // Duplicate Check
         const isDuplicate = this.balances.some((b, idx) =>
-            (!this.isEditingBalance || idx !== this.editedBalanceIndex) &&
+            (!canUpdateExisting || idx !== this.editedBalanceIndex) &&
             b.type === val.type &&
             b.from === val.from &&
             (
@@ -603,7 +606,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        if (this.isEditingBalance) {
+        if (canUpdateExisting) {
             this.balances[this.editedBalanceIndex] = this.withBalanceDisplay(val);
             this.balances = [...this.balances];
             this.isEditingBalance = false;
@@ -615,15 +618,23 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
-    editBalance(row: any, index: number): void {
+    editBalance(row: any): void {
+        const actualIndex = this.findBalanceIndex(row);
+        const item = actualIndex > -1 ? this.balances[actualIndex] : row;
+
         this.isEditingBalance = true;
-        this.editedBalanceIndex = index;
-        this.balanceForm.patchValue(row);
+        this.editedBalanceIndex = actualIndex;
+        this.balanceForm.patchValue({
+            type: this.normalizeEnumValue(item?.type),
+            from: this.normalizeEnumValue(item?.from || item?.obtainFrom),
+            balanceName: item?.balanceName || '',
+            calculation: item?.calculation || ''
+        });
     }
 
-    removeBalance(row: any, index: number): void {
-        // Since dynamic-tables might pass wrong index if filtered, we find it
-        const actualIndex = this.balances.indexOf(row);
+    removeBalance(row: any): void {
+        // Since dynamic-tables might pass different row references, find by identity or key fields.
+        const actualIndex = this.findBalanceIndex(row);
         if (actualIndex > -1) {
             this.balances.splice(actualIndex, 1);
             this.balances = [...this.balances];
@@ -635,13 +646,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     addStatus(): void {
         if (this.statusForm.invalid) return;
         const val = this.statusForm.value;
+        const canUpdateExisting = this.isEditingStatus && this.editedStatusIndex > -1;
 
         // Duplicate Check
         const isDuplicate = this.statuses.some((s, idx) =>
             s.statusId == val.statusId &&
             s.from === val.from &&
             !!s.includePending === !!val.includePending &&
-            (!this.isEditingStatus || idx !== this.editedStatusIndex)
+            !!s.includeCharges === !!val.includeCharges &&
+            (!canUpdateExisting || idx !== this.editedStatusIndex)
         );
 
         if (isDuplicate) {
@@ -653,10 +666,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const item = {
             ...val,
             statusName: selected ? selected.statusName : 'Unknown',
-            includePendingLabel: val.includePending ? 'Yes' : 'No'
+            includePendingLabel: val.includePending ? 'Yes' : 'No',
+            includeChargesLabel: val.includeCharges ? 'Yes' : 'No'
         };
 
-        if (this.isEditingStatus) {
+        if (canUpdateExisting) {
             this.statuses[this.editedStatusIndex] = item;
             this.statuses = [...this.statuses];
             this.isEditingStatus = false;
@@ -664,18 +678,26 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         } else {
             this.statuses = [...this.statuses, item];
         }
-        this.statusForm.reset({ statusId: '', from: '', includePending: false });
+        this.statusForm.reset({ statusId: '', from: '', includePending: false, includeCharges: false });
         this.saveDraft();
     }
 
-    editStatus(row: any, index: number): void {
+    editStatus(row: any): void {
+        const actualIndex = this.findStatusIndex(row);
+        const item = actualIndex > -1 ? this.statuses[actualIndex] : row;
+
         this.isEditingStatus = true;
-        this.editedStatusIndex = index;
-        this.statusForm.patchValue(row);
+        this.editedStatusIndex = actualIndex;
+        this.statusForm.patchValue({
+            statusId: item?.statusId ?? '',
+            from: this.normalizeEnumValue(item?.from || item?.obtainFrom),
+            includePending: !!item?.includePending,
+            includeCharges: !!item?.includeCharges
+        });
     }
 
-    removeStatus(row: any, index: number): void {
-        const actualIndex = this.statuses.indexOf(row);
+    removeStatus(row: any): void {
+        const actualIndex = this.findStatusIndex(row);
         if (actualIndex > -1) {
             this.statuses.splice(actualIndex, 1);
             this.statuses = [...this.statuses];
@@ -797,7 +819,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     formatSource(source: string): string {
         if (!source) return '';
-        return source.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const sourceWithoutPrefix = source.replace(/^(balance|status)_/i, '');
+        const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination)$/i);
+
+        if (sourceMatch) {
+            const baseName = (sourceMatch[1] || '')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, l => l.toUpperCase())
+                .trim();
+            const side = (sourceMatch[2] || '').toLowerCase();
+            return baseName ? `${baseName} (${side})` : side;
+        }
+
+        return sourceWithoutPrefix.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
     }
 
     onSubmit(): void {
@@ -820,7 +854,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             },
             customBalances: this.buildCustomBalancesPayload(),
             balances: this.balances.map(({ displayType, ...rest }) => rest),
-            statuses: this.statuses.map(({ includePendingLabel, ...rest }) => rest)
+            statuses: this.statuses.map(({ includePendingLabel, includeChargesLabel, ...rest }) => rest)
         };
 
         if (this.mode === 'edit' && this.summaryId) {
@@ -930,13 +964,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private withBalanceDisplay(balance: any): any {
-        const normalizedType = balance?.type || '';
+        const normalizedType = this.normalizeEnumValue(balance?.type);
+        const normalizedFrom = this.normalizeEnumValue(balance?.from || balance?.obtainFrom);
         const displayType = normalizedType === 'CUSTOM_BALANCE' && balance?.balanceName
             ? balance.balanceName
             : this.formatSource(normalizedType);
 
         return {
             ...balance,
+            type: normalizedType,
+            from: normalizedFrom,
             displayType
         };
     }
@@ -977,15 +1014,47 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const statusName = (status?.statusName || '').toLowerCase().trim().replace(/\s+/g, '_');
         const from = (status?.from || '').toLowerCase();
         const pendingSegment = status?.includePending ? '_plus_pending' : '';
-        return `status_${statusName}${pendingSegment}_${from}`;
+        const chargesSegment = status?.includeCharges ? '_plus_charges' : '';
+        return `status_${statusName}${pendingSegment}${chargesSegment}_${from}`;
     }
 
     private normalizeStatuses(statuses: any[]): any[] {
         return (statuses || []).map((status) => ({
             ...status,
+            from: this.normalizeEnumValue(status?.from || status?.obtainFrom),
             includePending: !!status?.includePending,
-            includePendingLabel: status?.includePending ? 'Yes' : 'No'
+            includeCharges: !!status?.includeCharges,
+            includePendingLabel: status?.includePending ? 'Yes' : 'No',
+            includeChargesLabel: status?.includeCharges ? 'Yes' : 'No'
         }));
+    }
+
+    private normalizeEnumValue(value: any): string {
+        return (value || '').toString().trim().toUpperCase();
+    }
+
+    private findBalanceIndex(row: any): number {
+        const byRef = this.balances.indexOf(row);
+        if (byRef > -1) return byRef;
+
+        return this.balances.findIndex((b) =>
+            b?.type === row?.type &&
+            b?.from === row?.from &&
+            (b?.balanceName || '') === (row?.balanceName || '') &&
+            (b?.calculation || '') === (row?.calculation || '')
+        );
+    }
+
+    private findStatusIndex(row: any): number {
+        const byRef = this.statuses.indexOf(row);
+        if (byRef > -1) return byRef;
+
+        return this.statuses.findIndex((s) =>
+            s?.statusId == row?.statusId &&
+            s?.from === row?.from &&
+            !!s?.includePending === !!row?.includePending &&
+            !!s?.includeCharges === !!row?.includeCharges
+        );
     }
 
     private normalizeCustomBalanceCalculation(calculation: string): string {
