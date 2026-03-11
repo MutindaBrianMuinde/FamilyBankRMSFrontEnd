@@ -3981,7 +3981,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                           .calculationConfig,
                         transactionFilters:
                           balanceConfigObj.closingBalanceRule.calculationConfig
-                            .transactionFilters ?? [],
+                            .transactionFilters ??
+                          balanceConfigObj.closingBalanceRule
+                            .transactionFilters ??
+                          [],
                         openingBalanceQuery: balanceConfigObj.closingBalanceRule
                           .calculationConfig.openingBalanceQuery ?? {
                           query: "",

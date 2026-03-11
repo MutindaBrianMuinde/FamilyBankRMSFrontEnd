@@ -6699,13 +6699,42 @@
 
           <!-- Preview Balance Extraction -->
           <div class="mb-6">
+            <!-- Standalone date picker — shown when neither rule uses DATABASE_QUERY (those have their own date picker) -->
+            <div
+              *ngIf="
+                balanceConfig.closingBalanceRule?.sourceType !==
+                  'DATABASE_QUERY' &&
+                balanceConfig.openingBalanceRule?.sourceType !==
+                  'DATABASE_QUERY'
+              "
+              class="flex items-center gap-3 mb-3"
+            >
+              <label class="text-sm font-medium text-gray-700 whitespace-nowrap"
+                >Test Date</label
+              >
+              <input
+                type="date"
+                (change)="onDateSelect($event)"
+                [value]="previewDate || previewConfig.previewDate"
+                class="border border-gray-300 rounded-md px-3 py-2 text-slate-900 text-sm"
+              />
+              <span class="text-xs text-gray-400"
+                >(used as
+                <code class="bg-gray-100 px-1 rounded">reconDate</code> for
+                balance extraction)</span
+              >
+            </div>
+
             <button
               (click)="previewBalances()"
-              [disabled]="balanceExtractionLoading || !previewDate"
+              [disabled]="
+                balanceExtractionLoading ||
+                (!previewDate && !previewConfig.previewDate)
+              "
               class="w-full px-4 py-3 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
               [title]="
-                !previewDate
-                  ? 'Set a test date inside the Query Parameters card first'
+                !previewDate && !previewConfig.previewDate
+                  ? 'Select a test date above'
                   : ''
               "
             >
