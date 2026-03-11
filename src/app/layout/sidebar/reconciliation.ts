@@ -109,12 +109,12 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
-{
-    path: "/users/httum",
-    iconType: "feather",
-    icon: "file-text",
-    moduleName: "httum",    
+   {
+    path: "/admin/dashboard/httum-records",
     title: "HTTUM Records",
+    moduleName: "httum-records",
+    iconType: "feather",
+    icon: "folder",
     class: "",
     groupTitle: false,
     badge: "",
