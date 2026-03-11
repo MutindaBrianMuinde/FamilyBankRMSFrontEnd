@@ -28,6 +28,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   columns = [
     { label: "#", field: "index"},
     { label: 'GL Maintenance', field: 'glConfig' }, 
+    { label: 'File Type', field: 'fileType' },
     { label: 'Mgt Type', field: 'mgtType' },
     { label: 'Delimiter', field: 'delimiter' },
     { label: 'Total Columns', field: 'totalColumns' },
@@ -80,7 +81,9 @@ export class MaintainGfrConfigurationComponent implements OnInit {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          this.reconConfigs = res?.data || [];
+          this.reconConfigs = (res?.data || []).map((config: any) =>
+            this.mapConfigurationRow(config)
+          );
           this.totalRows = res?.totalElements || 0;
           this.isLoading = false;
         },
@@ -89,6 +92,16 @@ export class MaintainGfrConfigurationComponent implements OnInit {
           this.snackbar.alertError(err.message || 'Failed to load configurations');
         },
       });
+  }
+
+  private mapConfigurationRow(config: any): any {
+    const reconType = config?.reconTypes?.[0];
+    const fileTypeConfig = reconType?.fileTypes?.[0];
+
+    return {
+      ...config,
+      fileType: config?.fileType ?? fileTypeConfig?.fileType ?? 'N/A',
+    };
   }
 
   refresh(): void {
