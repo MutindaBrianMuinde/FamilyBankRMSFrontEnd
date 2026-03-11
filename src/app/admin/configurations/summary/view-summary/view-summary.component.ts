@@ -153,7 +153,7 @@ export class ViewSummaryComponent implements OnInit, OnDestroy {
                 data: computations.map((c: any, index: number) => ({
                     step: `Step ${index + 1}`,
                     resultName: c.computed_name || c.computedValueName,
-                    operands: this.formatOperands(c.operands)
+                    operands: this.formatCalculation(c)
                 })),
                 columns: [
                     { label: 'Step', field: 'step' },
@@ -188,7 +188,7 @@ export class ViewSummaryComponent implements OnInit, OnDestroy {
             // If this isn't an intermediate name (simple heuristic), it's a step boundary
             if (computedName && !computedName.startsWith('intermediate_')) {
                 calculations.push({
-                    operands: [...currentOperands],
+                    expression: this.buildExpressionFromOperands(currentOperands),
                     computed_name: computedName
                 });
                 currentOperands = [{ source: computedName }];
@@ -197,13 +197,50 @@ export class ViewSummaryComponent implements OnInit, OnDestroy {
         }
         return calculations;
     }
+
+    formatCalculation(calculation: any): string {
+        if (calculation?.expression) {
+            return this.formatExpressionGroup(calculation.expression);
+        }
+        return this.formatOperands(calculation?.operands || []);
+    }
+
     formatOperands(operands: any[]): string {
         if (!operands) return 'N/A';
-        return operands.map(op => {
-            const source = op.source.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
-            const operator = op.operator === 'plus' ? '+' : op.operator === 'minus' ? '-' : op.operator === 'multiple' ? '×' : op.operator === 'divide' ? '÷' : '';
-            return `${source} ${operator}`;
-        }).join(' ').trim();
+        return this.formatExpressionGroup(this.buildExpressionFromOperands(operands));
+    }
+
+    private buildExpressionFromOperands(operands: any[]): any {
+        const items: any[] = [];
+        (operands || []).forEach((operand, index) => {
+            if (operand?.source) {
+                items.push({ type: 'source', source: operand.source });
+            }
+            if (index < operands.length - 1 && operand?.operator && operand.operator !== 'ASSIGN_RESULT') {
+                items.push({ type: 'operator', operator: operand.operator });
+            }
+        });
+        return { type: 'group', items };
+    }
+
+    private formatExpressionGroup(group: any): string {
+        if (!group?.items) return 'N/A';
+        return group.items.map((item: any) => {
+            if (item.type === 'group') {
+                return `(${this.formatExpressionGroup(item)})`;
+            }
+            if (item.type === 'operator') {
+                return item.operator === 'plus' ? '+' : item.operator === 'minus' ? '-' : item.operator === 'multiple' ? '×' : '÷';
+            }
+            return this.formatSource(item.source);
+        }).join(' ');
+    }
+
+    private formatSource(source: string): string {
+        return (source || '')
+            .replace(/_/g, ' ')
+            .replace(/\b\w/g, (letter: string) => letter.toUpperCase())
+            .trim();
     }
 
     editSummary(): void {

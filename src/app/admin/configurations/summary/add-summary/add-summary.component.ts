@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { SummaryService } from '../summary.service';
@@ -15,8 +15,30 @@ interface CalculationOperand {
     operator?: string;
 }
 
+type CalculationOperatorValue = 'plus' | 'minus' | 'multiple' | 'divide';
+
+interface CalculationSourceNode {
+    id: string;
+    type: 'source';
+    source: string;
+}
+
+interface CalculationOperatorNode {
+    id: string;
+    type: 'operator';
+    operator: CalculationOperatorValue;
+}
+
+interface CalculationGroupNode {
+    id: string;
+    type: 'group';
+    items: CalculationNode[];
+}
+
+type CalculationNode = CalculationSourceNode | CalculationOperatorNode | CalculationGroupNode;
+
 interface CalculationStep {
-    operands: CalculationOperand[];
+    expression: CalculationGroupNode;
     computed_name: string;
 }
 
@@ -46,6 +68,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     // Dynamic Data
     availableStatuses: any[] = [];
     availableSources: string[] = [];
+    selectedGroupId: string | null = null;
+    draftExpression: CalculationGroupNode;
 
     // UI Helpers
     isLoading: boolean = false;
@@ -60,12 +84,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     customCalculationOperators: string[] = ['+', '-', '*', '/'];
     customNumericValue: string = '';
 
-    operators = [
+    operators: Array<{ label: string; value: CalculationOperatorValue }> = [
         { label: '+', value: 'plus' },
         { label: '-', value: 'minus' },
         { label: '×', value: 'multiple' },
-        { label: '÷', value: 'divide' },
-        { label: '── Assign Result ──', value: 'ASSIGN_RESULT' }
+        { label: '÷', value: 'divide' }
     ];
 
     balanceColumns = [
@@ -101,6 +124,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         private cdr: ChangeDetectorRef,
         private dialog: MatDialog
     ) {
+        this.draftExpression = this.createGroupNode();
+        this.selectedGroupId = this.draftExpression.id;
+
         this.step1Form = this.fb.group({
             moduleTypeId: ['', Validators.required]
         });
@@ -120,64 +146,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         });
 
         this.calculationForm = this.fb.group({
-            operands: this.fb.array([
-                this.fb.group({ source: ['', Validators.required], operator: ['', Validators.required] })
-            ]),
-            computed_name: [''] // No validator yet, will be added in onOperatorChange
+            computed_name: ['', Validators.required]
         });
-    }
-
-    get operands(): FormArray {
-        return this.calculationForm.get('operands') as FormArray;
-    }
-
-    // Determine if we should show the "Result Name" input or the "Next Action" dropdown
-    get showResultInput(): boolean {
-        const operands = this.operands;
-        if (operands.length < 1) return false; // Should always have at least one operand
-        const lastOperand = operands.at(operands.length - 1);
-        return lastOperand.get('operator')?.value === 'ASSIGN_RESULT';
-    }
-
-    addOperand(): void {
-        const operands = this.operands;
-        operands.push(this.fb.group({
-            source: ['', Validators.required],
-            operator: ['', Validators.required]
-        }));
-    }
-
-    onOperatorChange(index: number): void {
-        const operands = this.operands;
-        const opControl = operands.at(index).get('operator');
-        const opValue = opControl?.value;
-        const nameControl = this.calculationForm.get('computed_name');
-
-        if (opValue === 'ASSIGN_RESULT') {
-            // Remove any trailing operands
-            while (operands.length > index + 1) {
-                operands.removeAt(operands.length - 1);
-            }
-            nameControl?.setValidators([Validators.required]);
-        } else if (opValue && opValue !== 'ASSIGN_RESULT') {
-            // Need a next operand for the next value
-            if (operands.length === index + 1) {
-                this.addOperand();
-            }
-            nameControl?.clearValidators();
-            nameControl?.setValue('');
-        }
-
-        // Force thorough validation refresh and UI sync
-        nameControl?.markAsTouched();
-        nameControl?.updateValueAndValidity({ emitEvent: true });
-        operands.updateValueAndValidity({ emitEvent: true });
-        this.calculationForm.updateValueAndValidity({ emitEvent: true });
-
-        // Final fallback to ensure button re-evaluates
-        this.calculationForm.markAsDirty();
-        this.cdr.detectChanges();
-        this.saveDraft();
     }
 
     onNameInput(): void {
@@ -277,13 +247,6 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private isValidNumericValue(value: string): boolean {
         return /^-?(?:\d+|\d*\.\d+)$/.test(value);
-    }
-
-    removeOperand(index: number): void {
-        const operands = this.operands;
-        if (operands.length > 2) {
-            operands.removeAt(index);
-        }
     }
 
     ngOnInit(): void {
@@ -409,48 +372,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                             }
 
                             if (tree.calculations) {
-                                // Existing nested format
-                                const calcs = tree.calculations || [];
-                                this.calculations = calcs.map((c: any) => {
-                                    if (c.operands) return { ...c, computed_name: c.computed_name || c.computedValueName };
-                                    // Legacy conversion within nested
-                                    const operands: CalculationOperand[] = [
-                                        { source: c.value1 || c.source1, operator: c.operator1 || c.operator },
-                                        { source: c.value2 || c.source2, operator: c.operator2 }
-                                    ];
-                                    if (c.source3 || c.value3) {
-                                        operands.push({ source: c.source3 || c.value3 });
-                                    } else {
-                                        operands[1].operator = undefined;
-                                    }
-                                    return {
-                                        operands,
-                                        computed_name: c.computed_name || c.computedValueName
-                                    };
-                                });
+                                this.calculations = (tree.calculations || [])
+                                    .map((c: any) => this.normalizeCalculation(c))
+                                    .filter((c: CalculationStep | null): c is CalculationStep => !!c);
                             } else {
-                                // NEW FLATTENED FORMAT DETECTED
                                 this.reconstructCalculationsFromFlat(tree);
                             }
                         }
-                        // Fallback for legacy array format
                         else if (Array.isArray(tree)) {
-                            this.calculations = tree.map((c: any) => {
-                                if (c.operands) return { ...c, computed_name: c.computed_name || c.computedValueName };
-                                const operands: CalculationOperand[] = [
-                                    { source: c.value1 || c.source1, operator: c.operator1 || c.operator },
-                                    { source: c.value2 || c.source2, operator: c.operator2 }
-                                ];
-                                if (c.source3 || c.value3) {
-                                    operands.push({ source: c.source3 || c.value3 });
-                                } else {
-                                    operands[1].operator = undefined;
-                                }
-                                return {
-                                    operands,
-                                    computed_name: c.computed_name || c.computedValueName
-                                };
-                            });
+                            this.calculations = tree
+                                .map((c: any) => this.normalizeCalculation(c))
+                                .filter((c: CalculationStep | null): c is CalculationStep => !!c);
                         }
                     } catch (e) {
                         console.error('Error parsing computation tree', e);
@@ -503,15 +435,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     from: b.from || b.obtainFrom || ''
                 }));
                 this.statuses = this.normalizeStatuses(draft.statuses || []);
-                this.calculations = (draft.calculations || []).map((c: any) => ({
-                    ...c,
-                    computed_name: c.computed_name || c.computedValueName
-                }));
+                this.calculations = (draft.calculations || [])
+                    .map((c: any) => this.normalizeCalculation(c))
+                    .filter((c: CalculationStep | null): c is CalculationStep => !!c);
                 this.currentStep = draft.currentStep || 1;
                 if (draft.includeBalances !== undefined) this.includeBalances = draft.includeBalances;
                 if (draft.includeStatuses !== undefined) this.includeStatuses = draft.includeStatuses;
 
                 this.updateAvailableSources();
+                this.resetCalculationForm();
             } catch (e) {
                 console.error('Failed to load draft', e);
             }
@@ -723,15 +655,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     addCalculation(): void {
-        if (this.calculationForm.invalid) {
-            this.notificationService.alertError('Please fill all calculation fields');
+        this.calculationForm.get('computed_name')?.markAsTouched();
+        if (!this.isCalculationDraftValid()) {
+            this.notificationService.alertError('Build a valid grouped expression and assign a result name');
             return;
         }
 
-        const formVal = this.calculationForm.getRawValue();
         const newCalc: CalculationStep = {
-            operands: [...formVal.operands],
-            computed_name: formVal.computed_name || ''
+            expression: this.cloneGroupNode(this.draftExpression),
+            computed_name: (this.calculationForm.get('computed_name')?.value || '').trim()
         };
 
         if (this.isEditingCalculation) {
@@ -750,50 +682,24 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     resetCalculationForm(): void {
-        this.calculationForm.reset({
-            computed_name: ''
-        });
-        const operands = this.operands;
-        while (operands.length > 0) {
-            operands.removeAt(0);
-        }
-        // Start with just 1 operand. The next will be added when Op1 is selected.
-        operands.push(this.fb.group({ source: ['', Validators.required], operator: ['', Validators.required] }));
-        this.calculationForm.get('computed_name')?.clearValidators();
+        this.calculationForm.reset({ computed_name: '' });
+        this.draftExpression = this.createGroupNode();
+        this.selectedGroupId = this.draftExpression.id;
+        this.calculationForm.get('computed_name')?.setValidators([Validators.required]);
         this.calculationForm.get('computed_name')?.updateValueAndValidity();
     }
 
     editCalculation(calc: CalculationStep, index: number): void {
         this.isEditingCalculation = true;
         this.editedCalculationIndex = index;
-
-        const operands = this.operands;
-        while (operands.length > 0) {
-            operands.removeAt(0);
-        }
-
-        // Reconstruct operands
-        (calc.operands || []).forEach((op) => {
-            operands.push(this.fb.group({
-                source: [op.source, Validators.required],
-                operator: [op.operator || 'plus', Validators.required]
-            }));
-        });
-
-        const nameControl = this.calculationForm.get('computed_name');
-        const lastOp = calc.operands ? calc.operands[calc.operands.length - 1]?.operator : null;
-
-        if (lastOp === 'ASSIGN_RESULT') {
-            nameControl?.setValidators([Validators.required]);
-        } else {
-            nameControl?.clearValidators();
-        }
-
-        // Patch the result name
         this.calculationForm.patchValue({
             computed_name: calc.computed_name || (calc as any).computedValueName || ''
         });
+        this.draftExpression = this.cloneGroupNode(calc.expression);
+        this.selectedGroupId = this.draftExpression.id;
 
+        const nameControl = this.calculationForm.get('computed_name');
+        nameControl?.setValidators([Validators.required]);
         nameControl?.updateValueAndValidity();
         this.calculationForm.updateValueAndValidity();
         this.cdr.detectChanges();
@@ -834,6 +740,98 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         return sourceWithoutPrefix.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
     }
 
+    selectExpressionGroup(groupId: string): void {
+        this.selectedGroupId = groupId;
+    }
+
+    isGroupSelected(groupId: string): boolean {
+        return this.selectedGroupId === groupId;
+    }
+
+    onExpressionTokenDragStart(event: DragEvent, payload: { type: 'source' | 'operator'; value: string }): void {
+        if (!event.dataTransfer) return;
+        event.dataTransfer.setData('application/json', JSON.stringify(payload));
+        event.dataTransfer.effectAllowed = 'copy';
+    }
+
+    allowExpressionDrop(event: DragEvent): void {
+        event.preventDefault();
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'copy';
+        }
+    }
+
+    onExpressionDrop(event: DragEvent, groupId: string): void {
+        event.preventDefault();
+        const raw = event.dataTransfer?.getData('application/json');
+        if (!raw) return;
+
+        try {
+            const payload = JSON.parse(raw);
+            if (payload?.type === 'source') {
+                this.addSourceToGroup(groupId, payload.value);
+            } else if (payload?.type === 'operator') {
+                this.addOperatorToGroup(groupId, payload.value as CalculationOperatorValue);
+            }
+        } catch (error) {
+            console.error('Failed to parse expression payload', error);
+        }
+    }
+
+    addSourceToSelectedGroup(source: string): void {
+        if (!this.selectedGroupId) return;
+        this.addSourceToGroup(this.selectedGroupId, source);
+    }
+
+    addOperatorToSelectedGroup(operator: CalculationOperatorValue): void {
+        if (!this.selectedGroupId) return;
+        this.addOperatorToGroup(this.selectedGroupId, operator);
+    }
+
+    addGroupToSelectedGroup(): void {
+        if (!this.selectedGroupId) return;
+
+        const group = this.findGroupNode(this.draftExpression, this.selectedGroupId);
+        if (!group || !this.groupExpectsValue(group)) {
+            this.notificationService.alertError('A new bracket group can only be added where a value is expected');
+            return;
+        }
+
+        const newGroup = this.createGroupNode();
+        group.items.push(newGroup);
+        this.selectedGroupId = newGroup.id;
+        this.saveDraft();
+    }
+
+    removeExpressionNode(nodeId: string): void {
+        if (nodeId === this.draftExpression.id) {
+            this.resetCalculationForm();
+            this.saveDraft();
+            return;
+        }
+
+        if (this.removeNodeFromGroup(this.draftExpression, nodeId)) {
+            if (this.selectedGroupId === nodeId) {
+                this.selectedGroupId = this.draftExpression.id;
+            }
+            this.saveDraft();
+        }
+    }
+
+    clearExpressionDraft(): void {
+        this.resetCalculationForm();
+        this.saveDraft();
+    }
+
+    isCalculationDraftValid(): boolean {
+        const name = (this.calculationForm.get('computed_name')?.value || '').trim();
+        return !!name && this.isValidExpressionGroup(this.draftExpression);
+    }
+
+    formatCalculationExpression(calc: CalculationStep): string {
+        return this.formatExpressionGroup(calc.expression);
+    }
+
     onSubmit(): void {
         if (this.hasDuplicateCustomBalanceNameInList()) {
             this.notificationService.alertError('Duplicate custom balance name detected: names must be unique (ignoring case and spaces)');
@@ -850,7 +848,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const payload: any = {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
             summaryComputationTree: {
-                ...this.flattenCalculations()
+                version: 2,
+                calculations: this.serializeCalculations()
             },
             customBalances: this.buildCustomBalancesPayload(),
             balances: this.balances.map(({ displayType, ...rest }) => rest),
@@ -1116,77 +1115,277 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         return false;
     }
 
-    private flattenCalculations(): any {
-        const result: any = {};
-        let valueCounter = 1;
-        let operatorCounter = 1;
-        let computedNameCounter = 1;
-        let previousResultName: string | null = null;
-
-        this.calculations.forEach((calc, calcIndex) => {
-            const operands = calc.operands || [];
-            if (operands.length === 0) return;
-
-            operands.forEach((op, opIndex) => {
-                if (opIndex === 0) {
-                    // First operand: check if it's a continuation from previous result
-                    if (calcIndex > 0 && previousResultName && op.source === previousResultName) {
-                        // Skip emitting value_N if it matches previous result
-                    } else {
-                        result[`value_${valueCounter++}`] = op.source;
-                    }
-                } else {
-                    // Subsequent operands: add operator and value
-                    const prevOp = operands[opIndex - 1];
-
-                    result[`operator_${operatorCounter++}`] = prevOp.operator;
-                    result[`value_${valueCounter++}`] = op.source;
-
-                    // Only add computed_value_name for the LAST operand if it has a user-assigned name
-                    if (opIndex === operands.length - 1 && calc.computed_name) {
-                        result[`computed_value_name_${computedNameCounter++}`] = calc.computed_name;
-                        previousResultName = calc.computed_name;
-                    }
-                    // No more intermediate names - only user-assigned result names
-                }
-            });
-        });
-
-        return result;
-    }
-
-    // Helper to reconstruct UI model from flattened backend payload
     private reconstructCalculationsFromFlat(tree: any): void {
-        this.calculations = [];
-        let i = 1;
-        const operands: CalculationOperand[] = [];
+        const calculations: CalculationStep[] = [];
+        let index = 1;
+        let currentOperands: CalculationOperand[] = [];
 
-        if (tree[`value_${i}`]) {
-            operands.push({ source: tree[`value_${i}`] });
+        if (tree[`value_${index}`]) {
+            currentOperands.push({ source: tree[`value_${index}`] });
         }
 
-        while (tree[`operator_${i}`] && tree[`value_${i + 1}`]) {
-            const op = tree[`operator_${i}`];
-            const nextSource = tree[`value_${i + 1}`];
+        while (tree[`operator_${index}`] && tree[`value_${index + 1}`]) {
+            const operator = tree[`operator_${index}`];
+            const nextSource = tree[`value_${index + 1}`];
 
-            if (operands.length > 0) {
-                operands[operands.length - 1].operator = op;
+            if (currentOperands.length > 0) {
+                currentOperands[currentOperands.length - 1].operator = operator;
             }
 
-            operands.push({ source: nextSource });
-            i++;
+            currentOperands.push({ source: nextSource });
+
+            const computedName = tree[`computed_value_name_${index}`];
+            if (computedName) {
+                calculations.push({
+                    computed_name: computedName,
+                    expression: this.buildExpressionFromOperands(currentOperands)
+                });
+                currentOperands = [{ source: computedName }];
+            }
+
+            index++;
         }
 
-        let finalName = '';
-        if (i > 1 && tree[`computed_value_name_${i - 1}`]) {
-            finalName = tree[`computed_value_name_${i - 1}`];
+        this.calculations = calculations;
+    }
+
+    private normalizeCalculation(calc: any): CalculationStep | null {
+        if (!calc) return null;
+
+        const computedName = calc.computed_name || calc.computedValueName || '';
+
+        if (calc.expression) {
+            return {
+                computed_name: computedName,
+                expression: this.normalizeGroupNode(calc.expression)
+            };
         }
 
-        if (operands.length > 0) {
-            this.calculations.push({
-                operands: operands,
-                computed_name: finalName
-            });
+        if (calc.operands) {
+            return {
+                computed_name: computedName,
+                expression: this.buildExpressionFromOperands(calc.operands)
+            };
         }
+
+        return null;
+    }
+
+    private serializeCalculations(): any[] {
+        return this.calculations.map((calc) => ({
+            computed_name: calc.computed_name,
+            expression: this.serializeGroupNode(calc.expression)
+        }));
+    }
+
+    private serializeGroupNode(group: CalculationGroupNode): any {
+        return {
+            type: 'group',
+            items: group.items.map((item) => {
+                if (item.type === 'group') {
+                    return this.serializeGroupNode(item);
+                }
+                if (item.type === 'operator') {
+                    return { type: 'operator', operator: item.operator };
+                }
+                return { type: 'source', source: item.source };
+            })
+        };
+    }
+
+    private normalizeGroupNode(group: any): CalculationGroupNode {
+        const items = Array.isArray(group?.items)
+            ? group.items
+                .map((item: any) => this.normalizeExpressionNode(item))
+                .filter((item: CalculationNode | null): item is CalculationNode => !!item)
+            : [];
+
+        return {
+            id: group?.id || this.createNodeId(),
+            type: 'group',
+            items
+        };
+    }
+
+    private normalizeExpressionNode(node: any): CalculationNode | null {
+        if (!node) return null;
+        if (node.type === 'group') {
+            return this.normalizeGroupNode(node);
+        }
+        if (node.type === 'operator' && node.operator) {
+            return {
+                id: node.id || this.createNodeId(),
+                type: 'operator',
+                operator: node.operator
+            };
+        }
+        if (node.type === 'source' && node.source) {
+            return {
+                id: node.id || this.createNodeId(),
+                type: 'source',
+                source: node.source
+            };
+        }
+        return null;
+    }
+
+    private buildExpressionFromOperands(operands: CalculationOperand[]): CalculationGroupNode {
+        const items: CalculationNode[] = [];
+
+        (operands || []).forEach((operand, index) => {
+            if (operand?.source) {
+                items.push(this.createSourceNode(operand.source));
+            }
+            if (index < operands.length - 1 && operand?.operator && operand.operator !== 'ASSIGN_RESULT') {
+                items.push(this.createOperatorNode(operand.operator as CalculationOperatorValue));
+            }
+        });
+
+        return this.createGroupNode(items);
+    }
+
+    private createGroupNode(items: CalculationNode[] = []): CalculationGroupNode {
+        return {
+            id: this.createNodeId(),
+            type: 'group',
+            items
+        };
+    }
+
+    private createSourceNode(source: string): CalculationSourceNode {
+        return {
+            id: this.createNodeId(),
+            type: 'source',
+            source
+        };
+    }
+
+    private createOperatorNode(operator: CalculationOperatorValue): CalculationOperatorNode {
+        return {
+            id: this.createNodeId(),
+            type: 'operator',
+            operator
+        };
+    }
+
+    private createNodeId(): string {
+        return `calc_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    private cloneGroupNode(group: CalculationGroupNode): CalculationGroupNode {
+        return {
+            id: group.id || this.createNodeId(),
+            type: 'group',
+            items: group.items.map((item) => {
+                if (item.type === 'group') {
+                    return this.cloneGroupNode(item);
+                }
+                if (item.type === 'operator') {
+                    return { ...item };
+                }
+                return { ...item };
+            })
+        };
+    }
+
+    private findGroupNode(group: CalculationGroupNode, groupId: string): CalculationGroupNode | null {
+        if (group.id === groupId) {
+            return group;
+        }
+
+        for (const item of group.items) {
+            if (item.type !== 'group') continue;
+            const match = this.findGroupNode(item, groupId);
+            if (match) {
+                return match;
+            }
+        }
+
+        return null;
+    }
+
+    private addSourceToGroup(groupId: string, source: string): void {
+        const group = this.findGroupNode(this.draftExpression, groupId);
+        if (!group || !this.groupExpectsValue(group)) {
+            this.notificationService.alertError('Add a value only where a value is expected');
+            return;
+        }
+
+        group.items.push(this.createSourceNode(source));
+        this.selectedGroupId = groupId;
+        this.saveDraft();
+    }
+
+    private addOperatorToGroup(groupId: string, operator: CalculationOperatorValue): void {
+        const group = this.findGroupNode(this.draftExpression, groupId);
+        if (!group || this.groupExpectsValue(group)) {
+            this.notificationService.alertError('Add an operator only after a value or group');
+            return;
+        }
+
+        group.items.push(this.createOperatorNode(operator));
+        this.selectedGroupId = groupId;
+        this.saveDraft();
+    }
+
+    private groupExpectsValue(group: CalculationGroupNode): boolean {
+        return group.items.length % 2 === 0;
+    }
+
+    private removeNodeFromGroup(group: CalculationGroupNode, nodeId: string): boolean {
+        const itemIndex = group.items.findIndex((item) => item.id === nodeId);
+        if (itemIndex > -1) {
+            group.items.splice(itemIndex, 1);
+
+            if (itemIndex < group.items.length && group.items[itemIndex]?.type === 'operator') {
+                group.items.splice(itemIndex, 1);
+            } else if (itemIndex > 0 && group.items[itemIndex - 1]?.type === 'operator') {
+                group.items.splice(itemIndex - 1, 1);
+            }
+
+            return true;
+        }
+
+        for (const item of group.items) {
+            if (item.type !== 'group') continue;
+            if (this.removeNodeFromGroup(item, nodeId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private isValidExpressionGroup(group: CalculationGroupNode): boolean {
+        if (!group.items.length || group.items.length % 2 === 0) {
+            return false;
+        }
+
+        return group.items.every((item, index) => {
+            if (index % 2 === 0) {
+                if (item.type === 'source') {
+                    return !!item.source;
+                }
+                return item.type === 'group' && this.isValidExpressionGroup(item);
+            }
+
+            return item.type === 'operator' && !!item.operator;
+        });
+    }
+
+    private formatExpressionGroup(group: CalculationGroupNode): string {
+        return group.items.map((item) => {
+            if (item.type === 'source') {
+                return this.formatSource(item.source);
+            }
+            if (item.type === 'operator') {
+                return this.operatorSymbol(item.operator);
+            }
+            return `(${this.formatExpressionGroup(item)})`;
+        }).join(' ');
+    }
+
+    private operatorSymbol(operator: CalculationOperatorValue): string {
+        return operator === 'plus' ? '+' : operator === 'minus' ? '-' : operator === 'multiple' ? '×' : '÷';
     }
 }
