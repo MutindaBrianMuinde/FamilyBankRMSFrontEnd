@@ -20,7 +20,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
 
   // Pagination
   totalRows = 0;
-  pageSize = 10;
+  pageSize = 1000;
   currentPage = 0;
   pageSizeOptions = [10, 25, 50, 75];
 
@@ -28,11 +28,11 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   columns = [
     { label: "#", field: "index"},
     { label: 'GL Maintenance', field: 'glConfig' }, 
-    { label: 'File Type', field: 'fileType' },
     { label: 'Mgt Type', field: 'mgtType' },
     { label: 'Delimiter', field: 'delimiter' },
     { label: 'Total Columns', field: 'totalColumns' },
     { label: 'Skip Lines', field: 'skipLines' },
+    { label: 'File Type', field: 'fileType' },
     {
       label: 'Amount Format',
       field: 'amountFormat',
@@ -81,9 +81,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res: any) => {
-          this.reconConfigs = (res?.data || []).map((config: any) =>
-            this.mapConfigurationRow(config)
-          );
+          this.reconConfigs = res?.data || [];
           this.totalRows = res?.totalElements || 0;
           this.isLoading = false;
         },
@@ -92,16 +90,6 @@ export class MaintainGfrConfigurationComponent implements OnInit {
           this.snackbar.alertError(err.message || 'Failed to load configurations');
         },
       });
-  }
-
-  private mapConfigurationRow(config: any): any {
-    const reconType = config?.reconTypes?.[0];
-    const fileTypeConfig = reconType?.fileTypes?.[0];
-
-    return {
-      ...config,
-      fileType: config?.fileType ?? fileTypeConfig?.fileType ?? 'N/A',
-    };
   }
 
   refresh(): void {
