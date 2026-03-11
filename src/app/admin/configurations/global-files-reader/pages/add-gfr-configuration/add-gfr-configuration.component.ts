@@ -2830,6 +2830,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Guard: ensure transactionFilters array always exists
+    if (
+      !this.balanceConfig.closingBalanceRule.calculationConfig
+        .transactionFilters
+    ) {
+      this.balanceConfig.closingBalanceRule.calculationConfig.transactionFilters =
+        [];
+    }
+
     const filters =
       this.balanceConfig.closingBalanceRule.calculationConfig
         .transactionFilters;
@@ -3970,6 +3979,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                     ? {
                         ...balanceConfigObj.closingBalanceRule
                           .calculationConfig,
+                        transactionFilters:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .transactionFilters ?? [],
                         openingBalanceQuery: balanceConfigObj.closingBalanceRule
                           .calculationConfig.openingBalanceQuery ?? {
                           query: "",
@@ -6384,6 +6396,36 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       if (draft.balanceConfig) {
         this.balanceConfig = draft.balanceConfig;
+        // Ensure queryParameters is never null after restoring draft
+        if (
+          this.balanceConfig.closingBalanceRule?.sourceType ===
+            "DATABASE_QUERY" &&
+          !this.balanceConfig.closingBalanceRule.queryParameters
+        ) {
+          this.balanceConfig.closingBalanceRule.queryParameters = {
+            glAccount: "",
+            reconDateOffset: -1,
+          };
+        }
+        if (
+          this.balanceConfig.openingBalanceRule?.sourceType ===
+            "DATABASE_QUERY" &&
+          !this.balanceConfig.openingBalanceRule.queryParameters
+        ) {
+          this.balanceConfig.openingBalanceRule.queryParameters = {
+            glAccount: "",
+            reconDateOffset: 0,
+          };
+        }
+        // Ensure transactionFilters is never null after restoring draft
+        if (
+          this.balanceConfig.closingBalanceRule?.calculationConfig &&
+          !this.balanceConfig.closingBalanceRule.calculationConfig
+            .transactionFilters
+        ) {
+          this.balanceConfig.closingBalanceRule.calculationConfig.transactionFilters =
+            [];
+        }
       }
       if (draft.pipeline && Array.isArray(draft.pipeline)) {
         this.pipeline = draft.pipeline;

@@ -4826,8 +4826,9 @@
                               <div
                                 *ngIf="
                                   filter.priority !==
-                                  balanceConfig.closingBalanceRule
-                                    .calculationConfig.transactionFilters.length
+                                  (balanceConfig.closingBalanceRule
+                                    .calculationConfig.transactionFilters
+                                    ?.length ?? 0)
                                 "
                                 class="flex items-center gap-2"
                               >
@@ -4960,8 +4961,8 @@
                       <!-- Empty State -->
                       <div
                         *ngIf="
-                          balanceConfig.closingBalanceRule.calculationConfig
-                            .transactionFilters.length === 0
+                          (balanceConfig.closingBalanceRule.calculationConfig
+                            .transactionFilters?.length ?? 0) === 0
                         "
                         class="text-center py-6 text-gray-400 border-2 border-dashed border-gray-300 rounded-lg bg-gray-50"
                       >
