@@ -20,7 +20,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
 
   // Pagination
   totalRows = 0;
-  pageSize = 10;
+  pageSize = 1000;
   currentPage = 0;
   pageSizeOptions = [10, 25, 50, 75];
 
