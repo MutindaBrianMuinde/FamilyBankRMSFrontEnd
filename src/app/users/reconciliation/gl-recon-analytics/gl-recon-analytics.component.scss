@@ -1,0 +1,137 @@
+
+.banner-title{
+    display: flex;
+    flex-direction: row;
+    gap: .5rem;
+    font-size: 25px;
+    font-family: 'Inter';
+    font-weight: 600;
+    color: #2a5caa;
+}
+
+.banner-subtitle, .date-text{
+    font-size: 12px;
+    font-family: 'Inter';
+    font-weight: 400;
+}
+
+
+.tailwind-date-field {
+  width: 100%;
+}
+
+.tailwind-date-field .mat-mdc-text-field-wrapper {
+  height: 42px;
+  border-radius: 0.5rem;
+}
+
+.tailwind-date-field .mat-mdc-form-field-flex {
+  height: 100%;
+  align-items: center;
+}
+
+.tailwind-date-field .mdc-notched-outline__leading,
+.tailwind-date-field .mdc-notched-outline__notch,
+.tailwind-date-field .mdc-notched-outline__trailing {
+  border-color: #d1d5db;
+}
+
+.tailwind-date-field input {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  font-size: 0.875rem;
+  color: #374151;
+}
+
+.tailwind-date-field.mat-focused .mdc-notched-outline__leading,
+.tailwind-date-field.mat-focused .mdc-notched-outline__notch,
+.tailwind-date-field.mat-focused .mdc-notched-outline__trailing {
+  border-color: #3b82f6;
+  border-width: 1px;
+}
+
+.tailwind-date-field .mat-mdc-text-field-wrapper {
+  background-color: white;
+}
+
+.kpi-grid {
+  display: flex;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+  gap: 1rem;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.kpi-wrapper {
+  display: flex;
+  gap: 1.5rem; 
+  width: 100%;
+}
+
+.parent-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;        
+  flex: 1;
+  padding: 1rem;
+  margin-bottom: 30px;
+  border-radius: 16px;
+  background-color: #f8fafc; 
+}
+
+.date-icon{
+    color: white !important;
+}
+
+/* ===== Autocomplete Container ===== */
+.gl-autocomplete-panel {
+  margin-top: 8px;                 /* space from input */
+  border-radius: 12px;             /* smooth rounded corners */
+  padding: 6px;                    /* space between panel & options */
+  border: 1px solid #e5e7eb;       /* subtle gray border */
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  background-color: #ffffff;
+}
+
+/* ===== Individual Options ===== */
+.gl-autocomplete-panel .mat-option {
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.875rem;
+  color: #374151;                  /* gray-700 */
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Hover state */
+.gl-autocomplete-panel .mat-option:hover {
+  background-color: #f3f4f6;       /* gray-100 */
+}
+
+/* Active / keyboard focused */
+.gl-autocomplete-panel .mat-option.mat-active {
+  background-color: #e0ecff;       /* subtle blue */
+}
+
+/* ===== Selected Option Tick ===== */
+.gl-autocomplete-panel .mat-option .mat-pseudo-checkbox-checked {
+  background-color: #2563eb !important; /* blue-600 */
+}
+
+.gl-autocomplete-panel
+  .mat-option
+  .mat-pseudo-checkbox-checked::after {
+  color: white;
+}
+
+/* Optional: tighten option height */
+.gl-autocomplete-panel .mat-option-text {
+  line-height: 1.4;
+}
+
+.searchBar{
+    border: 1px solid var(--dark-blue)
+}

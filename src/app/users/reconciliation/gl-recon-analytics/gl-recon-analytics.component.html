@@ -1,0 +1,107 @@
+<section class="min-h-screen  pt-20 pl-0 lg:pl-64 transition-all">
+    <div class="max-w-7xl mx-auto px-6 py-6 flex flex-row justify-between">
+        <!-- Page Header -->
+        <div class="w-4/5 flex items-center justify-between">
+            <div class="w-2/5 gap-1">
+                <h1 class="banner-title">
+                    {{ selectedReconType }} Reconciliation
+                </h1>
+                <p class="banner-subtitle">
+                    Manage {{ selectedReconType }} Reconciliation
+                </p>
+                <div class="date-div">
+                    <div
+                        class="date-display inline-flex flex-row items-center gap-1 text-white bg-[#2A5CAA] rounded-md px-2 py-1">
+                        <img src="assets/images/icons/date.png" alt="Calendar Icon" class="w-4 h-4" />
+                        <div class="date-text">
+                            12/02/2027
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="w-3/5 relative flex items-center">
+                <input type="text" matInput placeholder="Search GLs ..." [(ngModel)]="searchTerm"
+                    [matAutocomplete]="glSearch"
+                    class="searchBar w-full pl-10 pr-10 py-2 text-sm text-gray-700 border border-black  rounded-2xl  placeholder-gray-400 font-sans">
+
+
+
+                <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
+                    <mat-icon class="!text-gray-700 text-base leading-none">search</mat-icon>
+                </div>
+
+                <mat-autocomplete #glSearch="matAutocomplete" class="gl-autocomplete-panel"
+                    (optionSelected)="selectGL($event.option.value)">
+                    <mat-option *ngFor="let gl of filterGLs(searchTerm)" [value]="gl"
+                        (click)="$event.stopPropagation()">
+                        {{ gl }}
+                    </mat-option>
+                </mat-autocomplete>
+
+                <!-- <mat-autocomplete #glSearch="matAutocomplete" class="gl-autocomplete-panel"
+                    (optionSelected)="selectGL($event.option.value)">
+
+                    <mat-option *ngFor="let gl of filterGLs(searchTerm)" [value]="gl" (click)="$event.stopPropagation()"
+                        class="flex items-center justify-between border  bg-gray-50">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-gray-700">{{ gl }}</span>
+                        </div>
+                    </mat-option>
+
+                </mat-autocomplete> -->
+            </div>
+
+        </div>
+
+        <div class="flex items-center gap-3">
+            <!-- Refresh -->
+            <!-- <button [disabled]="isLoading" (click)="runPostReconLoad()"
+          class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
+          style="background-color: #00a5e4">
+          <i-feather name="refresh-cw" class="w-4 h-4"></i-feather>
+          {{ isLoading ? 'Loading...' : 'Refresh' }}
+        </button> -->
+
+            <!-- Back  -->
+            <button type="button"
+                class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+                ← Back
+            </button>
+        </div>
+    </div>
+
+    <div class="kpi-wrapper  px-6">
+        <div class="parent-container" *ngFor="let container of parentContainers">
+            <app-recon-dashboard-card *ngFor="let card of container" [cardData]="card"
+                (click)="generateExcelReport(card)">
+            </app-recon-dashboard-card>
+        </div>
+    </div>
+
+
+    <!--Single-GL Module  Tabs -->
+    <div class="flex flex-wrap gap-2 mb-4  px-6">
+        <button *ngFor="let tab of allStatusTabs" (click)="onTabChange(tab)"
+            [class]="activeTab === tab 
+          ? 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-[#2a5caa] text-white'
+          : 'flex items-center gap-2 px-4 py-2 !rounded-xl text-sm font-medium bg-white !text-[#2a5caa] border hover:bg-gray-50'">
+            <img [src]="'assets/images/' + getTabIcon(tab)" [alt]="tab + ' Icon'" class="w-4 h-4" />
+            {{ tab }}
+        </button>
+    </div>
+
+
+    <!-- Single-GL Module Table Component -->
+    <div class="px-6">
+        <app-recon-dashboard-table *ngIf="!selectedModule || selectedModule?.gls?.length === 1"
+            [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()" [data]="tableData"
+            [columns]="displayedColumns" [columnPreferenceData]="columnPreferenceData" [actions]="actions"
+            [pageIndex]="currentPage" [pageSize]="pageSize" [totalElements]="totalElements"
+            (pageChange)="onPageChange($event)" (triggerAnalytics)="getTransactionAnalytics()"
+            (columnsChanged)="onColumnsChanged($event)">
+        </app-recon-dashboard-table>
+    </div>
+
+</section>

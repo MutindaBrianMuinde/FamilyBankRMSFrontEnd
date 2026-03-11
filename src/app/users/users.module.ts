@@ -47,6 +47,7 @@ import { TransactionProfileComponent } from './reconciliation/transaction-profil
 import { EngineContextComponent } from "./engine/engine-context/engine-context.component";
 import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
 import { ViewEngineContextComponent } from "./engine/view-engine-context/view-engine-context.component";
+import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/gl-recon-analytics.component';
 
 @NgModule({
   declarations: [
@@ -63,6 +64,7 @@ import { ViewEngineContextComponent } from "./engine/view-engine-context/view-en
     RollbackTableComponent,
     ViewRollbackComponent,
     ColumnPreferenceModalComponent,
+    GlReconAnalyticsComponent,
     ManualMatchingMakerCheckerComponent,
     ViewTransactionComponent,
     TransactionProfileComponent,
