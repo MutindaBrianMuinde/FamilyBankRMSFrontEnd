@@ -11,6 +11,7 @@ import { EngineContextComponent } from "./engine/engine-context/engine-context.c
 import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
 import { ViewEngineContextComponent } from "./engine/view-engine-context/view-engine-context.component";
 import { GlReconAnalyticsComponent } from "./reconciliation/gl-recon-analytics/gl-recon-analytics.component";
+import { AuthGuard } from "../core/guard/auth.guard";
 
 const routes: Routes = [
   {
@@ -19,17 +20,19 @@ const routes: Routes = [
   },
   {
     path: "view-recon",
+    canActivate: [AuthGuard],
     component: ViewReconComponent,
   },
   {
     path: "manual-triggers",
+    canActivate: [AuthGuard],
     component: ManualTriggersComponent,
   },
   {
     path: "engine-context",
     children: [
       { path: '', component: EngineContextComponent},
-      { path: 'add', component: AddEngineContextComponent },
+      { path: 'add', canActivate: [AuthGuard], component: AddEngineContextComponent },
       { path: 'edit/:id', component: AddEngineContextComponent },
       { path: 'view/:id', component: ViewEngineContextComponent }
     ],
