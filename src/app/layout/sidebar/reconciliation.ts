@@ -67,7 +67,8 @@ const reconciliation = [
       permissions.DOWNLOAD_SUMMARY,
       permissions.CHECK_VARIANCE,
       permissions.VALIDATE_HTTUM,
-      permissions.VERIFY_HTTUM
+      permissions.VERIFY_HTTUM, 
+      permissions.VIEW_RECON_MANAGEMENT_RECORDS
     ],
     subsidiary: ["AdminModule"],
     submenu: [],
@@ -108,8 +109,12 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
-  {
+   {
+    path: "/admin/dashboard/httum-records",
     title: "HTTUM Records",
+    moduleName: "httum-records",
+    iconType: "feather",
+    icon: "folder",
     class: "",
     groupTitle: false,
     badge: "",
@@ -123,6 +128,7 @@ const reconciliation = [
     subsidiary: ["AdminModule"],
     submenu: [],
   },
+  
   {
     path: "/users/rollback",
     title: "Rollback",
