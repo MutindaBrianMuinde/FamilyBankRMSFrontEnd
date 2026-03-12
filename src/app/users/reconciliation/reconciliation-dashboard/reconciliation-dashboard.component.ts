@@ -91,6 +91,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   selectedProcessingDate!: string;
   selectedModuleTypeId!: number;
+  selectedSessionId!: number;
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
@@ -477,14 +478,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
     this.selectedModuleTypeId = Number(moduleTypeId);
+    
+    // Set selectedSessionId from form
+    if (sessionId) {
+      this.selectedSessionId = Number(sessionId);
+    }
 
     const body: InitReconPayload  = {
       moduleTypeId: this.selectedModuleTypeId,
       reconDate: this.selectedProcessingDate
     };
 
-    if (selectedModule?.hasSessions) {
-      body.sessionId = sessionId; // <-- add sessionId if required
+    if (selectedModule?.hasSessions && this.selectedSessionId) {
+      body.sessionId = this.selectedSessionId; // <-- add sessionId if required
     }
 
     console.log('Reconciliation initiation body:', body);
@@ -510,9 +516,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   getCheckedExists() {
     this.checkedExists = false;
 
-    const params = new HttpParams()
+    const sessionId = this.dateForm.get('sessionId')?.value || this.selectedSessionId;
+
+    let params = new HttpParams()
       .set('reconDate', this.selectedProcessingDate)
       .set('moduleTypeId', this.selectedModuleTypeId);
+    if (sessionId && this.selectedModuleType?.hasSessions) {
+      params = params.set('sessionId', sessionId.toString());
+    }
     console.log('params', params)
     this.reconService.checkExists(params)
       .pipe(takeUntil(this.subject))
@@ -1043,6 +1054,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     // Find the selected session details
     const selectedSession = this.sessions.find(s => s.id === sessionId);
+    this.selectedSessionId = sessionId;
     
     console.log('Session changed:', {
       sessionId, sessionName: selectedSession?.sessionName,
@@ -1054,19 +1066,25 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   onModuleTypeChange(moduleTypeId: number) {
-    this.selectedModuleTypeId = moduleTypeId; // optional: keep it for convenience
+    this.selectedModuleTypeId = moduleTypeId;
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
     this.selectedModuleType = selectedModule;
     this.moduleTypeName = selectedModule?.name || '';
 
+    // Reset selectedSessionId when module changes
+    this.selectedSessionId = 0; // or undefined
+
     // Handle sessions
     this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
     if (selectedModule?.hasSessions && this.sessions.length) {
-      this.dateForm.get('sessionId')?.setValue(this.sessions[0].id);
+      const firstSessionId = this.sessions[0].id;
+      this.dateForm.get('sessionId')?.setValue(firstSessionId);
       this.dateForm.get('sessionId')?.setValidators([Validators.required]);
+      this.selectedSessionId = firstSessionId; // Set the selectedSessionId
     } else {
       this.dateForm.get('sessionId')?.setValue(null);
       this.dateForm.get('sessionId')?.clearValidators();
+      this.selectedSessionId = 0; // Reset when no sessions
     }
     this.dateForm.get('sessionId')?.updateValueAndValidity();
 
