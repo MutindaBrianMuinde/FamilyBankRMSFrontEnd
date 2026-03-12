@@ -12,7 +12,8 @@ import { AddEngineContextComponent } from "./engine/add-engine-context/add-engin
 import { ViewEngineContextComponent } from "./engine/view-engine-context/view-engine-context.component";
 import { GlReconAnalyticsComponent } from "./reconciliation/gl-recon-analytics/gl-recon-analytics.component";
 import { AuthGuard } from "../core/guard/auth.guard";
-
+import { PermissionsReference } from "../data/types/permissions-reference";
+const Permissions = PermissionsReference;
 const routes: Routes = [
   {
     path: "reconciliation-dashboard",
@@ -26,13 +27,28 @@ const routes: Routes = [
   {
     path: "manual-triggers",
     canActivate: [AuthGuard],
+    data: { permissions: [
+      Permissions.VIEW_MANUAL_MATCHING,
+      Permissions.EDIT_MANUAL_MATCHING,
+      Permissions.CREATE_MANUAL_MATCHING,
+      Permissions.REJECT_MANUAL_MATCHING,
+      Permissions.APPROVE_MANUAL_MATCHING
+    ] },
     component: ManualTriggersComponent,
   },
   {
     path: "engine-context",
+    canActivate: [AuthGuard],
+    data: { permissions: [
+      Permissions.VIEW_ENGINE_CONTEXT,
+      Permissions.EDIT_ENGINE_CONTEXT,
+      Permissions.CREATE_ENGINE_CONTEXT,
+      Permissions.DELETE_ENGINE_CONTEXT
+
+    ] },
     children: [
       { path: '', component: EngineContextComponent},
-      { path: 'add', canActivate: [AuthGuard], component: AddEngineContextComponent },
+      { path: 'add', canActivate: [AuthGuard], data: { permissions: [Permissions.CREATE_ENGINE_CONTEXT] }, component: AddEngineContextComponent },
       { path: 'edit/:id', component: AddEngineContextComponent },
       { path: 'view/:id', component: ViewEngineContextComponent }
     ],
