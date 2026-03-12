@@ -7,6 +7,7 @@ import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { ReconService, StatusCondition, Condition, OperationType, ConditionCategory } from "../../recon.service";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface ModuleType {
   id: number;
@@ -34,6 +35,7 @@ interface ConditionDisplay extends Condition {
   standalone: false,
 })
 export class AddStatusConditionsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   statusConditionForm: FormGroup;
   conditionForm: FormGroup;
   operators: string[] = ['>', '>=', '<', '<=', '==', '!=', '=', '<>'];
@@ -214,6 +216,11 @@ ngOnInit(): void {
     const literalValueControl = form.get('literalValue');
     const operatorControl = form.get('operator');
 
+
+  fieldBControl?.enable({ emitEvent: false });
+  literalValueControl?.enable({ emitEvent: false });
+  operatorControl?.enable({ emitEvent: false });
+
     fieldBControl?.clearValidators();
     literalValueControl?.clearValidators();
     operatorControl?.clearValidators();
@@ -390,7 +397,7 @@ ngOnInit(): void {
 
   private loadModuleTypes(): void {
     this.loadingModuleTypes = true;
-    this.reconService.getAllModuleTypes(0, 10, 'id', 'asc').pipe(
+    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({
