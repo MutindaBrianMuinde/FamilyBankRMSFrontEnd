@@ -2813,7 +2813,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
    * Resolves a test date string by applying reconDateOffset (in days).
    * Returns the final date that will be passed as :reconDate to the SQL query.
    */
-  resolveQueryDate(dateStr: string | undefined | null, offset: number | string): string {
+  resolveQueryDate(
+    dateStr: string | undefined | null,
+    offset: number | string,
+  ): string {
     if (!dateStr) return "(pick a test date)";
     const d = new Date(dateStr + "T00:00:00");
     d.setDate(d.getDate() + Number(offset ?? 0));
@@ -3896,10 +3899,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   databaseQuery:
                     balanceConfigObj.openingBalanceRule.databaseQuery,
                   queryParameters: ((
-                    qp = balanceConfigObj.openingBalanceRule.queryParameters
-                  ) => qp
-                    ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? 0) }
-                    : { glAccount: "", reconDateOffset: 0 })(),
+                    qp = balanceConfigObj.openingBalanceRule.queryParameters,
+                  ) =>
+                    qp
+                      ? {
+                          ...qp,
+                          reconDateOffset: Number(qp.reconDateOffset ?? 0),
+                        }
+                      : { glAccount: "", reconDateOffset: 0 })(),
                   fallbackValue:
                     balanceConfigObj.openingBalanceRule.fallbackValue,
                   description: balanceConfigObj.openingBalanceRule.description,
@@ -3978,10 +3985,14 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   databaseQuery:
                     balanceConfigObj.closingBalanceRule.databaseQuery,
                   queryParameters: ((
-                    qp = balanceConfigObj.closingBalanceRule.queryParameters
-                  ) => qp
-                    ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? -1) }
-                    : { glAccount: "", reconDateOffset: -1 })(),
+                    qp = balanceConfigObj.closingBalanceRule.queryParameters,
+                  ) =>
+                    qp
+                      ? {
+                          ...qp,
+                          reconDateOffset: Number(qp.reconDateOffset ?? -1),
+                        }
+                      : { glAccount: "", reconDateOffset: -1 })(),
                   calculationConfig: balanceConfigObj.closingBalanceRule
                     .calculationConfig
                     ? {
@@ -4330,9 +4341,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   this.balanceConfig.openingBalanceRule.sourceType ===
                   "DATABASE_QUERY"
                     ? (() => {
-                        const qp = this.balanceConfig.openingBalanceRule.queryParameters;
+                        const qp =
+                          this.balanceConfig.openingBalanceRule.queryParameters;
                         if (!qp) return null;
-                        return { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? 0) };
+                        return {
+                          ...qp,
+                          reconDateOffset: Number(qp.reconDateOffset ?? 0),
+                        };
                       })()
                     : null,
 
@@ -4516,9 +4531,13 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   this.balanceConfig.closingBalanceRule.sourceType ===
                   "DATABASE_QUERY"
                     ? (() => {
-                        const qp = this.balanceConfig.closingBalanceRule.queryParameters;
+                        const qp =
+                          this.balanceConfig.closingBalanceRule.queryParameters;
                         if (!qp) return null;
-                        return { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? -1) };
+                        return {
+                          ...qp,
+                          reconDateOffset: Number(qp.reconDateOffset ?? -1),
+                        };
                       })()
                     : null,
 
@@ -6414,13 +6433,17 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       if (draft.balanceConfig) {
         this.balanceConfig = draft.balanceConfig;
         // Ensure queryParameters is never null and reconDateOffset is always a number
-        if (this.balanceConfig.closingBalanceRule?.sourceType === "DATABASE_QUERY") {
+        if (
+          this.balanceConfig.closingBalanceRule?.sourceType === "DATABASE_QUERY"
+        ) {
           const qp = this.balanceConfig.closingBalanceRule.queryParameters;
           this.balanceConfig.closingBalanceRule.queryParameters = qp
             ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? -1) }
             : { glAccount: "", reconDateOffset: -1 };
         }
-        if (this.balanceConfig.openingBalanceRule?.sourceType === "DATABASE_QUERY") {
+        if (
+          this.balanceConfig.openingBalanceRule?.sourceType === "DATABASE_QUERY"
+        ) {
           const qp = this.balanceConfig.openingBalanceRule.queryParameters;
           this.balanceConfig.openingBalanceRule.queryParameters = qp
             ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? 0) }
