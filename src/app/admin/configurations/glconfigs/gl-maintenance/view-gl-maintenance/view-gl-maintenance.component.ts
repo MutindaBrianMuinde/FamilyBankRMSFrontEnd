@@ -20,6 +20,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
   private destroy$ = new Subject<void>();
 
   glAccount!: any;
+  moduleId: number;
   loading = true;
   rollbacks: any[] = [];
 
@@ -45,6 +46,8 @@ export class ViewGlMaintenanceComponent implements OnInit {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
+    this.moduleId = Number(this.route.snapshot.queryParamMap.get('moduleTypeId'));
+    console.log('module id', this.moduleId)
     if (id) {
       this.loadGlAccount(id);
     }
@@ -52,12 +55,11 @@ export class ViewGlMaintenanceComponent implements OnInit {
 
   loadGlAccount(id: number): void {
     this.loading = true;
-    const moduleTypeId = this.route.snapshot.queryParamMap.get('moduleTypeId');
 
     forkJoin({
       gl: this.glService.getGLAccountById(id),
       files: this.glService.getFileConfigurationByGlId(id),
-      recons: this.reconService.getReconsByModuleType(0, 100, Number(moduleTypeId))
+      recons: this.reconService.getReconsByModuleType(0, 100, this.moduleId)
     })
       .pipe(takeUntil(this.destroy$))
       .subscribe({

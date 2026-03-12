@@ -13,8 +13,7 @@ import { PermissionsReference } from 'src/app/data/types/permissions-reference';
   standalone: false,
 })
 export class MaintainGfrConfigurationComponent implements OnInit {
-  protected readonly PermissionsReference = PermissionsReference;
-
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   reconConfigs: any[] = [];
@@ -22,7 +21,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
 
   // Pagination
   totalRows = 0;
-  pageSize = 10;
+  pageSize = 1000;
   currentPage = 0;
   pageSizeOptions = [10, 25, 50, 75];
 
@@ -34,6 +33,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
     { label: 'Delimiter', field: 'delimiter' },
     { label: 'Total Columns', field: 'totalColumns' },
     { label: 'Skip Lines', field: 'skipLines' },
+    { label: 'File Type', field: 'fileType' },
     {
       label: 'Amount Format',
       field: 'amountFormat',
@@ -49,13 +49,13 @@ export class MaintainGfrConfigurationComponent implements OnInit {
     {
       label: 'View',
       icon: 'visibility',
-      permission: this.PermissionsReference.VIEW_GLOBAL_FILE_READER,
+      permission: this.permissionsReference.VIEW_GLOBAL_FILE_READER,
       onClick: (row: any) => this.viewFileConfig(row),
     },
     {
       label: 'Edit',
       icon: 'edit',
-      permission: this.PermissionsReference.EDIT_GLOBAL_FILE_READER,
+      permission: this.permissionsReference.EDIT_GLOBAL_FILE_READER,
       onClick: (row: any) => this.editFileConfig(row),
     },
   ];

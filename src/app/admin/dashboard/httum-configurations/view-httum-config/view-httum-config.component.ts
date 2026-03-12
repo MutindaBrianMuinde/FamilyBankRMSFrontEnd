@@ -84,11 +84,13 @@ export class ViewHttumConfigComponent {
       { label: 'Module Name', value: data.moduleName },
       { label: 'Transaction Category', value: data.transactionCategory },
       { label: 'Source Type', value: data.sourceType },
+      { label: 'Source Code', value: data.sourceCode },
     ];
   
     this.rightColumnFields = [
       { label: 'Customer Account', value: data.customerAccountColumn },
       { label: 'Status', value: data.approvalStatus },
+      { label: 'Currency', value: data.ccyCd },
       { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
     ];
   
@@ -115,6 +117,7 @@ export class ViewHttumConfigComponent {
         data: data.glEntryConfigs || [],
         columns: [
           { label: 'Entry Type', field: 'entryType' },
+          { label: 'Instrument No', field: "instrumentNo" },
           { label: 'Account Type', field: 'accountType' },
           { label: 'Amount Source', field: 'amountSource' },
           { label: 'Percentage Value', field: 'percentageValue' },

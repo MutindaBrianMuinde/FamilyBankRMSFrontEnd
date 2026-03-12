@@ -118,7 +118,7 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
         id: policyId
       }
     }
-    this.router.navigate(["/admin/access-policies/manage-access-policy"], navigationExtras);
+    this.router.navigate(["/admin/access-policies/view-access-policy"], navigationExtras);
   }
 
   back(): void {

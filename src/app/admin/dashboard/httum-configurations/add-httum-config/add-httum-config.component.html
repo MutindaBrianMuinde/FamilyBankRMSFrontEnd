@@ -109,7 +109,7 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Module Type -->
-            <div>
+            <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
               <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">

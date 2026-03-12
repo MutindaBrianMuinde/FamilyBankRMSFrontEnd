@@ -152,7 +152,7 @@ export class AccountDetailsComponent {
   buildView(user: any): void {
     this.leftColumnFields = [
       { label: 'Email', value: user.email },
-      { label: 'Username', value: user.firstName + ' ' + user.lastName },
+      { label: 'Role', value: user?.roles?.name },
     ];
 
     this.rightColumnFields = [

@@ -8,6 +8,7 @@ import { DatePipe } from '@angular/common';
 import { NavigationExtras, Router } from '@angular/router';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 export type HttumStatus = 'Pending' | 'Verified' | 'Posted' | 'Failed';
 
@@ -18,6 +19,7 @@ export type HttumStatus = 'Pending' | 'Verified' | 'Posted' | 'Failed';
   styleUrl: './httum-records.component.sass',
 })
 export class HttumRecordsComponent implements OnInit {
+  protected readonly permissionsReference = PermissionsReference;
   dateForm: FormGroup = new FormGroup({
     moduleName: new FormControl("", Validators.required),
     date: new FormControl("", Validators.required),
@@ -94,6 +96,7 @@ export class HttumRecordsComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.permissionsReference.VIEW_HTTUM,
       onClick: (row: any) => this.viewHTTUMRecords(row)
     },
   ];

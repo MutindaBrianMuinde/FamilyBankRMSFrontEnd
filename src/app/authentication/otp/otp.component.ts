@@ -45,7 +45,15 @@ export class OtpComponent implements OnInit {
           this._tokenStorage.saveRefreshToken(res.user.refreshToken);
           this.firstTimeLogin = res?.user?.firstLogin
 
-          this.getRolePolicies(res?.user?.roles?.id);
+          //Navigation Logic
+        if (this.firstTimeLogin === 1) {
+          console.log("Navigate to change password")
+          this._router.navigateByUrl("/change-password").then(() => {
+            this.loading = false;
+          });
+        } else {
+          this.getRolePolicies(res?.user?.roles?.id);   
+        }
         }
       },
       error: (err) => {
@@ -63,17 +71,7 @@ export class OtpComponent implements OnInit {
       next: (response: any) => {
         console.log("Fetched access policies:", response.result);
         this._tokenStorage.savePolicies(response.result);
-        this.loading = false
-
-        //Navigation Logic
-        if (this.firstTimeLogin === 1) {
-          console.log("Navigate to change password")
-          this._router.navigateByUrl("/change-password").then(() => {
-            this.loading = false;
-          });
-        } else {
-          console.log("Navigate to the dashboard")
-          this._router
+        this._router
             .navigate(["/recon-dashboard/home"], {
               state: {
                 data: [""],
@@ -82,28 +80,11 @@ export class OtpComponent implements OnInit {
             .then(() => {
               this.loading = false;
             });
-        }
+        
       },
       error: (error: any) => {
         this.loading = false
         console.log('error loading access policies', error);
-
-        //Navigation Logic
-        if (this.firstTimeLogin == 1) {
-          this._router.navigateByUrl("/change-password").then(() => {
-            this.loading = false;
-          });
-        } else {
-          this._router
-            .navigate(["/recon-dashboard/home"], {
-              state: {
-                data: [""],
-              },
-            })
-            .then(() => {
-              this.loading = false;
-            });
-        }
       }
     })
   }

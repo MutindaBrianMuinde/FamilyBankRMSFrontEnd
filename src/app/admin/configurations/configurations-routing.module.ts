@@ -27,6 +27,7 @@ import { SchedulerComponent } from "./glconfigs/scheduler/scheduler/scheduler.co
 import { AddSchedulerComponent } from "./glconfigs/scheduler/add-scheduler/add-scheduler.component";
 import { EditSchedulerComponent } from "./glconfigs/scheduler/edit-scheduler/edit-scheduler.component";
 import { ViewSchedulerComponent } from "./glconfigs/scheduler/view-scheduler/view-scheduler.component";
+import { AuthGuard } from "src/app/core/guard/auth.guard";
 
 const routes: Routes = [
   {

@@ -8,13 +8,15 @@
       [pageSubtitle]="'Manage system global file reader configurations'"
       [TableSubtitle]="'List of all configured GFRs in the system.'"
       [addButtonLabel]="'Add GFR Configuration'"
-      [buttonPermission]="PermissionsReference.CREATE_GLOBAL_FILE_READER"
+      [buttonPermission]="permissionsReference.CREATE_GLOBAL_FILE_READER"
       [showAddButton]="true"
+      [buttonPermission]="permissionsReference.CREATE_GLOBAL_FILE_READER"
       searchPlaceholder="Search GFRs..."
       [columns]="columns"
       [data]="reconConfigs"
       [actions]="actions"
       (add)="addFileConfig()"
+      [pageSize]="10"
     >
     </app-dynamic-tables>
 

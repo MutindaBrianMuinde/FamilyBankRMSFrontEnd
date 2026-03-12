@@ -41,7 +41,6 @@ import { PermissionsReference } from "src/app/data/types/permissions-reference";
 })
 export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit {
   protected readonly PermissionsReference = PermissionsReference;
-
   users: User[] = [];
   dataSource!: MatTableDataSource<any>;
   selection = new SelectionModel<any>(true, []);
@@ -252,7 +251,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       }
     }
     this.router.navigate([
-      "/admin/access-policies/manage-access-policy"
+      "/admin/access-policies/view-access-policy"
     ], navigationExtras);
   }
 

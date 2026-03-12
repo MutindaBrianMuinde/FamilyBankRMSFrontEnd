@@ -33,7 +33,7 @@
                     <!-- Module Type & Source Type -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <!-- Module Type -->
-                        <div class="mb-4">
+                        <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                             <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
                             <div class="relative flex items-center">
                                 <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">
@@ -58,10 +58,10 @@
                                     </mat-option>
                                 </mat-select>
                             </div>
-                            <div *ngIf="engineContextForm.get('sourceType')?.invalid && engineContextForm.get('sourceType')?.touched"
+                            <!-- <div *ngIf="engineContextForm.get('sourceType')?.invalid && engineContextForm.get('sourceType')?.touched"
                                 class="text-red-600 text-xs mt-1">
                                 Source Type is required
-                            </div>
+                            </div> -->
                         </div>
                     </div>
 
@@ -79,10 +79,10 @@
                                     </mat-option>
                                 </mat-select>
                             </div>
-                            <div *ngIf="engineContextForm.get('columnName')?.invalid && engineContextForm.get('columnName')?.touched"
+                            <!-- <div *ngIf="engineContextForm.get('columnName')?.invalid && engineContextForm.get('columnName')?.touched"
                                 class="text-red-600 text-xs mt-1">
                                 Column Name is required
-                            </div>
+                            </div> -->
                         </div>
 
                         <!-- Amount Operation -->
@@ -95,10 +95,10 @@
                                     </mat-option>
                                 </mat-select>
                             </div>
-                            <div *ngIf="engineContextForm.get('operation')?.invalid && engineContextForm.get('operation')?.touched"
+                            <!-- <div *ngIf="engineContextForm.get('operation')?.invalid && engineContextForm.get('operation')?.touched"
                                 class="text-red-600 text-xs mt-1">
                                 Amount Operation is required
-                            </div>
+                            </div> -->
                         </div>
                     </div>
 
@@ -167,7 +167,7 @@
                             class="mt-3 bg-amber-50 border border-amber-300 rounded-lg px-5 py-4">
 
                             <p class="text-sm font-semibold text-amber-800 mb-2">
-                                ⚠️ Engage Value Streaming — Read Before Submitting
+                                ⚠️ Engage Value Streaming — Read Before Enabling
                             </p>
 
                             <div class="text-xs text-amber-700 space-y-2 leading-relaxed">
@@ -209,7 +209,7 @@
                             class="mt-3 bg-amber-50 border border-amber-300 rounded-lg px-5 py-4">
 
                             <p class="text-sm font-semibold text-amber-800 mb-2">
-                                ⚠️ Multi-Pairer Resolution — Read Before Submitting
+                                ⚠️ Multi-Pairer Resolution — Read Before Enabling
                             </p>
 
                             <div class="text-xs text-amber-700 space-y-2 leading-relaxed">

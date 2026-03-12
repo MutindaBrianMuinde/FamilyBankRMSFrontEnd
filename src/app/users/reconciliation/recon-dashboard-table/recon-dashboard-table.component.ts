@@ -1,4 +1,5 @@
 import { SelectionModel } from '@angular/cdk/collections';
+import { DateRangePickerComponent } from 'src/app/shared/components/date-range-picker/date-range-picker.component';
 import {
   Component,
   EventEmitter,
@@ -12,6 +13,8 @@ import {
 import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
+import { FormBuilder, FormGroup } from '@angular/forms';
+import { filter } from 'rxjs';
 import { ServiceService } from '../../services/service.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
@@ -20,7 +23,7 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 interface VerifyResponse {
   data: {
     statusCode: number;
@@ -40,6 +43,8 @@ export interface ModuleTypeOption {
   styleUrl: './recon-dashboard-table.component.sass'
 })
 export class ReconDashboardTableComponent implements OnChanges {
+  protected readonly PermissionsReference = PermissionsReference;
+  @Input() moduleMode = "";
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
@@ -171,6 +176,7 @@ export class ReconDashboardTableComponent implements OnChanges {
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
       this.pageIndex = 0;
+      this.selection.clear();
       this.updatePagedData();
     }
   }
@@ -339,10 +345,13 @@ export class ReconDashboardTableComponent implements OnChanges {
       return;
     }
 
-    let exceptionId = this.selection.selected.map((selected) => {
-      return (selected.id);
-    })
+    let exceptionId = this.selection.selected.map(selected => selected.id).filter(id => !!id);
     console.log('id', exceptionId)
+
+    if (!exceptionId.length) {
+      this.snackbar.alertError('Please select record(s) to verify.');
+      return;
+    }
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
@@ -511,6 +520,29 @@ export class ReconDashboardTableComponent implements OnChanges {
       this.columnsChanged.emit(result.columnPreference);
     });
   }
+
+  filterForm: FormGroup;
+  openDatePicker() {
+      const dialogRef = this.dialog.open(DateRangePickerComponent, {
+        maxHeight: "85vh",
+        data: { mode: "single-date" }, // or 'range' if needed
+      });
+  
+      dialogRef.afterClosed().subscribe((result: any) => {
+        if (!result) return;
+  
+        if (result.date) {
+          // Single-date mode
+          this.filterForm.patchValue({ startDate: result.date, endDate: "" });
+        } else if (result.start && result.end) {
+          // Range mode
+          this.filterForm.patchValue({
+            startDate: result.start,
+            endDate: result.end,
+          });
+        }
+      });
+    }
 
   isAllSelected(): boolean {
     const numSelected = this.selection.selected.length;

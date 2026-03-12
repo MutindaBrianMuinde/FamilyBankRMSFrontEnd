@@ -85,7 +85,6 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       icon: "visibility",
       permission: this.PermissionsReference.VIEW_FILE_SOURCE,
       // onClick: (row: FileSource) => this.viewFileSource(row),
-
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/src-location/file-sources/view",
