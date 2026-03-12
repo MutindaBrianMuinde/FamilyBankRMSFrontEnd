@@ -10,6 +10,7 @@ import { ConfigshandlerService } from '../glconfigs/services/configshandler.serv
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-matching-configuration',
@@ -18,6 +19,7 @@ import { MatSort } from '@angular/material/sort';
   styleUrl: './view-matching-configuration.component.sass'
 })
 export class ViewMatchingConfigurationComponent {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   matchingConfig: any;
   loading = true;
@@ -58,12 +60,23 @@ export class ViewMatchingConfigurationComponent {
     private configService: ConfigshandlerService,
   ) { }
 
+  // ngOnInit(): void {
+  //   this.getModules();
+  //   this.loadGLAccounts();
+  //   const idParam = this.route.snapshot.paramMap.get('id');
+  //   if (idParam) this.loadMatchingConfig(Number(idParam));
+  // }
+
   ngOnInit(): void {
-    this.getModules();
+  const idParam = this.route.snapshot.paramMap.get('id');
+
+  this.getModules(() => {
     this.loadGLAccounts();
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) this.loadMatchingConfig(Number(idParam));
-  }
+    if (idParam) {
+      this.loadMatchingConfig(Number(idParam));
+    }
+  });
+}
 
   loadMatchingConfig(id: number): void {
     this.loading = true;
@@ -82,29 +95,34 @@ export class ViewMatchingConfigurationComponent {
       });
   }
 
-  getModules(): void {
-    this.isLoading = true;
-    this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
-          this.moduleTypesMap = this.moduleTypes.reduce((acc, module) => {
-            acc[module.id] = module.moduleName;
-            return acc;
-          }, {} as Record<number, string>);
+getModules(callback?: () => void): void {
+  this.isLoading = true;
 
-          this.dataSource = new MatTableDataSource(this.moduleTypes);
-          this.dataSource.paginator = this.paginator;
-          this.dataSource.sort = this.sort;
-          this.isLoading = false;
-        },
-        error: (err) => {
-          this.snackbar.alertError("Failed to load Module Types: " + err.message);
-          this.isLoading = false;
-        },
-      });
-  }
+  this.configService
+    .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
+    .subscribe({
+      next: (res: any) => {
+
+       this.moduleTypes = res || [];
+
+        this.moduleTypesMap = this.moduleTypes.reduce((acc: any, module: any) => {
+          acc[module.id] = module.moduleName;
+          return acc;
+        }, {});
+
+        console.log("moduleTypes:", this.moduleTypes);
+        console.log("moduleTypesMap:", this.moduleTypesMap);
+
+        this.isLoading = false;
+
+        if (callback) callback();
+      },
+      error: (err) => {
+        this.snackbar.alertError("Failed to load Module Types: " + err.message);
+        this.isLoading = false;
+      },
+    });
+}
 
   private loadGLAccounts(): void {
     this.loadingGLAccounts = true;
@@ -124,7 +142,6 @@ export class ViewMatchingConfigurationComponent {
             }))
             : [];
 
-          // ✅ Build the GL map
           this.glMap = this.glAccounts.reduce((acc, gl) => {
             acc[gl.id] = gl.name;
             return acc;
@@ -152,7 +169,7 @@ export class ViewMatchingConfigurationComponent {
 
     this.leftColumnFields = [
       { label: 'Config Name', value: data.matchingConfigName },
-      { label: 'Module Type', value: moduleName } // ✅ use module name instead of ID
+      { label: 'Module Type', value: moduleName } 
     ];
 
     this.rightColumnFields = [
@@ -164,6 +181,7 @@ export class ViewMatchingConfigurationComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_MATCHING_CONFIGURATION,
         onClick: () => this.editMatchingConfig()
       }
     ];

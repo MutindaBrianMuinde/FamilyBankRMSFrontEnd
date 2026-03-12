@@ -6,6 +6,7 @@ import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-de
 import { ConfigshandlerService } from '../../services/configshandler.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { FileConfiguration } from '../file-configs.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   standalone: false,
@@ -14,6 +15,7 @@ import { FileConfiguration } from '../file-configs.component';
   styleUrls: ['./view-file-configs.component.sass']
 })
 export class ViewFileConfigsComponent implements OnInit {
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   fileConfig!: any;
@@ -133,6 +135,7 @@ export class ViewFileConfigsComponent implements OnInit {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: PermissionsReference.EDIT_FILE_CONFIGURATION,
         onClick: () => this.editFileConfiguration(this.fileConfig)
       }
     ];
@@ -152,6 +155,7 @@ export class ViewFileConfigsComponent implements OnInit {
       {
         label: 'View',
         icon: 'visibility',
+        permission: this.permissionsReference.VIEW_FILE_SOURCE,
         onClick: (row: any) => this.viewSourceLocation(row)
       }
     ]

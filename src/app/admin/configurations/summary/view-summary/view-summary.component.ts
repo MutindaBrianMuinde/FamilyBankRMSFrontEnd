@@ -5,6 +5,7 @@ import { SummaryService, SummaryConfig } from '../summary.service';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
     selector: 'app-view-summary',
@@ -13,6 +14,7 @@ import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-de
     styleUrls: ['./view-summary.component.sass']
 })
 export class ViewSummaryComponent implements OnInit, OnDestroy {
+    protected readonly permissionsReference = PermissionsReference;
     private destroy$ = new Subject<void>();
     summaryConfig!: SummaryConfig;
     loading = true;
@@ -124,6 +126,7 @@ export class ViewSummaryComponent implements OnInit, OnDestroy {
             {
                 label: 'Edit',
                 icon: 'edit.svg',
+                permission: this.permissionsReference.EDIT_SUMMARY_CONFIGURATION,
                 onClick: () => this.editSummary()
             }
         ];

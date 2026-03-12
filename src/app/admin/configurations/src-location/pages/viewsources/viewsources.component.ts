@@ -5,6 +5,7 @@ import { ViewTab } from 'src/app/shared/components/view-details/view-details.com
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfigshandlerService } from '../../../glconfigs/services/configshandler.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 export enum SourceType {
   EMAIL = 'EMAIL',
@@ -51,6 +52,7 @@ interface FileSource {
   styleUrl: './viewsources.component.sass'
 })
 export class ViewsourcesComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
   loading = true;
 
@@ -97,12 +99,8 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
       .subscribe({
         next: ({ fileSource, allFileConfigs }) => {
           this.fileSource = fileSource.result || fileSource;
-          
-          // Extract data from nested structure
           const configsData = allFileConfigs?.result?.data || allFileConfigs?.data || allFileConfigs || [];
           this.allFileConfigurations = configsData;
-
-          // Filter file configurations that match this source's GL Account
           this.fileConfigurations = this.getRelatedFileConfigurations();
 
           this.buildSourceFeatures(this.fileSource);
@@ -124,15 +122,10 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
     if (!this.fileSource.reconFileConfig) {
       return [];
     }
-
-    // Get the GL Account ID from the current source's reconFileConfig
     const glAccountId = this.fileSource.reconFileConfig.glMaintenance?.id;
-    
     if (!glAccountId) {
       return [this.fileSource.reconFileConfig];
     }
-
-    // Find all file configurations that belong to the same GL Account
     return this.allFileConfigurations.filter(
       (config) => config.glMaintenanceId === glAccountId || config.glMaintenance?.id === glAccountId
     );
@@ -267,16 +260,15 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_FILE_SOURCE,
         onClick: () => this.editSourceLocation(this.fileSource.id),
       },
     ];
   }
 
   buildTabs(fileConfigs: any[]): void {
-    // Transform file configs to match the display structure
     const transformedConfigs = fileConfigs.map(config => ({
       ...config,
-      // Add nested structure for compatibility with table rendering
       glMaintenance: {
         id: config.glMaintenanceId,
         glName: config.glMaintenanceName,
@@ -302,6 +294,7 @@ export class ViewsourcesComponent implements OnInit, OnDestroy {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_FILE_CONFIGURATION,
             onClick: (row: any) =>
               this.router.navigate([
                 "/admin/configurations/file-configs/view",

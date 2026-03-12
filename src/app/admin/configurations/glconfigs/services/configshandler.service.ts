@@ -287,8 +287,6 @@ export class ConfigshandlerService {
     );
   }
 
-
-
   searchAllModuleTypes(params: {
     page: number;
     size: number;

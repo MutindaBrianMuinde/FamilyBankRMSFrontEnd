@@ -9,6 +9,7 @@ import { ReconService } from '../../../recon-status/recon.service';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-module-types',
@@ -17,6 +18,7 @@ import { MatSort } from '@angular/material/sort';
   standalone: false,
 })
 export class ViewModuleTypesComponent {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   loading = true;
 
@@ -141,6 +143,7 @@ export class ViewModuleTypesComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_MODULE_TYPE,
         onClick: () => this.editModuleType(this.module.id)
       }
     ];
@@ -162,6 +165,7 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_GL_MAINTENANCE,
             onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/gl-maintenance/view",
@@ -185,6 +189,7 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_MATCHING_CONFIGURATION,
             onClick: (row: any) => this.router.navigate([
               "/admin/configurations/matching-configurations/view",
               row.id,
@@ -206,6 +211,7 @@ export class ViewModuleTypesComponent {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_STATUS_CLASSIFICATION,
             onClick: (row: any) => this.router.navigate([
               "/admin/configurations/recon-status/recon-configurations/view",
               row.id,

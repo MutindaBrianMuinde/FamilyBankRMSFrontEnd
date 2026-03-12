@@ -251,6 +251,7 @@ getAllUsers() {
   }
 
   detailsCall(account) {
+    console.log("Navigating to user:", account);
     this.router.navigate([
       "/admin/user-accounts/view-account",
       account.id,

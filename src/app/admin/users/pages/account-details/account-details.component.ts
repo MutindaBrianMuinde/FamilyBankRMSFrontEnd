@@ -11,6 +11,7 @@ import { UpdateAccountComponent } from '../update-account/update-account.compone
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { AuditService } from 'src/app/admin/dashboard/auditing/services/audit.service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-account-details',
@@ -19,6 +20,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
   standalone: false
 })
 export class AccountDetailsComponent {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   user: any;
   subsidiary!: any;
@@ -130,7 +132,7 @@ export class AccountDetailsComponent {
       .subscribe({
         next: (res) => {
           const allSubs = res.result?.data || res;
-        this.subsidiaries = allSubs.filter(sub => sub.status === true);
+          this.subsidiaries = allSubs.filter(sub => sub.status === true);
 
           const subsidiaryTab = this.tabs.find(tab => tab.label === 'Subsidiaries');
           if (subsidiaryTab) {
@@ -165,13 +167,16 @@ export class AccountDetailsComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_USER,
         onClick: () => this.editUser()
       }
     ];
 
-    const formattedRoles = (user.roles || []).map((r: any) => ({
-      name: r.name,
-      accessRights: r.accessRights.map((ar: any) => ar.name).join(', ')
+    const rolesArray = Array.isArray(user.roles) ? user.roles : [user.roles];
+
+    const formattedRoles = rolesArray.map((r: any) => ({
+      name: r?.name,
+      accessRights: (r?.accessRights || []).map((ar: any) => ar.name).join(', ')
     }));
 
     this.tabs = [
@@ -202,6 +207,7 @@ export class AccountDetailsComponent {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_SUBSIDIARY,
             onClick: (row: any) => this.router.navigate(['/admin/configurations/view-subsidiary', row.id])
           }
         ]

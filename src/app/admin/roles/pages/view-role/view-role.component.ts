@@ -6,6 +6,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { RoleService } from '../../data/services/role.service';
 import { MatDialog } from '@angular/material/dialog';
 import { UpdateRoleComponent } from '../update-role/update-role.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-role',
@@ -14,6 +15,7 @@ import { UpdateRoleComponent } from '../update-role/update-role.component';
   styleUrl: './view-role.component.sass'
 })
 export class ViewRoleComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   role: any;
   loading = true;
@@ -82,6 +84,7 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_ROLE,
         onClick: () => this.editRole(this.role.id)
       }
     ];
@@ -99,6 +102,7 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_POLICY,
             onClick: (row: any) => {
               this.viewPolicy(row.id);},
           }

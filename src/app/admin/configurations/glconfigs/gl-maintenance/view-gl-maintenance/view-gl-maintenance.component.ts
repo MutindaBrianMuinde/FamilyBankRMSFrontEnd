@@ -7,6 +7,7 @@ import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-de
 import { ReconService } from '../../../recon-status/recon.service';
 import { ServiceService } from 'src/app/users/services/service.service';
 import { HttpParams } from '@angular/common/http';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-gl-maintenance',
@@ -15,6 +16,7 @@ import { HttpParams } from '@angular/common/http';
   styleUrls: ['./view-gl-maintenance.component.sass']
 })
 export class ViewGlMaintenanceComponent implements OnInit {
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   glAccount!: any;
@@ -165,6 +167,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_GL_MAINTENANCE,
         onClick: () => this.editGlAccount()
       }
     ];
@@ -211,6 +214,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_FILE_CONFIGURATION,
             onClick: (row: any) => this.viewFile(row)
           }
         ]
