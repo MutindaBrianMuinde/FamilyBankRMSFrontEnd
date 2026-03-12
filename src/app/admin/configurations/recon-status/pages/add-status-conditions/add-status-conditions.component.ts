@@ -7,6 +7,7 @@ import { takeUntil, finalize, debounceTime } from 'rxjs/operators';
 import { ReconService, StatusCondition, Condition, OperationType, ConditionCategory } from "../../recon.service";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface ModuleType {
   id: number;
@@ -34,6 +35,7 @@ interface ConditionDisplay extends Condition {
   standalone: false,
 })
 export class AddStatusConditionsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   statusConditionForm: FormGroup;
   conditionForm: FormGroup;
   operators: string[] = ['>', '>=', '<', '<=', '==', '!=', '=', '<>'];
@@ -214,6 +216,11 @@ ngOnInit(): void {
     const literalValueControl = form.get('literalValue');
     const operatorControl = form.get('operator');
 
+
+  fieldBControl?.enable({ emitEvent: false });
+  literalValueControl?.enable({ emitEvent: false });
+  operatorControl?.enable({ emitEvent: false });
+
     fieldBControl?.clearValidators();
     literalValueControl?.clearValidators();
     operatorControl?.clearValidators();
@@ -320,7 +327,7 @@ ngOnInit(): void {
 
   addConditionToPreview(): void {
     if (this.conditionForm.valid) {
-      const conditionValue = this.conditionForm.value;
+    const conditionValue = this.conditionForm.getRawValue();
       
       const fieldAColumn = this.columns.find(c => c.columnName === conditionValue.fieldA);
       const fieldBColumn = this.columns.find(c => c.columnName === conditionValue.fieldB);
@@ -367,6 +374,12 @@ ngOnInit(): void {
   }
 
   private resetConditionForm(): void {
+
+
+ this.conditionForm.get('operator')?.enable({ emitEvent: false });
+  this.conditionForm.get('fieldB')?.enable({ emitEvent: false });
+  this.conditionForm.get('literalValue')?.enable({ emitEvent: false });
+
     this.conditionForm.reset({
       sequenceOrder: this.conditionsPreview.length,
       operationType: '',
