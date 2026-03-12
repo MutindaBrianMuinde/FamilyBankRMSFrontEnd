@@ -32,6 +32,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
     { label: 'Delimiter', field: 'delimiter' },
     { label: 'Total Columns', field: 'totalColumns' },
     { label: 'Skip Lines', field: 'skipLines' },
+    { label: 'File Type', field: 'fileType' },
     {
       label: 'Amount Format',
       field: 'amountFormat',
