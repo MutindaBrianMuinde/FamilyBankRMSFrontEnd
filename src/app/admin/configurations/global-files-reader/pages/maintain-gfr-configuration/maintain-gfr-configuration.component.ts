@@ -21,7 +21,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
 
   // Pagination
   totalRows = 0;
-  pageSize = 10;
+  pageSize = 1000;
   currentPage = 0;
   pageSizeOptions = [10, 25, 50, 75];
 
@@ -33,6 +33,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
     { label: 'Delimiter', field: 'delimiter' },
     { label: 'Total Columns', field: 'totalColumns' },
     { label: 'Skip Lines', field: 'skipLines' },
+    { label: 'File Type', field: 'fileType' },
     {
       label: 'Amount Format',
       field: 'amountFormat',

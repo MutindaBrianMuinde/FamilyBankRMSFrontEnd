@@ -3,11 +3,18 @@
     <!-- PAGE HEADER -->
     <div class="mb-4 flex items-start justify-between">
       <div>
-        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">File Configuration</h4>
-        <p class="text-sm text-gray-500">Add or upload new file configurations</p>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+          File Configuration
+        </h4>
+        <p class="text-sm text-gray-500">
+          Add or upload new file configurations
+        </p>
       </div>
-      <button type="button" (click)="onCancel()"
-        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+      <button
+        type="button"
+        (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]"
+      >
         ← Back
       </button>
     </div>
@@ -17,52 +24,96 @@
       <div class="flex items-center justify-between px-4 pt-4 pb-2">
         <div>
           <h3 class="text-base font-semibold !text-[#2A5CAA]">Bulk Upload</h3>
-          <p class="text-xs text-gray-500">Upload multiple file configurations at once</p>
+          <p class="text-xs text-gray-500">
+            Upload multiple file configurations at once
+          </p>
         </div>
-        <button [disabled]="mode === 'view'" type="button" (click)="toggleBulkUpload()"
-          class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA]">
+        <button
+          [disabled]="mode === 'view'"
+          type="button"
+          (click)="toggleBulkUpload()"
+          class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA]"
+        >
           {{ showBulkUpload ? "Hide" : "Bulk Upload" }}
         </button>
       </div>
       <div *ngIf="showBulkUpload" class="px-6 pb-6">
         <!-- STEPPER and bulk actions unchanged - keep as is -->
-        <div class="mx-auto my-6 flex items-center justify-center gap-4 max-w-3xl">
+        <div
+          class="mx-auto my-6 flex items-center justify-center gap-4 max-w-3xl"
+        >
           <ng-container *ngFor="let step of [1, 2, 3]; trackBy: trackByIndex">
             <div class="flex items-center">
-              <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold"
-                [ngClass]="currentUploadStep >= step ? 'bg-[#2A5CAA] text-white' : 'bg-gray-200 text-gray-500'">
-                <ng-container *ngIf="currentUploadStep > step; else stepNo">✓</ng-container>
+              <div
+                class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold"
+                [ngClass]="
+                  currentUploadStep >= step
+                    ? 'bg-[#2A5CAA] text-white'
+                    : 'bg-gray-200 text-gray-500'
+                "
+              >
+                <ng-container *ngIf="currentUploadStep > step; else stepNo"
+                  >✓</ng-container
+                >
                 <ng-template #stepNo>{{ step }}</ng-template>
               </div>
-              <div *ngIf="step < 3" class="w-24 h-1 mx-2"
-                [ngClass]="currentUploadStep > step ? 'bg-[#2A5CAA]' : 'bg-gray-200'"></div>
+              <div
+                *ngIf="step < 3"
+                class="w-24 h-1 mx-2"
+                [ngClass]="
+                  currentUploadStep > step ? 'bg-[#2A5CAA]' : 'bg-gray-200'
+                "
+              ></div>
             </div>
           </ng-container>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="text-center">
-            <button type="button" (click)="downloadTemplate()" [disabled]="downloadingTemplate"
-              class="w-full h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50">
+            <button
+              type="button"
+              (click)="downloadTemplate()"
+              [disabled]="downloadingTemplate"
+              class="w-full h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50"
+            >
               {{ downloadingTemplate ? "Downloading..." : "Download Template" }}
             </button>
-            <p *ngIf="templateDownloaded" class="text-xs text-green-600 mt-2">Template downloaded</p>
+            <p *ngIf="templateDownloaded" class="text-xs text-green-600 mt-2">
+              Template downloaded
+            </p>
           </div>
           <div class="text-center">
-            <input type="file" #fileInput accept=".xls,.xlsx" (change)="onFileSelected($event)" hidden />
-            <button type="button" (click)="fileInput.click()"
-              class="w-full h-10 text-sm font-medium text-[#2A5CAA] border border-blue-600 rounded-md hover:bg-blue-50">
+            <input
+              type="file"
+              #fileInput
+              accept=".xls,.xlsx"
+              (change)="onFileSelected($event)"
+              hidden
+            />
+            <button
+              type="button"
+              (click)="fileInput.click()"
+              class="w-full h-10 text-sm font-medium text-[#2A5CAA] border border-blue-600 rounded-md hover:bg-blue-50"
+            >
               Select File
             </button>
-            <p *ngIf="selectedFile" class="text-xs text-gray-600 mt-2 truncate">{{ selectedFile.name }}</p>
+            <p *ngIf="selectedFile" class="text-xs text-gray-600 mt-2 truncate">
+              {{ selectedFile.name }}
+            </p>
           </div>
           <div class="text-center">
-            <button type="button" (click)="uploadBulkFile()" [disabled]="!selectedFile || uploadingFile"
-              class="w-full h-10 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700 disabled:opacity-50">
+            <button
+              type="button"
+              (click)="uploadBulkFile()"
+              [disabled]="!selectedFile || uploadingFile"
+              class="w-full h-10 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700 disabled:opacity-50"
+            >
               {{ uploadingFile ? "Uploading..." : "Upload File" }}
             </button>
           </div>
         </div>
-        <p class="text-center text-xs text-gray-500 mt-6">OR fill the form manually below</p>
+        <p class="text-center text-xs text-gray-500 mt-6">
+          OR fill the form manually below
+        </p>
       </div>
     </div>
 
@@ -70,13 +121,22 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-4 pb-2">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === "view" ? "View File Configuration" : mode === "edit" ? "Edit File Configuration" : 
-          "New File Configuration" }}
+          {{
+            mode === "view"
+              ? "View File Configuration"
+              : mode === "edit"
+                ? "Edit File Configuration"
+                : "New File Configuration"
+          }}
         </h3>
         <p class="text-xs text-gray-500">
-          {{ mode === 'view' ? 'View File Configuration details' : mode === 'edit' ? 
-          'Fill in the form below to update File Configuration' : 
-          'Fill in the form below to create a new File Configuration' }}
+          {{
+            mode === "view"
+              ? "View File Configuration details"
+              : mode === "edit"
+                ? "Fill in the form below to update File Configuration"
+                : "Fill in the form below to create a new File Configuration"
+          }}
         </p>
       </div>
       <div class="px-6 pt-2 pb-6">
@@ -84,20 +144,33 @@
           <!-- ROW 1 -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">File Name*</label>
-              <input formControlName="fileName" [readonly]="mode === 'view'" type="text" placeholder="Enter File Name"
-                class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >File Name*</label
+              >
+              <input
+                formControlName="fileName"
+                [readonly]="mode === 'view'"
+                type="text"
+                placeholder="Enter File Name"
+                class="w-full h-10 px-3 text-sm text-gray-600 border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
             </div>
             <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">File Extension*</label>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >File Extension*</label
+              >
               <div class="relative flex items-center">
-
-                <mat-select formControlName="fileExtension" placeholder="Select File Extension">
-                  <mat-option *ngFor="let extension of fileExtensions" [value]="extension">
+                <mat-select
+                  formControlName="fileExtension"
+                  placeholder="Select File Extension"
+                >
+                  <mat-option
+                    *ngFor="let extension of fileExtensions"
+                    [value]="extension"
+                  >
                     {{ extension }}
                   </mat-option>
                 </mat-select>
-
               </div>
             </div>
           </div>
@@ -105,9 +178,14 @@
           <!-- ROW 2 -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">File Type*</label>
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >File Type*</label
+              >
               <div class="relative flex items-center">
-                <mat-select formControlName="fileType" placeholder="Select File Type">
+                <mat-select
+                  formControlName="fileType"
+                  placeholder="Select File Type"
+                >
                   <mat-option *ngFor="let type of fileTypes" [value]="type">
                     {{ type }}
                   </mat-option>
@@ -118,49 +196,79 @@
             <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_GL_MAINTENANCE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">GL Account*</label>
               <div class="relative flex items-center">
-                <mat-select formControlName="glMaintenanceId" [disabled]="mode === 'view'"
-                  placeholder="Select GL account">
+                <mat-select
+                  formControlName="glMaintenanceId"
+                  [disabled]="mode === 'view'"
+                  placeholder="Select GL account"
+                >
                   <mat-option *ngFor="let gl of glAccounts" [value]="gl.id">
                     {{ gl.name }} <span *ngIf="gl.code">({{ gl.code }})</span>
                   </mat-option>
                 </mat-select>
               </div>
             </div>
-
-          
           </div>
 
-            <!-- ROW 3 -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div class="mb-4">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Source Type*</label>
-                <div class="relative flex items-center">
-
-                  <mat-select formControlName="sourceType" placeholder="Select Source Type">
-                    <mat-option *ngFor="let type of SourceTypes" [value]="type">
-                      {{ type }}
-                    </mat-option>
-                  </mat-select>
-                </div>
-              </div>
-
-              <div class="mb-4">
-                <label class="block text-xs font-medium text-gray-600 mb-1">File Date Format*</label>
-                <div class="relative flex items-center">
-
-                  <mat-select formControlName="fileDateFormat" placeholder="Select Date Format">
-                    <mat-option *ngFor="let format of dateFormats" [value]="format">
-                      {{ format }}
-                    </mat-option>
-                  </mat-select>
-                </div>
+          <!-- ROW 3 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1"
+                >Source Type*</label
+              >
+              <div class="relative flex items-center">
+                <mat-select
+                  formControlName="sourceType"
+                  placeholder="Select Source Type"
+                >
+                  <mat-option *ngFor="let type of SourceTypes" [value]="type">
+                    {{ type }}
+                  </mat-option>
+                </mat-select>
               </div>
             </div>
 
+            <div class="mb-4">
+              <div class="grid grid-cols-12 gap-3 items-end">
+                <div class="col-span-2">
+                  <label class="flex items-center gap-2 cursor-pointer h-10">
+                    <input
+                      type="checkbox"
+                      formControlName="fileHasDate"
+                      class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                    />
+                    <span class="text-xs font-medium text-gray-600"
+                      >File name has date</span
+                    >
+                  </label>
+                </div>
 
-            
-              <!-- ROW 2b: DYNAMIC SESSION FIELD — shown only when the selected GL has sessions -->
-            <!-- <div *ngIf="hasSessions || loadingSessions" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div
+                  class="col-span-10"
+                  *ngIf="configForm.get('fileHasDate')?.value"
+                >
+                  <label class="block text-xs font-medium text-gray-600 mb-1"
+                    >File Date Format*</label
+                  >
+                  <div class="relative flex items-center">
+                    <mat-select
+                      formControlName="fileDateFormat"
+                      placeholder="Select Date Format"
+                    >
+                      <mat-option
+                        *ngFor="let format of dateFormats"
+                        [value]="format"
+                      >
+                        {{ format }}
+                      </mat-option>
+                    </mat-select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 2b: DYNAMIC SESSION FIELD — shown only when the selected GL has sessions -->
+          <!-- <div *ngIf="hasSessions || loadingSessions" class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div class="mb-4">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Session*</label>
                 <div class="relative flex items-center">
@@ -182,32 +290,44 @@
               </div>
             </div> -->
 
-            <!-- STATUS -->
-            <div *ngIf="mode !== 'add'" class="bg-gray-50 rounded-md p-4">
-              <ng-container *ngIf="mode === 'edit'; else viewStatus">
-                <label class="flex items-center gap-2 text-sm text-gray-700">
-                  <input type="checkbox" formControlName="status"
-                    class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500" />
-                  Active Status
-                </label>
-              </ng-container>
-              <ng-template #viewStatus>
-                <p class="text-sm text-gray-700">Status: {{ getStatusText(configForm.value.status) }}</p>
-              </ng-template>
-            </div>
+          <!-- STATUS -->
+          <div *ngIf="mode !== 'add'" class="bg-gray-50 rounded-md p-4">
+            <ng-container *ngIf="mode === 'edit'; else viewStatus">
+              <label class="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  formControlName="status"
+                  class="w-4 h-4 text-[#2A5CAA] border-gray-300 rounded focus:ring-blue-500"
+                />
+                Active Status
+              </label>
+            </ng-container>
+            <ng-template #viewStatus>
+              <p class="text-sm text-gray-700">
+                Status: {{ getStatusText(configForm.value.status) }}
+              </p>
+            </ng-template>
+          </div>
 
-            <!-- ACTION BUTTONS -->
-            <div class="flex justify-end gap-4">
-              <button type="button" (click)="onCancel()"
-                class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition">
-                Cancel
-              </button>
-              <button *ngIf="mode !== 'view'" type="button" (click)="onSubmit()"
-                [disabled]="loading || !configForm.valid"
-                class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 transition">
-                {{ mode === "edit" ? "Update" : "Submit" }}
-              </button>
-            </div>
+          <!-- ACTION BUTTONS -->
+          <div class="flex justify-end gap-4">
+            <button
+              type="button"
+              (click)="onCancel()"
+              class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition"
+            >
+              Cancel
+            </button>
+            <button
+              *ngIf="mode !== 'view'"
+              type="button"
+              (click)="onSubmit()"
+              [disabled]="loading || !configForm.valid"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 transition"
+            >
+              {{ mode === "edit" ? "Update" : "Submit" }}
+            </button>
+          </div>
         </form>
       </div>
     </div>
