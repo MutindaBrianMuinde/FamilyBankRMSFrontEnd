@@ -374,6 +374,12 @@ ngOnInit(): void {
   }
 
   private resetConditionForm(): void {
+
+
+ this.conditionForm.get('operator')?.enable({ emitEvent: false });
+  this.conditionForm.get('fieldB')?.enable({ emitEvent: false });
+  this.conditionForm.get('literalValue')?.enable({ emitEvent: false });
+
     this.conditionForm.reset({
       sequenceOrder: this.conditionsPreview.length,
       operationType: '',
