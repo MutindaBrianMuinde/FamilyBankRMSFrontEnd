@@ -5,7 +5,7 @@
       <div>
         <div class="flex items-center gap-3">
           <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
-            {{ selectedReconType }} Reconciliation
+            {{ (selectedReconType || '') | titlecase }} Reconciliation
           </h2>
           <span *ngIf="isManagementView"
             class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
