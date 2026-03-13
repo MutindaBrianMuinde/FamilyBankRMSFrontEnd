@@ -14,6 +14,7 @@ import { TransactionProfileComponent } from '../transaction-profile/transaction-
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { VarianceProfileComponent } from '../variance-profile/variance-profile.component';
 
 interface Card {
   title: string;
@@ -100,9 +101,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: any) => this.viewRecords(row),
+      onClick: (row: any) => this.viewTransactionProfile(row),
     },
   ];
+
+  varianceActions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) => this.viewVarianceProfile(row),
+    },
+  ]
 
   glTableActions = [
     {
@@ -271,7 +280,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // Check if navigated from recon management with state data
     if (state?.reconDate && state?.moduleName && state?.navigationId) {
       console.log('Received navigation state:', state);
-      
+
       // Enable view-only mode
       this.isViewOnlyMode = true;
 
@@ -344,7 +353,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentPage = 0;
 
     //If Variance is selected while in single-gl Mode
-    if(tab === 'Variance') {
+    if (tab === 'Variance') {
       this.computeVariance();
       return;
     }
@@ -384,7 +393,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       email: this.tokenStorageService.getUser().email,
       moduleTypeId: this.selectedModuleTypeId,
       statusClassificationName: this.activeTab,
-      allColumns: ['select',...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
+      allColumns: ['select', ...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
       columnPreference: this.columnReference[this.activeTab]  // A list of configured columns... mark this ones as checked
     }
   }
@@ -426,7 +435,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedModuleFields: string[] = [];
   //In Multi GL Mode, parse the columns to the method
   updateColumns(selectedModuleFields?: string[]) {
-  
+
     this.selectedModuleFields = selectedModuleFields ?? this.columnReference[this.activeTab] ?? this.defaultColumns ?? []
 
     // Remove 'select' column in view-only mode
@@ -447,8 +456,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   toTitleCase(value: string): string {
     return value
-      .replace(/([A-Z])/g, ' $1')   
-      .replace(/^./, str => str.toUpperCase()) 
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/^./, str => str.toUpperCase())
       .trim();
   }
 
@@ -478,13 +487,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
     this.currentSelectedDate = this.selectedProcessingDate;
     this.selectedModuleTypeId = Number(moduleTypeId);
-    
+
     // Set selectedSessionId from form
     if (sessionId) {
       this.selectedSessionId = Number(sessionId);
     }
 
-    const body: InitReconPayload  = {
+    const body: InitReconPayload = {
       moduleTypeId: this.selectedModuleTypeId,
       reconDate: this.selectedProcessingDate
     };
@@ -602,8 +611,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       //Do HTTP Request and await response
       const response = await firstValueFrom(
         this.reconciliationService
-        .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
-        .pipe(takeUntil(this.subject))
+          .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
+          .pipe(takeUntil(this.subject))
       )
 
       //Run on Success
@@ -670,7 +679,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.statuses = [];
     }
   }
-  
+
   //Fetch Transaction for selected status
   async getTransactionsByStatus(status: string) {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
@@ -719,7 +728,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           .pipe(takeUntil(this.subject))
       )
       const rows = response?.entity?.content ?? [];
-      console.log('httum', rows)      
+      console.log('httum', rows)
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
 
@@ -887,7 +896,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.snackbar.alertError('Please select module, recon and date first');
       return;
     }
-    
+
     if (card.statusKey) {
       this.generateExcelReport(card);
     } else {
@@ -909,11 +918,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         cancelText: 'Cancel',
       }
     });
-    
+
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         const params = new HttpParams()
-          .set("date", this.selectedProcessingDate)  
+          .set("date", this.selectedProcessingDate)
           .set("moduleId", this.selectedModuleTypeId)
           .set("status", status)
         console.log("Parameters for Excel report generation:", params);
@@ -958,11 +967,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         cancelText: 'Cancel',
       }
     });
-    
+
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         const params = new HttpParams()
-          .set("reconDate", this.selectedProcessingDate)  
+          .set("reconDate", this.selectedProcessingDate)
           .set("moduleTypeId", this.selectedModuleTypeId)
         console.log("Parameters for Excel report generation:", params);
         this.reconService.generateSummaryExcelReport(params).subscribe({
@@ -994,7 +1003,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  viewRecords(row: any) {
+  viewTransactionProfile(row: any) {
     const dialogRef = this.dialog.open(TransactionProfileComponent, {
       width: '30%',
       height: '100vh',
@@ -1009,6 +1018,21 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     })
   }
 
+  viewVarianceProfile(varianceDetails: any) {
+    console.log("Variance Details", varianceDetails);
+    if(varianceDetails == null) return
+    const dialogRef = this.dialog.open(VarianceProfileComponent, {
+      width: '70vw',
+      height: '90vh',
+      data: varianceDetails
+    })
+
+    dialogRef.afterClosed().subscribe(result => {
+      console.log('Dialog closed', result);
+    });
+  }
+  
+
   setDefaultCards(): void {
     this.cardList = this.moduleCards['default']();
     this.distributeCards();
@@ -1019,13 +1043,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
-  rebuildTabs(){
-    if(this.selectedModuleType){
-      if(this.moduleMode === 'single-gl'){
-        const tabs = this.selectedModuleType.varianceCheck ? ['Variance',...this.defaultTabs] : this.defaultTabs;
-      this.allStatusTabs = [...tabs, ...this.moduleStatuses.map((status: any) => status.statusName)]
+  rebuildTabs() {
+    if (this.selectedModuleType) {
+      if (this.moduleMode === 'single-gl') {
+        const tabs = this.selectedModuleType.varianceCheck ? ['Variance', ...this.defaultTabs] : this.defaultTabs;
+        this.allStatusTabs = [...tabs, ...this.moduleStatuses.map((status: any) => status.statusName)]
       } else {
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ? ['Variance',...this.multiGLModuleTabs] : this.multiGLModuleTabs;
+        this.allStatusTabs = this.selectedModuleType.varianceCheck ? ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
     }
     this.changeDetector.detectChanges();
@@ -1055,7 +1079,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // Find the selected session details
     const selectedSession = this.sessions.find(s => s.id === sessionId);
     this.selectedSessionId = sessionId;
-    
+
     console.log('Session changed:', {
       sessionId, sessionName: selectedSession?.sessionName,
       moduleTypeId: this.selectedModuleTypeId, moduleName: selectedModule?.name
@@ -1128,7 +1152,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   getModules(): void {
     //Reset ID if empty
-    if(this.moduleTypeName === ''){
+    if (this.moduleTypeName === '') {
       this.dateForm.get('moduleTypeId')?.setValue(null);
     }
     this.isLoading = true;
@@ -1256,6 +1280,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   selectedMultiGLTab: string = 'Variance';
   onMultiGLTabChange(tab: string) {
     this.selectedMultiGLTab = tab;
+    this.activeTab = tab;
+    this.tableData = [];
+    this.reconTable?.selection.clear();
+    this.currentPage = 0;
+
     console.log("selectedMultiGLTab", this.selectedMultiGLTab);
     if (this.selectedMultiGLTab === 'Variance') {
       this.computeVariance();
@@ -1273,6 +1302,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     //Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
     this.displayedActions = []
+    this.actions = this.varianceActions
     const params = {
       moduleTypeId: this.selectedModuleTypeId,
       date: this.selectedProcessingDate,

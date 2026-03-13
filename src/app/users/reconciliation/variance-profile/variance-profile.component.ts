@@ -16,35 +16,32 @@ export class VarianceProfileComponent {
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log("Data", this.data);
-    this.varianceDetails = this.data
-  }
+    this.varianceDetails = {
+      glName: data.glName,
+      statmentAccountNumber: data.statementAccountNumber,
+      glNumber: data.glNumber,
+      currency: data.currency,
+      sourceVariance: data.sourceVariance,
+      destinationVariance: data.destinationVariance,
+      netComputedVariance: data.netComputedVariance,
+      leftData: {
+        prevSourceClosingBal: data.prevSourceClosingBal,
+        currentSourceClosingBal: data.currentSourceClosingBal,
+        currentSourceDebits: data.currentSourceDebits,
+        currentSourceCredits: data.currentSourceCredits,
+        sourceDebitsCarriedForward: data.sourceDebitsCarriedForward,
+        sourceCreditsCarriedForward: data.sourceCreditsCarriedForward,
+      },
+      rightData: {
+        prevDestinationClosingBal: data.prevDestinationClosingBal,
+        currentDestinationClosingBal: data.currentDestinationClosingBal,
+        currentDestinationDebits: data.currentDestinationDebits,
+        currentDestinationCredits: data.currentDestinationCredits,
+        destinationDebitsCarriedForward: data.destinationDebitsCarriedForward,
+        destinationCreditsCarriedForward: data.destinationCreditsCarriedForward,
+      },
 
-  dummy = {
-    glName: 'CBK',
-    currency: 'Kes',
-    sourceVariance: 0,
-    destinationVariance: 0,
-    netComputedVariance: 0,
-
-    leftData: {
-      glNumber: '11124342232323',
-      prevSourceClosingBal: 0,
-      currentSourceClosingBal: 0,
-      currentSourceDebits: 0,
-      currentSourceCredits: 0,
-      sourceDebitsCarriedForward: 0,
-      sourceCreditsCarriedForward: 0,
-    },
-    rightData: {
-      statementAccountNumber: '898989823',
-      prevDestinationClosingBal: 0,
-      currentDestinationClosingBal: 0,
-      currentDestinationDebits: 0,
-      currentDestinationCredits: 0,
-      destinationDebitsCarriedForward: 0,
-      destinationCreditsCarriedForward: 0,
-    },
-
+    }
   }
 
   onClose() {
