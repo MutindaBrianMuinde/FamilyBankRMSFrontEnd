@@ -242,9 +242,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   // Add this property at the top of your component class
   isViewOnlyMode: boolean = false;
+  isManagementView: boolean = false;
   private pendingViewState: ViewOnlyState | null = null;
 
   ngOnInit(): void {
+    this.isManagementView = this.router.url.includes('/reconciliation-dashboard/mgt');
+
     this.dateForm = new FormGroup({
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),

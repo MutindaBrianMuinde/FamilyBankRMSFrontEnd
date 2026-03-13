@@ -50,7 +50,7 @@ export class ReconManagementComponent implements OnInit {
       icon: "visibility",
       onClick: (row: any) => {
         this.router.navigate(
-          ["/users/reconciliation-dashboard"],
+          ["/users/reconciliation-dashboard/mgt"],
           {
             state: {
               reconType: row.reconType,
@@ -71,7 +71,7 @@ export class ReconManagementComponent implements OnInit {
       reconDate: row.reconDate,
     };
 
-    this.router.navigate(['/users/reconciliation-dashboard'], { state: stateData });
+    this.router.navigate(['/users/reconciliation-dashboard/mgt'], { state: stateData });
   }
 
   tableHeaderButtons = [

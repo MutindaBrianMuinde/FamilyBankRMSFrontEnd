@@ -3,11 +3,17 @@
     <!-- Page Header -->
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
-          {{ selectedReconType }} Reconciliation
-        </h2>
+        <div class="flex items-center gap-3">
+          <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
+            {{ selectedReconType }} Reconciliation
+          </h2>
+          <span *ngIf="isManagementView"
+            class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+            Mgt View
+          </span>
+        </div>
         <p class="text-sm text-gray-500">
-          Manage {{ selectedReconType }} Reconciliation
+          {{ isManagementView ? 'Viewing this reconciliation from Recon Management' : 'Manage ' + selectedReconType + ' Reconciliation' }}
         </p>
       </div>
 
@@ -116,7 +122,9 @@
     <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
       <div class="flex items-center gap-2">
         <span class="text-blue-600">ℹ️</span>
-        <span class="text-sm text-blue-800">You are viewing a read-only snapshot of this reconciliation.</span>
+        <span class="text-sm text-blue-800">
+          {{ isManagementView ? 'You are viewing a read-only reconciliation from Recon Management.' : 'You are viewing a read-only snapshot of this reconciliation.' }}
+        </span>
       </div>
     </div>
 
