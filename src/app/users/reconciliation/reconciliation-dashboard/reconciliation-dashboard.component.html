@@ -13,7 +13,7 @@
           </span>
         </div>
         <p class="text-sm text-gray-500">
-          {{ isManagementView ? 'Viewing this reconciliation from Recon Management' : 'Manage ' + selectedReconType + ' Reconciliation' }}
+          {{ isManagementView ? 'Recon Management view' : 'Manage ' + selectedReconType + ' Reconciliation' }}
         </p>
       </div>
 
@@ -119,14 +119,14 @@
       </ng-template>
     </div>
 
-    <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+    <!-- <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
       <div class="flex items-center gap-2">
         <span class="text-blue-600">ℹ️</span>
         <span class="text-sm text-blue-800">
           {{ isManagementView ? 'You are viewing a read-only reconciliation from Recon Management.' : 'You are viewing a read-only snapshot of this reconciliation.' }}
         </span>
       </div>
-    </div>
+    </div> -->
 
     <!--Single-GL Module  Tabs -->
 
