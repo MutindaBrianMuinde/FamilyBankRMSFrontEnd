@@ -103,8 +103,9 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   contextMenuPosition = { x: "0px", y: "0px" };
 
   columns = [
-    { label: "Policy Name", field: "policyName" },
-    { label: "Description", field: "policyDescription" },
+    { label: "#", field: "index" },
+    { label: "Policy Name", field: "policyName", width: "20ch" },
+    { label: "Description", field: "policyDescription", width: "20ch" },
     { label: "Status", field: "policyStatus", type: "badge" },
   ];
 

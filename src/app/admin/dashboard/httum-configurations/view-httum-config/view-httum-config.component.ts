@@ -2,6 +2,7 @@ import { HttpParams } from '@angular/common/http';
 import { Component, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ViewTab, ViewDetailsComponent } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from 'src/app/users/services/service.service';
@@ -13,6 +14,7 @@ import { ServiceService } from 'src/app/users/services/service.service';
   styleUrl: './view-httum-config.component.sass',
 })
 export class ViewHttumConfigComponent {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   
   httumConfig: any;
@@ -96,6 +98,7 @@ export class ViewHttumConfigComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_HTTUM_CONFIGURATION,
         onClick: () => this.editHttumConfig()
       }
     ];

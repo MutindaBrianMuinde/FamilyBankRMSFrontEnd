@@ -639,7 +639,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
     this.showApiConfiguration = sourceType === SourceType.API;
 
     if (!this.showApiConfiguration) {
-      // Keep sourceType, reconFileConfigId, and status - remove others
       Object.keys(this.mainForm.controls).forEach((key) => {
         if (key !== "sourceType" && key !== "status" && key !== "reconFileConfigId") {
           this.mainForm.removeControl(key);
