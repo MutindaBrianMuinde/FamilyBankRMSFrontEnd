@@ -252,17 +252,13 @@ export class ManageAccessPolicyComponent {
   }
 
   //Handle Permission Selection from the Table
-  handlePermissionSelection(selectedPermissions: any | boolean) {
-
+  handlePermissionSelection(selectedPermissions: Set<String>) {
     if (selectedPermissions) {
       this.selectedPermissions = Array.from(selectedPermissions)
       console.log(" Received Selected Permissions", this.selectedPermissions);
       this.accessPolicyForm.get('permissionIds')?.setValue(this.selectedPermissions);
       this.accessPolicyForm.get('allPermissions')?.setValue(false);
-    } else if ((typeof selectedPermissions === 'boolean') && selectedPermissions === true) {
-      this.accessPolicyForm.get('permissionIds')?.setValue([]);
-      this.accessPolicyForm.get('allPermissions')?.setValue(true);
-    }
+    } 
   }
 
   //Submit Access Policy
