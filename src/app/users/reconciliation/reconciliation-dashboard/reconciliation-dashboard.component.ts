@@ -149,7 +149,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   allStatusTabs: string[] = [...this.defaultTabs]
 
   //Multiple-GL Module Settings
-  multiGLModuleTabs: string[] = ['Variance','Reconciliation']
+  multiGLModuleTabs: string[] = ['Reconciliation']
   varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'sourceVariance', 'destinationVariance', 'netComputedVariance'];
   reconTabColumns: string[] = ['glName', 'glNumber', 'moduleTypeName']; //From this list, append reconstatuses + Actions
 
@@ -1280,7 +1280,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     try {
       const response = await firstValueFrom(
-        this.reconService.computeVariance(params)
+        this.reconService.computeVariance(params, true)
           .pipe(takeUntil(this.subject))
       )
 
