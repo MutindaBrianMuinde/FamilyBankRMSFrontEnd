@@ -9,7 +9,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dial
 })
 export class VarianceProfileComponent {
 
-  dialogTitle: string = 'Variance'
+  dialogTitle: string = 'Variance Details'
   varianceDetails: any;
   constructor(
     private dialogRef: MatDialogRef<VarianceProfileComponent>,
