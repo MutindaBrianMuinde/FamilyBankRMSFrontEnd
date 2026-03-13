@@ -59,6 +59,14 @@ interface ReconStatus {
   key: string;
 }
 
+interface ViewOnlyState {
+  reconType?: string;
+  moduleName?: string;
+  reconDate?: string;
+  sessionId?: number;
+  navigationId?: number;
+}
+
 interface DynamicCard extends Card {
   statusKey?: string;
 }
@@ -235,8 +243,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   // Add this property at the top of your component class
   isViewOnlyMode: boolean = false;
+  isManagementView: boolean = false;
+  private pendingViewState: ViewOnlyState | null = null;
 
   ngOnInit(): void {
+    this.isManagementView = this.router.url.includes('/reconciliation-dashboard/mgt');
+
     this.dateForm = new FormGroup({
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
@@ -266,55 +278,58 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     const navigation = this.router.getCurrentNavigation();
-    const state = navigation?.extras?.state || window.history.state;
+    const state = (navigation?.extras?.state || window.history.state) as ViewOnlyState;
 
     // Check if navigated from recon management with state data
     if (state?.reconDate && state?.moduleName && state?.navigationId) {
-      console.log('Received navigation state:', state);
-      
-      // Enable view-only mode
       this.isViewOnlyMode = true;
-
-      this.selectedProcessingDate = state.reconDate;
-      this.currentSelectedDate = state.reconDate;
-
-      setTimeout(() => {
-        const matchingModule = this.moduleTypes.find(
-          m => m.name === state.moduleName
-        );
-
-        if (matchingModule) {
-          this.selectedModuleType = matchingModule; // ✅ assign the full module
-          this.selectedModuleTypeId = matchingModule.id;
-
-          this.dateForm.patchValue({
-            reconDate: state.reconDate,
-            moduleTypeId: matchingModule.id,
-            sessionId: state.sessionId || (matchingModule.sessions[0]?.id ?? null)
-          }, { emitEvent: false });
-
-          // Populate sessions
-          this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
-
-          // Disable form controls in view-only mode
-          if (this.isViewOnlyMode) {
-            this.dateForm.disable();
-          }
-
-          // Populate sessions properly
-          if (matchingModule.hasSessions && matchingModule.sessions?.length) {
-            this.sessions = matchingModule.sessions.map(s => ({
-              id: s.id,
-              sessionName: s.sessionName
-            }));
-          } else {
-            this.sessions = [];
-          }
-
-          this.runPostReconLoad();
-        }
-      }, 500);
+      this.selectedReconType = state.reconType || '';
+      this.pendingViewState = state;
+      this.applyViewOnlyState();
     }
+  }
+
+  get viewOnlyModuleName(): string {
+    return this.selectedModuleType?.name || '-';
+  }
+
+  get viewOnlySessionName(): string {
+    const sessionId = this.dateForm.get('sessionId')?.value;
+    return this.sessions.find(session => session.id === sessionId)?.sessionName || '-';
+  }
+
+  get formattedViewOnlyDate(): string {
+    const rawDate = this.dateForm.get('reconDate')?.value || this.selectedProcessingDate;
+    return rawDate ? this._datePipe.transform(rawDate, 'dd MMM yyyy') || '-' : '-';
+  }
+
+  private applyViewOnlyState(): void {
+    if (!this.pendingViewState?.reconDate || !this.pendingViewState?.moduleName || !this.moduleTypes.length) {
+      return;
+    }
+
+    const matchingModule = this.moduleTypes.find(module => module.name === this.pendingViewState?.moduleName);
+    if (!matchingModule) {
+      return;
+    }
+
+    this.selectedModuleType = matchingModule;
+    this.selectedModuleTypeId = matchingModule.id;
+    this.moduleTypeName = matchingModule.name;
+    this.selectedProcessingDate = this.pendingViewState.reconDate;
+    this.currentSelectedDate = this.pendingViewState.reconDate;
+    this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
+
+    this.dateForm.patchValue({
+      reconType: this.pendingViewState.reconType || '',
+      reconDate: this.pendingViewState.reconDate,
+      moduleTypeId: matchingModule.id,
+      sessionId: this.pendingViewState.sessionId || (matchingModule.sessions[0]?.id ?? null)
+    }, { emitEvent: false });
+
+    this.dateForm.disable({ emitEvent: false });
+    this.pendingViewState = null;
+    this.runPostReconLoad();
   }
 
   private distributeCards(): void {
@@ -1158,6 +1173,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             }));
 
           console.log('Fetched modules:', this.moduleTypes);
+          this.applyViewOnlyState();
           this.isLoading = false;
         },
         error: (err) => {
