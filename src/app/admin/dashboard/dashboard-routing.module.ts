@@ -11,7 +11,10 @@ import { HttumRecordsComponent } from "./httum-records/httum-records/httum-recor
 import { AddHttumRecordsComponent } from "./httum-records/dialogs/add-httum-records/add-httum-records.component";
 import { ViewHttumConfigComponent } from "./httum-configurations/view-httum-config/view-httum-config.component";
 import { ViewHttumRecordsComponent } from "./httum-records/view-httum-records/view-httum-records.component";
+import { AuthGuard } from "src/app/core/guard/auth.guard";
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
+const Permissions = PermissionsReference;
 
 const routes: Routes = [
   {
@@ -22,10 +25,17 @@ const routes: Routes = [
   {
     path: "audit-trail",
     component: AuditingComponent,
-  },  
+    canActivate: [AuthGuard],
+    data: { permissions: [Permissions.VIEW_AUDIT_TRAIL] },
+
+  },
   {
     path: "monitoring",
     component: SystemMonitoringComponent,
+    canActivate: [AuthGuard],
+    data: { permissions: [Permissions.VIEW_SYSTEM_HEALTH] },
+
+
   },
   {
     path: 'httum-config',
@@ -35,21 +45,23 @@ const routes: Routes = [
       { path: 'view/:id', component: ViewHttumConfigComponent }
     ]
   },
-  { path: 'httum-config/:mode/:id', 
+  {
+    path: 'httum-config/:mode/:id',
     component: AddHttumConfigComponent,
     data: {
       title: 'Edit HTTUM Configuration'
     }
   },
   {
-    path: 'httum-records', 
+    path: 'httum-records',
     children: [
       { path: '', component: HttumRecordsComponent },
       { path: 'add', component: AddHttumRecordsComponent },
       { path: 'view/:id', component: ViewHttumRecordsComponent }
     ]
   },
-  { path: 'httum-records/:mode/:id', 
+  {
+    path: 'httum-records/:mode/:id',
     component: AddHttumRecordsComponent,
     data: {
       title: 'Edit HTTUM Records'
