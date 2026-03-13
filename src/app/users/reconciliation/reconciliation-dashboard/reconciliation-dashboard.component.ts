@@ -160,7 +160,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Reconciliation']
   varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'sourceVariance', 'destinationVariance', 'netComputedVariance'];
-  reconTabColumns: string[] = ['glName', 'glNumber', 'moduleTypeName']; //From this list, append reconstatuses + Actions
+  reconTabColumns: string[] = ['glNumber', 'glName',  'matched', 'exceptions']; //From this list, append reconstatuses + Actions
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -569,6 +569,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     //     }
     //   });
   }
+  multiGLModuleAnalytics: any;
 
   getTransactionAnalytics() {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
@@ -585,7 +586,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           if (!analytics) {
             this.resetAnalytics();
             return;
-          }
+          } 
+          //Single GL Module
+            else if (res?.entity?.length === 1){
+
+            }
+            //Multi-gl module
+            else if (res?.entity?.length > 1){
+              this.multiGLModuleAnalytics = res;
+              // this.totalElements = response?.entity?.totalElements ?? 0;
+            }
 
           const distinctStatuses = analytics.distinctStatuses || [];
 
@@ -1379,31 +1389,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     this.updateColumns(this.reconTabColumns)
     this.displayedActions = this.glTableActions
-
-    const params = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
-      // .set('status', this.defaultTabsStatus(status))
-      .set('status', '*')
-      .set('page', this.currentPage.toString())
-      .set('size', this.pageSize.toString());
-
-    try {
-      const response = await firstValueFrom(
-        this.reconService.getByStatus(params)
-          .pipe(takeUntil(this.subject))
-      )
-
-      const rows = response?.entity?.content ?? [];
-      this.tableData = rows;
-      this.totalElements = response?.entity?.totalElements ?? 0;
-
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    } finally {
-
-    }
+    this.tableData = this.multiGLModuleAnalytics?.entity.map((row: any)=> {
+      return {
+        glName: row.glName,
+        glNumber: row.glMaintenanceId,
+        exceptions: row.statusBreakdown.Exception.count,
+        matched: row.statusBreakdown.Match.count,
+      }
+    })
+   
   }
 
   //Route User to GL Recon Analytics Page
