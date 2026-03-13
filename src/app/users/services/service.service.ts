@@ -147,9 +147,9 @@ export class ServiceService {
     return this._http.post<any>(url, null, { params: httpParams }).pipe(this.handleResponse({showSuccess}));
   }
   //Get Variance computed on specific Dates
-  public getVariancebyDate(params: { moduleTypeId: any, date: any, page: number, size: number }): Observable<any> {
+  public getVariancebyDate(params: { moduleTypeId: any, date: any, page: number, size: number }, showSuccess: boolean = true): Observable<any> {
     const url = `${environment.baseUrl}/api/v1/variance-calculation/fetch-by-date`
-    return this._http.get<any>(url, { params })
+    return this._http.get<any>(url, { params }).pipe(this.handleResponse({showSuccess}));
   }
 
   //Get Variance History

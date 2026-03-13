@@ -402,7 +402,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-    this.getCheckedExists();
+    await this.getCheckedExists();
     this.getTransactionAnalytics();
     // this.getTransactionsByStatus('All Records');
 
@@ -522,7 +522,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
   }
 
-  getCheckedExists() {
+  async getCheckedExists() {
     this.checkedExists = false;
 
     const sessionId = this.dateForm.get('sessionId')?.value || this.selectedSessionId;
@@ -534,23 +534,40 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       params = params.set('sessionId', sessionId.toString());
     }
     console.log('params', params)
-    this.reconService.checkExists(params)
-      .pipe(takeUntil(this.subject))
-      .subscribe({
-        next: (res) => {
-          console.log('checkExists response:', res);
 
-          if (res && res.message && res.message.toLowerCase().includes("true")) {
+    try{
+      const response = await firstValueFrom(
+        this.reconService.checkExists(params)
+          .pipe(takeUntil(this.subject))
+      )
+
+       if (response && response.message && response.message.toLowerCase().includes("true")) {
             this.checkedExists = true;
           } else {
             this.checkedExists = false;
           }
-        },
-        error: (err) => {
-          console.log("No data", err);
+
+    } catch(error){
           this.checkedExists = false;
-        }
-      });
+
+    }
+    // this.reconService.checkExists(params)
+    //   .pipe(takeUntil(this.subject))
+    //   .subscribe({
+    //     next: (res) => {
+    //       console.log('checkExists response:', res);
+
+    //       if (res && res.message && res.message.toLowerCase().includes("true")) {
+    //         this.checkedExists = true;
+    //       } else {
+    //         this.checkedExists = false;
+    //       }
+    //     },
+    //     error: (err) => {
+    //       console.log("No data", err);
+    //       this.checkedExists = false;
+    //     }
+    //   });
   }
 
   getTransactionAnalytics() {
@@ -1020,7 +1037,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   viewVarianceProfile(varianceDetails: any) {
     console.log("Variance Details", varianceDetails);
-    if(varianceDetails == null) return
+    if (varianceDetails == null) return
     const dialogRef = this.dialog.open(VarianceProfileComponent, {
       width: '70vw',
       height: '90vh',
@@ -1031,7 +1048,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       console.log('Dialog closed', result);
     });
   }
-  
+
 
   setDefaultCards(): void {
     this.cardList = this.moduleCards['default']();
@@ -1303,25 +1320,54 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns(this.varianceTabColumns)
     this.displayedActions = []
     this.actions = this.varianceActions
-    const params = {
-      moduleTypeId: this.selectedModuleTypeId,
-      date: this.selectedProcessingDate,
-    };
 
-    try {
-      const response = await firstValueFrom(
-        this.reconService.computeVariance(params, true)
-          .pipe(takeUntil(this.subject))
-      )
 
-      const rows = response?.entity ?? [];
-      this.tableData = rows;
-      this.totalElements = response?.entity?.totalElements ?? 0;
+    if (this.checkedExists) {
+    console.log("Recon was already done, GET Variance Don't Compute");
+      const params = {
+        moduleTypeId: this.selectedModuleTypeId,
+        date: this.selectedProcessingDate,
+        page: this.page,
+        size: this.pageSize
+      };
+      try {
+        const response = await firstValueFrom(
+          this.reconService.getVariancebyDate(params, true)
+            .pipe(takeUntil(this.subject))
+        )
 
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    } finally {
+        const rows = response?.entity?.data ?? [];
+        this.tableData = rows;
+        this.totalElements = response?.entity?.totalElements ?? 0;
+
+      } catch (error) {
+        console.error("Error", error);
+        this.isLoading = false;
+      } finally {
+      }
+    }
+    //If Recon was already done, GET Variance Don't Compute
+    else {
+      console.log('Recon was not done, Compute Variance');
+      try {
+        const params = {
+          moduleTypeId: this.selectedModuleTypeId,
+          date: this.selectedProcessingDate,
+        };
+        const response = await firstValueFrom(
+          this.reconService.computeVariance(params, true)
+            .pipe(takeUntil(this.subject))
+        )
+
+        const rows = response?.entity ?? [];
+        this.tableData = rows;
+        this.totalElements = response?.entity?.totalElements ?? 0;
+
+      } catch (error) {
+        console.error("Error", error);
+        this.isLoading = false;
+      } finally {
+      }
     }
 
   }
