@@ -8,7 +8,9 @@ export enum SourceType {
   EMAIL = "EMAIL",
   SFTP = "SFTP",
   API = "API",
+  LOCAL = "LOCAL",
   DATABASE = "DATABASE",
+
 }
 
 interface FileSource {
@@ -48,9 +50,7 @@ export class AddSchedulerComponent {
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
 
-  isOpen = false;
-  selectedTime = '';
-  timeList: string[] = [];
+
 
   constructor(
     private fb: UntypedFormBuilder,
@@ -58,7 +58,6 @@ export class AddSchedulerComponent {
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
   ) {
-    this.generateTimes();
   }
 
   ngOnInit(): void {
@@ -99,26 +98,6 @@ export class AddSchedulerComponent {
         );
       },
     });
-  }
-
-  toggleDropdown() {
-    this.isOpen = !this.isOpen;
-  }
-
-  selectTime(t: string) {
-    this.selectedTime = t;
-    this.mainForm.get('inputTime')?.setValue(t);
-    this.isOpen = false;
-  }
-
-  generateTimes() {
-    for (let h = 0; h < 24; h++) {
-      for (let m = 0; m < 60; m += 30) {
-        const hh = h.toString().padStart(2, '0');
-        const mm = m.toString().padStart(2, '0');
-        this.timeList.push(`${hh}:${mm}`);
-      }
-    }
   }
 
   onSourceTypeChange(): void {

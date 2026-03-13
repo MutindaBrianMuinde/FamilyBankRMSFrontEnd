@@ -42,29 +42,12 @@
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Cron Expression -->
-                    <div>
+                    <!-- <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Cron Expression*</label>
                         <input formControlName="cronExpression" type="text" placeholder="e.g., 0 0 * * *"
                             class="w-full h-10 px-3 text-sm border text-gray-600 border-gray-300 rounded-md" />
-                    </div>
-                    <!-- Input Time -->
-                    <div class="relative w-full">
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Upload Time</label>
-                        <input type="text" placeholder="Select upload time" readonly [value]="selectedTime"
-                            (click)="toggleDropdown()"
-                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-600 cursor-pointer focus:ring-2 focus:ring-blue-500" />
-
-                        <ul *ngIf="isOpen"
-                            class="absolute z-50 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-40 overflow-auto">
-                            <li *ngFor="let t of timeList" (click)="selectTime(t)"
-                                class="px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 cursor-pointer">
-                                {{ t }}
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Frequency -->
+                    </div> -->
+                     <!-- Frequency -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Frequency*</label>
                         <mat-select formControlName="frequency" placeholder="Select Frequency">
@@ -72,9 +55,21 @@
                             <mat-option value="WEEKLY">Weekly</mat-option>
                             <mat-option value="MONTHLY">Monthly</mat-option>
                             <mat-option value="HOURLY">Hourly</mat-option>
-                            <mat-option value="CUSTOM">Custom</mat-option>
+                            <!-- <mat-option value="CUSTOM">Custom</mat-option> -->
                         </mat-select>
                     </div>
+                    <!-- Input Time -->
+                    <div class="w-full">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Upload Time</label>
+                        <input formControlName="inputTime" type="time" step="1800"
+                            class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
+                        <div *ngIf="mainForm.get('inputTime')?.invalid && mainForm.get('inputTime')?.touched" class="text-xs text-red-600 mt-1">
+                            Upload time is required
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
                     <!-- Custom Regex -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Custom Regex</label>
