@@ -74,6 +74,8 @@ const admin = [
           permissions.EDIT_SUBSIDIARY,
           permissions.VIEW_SUBSIDIARY,
           permissions.DELETE_SUBSIDIARY,
+          permissions.APPROVE_SUBSIDIARY,
+          permissions.REJECT_SUBSIDIARY
         ],
         submenu: [],
       },
@@ -93,6 +95,8 @@ const admin = [
           permissions.EDIT_CURRENCY,
           permissions.VIEW_CURRENCY,
           permissions.DELETE_CURRENCY,
+          permissions.REJECT_CURRENCY,
+          permissions.APPROVE_CURRENCY
         ],
 
         submenu: [],
@@ -113,6 +117,8 @@ const admin = [
           permissions.EDIT_MODULE_TYPE,
           permissions.VIEW_MODULE_TYPE,
           permissions.DELETE_MODULE_TYPE,
+          permissions.APPROVE_MODULE_TYPE,
+          permissions.REJECT_MODULE_TYPE
         ],
 
         submenu: [],
@@ -154,6 +160,8 @@ const admin = [
           permissions.EDIT_FILE_CONFIGURATION,
           permissions.VIEW_FILE_CONFIGURATION,
           permissions.DELETE_FILE_CONFIGURATION,
+          permissions.REJECT_FILE_CONFIGURATION,
+          permissions.APPROVE_FILE_CONFIGURATION
         ],
 
         submenu: [],
@@ -177,6 +185,8 @@ const admin = [
       permissions.EDIT_FILE_SOURCE,
       permissions.VIEW_FILE_SOURCE,
       permissions.DELETE_FILE_SOURCE,
+      permissions.APPROVE_FILE_SOURCE,
+      permissions.REJECT_FILE_SOURCE
     ],
 
     submenu: [],
@@ -197,6 +207,8 @@ const admin = [
       permissions.EDIT_MATCHING_CONFIGURATION,
       permissions.VIEW_MATCHING_CONFIGURATION,
       permissions.DELETE_MATCHING_CONFIGURATION,
+      permissions.APPROVE_MATCHING_CONFIGURATION,
+      permissions.REJECT_MATCHING_CONFIGURATION
     ],
 
     submenu: [],
@@ -217,6 +229,8 @@ const admin = [
       permissions.EDIT_STATUS_CLASSIFICATION,
       permissions.VIEW_STATUS_CLASSIFICATION,
       permissions.DELETE_STATUS_CLASSIFICATION,
+      permissions.REJECT_STATUS_CLASSIFICATION,
+      permissions.APPROVE_STATUS_CLASSIFICATION
     ],
 
     submenu: [],
@@ -238,6 +252,8 @@ const admin = [
       permissions.EDIT_GLOBAL_FILE_READER,
       permissions.VIEW_GLOBAL_FILE_READER,
       permissions.DELETE_GLOBAL_FILE_READER,
+      permissions.REJECT_GLOBAL_FILE_READER,
+      permissions.APPROVE_GLOBAL_FILE_READER
     ],
 
     submenu: [],
@@ -279,6 +295,8 @@ const admin = [
       permissions.EDIT_SUMMARY_CONFIGURATION,
       permissions.VIEW_SUMMARY_CONFIGURATION,
       permissions.DELETE_SUMMARY_CONFIGURATION,
+      permissions.REJECT_SUMMARY_CONFIGURATION,
+      permissions.APPROVE_SUMMARY_CONFIGURATION
     ],
 
     submenu: [],
