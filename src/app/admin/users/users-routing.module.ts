@@ -40,18 +40,32 @@ const routes: Routes = [
   },
   {
     path: "view-account/:id",
+     canActivate: [AuthGuard],
+    data: { permissions: [
+    Permissions.VIEW_USER,
+      ] },
     component: AccountDetailsComponent,
   },
   {
     path: "inactive-accounts",
+   
     component: InactiveAccountsComponent,
   },
   {
     path: "locked-accounts",
+     canActivate: [AuthGuard],
+    data: { permissions: [
+    Permissions.LOCK_USER,
+      ] },
     component: LockedAccountsComponent,
   },
   {
     path: "deleted-accounts",
+     canActivate: [AuthGuard],
+    data: { permissions: [
+    Permissions.DELETE_USER,
+      ] },
+  
     component: DeletedAccountsComponent,
   },
   {
