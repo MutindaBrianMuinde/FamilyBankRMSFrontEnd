@@ -85,14 +85,15 @@ export class ViewModuleTypesComponent {
               { label: 'Core Combined Files', value: module.isCoreCombinedFiles ? 'True' : 'False' },
               { label: 'Many-to-Many Matching', value: module.hasManyToManyMatching ? 'True' : 'False' },
               { label: 'GL Number Match With Statement Account', value: module.glNumberMatchWithStatementAccount ? 'True' : 'False' },
-              { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'}
+              { label: 'Bridge File', value: module.postingFile ? 'True' : 'False'},
+              { label: 'Variance Check', value: module.varianceCheck ? 'True' : 'False' },
             ],
             rightColumn: [
-              { label: 'Variance Check', value: module.varianceCheck ? 'True' : 'False' },
               { label: 'Has Source Balance', value: module.hasSourceBalance ? 'True' : 'False' },
               { label: 'Has Destination Balance', value: module.hasDestBalance ? 'True' : 'False' },
               { label: 'Auto Posting', value: module.autoPosting ? 'True' : 'False' },
-              { label: 'Posting File', value: module.postingFile ? 'True' : 'False' }
+              { label: 'Posting File', value: module.postingFile ? 'True' : 'False' },
+              { label: 'Has Sessions', value: module.hasSessions ? 'True' : 'False' },
             ]
           };
 

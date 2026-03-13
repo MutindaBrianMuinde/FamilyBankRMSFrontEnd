@@ -48,6 +48,19 @@ export interface Rule {
   group: number;
   tolerance: number;
   priority: number;
+  matchConditions?: MatchCondition[];
+}
+
+export interface MatchCondition {
+  id?: number;
+  appliedTo: string;
+  applyToSpecificColumn: boolean;
+  columnName?: string;
+  operator: string;
+  conditionValue?: string;
+  logicalOperator: string;
+  sequenceOrder: number;
+  status?: boolean;
 }
 
 export interface PairIdentifier {

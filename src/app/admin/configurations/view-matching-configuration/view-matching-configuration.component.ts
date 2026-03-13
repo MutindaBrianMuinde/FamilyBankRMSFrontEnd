@@ -1,6 +1,6 @@
 import { Component, ViewChild } from '@angular/core';
 import { AddMatchingConfigurationComponent } from '../add-matching-configuration/add-matching-configuration.component';
-import { finalize, Subject, takeUntil } from 'rxjs';
+import { finalize, forkJoin, Subject, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -59,36 +59,24 @@ export class ViewMatchingConfigurationComponent {
   ) { }
 
   ngOnInit(): void {
-    this.getModules();
-    this.loadGLAccounts();
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) this.loadMatchingConfig(Number(idParam));
+    this.loadData();
   }
 
-  loadMatchingConfig(id: number): void {
+  loadData(): void {
     this.loading = true;
-    this.matchingService.getById(id)
+    const idParam = this.route.snapshot.paramMap.get('id');
+    
+    if (idParam) {
+      // Load both module types and matching config in parallel
+      forkJoin({
+        modules: this.configService.getAllModuleTypes(this.page, this.size, this.sortBy, this.direction),
+        matchingConfig: this.matchingService.getById(Number(idParam))
+      })
       .pipe(takeUntil(this.subject))
       .subscribe({
-        next: (res) => {
-          this.matchingConfig = res;
-          this.buildView(res);
-          this.loading = false;
-        },
-        error: (err) => {
-          this.snackbar.alertError('Failed to load matching config: ' + err.message);
-          this.loading = false;
-        }
-      });
-  }
-
-  getModules(): void {
-    this.isLoading = true;
-    this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = res.result?.data || [];
+        next: (results) => {
+          // Process modules
+          this.moduleTypes = results.modules || [];
           this.moduleTypesMap = this.moduleTypes.reduce((acc, module) => {
             acc[module.id] = module.moduleName;
             return acc;
@@ -97,13 +85,23 @@ export class ViewMatchingConfigurationComponent {
           this.dataSource = new MatTableDataSource(this.moduleTypes);
           this.dataSource.paginator = this.paginator;
           this.dataSource.sort = this.sort;
-          this.isLoading = false;
+
+          // Process matching config
+          this.matchingConfig = results.matchingConfig;
+          
+          // Now build the view with both data sets available
+          this.buildView(this.matchingConfig);
+          this.loading = false;
         },
         error: (err) => {
-          this.snackbar.alertError("Failed to load Module Types: " + err.message);
-          this.isLoading = false;
-        },
+          this.snackbar.alertError('Failed to load data: ' + err.message);
+          this.loading = false;
+        }
       });
+
+      // Load GL accounts separately
+      this.loadGLAccounts();
+    }
   }
 
   private loadGLAccounts(): void {
@@ -148,7 +146,7 @@ export class ViewMatchingConfigurationComponent {
   }
 
   buildView(data: any): void {
-    const moduleName = this.moduleTypesMap[data.moduleTypeId] || `ID: ${data.moduleTypeId}`;
+    const moduleName = this.getModuleNameById(data.moduleTypeId);
 
     this.leftColumnFields = [
       { label: 'Config Name', value: data.matchingConfigName },
@@ -168,9 +166,29 @@ export class ViewMatchingConfigurationComponent {
       }
     ];
 
+    const flattenedMatchingConditions: any[] = [];
+    if (data.rules && Array.isArray(data.rules)) {
+      data.rules.forEach((rule: any, ruleIndex: number) => {
+        if (rule.matchConditions && Array.isArray(rule.matchConditions) && rule.matchConditions.length > 0) {
+          rule.matchConditions.forEach((condition: any) => {
+            flattenedMatchingConditions.push({
+              appliedTo: condition.appliedTo || '',
+              applyToSpecificColumn: condition.applyToSpecificColumn ? 'Yes' : 'No',
+              columnName: condition.columnName || '',
+              operator: condition.operator || '',
+              conditionValue: condition.conditionValue || '',
+              logicalOperator: condition.logicalOperator || '',
+              sequenceOrder: condition.sequenceOrder || 0,
+              status: condition.status ? 'Active' : 'Inactive'
+            });
+          });
+        }
+      });
+    }
+
     const flattenedCharges = (data.chargeIdentifiers || []).map(charge => ({
       ...charge,
-      glName: this.glMap[charge.glMaintenanceId] || `ID: ${charge.glMaintenanceId}`,
+      glName: this.glMap[charge.glMaintenanceId] || `${charge.glMaintenanceId}`,
       conditionColumn: charge.conditions?.column || '',
       conditionOperator: charge.conditions?.operator || '',
       conditionValue: charge.conditions?.value || ''
@@ -210,7 +228,29 @@ export class ViewMatchingConfigurationComponent {
           { label: 'Priority', field: 'priority' },
           { label: 'Status', field: 'status', type: 'badge' },
         ]
-      },
+      }
+    ];
+
+    // Add Matching Conditions tab only if there are conditions
+    if (flattenedMatchingConditions.length > 0) {
+      this.tabs.push({
+        label: 'Matching Conditions',
+        icon: 'conditions_icon.svg',
+        data: flattenedMatchingConditions,
+        columns: [
+          { label: 'Source Type', field: 'appliedTo' },
+          { label: 'Apply To Specific Column', field: 'applyToSpecificColumn' },
+          { label: 'Column Name', field: 'columnName' },
+          { label: 'Operator', field: 'operator' },
+          { label: 'Condition Value', field: 'conditionValue' },
+          { label: 'Logical Operator', field: 'logicalOperator' },
+          { label: 'Status', field: 'status', type: 'badge' },
+        ]
+      });
+    }
+
+    // Add remaining tabs
+    this.tabs.push(
       {
         label: 'Duplicate Keys',
         icon: 'duplicate_icon.svg',
@@ -233,7 +273,13 @@ export class ViewMatchingConfigurationComponent {
           { label: 'Value', field: 'conditionValue' },
         ]
       }
-    ];
+    );
+  }
+
+  getModuleNameById(moduleId: number): string {
+    // Find the module in moduleTypes array that matches the ID
+    const module = this.moduleTypes.find(m => m.id === moduleId);
+    return module ? module.moduleName : `ID: ${moduleId}`;
   }
 
   editMatchingConfig(): void {

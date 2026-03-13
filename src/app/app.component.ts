@@ -24,7 +24,7 @@ export class AppComponent implements OnInit, OnDestroy {
     ) {
         // Idle timeout: 5 minutes (300 seconds)
         // bn-ng-idle expects SECONDS, not milliseconds
-        this.idleSubscription = this.bnIdle.startWatching(5 * 60).subscribe((isIdle) => {
+        this.idleSubscription = this.bnIdle.startWatching(30 * 60).subscribe((isIdle) => {
             if (isIdle) {
                 console.log('User has been idle for 5 minutes, logging out...');
                 this.authService.logout();

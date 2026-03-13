@@ -5,8 +5,8 @@
     <div class="mb-6 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          {{ mode === 'view' ? 'View Matching Configuration' : (mode === 'edit' ? 'Edit Matching Configuration' : 'Add
-          Matching Configuration') }}
+          {{ mode === 'view' ? 'View Matching Configuration' : (mode === 'edit' ? 'Edit Matching Configuration' : 
+          'Add Matching Configuration') }}
         </h4>
         <p class="text-sm text-gray-500">Configure matching rules and pair identifiers</p>
       </div>
@@ -21,12 +21,12 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' : 'Create
-          Matching Configuration' }}
+          {{ mode === 'edit' ? 'Edit Matching Configuration' : mode === 'view' ? 'View Matching Configuration' : 
+          'Create Matching Configuration' }}
         </h3>
         <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 'View details of this
-          configuration' : 'Fill in the details to create a new configuration' }}
+          {{ mode === 'edit' ? 'Update the configuration details below' : mode === 'view' ? 
+          'View details of this configuration' : 'Fill in the details to create a new configuration' }}
         </p>
         <span *ngIf="draftSaved && mode !== 'view'"
           class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
@@ -104,7 +104,7 @@
                   <div class="relative flex items-center">
                     <input type="text" [readonly]="mode === 'view'" formControlName="sourceColumnSearch"
                       [matAutocomplete]="autoSource" placeholder="Select Source Column..." class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
-             placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                    placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
 
                     <!-- Dropdown arrow -->
                     <img src="assets/images/down-arrow.png" alt="dropdown icon"
@@ -119,12 +119,13 @@
                   </div>
 
                   <div *ngIf="
-      pairIdentifierForm.get('sourceColumnSearch')?.invalid &&
-      pairIdentifierForm.get('sourceColumnSearch')?.touched
-    " class="text-red-600 text-xs mt-1">
+              pairIdentifierForm.get('sourceColumnSearch')?.invalid &&
+              pairIdentifierForm.get('sourceColumnSearch')?.touched
+            " class="text-red-600 text-xs mt-1">
                     Source Column is required
                   </div>
                 </div>
+                
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">
                     Destination Column *
@@ -133,7 +134,7 @@
                   <div class="relative flex items-center">
                     <input type="text" [readonly]="mode === 'view'" formControlName="destinationColumnSearch"
                       [matAutocomplete]="autoDestination" placeholder="Select Destination Column..." class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
-             placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                    placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
 
                     <img src="assets/images/down-arrow.png" alt="dropdown icon"
                       class="w-3 h-3 absolute right-3 pointer-events-none" />
@@ -148,17 +149,17 @@
                   </div>
 
                   <div *ngIf="
-      pairIdentifierForm.get('destinationColumnSearch')?.invalid &&
-      pairIdentifierForm.get('destinationColumnSearch')?.touched
-    " class="text-red-600 text-xs mt-1">
+              pairIdentifierForm.get('destinationColumnSearch')?.invalid &&
+              pairIdentifierForm.get('destinationColumnSearch')?.touched
+            " class="text-red-600 text-xs mt-1">
                     Destination Column is required
                   </div>
                 </div>
+                
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
                   <mat-select formControlName="operator" placeholder="Select Operator"
                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <mat-option value="" disabled>Select Operator</mat-option>
                     <mat-option *ngFor="let op of operators" [value]="op">
                       {{ op }}
                     </mat-option>
@@ -169,13 +170,17 @@
                     Operator is required
                   </div>
                 </div>
-                <div>
+                
+                <!-- Value field - shown only for operators that need it -->
+                <div *ngIf="shouldShowValueField(pairIdentifierForm.get('operator')?.value)">
                   <label class="block text-xs font-medium text-gray-600 mb-1">Value</label>
                   <input type="text" formControlName="value"
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
                     placeholder="Enter Value">
                 </div>
-                <div>
+                
+                <!-- Group field - shown only for operators that need it -->
+                <div *ngIf="shouldShowGroupField(pairIdentifierForm.get('operator')?.value)">
                   <label class="block text-xs font-medium text-gray-600 mb-1">Group *</label>
                   <input type="number" formControlName="group" min="0"
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
@@ -186,6 +191,7 @@
                   </div>
                 </div>
               </div>
+              
               <div class="flex justify-end mt-4 mb-1">
                 <button type="button" (click)="addPairIdentifierToPreview()"
                   class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
@@ -251,7 +257,7 @@
                   <div class="relative flex items-center">
                     <input type="text" [readonly]="mode === 'view'" formControlName="sourceColumnSearch"
                       [matAutocomplete]="autoSource" placeholder="Select Source Column..." class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
-             placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                    placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
 
                     <!-- Dropdown arrow -->
                     <img src="assets/images/down-arrow.png" alt="dropdown icon"
@@ -265,10 +271,8 @@
                     </mat-autocomplete>
                   </div>
 
-                  <div *ngIf="
-      pairIdentifierForm.get('sourceColumnSearch')?.invalid &&
-      pairIdentifierForm.get('sourceColumnSearch')?.touched
-    " class="text-red-600 text-xs mt-1">
+                  <div *ngIf="ruleForm.get('sourceColumnSearch')?.invalid && ruleForm.get('sourceColumnSearch')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Source Column is required
                   </div>
                 </div>
@@ -280,7 +284,7 @@
                   <div class="relative flex items-center">
                     <input type="text" [readonly]="mode === 'view'" formControlName="destinationColumnSearch"
                       [matAutocomplete]="autoDestination" placeholder="Select Destination Column..." class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900
-             placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                    placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
 
                     <img src="assets/images/down-arrow.png" alt="dropdown icon"
                       class="w-3 h-3 absolute right-3 pointer-events-none" />
@@ -293,10 +297,8 @@
                     </mat-autocomplete>
                   </div>
 
-                  <div *ngIf="
-      pairIdentifierForm.get('destinationColumnSearch')?.invalid &&
-      pairIdentifierForm.get('destinationColumnSearch')?.touched
-    " class="text-red-600 text-xs mt-1">
+                  <div *ngIf="ruleForm.get('destinationColumnSearch')?.invalid && ruleForm.get('destinationColumnSearch')?.touched"
+                    class="text-red-600 text-xs mt-1">
                     Destination Column is required
                   </div>
                 </div>
@@ -304,7 +306,6 @@
                   <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
                   <mat-select formControlName="operator" placeholder="Select Operator"
                     class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                    <mat-option value="" disabled>Select Operator</mat-option>
                     <mat-option *ngFor="let op of operators" [value]="op">
                       {{ op }}
                     </mat-option>
@@ -325,10 +326,10 @@
                   <input type="number" formControlName="group" min="0"
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600"
                     placeholder="Enter Group">
-                  <div *ngIf="ruleForm.get('group')?.invalid && ruleForm.get('group')?.touched"
+                  <!-- <div *ngIf="ruleForm.get('group')?.invalid && ruleForm.get('group')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Group is required and must be >= 0
-                  </div>
+                  </div> -->
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-gray-600 mb-1">Tolerance *</label>
@@ -352,6 +353,144 @@
                 </div>
               </div>
 
+              <!-- Conditions Section -->
+              <div class="border-t border-gray-200 pt-4 mt-4">
+                <div class="flex items-center justify-between mb-4">
+                  <div class="mb-4">
+                    <span class="text-base font-semibold text-blue-800 flex items-center">
+                      <svg class="mr-2 text-cyan-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                      </svg>
+                      Match Conditions (Optional)
+                    </span>
+                    <p class="text-xs text-gray-500 mt-1">Add conditions to refine the matching rule</p>
+                  </div>
+                  <button type="button" (click)="openConditionForm()"
+                    class="px-3 py-1.5 text-sm bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 flex items-center gap-1.5 border border-blue-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Condition
+                  </button>
+                </div>
+
+                <!-- Condition Form (hidden by default) -->
+                <div *ngIf="showConditionForm" class="p-4 rounded-lg mb-4">
+                  <form [formGroup]="conditionForm" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <!-- Sequence Order (disabled, auto-calculated) -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Sequence Order</label>
+                        <input type="number" formControlName="sequenceOrder" readonly
+                          class="w-full h-10 px-3 text-sm bg-gray-100 border border-gray-300 rounded-md text-gray-600 cursor-not-allowed">
+                      </div>
+
+                      <!-- Applied To -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Applied To *</label>
+                        <mat-select formControlName="appliedTo" placeholder="Select Source Type"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                          <mat-option value="SOURCE">Source</mat-option>
+                          <mat-option value="DESTINATION">Destination</mat-option>
+                        </mat-select>
+                        <div *ngIf="conditionForm.get('appliedTo')?.invalid && conditionForm.get('appliedTo')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Source Type is required
+                        </div>
+                      </div>
+
+                      <!-- Column Name (shown when applyToSpecificColumn is true) -->
+                      <div *ngIf="conditionForm.get('applyToSpecificColumn')?.value">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Column Name *</label>
+                        <mat-select formControlName="columnName" placeholder="Select column"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                          <mat-option *ngFor="let col of columns" [value]="col.columnName">
+                            {{ col.headerName }} ({{ col.columnName }})
+                          </mat-option>
+                        </mat-select>
+                        <div *ngIf="conditionForm.get('columnName')?.invalid && conditionForm.get('columnName')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Column Name is required
+                        </div>
+                      </div>
+
+                      <!-- Operator -->
+                      <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
+                        <mat-select formControlName="operator" placeholder="Select Operator"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                          <mat-option *ngFor="let op of conditionOperators" [value]="op">
+                            {{ op }}
+                          </mat-option>
+                        </mat-select>
+                        <div *ngIf="conditionForm.get('operator')?.invalid && conditionForm.get('operator')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Operator is required
+                        </div>
+                      </div>
+
+                      <!-- Condition Value (required for all operators except IS_EMPTY) -->
+                      <div *ngIf="!isValueOptional()">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Condition Value *</label>
+                        <input type="text" formControlName="conditionValue"
+                          class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900"
+                          placeholder="Enter value">
+                        <div *ngIf="conditionForm.get('conditionValue')?.invalid && conditionForm.get('conditionValue')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Condition Value is required
+                        </div>
+                      </div>
+
+                      <!-- Logical Operator -->
+                      <div *ngIf="(conditionForm.get('sequenceOrder')?.value || 0) > 0">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Logical Operator *</label>
+                        <mat-select formControlName="logicalOperator" placeholder="Select Logical Operator"
+                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
+                          <mat-option value="AND">AND</mat-option>
+                          <mat-option value="OR">OR</mat-option>
+                        </mat-select>
+                        <div *ngIf="conditionForm.get('logicalOperator')?.invalid && conditionForm.get('logicalOperator')?.touched"
+                          class="text-red-600 text-xs mt-1">
+                          Logical Operator is required
+                        </div>
+                      </div>
+
+                      <!-- Apply To Specific Column (checkbox) -->
+                      <div class="flex items-center h-22">
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                          <input type="checkbox" formControlName="applyToSpecificColumn" class="rounded border-gray-300">
+                          <span>Apply to specific column</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2">
+                      <button type="button" (click)="cancelConditionForm()"
+                        class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50">
+                        Cancel
+                      </button>
+                      <button type="button" (click)="addConditionToRule()"
+                        class="px-4 py-2 bg-[#00A5E4] text-white rounded-md hover:bg-[#2A5CAA]">
+                        {{ isEditingCondition ? 'Update Condition' : 'Add Condition' }}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- Conditions Table -->
+                <div *ngIf="ruleConditions.length > 0" class="mt-4">
+                  <app-dynamic-tables [columns]="conditionColumns" [data]="ruleConditions" [actions]="conditionActions"
+                    [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false">
+                  </app-dynamic-tables>
+                </div>
+                <div *ngIf="ruleConditions.length === 0 && !showConditionForm" class="text-center text-gray-500 py-4 bg-gray-50 rounded-lg">
+                  No conditions added. Click "Add Condition" to create one.
+                </div>
+              </div>
+
               <div class="flex justify-end mt-4">
                 <button type="button" (click)="addRuleToPreview()"
                   class="px-6 py-2 bg-[#00A5E4] text-white rounded-md font-medium hover:bg-[#2A5CAA] flex items-center space-x-2">
@@ -363,7 +502,8 @@
 
           <div *ngIf="rulesPreview.length > 0">
             <app-dynamic-tables [columns]="ruleColumns" [data]="rulesPreview" [actions]="ruleActions"
-              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false"></app-dynamic-tables>
+              [showSearch]="false" [buttons]="[]" [showExcel]="false" [showPdf]="false" [showAddButton]="false">
+            </app-dynamic-tables>
           </div>
           <div *ngIf="rulesPreview.length === 0" class="text-center text-gray-500 py-8">
             No rules configured.
@@ -505,7 +645,6 @@
                     <label class="block text-xs font-medium text-gray-600 mb-1">GL Maintenance *</label>
                     <mat-select formControlName="glMaintenanceId" placeholder="Select GL Maintenance"
                       class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option value="" disabled>Select GL Maintenance</mat-option>
                       <mat-option *ngFor="let gl of glMaintenances" [value]="gl.id">
                         {{ gl.glName }} ({{ gl.glNumber }})
                       </mat-option>
@@ -522,9 +661,8 @@
                   <!-- Apply On -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Apply On *</label>
-                    <mat-select formControlName="sourceType" placeholder="Select..."
+                    <mat-select formControlName="sourceType" placeholder="Select Source Type"
                       class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option value="" disabled>Select...</mat-option>
                       <mat-option value="SOURCE">Source</mat-option>
                       <mat-option value="DESTINATION">Destination</mat-option>
                     </mat-select>
@@ -537,9 +675,8 @@
                   <!-- Identification Method -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Identification Method *</label>
-                    <mat-select formControlName="identificationType" placeholder="Select..."
+                    <mat-select formControlName="identificationType" placeholder="Select Identification Type"
                       class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option value="" disabled>Select...</mat-option>
                       <mat-option value="COLUMN_MATCH">Check column value</mat-option>
                       <mat-option value="GROUP_AMOUNT">Group &amp; least amount</mat-option>
                     </mat-select>
@@ -559,7 +696,6 @@
                     <label class="block text-xs font-medium text-gray-600 mb-1">Column *</label>
                     <mat-select formControlName="column" placeholder="Select column"
                       class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option value="" disabled>Select column</mat-option>
                       <mat-option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
                         {{ col.headerName }} ({{ col.columnName }})
                       </mat-option>
@@ -570,7 +706,6 @@
                     <label class="block text-xs font-medium text-gray-600 mb-1">Operator *</label>
                     <mat-select formControlName="operator" placeholder="Select Operator"
                       class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option value="" disabled>Select Operator</mat-option>
                       <mat-option *ngFor="let op of operators" [value]="op">
                         {{ op }}
                       </mat-option>
@@ -593,11 +728,19 @@
                     <label class="block text-xs font-medium text-gray-600 mb-1">Group By Column *</label>
                     <mat-select formControlName="column" placeholder="Select column"
                       class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option value="" disabled>Select column</mat-option>
                       <mat-option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
                         {{ col.headerName }} ({{ col.columnName }})
                       </mat-option>
                     </mat-select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Classify As *</label>
+                    <input type="text" [(ngModel)]="markAsInput" formControlName="status"
+                    name="markAsInput" placeholder="Group transactions as (e.g., tax, commission, fee)"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
                   </div>
                 </div>
 
