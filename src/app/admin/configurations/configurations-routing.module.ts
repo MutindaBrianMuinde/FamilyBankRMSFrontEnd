@@ -22,7 +22,7 @@ import { SummaryListComponent } from "./summary/summary-list/summary-list.compon
 import { AddSummaryComponent } from "./summary/add-summary/add-summary.component";
 import { ExceptionsComponent } from "./pages/exceptions/exceptions.component";
 import { ViewMatchingConfigurationComponent } from "./view-matching-configuration/view-matching-configuration.component";
-import { ViewSummaryComponent } from "./summary/view-summary/view-summary.component"; 
+import { ViewSummaryComponent } from "./summary/view-summary/view-summary.component";
 import { SchedulerComponent } from "./glconfigs/scheduler/scheduler/scheduler.component";
 import { AddSchedulerComponent } from "./glconfigs/scheduler/add-scheduler/add-scheduler.component";
 import { EditSchedulerComponent } from "./glconfigs/scheduler/edit-scheduler/edit-scheduler.component";
@@ -36,17 +36,21 @@ const routes: Routes = [
   {
     path: "view",
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_RECON_MANAGEMENT_RECORDS
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_RECON_MANAGEMENT_RECORDS
+      ]
+    },
     component: ReconManagementComponent,
   },
   {
     path: "onboard-exceptions",
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.ONBOARD_EXCEPTION
-    ]},
+    data: {
+      permissions: [
+        Permissions.ONBOARD_EXCEPTION
+      ]
+    },
     component: ExceptionsComponent,
   },
   {
@@ -60,54 +64,66 @@ const routes: Routes = [
   {
     path: "subsidiary/add",
     canActivate: [AuthGuard],
-        data: { permissions: [
-          Permissions.CREATE_SUBSIDIARY,
-        ] },
+    data: {
+      permissions: [
+        Permissions.CREATE_SUBSIDIARY,
+      ]
+    },
     component: AddSubsidiaryComponent,
   },
   {
     path: "view-subsidiary/:id",
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_SUBSIDIARY,
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_SUBSIDIARY,
+      ]
+    },
     component: ViewSubsidiaryComponent,
   },
   {
     path: "glconfigs/currency",
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_CURRENCY
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_CURRENCY
+      ]
+    },
     component: CurrencyComponent,
   },
   {
     path: "glconfigs/currency/add",
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.CREATE_CURRENCY
-    ]},
+    data: {
+      permissions: [
+        Permissions.CREATE_CURRENCY
+      ]
+    },
     component: AddCurrencyComponent,
   },
   {
     path: "glconfigs/currency/view/:id",
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_CURRENCY
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_CURRENCY
+      ]
+    },
     component: ViewCurrencyComponent,
   },
   {
     path: 'module-types',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.CREATE_MODULE_TYPE,
-      Permissions.VIEW_MODULE_TYPE,
-      Permissions.EDIT_MODULE_TYPE,
-      Permissions.DELETE_MODULE_TYPE,
-      Permissions.REJECT_MODULE_TYPE,
-      Permissions.APPROVE_MODULE_TYPE
-    ]},
+    data: {
+      permissions: [
+        Permissions.CREATE_MODULE_TYPE,
+        Permissions.VIEW_MODULE_TYPE,
+        Permissions.EDIT_MODULE_TYPE,
+        Permissions.DELETE_MODULE_TYPE,
+        Permissions.REJECT_MODULE_TYPE,
+        Permissions.APPROVE_MODULE_TYPE
+      ]
+    },
     children: [
       { path: '', component: ModuleTypesComponent },
       { path: 'add', component: AddModuleTypesComponent },
@@ -118,14 +134,16 @@ const routes: Routes = [
   {
     path: 'gl-maintenance',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.CREATE_GL_MAINTENANCE,
-      Permissions.EDIT_GL_MAINTENANCE,
-      Permissions.VIEW_GL_MAINTENANCE,
-      Permissions.DELETE_GL_MAINTENANCE,
-      Permissions.REJECT_GL_MAINTENANCE,
-      Permissions.APPROVE_GL_MAINTENANCE
-    ]},
+    data: {
+      permissions: [
+        Permissions.CREATE_GL_MAINTENANCE,
+        Permissions.EDIT_GL_MAINTENANCE,
+        Permissions.VIEW_GL_MAINTENANCE,
+        Permissions.DELETE_GL_MAINTENANCE,
+        Permissions.REJECT_GL_MAINTENANCE,
+        Permissions.APPROVE_GL_MAINTENANCE
+      ]
+    },
     children: [
       { path: '', component: GlMaintenanceComponent },
       { path: 'add', component: AddGlMaintenanceComponent },
@@ -138,14 +156,16 @@ const routes: Routes = [
   {
     path: 'file-configs',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.CREATE_FILE_CONFIGURATION,
-      Permissions.EDIT_FILE_CONFIGURATION,
-      Permissions.VIEW_FILE_CONFIGURATION,
-      Permissions.DELETE_FILE_CONFIGURATION,
-      Permissions.REJECT_FILE_CONFIGURATION,
-      Permissions.APPROVE_FILE_CONFIGURATION
-    ]},
+    data: {
+      permissions: [
+        Permissions.CREATE_FILE_CONFIGURATION,
+        Permissions.EDIT_FILE_CONFIGURATION,
+        Permissions.VIEW_FILE_CONFIGURATION,
+        Permissions.DELETE_FILE_CONFIGURATION,
+        Permissions.REJECT_FILE_CONFIGURATION,
+        Permissions.APPROVE_FILE_CONFIGURATION
+      ]
+    },
     children: [
       { path: '', component: FileConfigsComponent },
       { path: 'create-config', component: AddFileConfigsComponent },
@@ -154,17 +174,19 @@ const routes: Routes = [
     ]
   },
 
-   {
+  {
     path: 'file-scheduler',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.CREATE_FILE_SCHEDULER,
-      Permissions.EDIT_FILE_SCHEDULER,
-      Permissions.VIEW_FILE_SCHEDULER,
-      Permissions.DELETE_FILE_SCHEDULER,
-      Permissions.REJECT_FILE_SCHEDULER,
-      Permissions.APPROVE_FILE_SCHEDULER
-    ]},
+    data: {
+      permissions: [
+        Permissions.CREATE_FILE_SCHEDULER,
+        Permissions.EDIT_FILE_SCHEDULER,
+        Permissions.VIEW_FILE_SCHEDULER,
+        Permissions.DELETE_FILE_SCHEDULER,
+        Permissions.REJECT_FILE_SCHEDULER,
+        Permissions.APPROVE_FILE_SCHEDULER
+      ]
+    },
     children: [
       { path: '', component: SchedulerComponent },
       { path: 'create-scheduler', component: AddSchedulerComponent },
@@ -176,19 +198,21 @@ const routes: Routes = [
   {
     path: 'matching-configurations',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.CREATE_MATCHING_CONFIGURATION,
-      Permissions.VIEW_MATCHING_CONFIGURATION,
-      Permissions.EDIT_MATCHING_CONFIGURATION,
-      Permissions.DELETE_MATCHING_CONFIGURATION,
-      Permissions.REJECT_MATCHING_CONFIGURATION,
-      Permissions.APPROVE_MATCHING_CONFIGURATION
-    ]},
+    data: {
+      permissions: [
+        Permissions.CREATE_MATCHING_CONFIGURATION,
+        Permissions.VIEW_MATCHING_CONFIGURATION,
+        Permissions.EDIT_MATCHING_CONFIGURATION,
+        Permissions.DELETE_MATCHING_CONFIGURATION,
+        Permissions.REJECT_MATCHING_CONFIGURATION,
+        Permissions.APPROVE_MATCHING_CONFIGURATION
+      ]
+    },
     children: [
       { path: '', component: MatchingConfigurationsComponent },
       { path: 'add', component: AddMatchingConfigurationComponent },
       // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
-      { path: 'view/:id', component: ViewMatchingConfigurationComponent } 
+      { path: 'view/:id', component: ViewMatchingConfigurationComponent }
     ]
   },
   // {
@@ -228,6 +252,10 @@ const routes: Routes = [
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
   },
+  // {
+  //   path: 'settlement',
+  //   loadChildren: () => import('./settlement/settlement.module').then(m => m.SettlementModule)
+  // },
   {
     path: 'recon-status',
     loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
@@ -243,25 +271,31 @@ const routes: Routes = [
   {
     path: 'summary/add',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.CREATE_SUMMARY_CONFIGURATION
-    ]},
+    data: {
+      permissions: [
+        Permissions.CREATE_SUMMARY_CONFIGURATION
+      ]
+    },
     component: AddSummaryComponent,
   },
   {
     path: 'summary/edit/:id',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.EDIT_SUMMARY_CONFIGURATION
-    ]},
+    data: {
+      permissions: [
+        Permissions.EDIT_SUMMARY_CONFIGURATION
+      ]
+    },
     component: AddSummaryComponent,
   },
   {
     path: 'summary/view/:id',
     canActivate: [AuthGuard],
-    data: { permissions: [
-      Permissions.VIEW_SUMMARY_CONFIGURATION
-    ]},
+    data: {
+      permissions: [
+        Permissions.VIEW_SUMMARY_CONFIGURATION
+      ]
+    },
     component: ViewSummaryComponent,
   },
 
