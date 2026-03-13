@@ -55,7 +55,7 @@ export class DynamicTablesInbuiltSearchComponent {
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
-  @Output() selectionChange = new EventEmitter<any | boolean>();
+  @Output() selectionChange = new EventEmitter<any>();
   @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
@@ -516,18 +516,39 @@ export class DynamicTablesInbuiltSearchComponent {
     return numSelected === numRows;
   }
 
+// ...existing code...
   masterToggle(event: Event): void {
     event.stopPropagation();
 
+    const numRows = Array.isArray(this.data) ? this.data.length : 0;
+    if (numRows === 0) return;
+
     if (this.isAllSelected()) {
+      console.log("Deselect Everything")
+      // Deselect everything
       this.selection.clear();
-      this.selectionChange.emit([])
+      this.selectedIds.clear();
+      // emit current selection as an array (empty)
+      this.selectionChange.emit([]);
     } else {
-      this.data.forEach(row => this.selection.select(row));
-      this.selectionChange.emit(true);
+      console.log("Select Everything")
+      // Select all rows currently present in `data`
+      this.selection.clear();
+      this.data.forEach(row => {
+        if (row && row.id != null) {
+          this.selection.select(row);
+          this.selectedIds.add(String(row.id));
+        }
+      });
+      console.log("Selection", this.selection.selected);
+      console.log("Selected Ids", this.selectedIds);
+      // per requirement: when master selects all emit boolean true
+      this.selectionChange.emit(this.selectedIds);
     }
+
     this.cdr.detectChanges();
   }
+// ...existing code...
 
   isIndeterminate(): boolean {
     const numSelected = this.selection.selected.length;

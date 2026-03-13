@@ -125,14 +125,14 @@ export class AuthService {
     }
 
     logout() {
-
         this.stopTokenRefresh();
         if (sessionStorage.length !== 0) {
             this.http.post(AUTH_API + "logout", { accessToken: this._tokenStorage.getToken() }).subscribe({
                 next: (_) => {
-                    this.router.navigate(["/authentication/signin"]);
-                    sessionStorage.clear();
                     this.isAuthenticated$.next(false);
+                    sessionStorage.clear();
+                    localStorage.clear();
+                    window.location.href = '/authentication/signin'
                 },
                 error: (_) => { }
             });

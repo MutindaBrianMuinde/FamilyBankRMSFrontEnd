@@ -22,6 +22,9 @@ const routes: Routes = [
   {
     path: "view-recon",
     canActivate: [AuthGuard],
+    data: { permissions: [
+      Permissions.VIEW_RECON_MANAGEMENT_RECORDS
+    ] },
     component: ViewReconComponent,
   },
   {
@@ -47,21 +50,79 @@ const routes: Routes = [
 
     ] },
     children: [
-      { path: '', component: EngineContextComponent},
-      { path: 'add', canActivate: [AuthGuard], data: { permissions: [Permissions.CREATE_ENGINE_CONTEXT] }, component: AddEngineContextComponent },
-      { path: 'edit/:id', component: AddEngineContextComponent },
-      { path: 'view/:id', component: ViewEngineContextComponent }
+      { path: '', 
+        data: { permissions: [
+      Permissions.VIEW_ENGINE_CONTEXT,
+      Permissions.EDIT_ENGINE_CONTEXT,
+      Permissions.CREATE_ENGINE_CONTEXT,
+      Permissions.DELETE_ENGINE_CONTEXT
+      ]},
+        component: EngineContextComponent
+      },
+      {
+        path: 'add', 
+        canActivate: [AuthGuard], 
+        data: { permissions: [
+          Permissions.CREATE_ENGINE_CONTEXT,
+          Permissions.EDIT_ENGINE_CONTEXT
+        ] },
+        component: AddEngineContextComponent 
+      },
+      { 
+        path: 'edit/:id',
+        canActivate: [AuthGuard], 
+        data: { permissions: [
+          Permissions.CREATE_ENGINE_CONTEXT,
+          Permissions.EDIT_ENGINE_CONTEXT,
+        ] },
+        component:  AddEngineContextComponent 
+      },
+      { 
+        path: 'view/:id',
+        canActivate: [AuthGuard],
+        data: { permissions: [
+          Permissions.VIEW_ENGINE_CONTEXT 
+        ]},
+        component: ViewEngineContextComponent }
     ],
   },
   {
     path: "initiate-recon",
+    canActivate: [AuthGuard],
+    data: { permissions: [
+      Permissions.INITIALIZE_RECONCILIATION
+    ]},
     component: InitiateReconComponent,
   },
   {
     path: "rollback",
+    canActivate: [AuthGuard],
+    data: { permissions: [
+      Permissions.VIEW_ROLLBACK,
+      Permissions.CREATE_ROLLBACK,
+      Permissions.EDIT_ROLLBACK,
+      Permissions.APPROVE_ROLLBACK,
+      Permissions.REJECT_ROLLBACK,
+    ]},
     children: [
-      { path: '', component: RollbackComponent },
-      { path: 'view/:id', component: ViewRollbackComponent },
+    { path: '',
+      data: { permissions: [
+      Permissions.VIEW_ROLLBACK,
+      Permissions.CREATE_ROLLBACK,
+      Permissions.EDIT_ROLLBACK,
+      Permissions.APPROVE_ROLLBACK,
+      Permissions.REJECT_ROLLBACK,
+    ]},
+      component: RollbackComponent 
+    },
+    { 
+      path: 'view/:id',
+      canActivate: [AuthGuard],
+      data: { permissions: [
+        Permissions.VIEW_ROLLBACK,
+        Permissions.CREATE_ROLLBACK,
+      ]},
+      component: ViewRollbackComponent },
     ],
   },
    {
@@ -70,6 +131,11 @@ const routes: Routes = [
   },
   {
     path: 'gl-analytics',
+    canActivate: [AuthGuard],
+    data: { permissions: [
+      Permissions.INITIALIZE_RECONCILIATION,
+      Permissions.VIEW_RECON_MANAGEMENT_RECORDS,
+    ]},
     component: GlReconAnalyticsComponent
   }
 ];
