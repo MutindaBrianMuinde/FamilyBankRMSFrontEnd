@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-rate-maintenance-configs',
-  imports: [],
+  standalone: false,
   templateUrl: './rate-maintenance-configs.component.html',
   styleUrl: './rate-maintenance-configs.component.sass',
 })

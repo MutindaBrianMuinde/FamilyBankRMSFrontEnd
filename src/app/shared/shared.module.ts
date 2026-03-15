@@ -1,5 +1,4 @@
 // src/app/shared/shared.module.ts
-
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -7,12 +6,13 @@ import { RouterModule } from '@angular/router';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 
-// Shared internal modules
+// ───── Material modules (you already have a MaterialModule – keep it) ─────
 import { MaterialModule } from './material.module';
-import { FeatherIconsModule } from './components/feather-icons/feather-icons.module';
-import { ComponentsModule } from './components/components.module';
 
-// Angular Material
+// ───── Feather icons (your own wrapper) ─────
+import { FeatherIconsModule } from './components/feather-icons/feather-icons.module';
+
+// ───── Individual Material modules you need in templates ─────
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
@@ -29,16 +29,11 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatSortModule } from '@angular/material/sort';
-import { MatInputModule } from '@angular/material/input';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
 
-// Directives
+// ───── Your directives ─────
 import { RoleFilterDirective } from '../directivies/role-filter.directive';
 import { WeakRoleFilterDirective } from '../directivies/weak-role-filter.directive';
 import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-directive/horizontal-scroll.directive';
@@ -59,11 +54,11 @@ import { HasPermissionDirective } from '../directivies/has-permission-directive/
     NgbModule,
     TranslateModule,
 
-    MaterialModule,
-    FeatherIconsModule,
-    ComponentsModule,
+    // ---- YOUR OWN MODULES -------------------------------------------------
+    MaterialModule,          // <-- contains the big list of Material modules
+    FeatherIconsModule,      // <-- <app-feather-icons> lives here
 
-    // Material
+    // ---- INDIVIDUAL MATERIAL MODULES (so they are available when SharedModule is imported) ----
     MatIconModule,
     MatCardModule,
     MatTableModule,
@@ -80,16 +75,12 @@ import { HasPermissionDirective } from '../directivies/has-permission-directive/
     MatFormFieldModule,
     MatSelectModule,
     MatProgressSpinnerModule,
-    MatProgressBarModule,
     MatCheckboxModule,
     MatChipsModule,
     MatSortModule,
-    MatInputModule,
-    MatAutocompleteModule,
-    MatDatepickerModule,
-    MatNativeDateModule
   ],
   exports: [
+    // ---- Angular core ----------------------------------------------------
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -97,17 +88,16 @@ import { HasPermissionDirective } from '../directivies/has-permission-directive/
     NgbModule,
     TranslateModule,
 
+    // ---- YOUR OWN MODULES ------------------------------------------------
     MaterialModule,
     FeatherIconsModule,
-    ComponentsModule,
 
-    // Directives
+    // ---- DIRECTIVES ------------------------------------------------------
     RoleFilterDirective,
     WeakRoleFilterDirective,
     HorizontalScrollDirective,
     HasPermissionDirective,
-
-    // Material
+    // ---- MATERIAL (re-exported for convenience) -------------------------
     MatIconModule,
     MatCardModule,
     MatTableModule,
@@ -124,14 +114,9 @@ import { HasPermissionDirective } from '../directivies/has-permission-directive/
     MatFormFieldModule,
     MatSelectModule,
     MatProgressSpinnerModule,
-    MatProgressBarModule,
     MatCheckboxModule,
     MatChipsModule,
     MatSortModule,
-    MatInputModule,
-    MatAutocompleteModule,
-    MatDatepickerModule,
-    MatNativeDateModule
-  ]
+  ],
 })
 export class SharedModule {}

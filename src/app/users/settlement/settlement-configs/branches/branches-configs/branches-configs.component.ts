@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-branches-configs',
-  imports: [],
+  standalone: false,
   templateUrl: './branches-configs.component.html',
   styleUrl: './branches-configs.component.sass',
 })
