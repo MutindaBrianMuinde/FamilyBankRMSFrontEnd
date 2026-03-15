@@ -34,9 +34,9 @@ const settlements = [
 
     submenu: [
           {
-        path: "/admin/configurations/subsidiary",
+        path: "/admin/configurations/settlement/gl-configs",
         title: "GL Configurations",
-        moduleName: "subsidiary",
+        moduleName: "glconfigs",
         iconType: "",
         icon: "",
         class: "ml-menu",
@@ -53,7 +53,7 @@ const settlements = [
         submenu: [],
       },
           {
-        path: "/admin/configurations/subsidiary",
+        path: "/admin/configurations/settlement/branches",
         title: "Branch Configurations",
         moduleName: "branches",
         iconType: "",
@@ -72,7 +72,7 @@ const settlements = [
         submenu: [],
       },
           {
-        path: "/admin/configurations/subsidiary",
+        path: "/admin/configurations/settlement/rate-configs",
         title: "Rates Configurations",
         moduleName: "subsidiary",
         iconType: "",
@@ -91,9 +91,9 @@ const settlements = [
         submenu: [],
       },
           {
-        path: "/admin/configurations/subsidiary",
+        path: "/admin/configurations/settlement/rate-maintenance",
         title: "Rate Maintenance",
-        moduleName: "subsidiary",
+        moduleName: "rate-maintenance",
         iconType: "",
         icon: "",
         class: "ml-menu",
@@ -110,9 +110,9 @@ const settlements = [
         submenu: [],
       },
           {
-        path: "/admin/configurations/subsidiary",
+        path: "/admin/configurations/settlement/tariff-configs",
         title: "Tariff Configurations",
-        moduleName: "subsidiary",
+        moduleName: "tarriffs",
         iconType: "",
         icon: "",
         class: "ml-menu",

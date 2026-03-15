@@ -17,7 +17,7 @@ const routes: Routes = [
 },
 
 {
-  path: 'tariffs',
+  path: 'tariff-configs',
   children: [
     { path: '', component: TariffsConfigurationsComponent },
   ]
