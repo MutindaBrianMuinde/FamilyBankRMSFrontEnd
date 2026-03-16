@@ -8,7 +8,6 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
-// import { PermissionsReference } from "src/app/data/types/permissions-reference";
 export enum ReconType {
   MOBILE = 'MOBILE',
   NOSTROS = 'NOSTROS',
@@ -46,7 +45,7 @@ interface ModuleTypeData {
 
 @Component({
   selector: 'app-add-rate-maintenance',
-  imports: [],
+  standalone  : false,
   templateUrl: './add-rate-maintenance.component.html',
   styleUrl: './add-rate-maintenance.component.sass',
 })
