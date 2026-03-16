@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
 import { Observable, Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
@@ -240,4 +241,16 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
       }
     });
   }
+=======
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-rates-configurations',
+  standalone: false,
+  templateUrl: './rates-configurations.component.html',
+  styleUrl: './rates-configurations.component.sass',
+})
+export class RatesConfigurationsComponent {
+
+>>>>>>> 1f8758c5414901285f31e86fce69728a44b7ba08
 }
