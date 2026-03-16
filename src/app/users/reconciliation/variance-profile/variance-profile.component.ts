@@ -11,37 +11,44 @@ export class VarianceProfileComponent {
 
   dialogTitle: string = 'Variance Details'
   varianceDetails: any;
+
+  leftDetails: { key: string; value: any }[] = [];
+  rightDetails: { key: string; value: any }[] = [];
   constructor(
     private dialogRef: MatDialogRef<VarianceProfileComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log("Data", this.data);
     this.varianceDetails = {
-      glName: data.glName,
-      statmentAccountNumber: data.statementAccountNumber,
-      glNumber: data.glNumber,
-      currency: data.currency,
-      sourceVariance: data.sourceVariance,
-      destinationVariance: data.destinationVariance,
-      netComputedVariance: data.netComputedVariance,
+      glName: data?.glName,
+      statementAccountNumber: data?.statementAccountNumber,
+      glNumber: data?.glNumber,
+      currency: data?.currency,
+      sourceVariance: data?.sourceVariance,
+      destinationVariance: data?.destinationVariance,
+      netComputedVariance: data?.netComputedVariance,
+      hasMTs: data?.hasMTs,
       leftData: {
-        prevSourceClosingBal: data.prevSourceClosingBal,
-        currentSourceClosingBal: data.currentSourceClosingBal,
-        currentSourceDebits: data.currentSourceDebits,
-        currentSourceCredits: data.currentSourceCredits,
-        sourceDebitsCarriedForward: data.sourceDebitsCarriedForward,
-        sourceCreditsCarriedForward: data.sourceCreditsCarriedForward,
+        prevSourceClosingBal: data?.prevSourceClosingBal,
+        currentSourceClosingBal: data?.currentSourceClosingBal,
+        currentSourceDebits: data?.currentSourceDebits,
+        currentSourceCredits: data?.currentSourceCredits,
+        sourceDebitsCarriedForward: data?.sourceDebitsCarriedForward,
+        sourceCreditsCarriedForward: data?.sourceCreditsCarriedForward,
       },
       rightData: {
-        prevDestinationClosingBal: data.prevDestinationClosingBal,
-        currentDestinationClosingBal: data.currentDestinationClosingBal,
-        currentDestinationDebits: data.currentDestinationDebits,
-        currentDestinationCredits: data.currentDestinationCredits,
-        destinationDebitsCarriedForward: data.destinationDebitsCarriedForward,
-        destinationCreditsCarriedForward: data.destinationCreditsCarriedForward,
+        prevDestinationClosingBal: data?.prevDestinationClosingBal,
+        currentDestinationClosingBal: data?.currentDestinationClosingBal,
+        currentDestinationDebits: data?.currentDestinationDebits,
+        currentDestinationCredits: data?.currentDestinationCredits,
+        destinationDebitsCarriedForward: data?.destinationDebitsCarriedForward,
+        destinationCreditsCarriedForward: data?.destinationCreditsCarriedForward,
       },
-
     }
+
+     // Precompute arrays for template binding (defensive)
+     this.leftDetails = this.getDetailArray(this.varianceDetails.leftData);
+     this.rightDetails = this.getDetailArray(this.varianceDetails.rightData);
   }
 
   onClose() {
@@ -54,7 +61,7 @@ export class VarianceProfileComponent {
     if (!obj) return [];
     return Object.keys(obj).map(key => ({
       key: this.formatKey(key),
-      value: obj[key]
+      value: obj[key] ?? '_'
     }));
   }
 

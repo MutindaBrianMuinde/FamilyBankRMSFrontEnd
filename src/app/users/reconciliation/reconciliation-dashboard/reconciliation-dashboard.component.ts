@@ -169,7 +169,7 @@ protected readonly PermissionsReference = PermissionsReference;
 
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Reconciliation']
-  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'sourceVariance', 'destinationVariance', 'netComputedVariance'];
+  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency','currentSourceClosingBal', 'currentDestinationClosingBal'];
   reconTabColumns: string[] = ['glNumber', 'glName',  'matched', 'exceptions']; //From this list, append reconstatuses + Actions
 
   defaultTabsStatus(defaultTabName: string): string {
@@ -201,13 +201,19 @@ protected readonly PermissionsReference = PermissionsReference;
     ageInDays: 'Aging',
     initiationTime: 'Initiation Time',
     completionTime: 'Completion Time',
+    hasMTs: 'Has MTs',
+    currentSourceClosingBal: 'Source Balance',
+    currentDestinationClosingBal: 'Destination Balance',
+
   };
 
   columnTypes: { [key: string]: string } = {
     reconDate: 'date',
     tranAmount: 'amount',
     status: 'badge',
-    select: 'checkbox'
+    select: 'checkbox',
+    currentSourceClosingBal: 'amount',
+    currentDestinationClosingBal: 'amount',
   };
 
   private readonly moduleCards: Record<string, () => Card[]> = {
