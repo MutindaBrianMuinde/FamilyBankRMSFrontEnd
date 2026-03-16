@@ -9,6 +9,7 @@ import { RateMaintenanceConfigsComponent } from './settlement-configs/rate-maint
 import { RatesConfigurationsComponent } from './settlement-configs/rate-configs/rates-configurations/rates-configurations.component';
 import { GlConfigurationsComponent } from './settlement-configs/gl-configs/gl-configurations/gl-configurations.component';
 import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tariffs-configurations/tariffs-configurations.component';
+import { ComponentsModule } from 'src/app/shared/components/components.module';
 
 
 @NgModule({
@@ -24,7 +25,8 @@ import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tar
   imports: [
     CommonModule,
     SettlementsRoutingModule,
-    SharedModule
+    SharedModule,
+    ComponentsModule
   ]
 })
 export class SettlementsModule { }

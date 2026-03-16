@@ -10,6 +10,7 @@ import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog
 import { MatDialog } from "@angular/material/dialog";
 // import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ConfigshandlerService, ModuleType } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 
 
 
