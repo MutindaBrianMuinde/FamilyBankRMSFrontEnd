@@ -64,191 +64,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   showPreviewInstructions: boolean = false;
   private hoverTimeout: any;
 
-  columns = [
-    {
-      name: "glAccount",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "GL account number",
-    },
-    {
-      name: "accountNumber",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Unique account number",
-    },
-    {
-      name: "tranDate",
-      colIndex: null,
-      type: "date",
-      required: true,
-      description: "Transaction date",
-    },
-    {
-      name: "tranId",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction identifier(ID)",
-    },
-    {
-      name: "tranType",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction PartTranType",
-    },
-    {
-      name: "valueDate",
-      colIndex: null,
-      type: "date",
-      required: false,
-      description: "Value Date",
-    },
-    {
-      name: "tranAmount",
-      colIndex: null,
-      type: "number",
-      required: true,
-      description: "Transaction amount",
-    },
-    {
-      name: "debitAmount",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Debit transaction amount",
-    },
-    {
-      name: "creditAmount",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Credit transaction amount",
-    },
-    {
-      name: "tranParticular",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction particular",
-    },
-    {
-      name: "tranParticular2",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction particular 2",
-    },
-    {
-      name: "transactionCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction currency",
-    },
-    {
-      name: "accountCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Currency of the account",
-    },
-    {
-      name: "refNum",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Reference number for tracking",
-    },
-    {
-      name: "tranRemarks",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Remarks or notes for the transaction",
-    },
-    {
-      name: "rate",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Exchange or interest rate applied",
-    },
-    {
-      name: "solId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Branch system identifier",
-    },
-    {
-      name: "tranEventCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Code representing the transaction event",
-    },
-    {
-      name: "invoiceId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Linked invoice identifier",
-    },
-    {
-      name: "consumerId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Customer/consumer identifier",
-    },
-    {
-      name: "paymentTrackingId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Identifier for tracking payment",
-    },
-    {
-      name: "channel",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction channel (ATM, Mobile, etc.) code",
-    },
-    {
-      name: "refCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Reference currency code",
-    },
-    {
-      name: "branchCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Branch identifier where transaction occurred",
-    },
-    {
-      name: "finResponseCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Finacle response code",
-    },
-    {
-      name: "tranStatus",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Status of the transaction",
-    },
-  ];
-
   isEditMode: boolean = false;
   editingConfigId: number;
 
@@ -304,9 +119,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         colIndex: v.colIndex,
         format: v.format,
         mandatory: v.mandatory,
-        type: this.columns.find((c) => c.name === v.colName)?.type ?? "text",
+        type:
+          COLUMN_FIELDS.find((c) => c.colName === v.colName)?.type ?? "text",
         description:
-          this.columns.find((c) => c.name === v.colName)?.description ?? "",
+          COLUMN_FIELDS.find((c) => c.colName === v.colName)?.header ?? "",
       }));
     });
 
@@ -374,11 +190,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.columnTypeConfigForm = this.fb.group({
       columns: this.fb.array(
-        this.columns.map((col) =>
+        COLUMN_FIELDS.map((col) =>
           this.fb.group({
-            colName: [col.name],
+            colName: [col.colName],
             colIndex: [
-              col.colIndex,
+              null,
               [Validators.pattern("^[0-9]*$"), Validators.min(0)],
             ],
             format: [""],
