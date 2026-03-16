@@ -211,7 +211,7 @@ export class RateMaintenanceConfigsComponent implements OnInit, OnDestroy {
   // }
 
   onHeaderButton(id: string) {
-    if (id === "create") this.addModuleType();
+    if (id === "create") this.addRates();
   }
 
   confirmDelete(row: any) {
