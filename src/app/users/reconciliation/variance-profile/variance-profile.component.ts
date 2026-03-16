@@ -27,6 +27,7 @@ export class VarianceProfileComponent {
       sourceVariance: data?.sourceVariance,
       destinationVariance: data?.destinationVariance,
       netComputedVariance: data?.netComputedVariance,
+      hasMTs: data?.hasMTs,
       leftData: {
         prevSourceClosingBal: data?.prevSourceClosingBal,
         currentSourceClosingBal: data?.currentSourceClosingBal,
