@@ -4784,6 +4784,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           defaultValue: col.defaultValue ?? "",
         };
       });
+
+      // Append any COLUMN_FIELDS entries not present in the saved config
+      // (handles newly added columns that didn't exist when config was first saved)
+      const savedColNames = new Set(this.columnMappings.map((c) => c.colName));
+      const missingColumns = COLUMN_FIELDS.filter(
+        (field) => !savedColNames.has(field.colName),
+      ).map((field) => ({
+        ...field,
+        id: null,
+        colIndex: null,
+        startPosition: null,
+        endPosition: null,
+        format: this.getDefaultFormat(field.type),
+        mandatory: field.required,
+        xmlPath: "",
+        extractionType: "element" as const,
+        attributeName: "",
+        defaultValue: "",
+      }));
+
+      if (missingColumns.length) {
+        this.columnMappings = [...this.columnMappings, ...missingColumns];
+      }
     } else {
       this.columnMappings = COLUMN_FIELDS.map((field) => ({
         ...field,
