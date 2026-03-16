@@ -15,7 +15,6 @@ import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tar
   declarations: [
     BranchesConfigsComponent,
     RatesConfigurationsComponent,
-    RatesConfigurationsComponent,
     GlConfigurationsComponent,
     RateMaintenanceConfigsComponent,
     TariffsConfigurationsComponent
