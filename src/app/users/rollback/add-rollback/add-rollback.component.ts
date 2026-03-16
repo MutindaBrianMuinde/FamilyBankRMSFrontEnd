@@ -5,6 +5,7 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { ServiceService } from '../../services/service.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface GLMaintenance {
   id: number;
@@ -35,6 +36,7 @@ type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
   styleUrl: './add-rollback.component.sass'
 })
 export class AddRollbackComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   rollbackForm!: FormGroup;
   actionType!: ActionType;
   loading = false;

@@ -15,6 +15,8 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { OtpComponent } from './otp/otp.component';
+import { Page403Component } from './page403/page403.component';
+import { Page401Component } from './page401/page401.component';
 @NgModule({
   declarations: [
     Page500Component,
@@ -24,6 +26,8 @@ import { OtpComponent } from './otp/otp.component';
     LockedComponent,
     ForgotPasswordComponent,
     OtpComponent,
+    Page403Component,
+    Page401Component,
   ],
   imports: [
     CommonModule,

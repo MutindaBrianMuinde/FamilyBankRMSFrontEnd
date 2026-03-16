@@ -24,6 +24,13 @@ const routes: Routes = [
     loadChildren: () =>
       import("./configurations/configurations.module").then((m) => m.ConfigurationsModule),
   }, 
+
+  //Access Policy Module
+  {
+    path: 'access-policies',
+    loadChildren: () => 
+      import('./access-policy/access-policy.module').then(m => m.AccessPolicyModule)
+  }
 ];
 
 @NgModule({

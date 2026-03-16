@@ -12,6 +12,7 @@ import { MoverService } from "../mover.service";
 import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { ViewsourcesComponent } from "../viewsources/viewsources.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface FileSource {
   id?: number;
@@ -42,6 +43,7 @@ interface FileSource {
   standalone: false,
 })
 export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
+  protected readonly PermissionsReference = PermissionsReference;
   columns = [
     {
       label: "#",
@@ -82,7 +84,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       label: "View",
       icon: "visibility",
       // onClick: (row: FileSource) => this.viewFileSource(row),
-
+      permission: this.PermissionsReference.VIEW_FILE_SOURCE,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/src-location/file-sources/view",
@@ -93,6 +95,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_FILE_SOURCE,
       onClick: (row: FileSource) => this.editFileSource(row),
     },
     {
@@ -104,6 +107,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
       label: "Delete",
       icon: "delete",
       show: (row: FileSource) => row.status === true,
+      permission: this.PermissionsReference.DELETE_FILE_SOURCE,
       onClick: (row: FileSource) => this.deactivateFileSource(row),
     },
   ];

@@ -153,7 +153,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
         columns: [
           { label: 'Gl Account', field: 'glName' },
           { label: 'Gl Number', field: 'glNumber' },
-          { label: 'Statement Account Number', field: 'statementAccountNumber' },
+          // { label: 'Statement Account Number', field: 'statementAccountNumber' },
           { label: 'Status', field: 'status', type: 'badge' }
         ],
         actions: [

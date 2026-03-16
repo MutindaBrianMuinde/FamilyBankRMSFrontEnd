@@ -1,12 +1,13 @@
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
     <div class="max-w-7xl mx-auto px-6 py-6">
-        <app-httum-config-table
+        <app-dynamic-tables
             [pageTitle]="'HTTUM Configurations'"
             [pageSubtitle]="'Manage httum configurations in the system'"
             [TableSubtitle]="'List of httum configurations in the system.'"
             searchPlaceholder="Search HTTUM configs..."
             [columns]="baseColumns"
             [addButtonLabel]="'Add HTTUM Config'"
+            [buttonPermission]="permissionsReference.CREATE_HTTUM_CONFIGURATION"
             [showModuleTypeFilter]="false"
             [moduleTypes]="statusOptions"
             (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
@@ -29,7 +30,7 @@
                 >
             </app-card>
         </div>
-        </app-httum-config-table>
+        </app-dynamic-tables>
 
         <!-- LOADER (Global, but can add per tab if needed) -->
         <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">

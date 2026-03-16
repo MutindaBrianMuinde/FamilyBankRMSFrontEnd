@@ -18,6 +18,7 @@ import { HttpParams } from "@angular/common/http";
 import { PreviewconfigDialogComponent } from "../../dialogs/previewconfig-dialog/previewconfig-dialog.component";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface LookupItem {
   id: number;
@@ -32,6 +33,7 @@ interface LookupItem {
   styleUrls: ["./add-gfr-configuration.component.scss"],
 })
 export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   action: string;
   currentConfigId: number | null = null;
 
