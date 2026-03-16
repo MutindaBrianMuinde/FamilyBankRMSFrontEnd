@@ -44,10 +44,13 @@ const reconciliation = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
     permissions: [
-      "CREATE_ENGINE_CONTEXT",
-      "EDIT_ENGINE_CONTEXT",
-      "VIEW_ENGINE_CONTEXT",
-      "DELETE_ENGINE_CONTEXT"],
+      permissions.CREATE_ENGINE_CONTEXT,
+      permissions.EDIT_ENGINE_CONTEXT,
+      permissions.VIEW_ENGINE_CONTEXT,
+      permissions.DELETE_ENGINE_CONTEXT,
+      permissions.REJECT_ENGINE_CONTEXT,
+      permissions.APPROVE_ENGINE_CONTEXT,
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -105,7 +108,9 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    permissions: ["VIEW_RECON_MANAGEMENT_RECORDS"],
+    permissions: [
+      permissions.VIEW_RECON_MANAGEMENT_RECORDS
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },

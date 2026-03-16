@@ -122,14 +122,11 @@ ngOnInit() {
   }
   
 
-  handleAccessPolicySelection(selectedPolicies: any | boolean) {
+  handleAccessPolicySelection(selectedPolicies: Set<string>) {
     if (selectedPolicies) {
       this.selectedPolicies = Array.from(selectedPolicies)
       this.roleForm.get('policyIds')?.setValue(this.selectedPolicies);
       this.roleForm.get('allPolicies')?.setValue(false);
-    } else if ((typeof selectedPolicies === 'boolean') && selectedPolicies === true) {
-      this.roleForm.get('policyIds')?.setValue([]);
-      this.roleForm.get('allPolicies')?.setValue(true);
     }
   }
 
