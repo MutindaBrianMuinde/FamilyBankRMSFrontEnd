@@ -14,6 +14,8 @@ import { TransactionProfileComponent } from '../transaction-profile/transaction-
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import * as XLSX from 'xlsx';
+import * as Papa from 'papaparse';
 
 interface Card {
   title: string;
@@ -895,16 +897,78 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
+  // generateExcelReport(card: Card): void {
+  //   const status = card.statusKey;
+  //   console.log("Selected status for verification:", status);
+  //   console.log("Selected date for verification:", this.selectedProcessingDate);
+
+  //   const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+  //     width: '600px',
+  //     data: {
+  //       title: `Generate ${status} Transaction Records Excel`,
+  //       message: `Are you sure you want to generate excel report?`,
+  //       confirmText: 'Generate',
+  //       cancelText: 'Cancel',
+  //     }
+  //   });
+    
+  //   dialogRef.afterClosed().subscribe(result => {
+  //     if (result) {
+  //       const params = new HttpParams()
+  //         .set("date", this.selectedProcessingDate)  
+  //         .set("moduleId", this.selectedModuleTypeId)
+  //         .set("status", status)
+  //       console.log("Parameters for Excel report generation:", params);
+  //       this.reconService.generateExcelReport(params).subscribe({
+  //         next: (res) => {
+  //           const a = document.createElement("a");
+  //           document.body.appendChild(a);
+  //           const blob: any = new Blob([res.data], {
+  //             type: "octet/stream",
+  //           });
+  //           const url = window.URL.createObjectURL(blob);
+  //           a.href = url;
+  //           a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+  //           a.click();
+  //           window.URL.revokeObjectURL(url);
+  //           this.snackbar.showNotification(
+  //             "Report generated successfully",
+  //             "snackbar-success"
+  //           );
+  //         },
+  //         error: (err) => {
+  //           console.error('Delete failed:', err);
+  //           this.snackbar.showNotification(
+  //             "Excel File could not be generated",
+  //             "snackbar-danger"
+  //           );
+  //         }
+  //       });
+  //     }
+  //   });
+  // }
+
   generateExcelReport(card: Card): void {
     const status = card.statusKey;
     console.log("Selected status for verification:", status);
     console.log("Selected date for verification:", this.selectedProcessingDate);
 
+    // Get the record count for this card
+    const recordCount = card.count;
+    
+    // Excel's maximum rows per worksheet
+    const EXCEL_MAX_ROWS = 10000;
+    
+    // Check if we need to use CSV instead of Excel
+    const useCSV = recordCount > EXCEL_MAX_ROWS;
+    
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: `Generate ${status} Transaction Records Excel`,
-        message: `Are you sure you want to generate excel report?`,
+        title: `Generate ${status} Transaction Records`,
+        message: useCSV 
+          ? `This dataset contains ${recordCount.toLocaleString()} records which exceeds Excel's row limit. It will be downloaded as CSV instead.` 
+          : `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
       }
@@ -912,38 +976,107 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
+        this.isLoading = true;
+        
+        // Use the exact same params as before - NO format parameter
         const params = new HttpParams()
           .set("date", this.selectedProcessingDate)  
           .set("moduleId", this.selectedModuleTypeId)
           .set("status", status)
-        console.log("Parameters for Excel report generation:", params);
+        
+        console.log("Parameters for report generation:", params);
+        
+        // Always call the Excel endpoint - no changes needed
         this.reconService.generateExcelReport(params).subscribe({
           next: (res) => {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            const blob: any = new Blob([res.data], {
-              type: "octet/stream",
-            });
-            const url = window.URL.createObjectURL(blob);
-            a.href = url;
-            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-            this.snackbar.showNotification(
-              "Report generated successfully",
-              "snackbar-success"
-            );
+            if (useCSV) {
+              // Convert the Excel blob to CSV
+              this.convertExcelBlobToCSV(res.data, status);
+            } else {
+              // Direct Excel download
+              this.downloadFile(res.data, 'xlsx', status);
+            }
+            this.isLoading = false;
           },
           error: (err) => {
-            console.error('Delete failed:', err);
-            this.snackbar.showNotification(
-              "Excel File could not be generated",
-              "snackbar-danger"
-            );
+            console.error('Report generation failed:', err);
+            this.isLoading = false;
+            this.snackbar.showNotification("File could not be generated", "snackbar-danger");
           }
         });
       }
     });
+  }
+
+  private convertExcelBlobToCSV(blob: Blob, status: string): void {
+    const reader = new FileReader();
+    
+    reader.onload = (e: any) => {
+      try {
+        // Parse the Excel file from the blob
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        
+        // Get the first sheet
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        
+        // Convert to JSON first (to get proper data structure)
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        
+        // Use PapaParse to generate CSV
+        const csvContent = Papa.unparse(jsonData, {
+          quotes: true, // Quote all fields
+          quoteChar: '"',
+          escapeChar: '"',
+          delimiter: ',',
+          header: true,
+          newline: '\n'
+        });
+        
+        // Add BOM for UTF-8 to handle special characters in Excel
+        const csvBlob = new Blob(['\uFEFF' + csvContent], { 
+          type: 'text/csv;charset=utf-8;' 
+        });
+        
+        this.downloadFile(csvBlob, 'csv', status);
+        
+        this.snackbar.showNotification("Report converted to CSV successfully", "snackbar-success");
+      } catch (error) {
+        console.error('Error converting Excel to CSV:', error);
+        this.snackbar.showNotification(
+          "Failed to convert file to CSV. Downloading as Excel instead.",
+          "snackbar-warning"
+        );
+        // Fallback to Excel download
+        this.downloadFile(blob, 'xlsx', status);
+      }
+    };
+    
+    reader.onerror = (error) => {
+      console.error('Error reading file:', error);
+      this.snackbar.showNotification(
+        "Failed to process the file",
+        "snackbar-danger"
+      );
+    };
+    
+    reader.readAsArrayBuffer(blob);
+  }
+
+  private downloadFile(blob: Blob, extension: string, status: string): void {
+    const a = document.createElement("a");
+    document.body.appendChild(a);
+    
+    const url = window.URL.createObjectURL(blob);
+    a.href = url;
+    a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.${extension}`;
+    a.click();
+    
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+
+    this.snackbar.showNotification("Report generated successfully", "snackbar-success");
   }
 
   generateSummaryExcelReport(card: Card): void {
@@ -977,17 +1110,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
             a.click();
             window.URL.revokeObjectURL(url);
-            this.snackbar.showNotification(
-              "Report generated successfully",
-              "snackbar-success"
-            );
+            this.snackbar.showNotification("Report generated successfully", "snackbar-success");
           },
           error: (err) => {
             console.error('Delete failed:', err);
-            this.snackbar.showNotification(
-              "Excel File could not be generated",
-              "snackbar-danger"
-            );
+            this.snackbar.showNotification("Excel File could not be generated", "snackbar-danger");
           }
         });
       }
