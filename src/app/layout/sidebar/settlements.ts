@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 // import { PermissionsReference } from "src/app/data/types/permissions-reference";
 // const  permissions = PermissionsReference
+=======
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const  permissions = PermissionsReference
+>>>>>>> feature/settlement
 const settlements = [
    
     {
@@ -13,7 +18,11 @@ const settlements = [
       badge: "",
       badgeClass: "",
       role: ["ROLE_SUPERUSER"],
+<<<<<<< HEAD
       // permissions: [permissions.GENERATE_REPORT],
+=======
+      permissions: [permissions.GENERATE_REPORT],
+>>>>>>> feature/settlement
       subsidiary: [
         "AdminModule",
       ],
@@ -44,12 +53,22 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
+<<<<<<< HEAD
         // permissions: [
         //   permissions.CREATE_SUBSIDIARY,
         //   permissions.EDIT_SUBSIDIARY,
         //   permissions.VIEW_SUBSIDIARY,
         //   permissions.DELETE_SUBSIDIARY,
         // ],
+=======
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE
+        ],
+>>>>>>> feature/settlement
         submenu: [],
       },
           {
@@ -63,12 +82,22 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
+<<<<<<< HEAD
         // permissions: [
         //   permissions.CREATE_SUBSIDIARY,
         //   permissions.EDIT_SUBSIDIARY,
         //   permissions.VIEW_SUBSIDIARY,
         //   permissions.DELETE_SUBSIDIARY,
         // ],
+=======
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
+>>>>>>> feature/settlement
         submenu: [],
       },
           {
@@ -82,12 +111,22 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
+<<<<<<< HEAD
         // permissions: [
         //   permissions.CREATE_SUBSIDIARY,
         //   permissions.EDIT_SUBSIDIARY,
         //   permissions.VIEW_SUBSIDIARY,
         //   permissions.DELETE_SUBSIDIARY,
         // ],
+=======
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
+>>>>>>> feature/settlement
         submenu: [],
       },
           {
@@ -101,12 +140,22 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
+<<<<<<< HEAD
         // permissions: [
         //   permissions.CREATE_SUBSIDIARY,
         //   permissions.EDIT_SUBSIDIARY,
         //   permissions.VIEW_SUBSIDIARY,
         //   permissions.DELETE_SUBSIDIARY,
         // ],
+=======
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
+>>>>>>> feature/settlement
         submenu: [],
       },
           {
@@ -120,12 +169,22 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
+<<<<<<< HEAD
         // permissions: [
         //   permissions.CREATE_SUBSIDIARY,
         //   permissions.EDIT_SUBSIDIARY,
         //   permissions.VIEW_SUBSIDIARY,
         //   permissions.DELETE_SUBSIDIARY,
         // ],
+=======
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
+>>>>>>> feature/settlement
         submenu: [],
       },
      ],
@@ -142,12 +201,22 @@ const settlements = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
+<<<<<<< HEAD
     // permissions: [
     //   permissions.CREATE_FILE_SOURCE,
     //   permissions.EDIT_FILE_SOURCE,
     //   permissions.VIEW_FILE_SOURCE,
     //   permissions.DELETE_FILE_SOURCE,
     // ],
+=======
+    permissions: [
+      permissions.CREATE_FILE_SOURCE,
+      permissions.EDIT_FILE_SOURCE,
+      permissions.VIEW_FILE_SOURCE,
+      permissions.DELETE_FILE_SOURCE,
+      permissions.CREATE_MODULE_TYPE,
+    ],
+>>>>>>> feature/settlement
 
     submenu: [],
   },

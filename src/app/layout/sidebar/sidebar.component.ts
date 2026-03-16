@@ -17,7 +17,7 @@ import { RouteInfo } from "./sidebar.metadata";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { TransferPointService } from "src/app/shared/services/transfer-point.service";
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
-
+import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 @Component({
   selector: "app-sidebar",
   templateUrl: "./sidebar.component.html",
@@ -55,6 +55,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private router: Router,
     private tokenStorageService: TokenStorageService,
+    private accessControlService: AccessControlService,
     private snackbar: SnackbarService,
     private transferPointManService: TransferPointService
   ) {
@@ -178,10 +179,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.currentUser = this.tokenStorageService.getUser();
 
     if (this.currentUser) {
-      let userRole = this.currentUser.roles[0].name;
+      let userRole = this.currentUser.roles?.name;
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
-      this.sidebarItems = ROUTES;
+      this.sidebarItems = ROUTES
+      // this.sidebarItems = this.filterSidebarMenus(ROUTES);
+      
     }
 
     this.bodyTag = this.document.body;
@@ -189,6 +192,43 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     // Initialize sidebar state based on screen size and localStorage
     this.initializeSidebarState();
+  }
+
+  //Filters the ROUTES based on User's Access Policies & Permissions
+  filterSidebarMenus(menus: any[]): any[] {
+     const filterItems = (items: any[]): any[] => {
+      return items.reduce((acc: any[], item: any) => {
+        // Normalize child list (support both "submenu" and legacy "subMenus")
+        const children = item.submenu ?? item.subMenus;
+
+        if (Array.isArray(children) && children.length > 0) {
+          const filteredChildren = filterItems(children);
+          // Only include parent if it has at least one accessible child
+          if (filteredChildren.length > 0) {
+            // Preserve original child key shape
+            const newItem = { ...item };
+            if (item.hasOwnProperty('submenu')) {
+              newItem.submenu = filteredChildren;
+            } else if (item.hasOwnProperty('subMenus')) {
+              newItem.subMenus = filteredChildren;
+            } else {
+              newItem.submenu = filteredChildren;
+            }
+            acc.push(newItem);
+          }
+          return acc;
+        }
+
+        // Leaf item — check permissions
+        const hasAccess =
+          !item.permissions?.length || this.accessControlService.canTakeAction(item.permissions);
+
+        if (hasAccess) acc.push(item);
+        return acc;
+      }, []);
+    };
+
+    return filterItems(menus);
   }
 
   initializeSidebarState() {
@@ -265,7 +305,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   logout(): void {
     this.authService.logout();
-    this.router.navigate(["/authentication/signin"]);
   }
 
   downloadUserGuide(): void {

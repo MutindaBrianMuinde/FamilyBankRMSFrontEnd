@@ -8,6 +8,7 @@ import { settlements } from "./settlements";
 export const ROUTES: RouteInfo[] = [
   ...admin,
   ...reconciliation,
+  ...settlements,
   ...roles_users_audits,
   ...settlements,
   ...report,

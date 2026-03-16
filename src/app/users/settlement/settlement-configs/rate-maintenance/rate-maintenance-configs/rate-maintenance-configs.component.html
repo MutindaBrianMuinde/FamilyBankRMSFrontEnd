@@ -4,7 +4,11 @@
     <app-dynamic-tables [pageTitle]="'Rate-maintenance'" [pageSubtitle]="'Manage system rate-maintenance'"
       [TableSubtitle]="'List of all configured rate-maintenance in the system.'" [addButtonLabel]="'Add Rate Maintenance'"
       [showAddButton]="true" searchPlaceholder="Search rate-maintenance..." [columns]="columns" [data]="moduleTypes"
+<<<<<<< HEAD
       [actions]="actions" (add)="addRates()" [serverSideSearch]="true" (search)="onSearch($event)"
+=======
+      [actions]="actions" [buttonPermission]="permissionsReference.CREATE_MODULE_TYPE" (add)="addRates()" [serverSideSearch]="true" (search)="onSearch($event)"
+>>>>>>> feature/settlement
       [pageSize]="10">
     </app-dynamic-tables>
 

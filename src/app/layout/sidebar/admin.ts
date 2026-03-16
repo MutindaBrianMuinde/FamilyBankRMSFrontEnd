@@ -1,3 +1,5 @@
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const permissions = PermissionsReference;
 const admin = [
   {
     path: "/recon-dashboard/home",
@@ -9,9 +11,7 @@ const admin = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: [],
     submenu: [],
   },
   // {
@@ -25,8 +25,8 @@ const admin = [
   //   badge: "",
   //   badgeClass: "",
   //   role: ["ROLE_SUPERUSER", "All"],
-  //   privileges: ["VIEW_AUDITTRAIL"],
-  //   subsidiary: ["AdminModule"],
+  //   permissions: ["VIEW_AUDITTRAIL"],
+
   //   submenu: [],
   // },
   {
@@ -40,8 +40,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: [""],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: [],
+
     submenu: [],
   },
   {
@@ -55,14 +55,8 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    privileges: [
-      "CREATE_ROLE",
-      "VIEW_ROLES",
-      "UPDATE_ROLE",
-      "DELETE_ROLE",
-      "CREATE_SUBSIDIARY",
-    ],
-    subsidiary: ["AdminModule"],
+    permissions: [],
+
     submenu: [
       {
         path: "/admin/configurations/subsidiary",
@@ -75,8 +69,14 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
-        subsidiary: ["AdminModule"],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.APPROVE_SUBSIDIARY,
+          permissions.REJECT_SUBSIDIARY
+        ],
         submenu: [],
       },
       {
@@ -90,8 +90,15 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: [""],
-        privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
-        subsidiary: ["AdminModule"],
+        permissions: [
+          permissions.CREATE_CURRENCY,
+          permissions.EDIT_CURRENCY,
+          permissions.VIEW_CURRENCY,
+          permissions.DELETE_CURRENCY,
+          permissions.REJECT_CURRENCY,
+          permissions.APPROVE_CURRENCY
+        ],
+
         submenu: [],
       },
       {
@@ -105,8 +112,15 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY", "MANAGE_MODULE_TYPES"],
-        subsidiary: ["AdminModule"],
+        permissions: [
+          permissions.CREATE_MODULE_TYPE,
+          permissions.EDIT_MODULE_TYPE,
+          permissions.VIEW_MODULE_TYPE,
+          permissions.DELETE_MODULE_TYPE,
+          permissions.APPROVE_MODULE_TYPE,
+          permissions.REJECT_MODULE_TYPE
+        ],
+
         submenu: [],
       },
       {
@@ -119,14 +133,15 @@ const admin = [
         groupTitle: false,
         badge: "",
         badgeClass: "",
-        role: ["ROLE_SUPERUSER"],
-        privileges: [
-          "VIEW_ROLES",
-          "CREATE_SUBSIDIARY",
-          "MANAGE_MODULE_TYPES",
-          "MANAGE_GL_MAINTENANCE",
+        role: ["ROLE_SUPERUSER", "All"],
+        permissions: [
+          permissions.CREATE_GL_MAINTENANCE,
+          permissions.EDIT_GL_MAINTENANCE,
+          permissions.VIEW_GL_MAINTENANCE,
+          permissions.DELETE_GL_MAINTENANCE,
+          permissions.APPROVE_GL_MAINTENANCE,
+          permissions.REJECT_GL_MAINTENANCE,
         ],
-        subsidiary: ["AdminModule"],
         submenu: [],
       },
       {
@@ -140,13 +155,30 @@ const admin = [
         badge: "",
         badgeClass: "",
         role: ["ROLE_SUPERUSER"],
-        privileges: [
-          "VIEW_ROLES",
-          "CREATE_SUBSIDIARY",
-          "MANAGE_MODULE_TYPES",
-          "MANAGE_GL_MAINTENANCE",
+        permissions: [
+          permissions.CREATE_FILE_CONFIGURATION,
+          permissions.EDIT_FILE_CONFIGURATION,
+          permissions.VIEW_FILE_CONFIGURATION,
+          permissions.DELETE_FILE_CONFIGURATION,
+          permissions.REJECT_FILE_CONFIGURATION,
+          permissions.APPROVE_FILE_CONFIGURATION
         ],
-        subsidiary: ["AdminModule"],
+
+        submenu: [],
+      },
+        {
+        path: "/admin/configurations/file-scheduler",
+        title: "File Scheduler",
+        moduleName: "file-scheduler",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["ROLE_SUPERUSER"],
+        permissions: ['CREATE_FILE_CONFIGURATION', 'EDIT_FILE_CONFIGURATION', 'VIEW_FILE_CONFIGURATION', 'DELETE_FILE_CONFIGURATION'],
+
         submenu: [],
       },
     ],
@@ -163,8 +195,15 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: [
+      permissions.CREATE_FILE_SOURCE,
+      permissions.EDIT_FILE_SOURCE,
+      permissions.VIEW_FILE_SOURCE,
+      permissions.DELETE_FILE_SOURCE,
+      permissions.APPROVE_FILE_SOURCE,
+      permissions.REJECT_FILE_SOURCE
+    ],
+
     submenu: [],
   },
   {
@@ -178,8 +217,15 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    privileges: ["MANAGE_MATCHING_CONFIGS"],
-    subsidiary: ["AdminModule"],
+    permissions: [
+      permissions.CREATE_MATCHING_CONFIGURATION,
+      permissions.EDIT_MATCHING_CONFIGURATION,
+      permissions.VIEW_MATCHING_CONFIGURATION,
+      permissions.DELETE_MATCHING_CONFIGURATION,
+      permissions.APPROVE_MATCHING_CONFIGURATION,
+      permissions.REJECT_MATCHING_CONFIGURATION
+    ],
+
     submenu: [],
   },
   {
@@ -193,8 +239,15 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: [
+      permissions.CREATE_STATUS_CLASSIFICATION,
+      permissions.EDIT_STATUS_CLASSIFICATION,
+      permissions.VIEW_STATUS_CLASSIFICATION,
+      permissions.DELETE_STATUS_CLASSIFICATION,
+      permissions.REJECT_STATUS_CLASSIFICATION,
+      permissions.APPROVE_STATUS_CLASSIFICATION
+    ],
+
     submenu: [],
   },
 
@@ -209,8 +262,15 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: [
+      permissions.CREATE_GLOBAL_FILE_READER,
+      permissions.EDIT_GLOBAL_FILE_READER,
+      permissions.VIEW_GLOBAL_FILE_READER,
+      permissions.DELETE_GLOBAL_FILE_READER,
+      permissions.REJECT_GLOBAL_FILE_READER,
+      permissions.APPROVE_GLOBAL_FILE_READER
+    ],
+
     submenu: [],
   },
   {
@@ -224,8 +284,14 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
-    subsidiary: ["AdminModule"],
+    permissions: [
+      permissions.CREATE_HTTUM_CONFIGURATION,
+      permissions.EDIT_HTTUM_CONFIGURATION,
+      permissions.VIEW_HTTUM_CONFIGURATION,
+      permissions.DELETE_HTTUM_CONFIGURATION,
+      permissions.APPROVE_HTTUM_CONFIGURATION
+    ],
+
     submenu: [],
   },
   {
@@ -239,8 +305,15 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    privileges: ["VIEW_ROLES", "CREATE_SUBSIDIARY"],
-    subsidiary: ["AdminModule"],
+    permissions: [
+      permissions.CREATE_SUMMARY_CONFIGURATION,
+      permissions.EDIT_SUMMARY_CONFIGURATION,
+      permissions.VIEW_SUMMARY_CONFIGURATION,
+      permissions.DELETE_SUMMARY_CONFIGURATION,
+      permissions.REJECT_SUMMARY_CONFIGURATION,
+      permissions.APPROVE_SUMMARY_CONFIGURATION
+    ],
+
     submenu: [],
   },
 ];

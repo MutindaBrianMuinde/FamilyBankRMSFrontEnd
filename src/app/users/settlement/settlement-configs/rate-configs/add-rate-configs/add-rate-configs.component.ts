@@ -4,11 +4,11 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { Subject, Observable } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
 import { NotificationService } from "src/app/data/services/notification.service";
+import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
-import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
-// import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 export enum ReconType {
   MOBILE = 'MOBILE',
   NOSTROS = 'NOSTROS',
@@ -52,7 +52,7 @@ interface ModuleTypeData {
   styleUrl: './add-rate-configs.component.sass',
 })
 export class AddRateConfigsComponent implements OnInit, OnDestroy {
-  // protected readonly permissionsReference = PermissionsReference;
+  protected readonly permissionsReference = PermissionsReference;
   moduleForm: FormGroup;
   
   // Recon Types

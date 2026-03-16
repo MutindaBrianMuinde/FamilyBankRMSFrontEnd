@@ -10,6 +10,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AddCurrencyComponent } from '../add-currency/add-currency.component';
 import { MatchingConfigurationsService } from '../../../matching-configurations.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-currency',
@@ -19,6 +20,7 @@ import { MatchingConfigurationsService } from '../../../matching-configurations.
 
 })
 export class ViewCurrencyComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   currency!: any;
   loading = true;
@@ -141,6 +143,7 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_CURRENCY,
         onClick: () => this.editCurrency()
       }
     ];
@@ -153,13 +156,14 @@ export class ViewCurrencyComponent implements OnInit, OnDestroy {
         columns: [
           { label: 'Gl Account', field: 'glName' },
           { label: 'Gl Number', field: 'glNumber' },
-          { label: 'Statement Account Number', field: 'statementAccountNumber' },
+          // { label: 'Statement Account Number', field: 'statementAccountNumber' },
           { label: 'Status', field: 'status', type: 'badge' }
         ],
         actions: [
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_GL_MAINTENANCE,
             onClick: (row: any) => this.router.navigate(["/admin/configurations/gl-maintenance/view", row.id]),
           }
         ]

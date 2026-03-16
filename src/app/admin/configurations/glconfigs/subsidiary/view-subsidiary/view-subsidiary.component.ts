@@ -11,6 +11,7 @@ import { MatSort } from '@angular/material/sort';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { AddSubsidiaryComponent } from '../add-subsidiary/add-subsidiary.component';
 import { MatDialog } from '@angular/material/dialog';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-subsidiary',
@@ -19,6 +20,7 @@ import { MatDialog } from '@angular/material/dialog';
   styleUrl: './view-subsidiary.component.sass'
 })
 export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   subsidiary!: any;
   loading = true;
@@ -177,6 +179,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_SUBSIDIARY,
         onClick: () => this.editSubsidiary()
       }
     ];
@@ -201,6 +204,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_MODULE_TYPE,
             onClick: (row: any) => this.router.navigate(["/admin/configurations/module-types/view", row.id]),
           }
         ]
@@ -220,6 +224,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_USER,
             onClick: (row: any) => this.viewUser(row)
           }
         ]

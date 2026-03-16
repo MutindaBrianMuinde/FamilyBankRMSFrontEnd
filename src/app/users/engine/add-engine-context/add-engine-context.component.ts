@@ -7,6 +7,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { ConfigshandlerService, Columns  } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { NotificationService } from 'src/app/data/services/notification.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+
+
 
 export enum AmountOperation {
   DIVIDE = 'DIVIDE',
@@ -44,6 +47,7 @@ interface ModuleTypeLookup {
   styleUrl: './add-engine-context.component.scss',
 })
 export class AddEngineContextComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   engineContextForm!: FormGroup;
   // Enums exposed to template
   amountOperations: AmountOperation[] = Object.values(AmountOperation);

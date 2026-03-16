@@ -1,3 +1,6 @@
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const permissions = PermissionsReference;
+
 const reconciliation = [
   {
     path: "",
@@ -10,7 +13,7 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: [""],
-    privileges: ["VIEW_AUDITTRAIL"],
+    permissions: [],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -25,7 +28,7 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
+    permissions: [permissions.ONBOARD_EXCEPTION],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -40,7 +43,14 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
+    permissions: [
+      permissions.CREATE_ENGINE_CONTEXT,
+      permissions.EDIT_ENGINE_CONTEXT,
+      permissions.VIEW_ENGINE_CONTEXT,
+      permissions.DELETE_ENGINE_CONTEXT,
+      permissions.REJECT_ENGINE_CONTEXT,
+      permissions.APPROVE_ENGINE_CONTEXT,
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -55,7 +65,14 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
+    permissions: [
+      permissions.INITIALIZE_RECONCILIATION,
+      permissions.DOWNLOAD_SUMMARY,
+      permissions.CHECK_VARIANCE,
+      permissions.VALIDATE_HTTUM,
+      permissions.VERIFY_HTTUM, 
+      permissions.VIEW_RECON_MANAGEMENT_RECORDS
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -70,7 +87,13 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
+    permissions: [
+      permissions.CREATE_MANUAL_MATCHING,
+      permissions.EDIT_MANUAL_MATCHING,
+      permissions.VIEW_MANUAL_MATCHING,
+      permissions.DELETE_MANUAL_MATCHING,
+      permissions.APPROVE_MANUAL_MATCHING,
+      permissions.REJECT_MANUAL_MATCHING],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
@@ -85,11 +108,13 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
+    permissions: [
+      permissions.VIEW_RECON_MANAGEMENT_RECORDS
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
-  {
+   {
     path: "/admin/dashboard/httum-records",
     title: "HTTUM Records",
     moduleName: "httum-records",
@@ -100,10 +125,15 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
+    permissions: [
+      permissions.VIEW_HTTUM,
+      permissions.APPROVE_HTTUM,
+      permissions.POST_HTTUM
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },
+  
   {
     path: "/users/rollback",
     title: "Rollback",
@@ -115,7 +145,13 @@ const reconciliation = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
-    privileges: ["VIEW_AUDITTRAIL"],
+    permissions: [
+      permissions.CREATE_ROLLBACK,
+      permissions.APPROVE_ROLLBACK,
+      permissions.VIEW_ROLLBACK,
+      permissions.EDIT_ROLLBACK,
+      permissions.REJECT_ROLLBACK
+    ],
     subsidiary: ["AdminModule"],
     submenu: [],
   },

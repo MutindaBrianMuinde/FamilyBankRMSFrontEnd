@@ -4,6 +4,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ReconService, StatusCondition } from '../../recon.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-recon-status',
@@ -12,6 +13,7 @@ import { ReconService, StatusCondition } from '../../recon.service';
   styleUrl: './view-recon-status.component.sass',
 })
 export class ViewReconStatusComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
 
   statusClassification: any;
@@ -130,6 +132,7 @@ export class ViewReconStatusComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_STATUS_CLASSIFICATION,
         onClick: () => this.editStatus()
       }
     ];

@@ -5,8 +5,12 @@
 export const environment = {
   production: false,
 
-  // vinamic: "http://localhost:3324",
+  // vinamic: "http://172.16.1.188:3324",
   
+  // apiUrl: "http://172.16.1.132:3324",
+  // baseUrl: "http://172.16.1.132:3324",
+
+
   apiUrl: "http://localhost:3324",
   baseUrl: "http://localhost:3324",
 
@@ -20,8 +24,8 @@ export const environment = {
   // apiUrl: "http://10.104.55.90:3324",
   // baseUrl: "http://10.104.55.90:3324",
 
-  // apiUrl: "http://localhost:3324",
-  // baseUrl: "http://localhost:3324",
+  // apiUrl: "http://172.16.1.188:3324",
+  // baseUrl: "http://172.16.1.188:3324",
 
   sessionExpiration: 555,
 };

@@ -9,6 +9,10 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 // import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
+<<<<<<< HEAD
+=======
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+>>>>>>> feature/settlement
 import { ConfigshandlerService, ModuleType } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 
 
@@ -30,6 +34,10 @@ export interface TableColumn {
   styleUrls: ["./rates-configurations.component.sass"], 
 })
 export class RatesConfigurationsComponent implements OnInit, OnDestroy {
+<<<<<<< HEAD
+=======
+  protected readonly permissionsReference = PermissionsReference;
+>>>>>>> feature/settlement
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
     { label: "#", field: "index", width: "5ch" },
@@ -56,7 +64,11 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
+<<<<<<< HEAD
       // permission: this.permissionsReference.VIEW_MODULE_TYPE,
+=======
+      permission: this.permissionsReference.VIEW_MODULE_TYPE,
+>>>>>>> feature/settlement
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/module-types/view",
@@ -66,7 +78,11 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Edit",
       icon: "edit",
+<<<<<<< HEAD
       // permission: this.permissionsReference.EDIT_MODULE_TYPE,
+=======
+      permission: this.permissionsReference.EDIT_MODULE_TYPE,
+>>>>>>> feature/settlement
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/module-types/edit",
@@ -76,7 +92,11 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Delete",
       icon: "delete",
+<<<<<<< HEAD
       // permission: this.permissionsReference.DELETE_MODULE_TYPE,
+=======
+      permission: this.permissionsReference.DELETE_MODULE_TYPE,
+>>>>>>> feature/settlement
       onClick: (row: any) => this.confirmDelete(row),
     },
   ];

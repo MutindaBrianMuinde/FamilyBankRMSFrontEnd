@@ -11,6 +11,11 @@ import { MaterialModule } from './material.module';
 
 // ───── Feather icons (your own wrapper) ─────
 import { FeatherIconsModule } from './components/feather-icons/feather-icons.module';
+import { MatInputModule } from '@angular/material/input';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatStepperModule } from '@angular/material/stepper';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatDividerModule } from '@angular/material/divider';
 
 // ───── Individual Material modules you need in templates ─────
 import { MatIconModule } from '@angular/material/icon';
@@ -37,14 +42,22 @@ import { MatSortModule } from '@angular/material/sort';
 import { RoleFilterDirective } from '../directivies/role-filter.directive';
 import { WeakRoleFilterDirective } from '../directivies/weak-role-filter.directive';
 import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-directive/horizontal-scroll.directive';
+<<<<<<< HEAD
 import { AmountPipe } from './pipes/amount.pipe';
+=======
+import { HasPermissionDirective } from '../directivies/has-permission-directive/has-permission.directive';
+>>>>>>> feature/settlement
 
 @NgModule({
   declarations: [
     RoleFilterDirective,
     WeakRoleFilterDirective,
     HorizontalScrollDirective,
+<<<<<<< HEAD
     AmountPipe
+=======
+    HasPermissionDirective
+>>>>>>> feature/settlement
   ],
   imports: [
     CommonModule,
@@ -78,6 +91,11 @@ import { AmountPipe } from './pipes/amount.pipe';
     MatCheckboxModule,
     MatChipsModule,
     MatSortModule,
+    MatInputModule,
+    MatAutocompleteModule,
+    MatStepperModule,
+    MatProgressBarModule,
+    MatDividerModule,
   ],
   exports: [
 
@@ -99,7 +117,7 @@ import { AmountPipe } from './pipes/amount.pipe';
     RoleFilterDirective,
     WeakRoleFilterDirective,
     HorizontalScrollDirective,
-
+    HasPermissionDirective,
     // ---- MATERIAL (re-exported for convenience) -------------------------
     MatIconModule,
     MatCardModule,
@@ -120,6 +138,11 @@ import { AmountPipe } from './pipes/amount.pipe';
     MatCheckboxModule,
     MatChipsModule,
     MatSortModule,
+    MatInputModule,
+    MatAutocompleteModule,
+    MatStepperModule,
+    MatProgressBarModule,
+    MatDividerModule,
   ],
 })
 export class SharedModule {}

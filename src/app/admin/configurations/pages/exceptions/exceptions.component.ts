@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
+    import { Component, OnInit, OnDestroy, ViewChild, AfterViewInit } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
@@ -12,6 +12,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "../../glconfigs/services/configshandler.service";
 import { ReconService } from "../../recon-status/recon.service";
 import { MatchingConfigurationsService } from "../../matching-configurations.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface LookupItem {
   id: number;
@@ -44,6 +45,7 @@ interface TransactionUploadSummary {
   styleUrl: "./exceptions.component.scss",
 })
 export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
+  protected readonly permissionsReference = PermissionsReference;
   onboardForm: FormGroup;
   loading = false;
   saveToDb = false;

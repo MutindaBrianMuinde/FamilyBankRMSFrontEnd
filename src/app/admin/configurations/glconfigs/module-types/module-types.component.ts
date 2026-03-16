@@ -10,6 +10,7 @@ import { ConfigshandlerService, ModuleType } from "../services/configshandler.se
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 export interface TableColumn {
   label: string;
@@ -27,6 +28,7 @@ export interface TableColumn {
   styleUrl: "./module-types.component.scss",
 })
 export class ModuleTypesComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
     { label: "#", field: "index", width: "5ch" },
@@ -53,6 +55,7 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
+      permission: this.permissionsReference.VIEW_MODULE_TYPE,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/module-types/view",
@@ -62,6 +65,7 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.permissionsReference.EDIT_MODULE_TYPE,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/module-types/edit",
@@ -71,6 +75,7 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     {
       label: "Delete",
       icon: "delete",
+      permission: this.permissionsReference.DELETE_MODULE_TYPE,
       onClick: (row: any) => this.confirmDelete(row),
     },
   ];
@@ -126,7 +131,6 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         if (!res) return;
         this.moduleTypes = res.data || [];
-        // Add index if not present, consistent with getAll
         this.moduleTypes = this.moduleTypes.map((item, index) => ({
           ...item,
           index: index + 1
@@ -144,7 +148,6 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // COMPONENT - Enhanced error handling and data verification
   getModules(): void {
     this.isLoading = true;
     this.moduleTypes = [];

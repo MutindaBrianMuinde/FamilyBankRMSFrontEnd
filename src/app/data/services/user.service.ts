@@ -91,7 +91,7 @@ export class UserService {
     roleId
   };
 
-  const url = `${this.user_url}update-role`;
+  const url = `${this.user_url}update-user-role`;
   return this.http.put(url, requestBody);
 }
 
