@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
 import { Observable, Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
@@ -10,7 +9,6 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 // import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
-import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ConfigshandlerService, ModuleType } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 
 
@@ -32,7 +30,6 @@ export interface TableColumn {
   styleUrls: ["./rates-configurations.component.sass"], 
 })
 export class RatesConfigurationsComponent implements OnInit, OnDestroy {
-  protected readonly permissionsReference = PermissionsReference;
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
     { label: "#", field: "index", width: "5ch" },
@@ -59,7 +56,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
-      permission: this.permissionsReference.VIEW_MODULE_TYPE,
+      // permission: this.permissionsReference.VIEW_MODULE_TYPE,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/module-types/view",
@@ -69,7 +66,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Edit",
       icon: "edit",
-      permission: this.permissionsReference.EDIT_MODULE_TYPE,
+      // permission: this.permissionsReference.EDIT_MODULE_TYPE,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/module-types/edit",
@@ -79,7 +76,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Delete",
       icon: "delete",
-      permission: this.permissionsReference.DELETE_MODULE_TYPE,
+      // permission: this.permissionsReference.DELETE_MODULE_TYPE,
       onClick: (row: any) => this.confirmDelete(row),
     },
   ];
@@ -241,16 +238,4 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
       }
     });
   }
-=======
-import { Component } from '@angular/core';
-
-@Component({
-  selector: 'app-rates-configurations',
-  standalone: false,
-  templateUrl: './rates-configurations.component.html',
-  styleUrl: './rates-configurations.component.sass',
-})
-export class RatesConfigurationsComponent {
-
->>>>>>> 1f8758c5414901285f31e86fce69728a44b7ba08
 }

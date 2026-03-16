@@ -10,6 +10,7 @@ import { RatesConfigurationsComponent } from './settlement-configs/rate-configs/
 import { GlConfigurationsComponent } from './settlement-configs/gl-configs/gl-configurations/gl-configurations.component';
 import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tariffs-configurations/tariffs-configurations.component';
 import { ComponentsModule } from 'src/app/shared/components/components.module';
+// import { MatSelectModule } from '@angular/material/select';
 
 
 @NgModule({

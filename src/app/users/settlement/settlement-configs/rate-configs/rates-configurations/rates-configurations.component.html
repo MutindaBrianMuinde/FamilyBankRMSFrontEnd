@@ -5,7 +5,7 @@
     <app-dynamic-tables [pageTitle]="'Rate-configurations'" [pageSubtitle]="'Manage system rate-configurations'"
       [TableSubtitle]="'List of all configured rate-configurations in the system.'" [addButtonLabel]="'Add Module Type'"
       [showAddButton]="true" searchPlaceholder="Search rate-configurations..." [columns]="columns" [data]="moduleTypes"
-      [actions]="actions" [buttonPermission]="permissionsReference.CREATE_MODULE_TYPE" (add)="addModuleType()" [serverSideSearch]="true" (search)="onSearch($event)"
+      [actions]="actions"  (add)="addModuleType()" [serverSideSearch]="true" (search)="onSearch($event)"
       [pageSize]="10">
     </app-dynamic-tables>
 
