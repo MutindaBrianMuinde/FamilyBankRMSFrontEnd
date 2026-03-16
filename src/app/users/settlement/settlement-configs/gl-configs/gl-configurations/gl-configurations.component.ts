@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
   selector: 'app-gl-configurations',
   standalone: false,
   templateUrl: './gl-configurations.component.html',
-  styleUrl: './gl-configurations.component.sass',
+  styleUrl: './gl-configurations.component.scss',
 })
 export class GlConfigurationsComponent {
 

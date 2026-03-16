@@ -1,5 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { SharedModule } from 'src/app/shared/shared.module';
+
 
 import { SettlementsRoutingModule } from './settlements-routing.module';
 import {BranchesConfigsComponent } from './settlement-configs/branches/branches-configs/branches-configs.component';
@@ -22,7 +24,8 @@ import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tar
   ],
   imports: [
     CommonModule,
-    SettlementsRoutingModule
+    SettlementsRoutingModule,
+    SharedModule
   ]
 })
 export class SettlementsModule { }
