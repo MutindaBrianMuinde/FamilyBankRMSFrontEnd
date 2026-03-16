@@ -135,6 +135,14 @@ const routes: Routes = [
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
   },
+
+
+   {
+  path: 'settlement',
+  loadChildren: () =>
+    import('../../users/settlement/settlements.module')
+      .then(m => m.SettlementsModule)
+},
   {
     path: 'recon-status',
     loadChildren: () => import('./recon-status/recon.module').then(m => m.ReconModule)
