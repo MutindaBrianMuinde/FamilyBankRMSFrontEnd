@@ -4,18 +4,11 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { Subject, Observable } from "rxjs";
 import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
 import { NotificationService } from "src/app/data/services/notification.service";
-<<<<<<< HEAD
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
-import { MatDialog } from "@angular/material/dialog";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
-=======
-import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
->>>>>>> feature/settlement
 export enum ReconType {
   MOBILE = 'MOBILE',
   NOSTROS = 'NOSTROS',
@@ -53,20 +46,12 @@ interface ModuleTypeData {
 
 @Component({
   selector: 'app-add-rate-maintenance',
-<<<<<<< HEAD
   standalone  : false,
-=======
-  imports: [],
->>>>>>> feature/settlement
   templateUrl: './add-rate-maintenance.component.html',
   styleUrl: './add-rate-maintenance.component.sass',
 })
 export class AddRateMaintenanceComponent implements OnInit, OnDestroy {
-<<<<<<< HEAD
-  // protected readonly permissionsReference = PermissionsReference;
-=======
   protected readonly permissionsReference = PermissionsReference;
->>>>>>> feature/settlement
   moduleForm: FormGroup;
   
   // Recon Types

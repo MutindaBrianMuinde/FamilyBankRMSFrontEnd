@@ -42,22 +42,16 @@ import { MatSortModule } from '@angular/material/sort';
 import { RoleFilterDirective } from '../directivies/role-filter.directive';
 import { WeakRoleFilterDirective } from '../directivies/weak-role-filter.directive';
 import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-directive/horizontal-scroll.directive';
-<<<<<<< HEAD
-import { AmountPipe } from './pipes/amount.pipe';
-=======
 import { HasPermissionDirective } from '../directivies/has-permission-directive/has-permission.directive';
->>>>>>> feature/settlement
+import { AmountPipe } from './pipes/amount.pipe';
 
 @NgModule({
   declarations: [
     RoleFilterDirective,
     WeakRoleFilterDirective,
     HorizontalScrollDirective,
-<<<<<<< HEAD
-    AmountPipe
-=======
+    AmountPipe,
     HasPermissionDirective
->>>>>>> feature/settlement
   ],
   imports: [
     CommonModule,
