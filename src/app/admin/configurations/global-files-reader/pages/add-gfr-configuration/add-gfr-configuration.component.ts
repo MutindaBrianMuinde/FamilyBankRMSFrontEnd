@@ -64,191 +64,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   showPreviewInstructions: boolean = false;
   private hoverTimeout: any;
 
-  columns = [
-    {
-      name: "glAccount",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "GL account number",
-    },
-    {
-      name: "accountNumber",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Unique account number",
-    },
-    {
-      name: "tranDate",
-      colIndex: null,
-      type: "date",
-      required: true,
-      description: "Transaction date",
-    },
-    {
-      name: "tranId",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction identifier(ID)",
-    },
-    {
-      name: "tranType",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction PartTranType",
-    },
-    {
-      name: "valueDate",
-      colIndex: null,
-      type: "date",
-      required: false,
-      description: "Value Date",
-    },
-    {
-      name: "tranAmount",
-      colIndex: null,
-      type: "number",
-      required: true,
-      description: "Transaction amount",
-    },
-    {
-      name: "debitAmount",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Debit transaction amount",
-    },
-    {
-      name: "creditAmount",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Credit transaction amount",
-    },
-    {
-      name: "tranParticular",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction particular",
-    },
-    {
-      name: "tranParticular2",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction particular 2",
-    },
-    {
-      name: "transactionCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction currency",
-    },
-    {
-      name: "accountCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Currency of the account",
-    },
-    {
-      name: "refNum",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Reference number for tracking",
-    },
-    {
-      name: "tranRemarks",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Remarks or notes for the transaction",
-    },
-    {
-      name: "rate",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Exchange or interest rate applied",
-    },
-    {
-      name: "solId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Branch system identifier",
-    },
-    {
-      name: "tranEventCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Code representing the transaction event",
-    },
-    {
-      name: "invoiceId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Linked invoice identifier",
-    },
-    {
-      name: "consumerId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Customer/consumer identifier",
-    },
-    {
-      name: "paymentTrackingId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Identifier for tracking payment",
-    },
-    {
-      name: "channel",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction channel (ATM, Mobile, etc.) code",
-    },
-    {
-      name: "refCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Reference currency code",
-    },
-    {
-      name: "branchCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Branch identifier where transaction occurred",
-    },
-    {
-      name: "finResponseCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Finacle response code",
-    },
-    {
-      name: "tranStatus",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Status of the transaction",
-    },
-  ];
-
   isEditMode: boolean = false;
   editingConfigId: number;
 
@@ -304,9 +119,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         colIndex: v.colIndex,
         format: v.format,
         mandatory: v.mandatory,
-        type: this.columns.find((c) => c.name === v.colName)?.type ?? "text",
+        type:
+          COLUMN_FIELDS.find((c) => c.colName === v.colName)?.type ?? "text",
         description:
-          this.columns.find((c) => c.name === v.colName)?.description ?? "",
+          COLUMN_FIELDS.find((c) => c.colName === v.colName)?.header ?? "",
       }));
     });
 
@@ -374,11 +190,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.columnTypeConfigForm = this.fb.group({
       columns: this.fb.array(
-        this.columns.map((col) =>
+        COLUMN_FIELDS.map((col) =>
           this.fb.group({
-            colName: [col.name],
+            colName: [col.colName],
             colIndex: [
-              col.colIndex,
+              null,
               [Validators.pattern("^[0-9]*$"), Validators.min(0)],
             ],
             format: [""],
@@ -4129,59 +3945,80 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   private buildConfigData() {
-    const columnsData = this.columnMappings.map((col: any) => {
-      const colIndex =
-        col.colIndex === "" || col.colIndex === null
-          ? null
-          : typeof col.colIndex === "string"
-            ? parseInt(col.colIndex)
-            : col.colIndex;
+    const columnsData = this.columnMappings
+      .filter((col: any) => {
+        // Only include columns that have an actual mapping defined
+        // Unmapped columns (no colIndex, no positions, no xmlPath) are excluded
+        // from the payload — they are always re-derived from COLUMN_FIELDS on load
+        const hasMappingForDelimited =
+          col.colIndex !== null &&
+          col.colIndex !== undefined &&
+          col.colIndex !== "";
+        const hasMappingForFixedWidth =
+          (col.startPosition !== null &&
+            col.startPosition !== undefined &&
+            col.startPosition !== "") ||
+          (col.endPosition !== null &&
+            col.endPosition !== undefined &&
+            col.endPosition !== "");
+        const hasMappingForXml = col.xmlPath && col.xmlPath.trim() !== "";
+        return (
+          hasMappingForDelimited || hasMappingForFixedWidth || hasMappingForXml
+        );
+      })
+      .map((col: any) => {
+        const colIndex =
+          col.colIndex === "" || col.colIndex === null
+            ? null
+            : typeof col.colIndex === "string"
+              ? parseInt(col.colIndex)
+              : col.colIndex;
 
-      const startPosition =
-        col.startPosition === "" || col.startPosition === null
-          ? null
-          : typeof col.startPosition === "string"
-            ? parseInt(col.startPosition)
-            : col.startPosition;
+        const startPosition =
+          col.startPosition === "" || col.startPosition === null
+            ? null
+            : typeof col.startPosition === "string"
+              ? parseInt(col.startPosition)
+              : col.startPosition;
 
-      const endPosition =
-        col.endPosition === "" || col.endPosition === null
-          ? null
-          : typeof col.endPosition === "string"
-            ? parseInt(col.endPosition)
-            : col.endPosition;
+        const endPosition =
+          col.endPosition === "" || col.endPosition === null
+            ? null
+            : typeof col.endPosition === "string"
+              ? parseInt(col.endPosition)
+              : col.endPosition;
 
-      // Parse xmlPath to extract attributeName if format is "Tag@attribute"
-      let xmlPath = col.xmlPath || null;
-      let attributeName = null;
+        // Parse xmlPath to extract attributeName if format is "Tag@attribute"
+        let xmlPath = col.xmlPath || null;
+        let attributeName = null;
 
-      if (
-        col.extractionType === "attribute" &&
-        xmlPath &&
-        xmlPath.includes("@")
-      ) {
-        const parts = xmlPath.split("@");
-        xmlPath = parts[0];
-        attributeName = parts[1] || null;
-      }
+        if (
+          col.extractionType === "attribute" &&
+          xmlPath &&
+          xmlPath.includes("@")
+        ) {
+          const parts = xmlPath.split("@");
+          xmlPath = parts[0];
+          attributeName = parts[1] || null;
+        }
 
-      return {
-        id: col.id || null,
-        colName: col.colName,
-        colIndex: colIndex,
-        format: col.format,
-        mandatory: col.mandatory,
-        startPosition: startPosition,
-        endPosition: endPosition,
-        type: col.type,
-        header: col.header,
-        // XML-specific fields
-        xmlPath: xmlPath,
-        extractionType: col.extractionType || null,
-        attributeName: attributeName,
-        defaultValue: col.defaultValue || null,
-      };
-    });
+        return {
+          id: col.id || null,
+          colName: col.colName,
+          colIndex: colIndex,
+          format: col.format,
+          mandatory: col.mandatory,
+          startPosition: startPosition,
+          endPosition: endPosition,
+          type: col.type,
+          header: col.header,
+          // XML-specific fields
+          xmlPath: xmlPath,
+          extractionType: col.extractionType || null,
+          attributeName: attributeName,
+          defaultValue: col.defaultValue || null,
+        };
+      });
 
     // Build lineFilters array with all new fields
     const lineFilters = this.lineConfig.lineFilters.map((filter) => ({
@@ -4956,9 +4793,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           type: col.type ?? "text",
           required: col.required ?? false,
           header: col.header ?? "",
-          colIndex: col.colIndex ?? null,
-          startPosition: col.startPosition ?? null,
-          endPosition: col.endPosition ?? null,
+          colIndex: col.colIndex != null ? col.colIndex : null,
+          startPosition: col.startPosition != null ? col.startPosition : null,
+          endPosition: col.endPosition != null ? col.endPosition : null,
           format: col.format ?? this.getDefaultFormat(col.type ?? "text"),
           mandatory: col.mandatory ?? false,
           // XML fields - combine path and attribute for UI
@@ -4968,6 +4805,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           defaultValue: col.defaultValue ?? "",
         };
       });
+
+      // Append any COLUMN_FIELDS entries not present in the saved config
+      // (handles newly added columns that didn't exist when config was first saved)
+      const savedColNames = new Set(this.columnMappings.map((c) => c.colName));
+      const missingColumns = COLUMN_FIELDS.filter(
+        (field) => !savedColNames.has(field.colName),
+      ).map((field) => ({
+        ...field,
+        id: null,
+        colIndex: null,
+        startPosition: null,
+        endPosition: null,
+        format: this.getDefaultFormat(field.type),
+        mandatory: field.required,
+        xmlPath: "",
+        extractionType: "element" as const,
+        attributeName: "",
+        defaultValue: "",
+      }));
+
+      if (missingColumns.length) {
+        this.columnMappings = [...this.columnMappings, ...missingColumns];
+      }
     } else {
       this.columnMappings = COLUMN_FIELDS.map((field) => ({
         ...field,
@@ -7242,6 +7102,30 @@ const COLUMN_FIELDS: ColumnField[] = [
     header: "Unique account number",
   },
   {
+    colName: "customerAccount",
+    type: "text",
+    required: false,
+    header: "Customer account number",
+  },
+  {
+    colName: "statementAccount",
+    type: "text",
+    required: false,
+    header: "Statement account number",
+  },
+  {
+    colName: "phoneNumber",
+    type: "text",
+    required: false,
+    header: "Phone number",
+  },
+  {
+    colName: "cardNumber",
+    type: "text",
+    required: false,
+    header: "Card number",
+  },
+  {
     colName: "tranDate",
     type: "date",
     required: true,
@@ -7380,4 +7264,78 @@ const COLUMN_FIELDS: ColumnField[] = [
     required: false,
     header: "Status of the transaction",
   },
+  {
+    colName: "agentCode",
+    type: "text",
+    required: false,
+    header: "Agent code",
+  },
+  {
+    colName: "processedDate",
+    type: "date",
+    required: false,
+    header: "Processed date",
+  },
+  {
+    colName: "totalAmount",
+    type: "number",
+    required: false,
+    header: "Total amount",
+  },
+  {
+    colName: "feeAmount",
+    type: "number",
+    required: false,
+    header: "Fee amount",
+  },
+  {
+    colName: "commissionAmount",
+    type: "number",
+    required: false,
+    header: "Commission amount",
+  },
+  {
+    colName: "fxAmount",
+    type: "number",
+    required: false,
+    header: "FX amount",
+  },
+  {
+    colName: "serialNumber",
+    type: "text",
+    required: false,
+    header: "Serial number",
+  },
+  {
+    colName: "runningBal",
+    type: "number",
+    required: false,
+    header: "Running balance",
+  },
+  { colName: "columnA", type: "number", required: false, header: "Column A" },
+  { colName: "columnB", type: "number", required: false, header: "Column B" },
+  { colName: "columnC", type: "number", required: false, header: "Column C" },
+  { colName: "columnD", type: "number", required: false, header: "Column D" },
+  { colName: "columnE", type: "number", required: false, header: "Column E" },
+  { colName: "columnF", type: "text", required: false, header: "Column F" },
+  { colName: "columnG", type: "text", required: false, header: "Column G" },
+  { colName: "columnH", type: "text", required: false, header: "Column H" },
+  { colName: "columnI", type: "text", required: false, header: "Column I" },
+  { colName: "columnJ", type: "text", required: false, header: "Column J" },
+  { colName: "columnK", type: "text", required: false, header: "Column K" },
+  { colName: "columnL", type: "text", required: false, header: "Column L" },
+  { colName: "columnM", type: "text", required: false, header: "Column M" },
+  { colName: "columnN", type: "text", required: false, header: "Column N" },
+  { colName: "columnO", type: "date", required: false, header: "Column O" },
+  { colName: "columnP", type: "date", required: false, header: "Column P" },
+  { colName: "columnQ", type: "date", required: false, header: "Column Q" },
+  { colName: "columnR", type: "date", required: false, header: "Column R" },
+  { colName: "columnS", type: "text", required: false, header: "Column S" },
+  { colName: "columnT", type: "text", required: false, header: "Column T" },
+  { colName: "columnU", type: "number", required: false, header: "Column U" },
+  { colName: "columnV", type: "number", required: false, header: "Column V" },
+  { colName: "columnW", type: "text", required: false, header: "Column W" },
+  { colName: "columnX", type: "text", required: false, header: "Column X" },
+  { colName: "columnY", type: "text", required: false, header: "Column Y" },
+  { colName: "columnZ", type: "text", required: false, header: "Column Z" },
 ];
