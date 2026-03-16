@@ -37,12 +37,14 @@ import { MatSortModule } from '@angular/material/sort';
 import { RoleFilterDirective } from '../directivies/role-filter.directive';
 import { WeakRoleFilterDirective } from '../directivies/weak-role-filter.directive';
 import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-directive/horizontal-scroll.directive';
+import { AmountPipe } from './pipes/amount.pipe';
 
 @NgModule({
   declarations: [
     RoleFilterDirective,
     WeakRoleFilterDirective,
-    HorizontalScrollDirective
+    HorizontalScrollDirective,
+    AmountPipe
   ],
   imports: [
     CommonModule,
@@ -78,6 +80,9 @@ import { HorizontalScrollDirective } from '../directivies/horizontal-scroll-dire
     MatSortModule,
   ],
   exports: [
+
+    // ------ Custom Pipes--------------------------------------------------
+    AmountPipe,
     // ---- Angular core ----------------------------------------------------
     CommonModule,
     FormsModule,
