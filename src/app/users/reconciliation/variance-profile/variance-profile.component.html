@@ -15,24 +15,29 @@
         <!-- Main Grid Container -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            <!-- CBK Variance Details Card -->
-            <div class="bg-white rounded-xl border-2 border-[#00A5E4] p-6 sm:p-8" style="height: fit-content !important;">
-                <div class="text-l sm:text-l font-bold !text-[#2A5CAA] mb-6">{{varianceDetails?.glName}}</div>
+            <div class="bg-white rounded-xl border-2 border-[#00A5E4] p-6 sm:p-8"
+                style="height: fit-content !important;">
+                <div>
+                    <div class="text-l sm:text-l font-bold !text-[#2A5CAA] mb">{{varianceDetails?.glName}}</div>
+                    <div class="text-l sm:text-l font-bold !text-[#2A5CAA] mb-6"># {{varianceDetails?.glNumber}}</div>
 
-                <!-- Content Container -->
+                </div>
+
                 <div class="space-y-2">
-                    <div *ngFor="let detail of getDetailArray(varianceDetails?.leftData)"
+                    <!-- Right Details -->
+                    <div *ngFor="let detail of leftDetails"
                         class="flex justify-between items-center border-b border-gray-200 pb-2">
                         <span class="text-gray-700  text-sm sm:text-base">{{ detail?.key }}</span>
-                        <span class="text-[#000000] font-semibold text-sm sm:text-base">{{ detail?.value | amount:varianceDetails?.currency }}</span>
+                        <span class="text-[#000000] font-semibold text-sm sm:text-base">{{ detail?.value |
+                            amount:varianceDetails?.currency }}</span>
                     </div>
                 </div>
 
-                <!-- Difference Section -->
                 <div class="mt-8 pt-6 border-t-2 border-[#00A5E4]">
+                    <!-- Source Variance -->
                     <div class="flex justify-between items-center " style="gap: 0.5rem;">
                         <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Source Variance</span>
-                        <span class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.sourceVariance | amount:varianceDetails?.currency }}</span>
+                        <span class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.sourceVariance ?? '_' |   amount:varianceDetails?.currency }}</span>
                     </div>
                     <div class="mt-2 h-1 bg-[#00A5E4]"></div>
                 </div>
@@ -41,32 +46,43 @@
             <div class="right-section ">
                 <!-- Statement Details Card -->
                 <div class="bg-white rounded-xl border-2 border-[#00A5E4] p-6 sm:p-8">
-                    <div class="text-l sm:text-l font-bold !text-[#2A5CAA] mb-6">Statement Details</div>
+                    <div>
+                        <div class="text-l sm:text-l font-bold !text-[#2A5CAA] ">Statement Details</div>
+                        <div class="text-l sm:text-l font-bold !text-[#2A5CAA] mb-6"># {{
+                            varianceDetails?.statementAccountNumber}}</div>
+                    </div>
 
-                    <!-- Content Container -->
                     <div class="space-y-2">
-                        <div *ngFor="let detail of getDetailArray(varianceDetails?.rightData)"
+                      
+                        <!--Right Details  -->
+                        <div *ngFor="let detail of rightDetails"
                             class="flex justify-between items-center border-b border-gray-200 pb-2 " style="gap: 1rem;">
                             <span class="text-gray-700  text-sm sm:text-base">{{ detail?.key }}</span>
-                            <span class="text-[#000000] font-semibold text-sm sm:text-base">{{ detail?.value | amount:varianceDetails?.currency }}</span>
+                            <span class="text-[#000000] font-semibold text-sm sm:text-base">{{ detail?.value |
+                                amount:varianceDetails?.currency }}</span>
                         </div>
                     </div>
 
-                    <!-- Difference Section -->
                     <div class="mt-8 pt-6 border-t-2 border-[#00A5E4]">
+
+                        <!-- Destination Variance -->
                         <div class="flex justify-between items-center">
                             <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Destination Variance</span>
                             <span
-                                class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.destinationVariance | amount:varianceDetails?.currency }}</span>
+                                class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.destinationVariance ?? '_'
+                                | amount:varianceDetails?.currency }}</span>
                         </div>
                         <div class="mt-2 h-1 bg-[#00A5E4]"></div>
                     </div>
                 </div>
-                <!-- Difference Section -->
+
                 <div class="mt-8 pt-6 border-t-2 border-[#00A5E4]">
+                    <!-- Net Computed Variance-->
                     <div class="flex justify-between items-center">
                         <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Net Computed Variance</span>
-                        <span class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.netComputedVariance | amount:varianceDetails?.currency }}</span>
+                        <span class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.netComputedVariance ?? '_'
+                            | amount:varianceDetails?.currency }}</span>
+
                     </div>
                     <div class="mt-2 h-1 bg-[#00A5E4]"></div>
                 </div>
