@@ -149,7 +149,7 @@
                   Module Type *
                 </label>
 
-                <div class="relative flex items-center"  *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+                <div class="relative flex items-center">
                   <input type="text" [readonly]="mode === 'view'" formControlName="moduleTypeSearch"
                     [matAutocomplete]="autoModuleType" placeholder="Select module type..."
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
@@ -190,7 +190,7 @@
               <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
 
-                <div class="relative flex items-center"  *appHasPermission="[permissionsReference.VIEW_CURRENCY]; warnUser: true">
+                <div class="relative flex items-center">
                   <input type="text" [readonly]="mode === 'view'" formControlName="currencySearch"
                     [matAutocomplete]="autoCurrency" placeholder="Select currency..."
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />

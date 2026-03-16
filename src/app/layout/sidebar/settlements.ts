@@ -1,40 +1,39 @@
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-const  permissions = PermissionsReference
+const permissions = PermissionsReference
 const settlements = [
-   
-    {
-      path: "",
-      title: "settlements",
-      moduleName: "",
-      iconType: "",
-      icon: "",
-      class: "",
-      groupTitle: true,
-      badge: "",
-      badgeClass: "",
-      role: ["ROLE_SUPERUSER"],
-      permissions: [permissions.GENERATE_REPORT],
-      subsidiary: [
-        "AdminModule",
-      ],
-      submenu: [],
-    },
- {
-    path: "/admin/configurations", // ADDED PATH like Audit has
+
+  {
+    path: "",
+    title: "settlements",
+    moduleName: "",
+    iconType: "",
+    icon: "",
+    class: "",
+    groupTitle: true,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    permissions: [permissions.INITIALIZE_SETTLEMENT],
+    subsidiary: [
+      "AdminModule",
+    ],
+    submenu: [],
+  },
+  {
+    path: "",
     title: "Configurations",
     moduleName: "ConfigurationsModule",
     iconType: "feather",
     icon: "settings",
-    class: "menu-toggle", // CHANGED: Same as Audit
+    class: "menu-toggle",
     groupTitle: false,
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
     permissions: [],
-
     submenu: [
-          {
-        path: "/admin/configurations/subsidiary",
+      {
+        path: "/settlements/settlement-dashboard",
         title: "GL Configurations",
         moduleName: "subsidiary",
         iconType: "",
@@ -52,30 +51,24 @@ const settlements = [
         ],
         submenu: [],
       },
-     ],
+    ],
   },
-  
+
   {
     path: "/settlements/settlement-dashboard",
     title: "Settlement",
-    moduleName: "src-location-management",
+    moduleName: "Settlements",
     iconType: "feather",
     icon: "folder",
     class: "",
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER", "All"],
-    permissions: [
-      permissions.CREATE_FILE_SOURCE,
-      permissions.EDIT_FILE_SOURCE,
-      permissions.VIEW_FILE_SOURCE,
-      permissions.DELETE_FILE_SOURCE,
+    role: ["ROLE_SUPERUSER"],
+    permissions: [permissions.INITIALIZE_SETTLEMENT
     ],
-
     submenu: [],
   },
-  ];
-  
-  export { settlements };
-  
+];
+
+export { settlements };

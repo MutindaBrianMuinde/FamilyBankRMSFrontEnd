@@ -11,19 +11,4 @@ export const ROUTES: RouteInfo[] = [
   ...settlements,
   ...roles_users_audits,
   ...report,
-  // {
-  //   path: "/logout",
-  //   title: "Log Out",
-  //   moduleName: "LogoutModule",
-  //   iconType: "feather",
-  //   icon: "log-out",
-  //   class: "",
-  //   groupTitle: false,
-  //   badge: "",            // Added placeholder
-  //   badgeClass: "",       // Added placeholder
-  //   role: ["All"],
-  //   privileges: [],
-  //   subsidiary: ["AdminModule"],
-  //   submenu: []
-  // }
 ];
