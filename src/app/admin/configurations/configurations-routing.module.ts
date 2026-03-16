@@ -153,6 +153,13 @@ const routes: Routes = [
       title: 'Add Summary Configuration'
     }
   },
+
+  {
+  path: 'settlement',
+  loadChildren: () =>
+    import('../../users/settlement/settlements.module')
+      .then(m => m.SettlementsModule)
+},
   {
     path: 'summary/edit/:id',
     component: AddSummaryComponent,
