@@ -1,0 +1,77 @@
+<div class="bg-white rounded-xl border border-blue-200 w-full h-full flex flex-col">
+    <div class="flex items-center justify-between px-8 pt-6 border-b">
+        <div>
+            <h3 class="text-base font-semibold !text-[#2A5CAA]">
+                {{ dialogTitle }}
+            </h3>
+        </div>
+
+        <button (click)="onClose()" class="text-gray-400 hover:text-gray-600 transition">
+            <mat-icon class="text-xl">close</mat-icon>
+        </button>
+    </div>
+
+    <mat-dialog-content class="overflow-visible">
+        <!-- Main Grid Container -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <!-- CBK Variance Details Card -->
+            <div class="bg-white rounded-xl border-2 border-[#00A5E4] p-6 sm:p-8" style="height: fit-content !important;">
+                <div class="text-l sm:text-l font-bold !text-[#2A5CAA] mb-6">{{varianceDetails?.glName}}</div>
+
+                <!-- Content Container -->
+                <div class="space-y-2">
+                    <div *ngFor="let detail of getDetailArray(varianceDetails?.leftData)"
+                        class="flex justify-between items-center border-b border-gray-200 pb-2">
+                        <span class="text-gray-700  text-sm sm:text-base">{{ detail?.key }}</span>
+                        <span class="text-[#000000] font-semibold text-sm sm:text-base">{{ detail?.value | amount:varianceDetails?.currency }}</span>
+                    </div>
+                </div>
+
+                <!-- Difference Section -->
+                <div class="mt-8 pt-6 border-t-2 border-[#00A5E4]">
+                    <div class="flex justify-between items-center " style="gap: 0.5rem;">
+                        <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Source Variance</span>
+                        <span class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.sourceVariance | amount:varianceDetails?.currency }}</span>
+                    </div>
+                    <div class="mt-2 h-1 bg-[#00A5E4]"></div>
+                </div>
+            </div>
+
+            <div class="right-section ">
+                <!-- Statement Details Card -->
+                <div class="bg-white rounded-xl border-2 border-[#00A5E4] p-6 sm:p-8">
+                    <div class="text-l sm:text-l font-bold !text-[#2A5CAA] mb-6">Statement Details</div>
+
+                    <!-- Content Container -->
+                    <div class="space-y-2">
+                        <div *ngFor="let detail of getDetailArray(varianceDetails?.rightData)"
+                            class="flex justify-between items-center border-b border-gray-200 pb-2 " style="gap: 1rem;">
+                            <span class="text-gray-700  text-sm sm:text-base">{{ detail?.key }}</span>
+                            <span class="text-[#000000] font-semibold text-sm sm:text-base">{{ detail?.value | amount:varianceDetails?.currency }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Difference Section -->
+                    <div class="mt-8 pt-6 border-t-2 border-[#00A5E4]">
+                        <div class="flex justify-between items-center">
+                            <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Destination Variance</span>
+                            <span
+                                class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.destinationVariance | amount:varianceDetails?.currency }}</span>
+                        </div>
+                        <div class="mt-2 h-1 bg-[#00A5E4]"></div>
+                    </div>
+                </div>
+                <!-- Difference Section -->
+                <div class="mt-8 pt-6 border-t-2 border-[#00A5E4]">
+                    <div class="flex justify-between items-center">
+                        <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Net Computed Variance</span>
+                        <span class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.netComputedVariance | amount:varianceDetails?.currency }}</span>
+                    </div>
+                    <div class="mt-2 h-1 bg-[#00A5E4]"></div>
+                </div>
+            </div>
+
+        </div>
+    </mat-dialog-content>
+</div>

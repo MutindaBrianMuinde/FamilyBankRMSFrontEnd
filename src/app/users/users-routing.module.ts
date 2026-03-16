@@ -20,6 +20,10 @@ const routes: Routes = [
     component: ReconciliationDashboardComponent,
   },
   {
+    path: "reconciliation-dashboard/mgt",
+    component: ReconciliationDashboardComponent,
+  },
+  {
     path: "view-recon",
     canActivate: [AuthGuard],
     data: { permissions: [
