@@ -3945,59 +3945,80 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   private buildConfigData() {
-    const columnsData = this.columnMappings.map((col: any) => {
-      const colIndex =
-        col.colIndex === "" || col.colIndex === null
-          ? null
-          : typeof col.colIndex === "string"
-            ? parseInt(col.colIndex)
-            : col.colIndex;
+    const columnsData = this.columnMappings
+      .filter((col: any) => {
+        // Only include columns that have an actual mapping defined
+        // Unmapped columns (no colIndex, no positions, no xmlPath) are excluded
+        // from the payload — they are always re-derived from COLUMN_FIELDS on load
+        const hasMappingForDelimited =
+          col.colIndex !== null &&
+          col.colIndex !== undefined &&
+          col.colIndex !== "";
+        const hasMappingForFixedWidth =
+          (col.startPosition !== null &&
+            col.startPosition !== undefined &&
+            col.startPosition !== "") ||
+          (col.endPosition !== null &&
+            col.endPosition !== undefined &&
+            col.endPosition !== "");
+        const hasMappingForXml = col.xmlPath && col.xmlPath.trim() !== "";
+        return (
+          hasMappingForDelimited || hasMappingForFixedWidth || hasMappingForXml
+        );
+      })
+      .map((col: any) => {
+        const colIndex =
+          col.colIndex === "" || col.colIndex === null
+            ? null
+            : typeof col.colIndex === "string"
+              ? parseInt(col.colIndex)
+              : col.colIndex;
 
-      const startPosition =
-        col.startPosition === "" || col.startPosition === null
-          ? null
-          : typeof col.startPosition === "string"
-            ? parseInt(col.startPosition)
-            : col.startPosition;
+        const startPosition =
+          col.startPosition === "" || col.startPosition === null
+            ? null
+            : typeof col.startPosition === "string"
+              ? parseInt(col.startPosition)
+              : col.startPosition;
 
-      const endPosition =
-        col.endPosition === "" || col.endPosition === null
-          ? null
-          : typeof col.endPosition === "string"
-            ? parseInt(col.endPosition)
-            : col.endPosition;
+        const endPosition =
+          col.endPosition === "" || col.endPosition === null
+            ? null
+            : typeof col.endPosition === "string"
+              ? parseInt(col.endPosition)
+              : col.endPosition;
 
-      // Parse xmlPath to extract attributeName if format is "Tag@attribute"
-      let xmlPath = col.xmlPath || null;
-      let attributeName = null;
+        // Parse xmlPath to extract attributeName if format is "Tag@attribute"
+        let xmlPath = col.xmlPath || null;
+        let attributeName = null;
 
-      if (
-        col.extractionType === "attribute" &&
-        xmlPath &&
-        xmlPath.includes("@")
-      ) {
-        const parts = xmlPath.split("@");
-        xmlPath = parts[0];
-        attributeName = parts[1] || null;
-      }
+        if (
+          col.extractionType === "attribute" &&
+          xmlPath &&
+          xmlPath.includes("@")
+        ) {
+          const parts = xmlPath.split("@");
+          xmlPath = parts[0];
+          attributeName = parts[1] || null;
+        }
 
-      return {
-        id: col.id || null,
-        colName: col.colName,
-        colIndex: colIndex,
-        format: col.format,
-        mandatory: col.mandatory,
-        startPosition: startPosition,
-        endPosition: endPosition,
-        type: col.type,
-        header: col.header,
-        // XML-specific fields
-        xmlPath: xmlPath,
-        extractionType: col.extractionType || null,
-        attributeName: attributeName,
-        defaultValue: col.defaultValue || null,
-      };
-    });
+        return {
+          id: col.id || null,
+          colName: col.colName,
+          colIndex: colIndex,
+          format: col.format,
+          mandatory: col.mandatory,
+          startPosition: startPosition,
+          endPosition: endPosition,
+          type: col.type,
+          header: col.header,
+          // XML-specific fields
+          xmlPath: xmlPath,
+          extractionType: col.extractionType || null,
+          attributeName: attributeName,
+          defaultValue: col.defaultValue || null,
+        };
+      });
 
     // Build lineFilters array with all new fields
     const lineFilters = this.lineConfig.lineFilters.map((filter) => ({
@@ -4772,9 +4793,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           type: col.type ?? "text",
           required: col.required ?? false,
           header: col.header ?? "",
-          colIndex: col.colIndex ?? null,
-          startPosition: col.startPosition ?? null,
-          endPosition: col.endPosition ?? null,
+          colIndex: col.colIndex != null ? col.colIndex : null,
+          startPosition: col.startPosition != null ? col.startPosition : null,
+          endPosition: col.endPosition != null ? col.endPosition : null,
           format: col.format ?? this.getDefaultFormat(col.type ?? "text"),
           mandatory: col.mandatory ?? false,
           // XML fields - combine path and attribute for UI
