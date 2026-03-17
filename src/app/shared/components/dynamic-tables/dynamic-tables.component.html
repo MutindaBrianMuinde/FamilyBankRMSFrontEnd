@@ -131,7 +131,7 @@
       <tbody>
 
         <!-- ✅ Loading State -->
-        <tr *ngIf="isLoading && pagedData.length > 0">
+        <tr *ngIf="isLoading">
           <td [colSpan]="columns.length + (hasAnyVisibleActions() ? 1 : 0)" class="px-4 py-10 text-center">
             <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
               <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -261,7 +261,7 @@
 
   <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">
     <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
+      Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
     </span>
 
     <div class="flex items-center gap-1">

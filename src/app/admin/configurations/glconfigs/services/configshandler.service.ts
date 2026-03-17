@@ -466,12 +466,12 @@ export class ConfigshandlerService {
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
   // File Configuration Methods
-  getAllFileConfigurations(): Observable<any> {
+  getAllFileConfigurations(page = 0, size = 10, sortBy = 'id', direction = 'asc'): Observable<any> {
     const params = new HttpParams()
-      .set('page', '0')
-      .set('size', '1000')
-      .set('sortBy', 'id')
-      .set('direction', 'asc');
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
     return this.http.get<any>(this.filesconfigs_url, { params });
   }
 
@@ -530,8 +530,13 @@ export class ConfigshandlerService {
     return this.http.get(`${this.filescheduler_url}/${id}`);
   }
 
-  getAllSchedulerConfigs(): Observable<any> {
-    return this.http.get(`${this.filescheduler_url}`);
+  getAllSchedulerConfigs(page = 0, size = 10, sortBy = 'id', direction = 'asc'): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+    return this.http.get(`${this.filescheduler_url}`, { params });
   }
 
   createSchedulerConfig(payload: any): Observable<any> {
@@ -554,12 +559,12 @@ export class ConfigshandlerService {
 
   /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
 
-  getAllFileSources(): Observable<any> {
+  getAllFileSources(page = 0, size = 10, sortBy = 'id', direction = 'desc'): Observable<any> {
     const params = new HttpParams()
-      .set('page', '0')
-      .set('size', '1000')
-      .set('sortBy', 'id')
-      .set('direction', 'desc');
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
 
     return this.http.get(`${this.srclocation_url}`, { params });
   }

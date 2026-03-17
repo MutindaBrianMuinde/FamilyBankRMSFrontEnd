@@ -116,14 +116,15 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
   isLoading = true;
+  totalDataCount = 0;
 
   private searchSubject = new Subject<string>();
   private destroy$ = new Subject<void>();
 
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
   sortBy = "id";
-  sortDirection = "desc";
+  sortDirection = "asc";
 
 
   constructor(
@@ -152,9 +153,10 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   loadFileSources(): void {
     this.isLoading = true;
 
-    this.configService.getAllFileSources().subscribe({
+    this.configService.getAllFileSources(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
       next: (res: any) => {
-        const rawData = res.result?.data || [];
+        const rawData = res.result?.data || res.result?.content || [];
+        this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? rawData.length;
 
         this.fileSources = rawData.map((item: any) => ({
           ...item,
@@ -175,6 +177,12 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
+    this.pageSize = event.pageSize;
+    this.loadFileSources();
   }
 
   refresh(): void {
@@ -233,6 +241,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
           status: item.status === true || item.status === false ? item.status : false,
         }));
         this.filteredFileSources = [...this.fileSources];
+        this.totalDataCount = result.totalItems ?? this.fileSources.length;
         this.isLoading = false;
         this.notificationService.alertSuccess(result.message || 'Search completed');
       },

@@ -2,13 +2,12 @@
   <div class="max-w-7xl mx-auto px-6 py-6">
     <app-dynamic-tables [pageTitle]="'File Configurations'" [pageSubtitle]="'Manage system file configurations'"
       [TableSubtitle]="'List of all file configurations in the system.'" [addButtonLabel]="'Add File Configuration'"
-      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_CONFIGURATION" searchPlaceholder="Search file configurations..." [columns]="columns"
-      [data]="fileConfigurations" [actions]="actions" (add)="addFileConfiguration()" (search)="onSearch($event)"
-      [serverSideSearch]="true"
-      [pageSize]="10">
+      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_CONFIGURATION"
+      searchPlaceholder="Search file configurations..." [columns]="columns"
+      [data]="fileConfigurations" [actions]="actions" [isLoading]="isLoading"
+      (add)="addFileConfiguration()" (search)="onSearch($event)"
+      [serverSideSearch]="true" [pageSize]="pageSize" [totalDataCount]="totalDataCount"
+      (paginationChange)="pageChangeEvent($event)">
     </app-dynamic-tables>
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-    </div>
   </div>
 </section>

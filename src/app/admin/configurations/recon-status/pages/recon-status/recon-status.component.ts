@@ -31,7 +31,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
 
   columns = [
     { label: "#", field: "index", width: "5ch" },

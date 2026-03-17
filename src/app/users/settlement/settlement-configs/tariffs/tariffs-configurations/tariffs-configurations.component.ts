@@ -62,7 +62,7 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
   isLoading: boolean = true;
 
   page: number = 0;
-  size: number = 200;
+  size: number = 10;
   sortBy: string = "id";
   direction: string = "desc";
 

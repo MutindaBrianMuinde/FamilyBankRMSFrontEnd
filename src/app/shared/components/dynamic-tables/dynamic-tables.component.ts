@@ -61,6 +61,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() noRecordsMessage = 'No records available at the moment.';
   @Input() serverSideSearch = false;
 
+  @Input() totalDataCount: number = 0;
+  @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
+
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
 
@@ -100,6 +103,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Output() rowClick = new EventEmitter<any>();
 
+  // kept for backward compatibility with non-server-side users
   filteredData: any[] = [];
   pagedData: any[] = [];
 
@@ -134,7 +138,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.id);
       });
-    this.applyFilter();
+    this.syncDisplayData();
   }
 
   ngOnDestroy(): void {
@@ -158,7 +162,27 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (changes['data']) {
-      this.applyFilter();
+      this.syncDisplayData();
+    }
+  }
+
+  /**
+   * True when the backend is driving pagination (totalDataCount provided).
+   * Falls back to client-side slicing when totalDataCount is 0 / not supplied.
+   */
+  get isServerPaginated(): boolean {
+    return this.totalDataCount > 0;
+  }
+
+  /** Syncs filteredData/pagedData from incoming data. */
+  syncDisplayData(): void {
+    this.filteredData = [...(this.data || [])];
+    if (this.isServerPaginated) {
+      // Server already returned the right page — show as-is
+      this.pagedData = [...this.filteredData];
+    } else {
+      // Client-side: slice the full dataset
+      this.updatePagedData();
     }
   }
 
@@ -264,19 +288,16 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
+  /** Client-side filter — only used when serverSideSearch is false */
   applyFilter(): void {
     const term = this.searchText?.trim().toLowerCase();
-
-    if (!term) {
-      this.filteredData = [...this.data];
-    } else {
-      this.filteredData = this.data.filter(row =>
-        Object.values(row).some(value =>
-          String(value).toLowerCase().includes(term)
-        )
-      );
-    }
-
+    this.filteredData = !term
+      ? [...this.data]
+      : this.data.filter(row =>
+          Object.values(row).some(value =>
+            String(value).toLowerCase().includes(term)
+          )
+        );
     this.pageIndex = 0;
     this.updatePagedData();
   }
@@ -286,37 +307,59 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.pagedData = this.filteredData.slice(start, start + this.pageSize);
   }
 
+  pageChangeEvent(): void {
+    this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
+  }
+
   get totalPages(): number[] {
-    return Array.from(
-      { length: Math.ceil(this.filteredData.length / this.pageSize) },
-      (_, i) => i
-    );
+    const count = (this.serverSideSearch || this.isServerPaginated)
+      ? Math.ceil(this.totalDataCount / this.pageSize)
+      : Math.ceil(this.filteredData.length / this.pageSize);
+    return Array.from({ length: count }, (_, i) => i);
   }
 
   get pageStart(): number {
-    return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
+    return this.data.length ? this.pageIndex * this.pageSize + 1 : 0;
   }
 
   get pageEnd(): number {
-    return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+    return (this.serverSideSearch || this.isServerPaginated)
+      ? Math.min((this.pageIndex + 1) * this.pageSize, this.totalDataCount)
+      : Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+  }
+
+  get totalElements(): number {
+    return (this.serverSideSearch || this.isServerPaginated) ? this.totalDataCount : this.filteredData.length;
   }
 
   goToPage(index: number): void {
     this.pageIndex = index;
-    this.updatePagedData();
+    if (this.serverSideSearch || this.isServerPaginated) {
+      this.pageChangeEvent();
+    } else {
+      this.updatePagedData();
+    }
   }
 
   prevPage(): void {
     if (this.pageIndex > 0) {
       this.pageIndex--;
-      this.updatePagedData();
+      if (this.serverSideSearch || this.isServerPaginated) {
+        this.pageChangeEvent();
+      } else {
+        this.updatePagedData();
+      }
     }
   }
 
   nextPage(): void {
     if (this.pageIndex < this.totalPages.length - 1) {
       this.pageIndex++;
-      this.updatePagedData();
+      if (this.serverSideSearch || this.isServerPaginated) {
+        this.pageChangeEvent();
+      } else {
+        this.updatePagedData();
+      }
     }
   }
 
@@ -490,7 +533,8 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   exportToExcel(): void {
-    const exportData = this.filteredData.map(row => {
+    const source = (this.serverSideSearch || this.isServerPaginated) ? this.data : this.filteredData;
+    const exportData = source.map(row => {
       const obj: any = {};
       this.columns.forEach(col => {
         if (col.type === 'badge') {
@@ -511,13 +555,14 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   exportToPDF(): void {
-    if (!this.filteredData.length) return;
+    const source = (this.serverSideSearch || this.isServerPaginated) ? this.data : this.filteredData;
+    if (!source.length) return;
 
     const doc = new jsPDF();
 
     const head = [this.columns.map(col => col.label)];
 
-    const body = this.filteredData.map(row =>
+    const body = source.map(row =>
       this.columns.map(col => {
         if (col.type === 'badge') {
           return this.getStatusBadgeClass(row[col.field]).text;
@@ -543,24 +588,25 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   selection = new SelectionModel<any>(true, []);
   isAllSelected() {
     const numSelected = this.selection.selected.length;
-    const numRows = this.filteredData.length;
+    const numRows = (this.serverSideSearch || this.isServerPaginated) ? this.data.length : this.filteredData.length;
     return numSelected === numRows;
   }
 
   masterToggle(event: Event): void {
     event.stopPropagation();
 
+    const rows = (this.serverSideSearch || this.isServerPaginated) ? this.data : this.filteredData;
     if (this.isAllSelected()) {
       this.selection.clear();
     } else {
-      this.filteredData.forEach(row => this.selection.select(row));
+      rows.forEach(row => this.selection.select(row));
     }
     this.cdr.detectChanges();
   }
 
   isIndeterminate(): boolean {
     const numSelected = this.selection.selected.length;
-    const numRows = this.filteredData.length;
+    const numRows = (this.serverSideSearch || this.isServerPaginated) ? this.data.length : this.filteredData.length;
     return numSelected > 0 && numSelected < numRows;
   }
 
