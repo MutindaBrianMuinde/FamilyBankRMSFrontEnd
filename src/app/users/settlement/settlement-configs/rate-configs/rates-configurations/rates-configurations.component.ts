@@ -11,6 +11,7 @@ import { MatDialog } from "@angular/material/dialog";
 // import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ConfigshandlerService, ModuleType } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
+import { SettlementService } from "../../../services/settlement-service";
 
 
 
@@ -35,9 +36,9 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
     { label: "#", field: "index", width: "5ch" },
-    { label: "Module Name", field: "moduleName", width: "10ch" },
-    { label: "Process Type", field: "processType", width: "10ch" },
-    { label: "Recon Type", field: "reconType", width: "10ch" },
+    { label: "Percentage", field: "percentage", width: "10ch" },
+    { label: "Rate Type", field: "rateType", width: "10ch" },
+    { label: "Module Name", field: "moduleTypeName", width: "10ch" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;
@@ -48,6 +49,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
 
   isLoading = true;
   moduleTypes: any[] = [];
+  rateConfigs: any[] = [];
 
   page = 0;
   size = 100;
@@ -90,12 +92,13 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   constructor(
     private router: Router,
     private configService: ConfigshandlerService,
+    private settlementService: SettlementService,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
   ) { }
 
   ngOnInit(): void {
-    this.getModules();
+    this.getRateConfigs();
     this.onSearch();
   }
 
@@ -118,7 +121,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
 
         if (!term?.trim()) {
           return of(null).pipe(
-            tap(() => this.getModules())
+            tap(() => this.getRateConfigs())
           );
         }
 
@@ -151,27 +154,27 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     });
   }
 
-  getModules(): void {
-    this.isLoading = true;
-    this.moduleTypes = [];
+  getRateConfigs(): void {
+  this.isLoading = true;
+  this.rateConfigs = [];
 
-    this.configService
-      .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: ModuleType[]) => {
-          this.moduleTypes = res || [];
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Full error object:', err);
-          this.moduleTypes = [];
-          this.isLoading = false;
-          this.snackbar.alertError(
-            'Failed to load Module Types: ' + (err?.message || 'Unknown error')
-          );
-        },
-      });
-  }
+  this.settlementService
+    .getAllRateConfigs(this.page, this.size, this.sortBy, this.direction)
+    .subscribe({
+      next: (res: any) => {
+        this.rateConfigs = res?.content || res || [];
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Full error object:', err);
+        this.rateConfigs = [];
+        this.isLoading = false;
+        this.snackbar.alertError(
+          'Failed to load Rate Configs: ' + (err?.message || 'Unknown error')
+        );
+      },
+    });
+}
 
   // viewModuleType(data: any): void {
   //   this.dialog.open(ViewModuleTypesComponent, {
@@ -184,7 +187,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   // }
 
   refresh(): void {
-    this.getModules();
+    this.getRateConfigs();
   }
 
   applyFilter(event: Event | string): void {
@@ -197,7 +200,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     this.onSearch(filterValue);
   }
 
-  addModuleType(): void {
+  addRates(): void {
     this.router.navigate([
       "/admin/configurations/settlement/rate-configs/configure",
     ]);
@@ -211,7 +214,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   // }
 
   onHeaderButton(id: string) {
-    if (id === "create") this.addModuleType();
+    if (id === "create") this.addRates();
   }
 
   confirmDelete(row: any) {

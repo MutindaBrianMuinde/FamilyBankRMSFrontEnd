@@ -27,7 +27,14 @@ export class SettlementService {
     return this.http.delete(`${this.ratesConfigUrl}/${id}`);
   }
 
-  getAllRateConfigs(page: number = 0, size: number = 10): Observable<any> {
-    return this.http.get<any>(`${this.ratesConfigUrl}?page=${page}&size=${size}`);
-  }
+getAllRateConfigs(
+  page: number = 0,
+  size: number = 10,
+  sortBy: string = 'id',
+  direction: string = 'asc'
+): Observable<any> {
+  return this.http.get<any>(
+    `${this.ratesConfigUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
+  );
+}
 }

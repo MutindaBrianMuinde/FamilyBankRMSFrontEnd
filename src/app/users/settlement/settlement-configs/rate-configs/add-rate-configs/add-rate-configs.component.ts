@@ -210,7 +210,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.snackBar.open('Rate Config saved successfully!', 'Close', { duration: 2000 });
-        this.router.navigate(['/admin/configurations/rates-config']);
+        this.router.navigate(['/admin/configurations/settlement/rate-configs']);
       },
       error: () => {
         this.snackBar.open('Error saving Rate Config', 'Close', { duration: 3000 });
@@ -234,7 +234,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe((confirmed) => {
       if (confirmed) {
-        this.router.navigate(["/admin/configurations/rates-config"]);
+        this.router.navigate(["/admin/configurations/settlement/rates-config"]);
       }
     });
   }

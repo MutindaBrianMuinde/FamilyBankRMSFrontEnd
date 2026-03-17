@@ -62,7 +62,8 @@
             <div class="mb-4" >
               <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary *</label>
 
-              <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_SUBSIDIARY]; warnUser: true">
+              <!-- <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_SUBSIDIARY]; warnUser: true"> -->
+              <div class="relative flex items-center">
                 <input type="text" formControlName="subsidiarySearch" [matAutocomplete]="autoSubsidiary"
                   placeholder="Select subsidiary..."
                   
@@ -104,10 +105,7 @@
                 </mat-option>
               </mat-select>
               <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
-              <div
-                class="text-red-600 text-xs mt-1">
-                Module Type is required
-              </div>
+             
             </div>
 
                  <div class="mb-4">
