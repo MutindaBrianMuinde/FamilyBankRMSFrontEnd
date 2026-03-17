@@ -1,22 +1,6 @@
-import {
-  Component,
-  EventEmitter,
-  Inject,
-  Input,
-  OnInit,
-  Output,
-} from "@angular/core";
-import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
+import { Component, EventEmitter, OnInit, Output } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { ServiceService } from "../../services/service.service";
-
-interface UiTransaction {
-  rrn: string;
-  tranType: string;
-  tranParticular: string;
-  amount: number;
-  selected: boolean;
-}
 
 @Component({
   selector: "app-transactions-lookup",
@@ -25,29 +9,41 @@ interface UiTransaction {
   styleUrl: "./transactions-lookup.component.scss",
 })
 export class TransactionsLookupComponent implements OnInit {
-  filteredTransactions: any[] = [];
-  pagedTransactions: any[] = [];
   isLoading = false;
   isMatchMode = false;
 
-  pageSize = 3;
-  pageIndex = 0;
-  totalPages: number = 0;
-
-  selectAllCore = false;
-  selectAllThirdparty = false;
-  selected = false;
+  pageSize = 20;
+  pageSizeOptions = [20, 50, 100];
+  sourcePageIndex = 0;
+  destinationPageIndex = 0;
 
   selectedSource: any = null;
   selectedDestination: any = null;
-  pairPopupVisible = false;
-  disableAll = false;
+
+  viewedTransaction: any = null;
+
+  detailFields: { key: string; label: string }[] = [
+    { key: 'id', label: 'ID' },
+    { key: 'rrn', label: 'RRN' },
+    { key: 'tranType', label: 'Type' },
+    { key: 'amount', label: 'Amount' },
+    { key: 'tranParticular', label: 'Particulars' },
+    { key: 'tranDate', label: 'Date' },
+    { key: 'valueDate', label: 'Value Date' },
+    { key: 'currency', label: 'Currency' },
+    { key: 'debitCredit', label: 'Debit / Credit' },
+    { key: 'accountNumber', label: 'Account Number' },
+    { key: 'narration', label: 'Narration' },
+    { key: 'reference', label: 'Reference' },
+    { key: 'status', label: 'Status' },
+  ];
 
   sources: any[] = [];
   destinations: any[] = [];
-
-  allSources: any[] = [];
-  allDestinations: any[] = [];
+  filteredSources: any[] = [];
+  filteredDestinations: any[] = [];
+  pagedSources: any[] = [];
+  pagedDestinations: any[] = [];
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
@@ -80,83 +76,73 @@ export class TransactionsLookupComponent implements OnInit {
     );
   }
 
- fetchTransactions(moduleId: number, date: string, status: string) {
-  this.isLoading = true;
+  fetchTransactions(moduleId: number, date: string, status: string) {
+    this.isLoading = true;
 
-  // Check if UNMATCH action
-  if (status === 'Match') { // assuming UNMATCH is mapped to 'Match'
-    this.reconService.getTransactionPairs(0, 200).subscribe({
-      next: (res) => {
-        const pairs = res.entity.content;
+    // Check if UNMATCH action
+    if (status === 'Match') { // assuming UNMATCH is mapped to 'Match'
+      this.reconService.getTransactionPairs(0, 200).subscribe({
+        next: (res) => {
+          const pairs = res.entity.content;
 
-        this.sources = pairs.map(p => ({
-          ...p.left,
-          selected: false
-        }));
+          this.sources = pairs.map((p: any) => ({
+            ...p.left,
+            selected: false
+          }));
 
-        this.destinations = pairs.map(p => ({
-          ...p.right,
-          selected: false
-        }));
+          this.destinations = pairs.map((p: any) => ({
+            ...p.right,
+            selected: false
+          }));
 
-        this.filteredTransactions = this.mergeTransactionsForUI();
-        this.calculatePagination();
-        this.updatePagedTransactions();
-        this.isLoading = false;
-      },
-      error: () => this.isLoading = false
-    });
-  } else {
-    // Fallback: existing getTransactions logic for MATCH/Exception
-    this.reconService.getTransactions(date, moduleId, status, 'SOURCE').subscribe({
-      next: (res) => {
-        this.sources = res.entity.content.map(tx => ({
-          id: tx.id,
-          rrn: tx.rrn,
-          tranType: tx.tranType,
-          tranParticular: tx.tranParticular,
-          amount: tx.tranAmount,
-          selected: false
-        }));
+          this.resetFilteredTransactions();
+          this.isLoading = false;
+        },
+        error: () => this.isLoading = false
+      });
+    } else {
+      // Fallback: existing getTransactions logic for MATCH/Exception
+      this.reconService.getTransactions(date, moduleId, status, 'SOURCE').subscribe({
+        next: (res) => {
+          this.sources = res.entity.content.map((tx: any) => ({
+            id: tx.id,
+            rrn: tx.rrn,
+            tranType: tx.tranType,
+            tranParticular: tx.tranParticular,
+            amount: tx.tranAmount,
+            selected: false
+          }));
 
-        this.reconService.getTransactions(date, moduleId, status, 'DESTINATION').subscribe({
-          next: (res2) => {
-            this.destinations = res2.entity.content.map(tx => ({
-              id: tx.id,
-              rrn: tx.rrn,
-              tranType: tx.tranType,
-              tranParticular: tx.tranParticular,
-              amount: tx.tranAmount,
-              selected: false
-            }));
+          this.reconService.getTransactions(date, moduleId, status, 'DESTINATION').subscribe({
+            next: (res2) => {
+              this.destinations = res2.entity.content.map((tx: any) => ({
+                id: tx.id,
+                rrn: tx.rrn,
+                tranType: tx.tranType,
+                tranParticular: tx.tranParticular,
+                amount: tx.tranAmount,
+                selected: false
+              }));
 
-            this.filteredTransactions = this.mergeTransactionsForUI();
-            this.calculatePagination();
-            this.updatePagedTransactions();
-            this.isLoading = false;
-          },
-          error: () => this.isLoading = false
-        });
-      },
-      error: () => this.isLoading = false
-    });
-  }
-}
-
-
-  mergeTransactionsForUI() {
-  const rows = [];
-  const max = Math.max(this.sources.length, this.destinations.length);
-
-  for (let i = 0; i < max; i++) {
-    rows.push({
-      core: this.sources[i] || null,
-      thirdparty: this.destinations[i] || null
-    });
+              this.resetFilteredTransactions();
+              this.isLoading = false;
+            },
+            error: () => this.isLoading = false
+          });
+        },
+        error: () => this.isLoading = false
+      });
+    }
   }
 
-  return rows;
-}
+
+  private resetFilteredTransactions(): void {
+    this.filteredSources = [...this.sources];
+    this.filteredDestinations = [...this.destinations];
+    this.sourcePageIndex = 0;
+    this.destinationPageIndex = 0;
+    this.updatePagedTransactions();
+  }
 
   applyFilter(value?: string): void {
     const raw = (value ?? this.searchText ?? '')
@@ -167,18 +153,16 @@ export class TransactionsLookupComponent implements OnInit {
       .split(',')
       .map(v => v?.trim());
 
-    this.sources = srcTerm
-      ? this.allSources.filter(tx => this.matches(tx, srcTerm))
-      : [...this.allSources];
+    this.filteredSources = srcTerm
+      ? this.sources.filter(tx => this.matches(tx, srcTerm))
+      : [...this.sources];
 
-    this.destinations = dstTerm
-      ? this.allDestinations.filter(tx => this.matches(tx, dstTerm))
-      : [...this.allDestinations];
+    this.filteredDestinations = dstTerm
+      ? this.destinations.filter(tx => this.matches(tx, dstTerm))
+      : [...this.destinations];
 
-    this.filteredTransactions = this.mergeTransactionsForUI();
-
-    this.pageIndex = 0;
-    this.calculatePagination();
+    this.sourcePageIndex = 0;
+    this.destinationPageIndex = 0;
     this.updatePagedTransactions();
   }
 
@@ -205,9 +189,9 @@ export class TransactionsLookupComponent implements OnInit {
 
   onTransactionCheck(tx: any, type: 'source' | 'destination') {
     if (this.isMatchMode) {
-      const source = tx?.core;
-      const destination = tx?.thirdparty;
-      const isChecked = type === 'source' ? !!source?.selected : !!destination?.selected;
+      const source = type === 'source' ? tx : null;
+      const destination = type === 'destination' ? tx : null;
+      const isChecked = !!tx?.selected;
 
       if (source) source.selected = isChecked;
       if (destination) destination.selected = isChecked;
@@ -220,23 +204,67 @@ export class TransactionsLookupComponent implements OnInit {
 
       this.selectedSource = isChecked ? source : null;
       this.selectedDestination = isChecked ? destination : null;
-      this.pairPopupVisible = false;
-      this.disableAll = false;
       return;
     }
 
-    if (this.disableAll) return;
+    // If unchecking a transaction that is already part of a confirmed pair, remove that pair
+    if (!tx.selected && this.isAlreadyPaired(tx.id)) {
+      const pair = this.pairedTransactions.find(
+        p => p.leftTransactionId === tx.id || p.rightTransactionId === tx.id
+      );
+      if (pair) {
+        // Restore the other side so it becomes selectable again
+        const otherId = pair.leftTransactionId === tx.id ? pair.rightTransactionId : pair.leftTransactionId;
+        const otherTx =
+          [...this.sources, ...this.destinations].find(t => t.id === otherId);
+        if (otherTx) otherTx.selected = false;
+      }
+      this.removePairByTransactionIds(tx.id);
+      return;
+    }
 
     if (type === 'source') {
-      this.selectedSource = tx.core.selected ? tx.core : null;
+      this.selectedSource = tx.selected ? tx : null;
     } else {
-      this.selectedDestination = tx.thirdparty.selected ? tx.thirdparty : null;
+      this.selectedDestination = tx.selected ? tx : null;
     }
 
     if (this.selectedSource && this.selectedDestination) {
-      this.pairPopupVisible = true;
-      this.disableAll = true;
+      this.confirmPair();
     }
+  }
+
+  get selectionInstruction(): string {
+    if (this.isMatchMode) {
+      return '';
+    }
+
+    if (this.selectedSource && !this.selectedDestination) {
+      return 'Source record selected. Select the corresponding destination record.';
+    }
+
+    if (this.selectedDestination && !this.selectedSource) {
+      return 'Destination record selected. Select the corresponding source record.';
+    }
+
+    return '';
+  }
+
+  isSelectionDisabled(type: 'source' | 'destination', transaction: any): boolean {
+    if (this.isMatchMode || !transaction) {
+      return false;
+    }
+
+    // Already-paired transactions stay enabled so the user can deselect (uncheck) them
+    if (this.isAlreadyPaired(transaction.id)) {
+      return false;
+    }
+
+    if (type === 'source') {
+      return !!this.selectedSource && this.selectedSource.id !== transaction.id;
+    }
+
+    return !!this.selectedDestination && this.selectedDestination.id !== transaction.id;
   }
 
   private addOrUpdatePair(leftId: number, rightId: number): void {
@@ -255,43 +283,69 @@ export class TransactionsLookupComponent implements OnInit {
     );
   }
 
-  calculatePagination() {
-    this.totalPages = Math.ceil(
-      this.filteredTransactions.length / this.pageSize,
-    );
+  updatePagedTransactions(): void {
+    const sourceStart = this.sourcePageIndex * this.pageSize;
+    const destinationStart = this.destinationPageIndex * this.pageSize;
+
+    this.pagedSources = this.filteredSources.slice(sourceStart, sourceStart + this.pageSize);
+    this.pagedDestinations = this.filteredDestinations.slice(destinationStart, destinationStart + this.pageSize);
   }
 
-  updatePagedTransactions() {
-    const start = this.pageIndex * this.pageSize;
-    const end = start + this.pageSize;
-    this.pagedTransactions = this.filteredTransactions.slice(start, end);
+  changePageSize(size: number | string): void {
+    this.pageSize = Number(size);
+    this.sourcePageIndex = 0;
+    this.destinationPageIndex = 0;
+    this.updatePagedTransactions();
   }
 
-  prevPage() {
-    if (this.pageIndex > 0) {
-      this.pageIndex--;
-      this.updatePagedTransactions();
+  prevPage(type: 'source' | 'destination'): void {
+    if (type === 'source' && this.sourcePageIndex > 0) {
+      this.sourcePageIndex--;
     }
-  }
 
-  nextPage() {
-    if (this.pageIndex < this.totalPages - 1) {
-      this.pageIndex++;
-      this.updatePagedTransactions();
+    if (type === 'destination' && this.destinationPageIndex > 0) {
+      this.destinationPageIndex--;
     }
+
+    this.updatePagedTransactions();
   }
 
-  get pageStart() {
-    return this.filteredTransactions.length === 0
-      ? 0
-      : this.pageIndex * this.pageSize + 1;
+  nextPage(type: 'source' | 'destination'): void {
+    if (type === 'source' && this.sourcePageIndex < this.sourceTotalPages - 1) {
+      this.sourcePageIndex++;
+    }
+
+    if (type === 'destination' && this.destinationPageIndex < this.destinationTotalPages - 1) {
+      this.destinationPageIndex++;
+    }
+
+    this.updatePagedTransactions();
   }
 
-  get pageEnd() {
-    const end = (this.pageIndex + 1) * this.pageSize;
-    return end > this.filteredTransactions.length
-      ? this.filteredTransactions.length
-      : end;
+  get sourceTotalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredSources.length / this.pageSize));
+  }
+
+  get destinationTotalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredDestinations.length / this.pageSize));
+  }
+
+  get sourcePageStart(): number {
+    return this.filteredSources.length === 0 ? 0 : this.sourcePageIndex * this.pageSize + 1;
+  }
+
+  get sourcePageEnd(): number {
+    const end = (this.sourcePageIndex + 1) * this.pageSize;
+    return Math.min(end, this.filteredSources.length);
+  }
+
+  get destinationPageStart(): number {
+    return this.filteredDestinations.length === 0 ? 0 : this.destinationPageIndex * this.pageSize + 1;
+  }
+
+  get destinationPageEnd(): number {
+    const end = (this.destinationPageIndex + 1) * this.pageSize;
+    return Math.min(end, this.filteredDestinations.length);
   }
 
   selectTransactions() {
@@ -335,18 +389,9 @@ export class TransactionsLookupComponent implements OnInit {
     this.resetPairState();
   }
 
-  cancelPair() {
-    // Uncheck the selected transactions
-    if (this.selectedSource) this.selectedSource.selected = false;
-    if (this.selectedDestination) this.selectedDestination.selected = false;
-    this.resetPairState();
-  }
-
   resetPairState() {
     this.selectedSource = null;
     this.selectedDestination = null;
-    this.disableAll = false;
-    this.pairPopupVisible = false;
   }
 
 
@@ -380,7 +425,14 @@ export class TransactionsLookupComponent implements OnInit {
   }
 
   onSearch(): void {
-    this.pageIndex = 0;
     this.applyFilter();
+  }
+
+  openDetail(tx: any): void {
+    this.viewedTransaction = tx;
+  }
+
+  closeDetail(): void {
+    this.viewedTransaction = null;
   }
 }
