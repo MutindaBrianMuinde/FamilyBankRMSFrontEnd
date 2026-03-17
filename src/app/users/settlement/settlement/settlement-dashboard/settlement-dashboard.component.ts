@@ -7,14 +7,14 @@ import { firstValueFrom, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
-import { ServiceService, SourceCategory } from '../../../users/services/service.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
-import { TransactionProfileComponent } from '../../../users/reconciliation/transaction-profile/transaction-profile.component';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
-import { ReconDashboardTableComponent } from '../../../users/reconciliation/recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { ServiceService, SourceCategory } from 'src/app/users/services/service.service';
+import { TransactionProfileComponent } from 'src/app/users/reconciliation/transaction-profile/transaction-profile.component';
+import { ReconDashboardTableComponent } from 'src/app/users/reconciliation/recon-dashboard-table/recon-dashboard-table.component';
 
 interface Card {
   title: string;

@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { AddTariffsComponent } from './add-tariffs.component';
+import { AddTariffComponent } from './add-tariff.component';
 
-describe('AddTariffsComponent', () => {
-  let component: AddTariffsComponent;
-  let fixture: ComponentFixture<AddTariffsComponent>;
+describe('AddTariffComponent', () => {
+  let component: AddTariffComponent;
+  let fixture: ComponentFixture<AddTariffComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AddTariffsComponent]
+      declarations: [AddTariffComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(AddTariffsComponent);
+    fixture = TestBed.createComponent(AddTariffComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

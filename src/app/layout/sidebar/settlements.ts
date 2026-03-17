@@ -131,11 +131,11 @@ const settlements = [
   },
 
   {
-    path: "/settlements/settlement-dashboard",
+    path: "/admin/configurations/settlement/settlement-dashboard",
     title: "Settlement",
     moduleName: "Settlements",
     iconType: "feather",
-    icon: "folder",
+    icon: "dollar-sign",
     class: "",
     groupTitle: false,
     badge: "",

@@ -1,7 +1,7 @@
 <ng-content select="[page-widgets]"></ng-content>
 
 <div *ngIf="showSearch" class="bg-white rounded-xl p-3 mb-3 gap-4 tailwind-only flex justify-between">
-    <div class="relative w-full max-w-[600px]">
+    <div class="relative w-full max-w-[700px]">
         <input type="text" [(ngModel)]="searchValue" (ngModelChange)="onSearchChange($event)" 
         placeholder="{{ searchPlaceholder }}" 
         class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 
@@ -19,7 +19,7 @@
         </button>
     </div>
 
-    <div class="relative w-full max-w-[pt-3] tailwind-only" *ngIf="showModuleTypeFilter">
+    <div class="relative w-full max-w-[300px] tailwind-only" *ngIf="showModuleTypeFilter">
         <div class="relative flex items-center">
             <input type="text" [formControl]="moduleControl" [matAutocomplete]="moduleAuto" (input)="onModuleInput($event)"
             (focus)="onModuleFocus()" (click)="onModuleFocus()" (keydown)="onModuleKeydown($event)" (blur)="onModuleBlur()"

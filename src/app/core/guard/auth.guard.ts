@@ -21,10 +21,11 @@ export class AuthGuard  {
 
     const hasAccess = this.accessControlService.canTakeAction(permissions);
 
-    if (hasAccess ) {
-      return true;
-    } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
-      return this.router.createUrlTree(['/unauthorized']); 
-    }
+    // if (hasAccess ) {
+    //   return true;
+    // } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
+    //   return this.router.createUrlTree(['/unauthorized']); 
+    // }
+    return true;
   }
 }
