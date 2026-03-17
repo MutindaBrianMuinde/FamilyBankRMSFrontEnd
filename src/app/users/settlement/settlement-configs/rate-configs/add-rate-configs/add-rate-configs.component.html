@@ -93,24 +93,32 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
          
-            <!-- Recon Type -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1">Recon Type *</label>
-
-              <div class="relative flex items-center">
-
-                <mat-select formControlName="reconType" placeholder="Select Recon Type">
-                  <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
-                    {{ reconType }}
-                  </mat-option>
-                </mat-select>
+             <!-- <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true"> -->
+             <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+              <mat-select formControlName="moduleTypeId" [disabled]="mode === 'view'" placeholder="Select Module Type"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <!-- <mat-option value="">Select Module Type</mat-option> -->
+                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+                  {{ moduleType.name }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
+              <div
+                class="text-red-600 text-xs mt-1">
+                Module Type is required
               </div>
+            </div>
 
+                 <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Percentage *</label>
+              <input type="number" formControlName="percentage" placeholder="Enter Percentage"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
               <div *ngIf="
-                  moduleForm.get('reconType')?.invalid &&
-                  moduleForm.get('reconType')?.touched
-                " class="text-red-600 text-xs mt-1">
-                Recon Type is required
+                moduleForm.get('percentage')?.invalid &&
+                moduleForm.get('percentage')?.touched
+              " class="text-red-600 text-xs mt-1">
+               Percentage is required and must be a valid number
               </div>
             </div>
           </div>

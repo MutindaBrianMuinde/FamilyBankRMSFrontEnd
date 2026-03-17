@@ -10,6 +10,7 @@ import { SettlementService } from "../../../services/settlement-service";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ReconService } from "src/app/admin/configurations/recon-status/recon.service";
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -26,6 +27,11 @@ interface LookupItem {
   code?: string;
 }
 
+interface ModuleType {
+  id: number;
+  name: string;
+}
+
 @Component({
   selector: 'app-add-rate-configs',
   standalone: false,  
@@ -37,12 +43,16 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     protected readonly permissionsReference = PermissionsReference;
   moduleForm: FormGroup;
   reconTypes: ReconType[] = Object.values(ReconType);
+  moduleTypes: ModuleType[] = [];
+  loadingModuleTypes = false;
+
+
   rateType = ['COMMISSION', 'EXCESS_DUTY', 'EXCHANGE', 'WITHHOLDING', 'HEAD_OFFICE', 'MARKET_SHARE'];
   subsidiaries: LookupItem[] = [];
   filteredSubsidiaries!: Observable<LookupItem[]>;
   loading = false;
   private destroy$ = new Subject<void>();
-  mode: 'create' | 'edit' = 'create';
+   mode: 'create' | 'edit' | 'view' = 'create';
   private rateConfigId: number | null = null;
 
   constructor(
@@ -52,22 +62,49 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
     private settlementService: SettlementService,
-    private configservice: ConfigshandlerService
+    private configservice: ConfigshandlerService,
+    private reconService: ReconService,
   ) {
     this.moduleForm = this.createModuleForm();
   }
 
-  ngOnInit(): void {
-    this.setupAutocomplete();
-    this.loadSubsidiaries();
+ ngOnInit(): void {
+  this.setupAutocomplete();
+  this.loadSubsidiaries();
+  this.loadModuleTypes();
 
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      this.mode = 'edit';
-      this.rateConfigId = +idParam!;
+  const modeParam = this.route.snapshot.paramMap.get('mode');
+  const idParam = this.route.snapshot.paramMap.get('id');
+
+  const navigationState = this.router.getCurrentNavigation()?.extras.state ||
+                          history.state;
+  const rateConfigData = navigationState?.['rateConfig'];
+
+  if (modeParam === 'edit' && idParam) {
+    this.mode = 'edit';
+    this.rateConfigId = +idParam;
+
+    if (rateConfigData) {
+      this.moduleForm.patchValue(rateConfigData);
+    } else {
       this.loadRateConfig();
     }
+
+  } else if (modeParam === 'view' && idParam) {
+    this.mode = 'view';
+    this.rateConfigId = +idParam;
+
+    if (rateConfigData) {
+      this.moduleForm.patchValue(rateConfigData);
+    } else {
+      this.loadRateConfig();
+    }
+    this.moduleForm.disable();
+
+  } else {
+    this.mode = 'create';
   }
+}
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -80,8 +117,21 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
       rateType: ['', Validators.required],
       moduleTypeId: [null, Validators.required],
       subsidiaryId: [null, Validators.required],
-      subsidiarySearch: ['', Validators.required],
+      subsidiarySearch: [""],
       status: [true]
+    });
+  }
+
+
+
+  private loadModuleTypes(): void {
+    this.loadingModuleTypes = true;
+    this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
+      finalize(() => this.loadingModuleTypes = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (moduleTypes) => this.moduleTypes = moduleTypes,
+      // error: () => this.showAlert('Failed to load module types', 'error')
     });
   }
 
