@@ -165,7 +165,8 @@ protected readonly PermissionsReference = PermissionsReference;
   //Single-GL Module Settings
   defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
   defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
-  allStatusTabs: string[] = [...this.defaultTabs]
+  allStatusTabs: string[] = [...this.defaultTabs];
+  exceptionsStatusKey: string = 'Exception';
 
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Reconciliation']
@@ -177,6 +178,7 @@ protected readonly PermissionsReference = PermissionsReference;
       case 'All Records': return '*';
       case 'Matches': return 'Match';
       case 'Pending': return 'Pending';
+      case 'Pending Verification': return this.exceptionsStatusKey;
       case 'Manual': return 'Manual';
       case 'Validate HTTUM': return 'n';
       case 'Verify HTTUM': return 'y';
@@ -401,8 +403,16 @@ protected readonly PermissionsReference = PermissionsReference;
     }
 
     // If no source selected → normal behavior
-    await this.getTransactionsByStatus(this.activeTab);
-    await this.getHTTUMByFlag(this.activeTab);
+    if (tab === 'Pending Verification') {
+      // For Pending Verification, use the exceptions status key
+      await this.getTransactionsByStatus(this.exceptionsStatusKey);
+    } else {
+      await this.getTransactionsByStatus(this.activeTab);
+    }
+    // Only call getHTTUMByFlag for HTTUM-related tabs
+    if (tab.includes('HTTUM')) {
+      await this.getHTTUMByFlag(this.activeTab);
+    }
 
     this.buildColumnPreferenceData();
     console.log("columnPreferenceData", this.columnPreferenceData);
@@ -718,6 +728,11 @@ protected readonly PermissionsReference = PermissionsReference;
       this.moduleStatuses = response?.entity?.data || [];
       this.statuses = response?.entity?.data.map((item: any) => {
         const normalized = this.normalizeStatus(item.statusName);
+        // Check if this is the exceptions status
+        if (item.statusName.toLowerCase() === 'exception' || 
+            item.statusName.toLowerCase() === 'exceptions') {
+          this.exceptionsStatusKey = item.statusName; // Store the original status name
+        }
         return {
           name: normalized,
           key: normalized
@@ -731,15 +746,17 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   //Fetch Transaction for selected status
-  async getTransactionsByStatus(status: string) {
+  async getTransactionsByStatus(status: string, customStatus?: string) {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
 
+    const statusValue = customStatus || this.defaultTabsStatus(status);
+
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
-      .set('status', this.defaultTabsStatus(status))
+      .set('status', statusValue)
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
 
@@ -763,7 +780,9 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   async getHTTUMByFlag(status: string) {
-    if (!status.includes('HTTUM')) return
+    if (!status || !status.includes('HTTUM')) {
+      return;
+    }
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
@@ -819,6 +838,91 @@ protected readonly PermissionsReference = PermissionsReference;
 
     }
 
+  }
+
+  validateExceptions(exceptionIds: number[]): void {
+    if (!exceptionIds.length) {
+      this.snackbar.alertError('Please select exceptions to validate');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Validate Exception Records',
+        message: `Are you sure you want to validate exception records?`,
+        confirmText: 'Validate',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.isLoading = true;
+        this.reconService.markHTTUMExceptions(exceptionIds).subscribe({
+          next: (res) => {
+            this.snackbar.alertSuccess(res.data?.message || 'Exceptions validated successfully');
+            this.isLoading = false;
+            
+            // Refresh data
+            this.getTransactionAnalytics();
+            if (this.activeTab === 'Exceptions' || 
+                this.activeTab.toLowerCase() === 'exception' || 
+                this.activeTab.toLowerCase() === 'exceptions') {
+              this.getTransactionsByStatus(this.activeTab);
+            }
+          },
+          error: (err) => {
+            this.isLoading = false;
+            console.error('Validation failed:', err);
+            const errorMessage = err?.error?.message || err?.message || 'Failed to validate exceptions';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
+      }
+    });
+  }
+
+  // Verify pending exceptions method
+  verifyPendingExceptions(exceptionIds: number[]): void {
+    if (!exceptionIds.length) {
+      this.snackbar.alertError('Please select records to verify');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Verify Exception Records',
+        message: `Are you sure you want to verify records?`,
+        confirmText: 'Verify',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.isLoading = true;
+        this.reconService.verifyHTTUMExceptions(exceptionIds).subscribe({
+          next: (res) => {
+            this.snackbar.alertSuccess(res.data?.message || 'Exceptions verified successfully');
+            this.isLoading = false;
+            
+            // Refresh data
+            this.getTransactionAnalytics();
+            if (this.activeTab === 'Pending Verification') {
+              this.getTransactionsByStatus(this.exceptionsStatusKey);
+            }
+          },
+          error: (err) => {
+            this.isLoading = false;
+            console.error('Verification failed:', err);
+            const errorMessage = err?.error?.message || err?.message || 'Failed to verify exceptions';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
+      }
+    });
   }
 
   updateTable(event: number) {
@@ -1036,17 +1140,11 @@ protected readonly PermissionsReference = PermissionsReference;
             a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
             a.click();
             window.URL.revokeObjectURL(url);
-            this.snackbar.showNotification(
-              "Report generated successfully",
-              "snackbar-success"
-            );
+            this.snackbar.showNotification("Report generated successfully", "snackbar-success");
           },
           error: (err) => {
             console.error('Delete failed:', err);
-            this.snackbar.showNotification(
-              "Excel File could not be generated",
-              "snackbar-danger"
-            );
+            this.snackbar.showNotification("Excel File could not be generated", "snackbar-danger");
           }
         });
       }
@@ -1093,13 +1191,43 @@ protected readonly PermissionsReference = PermissionsReference;
     this.updateColumns();
   }
 
-  rebuildTabs() {
-    if (this.selectedModuleType) {
-      if (this.moduleMode === 'single-gl') {
-        const tabs = this.selectedModuleType.varianceCheck ? ['Variance', ...this.defaultTabs] : this.defaultTabs;
-        this.allStatusTabs = [...tabs, ...this.moduleStatuses.map((status: any) => status.statusName)]
+  rebuildTabs(){
+    if(this.selectedModuleType){
+      if(this.moduleMode === 'single-gl'){
+        // Get all status names from the fetched statuses
+        const statusTabNames = this.statuses.map(status => status.name);
+        
+        // Check if exceptions status exists
+        const hasExceptions = statusTabNames.some(name => 
+          name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
+        );
+        
+        // Build tabs: Default tabs + dynamically created status tabs
+        let tabs = [...this.defaultTabs];
+        
+        // Add all status tabs (including exceptions)
+        tabs = [...tabs, ...statusTabNames];
+        
+        // If exceptions exists, add "Pending Verification" tab after it
+        if (hasExceptions) {
+          const exceptionsIndex = tabs.findIndex(tab => 
+            tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
+          );
+          
+          if (exceptionsIndex !== -1) {
+            // Insert "Pending Verification" after the Exceptions tab
+            tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
+          }
+        }
+        
+        // Add variance check if enabled
+        this.allStatusTabs = this.selectedModuleType.varianceCheck ? 
+          ['Variance', ...tabs] : tabs;
+          
       } else {
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ? ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
+        // Multi-gl mode
+        this.allStatusTabs = this.selectedModuleType.varianceCheck ? 
+          ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
     }
     this.changeDetector.detectChanges();
