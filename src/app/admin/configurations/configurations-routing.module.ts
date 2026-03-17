@@ -252,13 +252,7 @@ const routes: Routes = [
     path: 'src-location',
     loadChildren: () => import('./src-location/maintain-src-location.module').then(m => m.MaintainSrcLocationModule)
   },
-<<<<<<< HEAD
-
-
-   {
-=======
  {
->>>>>>> feature/settlement
   path: 'settlement',
   loadChildren: () =>
     import('../../users/settlement/settlements.module')
