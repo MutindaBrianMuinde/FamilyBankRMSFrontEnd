@@ -107,14 +107,10 @@
         </p>
       </div>
 
-      <!-- Form Container -->
       <div class="px-6 pt-0.5 pb-6">
-        <!-- Step 1: Basic Info -->
         <div *ngIf="currentStep === 1">
           <form [formGroup]="step1Form" class="space-y-4">
-            <!-- Grid for GL Name / GL Number -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- GL Name -->
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">GL Name *</label>
                 <input type="text" [readonly]="mode === 'view'" formControlName="glName" placeholder="Enter GL Name"
@@ -149,7 +145,8 @@
                   Module Type *
                 </label>
 
-                <div class="relative flex items-center"  *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+                <!-- <div class="relative flex items-center"  *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true"> -->
+                <div class="relative flex items-center">
                   <input type="text" [readonly]="mode === 'view'" formControlName="moduleTypeSearch"
                     [matAutocomplete]="autoModuleType" placeholder="Select module type..."
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
@@ -190,7 +187,8 @@
               <div class="mb-1">
                 <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
 
-                <div class="relative flex items-center"  *appHasPermission="[permissionsReference.VIEW_CURRENCY]; warnUser: true">
+                <!-- <div class="relative flex items-center"  *appHasPermission="[permissionsReference.VIEW_CURRENCY]; warnUser: true"> -->
+                <div class="relative flex items-center">
                   <input type="text" [readonly]="mode === 'view'" formControlName="currencySearch"
                     [matAutocomplete]="autoCurrency" placeholder="Select currency..."
                     class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />

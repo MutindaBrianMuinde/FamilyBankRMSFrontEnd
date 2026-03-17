@@ -1,4 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
+import { PermissionsReference, Permission } from 'src/app/data/types/permissions-reference';
+import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 
 export interface ViewColumn {
   label: string;
@@ -9,6 +11,7 @@ export interface ViewColumn {
 export interface ViewAction<T = any> {
   label: string;
   icon: string;
+  permission?: Permission;
   onClick: (row: T) => void;
   show?: (row: T) => boolean;
 }
@@ -29,7 +32,9 @@ export interface ViewTab<T = any> {
   styleUrl: './view-details.component.scss'
 })
 export class ViewDetailsComponent<T = any> implements OnInit {
-
+  protected readonly permissionsReference = PermissionsReference;
+  
+  @Input() userPermissions: any[] = [];
   @Input() headerTitle!: string;
   @Input() isLoading = false;
   @Input() headerSubtitle?: string;
@@ -43,7 +48,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   @Input() entityName?: string;
   @Input() entityStatus?: string | boolean | number;
   @Input() entityImage?: string;
-  @Input() entityActions?: { label: string; icon: string; onClick: () => void }[] = [];
+  @Input() entityActions?: { label: string; icon: string; permission?: Permission; onClick: () => void }[] = [];
 
   @Input() moduleFeatures?: {
     leftColumn: { label: string; value: string; clickable?: boolean; onClick?: () => void }[];
@@ -62,10 +67,15 @@ export class ViewDetailsComponent<T = any> implements OnInit {
   pageSize = 5;
   pageIndex = 0;
 
-  constructor() {
+  constructor(
+    private tokenStorage: TokenStorageService,
+  ) {
   }
 
   ngOnInit(): void {
+    if (!this.userPermissions || this.userPermissions.length === 0) {
+      this.userPermissions = this.tokenStorage.getPolicies();
+    }
     if (this.tabs.length > 0) {
       this.applyFilter();
     }
@@ -214,5 +224,42 @@ export class ViewDetailsComponent<T = any> implements OnInit {
       check_circle: 'Activate',
     };
     return map[icon] || '';
+  }
+
+  /**
+   * Get all permission names from user permissions
+   */
+  private getUserPermissionNames(): string[] {
+    return this.userPermissions
+      .flatMap((policy: any) => policy.permissions || [])
+      .map((perm: any) => perm.permissionName);
+  }
+
+  /**
+   * Filter visible actions based on permissions and show condition
+   */
+  getVisibleActions(actions: ViewAction[], row?: any): ViewAction[] {
+    if (!actions || actions.length === 0) return [];
+    
+    const userPermissionNames = this.getUserPermissionNames();
+
+    return actions.filter(action => {
+      const passesShow = !action.show || action.show(row);
+      const passesPermission = !action.permission || userPermissionNames.includes(action.permission);
+      return passesShow && passesPermission;
+    });
+  }
+
+  /**
+   * Check if any actions are visible for a given tab
+   */
+  hasAnyVisibleActions(tab: ViewTab): boolean {
+    if (!tab.actions || tab.actions.length === 0) return false;
+    
+    const userPermissionNames = this.getUserPermissionNames();
+
+    return tab.actions.some(action => 
+      !action.permission || userPermissionNames.includes(action.permission)
+    );
   }
 }

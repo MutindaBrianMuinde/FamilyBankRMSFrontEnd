@@ -21,7 +21,7 @@ const routes: Routes = [
           import("./admin/admin.module").then((m) => m.AdminModule),
       },
       {
-        path: "users", // ✅ USERS NOW USE MAIN LAYOUT
+        path: "users", 
         loadChildren: () =>
           import("./users/users.module").then((m) => m.UsersModule),
       },

@@ -1,8 +1,88 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { catchError, map, Observable, throwError } from 'rxjs';
+import { SubsidiarySearchResult } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
+import { environment } from 'src/environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class SettlementService {
+  tariff_url = environment.apiUrl + "/api/v1/tariff";
+  rate_maintenance_url = environment.apiUrl + "/api/v1/rate-maintenance";
+
+  constructor(private http: HttpClient) { }
+
+  createTariff(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.tariff_url}/create`, payload);
+  }
+
+  updateTariff(id: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.tariff_url}/update/${id}`, payload);
+  }
+
+  getTariffById(id: number): Observable<any> {
+    return this.http.get<any>(`${this.tariff_url}/getById/${id}`);
+  }
+
+  getAllRateMaintenances(
+    page: number,
+    size: number,
+    sortBy: string,
+    direction: string
+  ): Observable<any> {
+    const params = {
+      page: page.toString(),
+      size: size.toString(),
+      sortBy,
+      direction,
+    };
+    return this.http.get<any>(`${this.rate_maintenance_url}/getAll`, { params });
+  }
+
+   getAllTariffs(
+      page: number,
+      size: number,
+      sortBy: string,
+      direction: string
+    ): Observable<any> {
+      const params = {
+        page: page.toString(),
+        size: size.toString(),
+        sortBy: sortBy,
+        direction: direction,
+      };
   
+      return this.http.get<any>(`${this.tariff_url}/getAll`, { params });
+    }
+     searchAllTariffs(params: {
+        page: number;
+        size: number;
+        sortBy?: string;
+        direction?: string;
+        searchValue?: string;
+      }): Observable<SubsidiarySearchResult> {
+        console.log('API Request: GET', `${this.tariff_url}/search`, 'with params:', params);
+        return this.http.get<any>(`${this.tariff_url}/search`, { params }).pipe(
+          map(response => {
+            console.log('API Response:', response);
+            return {
+              data: response.result?.data || response.result?.content || response.data || [],
+              currentPage: response.result?.currentPage ?? 0,
+              totalItems: response.result?.totalItems ?? 0,
+              totalPages: response.result?.totalPages ?? 0,
+              message: response.message || '',
+            };
+          }),
+          catchError(error => {
+            console.error('Error in searchAllSubsidiaries:', error);
+            return throwError(() => error);
+          })
+        );
+      }
+
+      deleteTariff(id: number): Observable<any> {
+    const url = `${this.tariff_url}/soft-delete/${id}`;
+    return this.http.delete<any>(url);
+  }
 }

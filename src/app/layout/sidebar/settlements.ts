@@ -131,24 +131,19 @@ const settlements = [
      ],
   },
   
-  {
-    path: "/settlements/settlement-dashboard",
+{
+    path: "/admin/configurations/settlement/settlement-dashboard",
     title: "Settlement",
-    moduleName: "src-location-management",
+    moduleName: "Settlements",
     iconType: "feather",
-    icon: "folder",
+    icon: "dollar-sign",
     class: "",
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER", "All"],
-    // permissions: [
-    //   permissions.CREATE_FILE_SOURCE,
-    //   permissions.EDIT_FILE_SOURCE,
-    //   permissions.VIEW_FILE_SOURCE,
-    //   permissions.DELETE_FILE_SOURCE,
+    role: ["ROLE_SUPERUSER"],
+    // permissions: [Permissions.INITIALIZE_SETTLEMENT
     // ],
-
     submenu: [],
   },
   ];

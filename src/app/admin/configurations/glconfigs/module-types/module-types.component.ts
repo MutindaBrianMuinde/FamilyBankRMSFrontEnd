@@ -131,7 +131,6 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         if (!res) return;
         this.moduleTypes = res.data || [];
-        // Add index if not present, consistent with getAll
         this.moduleTypes = this.moduleTypes.map((item, index) => ({
           ...item,
           index: index + 1
@@ -149,7 +148,6 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // COMPONENT - Enhanced error handling and data verification
   getModules(): void {
     this.isLoading = true;
     this.moduleTypes = [];

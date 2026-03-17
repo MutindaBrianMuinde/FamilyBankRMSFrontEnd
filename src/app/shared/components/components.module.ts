@@ -82,4 +82,4 @@ import { DynamicTablesInbuiltSearchComponent } from './dynamic-tables-inbuilt-se
     DynamicTablesInbuiltSearchComponent
   ],
 })
-export class ComponentsModule {}
+export class ComponentsModule { }

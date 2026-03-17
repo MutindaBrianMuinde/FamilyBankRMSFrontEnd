@@ -8,7 +8,7 @@ describe('SettlementDashboardComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SettlementDashboardComponent]
+      declarations: [SettlementDashboardComponent]
     })
     .compileComponents();
 

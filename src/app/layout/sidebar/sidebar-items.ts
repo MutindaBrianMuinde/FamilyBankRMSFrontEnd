@@ -8,22 +8,8 @@ import { settlements } from "./settlements";
 export const ROUTES: RouteInfo[] = [
   ...admin,
   ...reconciliation,
+  ...settlements,
   ...roles_users_audits,
   ...settlements,
   ...report,
-  // {
-  //   path: "/logout",
-  //   title: "Log Out",
-  //   moduleName: "LogoutModule",
-  //   iconType: "feather",
-  //   icon: "log-out",
-  //   class: "",
-  //   groupTitle: false,
-  //   badge: "",            // Added placeholder
-  //   badgeClass: "",       // Added placeholder
-  //   role: ["All"],
-  //   privileges: [],
-  //   subsidiary: ["AdminModule"],
-  //   submenu: []
-  // }
 ];

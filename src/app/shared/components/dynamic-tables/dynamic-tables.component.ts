@@ -96,7 +96,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
 
   @Input() pageIndex = 0;
-  @Input() pageSize = 100;
+  @Input() pageSize = 10;
 
   @Output() rowClick = new EventEmitter<any>();
 
@@ -464,20 +464,30 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   //   );
   // }
 
-getVisibleActions(row: any): TableAction[] {
-  // Flatten all permissions from all policies
-  const userPermissionNames = this.userPermissions
-    .flatMap((policy: any) => policy.permissions || [])
-    .map((perm: any) => perm.permissionName);
+  getVisibleActions(row: any): TableAction[] {
+    // Flatten all permissions from all policies
+    const userPermissionNames = this.userPermissions
+      .flatMap((policy: any) => policy.permissions || [])
+      .map((perm: any) => perm.permissionName);
 
-  return this.actions.filter(action => {
-    const passesShow = !action.show || action.show(row);
-    const passesPermission =
-      !action.permission || userPermissionNames.includes(action.permission);
+    return this.actions.filter(action => {
+      const passesShow = !action.show || action.show(row);
+      const passesPermission =
+        !action.permission || userPermissionNames.includes(action.permission);
 
-    return passesShow && passesPermission;
-  });
-}
+      return passesShow && passesPermission;
+    });
+  }
+
+  hasAnyVisibleActions(): boolean {
+    const userPermissionNames = this.userPermissions
+      .flatMap((policy: any) => policy.permissions || [])
+      .map((perm: any) => perm.permissionName);
+
+    return this.actions.some(action =>
+      !action.permission || userPermissionNames.includes(action.permission)
+    );
+  }
 
   exportToExcel(): void {
     const exportData = this.filteredData.map(row => {
