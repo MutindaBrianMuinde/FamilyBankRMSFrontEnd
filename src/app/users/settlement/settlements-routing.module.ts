@@ -7,47 +7,53 @@ import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tar
 import { GlConfigurationsComponent } from './settlement-configs/gl-configs/gl-configurations/gl-configurations.component';
 import { AddRateConfigsComponent } from './settlement-configs/rate-configs/add-rate-configs/add-rate-configs.component';
 import { AddRateMaintenanceComponent } from './settlement-configs/rate-maintenance/add-rate-maintenance/add-rate-maintenance.component';
+import { AddGlConfigsComponent } from './settlement-configs/gl-configs/add-gl-configs/add-gl-configs.component';
+import { ViewGlConfigsComponent } from './settlement-configs/gl-configs/view-gl-configs/view-gl-configs.component';
+
 
 const routes: Routes = [
 
-{
-  path: 'branches',
-  children: [
-    { path: '', component: BranchesConfigsComponent },
-  ]
+  {
+    path: 'branches',
+    children: [
+      { path: '', component: BranchesConfigsComponent },
+    ]
 
-},
+  },
 
-{
-  path: 'tariff-configs',
-  children: [
-    { path: '', component: TariffsConfigurationsComponent },
-  ]
+  {
+    path: 'tariff-configs',
+    children: [
+      { path: '', component: TariffsConfigurationsComponent },
+    ]
 
-},
-{
-  path: 'gl-configs',
-  children: [
-    { path: '', component: GlConfigurationsComponent },
-  ]
+  },
+  {
+    path: 'gl-configs',
+    children: [
+      { path: '', component: GlConfigurationsComponent },
+      { path: 'add', component: AddGlConfigsComponent },
+      { path: 'view/:id', component: ViewGlConfigsComponent },
+      { path: 'edit/:id', component: AddGlConfigsComponent },
+    ]
 
-},
-{
-  path: 'rate-maintenance',
-  children: [
-    { path: '', component: RateMaintenanceConfigsComponent },
-    { path: 'configure', component: AddRateMaintenanceComponent },
-  ]
+  },
+  {
+    path: 'rate-maintenance',
+    children: [
+      { path: '', component: RateMaintenanceConfigsComponent },
+      { path: 'configure', component: AddRateMaintenanceComponent },
+    ]
 
-},
-{
-  path: 'rate-configs',
-  children: [
-    { path: '', component: RatesConfigurationsComponent },
-    { path: 'configure', component: AddRateConfigsComponent },
-  ]
+  },
+  {
+    path: 'rate-configs',
+    children: [
+      { path: '', component: RatesConfigurationsComponent },
+      { path: 'configure', component: AddRateConfigsComponent },
+    ]
 
-},
+  },
 
 
 
