@@ -9,6 +9,7 @@ import { ModuleTypeHandlerService } from "../../../glconfigs/services/module-typ
 import { ViewReconStatusComponent } from "../view-recon-status/view-recon-status.component";
 import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface ModuleType {
   id: number;
@@ -22,6 +23,7 @@ interface ModuleType {
   standalone: false,
 })
 export class ReconStatusComponent implements OnInit, OnDestroy {
+  protected readonly PermissionsReference = PermissionsReference;
   private searchSubject = new Subject<string>();
   statusConditions: StatusCondition[] = [];
   originalData: StatusCondition[] = [];
@@ -80,6 +82,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/recon-status/recon-configurations/view",
@@ -89,11 +92,13 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
       onClick: (row: StatusCondition) => this.editStatusCondition(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
       color: "warn",
       onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
     },

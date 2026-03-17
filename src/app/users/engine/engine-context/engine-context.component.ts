@@ -7,6 +7,7 @@ import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfigshandlerService } from "../../../admin/configurations/glconfigs/services/configshandler.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 export interface TableColumn {
   label: string;
@@ -24,6 +25,7 @@ export interface TableColumn {
   styleUrl: './engine-context.component.scss',
 })
 export class EngineContextComponent  implements OnInit {
+  protected readonly PermissionsReference = PermissionsReference;
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Module Type", field: "moduleTypeName", width: "10ch" },
@@ -49,11 +51,13 @@ export class EngineContextComponent  implements OnInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_ENGINE_CONTEXT,
       onClick: (row: any) => this.router.navigate(["/users/engine-context/view", row.id]),
     },
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_ENGINE_CONTEXT,
       onClick: (row: any) => this.router.navigate(["/users/engine-context/edit", row.id]),
     }
   ];

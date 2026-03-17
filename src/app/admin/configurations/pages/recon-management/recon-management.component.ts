@@ -5,6 +5,7 @@ import { ConfigshandlerService } from "../../glconfigs/services/configshandler.s
 import { ModuleTypeHandlerService } from "../../glconfigs/services/module-type-handler.service";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ReconService } from "../../recon-status/recon.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";  
 
 @Component({
   selector: 'app-recon-management',
@@ -13,8 +14,8 @@ import { ReconService } from "../../recon-status/recon.service";
   standalone: false
 })
 export class ReconManagementComponent implements OnInit {
-
-
+  
+  protected readonly PermissionsReference = PermissionsReference;
   selectedModuleTypeId: number | null = null;
 
   columns = [
@@ -23,12 +24,13 @@ export class ReconManagementComponent implements OnInit {
     { label: "ReconType", field: "reconType" },
     { label: "Module Type", field: "moduleName" },
     { label: "Recon Date", field: "reconDate" },
-    { label: "Processed At", field: "processingTimeSeconds" },
+    { label: "Processing time(s)", field: "processingTimeSeconds" },
     // { label: "Total Records", field: "totalRecords" },
     // { label: "Total Matched", field: "totalMatches" },
     // { label: "Total Unmatched", field: "totalNonMatched" },
     // { label: "Manual Matches", field: "manualMatched" },
     { label: "Retry Count", field: "retryCount" },
+    {label: "GL Count", field: "glCount"},
     // { label: "Start Time", field: "startTime" },
     // { label: "End Time", field: "endTime" },
     { label: "Status", field: "status", type: "badge" },
@@ -47,9 +49,10 @@ export class ReconManagementComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_RECON_MANAGEMENT_RECORDS,
       onClick: (row: any) => {
         this.router.navigate(
-          ["/users/reconciliation-dashboard"],
+          ["/users/reconciliation-dashboard/mgt"],
           {
             state: {
               reconType: row.reconType,
@@ -70,7 +73,7 @@ export class ReconManagementComponent implements OnInit {
       reconDate: row.reconDate,
     };
 
-    this.router.navigate(['/users/reconciliation-dashboard'], { state: stateData });
+    this.router.navigate(['/users/reconciliation-dashboard/mgt'], { state: stateData });
   }
 
   tableHeaderButtons = [
@@ -148,6 +151,7 @@ export class ReconManagementComponent implements OnInit {
       processType: recon.processType,
       moduleName: recon.moduleName,
       processingTimeSeconds: recon.processingTimeSeconds,
+      glCount: recon.glCount,
       totalRecords: recon.totalRecords,
       moduleTypeId: recon.moduleTypeId,
       totalMatches: recon.totalMatches || 0,

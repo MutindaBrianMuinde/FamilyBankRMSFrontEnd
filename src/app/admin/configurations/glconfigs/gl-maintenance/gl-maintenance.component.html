@@ -9,6 +9,7 @@
     searchPlaceholder="Search GL Accounts..." 
     filterPlaceholder="Filter by Approval Status..."
     [showModuleTypeFilter]="false"
+    [buttonPermission]="PermissionsReference.CREATE_GL_MAINTENANCE"
     [moduleTypes]="approvalStatusOptions"
     (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
     [columns]="columns" 

@@ -193,10 +193,8 @@
               </div>
             </div>
 
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-gray-600 mb-1"
-                >GL Account*</label
-              >
+            <div class="mb-4" *appHasPermission="[permissionsReference.VIEW_GL_MAINTENANCE]; warnUser: true">
+              <label class="block text-xs font-medium text-gray-600 mb-1">GL Account*</label>
               <div class="relative flex items-center">
                 <mat-select
                   formControlName="glMaintenanceId"

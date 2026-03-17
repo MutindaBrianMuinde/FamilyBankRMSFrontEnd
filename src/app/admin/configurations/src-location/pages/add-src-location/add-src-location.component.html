@@ -60,7 +60,7 @@
             </div>
           </div>
 
-          <div>
+          <div *appHasPermission="[permissionsReference.VIEW_FILE_CONFIGURATION]; warnUser: true">
             <label class="block text-xs font-medium text-gray-600 mb-1">Recon File*</label>
             <mat-select formControlName="reconFileConfigId" placeholder="Select Recon File">
               <mat-option *ngFor="let config of reconFileConfigs" [value]="config.id">
@@ -407,7 +407,7 @@
             </div>
           </div>
 
-          <div class="form-field">
+          <div class="form-field" *appHasPermission="[permissionsReference.VIEW_FILE_CONFIGURATION]; warnUser: true">
             <label class="block text-xs font-medium text-gray-600 mb-1">Recon File *</label>
 
             <mat-select formControlName="reconFileConfigId" placeholder="Select Recon File">

@@ -12,6 +12,7 @@ import { MoverService } from "../mover.service";
 import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { ViewsourcesComponent } from "../viewsources/viewsources.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface FileSource {
   id?: number;
@@ -42,6 +43,7 @@ interface FileSource {
   standalone: false,
 })
 export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
+  protected readonly PermissionsReference = PermissionsReference;
   columns = [
     {
       label: "#",
@@ -81,8 +83,8 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_FILE_SOURCE,
       // onClick: (row: FileSource) => this.viewFileSource(row),
-
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/src-location/file-sources/view",
@@ -93,16 +95,19 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_FILE_SOURCE,
       onClick: (row: FileSource) => this.editFileSource(row),
     },
     {
       label: "Download",
       icon: "drive_file_move",
+      permission: this.PermissionsReference.DOWNLOAD_FILE_SOURCE,
       onClick: (row: FileSource) => this.downloadFiles(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.PermissionsReference.DELETE_FILE_SOURCE,
       show: (row: FileSource) => row.status === true,
       onClick: (row: FileSource) => this.deactivateFileSource(row),
     },
@@ -118,7 +123,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   currentPage = 0;
   pageSize = 1000;
   sortBy = "id";
-  sortDirection = "asc";
+  sortDirection = "desc";
 
 
   constructor(
@@ -254,15 +259,6 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     });
   }
 
-
-
-  // editFileSource(data: FileSource): void {
-  //   console.log("Editing file source:", data);
-  //   this.router.navigate(["/admin/configurations/src-location/file-sources/add"], {
-  //     queryParams: { id: data.id }
-  //   });
-  // }
-
   editFileSource(data: FileSource): void {
     console.log("Editing file source:", data);
     this.router.navigate(["/admin/configurations/src-location/file-sources/add", data.id,], {
@@ -276,8 +272,8 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   downloadFiles(row: FileSource): void {
     this.moverService.openMoveFilesDialog(
       row.sourceType,
-      () => this.refresh(), // Callback to refresh table after success
-      row.id,               // sourceLocationId
+      () => this.refresh(),
+      row.id,             
       row.username
     );
   }

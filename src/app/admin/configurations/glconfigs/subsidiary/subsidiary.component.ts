@@ -9,7 +9,7 @@ import { AddSubsidiaryComponent } from "./add-subsidiary/add-subsidiary.componen
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ViewSubsidiaryComponent } from "./view-subsidiary/view-subsidiary.component";
 import { Rows } from "lucide-angular";
-
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 export interface TableColumn {
   label: string;
   field: string;
@@ -26,6 +26,7 @@ export interface TableColumn {
   standalone: false,
 })
 export class SubsidiaryComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Subsidiary Name", field: "subsidiaryName", width: "15ch" },
@@ -42,16 +43,19 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
+      permission: this.permissionsReference.VIEW_SUBSIDIARY,
       onClick: (row: any) => this.viewsubsidiary(row),
     },
     {
       label: "Edit",
       icon: "edit",
+      permission: this.permissionsReference.EDIT_SUBSIDIARY,
       onClick: (row: any) => this.editsubsidiary(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.permissionsReference.DELETE_SUBSIDIARY,
       onClick: (row: any) => this.deletesubsidiary(row),
     },
   ];
@@ -149,7 +153,6 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
         if (!res) return;
         console.log('Search results received:', res);
         const allSubs = res.data || [];
-        // Apply status filter consistent with initial load
         this.subsidiaries = allSubs.filter((sub: any) => sub.status === true);
         this.isLoading = false;
         if (this.subsidiaries.length > 0) {
@@ -180,7 +183,7 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
       width: "520px",
       data: {
         title: "Delete Subsidiary",
-        message: `Are you sure you want to delete "${data.subsidiaryName}"? This action cannot be undone.`,
+        message: `Are you sure you want to delete "<strong>${data.subsidiaryName}</strong>"? This action cannot be undone.`,
         confirmText: "Delete",
         cancelText: "Cancel",
       },

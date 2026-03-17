@@ -16,7 +16,7 @@
             <!-- Entity Image + Name -->
             <div class="flex items-center flex-shrink-0" *ngIf="entityImage || entityName">
                 <img *ngIf="entityImage" [src]="entityImage" alt="Entity Image"
-                    class="w-10 h-10 mt-2 flex-shrink-0 rounded-full" />
+                    class="w-10 h-10 mt-2 flex-shrink-0 " />
                 <div class="flex flex-col ml-2 min-w-0 justify-center">
                     <h4 class="!text-[14px] font-bold !text-[#2A5CAA] truncate max-w-[16ch]">{{ entityName }}</h4>
                     <span *ngIf="entityStatus !== undefined && entityStatus !== null"
@@ -53,13 +53,15 @@
 
             <!-- Action Buttons -->
              <div class="ml-auto flex gap-2">
-                <button *ngFor="let action of entityActions" type="button"
-                    class="w-30 h-10  flex items-center justify-center gap-2 !text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]"
-                    (click)="action.onClick()">
-                    <img [src]="'assets/images/icons/' + action.icon" alt="{{ action.label }} Icon"
-                        class="w-4 h-4 filter brightness-0 invert" />
-                    {{ action.label }}
-                </button>
+                <ng-container *ngFor="let action of entityActions">
+                    <button *ngIf="!action.permission || getUserPermissionNames().includes(action.permission)" type="button"
+                        class="w-30 h-10  flex items-center justify-center gap-2 !text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]"
+                        (click)="action.onClick()">
+                        <img [src]="'assets/images/icons/' + action.icon" alt="{{ action.label }} Icon"
+                            class="w-4 h-4 filter brightness-0 invert" />
+                        {{ action.label }}
+                    </button>
+                </ng-container>
             </div>
 
         </div>
@@ -153,7 +155,7 @@
                                 </div>
                             </th>
 
-                            <th *ngIf="tabs[activeTabIndex].actions?.length"
+                            <th *ngIf="hasAnyVisibleActions(tabs[activeTabIndex])"
                                 class="px-3 py-2 text-sm font-semibold text-[#1f4aa8] text-center align-middle">
                                 <div class="flex justify-center">
                                     Actions
@@ -165,7 +167,7 @@
                     <tbody>
                         <!-- ✅ Loading State -->
                         <tr *ngIf="isLoading">
-                            <td [colSpan]="tabs[activeTabIndex].columns.length + (tabs[activeTabIndex].actions?.length || 0)"
+                            <td [colSpan]="tabs[activeTabIndex].columns.length + (hasAnyVisibleActions(tabs[activeTabIndex]) ? 1 : 0)"
                                 class="px-4 py-10 text-center">
                                 <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
                                     <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
@@ -182,7 +184,7 @@
 
                         <!-- ✅ No Records State -->
                         <tr *ngIf="!isLoading && pagedData.length === 0">
-                            <td [colSpan]="tabs[activeTabIndex].columns.length + (tabs[activeTabIndex].actions?.length || 0)"
+                            <td [colSpan]="tabs[activeTabIndex].columns.length + (hasAnyVisibleActions(tabs[activeTabIndex]) ? 1 : 0)"
                                 class="px-4 py-4 text-center">
                                 <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
                                     <p class="text-sm text-gray-400">
@@ -220,9 +222,9 @@
                             </td>
 
                             <!-- Actions -->
-                            <td *ngIf="tabs[activeTabIndex].actions?.length" class="px-2 py-2 text-center align-middle">
+                            <td *ngIf="hasAnyVisibleActions(tabs[activeTabIndex])" class="px-2 py-2 text-center align-middle">
                                 <div class="flex items-center justify-center gap-1.5">
-                                    <ng-container *ngFor="let action of tabs[activeTabIndex].actions">
+                                    <ng-container *ngFor="let action of getVisibleActions(tabs[activeTabIndex].actions || [], row)">
                                         <button *ngIf="!action.show || action.show(row)"
                                             (click)="action.onClick(row); $event.stopPropagation()" matTooltip="{{
                                                 !action.label ? getActionLabel(action.icon) : ''

@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { AddRollbackComponent } from './add-rollback/add-rollback.component';
 import { HttpParams } from '@angular/common/http';
 import { NavigationExtras, Router } from '@angular/router';
+import { PermissionsReference } from '../../data/types/permissions-reference';  
 
 @Component({
   selector: 'app-rollback',
@@ -13,6 +14,7 @@ import { NavigationExtras, Router } from '@angular/router';
   styleUrl: './rollback.component.sass'
 })
 export class RollbackComponent implements OnInit{
+  protected readonly PermissionsReference = PermissionsReference; 
   pendingRollbacks: any[] = [];
   approvedRollbacks: any[] = [];
   rejectedRollbacks: any[] = [];
@@ -73,6 +75,7 @@ export class RollbackComponent implements OnInit{
     {
       label: 'View',
       icon: 'visibility',
+      permission: this.PermissionsReference.VIEW_ROLLBACK,  
       onClick: (row: any) => this.viewRollback(row),
     },
   ];
@@ -82,16 +85,19 @@ export class RollbackComponent implements OnInit{
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_ROLLBACK,
       onClick: (row: any) => this.editRollback(row),
     },
     {
       label: "Approve",
       icon: "check_circle",
+      permission: this.PermissionsReference.APPROVE_ROLLBACK,
       onClick: (row: any) => this.approveRollback(row),
     },
     {
       label: "Reject",
       icon: "cancel",
+      permission: this.PermissionsReference.REJECT_ROLLBACK,
       onClick: (row: any) => this.rejectRollback(row),
     },
   ];
@@ -217,7 +223,7 @@ export class RollbackComponent implements OnInit{
 
   openRollbackDialog(actionType: 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT', data?: any) {
     const dialogRef = this.dialog.open(AddRollbackComponent, {
-      width: '700px',
+      width: '900px',
       autoFocus: true,
       data: { actionType, data },
     });
