@@ -15,7 +15,6 @@ import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
-import { VarianceProfileComponent } from '../variance-profile/variance-profile.component';
 
 interface Card {
   title: string;
@@ -61,14 +60,6 @@ interface ReconStatus {
   key: string;
 }
 
-interface ViewOnlyState {
-  reconType?: string;
-  moduleName?: string;
-  reconDate?: string;
-  sessionId?: number;
-  navigationId?: number;
-}
-
 interface DynamicCard extends Card {
   statusKey?: string;
 }
@@ -102,7 +93,6 @@ protected readonly PermissionsReference = PermissionsReference;
 
   selectedProcessingDate!: string;
   selectedModuleTypeId!: number;
-  selectedSessionId!: number;
   moduleTypeName: string = ''
   reconTypes: ReconType[] = Object.values(ReconType);
   ReconType = ReconType;
@@ -111,17 +101,9 @@ protected readonly PermissionsReference = PermissionsReference;
     {
       label: "View",
       icon: "visibility",
-      onClick: (row: any) => this.viewTransactionProfile(row),
+      onClick: (row: any) => this.viewRecords(row),
     },
   ];
-
-  varianceActions = [
-    {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: any) => this.viewVarianceProfile(row),
-    },
-  ]
 
   glTableActions = [
     {
@@ -169,9 +151,9 @@ protected readonly PermissionsReference = PermissionsReference;
   exceptionsStatusKey: string = 'Exception';
 
   //Multiple-GL Module Settings
-  multiGLModuleTabs: string[] = ['Reconciliation']
-  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency','currentSourceClosingBal', 'currentDestinationClosingBal'];
-  reconTabColumns: string[] = ['glNumber', 'glName',  'matched', 'exceptions']; //From this list, append reconstatuses + Actions
+  multiGLModuleTabs: string[] = ['Variance','Reconciliation']
+  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'sourceVariance', 'destinationVariance', 'netComputedVariance'];
+  reconTabColumns: string[] = ['glName', 'glNumber', 'moduleTypeName']; //From this list, append reconstatuses + Actions
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -203,19 +185,13 @@ protected readonly PermissionsReference = PermissionsReference;
     ageInDays: 'Aging',
     initiationTime: 'Initiation Time',
     completionTime: 'Completion Time',
-    hasMTs: 'Has MTs',
-    currentSourceClosingBal: 'Source Balance',
-    currentDestinationClosingBal: 'Destination Balance',
-
   };
 
   columnTypes: { [key: string]: string } = {
     reconDate: 'date',
     tranAmount: 'amount',
     status: 'badge',
-    select: 'checkbox',
-    currentSourceClosingBal: 'amount',
-    currentDestinationClosingBal: 'amount',
+    select: 'checkbox'
   };
 
   private readonly moduleCards: Record<string, () => Card[]> = {
@@ -262,12 +238,8 @@ protected readonly PermissionsReference = PermissionsReference;
 
   // Add this property at the top of your component class
   isViewOnlyMode: boolean = false;
-  isManagementView: boolean = false;
-  private pendingViewState: ViewOnlyState | null = null;
 
   ngOnInit(): void {
-    this.isManagementView = this.router.url.includes('/reconciliation-dashboard/mgt');
-
     this.dateForm = new FormGroup({
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
@@ -297,58 +269,55 @@ protected readonly PermissionsReference = PermissionsReference;
     });
 
     const navigation = this.router.getCurrentNavigation();
-    const state = (navigation?.extras?.state || window.history.state) as ViewOnlyState;
+    const state = navigation?.extras?.state || window.history.state;
 
     // Check if navigated from recon management with state data
     if (state?.reconDate && state?.moduleName && state?.navigationId) {
+      console.log('Received navigation state:', state);
+      
+      // Enable view-only mode
       this.isViewOnlyMode = true;
-      this.selectedReconType = state.reconType || '';
-      this.pendingViewState = state;
-      this.applyViewOnlyState();
+
+      this.selectedProcessingDate = state.reconDate;
+      this.currentSelectedDate = state.reconDate;
+
+      setTimeout(() => {
+        const matchingModule = this.moduleTypes.find(
+          m => m.name === state.moduleName
+        );
+
+        if (matchingModule) {
+          this.selectedModuleType = matchingModule; // ✅ assign the full module
+          this.selectedModuleTypeId = matchingModule.id;
+
+          this.dateForm.patchValue({
+            reconDate: state.reconDate,
+            moduleTypeId: matchingModule.id,
+            sessionId: state.sessionId || (matchingModule.sessions[0]?.id ?? null)
+          }, { emitEvent: false });
+
+          // Populate sessions
+          this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
+
+          // Disable form controls in view-only mode
+          if (this.isViewOnlyMode) {
+            this.dateForm.disable();
+          }
+
+          // Populate sessions properly
+          if (matchingModule.hasSessions && matchingModule.sessions?.length) {
+            this.sessions = matchingModule.sessions.map(s => ({
+              id: s.id,
+              sessionName: s.sessionName
+            }));
+          } else {
+            this.sessions = [];
+          }
+
+          this.runPostReconLoad();
+        }
+      }, 500);
     }
-  }
-
-  get viewOnlyModuleName(): string {
-    return this.selectedModuleType?.name || '-';
-  }
-
-  get viewOnlySessionName(): string {
-    const sessionId = this.dateForm.get('sessionId')?.value;
-    return this.sessions.find(session => session.id === sessionId)?.sessionName || '-';
-  }
-
-  get formattedViewOnlyDate(): string {
-    const rawDate = this.dateForm.get('reconDate')?.value || this.selectedProcessingDate;
-    return rawDate ? this._datePipe.transform(rawDate, 'dd MMM yyyy') || '-' : '-';
-  }
-
-  private applyViewOnlyState(): void {
-    if (!this.pendingViewState?.reconDate || !this.pendingViewState?.moduleName || !this.moduleTypes.length) {
-      return;
-    }
-
-    const matchingModule = this.moduleTypes.find(module => module.name === this.pendingViewState?.moduleName);
-    if (!matchingModule) {
-      return;
-    }
-
-    this.selectedModuleType = matchingModule;
-    this.selectedModuleTypeId = matchingModule.id;
-    this.moduleTypeName = matchingModule.name;
-    this.selectedProcessingDate = this.pendingViewState.reconDate;
-    this.currentSelectedDate = this.pendingViewState.reconDate;
-    this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
-
-    this.dateForm.patchValue({
-      reconType: this.pendingViewState.reconType || '',
-      reconDate: this.pendingViewState.reconDate,
-      moduleTypeId: matchingModule.id,
-      sessionId: this.pendingViewState.sessionId || (matchingModule.sessions[0]?.id ?? null)
-    }, { emitEvent: false });
-
-    this.dateForm.disable({ emitEvent: false });
-    this.pendingViewState = null;
-    this.runPostReconLoad();
   }
 
   private distributeCards(): void {
@@ -378,7 +347,7 @@ protected readonly PermissionsReference = PermissionsReference;
     this.currentPage = 0;
 
     //If Variance is selected while in single-gl Mode
-    if (tab === 'Variance') {
+    if(tab === 'Variance') {
       this.computeVariance();
       return;
     }
@@ -426,7 +395,7 @@ protected readonly PermissionsReference = PermissionsReference;
       email: this.tokenStorageService.getUser().email,
       moduleTypeId: this.selectedModuleTypeId,
       statusClassificationName: this.activeTab,
-      allColumns: ['select', ...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
+      allColumns: ['select',...Object.keys(this.tableData[0])],  //From tableData[0], extract the keys into an array... A list of all columns
       columnPreference: this.columnReference[this.activeTab]  // A list of configured columns... mark this ones as checked
     }
   }
@@ -435,7 +404,7 @@ protected readonly PermissionsReference = PermissionsReference;
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-    await this.getCheckedExists();
+    this.getCheckedExists();
     this.getTransactionAnalytics();
     // this.getTransactionsByStatus('All Records');
 
@@ -468,7 +437,7 @@ protected readonly PermissionsReference = PermissionsReference;
   selectedModuleFields: string[] = [];
   //In Multi GL Mode, parse the columns to the method
   updateColumns(selectedModuleFields?: string[]) {
-
+  
     this.selectedModuleFields = selectedModuleFields ?? this.columnReference[this.activeTab] ?? this.defaultColumns ?? []
 
     // Remove 'select' column in view-only mode
@@ -489,8 +458,8 @@ protected readonly PermissionsReference = PermissionsReference;
 
   toTitleCase(value: string): string {
     return value
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase())
+      .replace(/([A-Z])/g, ' $1')   
+      .replace(/^./, str => str.toUpperCase()) 
       .trim();
   }
 
@@ -521,18 +490,13 @@ protected readonly PermissionsReference = PermissionsReference;
     this.currentSelectedDate = this.selectedProcessingDate;
     this.selectedModuleTypeId = Number(moduleTypeId);
 
-    // Set selectedSessionId from form
-    if (sessionId) {
-      this.selectedSessionId = Number(sessionId);
-    }
-
-    const body: InitReconPayload = {
+    const body: InitReconPayload  = {
       moduleTypeId: this.selectedModuleTypeId,
       reconDate: this.selectedProcessingDate
     };
 
-    if (selectedModule?.hasSessions && this.selectedSessionId) {
-      body.sessionId = this.selectedSessionId; // <-- add sessionId if required
+    if (selectedModule?.hasSessions) {
+      body.sessionId = sessionId; // <-- add sessionId if required
     }
 
     console.log('Reconciliation initiation body:', body);
@@ -555,54 +519,31 @@ protected readonly PermissionsReference = PermissionsReference;
     });
   }
 
-  async getCheckedExists() {
+  getCheckedExists() {
     this.checkedExists = false;
 
-    const sessionId = this.dateForm.get('sessionId')?.value || this.selectedSessionId;
-
-    let params = new HttpParams()
+    const params = new HttpParams()
       .set('reconDate', this.selectedProcessingDate)
       .set('moduleTypeId', this.selectedModuleTypeId);
-    if (sessionId && this.selectedModuleType?.hasSessions) {
-      params = params.set('sessionId', sessionId.toString());
-    }
     console.log('params', params)
+    this.reconService.checkExists(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          console.log('checkExists response:', res);
 
-    try{
-      const response = await firstValueFrom(
-        this.reconService.checkExists(params)
-          .pipe(takeUntil(this.subject))
-      )
-
-       if (response && response.message && response.message.toLowerCase().includes("true")) {
+          if (res && res.message && res.message.toLowerCase().includes("true")) {
             this.checkedExists = true;
           } else {
             this.checkedExists = false;
           }
-
-    } catch(error){
+        },
+        error: (err) => {
+          console.log("No data", err);
           this.checkedExists = false;
-
-    }
-    // this.reconService.checkExists(params)
-    //   .pipe(takeUntil(this.subject))
-    //   .subscribe({
-    //     next: (res) => {
-    //       console.log('checkExists response:', res);
-
-    //       if (res && res.message && res.message.toLowerCase().includes("true")) {
-    //         this.checkedExists = true;
-    //       } else {
-    //         this.checkedExists = false;
-    //       }
-    //     },
-    //     error: (err) => {
-    //       console.log("No data", err);
-    //       this.checkedExists = false;
-    //     }
-    //   });
+        }
+      });
   }
-  multiGLModuleAnalytics: any;
 
   getTransactionAnalytics() {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
@@ -619,16 +560,7 @@ protected readonly PermissionsReference = PermissionsReference;
           if (!analytics) {
             this.resetAnalytics();
             return;
-          } 
-          //Single GL Module
-            else if (res?.entity?.length === 1){
-
-            }
-            //Multi-gl module
-            else if (res?.entity?.length > 1){
-              this.multiGLModuleAnalytics = res;
-              // this.totalElements = response?.entity?.totalElements ?? 0;
-            }
+          }
 
           const distinctStatuses = analytics.distinctStatuses || [];
 
@@ -671,8 +603,8 @@ protected readonly PermissionsReference = PermissionsReference;
       //Do HTTP Request and await response
       const response = await firstValueFrom(
         this.reconciliationService
-          .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
-          .pipe(takeUntil(this.subject))
+        .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
+        .pipe(takeUntil(this.subject))
       )
 
       //Run on Success
@@ -744,7 +676,7 @@ protected readonly PermissionsReference = PermissionsReference;
       this.statuses = [];
     }
   }
-
+  
   //Fetch Transaction for selected status
   async getTransactionsByStatus(status: string, customStatus?: string) {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
@@ -797,7 +729,7 @@ protected readonly PermissionsReference = PermissionsReference;
           .pipe(takeUntil(this.subject))
       )
       const rows = response?.entity?.content ?? [];
-      console.log('httum', rows)
+      console.log('httum', rows)      
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
 
@@ -1050,7 +982,7 @@ protected readonly PermissionsReference = PermissionsReference;
       this.snackbar.alertError('Please select module, recon and date first');
       return;
     }
-
+    
     if (card.statusKey) {
       this.generateExcelReport(card);
     } else {
@@ -1072,11 +1004,11 @@ protected readonly PermissionsReference = PermissionsReference;
         cancelText: 'Cancel',
       }
     });
-
+    
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         const params = new HttpParams()
-          .set("date", this.selectedProcessingDate)
+          .set("date", this.selectedProcessingDate)  
           .set("moduleId", this.selectedModuleTypeId)
           .set("status", status)
         console.log("Parameters for Excel report generation:", params);
@@ -1121,11 +1053,11 @@ protected readonly PermissionsReference = PermissionsReference;
         cancelText: 'Cancel',
       }
     });
-
+    
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         const params = new HttpParams()
-          .set("reconDate", this.selectedProcessingDate)
+          .set("reconDate", this.selectedProcessingDate)  
           .set("moduleTypeId", this.selectedModuleTypeId)
         console.log("Parameters for Excel report generation:", params);
         this.reconService.generateSummaryExcelReport(params).subscribe({
@@ -1151,7 +1083,7 @@ protected readonly PermissionsReference = PermissionsReference;
     });
   }
 
-  viewTransactionProfile(row: any) {
+  viewRecords(row: any) {
     const dialogRef = this.dialog.open(TransactionProfileComponent, {
       width: '30%',
       height: '100vh',
@@ -1165,21 +1097,6 @@ protected readonly PermissionsReference = PermissionsReference;
       }
     })
   }
-
-  viewVarianceProfile(varianceDetails: any) {
-    console.log("Variance Details", varianceDetails);
-    if (varianceDetails == null) return
-    const dialogRef = this.dialog.open(VarianceProfileComponent, {
-      width: '70vw',
-      height: '90vh',
-      data: varianceDetails
-    })
-
-    dialogRef.afterClosed().subscribe(result => {
-      console.log('Dialog closed', result);
-    });
-  }
-
 
   setDefaultCards(): void {
     this.cardList = this.moduleCards['default']();
@@ -1256,8 +1173,7 @@ protected readonly PermissionsReference = PermissionsReference;
 
     // Find the selected session details
     const selectedSession = this.sessions.find(s => s.id === sessionId);
-    this.selectedSessionId = sessionId;
-
+    
     console.log('Session changed:', {
       sessionId, sessionName: selectedSession?.sessionName,
       moduleTypeId: this.selectedModuleTypeId, moduleName: selectedModule?.name
@@ -1268,25 +1184,19 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   onModuleTypeChange(moduleTypeId: number) {
-    this.selectedModuleTypeId = moduleTypeId;
+    this.selectedModuleTypeId = moduleTypeId; // optional: keep it for convenience
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
     this.selectedModuleType = selectedModule;
     this.moduleTypeName = selectedModule?.name || '';
 
-    // Reset selectedSessionId when module changes
-    this.selectedSessionId = 0; // or undefined
-
     // Handle sessions
     this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
     if (selectedModule?.hasSessions && this.sessions.length) {
-      const firstSessionId = this.sessions[0].id;
-      this.dateForm.get('sessionId')?.setValue(firstSessionId);
+      this.dateForm.get('sessionId')?.setValue(this.sessions[0].id);
       this.dateForm.get('sessionId')?.setValidators([Validators.required]);
-      this.selectedSessionId = firstSessionId; // Set the selectedSessionId
     } else {
       this.dateForm.get('sessionId')?.setValue(null);
       this.dateForm.get('sessionId')?.clearValidators();
-      this.selectedSessionId = 0; // Reset when no sessions
     }
     this.dateForm.get('sessionId')?.updateValueAndValidity();
 
@@ -1330,7 +1240,7 @@ protected readonly PermissionsReference = PermissionsReference;
 
   getModules(): void {
     //Reset ID if empty
-    if (this.moduleTypeName === '') {
+    if(this.moduleTypeName === ''){
       this.dateForm.get('moduleTypeId')?.setValue(null);
     }
     this.isLoading = true;
@@ -1360,7 +1270,6 @@ protected readonly PermissionsReference = PermissionsReference;
             }));
 
           console.log('Fetched modules:', this.moduleTypes);
-          this.applyViewOnlyState();
           this.isLoading = false;
         },
         error: (err) => {
@@ -1459,11 +1368,6 @@ protected readonly PermissionsReference = PermissionsReference;
   selectedMultiGLTab: string = 'Variance';
   onMultiGLTabChange(tab: string) {
     this.selectedMultiGLTab = tab;
-    this.activeTab = tab;
-    this.tableData = [];
-    this.reconTable?.selection.clear();
-    this.currentPage = 0;
-
     console.log("selectedMultiGLTab", this.selectedMultiGLTab);
     if (this.selectedMultiGLTab === 'Variance') {
       this.computeVariance();
@@ -1481,55 +1385,25 @@ protected readonly PermissionsReference = PermissionsReference;
     //Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
     this.displayedActions = []
-    this.actions = this.varianceActions
+    const params = {
+      moduleTypeId: this.selectedModuleTypeId,
+      date: this.selectedProcessingDate,
+    };
 
+    try {
+      const response = await firstValueFrom(
+        this.reconService.computeVariance(params)
+          .pipe(takeUntil(this.subject))
+      )
 
-    if (this.checkedExists) {
-    console.log("Recon was already done, GET Variance Don't Compute");
-      const params = {
-        moduleTypeId: this.selectedModuleTypeId,
-        date: this.selectedProcessingDate,
-        page: this.page,
-        size: this.pageSize
-      };
-      try {
-        const response = await firstValueFrom(
-          this.reconService.getVariancebyDate(params, true)
-            .pipe(takeUntil(this.subject))
-        )
+      const rows = response?.entity ?? [];
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
 
-        const rows = response?.entity?.data ?? [];
-        this.tableData = rows;
-        this.totalElements = response?.entity?.totalElements ?? 0;
-
-      } catch (error) {
-        console.error("Error", error);
-        this.isLoading = false;
-      } finally {
-      }
-    }
-    //If Recon was already done, GET Variance Don't Compute
-    else {
-      console.log('Recon was not done, Compute Variance');
-      try {
-        const params = {
-          moduleTypeId: this.selectedModuleTypeId,
-          date: this.selectedProcessingDate,
-        };
-        const response = await firstValueFrom(
-          this.reconService.computeVariance(params, true)
-            .pipe(takeUntil(this.subject))
-        )
-
-        const rows = response?.entity ?? [];
-        this.tableData = rows;
-        this.totalElements = response?.entity?.totalElements ?? 0;
-
-      } catch (error) {
-        console.error("Error", error);
-        this.isLoading = false;
-      } finally {
-      }
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    } finally {
     }
 
   }
@@ -1541,15 +1415,31 @@ protected readonly PermissionsReference = PermissionsReference;
     }
     this.updateColumns(this.reconTabColumns)
     this.displayedActions = this.glTableActions
-    this.tableData = this.multiGLModuleAnalytics?.entity.map((row: any)=> {
-      return {
-        glName: row.glName,
-        glNumber: row.glMaintenanceId,
-        exceptions: row.statusBreakdown.Exception.count,
-        matched: row.statusBreakdown.Match.count,
-      }
-    })
-   
+
+    const params = new HttpParams()
+      .set('date', this.selectedProcessingDate)
+      .set('moduleId', this.selectedModuleTypeId)
+      // .set('status', this.defaultTabsStatus(status))
+      .set('status', '*')
+      .set('page', this.currentPage.toString())
+      .set('size', this.pageSize.toString());
+
+    try {
+      const response = await firstValueFrom(
+        this.reconService.getByStatus(params)
+          .pipe(takeUntil(this.subject))
+      )
+
+      const rows = response?.entity?.content ?? [];
+      this.tableData = rows;
+      this.totalElements = response?.entity?.totalElements ?? 0;
+
+    } catch (error) {
+      console.error("Error", error);
+      this.isLoading = false;
+    } finally {
+
+    }
   }
 
   //Route User to GL Recon Analytics Page

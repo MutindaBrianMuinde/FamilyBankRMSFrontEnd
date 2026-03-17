@@ -251,6 +251,12 @@ export class ConfigshandlerService {
   }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
   }
+  createRates(rateTypeData: {
+    moduleName: string;
+    status: boolean;
+  }): Observable<any> {
+    return this.http.post<any>(`${this.moduleType_url}/create`, rateTypeData);
+  }
   getAllModuleTypes(
     page: number = 0,
     size: number = 1000,

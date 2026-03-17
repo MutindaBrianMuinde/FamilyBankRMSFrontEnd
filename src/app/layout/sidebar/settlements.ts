@@ -1,5 +1,5 @@
-// import { PermissionsReference } from "src/app/data/types/permissions-reference";
-// const  permissions = PermissionsReference
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const  permissions = PermissionsReference
 const settlements = [
    
     {
@@ -13,7 +13,7 @@ const settlements = [
       badge: "",
       badgeClass: "",
       role: ["ROLE_SUPERUSER"],
-      // permissions: [permissions.GENERATE_REPORT],
+      permissions: [permissions.GENERATE_REPORT],
       subsidiary: [
         "AdminModule",
       ],
@@ -44,12 +44,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE
+        ],
         submenu: [],
       },
           {
@@ -63,12 +64,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
           {
@@ -82,12 +84,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
           {
@@ -101,12 +104,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
           {
@@ -120,12 +124,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
      ],
@@ -141,9 +146,15 @@ const settlements = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER"],
-    // permissions: [Permissions.INITIALIZE_SETTLEMENT
-    // ],
+    role: ["ROLE_SUPERUSER", "All"],
+    permissions: [
+      permissions.CREATE_FILE_SOURCE,
+      permissions.EDIT_FILE_SOURCE,
+      permissions.VIEW_FILE_SOURCE,
+      permissions.DELETE_FILE_SOURCE,
+      permissions.CREATE_MODULE_TYPE,
+    ],
+
     submenu: [],
   },
   ];
