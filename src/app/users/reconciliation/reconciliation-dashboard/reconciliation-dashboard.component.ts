@@ -14,8 +14,6 @@ import { TransactionProfileComponent } from '../transaction-profile/transaction-
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
-import * as XLSX from 'xlsx';
-import * as Papa from 'papaparse';
 
 interface Card {
   title: string;
@@ -148,7 +146,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   //Single-GL Module Settings
   defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
   defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
-  allStatusTabs: string[] = [...this.defaultTabs]
+  allStatusTabs: string[] = [...this.defaultTabs];
+  exceptionsStatusKey: string = 'Exception';
 
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Variance','Reconciliation']
@@ -160,6 +159,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       case 'All Records': return '*';
       case 'Matches': return 'Match';
       case 'Pending': return 'Pending';
+      case 'Pending Verification': return this.exceptionsStatusKey;
       case 'Manual': return 'Manual';
       case 'Validate HTTUM': return 'n';
       case 'Verify HTTUM': return 'y';
@@ -371,8 +371,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
 
     // If no source selected → normal behavior
-    await this.getTransactionsByStatus(this.activeTab);
-    await this.getHTTUMByFlag(this.activeTab);
+    if (tab === 'Pending Verification') {
+      // For Pending Verification, use the exceptions status key
+      await this.getTransactionsByStatus(this.exceptionsStatusKey);
+    } else {
+      await this.getTransactionsByStatus(this.activeTab);
+    }
+    // Only call getHTTUMByFlag for HTTUM-related tabs
+    if (tab.includes('HTTUM')) {
+      await this.getHTTUMByFlag(this.activeTab);
+    }
 
     this.buildColumnPreferenceData();
     console.log("columnPreferenceData", this.columnPreferenceData);
@@ -661,6 +669,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.moduleStatuses = response?.entity?.data || [];
       this.statuses = response?.entity?.data.map((item: any) => {
         const normalized = this.normalizeStatus(item.statusName);
+        // Check if this is the exceptions status
+        if (item.statusName.toLowerCase() === 'exception' || 
+            item.statusName.toLowerCase() === 'exceptions') {
+          this.exceptionsStatusKey = item.statusName; // Store the original status name
+        }
         return {
           name: normalized,
           key: normalized
@@ -674,15 +687,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
   
   //Fetch Transaction for selected status
-  async getTransactionsByStatus(status: string) {
+  async getTransactionsByStatus(status: string, customStatus?: string) {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
 
+    const statusValue = customStatus || this.defaultTabsStatus(status);
+
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
-      .set('status', this.defaultTabsStatus(status))
+      .set('status', statusValue)
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
 
@@ -706,7 +721,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   async getHTTUMByFlag(status: string) {
-    if (!status.includes('HTTUM')) return
+    if (!status || !status.includes('HTTUM')) {
+      return;
+    }
 
     const params = new HttpParams()
       .set('date', this.selectedProcessingDate)
@@ -762,6 +779,91 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     }
 
+  }
+
+  validateExceptions(exceptionIds: number[]): void {
+    if (!exceptionIds.length) {
+      this.snackbar.alertError('Please select exceptions to validate');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Validate Exception Records',
+        message: `Are you sure you want to validate exception records?`,
+        confirmText: 'Validate',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.isLoading = true;
+        this.reconService.markHTTUMExceptions(exceptionIds).subscribe({
+          next: (res) => {
+            this.snackbar.alertSuccess(res.data?.message || 'Exceptions validated successfully');
+            this.isLoading = false;
+            
+            // Refresh data
+            this.getTransactionAnalytics();
+            if (this.activeTab === 'Exceptions' || 
+                this.activeTab.toLowerCase() === 'exception' || 
+                this.activeTab.toLowerCase() === 'exceptions') {
+              this.getTransactionsByStatus(this.activeTab);
+            }
+          },
+          error: (err) => {
+            this.isLoading = false;
+            console.error('Validation failed:', err);
+            const errorMessage = err?.error?.message || err?.message || 'Failed to validate exceptions';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
+      }
+    });
+  }
+
+  // Verify pending exceptions method
+  verifyPendingExceptions(exceptionIds: number[]): void {
+    if (!exceptionIds.length) {
+      this.snackbar.alertError('Please select records to verify');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Verify Exception Records',
+        message: `Are you sure you want to verify records?`,
+        confirmText: 'Verify',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.isLoading = true;
+        this.reconService.verifyHTTUMExceptions(exceptionIds).subscribe({
+          next: (res) => {
+            this.snackbar.alertSuccess(res.data?.message || 'Exceptions verified successfully');
+            this.isLoading = false;
+            
+            // Refresh data
+            this.getTransactionAnalytics();
+            if (this.activeTab === 'Pending Verification') {
+              this.getTransactionsByStatus(this.exceptionsStatusKey);
+            }
+          },
+          error: (err) => {
+            this.isLoading = false;
+            console.error('Verification failed:', err);
+            const errorMessage = err?.error?.message || err?.message || 'Failed to verify exceptions';
+            this.snackbar.alertError(errorMessage);
+          }
+        });
+      }
+    });
   }
 
   updateTable(event: number) {
@@ -897,78 +999,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  // generateExcelReport(card: Card): void {
-  //   const status = card.statusKey;
-  //   console.log("Selected status for verification:", status);
-  //   console.log("Selected date for verification:", this.selectedProcessingDate);
-
-  //   const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-  //     width: '600px',
-  //     data: {
-  //       title: `Generate ${status} Transaction Records Excel`,
-  //       message: `Are you sure you want to generate excel report?`,
-  //       confirmText: 'Generate',
-  //       cancelText: 'Cancel',
-  //     }
-  //   });
-    
-  //   dialogRef.afterClosed().subscribe(result => {
-  //     if (result) {
-  //       const params = new HttpParams()
-  //         .set("date", this.selectedProcessingDate)  
-  //         .set("moduleId", this.selectedModuleTypeId)
-  //         .set("status", status)
-  //       console.log("Parameters for Excel report generation:", params);
-  //       this.reconService.generateExcelReport(params).subscribe({
-  //         next: (res) => {
-  //           const a = document.createElement("a");
-  //           document.body.appendChild(a);
-  //           const blob: any = new Blob([res.data], {
-  //             type: "octet/stream",
-  //           });
-  //           const url = window.URL.createObjectURL(blob);
-  //           a.href = url;
-  //           a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
-  //           a.click();
-  //           window.URL.revokeObjectURL(url);
-  //           this.snackbar.showNotification(
-  //             "Report generated successfully",
-  //             "snackbar-success"
-  //           );
-  //         },
-  //         error: (err) => {
-  //           console.error('Delete failed:', err);
-  //           this.snackbar.showNotification(
-  //             "Excel File could not be generated",
-  //             "snackbar-danger"
-  //           );
-  //         }
-  //       });
-  //     }
-  //   });
-  // }
-
   generateExcelReport(card: Card): void {
     const status = card.statusKey;
     console.log("Selected status for verification:", status);
     console.log("Selected date for verification:", this.selectedProcessingDate);
 
-    // Get the record count for this card
-    const recordCount = card.count;
-    
-    // Excel's maximum rows per worksheet
-    const EXCEL_MAX_ROWS = 10000;
-    
-    // Check if we need to use CSV instead of Excel
-    const useCSV = recordCount > EXCEL_MAX_ROWS;
-    
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: `Generate ${status} Transaction Records`,
-        message: useCSV 
-          ? `This dataset contains ${recordCount.toLocaleString()} records which exceeds Excel's row limit. It will be downloaded as CSV instead.` 
-          : `Are you sure you want to generate excel report?`,
+        title: `Generate ${status} Transaction Records Excel`,
+        message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
       }
@@ -976,107 +1016,38 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.isLoading = true;
-        
-        // Use the exact same params as before - NO format parameter
         const params = new HttpParams()
           .set("date", this.selectedProcessingDate)  
           .set("moduleId", this.selectedModuleTypeId)
           .set("status", status)
-        
-        console.log("Parameters for report generation:", params);
-        
-        // Always call the Excel endpoint - no changes needed
+        console.log("Parameters for Excel report generation:", params);
         this.reconService.generateExcelReport(params).subscribe({
           next: (res) => {
-            if (useCSV) {
-              // Convert the Excel blob to CSV
-              this.convertExcelBlobToCSV(res.data, status);
-            } else {
-              // Direct Excel download
-              this.downloadFile(res.data, 'xlsx', status);
-            }
-            this.isLoading = false;
+            const a = document.createElement("a");
+            document.body.appendChild(a);
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
+            const url = window.URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
           },
           error: (err) => {
-            console.error('Report generation failed:', err);
-            this.isLoading = false;
-            this.snackbar.showNotification("File could not be generated", "snackbar-danger");
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
           }
         });
       }
     });
-  }
-
-  private convertExcelBlobToCSV(blob: Blob, status: string): void {
-    const reader = new FileReader();
-    
-    reader.onload = (e: any) => {
-      try {
-        // Parse the Excel file from the blob
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        
-        // Get the first sheet
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-        
-        // Convert to JSON first (to get proper data structure)
-        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-        
-        // Use PapaParse to generate CSV
-        const csvContent = Papa.unparse(jsonData, {
-          quotes: true, // Quote all fields
-          quoteChar: '"',
-          escapeChar: '"',
-          delimiter: ',',
-          header: true,
-          newline: '\n'
-        });
-        
-        // Add BOM for UTF-8 to handle special characters in Excel
-        const csvBlob = new Blob(['\uFEFF' + csvContent], { 
-          type: 'text/csv;charset=utf-8;' 
-        });
-        
-        this.downloadFile(csvBlob, 'csv', status);
-        
-        this.snackbar.showNotification("Report converted to CSV successfully", "snackbar-success");
-      } catch (error) {
-        console.error('Error converting Excel to CSV:', error);
-        this.snackbar.showNotification(
-          "Failed to convert file to CSV. Downloading as Excel instead.",
-          "snackbar-warning"
-        );
-        // Fallback to Excel download
-        this.downloadFile(blob, 'xlsx', status);
-      }
-    };
-    
-    reader.onerror = (error) => {
-      console.error('Error reading file:', error);
-      this.snackbar.showNotification(
-        "Failed to process the file",
-        "snackbar-danger"
-      );
-    };
-    
-    reader.readAsArrayBuffer(blob);
-  }
-
-  private downloadFile(blob: Blob, extension: string, status: string): void {
-    const a = document.createElement("a");
-    document.body.appendChild(a);
-    
-    const url = window.URL.createObjectURL(blob);
-    a.href = url;
-    a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.${extension}`;
-    a.click();
-    
-    window.URL.revokeObjectURL(url);
-    document.body.removeChild(a);
-
-    this.snackbar.showNotification("Report generated successfully", "snackbar-success");
   }
 
   generateSummaryExcelReport(card: Card): void {
@@ -1149,10 +1120,40 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   rebuildTabs(){
     if(this.selectedModuleType){
       if(this.moduleMode === 'single-gl'){
-        const tabs = this.selectedModuleType.varianceCheck ? ['Variance',...this.defaultTabs] : this.defaultTabs;
-      this.allStatusTabs = [...tabs, ...this.moduleStatuses.map((status: any) => status.statusName)]
+        // Get all status names from the fetched statuses
+        const statusTabNames = this.statuses.map(status => status.name);
+        
+        // Check if exceptions status exists
+        const hasExceptions = statusTabNames.some(name => 
+          name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
+        );
+        
+        // Build tabs: Default tabs + dynamically created status tabs
+        let tabs = [...this.defaultTabs];
+        
+        // Add all status tabs (including exceptions)
+        tabs = [...tabs, ...statusTabNames];
+        
+        // If exceptions exists, add "Pending Verification" tab after it
+        if (hasExceptions) {
+          const exceptionsIndex = tabs.findIndex(tab => 
+            tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
+          );
+          
+          if (exceptionsIndex !== -1) {
+            // Insert "Pending Verification" after the Exceptions tab
+            tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
+          }
+        }
+        
+        // Add variance check if enabled
+        this.allStatusTabs = this.selectedModuleType.varianceCheck ? 
+          ['Variance', ...tabs] : tabs;
+          
       } else {
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ? ['Variance',...this.multiGLModuleTabs] : this.multiGLModuleTabs;
+        // Multi-gl mode
+        this.allStatusTabs = this.selectedModuleType.varianceCheck ? 
+          ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
     }
     this.changeDetector.detectChanges();

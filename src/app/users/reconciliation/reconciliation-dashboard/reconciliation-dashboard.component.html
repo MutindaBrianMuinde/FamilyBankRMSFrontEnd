@@ -141,7 +141,8 @@
       [pageIndex]="currentPage" [pageSize]="pageSize" [totalElements]="totalElements" [form]="dateForm.valid"
       (pageChange)="onPageChange($event)" (triggerAnalytics)="runPostReconLoad()" (search)="updateSearch($event, activeTab)"
       (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"               
-      (moduleTypeChanged)="onSourceFilterChange($event)">
+      (moduleTypeChanged)="onSourceFilterChange($event)" (validateExceptions)="validateExceptions($event)"
+      (verifyPendingExceptions)="verifyPendingExceptions($event)">
     </app-recon-dashboard-table>
 
     }

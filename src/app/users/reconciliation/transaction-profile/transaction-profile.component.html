@@ -59,10 +59,9 @@
                         <div class="key text-xs text-[#000] font-semibold">Tran Type:</div>
                         <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.tranType}}</div>
                     </div>
-this.formatDotNetDate(data.reconDate)
                     <div class="detail">
                         <div class="key text-xs text-[#000] font-semibold">Value Date:</div>
-                        <div class="value !text-xs !text-[#000] !font-normal">{{this.formatDotNetDate(transactionData?.valueDate)}}</div>
+                        <div class="value !text-xs !text-[#000] !font-normal">{{transactionData?.valueDate | date }}</div>
                     </div>
                 </div>
             </div>
