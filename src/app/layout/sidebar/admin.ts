@@ -166,6 +166,21 @@ const admin = [
 
         submenu: [],
       },
+        {
+        path: "/admin/configurations/file-scheduler",
+        title: "File Scheduler",
+        moduleName: "file-scheduler",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: ["ROLE_SUPERUSER"],
+        permissions: ['CREATE_FILE_CONFIGURATION', 'EDIT_FILE_CONFIGURATION', 'VIEW_FILE_CONFIGURATION', 'DELETE_FILE_CONFIGURATION'],
+
+        submenu: [],
+      },
     ],
   },
 

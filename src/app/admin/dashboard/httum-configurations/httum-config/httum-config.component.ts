@@ -15,7 +15,7 @@ import { PermissionsReference } from 'src/app/data/types/permissions-reference';
   styleUrl: './httum-config.component.sass',
 })
 export class HttumConfigComponent implements OnInit {
-  protected readonly permissionsReference = PermissionsReference;
+  protected readonly PermissionsReference = PermissionsReference;
   allData: { PENDING: any[]; APPROVED: any[]; PENDING_DELETE: any[] } = {
     PENDING: [],
     APPROVED: [],
@@ -56,7 +56,7 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      permission: this.permissionsReference.VIEW_HTTUM_CONFIGURATION,
+      permission: this.PermissionsReference.VIEW_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.viewHTTUMConfig(row)
     },
   ];
@@ -66,19 +66,19 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Edit",
       icon: "edit",
-      permission: this.permissionsReference.EDIT_HTTUM_CONFIGURATION,
+      permission: this.PermissionsReference.EDIT_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.editHTTUMConfig(row),
     },
     {
       label: "Approve",
       icon: "check_circle",
-      permission: this.permissionsReference.APPROVE_HTTUM_CONFIGURATION,
+      permission: this.PermissionsReference.APPROVE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.approveHTTTUMConfig(row),
     },
     {
       label: "Delete",
       icon: "delete",
-      permission: this.permissionsReference.DELETE_HTTUM_CONFIGURATION,
+      permission: this.PermissionsReference.DELETE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.deleteHTTUMConfig(row),
     },
   ];
@@ -88,7 +88,7 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Approve",
       icon: "check_circle",
-      permission: this.permissionsReference.APPROVE_HTTUM_CONFIGURATION,
+      permission: this.PermissionsReference.APPROVE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.approveHTTTUMConfig(row),
     },
   ];
@@ -98,13 +98,13 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Edit",
       icon: "edit",
-      permission: this.permissionsReference.EDIT_HTTUM_CONFIGURATION,
+      permission: this.PermissionsReference.EDIT_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.editHTTUMConfig(row),
     },
     {
       label: "Delete",
       icon: "delete",
-      permission: this.permissionsReference.DELETE_HTTUM_CONFIGURATION,
+      permission: this.PermissionsReference.DELETE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.deleteHTTUMConfig(row),
     },
   ];

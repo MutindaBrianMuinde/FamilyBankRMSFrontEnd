@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-settlement-dashboard',
-  imports: [],
+  standalone: false,
   templateUrl: './settlement-dashboard.component.html',
   styleUrl: './settlement-dashboard.component.sass',
 })

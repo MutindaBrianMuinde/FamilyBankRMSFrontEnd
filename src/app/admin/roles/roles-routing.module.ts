@@ -18,15 +18,15 @@ const routes: Routes = [
    {
     path: "edit/:id",
     component: AddRoleComponent,
-    canActivate: [AuthGuard],
-    data: { permissions: [Permissions.EDIT_ROLE] },
+    // canActivate: [AuthGuard],
+    // // data: { permissions: [Permissions.EDIT_ROLE] },
 
   },
   {
     path: "view",
     component: RolesComponent,
-    canActivate: [AuthGuard],
-    data: { permissions: [Permissions.VIEW_ROLE] },
+    // canActivate: [AuthGuard],
+    // data: { permissions: [Permissions.VIEW_ROLE] },
   },
   {
     path: "view-role/:id",

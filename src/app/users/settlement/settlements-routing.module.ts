@@ -5,6 +5,8 @@ import { RateMaintenanceConfigsComponent } from './settlement-configs/rate-maint
 import { RatesConfigurationsComponent } from './settlement-configs/rate-configs/rates-configurations/rates-configurations.component';
 import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tariffs-configurations/tariffs-configurations.component';
 import { GlConfigurationsComponent } from './settlement-configs/gl-configs/gl-configurations/gl-configurations.component';
+import { AddRateConfigsComponent } from './settlement-configs/rate-configs/add-rate-configs/add-rate-configs.component';
+import { AddRateMaintenanceComponent } from './settlement-configs/rate-maintenance/add-rate-maintenance/add-rate-maintenance.component';
 
 const routes: Routes = [
 
@@ -34,6 +36,7 @@ const routes: Routes = [
   path: 'rate-maintenance',
   children: [
     { path: '', component: RateMaintenanceConfigsComponent },
+    { path: 'configure', component: AddRateMaintenanceComponent },
   ]
 
 },
@@ -41,6 +44,7 @@ const routes: Routes = [
   path: 'rate-configs',
   children: [
     { path: '', component: RatesConfigurationsComponent },
+    { path: 'configure', component: AddRateConfigsComponent },
   ]
 
 },

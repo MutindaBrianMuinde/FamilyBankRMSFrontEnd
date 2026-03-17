@@ -31,6 +31,7 @@ import { ResetPasswordComponent } from "../reset-password/reset-password.compone
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { UpdateRoleComponent } from "../update-role/update-role.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+
 @Component({
   selector: "app-users",
   templateUrl: "./users.component.html",
@@ -38,7 +39,7 @@ import { PermissionsReference } from "src/app/data/types/permissions-reference";
   standalone: false,
 })
 export class UsersComponent extends BaseComponent implements OnInit {
-  protected readonly permissionsReference = PermissionsReference
+  protected readonly PermissionsReference = PermissionsReference;
   users: User[] = [];
   dataSource!: MatTableDataSource<any>;
   selection = new SelectionModel<any>(true, []);
@@ -105,40 +106,40 @@ export class UsersComponent extends BaseComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
-      permission: this.permissionsReference.VIEW_USER,
+      permission: this.PermissionsReference.VIEW_USER,
       onClick: (row: User) => this.detailsCall(row),
     },
     { label: "Edit", icon: "edit", onClick: (row: User) => this.editCall(row) },
     {
       label: "Lock",
       icon: "lock",
+      permission: this.PermissionsReference.LOCK_USER,
       onClick: (row: User) => this.lockAccountCall(row),
-      permission: this.permissionsReference.LOCK_USER,
       show: (row: User) => this.getNormalizedStatus(row) === "active",
     },
     {
       label: "Unlock",
       icon: "lock_open",
-      permission: this.permissionsReference.LOCK_USER,
+      permission: this.PermissionsReference.LOCK_USER,
       onClick: (row: User) => this.unLockAccountCall(row),
       show: (row: User) => this.getNormalizedStatus(row) === "locked",
     },
     {
       label: "Update Role",
       icon: "admin_panel_settings",
-      permission: this.permissionsReference.EDIT_ROLE,
+      permission: this.PermissionsReference.UPDATE_ROLE,
       onClick: (row: User) => this.updateRole(row),
     },
     {
       label: "Reset Password",
       icon: "vpn_key",
-      permission: this.permissionsReference.FORCE_RESET_USER_PASSWORD,
+      permission: this.PermissionsReference.FORCE_RESET_USER_PASSWORD,
       onClick: (row: User) => this.resetPassword(row),
     },
     {
       label: "Kill Session",
       icon: "logout",
-      permission: this.permissionsReference.KILL_USER_SESSION,
+      permission: this.PermissionsReference.KILL_USER_SESSION,
       onClick: (row: User) => this.killSession(row),
     },
   ];
@@ -184,7 +185,7 @@ getAllUsers() {
     .pipe(takeUntil(this.subject))
     .subscribe({
       next: (res) => {
-        this.users = res.users.map((user: any, index: number) => ({
+        this.users = res.users.content?.map((user: any, index: number) => ({
           ...user,
           index: index + 1,
           roleName: user?.roles?.name
@@ -250,6 +251,7 @@ getAllUsers() {
   }
 
   detailsCall(account) {
+    console.log("Navigating to user:", account);
     this.router.navigate([
       "/admin/user-accounts/view-account",
       account.id,

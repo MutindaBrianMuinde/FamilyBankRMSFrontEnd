@@ -3,8 +3,7 @@
     <!-- DYNAMIC TABLE -->
     <app-dynamic-tables [pageTitle]="'File Source'" [pageSubtitle]="'Manage system file sources'"
       [TableSubtitle]="'List of all configured file sources in the system.'" [addButtonLabel]="'Add File Source'"
-      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_SOURCE"
-      searchPlaceholder="Search file sources..." [columns]="columns" [data]="fileSources"
+      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_SOURCE" searchPlaceholder="Search file sources..." [columns]="columns" [data]="fileSources"
       [actions]="actions" (add)="addFileSource()" (search)="onSearch($event)" [serverSideSearch]="true"
       [pageSize]="10">
     </app-dynamic-tables>

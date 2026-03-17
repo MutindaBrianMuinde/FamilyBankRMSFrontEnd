@@ -92,7 +92,7 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
   sortDirection = "asc";
 
   constructor(
-    public dialog: MatDialog, // Added
+    public dialog: MatDialog,
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
@@ -163,9 +163,9 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
       width: '1000px',
       maxWidth: '90vw',
       maxHeight: '90vh',
-      panelClass: "app-maker-checker-dialog", // Reuse consistent styling
+      panelClass: "app-maker-checker-dialog", 
       disableClose: false,
-      data: { fileConfig: row } // Pass the selected row
+      data: { fileConfig: row }
     });
   }
 

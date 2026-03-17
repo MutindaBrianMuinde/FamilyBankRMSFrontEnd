@@ -88,8 +88,8 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Delete",
       icon: "delete",
-      color: "warn",
       permission: this.PermissionsReference.DELETE_MATCHING_CONFIGURATION,
+      color: "warn",
       onClick: (row: MatchingConfig) => this.deleteMatchingConfig(row),
     },
   ];

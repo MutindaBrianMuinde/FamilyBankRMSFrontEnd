@@ -98,8 +98,8 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
     {
       label: "Delete",
       icon: "delete",
-      color: "warn",
       permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+      color: "warn",
       onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
     },
   ];

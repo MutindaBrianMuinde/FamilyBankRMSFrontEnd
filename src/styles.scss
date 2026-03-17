@@ -579,3 +579,44 @@ section.content .content-block {
 .custom-date-field .mat-mdc-icon-button .mdc-button__ripple {
   display: none !important;
 }
+
+.custom-time-field {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  font-family: 'Inter', sans-serif;
+
+  label.mat-mdc-floating-label {
+    font-size: 12px;
+    font-weight: 400;
+    color: #6b7280;
+    margin-bottom: 4px;
+  }
+
+  input.mat-mdc-input-element {
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    font-size: 14px;
+    color: #374151;
+    background-color: #fff;
+    transition: all 0.2s ease;
+
+    &:focus {
+      outline: none;
+      border-color: var(--dark-blue);
+      box-shadow: 0 0 0 2px rgba(42, 92, 170, 0.2);
+    }
+
+    &::-webkit-calendar-picker-indicator {
+      filter: invert(0.4);
+      cursor: pointer;
+    }
+  }
+
+  .mat-mdc-autocomplete-panel,
+  .mat-mdc-select-panel {
+    padding: 6px !important;
+    border-radius: 0.5em !important;
+  }
+}

@@ -1,5 +1,6 @@
 // Sidebar route metadata
 export interface RouteInfo {
+
   path?: string;
   title?: string;
   moduleName?: string;
@@ -9,10 +10,15 @@ export interface RouteInfo {
   groupTitle?: boolean;
   badge?: string;
   badgeClass?: string;
+  role?: string[];
+  // privileges: string[];
+  subsidiary?: string[];
+  submenu?: RouteInfo[];
+
   // role: string[];
   permissions?: string[];
   // subsidiary: string[];
-  submenu: RouteInfo[];
+
 }
 
 
