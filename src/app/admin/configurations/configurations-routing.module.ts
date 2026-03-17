@@ -280,6 +280,13 @@ const routes: Routes = [
     },
     component: AddSummaryComponent,
   },
+
+  {
+  path: 'settlement',
+  loadChildren: () =>
+    import('../../users/settlement/settlements.module')
+      .then(m => m.SettlementsModule)
+},
   {
     path: 'summary/edit/:id',
     canActivate: [AuthGuard],

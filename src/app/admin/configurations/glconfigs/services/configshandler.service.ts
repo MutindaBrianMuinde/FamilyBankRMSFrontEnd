@@ -559,9 +559,9 @@ export class ConfigshandlerService {
       .set('page', '0')
       .set('size', '1000')
       .set('sortBy', 'id')
-      .set('direction', 'asc');
+      .set('direction', 'desc');
 
-    return this.http.get(`${this.srclocation_url}`);
+    return this.http.get(`${this.srclocation_url}`, { params });
   }
 
   searchAllFileSources(params: {

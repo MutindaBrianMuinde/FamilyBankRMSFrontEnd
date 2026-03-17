@@ -48,7 +48,7 @@ import { EngineContextComponent } from "./engine/engine-context/engine-context.c
 import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
 import { ViewEngineContextComponent } from "./engine/view-engine-context/view-engine-context.component";
 import { GlReconAnalyticsComponent } from './reconciliation/gl-recon-analytics/gl-recon-analytics.component';
-import { VarianceProfileComponent } from "./reconciliation/variance-profile/variance-profile.component";
+import { VarianceProfileComponent } from './reconciliation/variance-profile/variance-profile.component';
 
 @NgModule({
   declarations: [

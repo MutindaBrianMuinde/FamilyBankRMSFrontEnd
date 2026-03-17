@@ -215,6 +215,13 @@
                                     {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
                                 </span>
 
+                                <!-- Amount -->
+                                <ng-container *ngSwitchCase="'amount'">
+                                    <span class="whitespace-nowrap">
+                                        {{ row?.[col.field] | amount}}
+                                    </span>
+                                </ng-container>
+
                                 <ng-container *ngSwitchDefault>
                                     <!-- INDEX -->
                                     <ng-container *ngIf="col.field === 'index'">

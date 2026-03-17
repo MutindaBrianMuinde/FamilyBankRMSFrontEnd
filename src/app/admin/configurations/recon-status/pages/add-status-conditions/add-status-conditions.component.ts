@@ -325,7 +325,7 @@ ngOnInit(): void {
 
   addConditionToPreview(): void {
     if (this.conditionForm.valid) {
-      const conditionValue = this.conditionForm.value;
+    const conditionValue = this.conditionForm.getRawValue();
       
       const fieldAColumn = this.columns.find(c => c.columnName === conditionValue.fieldA);
       const fieldBColumn = this.columns.find(c => c.columnName === conditionValue.fieldB);
@@ -372,6 +372,12 @@ ngOnInit(): void {
   }
 
   private resetConditionForm(): void {
+
+
+ this.conditionForm.get('operator')?.enable({ emitEvent: false });
+  this.conditionForm.get('fieldB')?.enable({ emitEvent: false });
+  this.conditionForm.get('literalValue')?.enable({ emitEvent: false });
+
     this.conditionForm.reset({
       sequenceOrder: this.conditionsPreview.length,
       operationType: '',

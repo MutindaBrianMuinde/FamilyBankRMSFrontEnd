@@ -1,36 +1,37 @@
-import { PermissionsReference } from "src/app/data/types/permissions-reference";
-const permissions = PermissionsReference
+// import { PermissionsReference } from "src/app/data/types/permissions-reference";
+// const  permissions = PermissionsReference
 const settlements = [
-
-  {
-    path: "",
-    title: "settlements",
-    moduleName: "",
-    iconType: "",
-    icon: "",
-    class: "",
-    groupTitle: true,
-    badge: "",
-    badgeClass: "",
-    role: ["ROLE_SUPERUSER"],
-    permissions: [permissions.INITIALIZE_SETTLEMENT],
-    subsidiary: [
-      "AdminModule",
-    ],
-    submenu: [],
-  },
-  {
-    path: "",
+   
+    {
+      path: "",
+      title: "settlements",
+      moduleName: "",
+      iconType: "",
+      icon: "",
+      class: "",
+      groupTitle: true,
+      badge: "",
+      badgeClass: "",
+      role: ["ROLE_SUPERUSER"],
+      // permissions: [permissions.GENERATE_REPORT],
+      subsidiary: [
+        "AdminModule",
+      ],
+      submenu: [],
+    },
+ {
+    path: "/admin/configurations", // ADDED PATH like Audit has
     title: "Configurations",
     moduleName: "ConfigurationsModule",
     iconType: "feather",
     icon: "settings",
-    class: "menu-toggle",
+    class: "menu-toggle", // CHANGED: Same as Audit
     groupTitle: false,
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
     permissions: [],
+
     submenu: [
           {
         path: "/admin/configurations/settlement/gl-configs",
@@ -43,12 +44,12 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: [
-          permissions.CREATE_SUBSIDIARY,
-          permissions.EDIT_SUBSIDIARY,
-          permissions.VIEW_SUBSIDIARY,
-          permissions.DELETE_SUBSIDIARY,
-        ],
+        // permissions: [
+        //   permissions.CREATE_SUBSIDIARY,
+        //   permissions.EDIT_SUBSIDIARY,
+        //   permissions.VIEW_SUBSIDIARY,
+        //   permissions.DELETE_SUBSIDIARY,
+        // ],
         submenu: [],
       },
           {
@@ -81,12 +82,12 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: [
-          permissions.CREATE_SUBSIDIARY,
-          permissions.EDIT_SUBSIDIARY,
-          permissions.VIEW_SUBSIDIARY,
-          permissions.DELETE_SUBSIDIARY,
-        ],
+        // permissions: [
+        //   permissions.CREATE_SUBSIDIARY,
+        //   permissions.EDIT_SUBSIDIARY,
+        //   permissions.VIEW_SUBSIDIARY,
+        //   permissions.DELETE_SUBSIDIARY,
+        // ],
         submenu: [],
       },
           {
@@ -100,12 +101,12 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: [
-          permissions.CREATE_SUBSIDIARY,
-          permissions.EDIT_SUBSIDIARY,
-          permissions.VIEW_SUBSIDIARY,
-          permissions.DELETE_SUBSIDIARY,
-        ],
+        // permissions: [
+        //   permissions.CREATE_SUBSIDIARY,
+        //   permissions.EDIT_SUBSIDIARY,
+        //   permissions.VIEW_SUBSIDIARY,
+        //   permissions.DELETE_SUBSIDIARY,
+        // ],
         submenu: [],
       },
           {
@@ -119,18 +120,18 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        permissions: [
-          permissions.CREATE_SUBSIDIARY,
-          permissions.EDIT_SUBSIDIARY,
-          permissions.VIEW_SUBSIDIARY,
-          permissions.DELETE_SUBSIDIARY,
-        ],
+        // permissions: [
+        //   permissions.CREATE_SUBSIDIARY,
+        //   permissions.EDIT_SUBSIDIARY,
+        //   permissions.VIEW_SUBSIDIARY,
+        //   permissions.DELETE_SUBSIDIARY,
+        // ],
         submenu: [],
       },
      ],
   },
-
-  {
+  
+{
     path: "/admin/configurations/settlement/settlement-dashboard",
     title: "Settlement",
     moduleName: "Settlements",
@@ -141,10 +142,11 @@ const settlements = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    permissions: [permissions.INITIALIZE_SETTLEMENT
-    ],
+    // permissions: [Permissions.INITIALIZE_SETTLEMENT
+    // ],
     submenu: [],
   },
-];
-
-export { settlements };
+  ];
+  
+  export { settlements };
+  
