@@ -231,7 +231,7 @@ export class ServiceService {
 
 
   // Rollback Services
-  createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
+  createRollback(body: { moduleTypeId: number[]; reconDate: string; reason: string }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
   }
 
