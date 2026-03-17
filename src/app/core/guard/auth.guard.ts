@@ -17,8 +17,8 @@ export class AuthGuard  {
     state: RouterStateSnapshot): boolean | UrlTree {
     
     const navigation = this.router.currentNavigation()
-    const permissions = navigation?.extras?.state?.['data']?.permissions ?? []
-
+    const permissions = navigation?.extras?.state?.['data']?.permissions ?? route?.data?.['permissions'] ?? []
+    console.log("Navs",navigation)
     const hasAccess = this.accessControlService.canTakeAction(permissions);
 
     if (hasAccess ) {
