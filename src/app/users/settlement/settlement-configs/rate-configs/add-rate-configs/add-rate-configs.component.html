@@ -126,7 +126,6 @@
               Cancel
             </button>
             <button type="button" (click)="onSubmit()"
-              [disabled]="loading || !moduleForm.valid || (moduleForm.get('hasSessions')?.value && sessions.controls.length === 0)"
               class="w-32 h-10 text-sm font-medium text-white
                bg-[#00A5E4] rounded-md
                hover:bg-[#2A5CAA]

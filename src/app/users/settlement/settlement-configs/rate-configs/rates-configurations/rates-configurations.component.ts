@@ -61,7 +61,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
       permission: this.permissionsReference.VIEW_MODULE_TYPE,
       onClick: (row: any) =>
         this.router.navigate([
-          "/admin/configurations/module-types/view",
+          "/admin/configurations/settlement/rate-configs/configure/view",
           row.id,
         ]),
     },
@@ -71,7 +71,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
       permission: this.permissionsReference.EDIT_MODULE_TYPE,
       onClick: (row: any) =>
         this.router.navigate([
-          "/admin/configurations/module-types/edit",
+          "/admin/configurations/settlement/rate-configs/configure/edit",
           row.id,
         ]),
     },
@@ -199,7 +199,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
 
   addModuleType(): void {
     this.router.navigate([
-      "/admin/configurations/module-types/add",
+      "/admin/configurations/settlement/rate-configs/configure",
     ]);
   }
 

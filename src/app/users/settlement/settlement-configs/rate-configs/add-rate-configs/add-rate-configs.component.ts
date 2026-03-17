@@ -7,6 +7,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { SettlementService } from "../../../services/settlement-service";
+import { NotificationService } from "src/app/data/services/notification.service";
+import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 export enum ReconType {
   MOBILE = 'MOBILE',
@@ -25,10 +28,13 @@ interface LookupItem {
 
 @Component({
   selector: 'app-add-rate-configs',
+  standalone: false,  
   templateUrl: './add-rate-configs.component.html',
   styleUrls: ['./add-rate-configs.component.sass'],
 })
 export class AddRateConfigsComponent implements OnInit, OnDestroy {
+
+    protected readonly permissionsReference = PermissionsReference;
   moduleForm: FormGroup;
   reconTypes: ReconType[] = Object.values(ReconType);
   rateType = ['COMMISSION', 'EXCESS_DUTY', 'EXCHANGE', 'WITHHOLDING', 'HEAD_OFFICE', 'MARKET_SHARE'];
@@ -45,7 +51,8 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
-    private settlementService: SettlementService
+    private settlementService: SettlementService,
+    private configservice: ConfigshandlerService
   ) {
     this.moduleForm = this.createModuleForm();
   }
@@ -102,7 +109,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
   private loadSubsidiaries(): void {
     this.loading = true;
-    this.settlementService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({
