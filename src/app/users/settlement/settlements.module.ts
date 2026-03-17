@@ -13,6 +13,9 @@ import { ComponentsModule } from 'src/app/shared/components/components.module';
 import { AddRateConfigsComponent } from './settlement-configs/rate-configs/add-rate-configs/add-rate-configs.component';
 import { AddRateMaintenanceComponent } from './settlement-configs/rate-maintenance/add-rate-maintenance/add-rate-maintenance.component';
 import { AddBranchesComponent } from './settlement-configs/branches/add-branches/add-branches.component';
+import { SettlementDashboardComponent } from './settlement/settlement-dashboard/settlement-dashboard.component';
+import { SettlementsDashboardTableComponent } from './settlement/settlements-dashboard-table/settlements-dashboard-table.component';
+import { AddTariffComponent } from './settlement-configs/tariffs/add-tariff/add-tariff.component';
 // import { MatSelectModule } from '@angular/material/select';
 
 
@@ -25,9 +28,7 @@ import { AddBranchesComponent } from './settlement-configs/branches/add-branches
     TariffsConfigurationsComponent,
     AddRateConfigsComponent,
     AddRateMaintenanceComponent,
-    AddBranchesComponent
-
-
+    AddBranchesComponent,
     SettlementDashboardComponent,
     SettlementsDashboardTableComponent,
     AddTariffComponent,

@@ -8,9 +8,13 @@ import { environment } from 'src/environments/environment';
   providedIn: 'root',
 })
 export class SettlementService {
+
   private ratesConfigUrl = `${environment.apiUrl}/api/v1/rates-config`;
 
-  constructor(private http: HttpClient) {}
+  tariff_url = environment.apiUrl + "/api/v1/tariff";
+  rate_maintenance_url = environment.apiUrl + "/api/v1/rate-maintenance";
+
+  constructor(private http: HttpClient) { }
 
   createRateConfig(data: any): Observable<any> {
     return this.http.post(this.ratesConfigUrl, data);
@@ -37,10 +41,8 @@ getAllRateConfigs(
   return this.http.get<any>(
     `${this.ratesConfigUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
   );
-  tariff_url = environment.apiUrl + "/api/v1/tariff";
-  rate_maintenance_url = environment.apiUrl + "/api/v1/rate-maintenance";
-
-  constructor(private http: HttpClient) { }
+}
+ 
 
   createTariff(payload: any): Observable<any> {
     return this.http.post<any>(`${this.tariff_url}/create`, payload);
@@ -114,5 +116,4 @@ getAllRateConfigs(
     const url = `${this.tariff_url}/soft-delete/${id}`;
     return this.http.delete<any>(url);
   }
-}
 }
