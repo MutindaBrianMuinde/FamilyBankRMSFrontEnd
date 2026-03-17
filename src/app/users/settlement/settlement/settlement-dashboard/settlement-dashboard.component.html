@@ -13,11 +13,17 @@
 
       <div class="flex items-center gap-3">
         <!-- Refresh -->
-        <button [disabled]="isLoading" (click)="runPostReconLoad()"
+        <button [disabled]="isLoading" (click)="runPostReconLoad()" matTooltip="Refresh data"
           class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
           style="background-color: #00a5e4">
           <i-feather name="refresh-cw" class="w-4 h-4"></i-feather>
           {{ isLoading ? 'Loading...' : 'Refresh' }}
+        </button>
+         <button [disabled]="isLoading" (click)="runPostReconLoad()" matTooltip="Download transactions"
+          class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
+          style="background-color: #00a5e4">
+          <i-feather name="download" class="w-4 h-4"></i-feather>
+          {{ isLoading ? 'Loading...' : 'Download' }}
         </button>
       </div>
     </div>

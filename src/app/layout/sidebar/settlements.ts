@@ -1,5 +1,5 @@
-// import { PermissionsReference } from "src/app/data/types/permissions-reference";
-// const  permissions = PermissionsReference
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const  permissions = PermissionsReference
 const settlements = [
    
     {
@@ -142,8 +142,8 @@ const settlements = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    // permissions: [Permissions.INITIALIZE_SETTLEMENT
-    // ],
+    permissions: [permissions.INITIALIZE_SETTLEMENT
+    ],
     submenu: [],
   },
   ];
