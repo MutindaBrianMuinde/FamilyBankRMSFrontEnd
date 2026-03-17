@@ -185,7 +185,7 @@ getAllUsers() {
     .pipe(takeUntil(this.subject))
     .subscribe({
       next: (res) => {
-        this.users = res.users.map((user: any, index: number) => ({
+        this.users = res.users.content?.map((user: any, index: number) => ({
           ...user,
           index: index + 1,
           roleName: user?.roles?.name
