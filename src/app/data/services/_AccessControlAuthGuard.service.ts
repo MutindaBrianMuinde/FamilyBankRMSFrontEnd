@@ -17,7 +17,7 @@ export class RoutePrivilegeGuard {
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
     const requiredPrivilege = route.data.requiredPrivilege;
 
-    if (this.authService.hasPrivilege(requiredPrivilege)) {
+    if (this.authService.canTakeAction(requiredPrivilege)) {
       return true;
     }
 

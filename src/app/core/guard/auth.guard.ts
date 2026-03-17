@@ -4,29 +4,42 @@ import { Router, ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from "@a
 import { AuthService } from "../service/auth.service";
 import { TokenStorageService } from "../service/token-storage.service";
 import { Observable, tap } from "rxjs";
+import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 
 @Injectable({
   providedIn: "root",
 })
 export class AuthGuard  {
-  constructor(private authService: AuthService, private router: Router, private tokenStorage: TokenStorageService) { }
+  constructor(private accessControlService: AccessControlService, private router: Router) { }
 
   canActivate(
     route: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
-    // if (this.tokenStorage.getToken()) {
-    //   return true;
-    // } else {
-    //   this.router.navigate(["/authentication/signin"]);
-    //   return false;
-    // }
-    return this.authService.validateToken().pipe(
-      tap((valid) => {
-        if (!valid) {
-          this.router.navigate(["/authentication/signin"]);
-          sessionStorage.clear();
-        }
-      })
-    );
+    state: RouterStateSnapshot): boolean | UrlTree {
+     // If navigation state was used when navigating, prefer that (only available on non-refresh navigations)
+    const nav = this.router.currentNavigation();
+    const statePermissions: string[] | undefined = nav?.extras?.state?.['data']?.permissions;
+
+    // Helper: walk snapshot tree to find permissions on any descendant/child route
+    const findPermissionsInSnapshot = (snap: ActivatedRouteSnapshot): string[] | undefined => {
+      if (snap.data && snap.data['permissions'] && Array.isArray(snap.data['permissions'])) {
+        return snap.data['permissions'];
+      }
+      for (const child of snap.children || []) {
+        const found = findPermissionsInSnapshot(child);
+        if (found) return found;
+      }
+      return undefined;
+    };
+
+    const routePermissions: string[] = findPermissionsInSnapshot(route) ?? [];
+    const permissions: string[] = statePermissions ?? routePermissions;
+
+    console.log('auth guard permissions resolved:', permissions);
+    const hasAccess = this.accessControlService.canTakeAction(permissions);
+    if (hasAccess ) {
+      return true;
+    } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
+      return this.router.createUrlTree(['/unauthorized']); 
+    }
   }
 }

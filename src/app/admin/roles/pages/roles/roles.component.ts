@@ -11,6 +11,7 @@ import { RoleService } from "../../data/services/role.service";
 import { UserError } from "../../../../shared/data/error";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { NotificationService } from "src/app/data/services/notification.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 @Component({
   selector: "app-roles",
@@ -19,6 +20,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
   standalone: false,
 })
 export class RolesComponent implements OnInit {
+  protected readonly PermissionsReference = PermissionsReference;
   Roles: any[] = [];
   isLoading = true;
   dataSource: MatTableDataSource<any>;
@@ -37,16 +39,19 @@ export class RolesComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_ROLE,
       onClick: (row: any) => this.viewRoleCall(row),
     },
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_ROLE,
       onClick: (row: any) => this.editRoleCall(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.PermissionsReference.DELETE_ROLE,
       show: (row: any) => row.status == 1,
       onClick: (row: any) => this.deleteRoleCall(row),
     },

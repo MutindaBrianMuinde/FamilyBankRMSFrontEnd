@@ -7,6 +7,7 @@ import { LockedComponent } from "./locked/locked.component";
 import { Page404Component } from "./page404/page404.component";
 import { Page500Component } from "./page500/page500.component";
 import {OtpComponent} from "./otp/otp.component";
+import { Page403Component } from "./page403/page403.component";
 const routes: Routes = [
   {
     path: "",
@@ -34,13 +35,17 @@ const routes: Routes = [
     component: LockedComponent,
   },
   {
-    path: "page404",
-    component: Page404Component,
+    path: 'unauthorized',
+    component: Page403Component
   },
   {
     path: "page500",
     component: Page500Component,
   },
+  {
+    path: "**",
+    component: Page404Component,
+  }
 ];
 @NgModule({
   imports: [RouterModule.forChild(routes)],

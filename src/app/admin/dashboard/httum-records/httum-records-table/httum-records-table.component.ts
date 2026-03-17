@@ -12,6 +12,7 @@ import { HttpParams } from '@angular/common/http';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface VerifyResponse {
   data: {
@@ -27,6 +28,7 @@ interface VerifyResponse {
   styleUrl: './httum-records-table.component.sass',
 })
 export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
@@ -35,6 +37,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
+  @Input() buttonPermission: string = '';
   @Input() showAddButton = true;
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';

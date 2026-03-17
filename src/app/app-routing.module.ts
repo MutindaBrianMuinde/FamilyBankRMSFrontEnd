@@ -6,6 +6,7 @@ import { AuthLayoutComponent } from "./layout/app-layout/auth-layout/auth-layout
 import { MainLayoutComponent } from "./layout/app-layout/main-layout/main-layout.component";
 import { ChangePasswordComponent } from "./admin/users/pages/change-password/change-password.component";
 import { MainDashboardComponent } from "./layout/app-layout/main-layout/main-dashboard/main-dashboard.component";
+import { Page403Component } from "./authentication/page403/page403.component";
 const routes: Routes = [
   {
     path: "",
@@ -20,7 +21,7 @@ const routes: Routes = [
           import("./admin/admin.module").then((m) => m.AdminModule),
       },
       {
-        path: "users", // ✅ USERS NOW USE MAIN LAYOUT
+        path: "users", 
         loadChildren: () =>
           import("./users/users.module").then((m) => m.UsersModule),
       },
@@ -43,7 +44,7 @@ const routes: Routes = [
   {
     path: "change-password",
     component: ChangePasswordComponent,
-    canActivate: [AuthGuard],
+    // canActivate: [AuthGuard],
   },
   {
     path: "recon-dashboard",
@@ -53,7 +54,7 @@ const routes: Routes = [
         (m) => m.ReconMainDashboardModule
       ),
   },
-
+  {path: 'unauthorized', component: Page403Component},
   { path: "**", component: Page404Component },
 ];
 @NgModule({

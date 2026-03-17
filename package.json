@@ -78,6 +78,7 @@
     "ngx-echarts": "^8.0.1",
     "ngx-gauge": "^11.0.0",
     "ngx-mask": "^13.0.1",
+    "ngx-mat-select-search": "^8.0.4",
     "papaparse": "^5.4.1",
     "pdfmake": "^0.2.7",
     "perfect-scrollbar": "^1.5.6",
