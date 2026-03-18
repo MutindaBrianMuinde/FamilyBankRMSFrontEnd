@@ -118,8 +118,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   pendingBranches:  Branch[] = [];
   rejectedBranches: Branch[] = [];
 
-  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
-
+selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'PENDING';
   approvalStatusOptions = [
     { id: 'APPROVED', name: 'APPROVED' },
     { id: 'PENDING',  name: 'PENDING'  },
