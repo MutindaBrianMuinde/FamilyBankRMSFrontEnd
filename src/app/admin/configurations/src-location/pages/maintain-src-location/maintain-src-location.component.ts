@@ -124,7 +124,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   currentPage = 0;
   pageSize = 10;
   sortBy = "id";
-  sortDirection = "asc";
+  sortDirection = "desc";
 
 
   constructor(

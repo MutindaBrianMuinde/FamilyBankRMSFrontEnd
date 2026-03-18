@@ -6,11 +6,14 @@ export interface MakerCheckerData {
   subtitle?: string;
   glName: string;
   glNumber: string;
+  glAccount?: string;
   statementAccountNumber: string;
   moduleTypeName: string;
   currencyName: string;
   status: boolean;
   preSelectedAction: 'APPROVE' | 'REJECT';
+  configType?: string;
+  subsidiaryName?: string;
   onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => void;
 }
 
@@ -25,10 +28,13 @@ export class MakerCheckerComponent {
   subtitle?: string;
   glName!: string;
   glNumber!: string;
+  glAccount?: string;
   statementAccountNumber!: string;
   moduleTypeName!: string;
   currencyName!: string;
   status!: boolean;
+  configType?: string;
+  subsidiaryName?: string;
 
   decision: 'APPROVE' | 'REJECT';
   reason: string = '';
@@ -42,10 +48,13 @@ export class MakerCheckerComponent {
     this.subtitle = data.subtitle;
     this.glName = data.glName;
     this.glNumber = data.glNumber;
+    this.glAccount = data.glAccount;
     this.statementAccountNumber = data.statementAccountNumber;
     this.moduleTypeName = data.moduleTypeName;
     this.currencyName = data.currencyName;
     this.status = data.status;
+    this.configType = data.configType;
+    this.subsidiaryName = data.subsidiaryName;
 
     // Pre-select the action chosen from the table
     this.decision = data.preSelectedAction;

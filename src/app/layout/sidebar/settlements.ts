@@ -13,7 +13,7 @@ const settlements = [
       badge: "",
       badgeClass: "",
       role: ["ROLE_SUPERUSER"],
-      // permissions: [permissions.GENERATE_REPORT],
+      permissions: [permissions.GENERATE_REPORT],
       subsidiary: [
         "AdminModule",
       ],
@@ -44,12 +44,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE
+        ],
         submenu: [],
       },
           {
@@ -63,12 +64,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
           {
@@ -82,12 +84,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
           {
@@ -101,12 +104,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
           {
@@ -120,12 +124,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
      ],
@@ -141,9 +146,11 @@ const settlements = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER"],
-    permissions: [permissions.INITIALIZE_SETTLEMENT
+    role: ["ROLE_SUPERUSER", "All"],
+    permissions: [
+      permissions.INITIALIZE_SETTLEMENT
     ],
+
     submenu: [],
   },
   ];

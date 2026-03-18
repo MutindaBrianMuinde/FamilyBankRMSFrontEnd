@@ -1,11 +1,425 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, OnDestroy } from "@angular/core";
+import { FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { ActivatedRoute, Router } from "@angular/router";
+import { Subject, Observable } from "rxjs";
+import { takeUntil, debounceTime, distinctUntilChanged, map, startWith, finalize } from 'rxjs/operators';
+import { NotificationService } from "src/app/data/services/notification.service";
+import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { MatDialog } from "@angular/material/dialog";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+export enum ReconType {
+  MOBILE = 'MOBILE',
+  NOSTROS = 'NOSTROS',
+  CARDS = 'CARDS',
+  IMTS = 'IMTS',
+  ATM = 'ATM',
+  CONTROLLED = 'CONTROLLED'
+}
+
+interface LookupItem {
+  id: number;
+  name: string;
+  code?: string;
+}
+
+interface ModuleTypeData {
+  moduleName: string;
+  status: boolean;
+  isThirdPartyCombinedFiles: boolean;
+  isCoreCombinedFiles: boolean;
+  hasManyToManyMatching: boolean;
+  glNumberMatchWithStatementAccount: boolean;
+  varianceCheck: boolean;
+  hasSourceBalance: boolean;
+  hasDestBalance: boolean;
+  autoPosting: boolean;
+  postingFile: boolean;
+  hasBridgeFile: boolean;
+  hasSessions: boolean;
+  sessions: string[];
+  processType: string;
+  reconType: ReconType;
+  subsidiaryId: number;
+}
 
 @Component({
   selector: 'app-add-rate-maintenance',
-  imports: [],
+  standalone  : false,
   templateUrl: './add-rate-maintenance.component.html',
   styleUrl: './add-rate-maintenance.component.sass',
 })
-export class AddRateMaintenanceComponent {
+export class AddRateMaintenanceComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
+  moduleForm: FormGroup;
+  
+  // Recon Types
+  reconTypes: ReconType[] = Object.values(ReconType);
+  ReconType = ReconType;
+  
+  // Process Types
+  processTypes = ['RECONCILIATION', 'SETTLEMENT'];
+  
+  // Loading States
+  loading = false;
+  loadingSubsidiaries = false;
+  
+  // Lookup Data
+  subsidiaries: LookupItem[] = [];
+  filteredSubsidiaries!: Observable<LookupItem[]>;
+  
+  // Mode
+  mode: 'create' | 'edit' = 'create';
+  isViewMode = false;
+  private moduleTypeId: number | null = null;
+  
+  private destroy$ = new Subject<void>();
 
+  constructor(
+    private fb: FormBuilder,
+    private router: Router,
+    private route: ActivatedRoute,
+    private notificationService: NotificationService,
+    private configservice: ConfigshandlerService,
+    private snackBar: MatSnackBar,
+    private dialog: MatDialog
+  ) {
+    this.moduleForm = this.createModuleForm();
+  }
+
+
+  ngOnInit(): void {
+  this.setupAutocomplete();
+  this.loadSubsidiaries();
+
+  // get query params
+  const url = this.router.url;
+    const idParam = this.route.snapshot.paramMap.get('id');
+
+    if (url.includes('/edit/')) {
+      this.mode = 'edit';
+      this.moduleTypeId = +idParam!;
+      this.fetchModuleType();
+    }
 }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private createModuleForm(): FormGroup {
+    const form = this.fb.group({
+      moduleName: ['', [Validators.required, Validators.maxLength(100)]],
+      processType: ['', Validators.required],
+      reconType: ['', Validators.required],
+      subsidiaryId: [null, Validators.required],
+      subsidiarySearch: ['', Validators.required],
+      isThirdPartyCombinedFiles: [false],
+      isCoreCombinedFiles: [false],
+      hasManyToManyMatching: [false],
+      glNumberMatchWithStatementAccount: [false],
+      varianceCheck: [false],
+      hasSourceBalance: [false],
+      hasDestBalance: [false],
+      autoPosting: [false],
+      postingFile: [false],
+      hasBridgeFile: [false],
+      hasSessions: [false],
+      sessions: this.fb.array([])
+    });
+
+    return form;
+  }
+
+  get sessions(): FormArray {
+    return this.moduleForm.get('sessions') as FormArray;
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
+  addSession(): void {
+    this.sessions.push(
+      this.fb.group({
+        sessionName: ['', Validators.required],
+        sessionOrder: [this.sessions.length + 1]
+      })
+    );
+  }
+
+  removeSession(index: number): void {
+    this.sessions.removeAt(index);
+  }
+
+  onSessionInput(event: Event, index: number): void {
+    const input = event.target as HTMLInputElement;
+    const numeric = input.value.replace(/\D/g, '').slice(0, 4);
+   if (input.value !== numeric) {
+      input.value = numeric;
+    }
+    
+    this.sessions[index] = numeric;
+  }
+
+
+  private fetchModuleType(): void {
+    this.loading = true;
+    
+    this.configservice
+      .getAllModuleTypes(0, 1000, 'id', 'asc')
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => this.loading = false)
+      )
+      .subscribe({
+        next: (modules: any[]) => {
+          
+          const moduleType = modules.find(
+            (m: any) => m.id === this.moduleTypeId
+          );
+
+          if (!moduleType) {
+            this.snackBar.open('Module type not found', 'Close', { duration: 3000 });
+            return;
+          }
+
+          if (this.subsidiaries.length === 0) {
+            const checkSubsidiaries = setInterval(() => {
+              if (this.subsidiaries.length > 0) {
+                clearInterval(checkSubsidiaries);
+                this.populateForm(moduleType);
+              }
+            }, 100);
+
+            setTimeout(() => clearInterval(checkSubsidiaries), 5000);
+          } else {
+            this.populateForm(moduleType);
+          }
+
+          if (this.isViewMode) {
+            this.moduleForm.disable();
+          }
+        },
+        error: (err) => {
+          console.error('Failed to fetch module type', err);
+          this.snackBar.open('Failed to load module type', 'Close', {
+            duration: 3000,
+          });
+        },
+      });
+  }
+
+  private setupAutocomplete(): void {
+    this.filteredSubsidiaries = this.moduleForm.get('subsidiarySearch')!.valueChanges.pipe(
+      startWith(''),
+      debounceTime(300),
+      distinctUntilChanged(),
+      map(value => this._filterSubsidiaries(value || ''))
+    );
+  }
+
+  private loadSubsidiaries(): void {
+    this.loadingSubsidiaries = true;
+    this.configservice.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
+      finalize(() => this.loadingSubsidiaries = false),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (response) => {
+        const data = response.result?.data || response;
+
+        // Filter only active subsidiaries
+        const activeSubsidiaries = Array.isArray(data)
+          ? data.filter((item: any) => item.status === true)
+          : [];
+
+        // Map to required format
+        this.subsidiaries = activeSubsidiaries.map((item: any) => ({
+          id: item.subsidiaryId || item.id,
+          name: item.subsidiaryName || item.name,
+          code: item.subsidiaryCode || item.code
+        }));
+      },
+      error: (error) => {
+        console.error('Error loading subsidiaries:', error);
+        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
+      }
+    });
+  }
+
+
+
+  private loadModuleType(id: number): void {
+    this.loading = true;
+    this.configservice.getModuleTypeById(id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (moduleType) => {
+        this.populateForm(moduleType);
+        this.loading = false;
+      },
+      error: (err) => {
+        this.loading = false;
+        this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
+      }
+    });
+  }
+
+  private populateForm(moduleType: any): void {
+    this.moduleForm.patchValue({
+      moduleName: moduleType.moduleName,
+      processType: moduleType.processType,
+      reconType: moduleType.reconType,
+      subsidiaryId: moduleType.subsidiaryId,
+      isThirdPartyCombinedFiles: moduleType.isThirdPartyCombinedFiles || false,
+      isCoreCombinedFiles: moduleType.isCoreCombinedFiles || false,
+      hasManyToManyMatching: moduleType.hasManyToManyMatching || false,
+      glNumberMatchWithStatementAccount: moduleType.glNumberMatchWithStatementAccount || false,
+      varianceCheck: moduleType.varianceCheck || false,
+      hasSourceBalance: moduleType.hasSourceBalance || false,
+      hasDestBalance: moduleType.hasDestBalance || false,
+      autoPosting: moduleType.autoPosting || false,
+      postingFile: moduleType.postingFile || false,
+      hasBridgeFile: moduleType.hasBridgeFile || false,
+      hasSessions: moduleType.hasSessions || false,
+    });
+
+    // CLEAR EXISTING
+    this.sessions.clear();
+
+    // ADD SESSIONS FROM BACKEND
+    if (moduleType.hasSessions && Array.isArray(moduleType.sessions)) {
+      moduleType.sessions.forEach((session: any, index: number) => {
+        this.sessions.push(
+          this.fb.group({
+            sessionName: [session.sessionName || '', Validators.required],
+            sessionOrder: [session.sessionOrder ?? index + 1]
+          })
+        );
+      });
+    }
+
+    if (this.mode === 'edit') {
+      this.moduleForm.addControl('status', this.fb.control(moduleType.status || true));
+    }
+
+    // Set search field after data loads
+    setTimeout(() => {
+      const subsidiary = this.subsidiaries.find(s => s.id === moduleType.subsidiaryId);
+      if (subsidiary) {
+        this.moduleForm.patchValue({
+          subsidiarySearch: this.displaySubsidiary(subsidiary)
+        });
+      }
+    }, 500);
+  }
+
+  private _filterSubsidiaries(value: string): LookupItem[] {
+    if (typeof value !== 'string') return this.subsidiaries;
+    const filterValue = value.toLowerCase();
+    return this.subsidiaries.filter(s =>
+      s.name.toLowerCase().includes(filterValue) ||
+      (s.code && s.code.toLowerCase().includes(filterValue))
+    );
+  }
+
+  displaySubsidiary = (item: LookupItem): string => {
+    return item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
+  }
+
+  onSubsidiarySelected(event: any): void {
+    const subsidiary = event.option.value as LookupItem;
+    this.moduleForm.patchValue({
+      subsidiaryId: subsidiary.id,
+      subsidiarySearch: this.displaySubsidiary(subsidiary)
+    });
+  }
+
+  onSubmit(): void {
+    if (!this.moduleForm.valid) {
+      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      return;
+    }
+
+    const hasSessions = this.moduleForm.value.hasSessions ?? false;
+
+    // Guard: if hasSessions is true, at least one non-empty session must exist
+    if (hasSessions && this.sessions.value.filter((s: any) => s.sessionName?.trim()).length === 0) {
+      this.snackBar.open('Please add at least one session when "Has Sessions" is enabled', 'Close', { duration: 3000 });
+      return;
+    }
+
+    this.loading = true;
+    
+    // Construct payload exactly as backend expects
+    const moduleTypeData = {
+      moduleName: this.moduleForm.value.moduleName,
+      status: this.mode === 'edit' ? (this.moduleForm.value.status ?? true) : true,
+      isThirdPartyCombinedFiles: this.moduleForm.value.isThirdPartyCombinedFiles ?? false,
+      isCoreCombinedFiles: this.moduleForm.value.isCoreCombinedFiles ?? false,
+      hasManyToManyMatching: this.moduleForm.value.hasManyToManyMatching ?? false,
+      glNumberMatchWithStatementAccount: this.moduleForm.value.glNumberMatchWithStatementAccount ?? false,
+      varianceCheck: this.moduleForm.value.varianceCheck ?? false,
+      hasSourceBalance: this.moduleForm.value.hasSourceBalance ?? false,
+      hasDestBalance: this.moduleForm.value.hasDestBalance ?? false,
+      autoPosting: this.moduleForm.value.autoPosting ?? false,
+      postingFile: this.moduleForm.value.postingFile ?? false,
+      hasBridgeFile: this.moduleForm.value.hasBridgeFile ?? false,
+      hasSessions,
+      sessions: hasSessions ? this.sessions.value : [],
+      processType: this.moduleForm.value.processType,
+      reconType: this.moduleForm.value.reconType,
+      subsidiaryId: this.moduleForm.value.subsidiaryId || 0
+    };
+
+    const apiCall = this.mode === 'edit' 
+      ? this.configservice.updateModuleType(this.moduleTypeId!, moduleTypeData)
+      : this.configservice.createModule(moduleTypeData);
+
+    apiCall.pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.loading = false;
+        const successMessage = this.mode === 'edit' 
+          ? 'Module Type updated successfully!' 
+          : 'Module Type added successfully!';
+        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        this.router.navigate(['/admin/configurations/module-types']);
+      },
+      error: (error: any) => {
+        this.loading = false;
+        console.error('Failed to save Module Type:', error);
+        console.error('Request payload was:', moduleTypeData);
+        const errorMessage = error.error?.message || error.message || 'Failed to save Module Type';
+        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+      }
+    });
+  }
+
+    onCancel(): void {
+      if (this.moduleForm.dirty || this.moduleForm.dirty) {
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+          disableClose: true,
+          width: "520px",
+  
+          maxWidth: "90vw",
+          panelClass: "app-confirm-dialog",
+          data: {
+            title: "Unsaved Changes",
+            message:
+              "You have unsaved changes. If you leave now, your changes will be lost.",
+            confirmText: "Leave",
+            cancelText: "Stay",
+          },
+        });
+  
+        dialogRef.afterClosed().subscribe((confirmed) => {
+          if (confirmed) {
+            this.router.navigate(["/admin/configurations/module-types"]);
+          }
+        });
+      } else {
+        this.router.navigate(["/admin/configurations/module-types"]);
+      }
+    }
+}
+

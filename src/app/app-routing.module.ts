@@ -25,6 +25,11 @@ const routes: Routes = [
         loadChildren: () =>
           import("./users/users.module").then((m) => m.UsersModule),
       },
+      // {
+      //   path: "settlements", 
+      //   loadChildren: () =>
+      //     import("./settlements/settlement.module").then((m) => m.SettlementModule),
+      // },
     ],
   },
   {

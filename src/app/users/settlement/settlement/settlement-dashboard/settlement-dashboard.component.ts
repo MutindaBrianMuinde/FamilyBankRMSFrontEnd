@@ -24,14 +24,14 @@ interface Card {
   statusKey?: string;
 }
 
-export enum ReconType {
-  MOBILE = 'Mobile',
-  NOSTROS = 'Nostros',
-  CARDS = 'Cards',
-  IMTS = 'IMTS',
-  ATM = 'ATM',
-  CONTROLLED = 'Controlled'
-}
+// export enum ReconType {
+//   MOBILE = 'Mobile',
+//   NOSTROS = 'Nostros',
+//   CARDS = 'Cards',
+//   IMTS = 'IMTS',
+//   ATM = 'ATM',
+//   CONTROLLED = 'Controlled'
+// }
 
 interface Session {
   id: number;
@@ -75,7 +75,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
-    reconType: new FormControl("", Validators.required),
+    // reconType: new FormControl("", Validators.required),
     sessionId: new FormControl("")
   });
 
@@ -95,8 +95,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   selectedModuleTypeId!: number;
   selectedSessionId!: number;
   moduleTypeName: string = ''
-  reconTypes: ReconType[] = Object.values(ReconType);
-  ReconType = ReconType;
+  // reconTypes: ReconType[] = Object.values(ReconType);
+  // ReconType = ReconType;
 
   actions = [
     {
@@ -122,7 +122,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   sortBy = "id";
   direction = "asc";
 
-  selectedReconType: string = '';
   moduleTypes: ModuleType[] = [];
   sessions: any[] = [];
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
@@ -217,7 +216,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
 
   // Define variables to hold data
-  reconType: string | undefined;
+  // reconType: string | undefined;
   moduleName: string | undefined;
   reconDate: string | undefined;
 
@@ -242,7 +241,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.dateForm = new FormGroup({
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
-      reconType: new FormControl("", Validators.required),
+      // reconType: new FormControl("", Validators.required),
       sessionId: new FormControl("") // optional by default
     });
 
@@ -453,9 +452,9 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       .trim();
   }
 
-  onReconTypeChange(value: string): void {
-    this.selectedReconType = value;
-  }
+  // onReconTypeChange(value: string): void {
+  //   this.selectedModuleType = value;
+  // }
 
   initReconDate(): void {
     this.isLoading = true;
@@ -1143,7 +1142,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true && module.processType === 'SETTLEMENT')
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,

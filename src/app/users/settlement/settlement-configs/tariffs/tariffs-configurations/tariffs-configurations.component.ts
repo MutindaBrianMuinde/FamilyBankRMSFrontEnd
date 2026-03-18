@@ -203,7 +203,7 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
 
    addTariff() {
     this.router.navigate([
-      'admin/configurations/settlement/settlement-dashboard/add-tariff',
+      'admin/configurations/settlement/tariff-configs/add-tariff',
     ]);
   }
 }
