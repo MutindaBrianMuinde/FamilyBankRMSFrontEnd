@@ -9,10 +9,11 @@ import { environment } from 'src/environments/environment';
 })
 export class SettlementService {
 
-  private ratesConfigUrl = `${environment.apiUrl}/api/v1/rates-config`;
-
-  tariff_url = environment.apiUrl + "/api/v1/tariff";
-  rate_maintenance_url = environment.apiUrl + "/api/v1/rate-maintenance";
+   ratesConfigUrl = `${environment.apiUrl}/api/v1/rates-config`;
+   rateCodesUrl   = `${environment.apiUrl}/api/v1/rate-codes`;
+   branchesUrl    = `${environment.apiUrl}/api/v1/branches`;
+   tariff_url = environment.apiUrl + "/api/v1/tariff";
+   rate_maintenance_url = environment.apiUrl + "/api/v1/rate-maintenance";
 
   constructor(private http: HttpClient) { }
 
@@ -43,6 +44,55 @@ getAllRateConfigs(
   );
 }
  
+
+
+ getAllRateCodes(
+    page: number = 0,
+    size: number = 1000,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<any> {
+    return this.http.get<any>(
+      `${this.rateCodesUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
+    );
+  }
+
+  getAllBranches(
+    page: number = 0,
+    size: number = 10,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<any> {
+    return this.http.get<any>(
+      `${this.branchesUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
+    );
+  }
+ 
+  getBranchById(id: number): Observable<any> {
+    return this.http.get(`${this.branchesUrl}/${id}`);
+  }
+ 
+  createBranch(data: any): Observable<any> {
+    return this.http.post(this.branchesUrl, data);
+  }
+ 
+  updateBranch(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.branchesUrl}/${id}`, data);
+  }
+ 
+  deleteBranch(id: number): Observable<any> {
+    return this.http.delete(`${this.branchesUrl}/${id}`);
+  }
+ 
+  uploadBranchesBulk(formData: FormData): Observable<any> {
+    return this.http.post(`${this.branchesUrl}/bulk-upload`, formData);
+  }
+ 
+  downloadBranchTemplate(): Observable<Blob> {
+    return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
+  }
+
+
 
   createTariff(payload: any): Observable<any> {
     return this.http.post<any>(`${this.tariff_url}/create`, payload);
