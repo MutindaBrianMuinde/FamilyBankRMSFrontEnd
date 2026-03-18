@@ -103,19 +103,19 @@
                   {{ module.name }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
-             
+              <div *ngIf="rateConfigForm.get('moduleTypeId')?.invalid && rateConfigForm.get('moduleTypeId')?.touched" class="text-red-600 text-xs mt-1">
+                Module is required
+              </div>
             </div>
  
                   <div class="mb-4">
               <label class="block text-xs font-medium text-gray-600 mb-1">Percentage *</label>
               <input type="number" formControlName="percentage" placeholder="Enter Percentage"
                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="
-                rateConfigForm.get('percentage')?.invalid &&
-                rateConfigForm.get('percentage')?.touched
-              " class="text-red-600 text-xs mt-1">
-               Percentage is required and must be a valid number
+              <div *ngIf="rateConfigForm.get('percentage')?.touched && rateConfigForm.get('percentage')?.invalid" class="text-red-600 text-xs mt-1">
+                <span *ngIf="rateConfigForm.get('percentage')?.errors?.['required']">Percentage is required</span>
+                <span *ngIf="rateConfigForm.get('percentage')?.errors?.['min']">Percentage cannot be negative</span>
+                <span *ngIf="rateConfigForm.get('percentage')?.errors?.['max']">Percentage cannot exceed 100</span>
               </div>
             </div>
           </div>
