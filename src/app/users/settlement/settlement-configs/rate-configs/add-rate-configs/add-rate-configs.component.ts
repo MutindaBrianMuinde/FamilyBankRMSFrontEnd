@@ -27,9 +27,25 @@ interface LookupItem {
   code?: string;
 }
 
-interface ModuleType {
+interface ReconModule {
   id: number;
   name: string;
+}
+
+export interface RateConfig {
+  id?: number;
+  percentage: number;
+  rateType: string;
+  moduleTypeId: number;
+  moduleTypeName?: string;
+  subsidiaryId: number;
+  subsidiaryName?: string;
+  status: boolean;
+  createdBy?: string;
+  createdAt?: any;
+  updatedAt?: any;
+  verifiedBy?: string;
+  reason?: string;
 }
 
 @Component({
@@ -41,10 +57,10 @@ interface ModuleType {
 export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
     protected readonly permissionsReference = PermissionsReference;
-  moduleForm: FormGroup;
+  rateConfigForm: FormGroup;
   reconTypes: ReconType[] = Object.values(ReconType);
-  moduleTypes: ModuleType[] = [];
-  loadingModuleTypes = false;
+  modules: ReconModule[] = [];
+  loadingModules = false;
 
 
   rateType = ['COMMISSION', 'EXCESS_DUTY', 'EXCHANGE', 'WITHHOLDING', 'HEAD_OFFICE', 'MARKET_SHARE'];
@@ -65,42 +81,21 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     private configservice: ConfigshandlerService,
     private reconService: ReconService,
   ) {
-    this.moduleForm = this.createModuleForm();
+    this.rateConfigForm = this.createRateConfigForm();
   }
 
  ngOnInit(): void {
   this.setupAutocomplete();
   this.loadSubsidiaries();
-  this.loadModuleTypes();
+  this.loadModules();
 
-  const modeParam = this.route.snapshot.paramMap.get('mode');
+  const path = this.route.snapshot.url[0]?.path;
   const idParam = this.route.snapshot.paramMap.get('id');
 
-  const navigationState = this.router.getCurrentNavigation()?.extras.state ||
-                          history.state;
-  const rateConfigData = navigationState?.['rateConfig'];
-
-  if (modeParam === 'edit' && idParam) {
+  if (path === 'edit' && idParam) {
     this.mode = 'edit';
     this.rateConfigId = +idParam;
-
-    if (rateConfigData) {
-      this.moduleForm.patchValue(rateConfigData);
-    } else {
-      this.loadRateConfig();
-    }
-
-  } else if (modeParam === 'view' && idParam) {
-    this.mode = 'view';
-    this.rateConfigId = +idParam;
-
-    if (rateConfigData) {
-      this.moduleForm.patchValue(rateConfigData);
-    } else {
-      this.loadRateConfig();
-    }
-    this.moduleForm.disable();
-
+    this.loadRateConfig();
   } else {
     this.mode = 'create';
   }
@@ -111,7 +106,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private createModuleForm(): FormGroup {
+  private createRateConfigForm(): FormGroup {
     return this.fb.group({
       percentage: [0, [Validators.required]],
       rateType: ['', Validators.required],
@@ -124,14 +119,13 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
 
 
-  private loadModuleTypes(): void {
-    this.loadingModuleTypes = true;
+  private loadModules(): void {
+    this.loadingModules = true;
     this.reconService.getAllModuleTypes(0, 1000, 'id', 'asc').pipe(
-      finalize(() => this.loadingModuleTypes = false),
+      finalize(() => this.loadingModules = false),
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (moduleTypes) => this.moduleTypes = moduleTypes,
-      // error: () => this.showAlert('Failed to load module types', 'error')
+      next: (modules) => this.modules = modules
     });
   }
 
@@ -141,15 +135,21 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
       finalize(() => this.loading = false)
     ).subscribe({
-      next: (data) => this.moduleForm.patchValue(data),
-      error: () => {
-        this.snackBar.open('Error loading rate config', 'Close', { duration: 3000 });
+      next: (data: RateConfig) => {
+        this.rateConfigForm.patchValue(data);
+        if (data.subsidiaryName) {
+          this.rateConfigForm.get('subsidiarySearch')?.setValue(data.subsidiaryName);
+        }
+      },
+      error: (err) => {
+        console.error('Error loading rate config:', err);
+        this.snackBar.open('Error loading rate configuration', 'Close', { duration: 3000 });
       }
     });
   }
 
   setupAutocomplete(): void {
-    this.filteredSubsidiaries = this.moduleForm.get('subsidiarySearch')!.valueChanges.pipe(
+    this.filteredSubsidiaries = this.rateConfigForm.get('subsidiarySearch')!.valueChanges.pipe(
       startWith(''),
       debounceTime(300),
       distinctUntilChanged(),
@@ -188,20 +188,20 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
   onSubsidiarySelected(event: any): void {
     const subsidiary = event.option.value as LookupItem;
-    this.moduleForm.patchValue({
+    this.rateConfigForm.patchValue({
       subsidiaryId: subsidiary.id,
       subsidiarySearch: `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}`
     });
   }
 
   onSubmit(): void {
-    if (this.moduleForm.invalid) {
+    if (this.rateConfigForm.invalid) {
       this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
       return;
     }
 
     this.loading = true;
-    const payload = this.moduleForm.value;
+    const payload = this.rateConfigForm.value;
 
     const apiCall = this.mode === 'edit'
       ? this.settlementService.updateRateConfig(this.rateConfigId!, payload)
@@ -234,7 +234,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe((confirmed) => {
       if (confirmed) {
-        this.router.navigate(["/admin/configurations/settlement/rates-config"]);
+        this.router.navigate(["/admin/configurations/settlement/rate-configs"]);
       }
     });
   }

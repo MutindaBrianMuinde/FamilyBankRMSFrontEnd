@@ -33,12 +33,12 @@ export interface TableColumn {
 })
 export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
-  displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
+  displayedColumns: string[] = ["id", "percentage", "rateType", "moduleTypeName", "status", "actions"];
   columns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Percentage", field: "percentage", width: "10ch" },
     { label: "Rate Type", field: "rateType", width: "10ch" },
-    { label: "Module Name", field: "moduleTypeName", width: "10ch" },
+    { label: "Module", field: "moduleTypeName", width: "10ch" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;
@@ -48,13 +48,13 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   @ViewChild(MatSort) sort!: MatSort;
 
   isLoading = true;
-  moduleTypes: any[] = [];
   rateConfigs: any[] = [];
 
   page = 0;
-  size = 100;
+  size = 10;
   sortBy = "id";
   direction = "desc";
+  totalItems = 0;
 
   actions = [
     {
@@ -63,7 +63,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
       permission: this.permissionsReference.VIEW_MODULE_TYPE,
       onClick: (row: any) =>
         this.router.navigate([
-          "/admin/configurations/settlement/rate-configs/configure/view",
+          "/admin/configurations/settlement/rate-configs/view",
           row.id,
         ]),
     },
@@ -73,8 +73,8 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
       permission: this.permissionsReference.EDIT_MODULE_TYPE,
       onClick: (row: any) =>
         this.router.navigate([
-          "/admin/configurations/settlement/rate-configs/configure/edit",
-          row.id,
+          "/admin/configurations/settlement/rate-configs/edit",
+          row.id
         ]),
     },
     {
@@ -118,31 +118,23 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
       switchMap(term => {
         this.isLoading = true;
         this.page = 0;
-
-        if (!term?.trim()) {
-          return of(null).pipe(
-            tap(() => this.getRateConfigs())
-          );
-        }
-
-        return this.configService.searchAllModuleTypes({
-          page: this.page,
-          size: this.size,
-          sortBy: this.sortBy,
-          direction: this.direction,
-          searchValue: term.trim()
-        });
+        return this.settlementService.getAllRateConfigs(
+          this.page,
+          this.size,
+          this.sortBy,
+          this.direction,
+          term?.trim() || undefined
+        );
       })
     ).subscribe({
       next: (res: any) => {
-        if (!res) return;
-        this.moduleTypes = res.data || [];
-        this.moduleTypes = this.moduleTypes.map((item, index) => ({
+        this.rateConfigs = (res.data || []).map((item, index) => ({
           ...item,
-          index: index + 1
+          index: index + 1 + (this.page * this.size)
         }));
+        this.totalItems = res.totalItems || 0;
         this.isLoading = false;
-        if (this.moduleTypes.length > 0) {
+        if (this.rateConfigs.length > 0 && searchTerm) {
           this.snackbar.alertSuccess(res.message || 'Search completed successfully');
         }
       },
@@ -155,26 +147,28 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   }
 
   getRateConfigs(): void {
-  this.isLoading = true;
-  this.rateConfigs = [];
-
-  this.settlementService
-    .getAllRateConfigs(this.page, this.size, this.sortBy, this.direction)
-    .subscribe({
-      next: (res: any) => {
-        this.rateConfigs = res?.content || res || [];
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Full error object:', err);
-        this.rateConfigs = [];
-        this.isLoading = false;
-        this.snackbar.alertError(
-          'Failed to load Rate Configs: ' + (err?.message || 'Unknown error')
-        );
-      },
-    });
-}
+    this.isLoading = true;
+    this.settlementService
+      .getAllRateConfigs(this.page, this.size, this.sortBy, this.direction)
+      .subscribe({
+        next: (res: any) => {
+          this.rateConfigs = (res.data || []).map((item, index) => ({
+            ...item,
+            index: index + 1 + (this.page * this.size)
+          }));
+          this.totalItems = res.totalItems || 0;
+          this.isLoading = false;
+        },
+        error: (err) => {
+          console.error('Full error object:', err);
+          this.rateConfigs = [];
+          this.isLoading = false;
+          this.snackbar.alertError(
+            'Failed to load Rate Configs: ' + (err?.message || 'Unknown error')
+          );
+        },
+      });
+  }
 
   // viewModuleType(data: any): void {
   //   this.dialog.open(ViewModuleTypesComponent, {
@@ -221,8 +215,8 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Delete Module Type',
-        message: `Are you sure you want to delete the module type "${row.moduleName}"? This action cannot be undone.`,
+        title: 'Delete Rate Configuration',
+        message: `Are you sure you want to delete the rate configuration "${row.rateType}" for module "${row.moduleTypeName}"? This action cannot be undone.`,
         confirmText: 'Delete',
         cancelText: 'Cancel',
       }
@@ -230,14 +224,14 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.configService.deleteModuleType(row.id).subscribe({
+        this.settlementService.deleteRateConfig(row.id).subscribe({
           next: () => {
-            this.snackbar.alertSuccess(`Module type "${row.moduleName}" deleted successfully!`);
+            this.snackbar.alertSuccess(`Rate configuration "${row.rateType}" deleted successfully!`);
             this.refresh();
           },
           error: (err) => {
             console.error('Delete failed:', err);
-            this.snackbar.alertError(`Failed to delete module type: ${err.message}`);
+            this.snackbar.alertError(`Failed to delete rate configuration: ${err.message}`);
           }
         });
       }
