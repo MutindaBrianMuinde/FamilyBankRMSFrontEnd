@@ -174,6 +174,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       commissionAccount: [''],
       settlementAccount: [''],
       fxGainAccount:     [''],
+      agentAccountType: [''],
 
       specialRate:          [false],
       specialRateValue:     [''],    
@@ -301,6 +302,14 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   isAccountSelected(value: string): boolean {
     return this.selectedAccountTypes.includes(value);
   }
+
+selectedAccountControlName: string = '';
+
+onAgentAccountTypeChange(event: any): void {
+  const selected = this.agentAccountOptions.find(o => o.value === event.value);
+  this.selectedAccountControlName = selected?.controlName || '';
+}
+
 
 
   onSingleAccountTypeChange(accountValue: string, event: any): void {
