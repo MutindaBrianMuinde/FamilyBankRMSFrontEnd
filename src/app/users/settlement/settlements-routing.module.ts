@@ -10,6 +10,9 @@ import { AddRateMaintenanceComponent } from './settlement-configs/rate-maintenan
 import { AddBranchesComponent } from './settlement-configs/branches/add-branches/add-branches.component';
 import { ViewGlConfigsComponent} from './settlement-configs/gl-configs/view-gl-configs/view-gl-configs.component';
 import { AddGlConfigsComponent } from './settlement-configs/gl-configs/add-gl-configs/add-gl-configs.component';
+import { ViewRateConfigsComponent } from './settlement-configs/rate-configs/view-rate-configs/view-rate-configs.component';
+
+
 
 const routes: Routes = [
 
@@ -52,6 +55,8 @@ const routes: Routes = [
     children: [
       { path: '', component: RatesConfigurationsComponent },
       { path: 'configure', component: AddRateConfigsComponent },
+      { path: 'view/:id', component: ViewRateConfigsComponent },
+      { path: 'edit/:id', component: AddRateConfigsComponent },
     ]
 
   },
