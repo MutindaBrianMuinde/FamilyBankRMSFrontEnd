@@ -870,6 +870,7 @@ protected readonly PermissionsReference = PermissionsReference;
                 this.activeTab.toLowerCase() === 'exception' || 
                 this.activeTab.toLowerCase() === 'exceptions') {
               this.getTransactionsByStatus(this.activeTab);
+              this.getHTTUMByFlag('Pending Verification');
             }
           },
           error: (err) => {
