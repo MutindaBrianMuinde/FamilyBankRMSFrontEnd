@@ -323,8 +323,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     }
 
     const exceptionIds = this.selection.selected
-      .map(selected => selected.id)
-      .filter(id => !!id);
+      .map(selected => selected.rrn)
+      .filter(rrn => !!rrn);
 
     if (!exceptionIds.length) {
       this.snackbar.alertError('Please select record(s) to verify.');

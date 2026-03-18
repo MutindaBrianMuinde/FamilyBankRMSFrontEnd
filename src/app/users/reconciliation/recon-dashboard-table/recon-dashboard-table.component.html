@@ -262,15 +262,15 @@
                                     </ng-container>
 
                                     <!-- TRAN PARTICULAR (WRAP + FIXED WIDTH) -->
-                                    <ng-container *ngIf="col.field === 'tranParticular'">
-                                        <div style="max-width: 15ch; white-space: normal; word-break: break-word; line-height: 1.2;" 
+                                    <ng-container *ngIf="col.field === 'tranParticular' || col.field === 'rrn'">
+                                        <div class="tran-particular-cell"
                                             [title]="row?.[col.field]">
                                             {{ row?.[col.field] }}
                                         </div>
                                     </ng-container>
 
                                     <!-- ALL OTHER FIELDS -->
-                                    <ng-container *ngIf="col.field !== 'index' && col.field !== 'tranParticular'">
+                                    <ng-container *ngIf="col.field !== 'index' && col.field !== 'tranParticular' && col.field != 'rrn'">
                                         <span class="truncate">
                                             {{ row?.[col.field] }}
                                         </span>
