@@ -30,9 +30,8 @@
         </p>
       </div>
 
-      <!-- Form Container -->
       <div class="px-6 pt-0.5 pb-6">
-        <form [formGroup]="moduleForm" class="space-y-4">
+        <form [formGroup]="rateConfigForm" class="space-y-4">
           <!-- Process Type & Recon Type -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Process Type -->
@@ -40,39 +39,39 @@
               <label class="block text-xs font-medium text-gray-600 mb-1">
                 Rate Type *
               </label>
-
+ 
               <div class="relative flex items-center">
-
+ 
                 <mat-select formControlName="rateType" placeholder="Select Rate Type">
                   <mat-option *ngFor="let type of rateType" [value]="type">
                     {{ type }}
                   </mat-option>
                 </mat-select>
               </div>
-
+ 
               <div *ngIf="
-                  moduleForm.get('processType')?.invalid &&
-                  moduleForm.get('processType')?.touched
+                  rateConfigForm.get('rateType')?.invalid &&
+                  rateConfigForm.get('rateType')?.touched
                 " class="text-red-600 text-xs mt-1">
                 Rate Type is required
               </div>
             </div>
-
+ 
             <!-- Subsidiary -->
             <div class="mb-4" >
               <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary *</label>
-
+ 
               <!-- <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_SUBSIDIARY]; warnUser: true"> -->
               <div class="relative flex items-center">
                 <input type="text" formControlName="subsidiarySearch" [matAutocomplete]="autoSubsidiary"
                   placeholder="Select subsidiary..."
                   
                   class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-
+ 
                 <!-- Dropdown arrow -->
                 <img src="assets/images/down-arrow.png" alt="dropdown icon"
                   class="w-3 h-3 absolute right-3 pointer-events-none" />
-
+ 
                 <mat-autocomplete #autoSubsidiary="matAutocomplete" (optionSelected)="onSubsidiarySelected($event)">
                   <mat-option *ngFor="let subsidiary of filteredSubsidiaries | async" [value]="subsidiary">
                     {{ subsidiary.name }}
@@ -80,41 +79,41 @@
                   </mat-option>
                 </mat-autocomplete>
               </div>
-
+ 
               <div *ngIf="
-                moduleForm.get('subsidiarySearch')?.invalid &&
-                moduleForm.get('subsidiarySearch')?.touched
+                rateConfigForm.get('subsidiarySearch')?.invalid &&
+                rateConfigForm.get('subsidiarySearch')?.touched
               " class="text-red-600 text-xs mt-1">
                 Subsidiary is required
               </div>
             </div>
-
+ 
           </div>
-
-
+ 
+ 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-         
+          
              <!-- <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true"> -->
              <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
-              <mat-select formControlName="moduleTypeId" [disabled]="mode === 'view'" placeholder="Select Module Type"
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module *</label>
+              <mat-select formControlName="moduleTypeId" [disabled]="mode === 'view'" placeholder="Select Module"
                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
                 <!-- <mat-option value="">Select Module Type</mat-option> -->
-                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
-                  {{ moduleType.name }}
+                <mat-option *ngFor="let module of modules" [value]="module.id">
+                  {{ module.name }}
                 </mat-option>
               </mat-select>
-              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
+              <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
              
             </div>
-
-                 <div class="mb-4">
+ 
+                  <div class="mb-4">
               <label class="block text-xs font-medium text-gray-600 mb-1">Percentage *</label>
               <input type="number" formControlName="percentage" placeholder="Enter Percentage"
                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
               <div *ngIf="
-                moduleForm.get('percentage')?.invalid &&
-                moduleForm.get('percentage')?.touched
+                rateConfigForm.get('percentage')?.invalid &&
+                rateConfigForm.get('percentage')?.touched
               " class="text-red-600 text-xs mt-1">
                Percentage is required and must be a valid number
               </div>
