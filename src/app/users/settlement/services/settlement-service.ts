@@ -111,23 +111,24 @@ getAllBranches(
     return this.http.get<any>(this.branchesUrl, { params });
   }
 
-  getBranchesByApprovalStatus(
-    approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED',
-    page = 0,
-    size = 100,
-    sortBy = 'id',
-    direction = 'desc'
-  ): Observable<any> {
-    const params = new HttpParams()
-      .set('approvalStatus', approvalStatus)
-      .set('page', page)
-      .set('size', size)
-      .set('sortBy', sortBy)
-      .set('direction', direction);
+getBranchesByApprovalStatus(
+  approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED',
+  page = 0,
+  size = 100,
+  sortBy = 'id',
+  direction = 'desc'
+): Observable<any> {
+  const params = new HttpParams()
+    .set('approvalStatus', approvalStatus)
+    .set('page', page)
+    .set('size', size)
+    .set('sortBy', sortBy)
+    .set('direction', direction);
 
-    return this.http.get<any>(this.branchesUrl, { params });
-  }
-
+  return this.http.get<any>(this.branchesUrl, { params }).pipe(
+    map(response => response?.result?.data || [])
+  );
+}
  
   getBranchById(id: number): Observable<any> {
     return this.http.get(`${this.branchesUrl}/${id}`);
