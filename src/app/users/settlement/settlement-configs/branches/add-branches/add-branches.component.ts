@@ -37,12 +37,12 @@ export interface AgentAccountOption {
 }
 
 @Component({
-  selector: 'app-add-branch',
+  selector: 'app-add-branches',
   standalone: false,
-  templateUrl: './add-branch.component.html',
-  styleUrls: ['./add-branch.component.scss'],
+  templateUrl: './add-branches.component.html',
+  styleUrls: ['./add-branches.component.sass'],
 })
-export class AddBranchComponent implements OnInit, OnDestroy {
+export class AddBranchesComponent implements OnInit, OnDestroy {
 
   branchForm!: FormGroup;
   loading = false;
@@ -297,22 +297,23 @@ export class AddBranchComponent implements OnInit, OnDestroy {
   }
 
 
-  onAgentAccountTypeChange(event: any): void {
-    // event.value is the full array of currently selected values
-    this.selectedAccountTypes = event.value as string[];
-
-    // Clear account number inputs for deselected types
-    this.agentAccountOptions.forEach(opt => {
-      if (!this.selectedAccountTypes.includes(opt.value)) {
-        this.branchForm.get(opt.controlName)?.reset('');
-      }
-    });
-  }
 
   isAccountSelected(value: string): boolean {
     return this.selectedAccountTypes.includes(value);
   }
 
+
+  onSingleAccountTypeChange(accountValue: string, event: any): void {
+  if (event.value) {
+    if (!this.selectedAccountTypes.includes(accountValue)) {
+      this.selectedAccountTypes = [...this.selectedAccountTypes, accountValue];
+    }
+  } else {
+    this.selectedAccountTypes = this.selectedAccountTypes.filter(v => v !== accountValue);
+    const opt = this.agentAccountOptions.find(o => o.value === accountValue);
+    if (opt) this.branchForm.get(opt.controlName)?.reset('');
+  }
+}
 
   private populateForm(data: any): void {
     this.branchForm.patchValue({
