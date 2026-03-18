@@ -104,11 +104,10 @@
             </div>
           </div>
 
-          <!-- Row 2: Legacy Code & Type -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Legacy Code / Agent Code</label>
-              <input type="text" formControlName="legacyCode" placeholder="Enter Legacy Code or Agent Code"
+              <label class="block text-xs font-medium text-gray-600 mb-1">Legacy Code </label>
+              <input type="text" formControlName="legacyCode" placeholder="Enter Legacy Code"
                 [readonly]="mode === 'view'"
                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
             </div>
@@ -196,68 +195,41 @@
             </label>
           </div>
 
-          <!-- ── Agent Accounts Section ── -->
-          <div class="border border-blue-100 rounded-lg p-4 bg-blue-50/30">
-            <p class="text-xs font-semibold text-[#2A5CAA] mb-1">Agent Accounts</p>
-            <p class="text-xs text-gray-400 mb-4">
-              Select an account type — its account number input will appear alongside it.
-            </p>
+<div class="border border-blue-100 rounded-lg p-4 bg-blue-50/30">
+  <p class="text-xs font-semibold text-[#2A5CAA] mb-1">Agent Accounts</p>
+  <p class="text-xs text-gray-400 mb-4">
+    Select an account type and enter its account number.
+  </p>
 
-            <div class="space-y-3">
-              <ng-container *ngFor="let acc of agentAccountOptions">
-                <div class="grid grid-cols-2 gap-4 items-end">
+  <div class="grid grid-cols-2 gap-4 items-start">
 
-                  <!-- Account Type Select (one per row) -->
-                  <div>
-                    <label class="block text-xs font-medium text-gray-600 mb-1">{{ acc.label }}</label>
-                    <mat-select
-                      [disabled]="mode === 'view'"
-                      [value]="isAccountSelected(acc.value) ? acc.value : null"
-                      (selectionChange)="onSingleAccountTypeChange(acc.value, $event)">
-                      <mat-option [value]="null">— None —</mat-option>
-                      <mat-option [value]="acc.value">{{ acc.label }}</mat-option>
-                    </mat-select>
-                  </div>
+    <!-- Single account type select -->
+    <div>
+      <label class="block text-xs font-medium text-gray-600 mb-1">Account Type</label>
+      <mat-select
+        formControlName="agentAccountType"
+        placeholder="Select account type"
+        [disabled]="mode === 'view'"
+        (selectionChange)="onAgentAccountTypeChange($event)">
+        <mat-option *ngFor="let acc of agentAccountOptions" [value]="acc.value">
+          {{ acc.label }}
+        </mat-option>
+      </mat-select>
+    </div>
 
-                  <!-- Account Number Input -->
-                  <div>
-                    <label class="block text-xs font-medium text-gray-600 mb-1">Account Number</label>
-                    <input type="text"
-                      [formControlName]="acc.controlName"
-                      [placeholder]="isAccountSelected(acc.value) ? 'Enter account number' : '—'"
-                      [readonly]="mode === 'view' || !isAccountSelected(acc.value)"
-                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                      [ngClass]="{ 'bg-gray-50 text-gray-400 cursor-not-allowed': !isAccountSelected(acc.value) }" />
-                  </div>
+    <!-- Account number input — tied to whichever type is selected -->
+    <div>
+      <label class="block text-xs font-medium text-gray-600 mb-1">Account Number</label>
+      <input type="text"
+        [formControlName]="selectedAccountControlName"
+        placeholder="Enter account number"
+        [readonly]="mode === 'view' || !selectedAccountControlName"
+        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+        [ngClass]="{ 'bg-gray-50 text-gray-400 cursor-not-allowed': !selectedAccountControlName }" />
+    </div>
 
-                </div>
-              </ng-container>
-
-              <!-- Shared Account — dropdown then input -->
-              <div class="grid grid-cols-2 gap-4 items-end">
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Shared Account</label>
-                  <mat-select formControlName="sharedAccountType" placeholder="Select account type"
-                    [disabled]="mode === 'view'"
-                    (selectionChange)="onSharedAccountTypeChange($event)">
-                    <mat-option [value]="null">— None —</mat-option>
-                    <mat-option *ngFor="let acc of agentAccountOptions" [value]="acc.value">
-                      {{ acc.label }}
-                    </mat-option>
-                  </mat-select>
-                </div>
-                <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">Shared Account Number</label>
-                  <input type="text" formControlName="sharedAccount"
-                    [placeholder]="branchForm.get('sharedAccountType')?.value ? 'Enter shared account number' : '—'"
-                    [readonly]="mode === 'view' || !branchForm.get('sharedAccountType')?.value"
-                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                    [ngClass]="{ 'bg-gray-50 text-gray-400 cursor-not-allowed': !branchForm.get('sharedAccountType')?.value }" />
-                </div>
-              </div>
-
-            </div>
-          </div>
+  </div>
+</div>
 
           <!-- Buttons -->
           <div class="flex justify-end gap-3 mt-6">
