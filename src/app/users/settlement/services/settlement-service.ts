@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { SubsidiarySearchResult } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
@@ -85,16 +85,49 @@ export class SettlementService {
     );
   }
 
-  getAllBranches(
-    page: number = 0,
-    size: number = 10,
-    sortBy: string = 'id',
-    direction: string = 'asc'
+getAllBranches(
+    page = 0,
+    size = 10,
+    sortBy = 'id',
+    direction = 'desc',
+    filters: {
+      searchValue?: string;
+      status?: string;
+      moduleTypeId?: number;
+      subsidiaryId?: number;
+    } = {}
   ): Observable<any> {
-    return this.http.get<any>(
-      `${this.branchesUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
-    );
+    let params = new HttpParams()
+      .set('page', page)
+      .set('size', size)
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    if (filters.searchValue) params = params.set('searchValue', filters.searchValue);
+    if (filters.status)      params = params.set('status', filters.status);
+    if (filters.moduleTypeId != null) params = params.set('moduleTypeId', filters.moduleTypeId);
+    if (filters.subsidiaryId != null) params = params.set('subsidiaryId', filters.subsidiaryId);
+
+    return this.http.get<any>(this.branchesUrl, { params });
   }
+
+  getBranchesByApprovalStatus(
+    approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED',
+    page = 0,
+    size = 100,
+    sortBy = 'id',
+    direction = 'desc'
+  ): Observable<any> {
+    const params = new HttpParams()
+      .set('approvalStatus', approvalStatus)
+      .set('page', page)
+      .set('size', size)
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<any>(this.branchesUrl, { params });
+  }
+
  
   getBranchById(id: number): Observable<any> {
     return this.http.get(`${this.branchesUrl}/${id}`);
