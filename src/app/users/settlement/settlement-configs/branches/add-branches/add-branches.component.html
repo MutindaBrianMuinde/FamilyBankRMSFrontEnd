@@ -1,6 +1,7 @@
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
 
+    <!-- Page Header -->
     <div class="mb-6 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">Branches</h4>
@@ -12,6 +13,7 @@
       </button>
     </div>
 
+    <!-- Bulk Upload Card -->
     <div class="bg-white rounded-lg border border-blue-200 mb-6">
       <div class="flex items-center justify-between px-4 pt-4 pb-2">
         <div>
@@ -25,7 +27,6 @@
       </div>
 
       <div *ngIf="showBulkUpload" class="px-6 pb-6">
-        <!-- Stepper -->
         <div class="mx-auto my-6 flex items-center justify-center gap-4 max-w-3xl">
           <ng-container *ngFor="let step of [1, 2, 3]; trackBy: trackByIndex">
             <div class="flex items-center">
@@ -48,7 +49,6 @@
             </button>
             <p *ngIf="templateDownloaded" class="text-xs text-green-600 mt-2">Template downloaded</p>
           </div>
-
           <div class="text-center">
             <input type="file" #fileInput accept=".xls,.xlsx" (change)="onFileSelected($event)" hidden />
             <button type="button" (click)="fileInput.click()"
@@ -57,7 +57,6 @@
             </button>
             <p *ngIf="selectedFile" class="text-xs text-gray-600 mt-2 truncate">{{ selectedFile.name }}</p>
           </div>
-
           <div class="text-center">
             <button type="button" (click)="uploadBulkFile()" [disabled]="!selectedFile || uploadingFile"
               class="w-full h-10 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700 disabled:opacity-50">
@@ -65,7 +64,6 @@
             </button>
           </div>
         </div>
-
         <p class="text-center text-xs text-gray-500 mt-6">OR fill the form manually below</p>
       </div>
     </div>
@@ -85,13 +83,14 @@
       <div class="px-6 pt-2 pb-6">
         <form [formGroup]="branchForm" class="space-y-4">
 
+          <!-- Row 1: Name & Branch Code -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Branch Name *</label>
-              <input type="text" formControlName="branchName" placeholder="Enter Branch Name"
+              <input type="text" formControlName="name" placeholder="Enter Branch Name"
                 [readonly]="mode === 'view'"
                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="branchForm.get('branchName')?.invalid && branchForm.get('branchName')?.touched"
+              <div *ngIf="branchForm.get('name')?.invalid && branchForm.get('name')?.touched"
                 class="text-red-600 text-xs mt-1">Branch Name is required</div>
             </div>
 
@@ -105,10 +104,11 @@
             </div>
           </div>
 
+          <!-- Row 2: Legacy Code & Type -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Agent Code / Legacy ID</label>
-              <input type="text" formControlName="agentCode" placeholder="Enter Agent Code or Legacy ID"
+              <label class="block text-xs font-medium text-gray-600 mb-1">Legacy Code / Agent Code</label>
+              <input type="text" formControlName="legacyCode" placeholder="Enter Legacy Code or Agent Code"
                 [readonly]="mode === 'view'"
                 class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
             </div>
@@ -123,6 +123,7 @@
             </div>
           </div>
 
+          <!-- Row 3: Currency & Subsidiary -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
@@ -133,9 +134,8 @@
                 <img src="assets/images/down-arrow.png" alt="dropdown"
                   class="w-3 h-3 absolute right-3 pointer-events-none" />
                 <mat-autocomplete #autoCurrency="matAutocomplete" (optionSelected)="onCurrencySelected($event)">
-                  <mat-option *ngFor="let currency of filteredCurrencies | async" [value]="currency">
-                    {{ currency.name }}
-                    <span *ngIf="currency.code" class="text-gray-500">({{ currency.code }})</span>
+                  <mat-option *ngFor="let c of filteredCurrencies | async" [value]="c">
+                    {{ c.name }}<span *ngIf="c.code" class="text-gray-500"> ({{ c.code }})</span>
                   </mat-option>
                 </mat-autocomplete>
               </div>
@@ -153,8 +153,7 @@
                   class="w-3 h-3 absolute right-3 pointer-events-none" />
                 <mat-autocomplete #autoSubsidiary="matAutocomplete" (optionSelected)="onSubsidiarySelected($event)">
                   <mat-option *ngFor="let s of filteredSubsidiaries | async" [value]="s">
-                    {{ s.name }}
-                    <span *ngIf="s.code" class="text-gray-500">({{ s.code }})</span>
+                    {{ s.name }}<span *ngIf="s.code" class="text-gray-500"> ({{ s.code }})</span>
                   </mat-option>
                 </mat-autocomplete>
               </div>
@@ -163,6 +162,7 @@
             </div>
           </div>
 
+          <!-- Row 4: Module Type & Special Rate Code -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
@@ -174,100 +174,89 @@
                 class="text-red-600 text-xs mt-1">Module Type is required</div>
             </div>
 
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Rate Code *</label>
-              <mat-select formControlName="rateCodeId" placeholder="Select Rate Code">
-                <mat-option *ngFor="let r of rateCodes" [value]="r.id">{{ r.name }}</mat-option>
-              </mat-select>
-              <div *ngIf="loadingRateCodes" class="text-blue-600 text-xs mt-1">Loading rate codes...</div>
-              <div *ngIf="branchForm.get('rateCodeId')?.invalid && branchForm.get('rateCodeId')?.touched"
-                class="text-red-600 text-xs mt-1">Rate Code is required</div>
+            <!-- Special Rate Code — only shown when isSpecialRate is checked -->
+            <div *ngIf="branchForm.get('isSpecialRate')?.value === 'Y'">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Special Rate Code *</label>
+              <input type="text" formControlName="specialRateCode" placeholder="Enter Special Rate Code"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="branchForm.get('specialRateCode')?.invalid && branchForm.get('specialRateCode')?.touched"
+                class="text-red-600 text-xs mt-1">Special Rate Code is required</div>
             </div>
           </div>
 
-<div class="border border-blue-100 rounded-lg p-4 bg-blue-50/30">
-  <p class="text-xs font-semibold text-[#2A5CAA] mb-1">Agent Accounts</p>
-  <p class="text-xs text-gray-400 mb-4">
-    Select an account type and enter its account number.
-  </p>
+          <!-- Special Rate Checkbox -->
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="isSpecialRate" formControlName="isSpecialRateCheck"
+              [disabled]="mode === 'view'"
+              (change)="onSpecialRateChange($event)"
+              class="w-4 h-4 accent-[#2A5CAA] cursor-pointer" />
+            <label for="isSpecialRate" class="text-sm font-medium text-gray-700 cursor-pointer">
+              Is Special Rate
+            </label>
+          </div>
 
-  <div class="grid grid-cols-2 gap-4 items-start">
+          <!-- ── Agent Accounts Section ── -->
+          <div class="border border-blue-100 rounded-lg p-4 bg-blue-50/30">
+            <p class="text-xs font-semibold text-[#2A5CAA] mb-1">Agent Accounts</p>
+            <p class="text-xs text-gray-400 mb-4">
+              Select an account type — its account number input will appear alongside it.
+            </p>
 
-    <!-- Single account type select -->
-    <div>
-      <label class="block text-xs font-medium text-gray-600 mb-1">Account Type</label>
-      <mat-select
-        formControlName="agentAccountType"
-        placeholder="Select account type"
-        [disabled]="mode === 'view'"
-        (selectionChange)="onAgentAccountTypeChange($event)">
-        <mat-option *ngFor="let acc of agentAccountOptions" [value]="acc.value">
-          {{ acc.label }}
-        </mat-option>
-      </mat-select>
-    </div>
+            <div class="space-y-3">
+              <ng-container *ngFor="let acc of agentAccountOptions">
+                <div class="grid grid-cols-2 gap-4 items-end">
 
-    <!-- Account number input — always visible, tied to whatever is selected -->
-    <div>
-      <label class="block text-xs font-medium text-gray-600 mb-1">Account Number</label>
-      <input type="text"
-        [formControlName]="selectedAccountControlName"
-        placeholder="Enter account number"
-        [readonly]="mode === 'view' || !selectedAccountControlName"
-        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-        [ngClass]="{ 'bg-gray-50 text-gray-400 cursor-not-allowed': !selectedAccountControlName }" />
-    </div>
+                  <!-- Account Type Select (one per row) -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">{{ acc.label }}</label>
+                    <mat-select
+                      [disabled]="mode === 'view'"
+                      [value]="isAccountSelected(acc.value) ? acc.value : null"
+                      (selectionChange)="onSingleAccountTypeChange(acc.value, $event)">
+                      <mat-option [value]="null">— None —</mat-option>
+                      <mat-option [value]="acc.value">{{ acc.label }}</mat-option>
+                    </mat-select>
+                  </div>
 
-  </div>
-</div>
+                  <!-- Account Number Input -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Account Number</label>
+                    <input type="text"
+                      [formControlName]="acc.controlName"
+                      [placeholder]="isAccountSelected(acc.value) ? 'Enter account number' : '—'"
+                      [readonly]="mode === 'view' || !isAccountSelected(acc.value)"
+                      class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                      [ngClass]="{ 'bg-gray-50 text-gray-400 cursor-not-allowed': !isAccountSelected(acc.value) }" />
+                  </div>
 
-          <!-- ── Special Rate & Shared Account Toggles ── -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                </div>
+              </ng-container>
 
-            <!-- Special Rate -->
-            <div class="border border-gray-200 rounded-md p-4 bg-white">
-              <div class="flex items-center gap-3 mb-2">
-                <mat-slide-toggle formControlName="specialRate" [disabled]="mode === 'view'">
-                </mat-slide-toggle>
+              <!-- Shared Account — dropdown then input -->
+              <div class="grid grid-cols-2 gap-4 items-end">
                 <div>
-                  <p class="text-sm font-medium text-gray-700">Special Rate</p>
-                  <p class="text-xs text-gray-400">Enable a custom special rate for this branch</p>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Shared Account</label>
+                  <mat-select formControlName="sharedAccountType" placeholder="Select account type"
+                    [disabled]="mode === 'view'"
+                    (selectionChange)="onSharedAccountTypeChange($event)">
+                    <mat-option [value]="null">— None —</mat-option>
+                    <mat-option *ngFor="let acc of agentAccountOptions" [value]="acc.value">
+                      {{ acc.label }}
+                    </mat-option>
+                  </mat-select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">Shared Account Number</label>
+                  <input type="text" formControlName="sharedAccount"
+                    [placeholder]="branchForm.get('sharedAccountType')?.value ? 'Enter shared account number' : '—'"
+                    [readonly]="mode === 'view' || !branchForm.get('sharedAccountType')?.value"
+                    class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    [ngClass]="{ 'bg-gray-50 text-gray-400 cursor-not-allowed': !branchForm.get('sharedAccountType')?.value }" />
                 </div>
               </div>
-              <div *ngIf="branchForm.get('specialRate')?.value" class="mt-3">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Special Rate Value *</label>
-                <input type="number" formControlName="specialRateValue"
-                  placeholder="Enter special rate value"
-                  [readonly]="mode === 'view'"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-                <div
-                  *ngIf="branchForm.get('specialRateValue')?.invalid && branchForm.get('specialRateValue')?.touched"
-                  class="text-red-600 text-xs mt-1">Special Rate Value is required</div>
-              </div>
-            </div>
 
-            <!-- Shared Account -->
-            <div class="border border-gray-200 rounded-md p-4 bg-white">
-              <div class="flex items-center gap-3 mb-2">
-                <mat-slide-toggle formControlName="sharedAccount" [disabled]="mode === 'view'">
-                </mat-slide-toggle>
-                <div>
-                  <p class="text-sm font-medium text-gray-700">Shared Account</p>
-                  <p class="text-xs text-gray-400">Link a shared account to this branch</p>
-                </div>
-              </div>
-              <div *ngIf="branchForm.get('sharedAccount')?.value" class="mt-3">
-                <label class="block text-xs font-medium text-gray-600 mb-1">Shared Account Number *</label>
-                <input type="text" formControlName="sharedAccountNumber"
-                  placeholder="Enter shared account number"
-                  [readonly]="mode === 'view'"
-                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-                <div
-                  *ngIf="branchForm.get('sharedAccountNumber')?.invalid && branchForm.get('sharedAccountNumber')?.touched"
-                  class="text-red-600 text-xs mt-1">Shared Account Number is required</div>
-              </div>
             </div>
-
           </div>
 
           <!-- Buttons -->
