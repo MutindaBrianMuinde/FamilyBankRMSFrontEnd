@@ -121,6 +121,15 @@ export class SettlementService {
   }
 
 
+   approveBranch(id: number): Observable<any> {
+    return this.http.put(`${this.branchesUrl}/${id}/verify`, { action: 'APPROVE' });
+  }
+ 
+  rejectBranch(id: number, reason: string): Observable<any> {
+    return this.http.put(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT', reason });
+  }
+
+
 
   createTariff(payload: any): Observable<any> {
     return this.http.post<any>(`${this.tariff_url}/create`, payload);
