@@ -133,13 +133,17 @@ getAllBranches(
     return this.http.get(`${this.branchesUrl}/${id}`);
   }
  
-  createBranch(data: any): Observable<any> {
-    return this.http.post(this.branchesUrl, data);
-  }
- 
-  updateBranch(id: number, data: any): Observable<any> {
-    return this.http.put(`${this.branchesUrl}/${id}`, data);
-  }
+createBranch(data: any): Observable<any> {
+  return this.http.post<any>(this.branchesUrl, data).pipe(
+    map(response => response.result || response)
+  );
+}
+
+updateBranch(id: number, data: any): Observable<any> {
+  return this.http.put<any>(`${this.branchesUrl}/${id}`, data).pipe(
+    map(response => response.result || response)
+  );
+}
  
   deleteBranch(id: number): Observable<any> {
     return this.http.delete(`${this.branchesUrl}/${id}`);

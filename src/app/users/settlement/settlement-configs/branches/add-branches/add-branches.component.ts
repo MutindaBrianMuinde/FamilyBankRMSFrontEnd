@@ -339,20 +339,20 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       ? this.settlementService.updateBranch(this.branchId!, payload)
       : this.settlementService.createBranch(payload);
 
-    apiCall.pipe(
-      finalize(() => this.loading = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: () => {
-        this.snackBar.open(
-          `Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`,
-          'Close', { duration: 3000 }
-        );
-        this.navigateBack();
-      },
-      error: (err: any) => this.showError(err?.error?.message || 'Failed to save branch'),
-    });
-  }
+   apiCall.pipe(
+  finalize(() => this.loading = false),
+  takeUntil(this.destroy$)
+).subscribe({
+  next: (result: any) => {
+    this.snackBar.open(
+      `Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`,
+      'Close', { duration: 3000 }
+    );
+    this.navigateBack();
+  },
+  error: (err: any) => this.showError(err?.error?.message || 'Failed to save branch'),
+});
+ }
 
 
   toggleBulkUpload(): void { this.showBulkUpload = !this.showBulkUpload; }
