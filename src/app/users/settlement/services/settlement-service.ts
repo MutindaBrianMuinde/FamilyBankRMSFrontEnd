@@ -9,24 +9,31 @@ import { environment } from 'src/environments/environment';
 })
 export class SettlementService {
 
-  private ratesConfigUrl = `${environment.apiUrl}/api/v1/rates-config`;
-  private settlement_url = `${environment.apiUrl}/api/v1/settlements`;
-
-  tariff_url = environment.apiUrl + "/api/v1/tariff";
-  rate_maintenance_url = environment.apiUrl + "/api/v1/rate-maintenance";
+   ratesConfigUrl = `${environment.apiUrl}/api/v1/rates-config`;
+   rateCodesUrl   = `${environment.apiUrl}/api/v1/rate-codes`;
+   branchesUrl    = `${environment.apiUrl}/api/v1/branches`;
+   tariff_url = environment.apiUrl + "/api/v1/tariff";
+   rate_maintenance_url = environment.apiUrl + "/api/v1/rate-maintenance";
+   settlement_url = environment.apiUrl + "/api/v1/settlements";
 
   constructor(private http: HttpClient) { }
 
   createRateConfig(data: any): Observable<any> {
-    return this.http.post(this.ratesConfigUrl, data);
+    return this.http.post<any>(this.ratesConfigUrl, data).pipe(
+      map(response => response.result || response)
+    );
   }
 
   updateRateConfig(id: number, data: any): Observable<any> {
-    return this.http.put(`${this.ratesConfigUrl}/${id}`, data);
+    return this.http.put<any>(`${this.ratesConfigUrl}/${id}`, data).pipe(
+      map(response => response.result || response)
+    );
   }
 
   getRateConfigById(id: number): Observable<any> {
-    return this.http.get(`${this.ratesConfigUrl}/${id}`);
+    return this.http.get<any>(`${this.ratesConfigUrl}/${id}`).pipe(
+      map(response => response.result || response)
+    );
   }
 
   deleteRateConfig(id: number): Observable<any> {
@@ -37,12 +44,83 @@ export class SettlementService {
     page: number = 0,
     size: number = 10,
     sortBy: string = 'id',
+    direction: string = 'asc',
+    keyword?: string
+  ): Observable<any> {
+    let params: any = {
+      page: page.toString(),
+      size: size.toString(),
+      sortBy: sortBy,
+      direction: direction,
+    };
+
+    if (keyword) {
+      params.keyword = keyword;
+    }
+
+    return this.http.get<any>(this.ratesConfigUrl, { params }).pipe(
+      map(response => {
+        // Handle both direct paged response and ApiResponse<PagedResponse>
+        const pagedData = response.result || response;
+        return {
+          data: pagedData.content || pagedData.data || [],
+          currentPage: pagedData.number ?? pagedData.currentPage ?? 0,
+          totalItems: pagedData.totalElements ?? pagedData.totalItems ?? 0,
+          totalPages: pagedData.totalPages ?? 0,
+          message: response.message || '',
+        };
+      })
+    );
+  }
+ 
+
+
+ getAllRateCodes(
+    page: number = 0,
+    size: number = 1000,
+    sortBy: string = 'id',
     direction: string = 'asc'
   ): Observable<any> {
     return this.http.get<any>(
-      `${this.ratesConfigUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
+      `${this.rateCodesUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
     );
   }
+
+  getAllBranches(
+    page: number = 0,
+    size: number = 10,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<any> {
+    return this.http.get<any>(
+      `${this.branchesUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
+    );
+  }
+ 
+  getBranchById(id: number): Observable<any> {
+    return this.http.get(`${this.branchesUrl}/${id}`);
+  }
+ 
+  createBranch(data: any): Observable<any> {
+    return this.http.post(this.branchesUrl, data);
+  }
+ 
+  updateBranch(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.branchesUrl}/${id}`, data);
+  }
+ 
+  deleteBranch(id: number): Observable<any> {
+    return this.http.delete(`${this.branchesUrl}/${id}`);
+  }
+ 
+  uploadBranchesBulk(formData: FormData): Observable<any> {
+    return this.http.post(`${this.branchesUrl}/bulk-upload`, formData);
+  }
+ 
+  downloadBranchTemplate(): Observable<Blob> {
+    return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
+  }
+
 
 
   createTariff(payload: any): Observable<any> {

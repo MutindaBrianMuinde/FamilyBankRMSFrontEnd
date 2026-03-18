@@ -1,1 +1,289 @@
-<p>add-branches works!</p>
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
+
+    <div class="mb-6 flex items-start justify-between">
+      <div>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">Branches</h4>
+        <p class="text-sm text-gray-500">Add or update Branch</p>
+      </div>
+      <button (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+        ← Back
+      </button>
+    </div>
+
+    <div class="bg-white rounded-lg border border-blue-200 mb-6">
+      <div class="flex items-center justify-between px-4 pt-4 pb-2">
+        <div>
+          <h3 class="text-base font-semibold !text-[#2A5CAA]">Bulk Upload</h3>
+          <p class="text-xs text-gray-500">Upload multiple branch configurations at once</p>
+        </div>
+        <button [disabled]="mode === 'view'" type="button" (click)="toggleBulkUpload()"
+          class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#00A5E4] hover:bg-[#2A5CAA] disabled:opacity-50">
+          {{ showBulkUpload ? 'Hide' : 'Bulk Upload' }}
+        </button>
+      </div>
+
+      <div *ngIf="showBulkUpload" class="px-6 pb-6">
+        <!-- Stepper -->
+        <div class="mx-auto my-6 flex items-center justify-center gap-4 max-w-3xl">
+          <ng-container *ngFor="let step of [1, 2, 3]; trackBy: trackByIndex">
+            <div class="flex items-center">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold"
+                [ngClass]="currentUploadStep >= step ? 'bg-[#2A5CAA] text-white' : 'bg-gray-200 text-gray-500'">
+                <ng-container *ngIf="currentUploadStep > step; else stepNo">✓</ng-container>
+                <ng-template #stepNo>{{ step }}</ng-template>
+              </div>
+              <div *ngIf="step < 3" class="w-24 h-1 mx-2"
+                [ngClass]="currentUploadStep > step ? 'bg-[#2A5CAA]' : 'bg-gray-200'"></div>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="text-center">
+            <button type="button" (click)="downloadTemplate()" [disabled]="downloadingTemplate"
+              class="w-full h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50">
+              {{ downloadingTemplate ? 'Downloading...' : 'Download Template' }}
+            </button>
+            <p *ngIf="templateDownloaded" class="text-xs text-green-600 mt-2">Template downloaded</p>
+          </div>
+
+          <div class="text-center">
+            <input type="file" #fileInput accept=".xls,.xlsx" (change)="onFileSelected($event)" hidden />
+            <button type="button" (click)="fileInput.click()"
+              class="w-full h-10 text-sm font-medium text-[#2A5CAA] border border-blue-600 rounded-md hover:bg-blue-50">
+              Select File
+            </button>
+            <p *ngIf="selectedFile" class="text-xs text-gray-600 mt-2 truncate">{{ selectedFile.name }}</p>
+          </div>
+
+          <div class="text-center">
+            <button type="button" (click)="uploadBulkFile()" [disabled]="!selectedFile || uploadingFile"
+              class="w-full h-10 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700 disabled:opacity-50">
+              {{ uploadingFile ? 'Uploading...' : 'Upload File' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="text-center text-xs text-gray-500 mt-6">OR fill the form manually below</p>
+      </div>
+    </div>
+
+    <!-- Main Form Card -->
+    <div class="bg-white rounded-lg border border-blue-200">
+      <div class="px-4 pt-3 pb-1">
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">
+          {{ mode === 'view' ? 'View Branch Details' : mode === 'edit' ? 'Edit Branch' : 'Add New Branch' }}
+        </h3>
+        <p class="text-xs text-gray-500">
+          {{ mode === 'view' ? 'View branch details below' : mode === 'edit'
+            ? 'Update the branch details below' : 'Fill in the form below to create a new branch' }}
+        </p>
+      </div>
+
+      <div class="px-6 pt-2 pb-6">
+        <form [formGroup]="branchForm" class="space-y-4">
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Branch Name *</label>
+              <input type="text" formControlName="branchName" placeholder="Enter Branch Name"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="branchForm.get('branchName')?.invalid && branchForm.get('branchName')?.touched"
+                class="text-red-600 text-xs mt-1">Branch Name is required</div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Branch Code *</label>
+              <input type="text" formControlName="branchCode" placeholder="Enter Branch Code"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="branchForm.get('branchCode')?.invalid && branchForm.get('branchCode')?.touched"
+                class="text-red-600 text-xs mt-1">Branch Code is required</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Agent Code / Legacy ID</label>
+              <input type="text" formControlName="agentCode" placeholder="Enter Agent Code or Legacy ID"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Type *</label>
+              <mat-select formControlName="type" placeholder="Select Type">
+                <mat-option *ngFor="let t of branchTypes" [value]="t.value">{{ t.label }}</mat-option>
+              </mat-select>
+              <div *ngIf="branchForm.get('type')?.invalid && branchForm.get('type')?.touched"
+                class="text-red-600 text-xs mt-1">Type is required</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
+              <div class="relative flex items-center">
+                <input type="text" formControlName="currencySearch" [matAutocomplete]="autoCurrency"
+                  placeholder="Select currency..." [readonly]="mode === 'view'"
+                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <img src="assets/images/down-arrow.png" alt="dropdown"
+                  class="w-3 h-3 absolute right-3 pointer-events-none" />
+                <mat-autocomplete #autoCurrency="matAutocomplete" (optionSelected)="onCurrencySelected($event)">
+                  <mat-option *ngFor="let currency of filteredCurrencies | async" [value]="currency">
+                    {{ currency.name }}
+                    <span *ngIf="currency.code" class="text-gray-500">({{ currency.code }})</span>
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+              <div *ngIf="branchForm.get('currencySearch')?.invalid && branchForm.get('currencySearch')?.touched"
+                class="text-red-600 text-xs mt-1">Currency is required</div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary *</label>
+              <div class="relative flex items-center">
+                <input type="text" formControlName="subsidiarySearch" [matAutocomplete]="autoSubsidiary"
+                  placeholder="Select subsidiary..." [readonly]="mode === 'view'"
+                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <img src="assets/images/down-arrow.png" alt="dropdown"
+                  class="w-3 h-3 absolute right-3 pointer-events-none" />
+                <mat-autocomplete #autoSubsidiary="matAutocomplete" (optionSelected)="onSubsidiarySelected($event)">
+                  <mat-option *ngFor="let s of filteredSubsidiaries | async" [value]="s">
+                    {{ s.name }}
+                    <span *ngIf="s.code" class="text-gray-500">({{ s.code }})</span>
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+              <div *ngIf="branchForm.get('subsidiarySearch')?.invalid && branchForm.get('subsidiarySearch')?.touched"
+                class="text-red-600 text-xs mt-1">Subsidiary is required</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">
+                <mat-option *ngFor="let m of moduleTypes" [value]="m.id">{{ m.name }}</mat-option>
+              </mat-select>
+              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
+              <div *ngIf="branchForm.get('moduleTypeId')?.invalid && branchForm.get('moduleTypeId')?.touched"
+                class="text-red-600 text-xs mt-1">Module Type is required</div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Rate Code *</label>
+              <mat-select formControlName="rateCodeId" placeholder="Select Rate Code">
+                <mat-option *ngFor="let r of rateCodes" [value]="r.id">{{ r.name }}</mat-option>
+              </mat-select>
+              <div *ngIf="loadingRateCodes" class="text-blue-600 text-xs mt-1">Loading rate codes...</div>
+              <div *ngIf="branchForm.get('rateCodeId')?.invalid && branchForm.get('rateCodeId')?.touched"
+                class="text-red-600 text-xs mt-1">Rate Code is required</div>
+            </div>
+          </div>
+
+<div class="border border-blue-100 rounded-lg p-4 bg-blue-50/30">
+  <p class="text-xs font-semibold text-[#2A5CAA] mb-1">Agent Accounts</p>
+  <p class="text-xs text-gray-400 mb-4">
+    Select an account type and enter its account number.
+  </p>
+
+  <div class="grid grid-cols-2 gap-4 items-start">
+
+    <!-- Single account type select -->
+    <div>
+      <label class="block text-xs font-medium text-gray-600 mb-1">Account Type</label>
+      <mat-select
+        formControlName="agentAccountType"
+        placeholder="Select account type"
+        [disabled]="mode === 'view'"
+        (selectionChange)="onAgentAccountTypeChange($event)">
+        <mat-option *ngFor="let acc of agentAccountOptions" [value]="acc.value">
+          {{ acc.label }}
+        </mat-option>
+      </mat-select>
+    </div>
+
+    <!-- Account number input — always visible, tied to whatever is selected -->
+    <div>
+      <label class="block text-xs font-medium text-gray-600 mb-1">Account Number</label>
+      <input type="text"
+        [formControlName]="selectedAccountControlName"
+        placeholder="Enter account number"
+        [readonly]="mode === 'view' || !selectedAccountControlName"
+        class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+        [ngClass]="{ 'bg-gray-50 text-gray-400 cursor-not-allowed': !selectedAccountControlName }" />
+    </div>
+
+  </div>
+</div>
+
+          <!-- ── Special Rate & Shared Account Toggles ── -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- Special Rate -->
+            <div class="border border-gray-200 rounded-md p-4 bg-white">
+              <div class="flex items-center gap-3 mb-2">
+                <mat-slide-toggle formControlName="specialRate" [disabled]="mode === 'view'">
+                </mat-slide-toggle>
+                <div>
+                  <p class="text-sm font-medium text-gray-700">Special Rate</p>
+                  <p class="text-xs text-gray-400">Enable a custom special rate for this branch</p>
+                </div>
+              </div>
+              <div *ngIf="branchForm.get('specialRate')?.value" class="mt-3">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Special Rate Value *</label>
+                <input type="number" formControlName="specialRateValue"
+                  placeholder="Enter special rate value"
+                  [readonly]="mode === 'view'"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <div
+                  *ngIf="branchForm.get('specialRateValue')?.invalid && branchForm.get('specialRateValue')?.touched"
+                  class="text-red-600 text-xs mt-1">Special Rate Value is required</div>
+              </div>
+            </div>
+
+            <!-- Shared Account -->
+            <div class="border border-gray-200 rounded-md p-4 bg-white">
+              <div class="flex items-center gap-3 mb-2">
+                <mat-slide-toggle formControlName="sharedAccount" [disabled]="mode === 'view'">
+                </mat-slide-toggle>
+                <div>
+                  <p class="text-sm font-medium text-gray-700">Shared Account</p>
+                  <p class="text-xs text-gray-400">Link a shared account to this branch</p>
+                </div>
+              </div>
+              <div *ngIf="branchForm.get('sharedAccount')?.value" class="mt-3">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Shared Account Number *</label>
+                <input type="text" formControlName="sharedAccountNumber"
+                  placeholder="Enter shared account number"
+                  [readonly]="mode === 'view'"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <div
+                  *ngIf="branchForm.get('sharedAccountNumber')?.invalid && branchForm.get('sharedAccountNumber')?.touched"
+                  class="text-red-600 text-xs mt-1">Shared Account Number is required</div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Buttons -->
+          <div class="flex justify-end gap-3 mt-6">
+            <button type="button" (click)="onCancel()"
+              class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition">
+              Cancel
+            </button>
+            <button *ngIf="mode !== 'view'" type="button" (click)="onSubmit()" [disabled]="loading"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
+              {{ loading ? 'Saving...' : (mode === 'edit' ? 'Update' : 'Submit') }}
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

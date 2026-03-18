@@ -35,9 +35,9 @@ export class RateMaintenanceConfigsComponent implements OnInit, OnDestroy {
   displayedColumns: string[] = ["id", "moduleName", "status", "actions"];
   columns = [
     { label: "#", field: "index", width: "5ch" },
+    { label: "Rate Code", field: "rateCode", width: "10ch" },
     { label: "Module Name", field: "moduleName", width: "10ch" },
-    { label: "Process Type", field: "processType", width: "10ch" },
-    { label: "Recon Type", field: "reconType", width: "10ch" },
+    { label: "Subsidiary", field: "subsidiary", width: "10ch" },
     { label: "Status", field: "status", type: "badge" },
   ];
   dataSource!: MatTableDataSource<any>;
@@ -199,7 +199,7 @@ export class RateMaintenanceConfigsComponent implements OnInit, OnDestroy {
 
   addRates(): void {
     this.router.navigate([
-      "/users/settlement/rate-maintenance/configure",
+      "/admin/configurations/settlement/rate-maintenance/configure",
     ]);
   }
 

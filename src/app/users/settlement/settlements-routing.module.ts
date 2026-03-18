@@ -7,19 +7,23 @@ import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tar
 import { GlConfigurationsComponent } from './settlement-configs/gl-configs/gl-configurations/gl-configurations.component';
 import { AddRateConfigsComponent } from './settlement-configs/rate-configs/add-rate-configs/add-rate-configs.component';
 import { AddRateMaintenanceComponent } from './settlement-configs/rate-maintenance/add-rate-maintenance/add-rate-maintenance.component';
+import { AddBranchesComponent } from './settlement-configs/branches/add-branches/add-branches.component';
+import { ViewGlConfigsComponent} from './settlement-configs/gl-configs/view-gl-configs/view-gl-configs.component';
 import { AddGlConfigsComponent } from './settlement-configs/gl-configs/add-gl-configs/add-gl-configs.component';
-import { ViewGlConfigsComponent } from './settlement-configs/gl-configs/view-gl-configs/view-gl-configs.component';
-import { SettlementDashboardComponent } from './settlement/settlement-dashboard/settlement-dashboard.component';
+import { ViewRateConfigsComponent } from './settlement-configs/rate-configs/view-rate-configs/view-rate-configs.component';
 import { AddTariffComponent } from './settlement-configs/tariffs/add-tariff/add-tariff.component';
+import { SettlementDashboardComponent } from './settlement/settlement-dashboard/settlement-dashboard.component';
+
 
 
 const routes: Routes = [
 
-  {
-    path: 'branches',
-    children: [
-      { path: '', component: BranchesConfigsComponent },
-    ]
+{
+  path: 'branches',
+  children: [
+    { path: '', component: BranchesConfigsComponent },
+    { path: 'configure', component: AddBranchesComponent },
+  ]
 
   },
 
@@ -53,6 +57,8 @@ const routes: Routes = [
     children: [
       { path: '', component: RatesConfigurationsComponent },
       { path: 'configure', component: AddRateConfigsComponent },
+      { path: 'view/:id', component: ViewRateConfigsComponent },
+      { path: 'edit/:id', component: AddRateConfigsComponent },
     ]
   },
   {

@@ -14,6 +14,7 @@ import { TariffsConfigurationsComponent } from './settlement-configs/tariffs/tar
 import { ComponentsModule } from 'src/app/shared/components/components.module';
 
 import { AddRateConfigsComponent } from './settlement-configs/rate-configs/add-rate-configs/add-rate-configs.component';
+import { ViewRateConfigsComponent } from './settlement-configs/rate-configs/view-rate-configs/view-rate-configs.component';
 import { AddRateMaintenanceComponent } from './settlement-configs/rate-maintenance/add-rate-maintenance/add-rate-maintenance.component';
 import { AddBranchesComponent } from './settlement-configs/branches/add-branches/add-branches.component';
 import { SettlementDashboardComponent } from './settlement/settlement-dashboard/settlement-dashboard.component';
@@ -38,6 +39,7 @@ import { AddTariffComponent } from './settlement-configs/tariffs/add-tariff/add-
     SettlementDashboardComponent,
     SettlementsDashboardTableComponent,
     AddTariffComponent,
+    ViewRateConfigsComponent,
   ],
   imports: [
     CommonModule,
