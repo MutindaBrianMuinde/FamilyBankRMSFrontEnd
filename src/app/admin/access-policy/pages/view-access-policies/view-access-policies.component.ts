@@ -52,7 +52,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   filteredAccessPolicies: any[] = [];
     //Pagination & Sorting
   page: number = 0;
-  size: number = 10;
+  size: number = 100;
   totalDataCount: number
   direction: string = 'asc';
   sortBy: string = 'id';
