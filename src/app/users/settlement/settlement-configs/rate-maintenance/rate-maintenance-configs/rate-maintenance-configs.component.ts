@@ -199,7 +199,7 @@ export class RateMaintenanceConfigsComponent implements OnInit, OnDestroy {
 
   addRates(): void {
     this.router.navigate([
-      "/users/settlement/rate-maintenance/configure",
+      "/admin/configurations/settlement/rate-maintenance/configure",
     ]);
   }
 
