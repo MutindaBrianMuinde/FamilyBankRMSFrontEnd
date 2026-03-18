@@ -29,13 +29,20 @@ interface RateCode {
   name: string;
 }
 
+// Each agent account option maps to its own form control
+export interface AgentAccountOption {
+  value: string;  
+  label: string;   
+  controlName: string; 
+}
+
 @Component({
-  selector: 'app-add-branches',
+  selector: 'app-add-branch',
   standalone: false,
-  templateUrl: './add-branches.component.html',
-  styleUrls: ['./add-branches.component.sass'],
+  templateUrl: './add-branch.component.html',
+  styleUrls: ['./add-branch.component.scss'],
 })
-export class AddBranchesComponent implements OnInit, OnDestroy {
+export class AddBranchComponent implements OnInit, OnDestroy {
 
   branchForm!: FormGroup;
   loading = false;
@@ -62,26 +69,19 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   filteredCurrencies!: Observable<LookupItem[]>;
   filteredSubsidiaries!: Observable<LookupItem[]>;
 
-  // Account inputs visibility map
-  showAccountInput: Record<string, boolean> = {
-    agentAccount: false,
-    settlementAccount: false,
-    commissionAccount: false,
-    fxGainAccount: false,
-  };
-
   branchTypes = [
     { value: 'BRANCH', label: 'Branch' },
-    { value: 'AGENT', label: 'Agent' },
+    { value: 'AGENT',  label: 'Agent'  },
   ];
 
-  accountTypeOptions = [
-    { value: 'SAVINGS', label: 'Savings' },
-    { value: 'CURRENT', label: 'Current' },
-    { value: 'NOSTRO', label: 'Nostro' },
-    { value: 'VOSTRO', label: 'Vostro' },
-    { value: 'GL', label: 'GL' },
+  agentAccountOptions: AgentAccountOption[] = [
+    { value: 'COMMISSION_ACCOUNT', label: 'Commission Account', controlName: 'commissionAccount' },
+    { value: 'SETTLEMENT_ACCOUNT', label: 'Settlement Account', controlName: 'settlementAccount' },
+    { value: 'FX_GAIN_ACCOUNT',    label: 'FX Gain Account',    controlName: 'fxGainAccount'    },
   ];
+
+  // Tracks which account types are currently selected in the multi-select
+  selectedAccountTypes: string[] = [];
 
   constructor(
     private fb: FormBuilder,
@@ -99,20 +99,19 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     this.setupAutocomplete();
     this.loadLookupData();
 
-    // Determine mode from route
     const modeParam = this.route.snapshot.paramMap.get('mode');
-    const idParam = this.route.snapshot.paramMap.get('id');
+    const idParam   = this.route.snapshot.paramMap.get('id');
 
-    const navState = this.router.getCurrentNavigation()?.extras.state || history.state;
+    const navState   = this.router.getCurrentNavigation()?.extras.state || history.state;
     const branchData = navState?.['branch'];
 
     if (modeParam === 'edit' && idParam) {
-      this.mode = 'edit';
+      this.mode     = 'edit';
       this.branchId = +idParam;
       branchData ? this.populateForm(branchData) : this.loadBranch(this.branchId);
 
     } else if (modeParam === 'view' && idParam) {
-      this.mode = 'view';
+      this.mode     = 'view';
       this.branchId = +idParam;
       branchData ? this.populateForm(branchData) : this.loadBranch(this.branchId);
       this.branchForm.disable();
@@ -120,6 +119,32 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     } else {
       this.mode = 'create';
     }
+
+    this.branchForm.get('specialRate')!.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(enabled => {
+        const ctrl = this.branchForm.get('specialRateValue')!;
+        if (enabled) {
+          ctrl.setValidators([Validators.required]);
+        } else {
+          ctrl.clearValidators();
+          ctrl.reset();
+        }
+        ctrl.updateValueAndValidity();
+      });
+
+    this.branchForm.get('sharedAccount')!.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(enabled => {
+        const ctrl = this.branchForm.get('sharedAccountNumber')!;
+        if (enabled) {
+          ctrl.setValidators([Validators.required]);
+        } else {
+          ctrl.clearValidators();
+          ctrl.reset();
+        }
+        ctrl.updateValueAndValidity();
+      });
   }
 
   ngOnDestroy(): void {
@@ -130,35 +155,30 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
 
   private createBranchForm(): FormGroup {
     return this.fb.group({
-      // Core fields
+      // Core
       branchName: ['', [Validators.required, Validators.maxLength(100)]],
       branchCode: ['', [Validators.required, Validators.maxLength(50)]],
-      agentCode: [''],
-      type: ['', Validators.required],
+      agentCode:  [''],
+      type:       ['', Validators.required],
 
-      // Lookup fields
-      currencyId: [null, Validators.required],
-      currencySearch: ['', Validators.required],
-      subsidiaryId: [null, Validators.required],
-      subsidiarySearch: ['', Validators.required],
+      // Lookup (autocomplete)
+      currencyId:       [null, Validators.required],
+      currencySearch:   ['',   Validators.required],
+      subsidiaryId:     [null, Validators.required],
+      subsidiarySearch: ['',   Validators.required],
+
+      // Lookup (mat-select)
       moduleTypeId: [null, Validators.required],
-      rateCodeId: [null, Validators.required],
+      rateCodeId:   [null, Validators.required],
 
-      // Account type dropdowns
-      agentAccountType: [''],
-      settlementAccountType: [''],
-      commissionAccountType: [''],
-      fxGainAccountType: [''],
-
-      // Account number inputs (revealed per selection)
-      agentAccount: [''],
-      settlementAccount: [''],
       commissionAccount: [''],
-      fxGainAccount: [''],
+      settlementAccount: [''],
+      fxGainAccount:     [''],
 
-      // Booleans
-      specialRate: [false],
-      sharedAccount: [false],
+      specialRate:          [false],
+      specialRateValue:     [''],    
+      sharedAccount:        [false],
+      sharedAccountNumber:  [''],   
       status: [true],
     });
   }
@@ -189,6 +209,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     );
   }
 
+  //Lookup Loaders 
 
   private loadLookupData(): void {
     this.loadModuleTypes();
@@ -203,8 +224,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       finalize(() => this.loadingModuleTypes = false),
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (data) => this.moduleTypes = data,
-      error: () => this.showError('Failed to load module types'),
+      next: data => this.moduleTypes = data,
+      error: ()   => this.showError('Failed to load module types'),
     });
   }
 
@@ -214,8 +235,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       finalize(() => this.loadingRateCodes = false),
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (res) => this.rateCodes = res?.content || res || [],
-      error: () => this.showError('Failed to load rate codes'),
+      next: res => this.rateCodes = res?.content || res || [],
+      error: ()  => this.showError('Failed to load rate codes'),
     });
   }
 
@@ -223,10 +244,14 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (response) => {
+      next: response => {
         const data = response.result?.data || response;
         this.currencies = Array.isArray(data)
-          ? data.map((item: any) => ({ id: item.id, name: item.currencyName, code: item.currencyCode }))
+          ? data.map((item: any) => ({
+              id: item.id,
+              name: item.currencyName,
+              code: item.currencyCode,
+            }))
           : [];
       },
       error: () => this.showError('Failed to load currencies'),
@@ -237,25 +262,28 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     this.configService.getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc').pipe(
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (response) => {
+      next: response => {
         const data = response.result?.data || response;
         this.subsidiaries = Array.isArray(data)
-          ? data.filter((item: any) => item.status === true).map((item: any) => ({
-              id: item.subsidiaryId || item.id,
-              name: item.subsidiaryName || item.name,
-              code: item.subsidiaryCode || item.code,
-            }))
+          ? data
+              .filter((item: any) => item.status === true)
+              .map((item: any) => ({
+                id:   item.subsidiaryId   || item.id,
+                name: item.subsidiaryName || item.name,
+                code: item.subsidiaryCode || item.code,
+              }))
           : [];
       },
       error: () => this.showError('Failed to load subsidiaries'),
     });
   }
 
+  //Autocomplete Selection Handlers 
 
   onCurrencySelected(event: any): void {
     const currency = event.option.value as LookupItem;
     this.branchForm.patchValue({
-      currencyId: currency.id,
+      currencyId:     currency.id,
       currencySearch: `${currency.name}${currency.code ? ' (' + currency.code + ')' : ''}`,
     });
   }
@@ -263,56 +291,70 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   onSubsidiarySelected(event: any): void {
     const subsidiary = event.option.value as LookupItem;
     this.branchForm.patchValue({
-      subsidiaryId: subsidiary.id,
+      subsidiaryId:     subsidiary.id,
       subsidiarySearch: `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}`,
     });
   }
 
-  onAccountTypeChange(accountField: string, event: any): void {
-    // Show the account number input when a type is selected
-    this.showAccountInput[accountField] = !!event.value;
-    if (!event.value) {
-      this.branchForm.patchValue({ [accountField]: '' });
-    }
+
+  onAgentAccountTypeChange(event: any): void {
+    // event.value is the full array of currently selected values
+    this.selectedAccountTypes = event.value as string[];
+
+    // Clear account number inputs for deselected types
+    this.agentAccountOptions.forEach(opt => {
+      if (!this.selectedAccountTypes.includes(opt.value)) {
+        this.branchForm.get(opt.controlName)?.reset('');
+      }
+    });
+  }
+
+  isAccountSelected(value: string): boolean {
+    return this.selectedAccountTypes.includes(value);
   }
 
 
   private populateForm(data: any): void {
     this.branchForm.patchValue({
-      branchName: data.branchName,
-      branchCode: data.branchCode,
-      agentCode: data.agentCode,
-      type: data.type,
-      currencyId: data.currencyId,
-      subsidiaryId: data.subsidiaryId,
-      moduleTypeId: data.moduleTypeId,
-      rateCodeId: data.rateCodeId,
-      agentAccountType: data.agentAccountType,
-      agentAccount: data.agentAccount,
-      settlementAccountType: data.settlementAccountType,
-      settlementAccount: data.settlementAccount,
-      commissionAccountType: data.commissionAccountType,
-      commissionAccount: data.commissionAccount,
-      fxGainAccountType: data.fxGainAccountType,
-      fxGainAccount: data.fxGainAccount,
-      specialRate: data.specialRate || false,
-      sharedAccount: data.sharedAccount || false,
-      status: data.status ?? true,
+      branchName:          data.branchName,
+      branchCode:          data.branchCode,
+      agentCode:           data.agentCode,
+      type:                data.type,
+      currencyId:          data.currencyId,
+      subsidiaryId:        data.subsidiaryId,
+      moduleTypeId:        data.moduleTypeId,
+      rateCodeId:          data.rateCodeId,
+      commissionAccount:   data.commissionAccount   || '',
+      settlementAccount:   data.settlementAccount   || '',
+      fxGainAccount:       data.fxGainAccount       || '',
+      specialRate:         data.specialRate         ?? false,
+      specialRateValue:    data.specialRateValue    || '',
+      sharedAccount:       data.sharedAccount       ?? false,
+      sharedAccountNumber: data.sharedAccountNumber || '',
+      status:              data.status              ?? true,
     });
 
-    // Reveal account inputs for pre-filled types
-    ['agentAccount', 'settlementAccount', 'commissionAccount', 'fxGainAccount'].forEach(field => {
-      const typeField = field + 'Type';
-      if (data[typeField]) this.showAccountInput[field] = true;
-    });
+    const preSelected: string[] = [];
+    if (data.commissionAccount) preSelected.push('COMMISSION_ACCOUNT');
+    if (data.settlementAccount) preSelected.push('SETTLEMENT_ACCOUNT');
+    if (data.fxGainAccount)     preSelected.push('FX_GAIN_ACCOUNT');
+    this.selectedAccountTypes = preSelected;
 
-    // Patch autocomplete displays after lookups are ready
+    
     setTimeout(() => {
       const currency = this.currencies.find(c => c.id === data.currencyId);
-      if (currency) this.branchForm.patchValue({ currencySearch: `${currency.name}${currency.code ? ' (' + currency.code + ')' : ''}` });
+      if (currency) {
+        this.branchForm.patchValue({
+          currencySearch: `${currency.name}${currency.code ? ' (' + currency.code + ')' : ''}`,
+        });
+      }
 
       const subsidiary = this.subsidiaries.find(s => s.id === data.subsidiaryId);
-      if (subsidiary) this.branchForm.patchValue({ subsidiarySearch: `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}` });
+      if (subsidiary) {
+        this.branchForm.patchValue({
+          subsidiarySearch: `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}`,
+        });
+      }
     }, 300);
   }
 
@@ -322,8 +364,8 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       finalize(() => this.loading = false),
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (data) => this.populateForm(data),
-      error: () => this.showError('Failed to load branch details'),
+      next: data => this.populateForm(data),
+      error: ()   => this.showError('Failed to load branch details'),
     });
   }
 
@@ -336,28 +378,28 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     }
 
     this.loading = true;
-    const formValue = this.branchForm.getRawValue();
+    const fv = this.branchForm.getRawValue();
 
-    const payload = {
-      branchName: formValue.branchName,
-      branchCode: formValue.branchCode,
-      agentCode: formValue.agentCode,
-      type: formValue.type,
-      currencyId: formValue.currencyId,
-      subsidiaryId: formValue.subsidiaryId,
-      moduleTypeId: formValue.moduleTypeId,
-      rateCodeId: formValue.rateCodeId,
-      agentAccountType: formValue.agentAccountType,
-      agentAccount: formValue.agentAccount,
-      settlementAccountType: formValue.settlementAccountType,
-      settlementAccount: formValue.settlementAccount,
-      commissionAccountType: formValue.commissionAccountType,
-      commissionAccount: formValue.commissionAccount,
-      fxGainAccountType: formValue.fxGainAccountType,
-      fxGainAccount: formValue.fxGainAccount,
-      specialRate: formValue.specialRate,
-      sharedAccount: formValue.sharedAccount,
-      status: formValue.status,
+    const payload: any = {
+      branchName:   fv.branchName,
+      branchCode:   fv.branchCode,
+      agentCode:    fv.agentCode,
+      type:         fv.type,
+      currencyId:   fv.currencyId,
+      subsidiaryId: fv.subsidiaryId,
+      moduleTypeId: fv.moduleTypeId,
+      rateCodeId:   fv.rateCodeId,
+
+      ...(this.isAccountSelected('COMMISSION_ACCOUNT') && { commissionAccount: fv.commissionAccount }),
+      ...(this.isAccountSelected('SETTLEMENT_ACCOUNT') && { settlementAccount: fv.settlementAccount }),
+      ...(this.isAccountSelected('FX_GAIN_ACCOUNT')    && { fxGainAccount:     fv.fxGainAccount    }),
+
+      // Toggles with their conditional values
+      specialRate:   fv.specialRate,
+      ...(fv.specialRate  && { specialRateValue:    fv.specialRateValue    }),
+      sharedAccount: fv.sharedAccount,
+      ...(fv.sharedAccount && { sharedAccountNumber: fv.sharedAccountNumber }),
+      status: true,
     };
 
     const apiCall = this.mode === 'edit'
@@ -386,11 +428,11 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
 
   onFileSelected(event: any): void {
     const file = event.target.files[0];
-    const allowedTypes = [
+    const allowed = [
       'application/vnd.ms-excel',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ];
-    if (file && allowedTypes.includes(file.type)) {
+    if (file && allowed.includes(file.type)) {
       this.selectedFile = file;
       this.currentUploadStep = 2;
       this.snackBar.open(`File selected: ${file.name}`, 'Close', { duration: 2000 });
@@ -405,7 +447,6 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
       return;
     }
-
     this.uploadingFile = true;
     const formData = new FormData();
     formData.append('file', this.selectedFile);
@@ -432,15 +473,15 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
+        const url  = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.href = url;
+        link.href     = url;
         link.download = `Branch_Template_${Date.now()}.xlsx`;
         link.click();
         window.URL.revokeObjectURL(url);
-        this.templateDownloaded = true;
+        this.templateDownloaded  = true;
         this.downloadingTemplate = false;
-        this.currentUploadStep = Math.max(this.currentUploadStep, 2);
+        this.currentUploadStep   = Math.max(this.currentUploadStep, 2);
         this.snackBar.open('Template downloaded', 'Close', { duration: 2000 });
       },
       error: () => {
@@ -474,13 +515,11 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
   private navigateBack(): void {
-    this.router.navigate(['/admin/configurations/branches']);
+    this.router.navigate(['/admin/configurations/settlement/branches']);
   }
 
 
-  trackByIndex(index: number): number {
-    return index;
-  }
+  trackByIndex(index: number): number { return index; }
 
   private showError(message: string): void {
     this.snackBar.open(message, 'Close', { duration: 4000 });
