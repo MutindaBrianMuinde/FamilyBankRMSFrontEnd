@@ -93,26 +93,7 @@ const settlements = [
         ],
         submenu: [],
       },
-          {
-        path: "/admin/configurations/settlement/rate-maintenance",
-        title: "Rate Maintenance",
-        moduleName: "rate-maintenance",
-        iconType: "",
-        icon: "",
-        class: "ml-menu",
-        groupTitle: false,
-        badge: "",
-        badgeClass: "",
-        role: [""],
-        permissions: [
-          permissions.CREATE_SUBSIDIARY,
-          permissions.EDIT_SUBSIDIARY,
-          permissions.VIEW_SUBSIDIARY,
-          permissions.DELETE_SUBSIDIARY,
-          permissions.CREATE_MODULE_TYPE,
-        ],
-        submenu: [],
-      },
+       
           {
         path: "/admin/configurations/settlement/tariff-configs",
         title: "Tariff Configurations",
