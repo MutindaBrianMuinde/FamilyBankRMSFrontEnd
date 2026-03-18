@@ -37,9 +37,9 @@ pipeline {
                         script {
                             def appName = "reconmasterfrontend"
                             sh """
-                            docker login -u emtdev2 -p Emtech@2018
-                            docker tag ${appName}:1.0.0 docker.io/emtdev2/${appName}:1.0.0
-                            docker push docker.io/emtdev2/${appName}:1.0.0
+                            docker login -u ${dockeruser} -p ${dockerpasswd}
+                            docker tag ${appName}:1.0.0 docker.io/emtdev/${appName}:1.0.0
+                            docker push docker.io/emtdev/${appName}:1.0.0
                             """
                         
                     }
