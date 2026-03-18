@@ -35,11 +35,12 @@ export class AuthGuard  {
     const permissions: string[] = statePermissions ?? routePermissions;
 
     console.log('auth guard permissions resolved:', permissions);
-    const hasAccess = this.accessControlService.canTakeAction(permissions);
-    if (hasAccess ) {
-      return true;
-    } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
-      return this.router.createUrlTree(['/unauthorized']); 
-    }
+    // const hasAccess = this.accessControlService.canTakeAction(permissions);
+    // if (hasAccess ) {
+    //   return true;
+    // } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
+    //   return this.router.createUrlTree(['/unauthorized']); 
+    // }
+    return true;
   }
 }

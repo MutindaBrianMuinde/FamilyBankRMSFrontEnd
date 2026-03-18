@@ -62,9 +62,9 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
 
   subsidiaries: any[] = [];
   isLoading: boolean = true;
-
+  totalDataCount = 0;
   page: number = 0;
-  size: number = 200;
+  size: number = 10;
   sortBy: string = "id";
   direction: string = "desc";
 
@@ -97,13 +97,13 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
     direction: string
   ) {
     this.isLoading = true;
-    console.log('Loading all subsidiaries...');
 
     this.configService
       .getAllSubsidiaries(page, size, sortBy, direction)
       .subscribe({
         next: (res) => {
-          const allSubs = res.result?.data || res;
+          const allSubs = res.result?.data || res.result?.content || res;
+          this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? allSubs.length;
           this.subsidiaries = allSubs.filter((sub: any) => sub.status === true);
           this.isLoading = false;
         },
@@ -115,6 +115,12 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
           );
         }
       });
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;
+    this.getSubsidiaries(this.page, this.size, this.sortBy, this.direction);
   }
 
   onSearchSubs(searchTerm?: string): void {
@@ -151,9 +157,9 @@ export class SubsidiaryComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: any) => {
         if (!res) return;
-        console.log('Search results received:', res);
         const allSubs = res.data || [];
         this.subsidiaries = allSubs.filter((sub: any) => sub.status === true);
+        this.totalDataCount = res.totalItems ?? this.subsidiaries.length;
         this.isLoading = false;
         if (this.subsidiaries.length > 0) {
           this.snackbar.alertSuccess(res.message || 'Search completed successfully');
