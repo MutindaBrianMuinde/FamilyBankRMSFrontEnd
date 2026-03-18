@@ -34,7 +34,7 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
   sortBy = "id";
   sortDirection = "asc";
   columns = [

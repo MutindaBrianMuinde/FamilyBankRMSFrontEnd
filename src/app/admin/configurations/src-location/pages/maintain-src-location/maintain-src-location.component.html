@@ -3,14 +3,11 @@
     <!-- DYNAMIC TABLE -->
     <app-dynamic-tables [pageTitle]="'File Source'" [pageSubtitle]="'Manage system file sources'"
       [TableSubtitle]="'List of all configured file sources in the system.'" [addButtonLabel]="'Add File Source'"
-      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_SOURCE" searchPlaceholder="Search file sources..." [columns]="columns" [data]="fileSources"
-      [actions]="actions" (add)="addFileSource()" (search)="onSearch($event)" [serverSideSearch]="true"
-      [pageSize]="10">
+      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_FILE_SOURCE"
+      searchPlaceholder="Search file sources..." [columns]="columns" [data]="fileSources"
+      [actions]="actions" [isLoading]="isLoading" (add)="addFileSource()" (search)="onSearch($event)"
+      [serverSideSearch]="true" [totalDataCount]="totalDataCount" [pageSize]="pageSize"
+      (paginationChange)="pageChangeEvent($event)">
     </app-dynamic-tables>
-
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-    </div>
   </div>
 </section>

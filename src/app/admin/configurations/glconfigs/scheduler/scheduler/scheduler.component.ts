@@ -83,10 +83,10 @@ protected readonly PermissionsReference = PermissionsReference;
 
   isLoading: boolean = true;
   fileSchedulers: FileConfiguration[] = [];
-
+  totalDataCount = 0;
   private searchSubject = new Subject<string>();
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
   sortBy = "id";
   sortDirection = "asc";
 
@@ -121,9 +121,11 @@ protected readonly PermissionsReference = PermissionsReference;
   loadFileSchedulers(): void {
     this.isLoading = true;
 
-    this.configService.getAllSchedulerConfigs().subscribe({
+    this.configService.getAllSchedulerConfigs(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
       next: (res) => {
-        this.fileSchedulers = res.result?.data || res;
+        const rawData = res.result?.data || res.result?.content || res;
+        this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? rawData.length;
+        this.fileSchedulers = rawData;
         this.dataSource.data = this.fileSchedulers;
 
         setTimeout(() => {
@@ -150,6 +152,12 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   refresh(): void {
+    this.loadFileSchedulers();
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
+    this.pageSize = event.pageSize;
     this.loadFileSchedulers();
   }
 

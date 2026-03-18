@@ -93,26 +93,7 @@ const settlements = [
         ],
         submenu: [],
       },
-          {
-        path: "/admin/configurations/settlement/rate-maintenance",
-        title: "Rate Maintenance",
-        moduleName: "rate-maintenance",
-        iconType: "",
-        icon: "",
-        class: "ml-menu",
-        groupTitle: false,
-        badge: "",
-        badgeClass: "",
-        role: [""],
-        permissions: [
-          permissions.CREATE_SUBSIDIARY,
-          permissions.EDIT_SUBSIDIARY,
-          permissions.VIEW_SUBSIDIARY,
-          permissions.DELETE_SUBSIDIARY,
-          permissions.CREATE_MODULE_TYPE,
-        ],
-        submenu: [],
-      },
+       
           {
         path: "/admin/configurations/settlement/tariff-configs",
         title: "Tariff Configurations",
@@ -148,11 +129,7 @@ const settlements = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
     permissions: [
-      permissions.CREATE_FILE_SOURCE,
-      permissions.EDIT_FILE_SOURCE,
-      permissions.VIEW_FILE_SOURCE,
-      permissions.DELETE_FILE_SOURCE,
-      permissions.CREATE_MODULE_TYPE,
+      permissions.INITIALIZE_SETTLEMENT
     ],
 
     submenu: [],

@@ -3,14 +3,10 @@
     <!-- DYNAMIC TABLE -->
     <app-dynamic-tables [pageTitle]="'Tariffs'" [pageSubtitle]="'Manage system tariffs'"
       [TableSubtitle]="'List of all configured tariffs in the system.'" [addButtonLabel]="'Add Tariff'"
-      [showAddButton]="true" [buttonPermission]="permissionsReference.CREATE_TARIFF" searchPlaceholder="Search tariffs..." [columns]="columns" [data]="tariffs"
-      [actions]="actions" (add)="addTariff()" [serverSideSearch]="true" (search)="onSearchTariffs($event)"
-      [pageSize]="10">
+      [showAddButton]="true" [buttonPermission]="permissionsReference.CREATE_TARIFF"
+      searchPlaceholder="Search tariffs..." [columns]="columns" [data]="tariffs"
+      [actions]="actions" (add)="addTariff()" (search)="onSearchTariffs($event)"
+      [isLoading]="isLoading" [pageSize]="10">
     </app-dynamic-tables>
-
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-    </div>
   </div>
 </section>
