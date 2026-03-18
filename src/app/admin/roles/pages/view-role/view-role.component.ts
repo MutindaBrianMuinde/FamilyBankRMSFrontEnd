@@ -1,11 +1,12 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { RoleService } from '../../data/services/role.service';
 import { MatDialog } from '@angular/material/dialog';
 import { UpdateRoleComponent } from '../update-role/update-role.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-role',
@@ -14,6 +15,7 @@ import { UpdateRoleComponent } from '../update-role/update-role.component';
   styleUrl: './view-role.component.sass'
 })
 export class ViewRoleComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   role: any;
   loading = true;
@@ -49,8 +51,8 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          this.role = res;
-          this.buildView(res);
+          this.role = res?.role;
+          this.buildView(this.role);
           this.loading = false;
         },
         error: (err) => {
@@ -82,23 +84,41 @@ export class ViewRoleComponent implements OnInit, OnDestroy {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_ROLE,
         onClick: () => this.editRole(this.role.id)
       }
     ];
 
     this.tabs = [
       {
-        label: 'Access Rights',
+        label: 'Access Policies',
         icon: 'access_rights_icon.svg',
-        data: data.accessRights ?? [],
+        data: data.policyDetails ?? [],
         columns: [
-          { label: 'Name', field: 'name' },
-          { label: 'Access Code', field: 'accessRights' },
-          { label: 'Category', field: 'category' },
-          { label: 'Sub Category', field: 'subCategory' }
+          { label: 'Policy Name', field: 'policyName' },
+          { label: 'Policy Description', field: 'policyDescription' },
+        ],
+          actions: [
+          {
+            label: 'View',
+            icon: 'visibility',
+            permission: this.permissionsReference.VIEW_POLICY,
+            onClick: (row: any) => {
+              this.viewPolicy(row.id);},
+          }
         ]
       }
     ];
+  }
+
+  //temp view policy route
+  viewPolicy(policyId: number){
+    const navigationExtras: NavigationExtras = {
+      queryParams: {
+        id: policyId
+      }
+    }
+    this.router.navigate(["/admin/access-policies/view-access-policy"], navigationExtras);
   }
 
   back(): void {

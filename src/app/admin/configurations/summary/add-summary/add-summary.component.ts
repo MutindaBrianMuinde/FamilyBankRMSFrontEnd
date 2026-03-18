@@ -42,6 +42,18 @@ interface CalculationStep {
     computed_name: string;
 }
 
+type WorksheetCellKind = 'empty' | 'source' | 'formula';
+
+interface WorksheetCell {
+    address: string;
+    kind: WorksheetCellKind;
+    source?: string;
+    formula?: string;
+    outputName?: string;
+}
+
+type CalculationBuilderMode = 'grouped' | 'worksheet';
+
 @Component({
     selector: 'app-add-summary',
     templateUrl: './add-summary.component.html',
@@ -68,8 +80,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     // Dynamic Data
     availableStatuses: any[] = [];
     availableSources: string[] = [];
+    calculationBuilderMode: CalculationBuilderMode = 'worksheet';
     selectedGroupId: string | null = null;
     draftExpression: CalculationGroupNode;
+    worksheetColumns: string[] = ['A', 'B', 'C', 'D', 'E', 'F'];
+    worksheetRows: number[] = Array.from({ length: 16 }, (_, index) => index + 1);
+    worksheetCells: Record<string, WorksheetCell> = {};
+    selectedCellAddress: string = 'A1';
+    selectedCellFormula: string = '';
+    selectedCellOutputName: string = '';
 
     // UI Helpers
     isLoading: boolean = false;
@@ -92,7 +111,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     ];
 
     balanceColumns = [
-        { label: 'Type', field: 'displayType' },
+        { label: "#", field: "index" },
+        { label: 'Type', field: 'type' },
         { label: 'From', field: 'from' }
     ];
     balanceActions = [
@@ -101,6 +121,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     ];
 
     statusColumns = [
+        { label: "#", field: "index" },
         { label: 'Status Name', field: 'statusName' },
         { label: 'From', field: 'from' },
         { label: 'Include Pending', field: 'includePendingLabel' },
@@ -148,11 +169,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.calculationForm = this.fb.group({
             computed_name: ['', Validators.required]
         });
+
+        this.initializeWorksheet();
     }
 
     onNameInput(): void {
         this.calculationForm.get('computed_name')?.updateValueAndValidity();
         this.calculationForm.updateValueAndValidity({ emitEvent: true });
+        if (this.calculationBuilderMode === 'worksheet') {
+            this.applySelectedCellOutputName();
+        }
         this.cdr.detectChanges();
         this.saveDraft();
     }
@@ -371,18 +397,27 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                                 this.includeStatuses = false;
                             }
 
-                            if (tree.calculations) {
+                            if (tree.sheet) {
+                                this.calculationBuilderMode = 'worksheet';
+                                this.loadWorksheet(tree.sheet, tree.calculations || []);
+                            } else if (tree.calculations) {
+                                this.calculationBuilderMode = 'grouped';
                                 this.calculations = (tree.calculations || [])
                                     .map((c: any) => this.normalizeCalculation(c))
                                     .filter((c: CalculationStep | null): c is CalculationStep => !!c);
+                                this.buildWorksheetFromCalculations();
                             } else {
+                                this.calculationBuilderMode = 'grouped';
                                 this.reconstructCalculationsFromFlat(tree);
+                                this.buildWorksheetFromCalculations();
                             }
                         }
                         else if (Array.isArray(tree)) {
+                            this.calculationBuilderMode = 'grouped';
                             this.calculations = tree
                                 .map((c: any) => this.normalizeCalculation(c))
                                 .filter((c: CalculationStep | null): c is CalculationStep => !!c);
+                            this.buildWorksheetFromCalculations();
                         }
                     } catch (e) {
                         console.error('Error parsing computation tree', e);
@@ -414,6 +449,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             balances: this.balances,
             statuses: this.statuses,
             calculations: this.calculations,
+            calculationBuilderMode: this.calculationBuilderMode,
+            worksheetCells: this.worksheetCells,
+            selectedCellAddress: this.selectedCellAddress,
             currentStep: this.currentStep,
             includeBalances: this.includeBalances,
             includeStatuses: this.includeStatuses
@@ -438,12 +476,17 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 this.calculations = (draft.calculations || [])
                     .map((c: any) => this.normalizeCalculation(c))
                     .filter((c: CalculationStep | null): c is CalculationStep => !!c);
+                this.calculationBuilderMode = draft.calculationBuilderMode || 'worksheet';
+                this.loadWorksheet(
+                    { cells: draft.worksheetCells || {}, selectedCellAddress: draft.selectedCellAddress || 'A1' },
+                    this.calculations
+                );
                 this.currentStep = draft.currentStep || 1;
                 if (draft.includeBalances !== undefined) this.includeBalances = draft.includeBalances;
                 if (draft.includeStatuses !== undefined) this.includeStatuses = draft.includeStatuses;
 
                 this.updateAvailableSources();
-                this.resetCalculationForm();
+                this.syncSelectedCellEditor();
             } catch (e) {
                 console.error('Failed to load draft', e);
             }
@@ -639,6 +682,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     // --- Calculation Logic ---
     updateAvailableSources(): void {
+        const currentEditedName = this.isEditingCalculation && this.calculationBuilderMode === 'grouped'
+            ? (this.calculations[this.editedCalculationIndex]?.computed_name || '').trim()
+            : '';
+        const blockedNames = currentEditedName
+            ? this.getBlockedCalculationSourceNames(currentEditedName)
+            : new Set<string>();
+
         this.availableSources = [];
         this.balances.forEach(b => {
             this.availableSources.push(this.getBalanceSourceKey(b));
@@ -646,79 +696,145 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.statuses.forEach(s => {
             this.availableSources.push(this.getStatusSourceKey(s));
         });
-        // Include previously computed values from the current chain
         this.calculations.forEach(c => {
-            if (c.computed_name) {
-                this.availableSources.push(c.computed_name);
+            if (!c.computed_name) {
+                return;
             }
+
+            if (blockedNames.has(c.computed_name)) {
+                return;
+            }
+
+            this.availableSources.push(c.computed_name);
         });
     }
 
     addCalculation(): void {
-        this.calculationForm.get('computed_name')?.markAsTouched();
-        if (!this.isCalculationDraftValid()) {
+        if (this.calculationBuilderMode === 'grouped') {
+            this.saveGroupedCalculation();
+            return;
+        }
+
+        this.applySelectedCellOutputName();
+        this.refreshCalculationsFromWorksheet();
+
+        if (!this.hasNamedOutputs()) {
+            this.notificationService.alertError('Assign at least one output name to a worksheet cell');
+            return;
+        }
+
+        this.updateAvailableSources();
+        this.calculations = [...this.calculations];
+        this.cdr.detectChanges();
+        this.saveDraft();
+    }
+
+    setCalculationBuilderMode(mode: CalculationBuilderMode): void {
+        if (this.calculationBuilderMode === mode) {
+            return;
+        }
+
+        this.calculationBuilderMode = mode;
+
+        if (mode === 'worksheet') {
+            if (!this.hasWorksheetContent() && this.calculations.length > 0) {
+                this.buildWorksheetFromCalculations();
+            }
+            this.syncSelectedCellEditor();
+        } else {
+            this.resetGroupedDraft();
+        }
+
+        this.saveDraft();
+    }
+
+    private saveGroupedCalculation(): void {
+        const computedName = (this.calculationForm.get('computed_name')?.value || '').trim();
+        if (!computedName || !this.isValidExpressionGroup(this.draftExpression)) {
             this.notificationService.alertError('Build a valid grouped expression and assign a result name');
             return;
         }
 
         const newCalc: CalculationStep = {
             expression: this.cloneGroupNode(this.draftExpression),
-            computed_name: (this.calculationForm.get('computed_name')?.value || '').trim()
+            computed_name: computedName
         };
 
         if (this.isEditingCalculation) {
             this.calculations[this.editedCalculationIndex] = newCalc;
-            this.calculations = [...this.calculations];
-            this.isEditingCalculation = false;
-            this.editedCalculationIndex = -1;
         } else {
             this.calculations = [...this.calculations, newCalc];
         }
 
+        this.calculations = [...this.calculations];
+        this.isEditingCalculation = false;
+        this.editedCalculationIndex = -1;
+        this.buildWorksheetFromCalculations();
         this.updateAvailableSources();
-        this.resetCalculationForm();
+        this.resetGroupedDraft();
         this.cdr.detectChanges();
         this.saveDraft();
     }
 
     resetCalculationForm(): void {
+        this.initializeWorksheet();
         this.calculationForm.reset({ computed_name: '' });
-        this.draftExpression = this.createGroupNode();
-        this.selectedGroupId = this.draftExpression.id;
         this.calculationForm.get('computed_name')?.setValidators([Validators.required]);
         this.calculationForm.get('computed_name')?.updateValueAndValidity();
+        this.resetGroupedDraft();
+        this.updateAvailableSources();
     }
 
     editCalculation(calc: CalculationStep, index: number): void {
-        this.isEditingCalculation = true;
-        this.editedCalculationIndex = index;
-        this.calculationForm.patchValue({
-            computed_name: calc.computed_name || (calc as any).computedValueName || ''
-        });
-        this.draftExpression = this.cloneGroupNode(calc.expression);
-        this.selectedGroupId = this.draftExpression.id;
+        if (this.calculationBuilderMode === 'grouped') {
+            this.isEditingCalculation = true;
+            this.editedCalculationIndex = index;
+            this.calculationForm.patchValue({
+                computed_name: calc.computed_name || (calc as any).computedValueName || ''
+            });
+            this.draftExpression = this.cloneGroupNode(calc.expression);
+            this.selectedGroupId = this.draftExpression.id;
+            this.calculationForm.updateValueAndValidity();
+            this.updateAvailableSources();
+            this.cdr.detectChanges();
+            this.saveDraft();
+            return;
+        }
 
-        const nameControl = this.calculationForm.get('computed_name');
-        nameControl?.setValidators([Validators.required]);
-        nameControl?.updateValueAndValidity();
-        this.calculationForm.updateValueAndValidity();
-        this.cdr.detectChanges();
-        this.saveDraft();
+        const outputAddress = this.findOutputCellAddress(calc.computed_name);
+        if (outputAddress) {
+            this.selectCell(outputAddress);
+        }
     }
 
     removeCalculation(index: number): void {
-        this.calculations.splice(index, 1);
-        this.calculations = [...this.calculations];
-
-        // Reset edit mode if the currently edited item is removed
-        if (this.isEditingCalculation && this.editedCalculationIndex === index) {
-            this.isEditingCalculation = false;
-            this.editedCalculationIndex = -1;
-            this.resetCalculationForm();
-        } else if (this.isEditingCalculation && this.editedCalculationIndex > index) {
-            this.editedCalculationIndex--;
+        if (this.calculationBuilderMode === 'grouped') {
+            this.calculations.splice(index, 1);
+            this.calculations = [...this.calculations];
+            if (this.isEditingCalculation && this.editedCalculationIndex === index) {
+                this.isEditingCalculation = false;
+                this.editedCalculationIndex = -1;
+                this.resetGroupedDraft();
+            } else if (this.isEditingCalculation && this.editedCalculationIndex > index) {
+                this.editedCalculationIndex--;
+            }
+            this.buildWorksheetFromCalculations();
+            this.updateAvailableSources();
+            this.saveDraft();
+            return;
         }
 
+        const calculation = this.calculations[index];
+        if (!calculation) {
+            return;
+        }
+
+        const outputAddress = this.findOutputCellAddress(calculation.computed_name);
+        if (outputAddress) {
+            this.clearWorksheetDependencyChain(outputAddress);
+        }
+
+        this.refreshCalculationsFromWorksheet();
         this.updateAvailableSources();
         this.saveDraft();
     }
@@ -819,17 +935,30 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     clearExpressionDraft(): void {
-        this.resetCalculationForm();
+        if (this.calculationBuilderMode === 'grouped') {
+            this.resetGroupedDraft();
+        } else {
+            this.resetCalculationForm();
+        }
         this.saveDraft();
     }
 
     isCalculationDraftValid(): boolean {
-        const name = (this.calculationForm.get('computed_name')?.value || '').trim();
-        return !!name && this.isValidExpressionGroup(this.draftExpression);
+        if (this.calculationBuilderMode === 'grouped') {
+            const name = (this.calculationForm.get('computed_name')?.value || '').trim();
+            return !!name && this.isValidExpressionGroup(this.draftExpression);
+        }
+
+        return this.worksheetOutputCells.length > 0;
     }
 
     formatCalculationExpression(calc: CalculationStep): string {
-        return this.formatExpressionGroup(calc.expression);
+        if (this.calculationBuilderMode === 'grouped') {
+            return this.formatExpressionGroup(calc.expression);
+        }
+
+        const outputAddress = this.findOutputCellAddress(calc.computed_name);
+        return outputAddress ? `${outputAddress} ${this.getCellFormulaPreview(outputAddress)}` : this.formatExpressionGroup(calc.expression);
     }
 
     onSubmit(): void {
@@ -838,8 +967,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
+        this.applySelectedCellOutputName();
+        this.refreshCalculationsFromWorksheet();
+
         if (this.calculations.length === 0) {
-            this.notificationService.alertError('At least one calculation is required');
+            this.notificationService.alertError('At least one named worksheet output is required');
             return;
         }
 
@@ -849,6 +981,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
             summaryComputationTree: {
                 version: 2,
+                sheet: this.serializeWorksheet(),
                 calculations: this.serializeCalculations()
             },
             customBalances: this.buildCustomBalancesPayload(),
@@ -1272,6 +1405,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         return `calc_${Math.random().toString(36).slice(2, 10)}`;
     }
 
+    private resetGroupedDraft(): void {
+        this.draftExpression = this.createGroupNode();
+        this.selectedGroupId = this.draftExpression.id;
+        this.calculationForm.patchValue({ computed_name: '' }, { emitEvent: false });
+    }
+
     private cloneGroupNode(group: CalculationGroupNode): CalculationGroupNode {
         return {
             id: group.id || this.createNodeId(),
@@ -1385,7 +1524,631 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }).join(' ');
     }
 
+    private getBlockedCalculationSourceNames(rootName: string): Set<string> {
+        const blocked = new Set<string>();
+        if (!rootName) {
+            return blocked;
+        }
+
+        blocked.add(rootName);
+
+        this.calculations.forEach((calculation) => {
+            if (!calculation.computed_name || calculation.computed_name === rootName) {
+                return;
+            }
+
+            if (this.expressionReferencesCalculation(calculation.expression, rootName, new Set<string>())) {
+                blocked.add(calculation.computed_name);
+            }
+        });
+
+        return blocked;
+    }
+
+    private expressionReferencesCalculation(
+        group: CalculationGroupNode,
+        targetName: string,
+        visited: Set<string>
+    ): boolean {
+        for (const item of group.items) {
+            if (item.type === 'source') {
+                if (item.source === targetName) {
+                    return true;
+                }
+
+                const referencedCalculation = this.calculations.find((calculation) => calculation.computed_name === item.source);
+                if (!referencedCalculation || visited.has(item.source)) {
+                    continue;
+                }
+
+                const nextVisited = new Set(visited);
+                nextVisited.add(item.source);
+
+                if (this.expressionReferencesCalculation(referencedCalculation.expression, targetName, nextVisited)) {
+                    return true;
+                }
+            }
+
+            if (item.type === 'group' && this.expressionReferencesCalculation(item, targetName, visited)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    get worksheetOutputCells(): WorksheetCell[] {
+        return Object.values(this.worksheetCells)
+            .filter((cell) => !!cell.outputName)
+            .sort((a, b) => a.address.localeCompare(b.address, undefined, { numeric: true }));
+    }
+
+    selectCell(address: string): void {
+        this.selectedCellAddress = this.normalizeWorksheetAddress(address);
+        this.syncSelectedCellEditor();
+    }
+
+    allowWorksheetDrop(event: DragEvent): void {
+        event.preventDefault();
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'copy';
+        }
+    }
+
+    onWorksheetCellDrop(event: DragEvent, address: string): void {
+        event.preventDefault();
+        const raw = event.dataTransfer?.getData('application/json');
+        if (!raw) return;
+
+        try {
+            const payload = JSON.parse(raw);
+            if (payload?.type === 'source' && payload.value) {
+                this.setCellSource(address, payload.value);
+            }
+        } catch (error) {
+            console.error('Failed to parse worksheet drag payload', error);
+        }
+    }
+
+    placeSourceInSelectedCell(source: string): void {
+        this.setCellSource(this.selectedCellAddress, source);
+    }
+
+    setCellSource(address: string, source: string): void {
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        const cell = this.getWorksheetCell(normalizedAddress);
+        cell.kind = 'source';
+        cell.source = source;
+        delete cell.formula;
+        this.selectCell(normalizedAddress);
+        this.refreshCalculationsFromWorksheet();
+        this.saveDraft();
+    }
+
+    applyFormulaToSelectedCell(): void {
+        const formula = (this.selectedCellFormula || '').trim();
+        if (!formula) {
+            this.notificationService.alertError('Enter a formula such as =A1-(B1+C1)');
+            return;
+        }
+
+        if (!formula.startsWith('=')) {
+            this.notificationService.alertError('Formulas must start with =');
+            return;
+        }
+
+        try {
+            this.parseFormulaToExpression(formula, new Set<string>());
+        } catch (error: any) {
+            this.notificationService.alertError(error?.message || 'Invalid formula');
+            return;
+        }
+
+        const cell = this.getWorksheetCell(this.selectedCellAddress);
+        cell.kind = 'formula';
+        cell.formula = formula;
+        delete cell.source;
+        this.refreshCalculationsFromWorksheet();
+        this.saveDraft();
+    }
+
+    clearSelectedWorksheetCell(): void {
+        const current = this.getWorksheetCell(this.selectedCellAddress);
+        this.worksheetCells[this.selectedCellAddress] = this.createEmptyWorksheetCell(current.address);
+        this.syncSelectedCellEditor();
+        this.refreshCalculationsFromWorksheet();
+        this.updateAvailableSources();
+        this.saveDraft();
+    }
+
+    removeWorksheetOutput(address: string): void {
+        this.clearWorksheetDependencyChain(address);
+        this.refreshCalculationsFromWorksheet();
+        this.updateAvailableSources();
+        this.saveDraft();
+    }
+
+    getWorksheetCellDisplay(address: string): string {
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        const cell = this.getWorksheetCell(normalizedAddress);
+        if (this.extractWorksheetColumn(address) === 'A') {
+            if (cell.outputName) return cell.outputName;
+            if (cell.kind === 'source' && cell.source) return this.formatSource(cell.source);
+            if (cell.kind === 'formula' && cell.formula) return this.selectedCellAddress === normalizedAddress ? cell.formula : 'Formula';
+            return '';
+        }
+        if (this.extractWorksheetColumn(address) !== 'D') {
+            return '';
+        }
+        if (cell.kind === 'source' && cell.source) {
+            return this.formatSampleValue(this.getSampleValueForSource(cell.source));
+        }
+        if (cell.kind === 'formula' && cell.formula) {
+            return this.formatSampleValue(this.evaluateFormulaPreview(normalizedAddress, new Set<string>()));
+        }
+        return '';
+    }
+
+    getWorksheetCellCaption(address: string): string {
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        const cell = this.getWorksheetCell(normalizedAddress);
+
+        if (cell.outputName || cell.kind === 'source' || (cell.kind === 'formula' && !!cell.formula)) {
+            return '';
+        }
+
+        if (this.extractWorksheetColumn(address) === 'A') {
+            return 'Label';
+        }
+        if (this.extractWorksheetColumn(address) === 'D') {
+            return 'Drop value or add formula';
+        }
+        return '';
+    }
+
+    getWorksheetCellClasses(address: string): string {
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        const cell = this.getWorksheetCell(normalizedAddress);
+        if (this.extractWorksheetColumn(address) !== 'A' && this.extractWorksheetColumn(address) !== 'D') {
+            return 'border-gray-100 bg-gray-50/40';
+        }
+        if (this.selectedCellAddress === normalizedAddress) {
+            return 'border-[#00A5E4] bg-cyan-50 shadow-sm';
+        }
+        if (cell.outputName) {
+            return 'border-emerald-300 bg-emerald-50';
+        }
+        if (cell.kind === 'formula') {
+            return 'border-blue-200 bg-blue-50';
+        }
+        if (cell.kind === 'source') {
+            return 'border-amber-200 bg-amber-50';
+        }
+        return 'border-gray-200 bg-white';
+    }
+
+    getCellFormulaPreview(address: string): string {
+        const cell = this.getWorksheetCell(this.normalizeWorksheetAddress(address));
+        return cell.formula || '';
+    }
+
+    hasNamedOutputs(): boolean {
+        return this.worksheetOutputCells.length > 0;
+    }
+
+    private hasWorksheetContent(): boolean {
+        return Object.values(this.worksheetCells).some((cell) => cell.kind !== 'empty' || !!cell.outputName);
+    }
+
+    private initializeWorksheet(): void {
+        this.worksheetCells = {};
+        for (const row of this.worksheetRows) {
+            for (const column of this.worksheetColumns) {
+                const address = `${column}${row}`;
+                this.worksheetCells[address] = this.createEmptyWorksheetCell(address);
+            }
+        }
+        this.selectedCellAddress = 'D1';
+        this.selectedCellFormula = '';
+        this.selectedCellOutputName = '';
+    }
+
+    private createEmptyWorksheetCell(address: string): WorksheetCell {
+        return { address, kind: 'empty' };
+    }
+
+    private getWorksheetCell(address: string): WorksheetCell {
+        if (!this.worksheetCells[address]) {
+            this.worksheetCells[address] = this.createEmptyWorksheetCell(address);
+        }
+        return this.worksheetCells[address];
+    }
+
+    private syncSelectedCellEditor(): void {
+        const cell = this.getWorksheetCell(this.selectedCellAddress);
+        this.selectedCellFormula = cell.formula || '';
+        this.selectedCellOutputName = cell.outputName || '';
+        this.calculationForm.patchValue(
+            { computed_name: cell.outputName || '' },
+            { emitEvent: false }
+        );
+    }
+
+    private applySelectedCellOutputName(): void {
+        const outputName = (this.calculationForm.get('computed_name')?.value || '').trim();
+        const cell = this.getWorksheetCell(this.selectedCellAddress);
+        if (outputName) {
+            cell.outputName = outputName;
+        } else {
+            delete cell.outputName;
+        }
+        this.selectedCellOutputName = outputName;
+    }
+
+    private serializeWorksheet(): any {
+        return {
+            columns: this.worksheetColumns,
+            rows: this.worksheetRows,
+            selectedCellAddress: this.selectedCellAddress,
+            cells: Object.fromEntries(
+                Object.entries(this.worksheetCells)
+                    .filter(([, cell]) => cell.kind !== 'empty' || !!cell.outputName)
+                    .map(([address, cell]) => [
+                        address,
+                        {
+                            kind: cell.kind,
+                            source: cell.source || null,
+                            formula: cell.formula || null,
+                            outputName: cell.outputName || null
+                        }
+                    ])
+            )
+        };
+    }
+
+    private loadWorksheet(sheet: any, fallbackCalculations: CalculationStep[] = []): void {
+        this.initializeWorksheet();
+        const rawCells = sheet?.cells || {};
+
+        Object.entries(rawCells).forEach(([address, rawCell]: [string, any]) => {
+            const cell = this.getWorksheetCell(address);
+            cell.kind = rawCell?.kind || 'empty';
+            if (rawCell?.source) cell.source = rawCell.source;
+            if (rawCell?.formula) cell.formula = rawCell.formula;
+            if (rawCell?.outputName) cell.outputName = rawCell.outputName;
+        });
+
+        this.selectedCellAddress = this.normalizeWorksheetAddress(sheet?.selectedCellAddress || 'D1');
+
+        if (Object.keys(rawCells).length === 0 && fallbackCalculations.length > 0) {
+            this.calculations = fallbackCalculations;
+            this.buildWorksheetFromCalculations();
+        } else {
+            this.refreshCalculationsFromWorksheet();
+        }
+
+        this.syncSelectedCellEditor();
+    }
+
+    private buildWorksheetFromCalculations(): void {
+        this.initializeWorksheet();
+
+        const sourceCellMap = new Map<string, string>();
+        const outputCellMap = new Map<string, string>();
+        let nextRow = 1;
+
+        const nextAddress = () => {
+            const address = `D${nextRow}`;
+            nextRow++;
+            return address;
+        };
+
+        const ensureSourceAddress = (source: string): string => {
+            if (outputCellMap.has(source)) {
+                return outputCellMap.get(source) as string;
+            }
+
+            if (!sourceCellMap.has(source)) {
+                const address = nextAddress();
+                sourceCellMap.set(source, address);
+                this.setWorksheetCellSilently(address, {
+                    address,
+                    kind: 'source',
+                    source
+                });
+            }
+
+            return sourceCellMap.get(source) as string;
+        };
+
+        const expressionToFormula = (group: CalculationGroupNode): string => {
+            return '=' + group.items.map((item) => {
+                if (item.type === 'operator') return this.toFormulaOperator(item.operator);
+                if (item.type === 'group') return `(${expressionToFormula(item).replace(/^=/, '')})`;
+
+                return ensureSourceAddress(item.source);
+            }).join('');
+        };
+
+        this.calculations.forEach((calc) => {
+            const formula = expressionToFormula(calc.expression);
+            const address = nextAddress();
+            this.setWorksheetCellSilently(address, {
+                address,
+                kind: 'formula',
+                formula,
+                outputName: calc.computed_name
+            });
+            outputCellMap.set(calc.computed_name, address);
+        });
+
+        this.refreshCalculationsFromWorksheet();
+        this.syncSelectedCellEditor();
+    }
+
+    private setWorksheetCellSilently(address: string, partial: WorksheetCell): void {
+        this.worksheetCells[address] = {
+            address,
+            kind: partial.kind,
+            source: partial.source,
+            formula: partial.formula,
+            outputName: partial.outputName
+        };
+    }
+
+    private refreshCalculationsFromWorksheet(): void {
+        const nextCalculations: CalculationStep[] = [];
+        for (const cell of this.worksheetOutputCells) {
+            const calculation = this.convertOutputCellToCalculation(cell.address, cell.outputName || '', new Set<string>());
+            if (calculation) {
+                nextCalculations.push(calculation);
+            }
+        }
+        this.calculations = nextCalculations;
+    }
+
+    private convertOutputCellToCalculation(address: string, outputName: string, path: Set<string>): CalculationStep | null {
+        const expression = this.expressionFromCell(address, path);
+        if (!expression) return null;
+        return { computed_name: outputName, expression };
+    }
+
+    private expressionFromCell(address: string, path: Set<string>): CalculationGroupNode | null {
+        if (path.has(address)) {
+            throw new Error(`Circular reference detected at ${address}`);
+        }
+
+        const cell = this.getWorksheetCell(address);
+        if (cell.kind === 'source' && cell.source) {
+            return this.createGroupNode([this.createSourceNode(cell.source)]);
+        }
+
+        if (cell.kind === 'formula' && cell.formula) {
+            const nextPath = new Set(path);
+            nextPath.add(address);
+            return this.parseFormulaToExpression(cell.formula, nextPath);
+        }
+
+        return null;
+    }
+
+    private parseFormulaToExpression(formula: string, path: Set<string>): CalculationGroupNode {
+        const tokens = this.tokenizeFormula(formula);
+        let index = 0;
+
+        const parseExpression = (): CalculationGroupNode => {
+            let left = parseTerm();
+            while (index < tokens.length && (tokens[index] === '+' || tokens[index] === '-')) {
+                const operator = tokens[index++] as '+' | '-';
+                const right = parseTerm();
+                left = this.createGroupNode([
+                    ...left.items,
+                    this.createOperatorNode(operator === '+' ? 'plus' : 'minus'),
+                    right.items.length === 1 && right.items[0].type === 'source' ? right.items[0] : right
+                ]);
+            }
+            return left;
+        };
+
+        const parseTerm = (): CalculationGroupNode => {
+            let left = parseFactor();
+            while (index < tokens.length && (tokens[index] === '*' || tokens[index] === '/')) {
+                const operator = tokens[index++] as '*' | '/';
+                const right = parseFactor();
+                left = this.createGroupNode([
+                    ...left.items,
+                    this.createOperatorNode(operator === '*' ? 'multiple' : 'divide'),
+                    right.items.length === 1 && right.items[0].type === 'source' ? right.items[0] : right
+                ]);
+            }
+            return left;
+        };
+
+        const parseFactor = (): CalculationGroupNode => {
+            const token = tokens[index++];
+            if (!token) throw new Error('Unexpected end of formula');
+
+            if (token === '(') {
+                const expression = parseExpression();
+                if (tokens[index++] !== ')') {
+                    throw new Error('Missing closing bracket in formula');
+                }
+                return expression;
+            }
+
+            if (/^[A-Z]+\d+$/.test(token)) {
+                const refCell = this.getWorksheetCell(token);
+                if (refCell.kind === 'empty') {
+                    throw new Error(`Cell ${token} is empty`);
+                }
+
+                if (refCell.outputName) {
+                    return this.createGroupNode([this.createSourceNode(refCell.outputName)]);
+                }
+
+                const referencedExpression = this.expressionFromCell(token, path);
+                if (!referencedExpression) {
+                    throw new Error(`Cell ${token} cannot be resolved`);
+                }
+                return referencedExpression;
+            }
+
+            throw new Error(`Unsupported token ${token}`);
+        };
+
+        const expression = parseExpression();
+        if (index < tokens.length) {
+            throw new Error('Invalid trailing formula content');
+        }
+
+        return expression;
+    }
+
+    private tokenizeFormula(formula: string): string[] {
+        const normalized = formula.trim().replace(/^=/, '').replace(/\s+/g, '');
+        const tokens = normalized.match(/[A-Z]+\d+|[()+\-*/]/g);
+        if (!tokens || tokens.join('') !== normalized) {
+            throw new Error('Formula may only contain cell references, brackets, and + - * /');
+        }
+        return tokens;
+    }
+
+    private evaluateFormulaPreview(address: string, path: Set<string>): number {
+        if (path.has(address)) {
+            return 0;
+        }
+
+        const cell = this.getWorksheetCell(address);
+        if (cell.kind === 'source' && cell.source) {
+            return this.getSampleValueForSource(cell.source);
+        }
+        if (cell.kind !== 'formula' || !cell.formula) {
+            return 0;
+        }
+
+        const tokens = this.tokenizeFormula(cell.formula);
+        let index = 0;
+        const nextPath = new Set(path);
+        nextPath.add(address);
+
+        const parseExpression = (): number => {
+            let value = parseTerm();
+            while (index < tokens.length && (tokens[index] === '+' || tokens[index] === '-')) {
+                const operator = tokens[index++];
+                const right = parseTerm();
+                value = operator === '+' ? value + right : value - right;
+            }
+            return value;
+        };
+
+        const parseTerm = (): number => {
+            let value = parseFactor();
+            while (index < tokens.length && (tokens[index] === '*' || tokens[index] === '/')) {
+                const operator = tokens[index++];
+                const right = parseFactor();
+                value = operator === '*' ? value * right : (right === 0 ? 0 : value / right);
+            }
+            return value;
+        };
+
+        const parseFactor = (): number => {
+            const token = tokens[index++];
+            if (token === '(') {
+                const value = parseExpression();
+                index++;
+                return value;
+            }
+            return /^[A-Z]+\d+$/.test(token) ? this.evaluateFormulaPreview(token, nextPath) : 0;
+        };
+
+        return parseExpression();
+    }
+
+    private getSampleValueForSource(source: string): number {
+        const normalized = (source || '').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        return Number((((normalized % 9000) + 1000) / 10).toFixed(2));
+    }
+
+    private formatSampleValue(value: number): string {
+        return Number.isFinite(value) ? value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    }
+
+    private findOutputCellAddress(outputName: string): string | null {
+        const match = Object.values(this.worksheetCells).find((cell) => cell.outputName === outputName);
+        return match?.address || null;
+    }
+
+    private clearWorksheetDependencyChain(rootAddress: string, visited: Set<string> = new Set<string>()): void {
+        const normalizedAddress = this.normalizeWorksheetAddress(rootAddress);
+        if (visited.has(normalizedAddress)) {
+            return;
+        }
+
+        visited.add(normalizedAddress);
+        const currentCell = this.getWorksheetCell(normalizedAddress);
+
+        const dependentAddresses = Object.values(this.worksheetCells)
+            .filter((cell) => cell.address !== normalizedAddress && cell.kind === 'formula' && !!cell.formula)
+            .filter((cell) => this.formulaReferencesAddress(cell.formula || '', normalizedAddress))
+            .map((cell) => cell.address);
+
+        const referencedAddresses = currentCell.kind === 'formula' && currentCell.formula
+            ? this.getFormulaReferencedAddresses(currentCell.formula)
+            : [];
+
+        for (const dependentAddress of dependentAddresses) {
+            this.clearWorksheetDependencyChain(dependentAddress, visited);
+        }
+
+        for (const referencedAddress of referencedAddresses) {
+            this.clearWorksheetDependencyChain(referencedAddress, visited);
+        }
+
+        this.worksheetCells[normalizedAddress] = this.createEmptyWorksheetCell(normalizedAddress);
+
+        if (this.selectedCellAddress === normalizedAddress) {
+            this.syncSelectedCellEditor();
+        }
+    }
+
+    private formulaReferencesAddress(formula: string, address: string): boolean {
+        try {
+            return this.tokenizeFormula(formula).includes(address);
+        } catch {
+            return false;
+        }
+    }
+
+    private getFormulaReferencedAddresses(formula: string): string[] {
+        try {
+            return this.tokenizeFormula(formula)
+                .filter((token) => /^[A-Z]+\d+$/.test(token))
+                .map((token) => this.normalizeWorksheetAddress(token));
+        } catch {
+            return [];
+        }
+    }
+
+    private normalizeWorksheetAddress(address: string): string {
+        const row = this.extractWorksheetRow(address);
+        return `D${row}`;
+    }
+
+    private extractWorksheetColumn(address: string): string {
+        const match = (address || '').match(/^[A-Z]+/i);
+        return (match?.[0] || '').toUpperCase();
+    }
+
+    private extractWorksheetRow(address: string): number {
+        const match = (address || '').match(/(\d+)$/);
+        return Number(match?.[1] || 1);
+    }
+
     private operatorSymbol(operator: CalculationOperatorValue): string {
         return operator === 'plus' ? '+' : operator === 'minus' ? '-' : operator === 'multiple' ? '×' : '÷';
+    }
+
+    private toFormulaOperator(operator: CalculationOperatorValue): string {
+        return operator === 'plus' ? '+' : operator === 'minus' ? '-' : operator === 'multiple' ? '*' : '/';
     }
 }

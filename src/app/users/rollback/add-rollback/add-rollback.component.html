@@ -41,62 +41,67 @@
 
           <div *ngIf="actionType === 'ADD'">
             <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date*</label>
-            <input
-              type="date"
-              formControlName="reconDate"
-              [max]="maxDate"
-              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
-              focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter"
-            />
+            <input type="date" formControlName="reconDate" [max]="maxDate" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+              focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
             <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
               class="text-red-600 text-xs mt-1">
               Recon Date is required
             </div>
           </div>
 
-          <div *ngIf="actionType === 'ADD' || actionType === 'UPDATE'">
-            <label class="block text-xs font-medium text-gray-600 mb-1">Reason*</label>
-            <textarea type="text"
-              formControlName="reason"
-              placeholder="Enter Reason" rows="3"
-              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 
-              focus:ring-1 focus:ring-blue-500 focus:border-blue-500 min-w-[635px]">
-            </textarea>
-            <div *ngIf="rollbackForm.get('reason')?.invalid && rollbackForm.get('reason')?.touched" 
+          <div *ngIf="actionType === 'ADD' || actionType === 'UPDATE'" class="md:col-span-2">
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              Reason*
+            </label>
+
+            <textarea formControlName="reason" placeholder="Enter Reason" rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
+           text-gray-900 placeholder-gray-400 
+           focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+           resize-y"></textarea>
+
+            <div *ngIf="rollbackForm.get('reason')?.invalid && rollbackForm.get('reason')?.touched"
               class="text-red-600 text-xs mt-1">
-              <span *ngIf="rollbackForm.get('reason')?.hasError('required')">Reason is required</span>
-              <span *ngIf="rollbackForm.get('reason')?.hasError('maxlength')">Maximum 500 characters allowed</span>
+              <span *ngIf="rollbackForm.get('reason')?.hasError('required')">
+                Reason is required
+              </span>
+              <span *ngIf="rollbackForm.get('reason')?.hasError('maxlength')">
+                Maximum 500 characters allowed
+              </span>
             </div>
           </div>
 
-          <div *ngIf="actionType === 'APPROVE' || actionType === 'REJECT'">
-            <label class="block text-xs font-medium text-gray-600 mb-1">Remarks*</label>
-            <textarea
-              type="text"
-              formControlName="remarks"
-              placeholder="Enter Remarks"
-              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 
-              focus:ring-1 focus:ring-blue-500 focus:border-blue-500 min-w-[635px]">
-            </textarea>
-            <div *ngIf="rollbackForm.get('remarks')?.invalid && rollbackForm.get('remarks')?.touched" 
+          <div *ngIf="actionType === 'APPROVE' || actionType === 'REJECT'" class="md:col-span-2">
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              Remarks*
+            </label>
+
+            <textarea formControlName="remarks" placeholder="Enter Remarks" rows="3" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md 
+           text-gray-900 placeholder-gray-400 
+           focus:ring-1 focus:ring-blue-500 focus:border-blue-500
+           resize-y"></textarea>
+
+            <div *ngIf="rollbackForm.get('remarks')?.invalid && rollbackForm.get('remarks')?.touched"
               class="text-red-600 text-xs mt-1">
-              <span *ngIf="rollbackForm.get('remarks')?.hasError('required')">Remarks is required</span>
-              <span *ngIf="rollbackForm.get('remarks')?.hasError('maxlength')">Maximum 500 characters allowed</span>
+              <span *ngIf="rollbackForm.get('remarks')?.hasError('required')">
+                Remarks is required
+              </span>
+              <span *ngIf="rollbackForm.get('remarks')?.hasError('maxlength')">
+                Maximum 500 characters allowed
+              </span>
             </div>
           </div>
         </div>
 
         <div class="flex justify-end gap-4 pt-2">
-          <button type="button" (click)="onClose()" class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition">
+          <button type="button" (click)="onClose()"
+            class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition">
             Cancel
           </button>
-          <button type="submit" (click)="onSubmit()"
-            [disabled]="loading || rollbackForm.invalid"
-            class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] 
+          <button type="submit" (click)="onSubmit()" [disabled]="loading || rollbackForm.invalid" class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] 
             disabled:opacity-50 disabled:cursor-not-allowed transition">
-            {{ actionType === "UPDATE" ? "Update" : 
-              actionType === "APPROVE" ? "Approve" : 
-              actionType === "REJECT" ? "Reject" : "Submit" }}
+            {{ actionType === "UPDATE" ? "Update" :
+            actionType === "APPROVE" ? "Approve" :
+            actionType === "REJECT" ? "Reject" : "Submit" }}
           </button>
         </div>
       </form>

@@ -26,92 +26,37 @@
         </p>
       </div>
       <div class="px-6 pb-6 space-y-6">
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">
-            Role Name*
-          </label>
-          <input type="text" [(ngModel)]="roleName" [readonly]="!!rolesData" placeholder="Enter role name" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+        <form [formGroup]="roleForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <!-- Role Name -->
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              Role Name*
+            </label>
+            <input type="text" formControlName="roleName"  placeholder="Enter role name" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
                    text-gray-900 placeholder-gray-400
                    focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="border border-gray-200 rounded-md">
-            <div class="px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-700">
-              Selection Tree
-            </div>
-
-            <div class="p-4 max-h-[350px] overflow-auto hide-scrollbar">
-              <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" class="space-y-0.5">
-                <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle>
-                  <div class="pl-12 flex items-center gap-2">
-                    <mat-checkbox [checked]="selection.isSelected(node.accessRight?.accessRights)"
-                      (change)="childChanged(node)" [disabled]="function_type === 'VIEW'">
-                    </mat-checkbox>
-                    <span class="w-36">{{ node.name }}</span>
-                  </div>
-                </mat-tree-node>
-                <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChild">
-                  <div class="flex items-center gap-2 cursor-pointer" (click)="treeControl.toggle(node)">
-                    <mat-icon class="text-gray-400 text-base">
-                      {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}
-                    </mat-icon>
-                    <mat-checkbox (change)="selectAllByCategoryOrSubCategory(node, $event)"
-                      [checked]="selectionMap.get(node.name)?.selected.selected.length === selectionMap.get(node.name)?.total"
-                      [disabled]="function_type === 'VIEW'">
-                      {{ node.name }}
-                    </mat-checkbox>
-                  </div>
-
-                  <div *ngIf="treeControl.isExpanded(node)" class="pl-6 space-y-0.5">
-                    <ng-container *ngFor="let child of node.children">
-                      <div *ngIf="child.children?.length" class="space-y-1">
-                        <div class="flex items-center gap-2 cursor-pointer" (click)="treeControl.toggle(child)">
-                          <mat-icon class="text-gray-400 text-base">
-                            {{ treeControl.isExpanded(child) ? 'expand_more' : 'chevron_right' }}
-                          </mat-icon>
-                          <mat-checkbox (change)="selectAllByCategoryOrSubCategory(child, $event)"
-                            [checked]="selectionMap.get(child.name)?.selected.selected.length === selectionMap.get(child.name)?.total"
-                            [disabled]="function_type === 'VIEW'">
-                            {{ child.name }}
-                          </mat-checkbox>
-                        </div>
-                        <div *ngIf="treeControl.isExpanded(child)" class="grid grid-cols-2 pl-15">
-                          <div *ngFor="let leaf of child.children" class="flex items-center">
-                            <mat-checkbox [checked]="selection.isSelected(leaf.accessRight?.accessRights)"
-                              (change)="childChanged(leaf)" [disabled]="function_type === 'VIEW'"
-                              name="{{child.name}}-group" class="accent-[#2A5CAA]">
-                            </mat-checkbox>
-                            <span class="w-36 text-sm">{{ leaf.name }}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </ng-container>
-                  </div>
-                </mat-nested-tree-node>
-
-              </mat-tree>
-            </div>
           </div>
-          <div class="border border-gray-200 rounded-md">
-            <div class="px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-700">
-              Selected Privileges
-            </div>
-
-            <div class="p-3 max-h-[350px] overflow-auto hide-scrollbar">
-              <mat-chip-listbox class="flex flex-wrap gap-2">
-                <mat-chip *ngFor="let each of selection.selected" [removable]="function_type !== 'VIEW'"
-                  class="text-xs rounded-full">
-                  {{ nodesDict[each]?.name }}
-
-                  <button *ngIf="function_type !== 'VIEW'" matChipRemove (click)="removeSelected(each)"
-                    class="ml-1 text-red-500">
-                    <mat-icon class="text-sm">cancel</mat-icon>
-                  </button>
-                </mat-chip>
-              </mat-chip-listbox>
-            </div>
+          <!-- Role Description -->
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">
+              Role Description*
+            </label>
+            <input type="text" formControlName="roleDescription" 
+              placeholder="Enter role description" class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md
+                   text-gray-900 placeholder-gray-400
+                   focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
           </div>
+        </form>
+
+        <div class="policies-table-section">
+          <app-dynamic-tables-inbuilt-search [pageTitle]="'Access Policies'"
+            [TableSubtitle] [TableSubtitle]="'List of all access policies'" [columns]="accessPoliciesTableColumns"
+            (selectionChange)="handleAccessPolicySelection($event)" [data]="filteredAccessPolicies" [actions]="[]" [selectedData]="selectedPolicies"
+            [showSearch]="true" (search)="searchAccessPolicies($event)" [buttons]="[]" [showExcel]="false"
+            [showPdf]="false" [showAddButton]="false"></app-dynamic-tables-inbuilt-search>
         </div>
+
         <div class="flex justify-end gap-4 pt-4">
           <button routerLink="/admin/roles/view" class="w-32 h-10 text-sm font-medium
                    text-red-500 border border-blue-600
@@ -120,7 +65,7 @@
           </button>
 
           <button *ngIf="function_type !== 'VIEW'" (click)="onSubmit()"
-            [disabled]="!roleName || selection.selected.length === 0 || loading" class="w-32 h-10 text-sm font-medium text-white
+            [disabled]="roleForm.invalid || loading" class="w-32 h-10 text-sm font-medium text-white
                    bg-[#00A5E4] rounded-md
                    hover:bg-[#2A5CAA]
                    disabled:opacity-50 disabled:cursor-not-allowed transition">

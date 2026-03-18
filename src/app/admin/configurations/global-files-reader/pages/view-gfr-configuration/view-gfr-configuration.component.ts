@@ -7,6 +7,7 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfigshandlerService } from '../../../glconfigs/services/configshandler.service';
 import { GfrService } from '../../gfr.service';
 import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-gfr-configuration',
@@ -15,6 +16,7 @@ import { ViewTab } from 'src/app/shared/components/view-details/view-details.com
   standalone: false
 })
 export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private destroy$ = new Subject<void>();
 
   gfr!: any;
@@ -172,7 +174,11 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
     ];
 
     this.entityActions = [
-      { label: 'Edit', icon: 'edit.svg', onClick: () => this.editGFR() }
+      { 
+        label: 'Edit', 
+        icon: 'edit.svg', 
+        permission: this.permissionsReference.EDIT_GLOBAL_FILE_READER,
+        onClick: () => this.editGFR() }
     ];
   }
 

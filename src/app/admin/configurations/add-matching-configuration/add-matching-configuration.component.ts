@@ -15,6 +15,7 @@ import {
 } from "../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface ModuleType {
   id: number;
@@ -78,6 +79,7 @@ interface ChargeIdentifierDisplay extends ChargeIdentifier {
   styleUrls: ['./add-matching-configuration.component.scss']
 })
 export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   step1Form: FormGroup;
   ruleForm: FormGroup;
   pairIdentifierForm: FormGroup;
@@ -173,7 +175,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   isEditingDuplicate = false;
   isEditingCharge = false;
   ruleColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Rule Name", field: "matchingRuleName" },
     {
       label: "Source Column",
@@ -202,7 +204,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Priority", field: "priority" },
   ];
   pairColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     {
       label: "Source Column",
       field: "sourceColumnDisplay",
@@ -229,7 +231,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Group", field: "group" },
   ];
   duplicateColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     {
       label: "Source Columns",
       field: "sourceColumnsDisplay",
@@ -242,7 +244,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     },
   ];
   chargeColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     // { label: "Charge ID", field: "id"},
     // { label: "GL Maintenance ID", field: "glMaintenanceId" },
     { label: "GL Account", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },

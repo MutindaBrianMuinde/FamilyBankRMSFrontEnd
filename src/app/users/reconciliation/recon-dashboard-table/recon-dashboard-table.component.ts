@@ -23,7 +23,7 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 interface VerifyResponse {
   data: {
     statusCode: number;
@@ -43,6 +43,7 @@ export interface ModuleTypeOption {
   styleUrl: './recon-dashboard-table.component.sass'
 })
 export class ReconDashboardTableComponent implements OnChanges {
+  protected readonly PermissionsReference = PermissionsReference;
   @Input() moduleMode = "";
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
