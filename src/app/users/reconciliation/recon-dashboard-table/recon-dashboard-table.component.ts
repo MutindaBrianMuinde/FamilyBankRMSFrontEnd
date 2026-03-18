@@ -518,6 +518,22 @@ export class ReconDashboardTableComponent implements OnChanges {
     };
   }
 
+  getBoolBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'true') {
+      return {
+        text: 'Yes',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      }
+    }
+    if (status === false || status === 0 || value === 'false') {
+      return {
+        text: 'No',
+        class: 'text-white bg-[#2A5CAA]'
+      }
+    }
+  }
+
   getActionLabel(icon: string): string {
     const map: Record<string, string> = {
       visibility: 'View',

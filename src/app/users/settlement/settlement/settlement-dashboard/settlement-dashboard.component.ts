@@ -15,6 +15,7 @@ import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/se
 import { ServiceService, SourceCategory } from 'src/app/users/services/service.service';
 import { TransactionProfileComponent } from 'src/app/users/reconciliation/transaction-profile/transaction-profile.component';
 import { ReconDashboardTableComponent } from 'src/app/users/reconciliation/recon-dashboard-table/recon-dashboard-table.component';
+import { SettlementService } from '../../services/settlement-service';
 
 interface Card {
   title: string;
@@ -22,15 +23,6 @@ interface Card {
   count: number;
   icon: string;
   statusKey?: string;
-}
-
-export enum ReconType {
-  MOBILE = 'Mobile',
-  NOSTROS = 'Nostros',
-  CARDS = 'Cards',
-  IMTS = 'IMTS',
-  ATM = 'ATM',
-  CONTROLLED = 'Controlled'
 }
 
 interface Session {
@@ -75,7 +67,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
-    reconType: new FormControl("", Validators.required),
+    // reconType: new FormControl("", Validators.required),
     sessionId: new FormControl("")
   });
 
@@ -95,8 +87,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   selectedModuleTypeId!: number;
   selectedSessionId!: number;
   moduleTypeName: string = ''
-  reconTypes: ReconType[] = Object.values(ReconType);
-  ReconType = ReconType;
+  // reconTypes: ReconType[] = Object.values(ReconType);
+  // ReconType = ReconType;
 
   actions = [
     {
@@ -122,7 +114,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   sortBy = "id";
   direction = "asc";
 
-  selectedReconType: string = '';
   moduleTypes: ModuleType[] = [];
   sessions: any[] = [];
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
@@ -217,7 +208,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
 
   // Define variables to hold data
-  reconType: string | undefined;
+  // reconType: string | undefined;
   moduleName: string | undefined;
   reconDate: string | undefined;
 
@@ -227,6 +218,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     private dialog: MatDialog,
     private reconService: ServiceService,
     private reconciliationService: ReconService,
+    private settlementService: SettlementService,
     private configService: ConfigshandlerService,
     private tokenStorageService: TokenStorageService,
     private _datePipe: DatePipe,
@@ -242,7 +234,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.dateForm = new FormGroup({
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
-      reconType: new FormControl("", Validators.required),
+      // reconType: new FormControl("", Validators.required),
       sessionId: new FormControl("") // optional by default
     });
 
@@ -453,66 +445,63 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       .trim();
   }
 
-  onReconTypeChange(value: string): void {
-    this.selectedReconType = value;
+  // onReconTypeChange(value: string): void {
+  //   this.selectedModuleType = value;
+  // }
+
+  initSettlement(): void {
+  this.isLoading = true;
+
+  const rawDate = this.dateForm.get('reconDate')?.value;
+  const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+  const sessionId = this.dateForm.get('sessionId')?.value;
+
+  console.log('Initiating settlement for date:', rawDate, 'moduleTypeId:', moduleTypeId, 'sessionId:', sessionId);
+
+  const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+
+  // If module requires sessions, ensure session is selected
+  if (selectedModule?.hasSessions && !sessionId) {
+    this.isLoading = false;
+    this.snackbar.alertError(
+      `This module requires a session. Available sessions: ${selectedModule.sessions
+        .map(s => `${s.id}=${s.sessionName}`)
+        .join(', ')}`
+    );
+    return;
   }
 
-  initReconDate(): void {
-    this.isLoading = true;
+  const settlementDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+  const payload: any = {
+    moduleTypeId: Number(moduleTypeId),
+    settlementDate
+  };
 
-    const rawDate = this.dateForm.get('reconDate')?.value;
-    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-    const sessionId = this.dateForm.get('sessionId')?.value;
+  // Add sessionId if module requires it
+  if (selectedModule?.hasSessions && sessionId) {
+    payload.sessionId = Number(sessionId);
+  }
 
-    console.log('Initiating settlement for date:', rawDate, 'and moduleTypeId:', moduleTypeId, 'and sessionId', sessionId);
+  console.log('Settlement initiation payload:', payload);
 
-    // If module requires sessions, ensure session is selected
-    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
-    if (selectedModule?.hasSessions && !sessionId) {
+  this.settlementService.processSettlement(payload).subscribe({
+    next: (response) => {
       this.isLoading = false;
-      this.snackbar.alertError(
-        `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
+      console.log('Settlement initiation response:', response);
+      this.snackbar.showNotification(
+        response?.message || 'Settlement initiated successfully',
+        'snackbar-success'
       );
-      return;
+      this.runPostReconLoad();
+    },
+    error: (err) => {
+      this.isLoading = false;
+      console.error('Settlement initiation error:', err);
+      const message = err?.error?.message || err?.message || 'Failed to initiate settlement';
+      this.snackbar.alertError(message);
     }
-
-    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
-    this.currentSelectedDate = this.selectedProcessingDate;
-    this.selectedModuleTypeId = Number(moduleTypeId);
-
-    // Set selectedSessionId from form
-    if (sessionId) {
-      this.selectedSessionId = Number(sessionId);
-    }
-
-    const body: InitReconPayload = {
-      moduleTypeId: this.selectedModuleTypeId,
-      reconDate: this.selectedProcessingDate
-    };
-
-    if (selectedModule?.hasSessions && this.selectedSessionId) {
-      body.sessionId = this.selectedSessionId;
-    }
-
-    console.log('Settlement initiation body:', body);
-
-    this.reconService.initReconDate(body).subscribe({
-      next: (response) => {
-        this.isLoading = false;
-
-        console.log('Settlement initiation response:', response);
-        this.snackbar.showNotification(response?.message || 'Settlement initiated successfully', 'snackbar-success');
-        this.runPostReconLoad();
-      },
-      error: (err) => {
-        this.isLoading = false;
-
-        console.error('Settlement initiation error:', err);
-        const message = err?.error?.message || err?.message;
-        this.snackbar.alertError(message || 'Failed to initiate settlement');
-      }
-    });
-  }
+  });
+}
 
   getCheckedExists() {
     this.checkedExists = false;
@@ -1143,7 +1132,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       .fetchModules(params)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true && module.processType === 'SETTLEMENT')
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,

@@ -1,5 +1,5 @@
-// import { PermissionsReference } from "src/app/data/types/permissions-reference";
-// const  permissions = PermissionsReference
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+const  permissions = PermissionsReference
 const settlements = [
    
     {
@@ -13,7 +13,7 @@ const settlements = [
       badge: "",
       badgeClass: "",
       role: ["ROLE_SUPERUSER"],
-      // permissions: [permissions.GENERATE_REPORT],
+      permissions: [permissions.GENERATE_REPORT],
       subsidiary: [
         "AdminModule",
       ],
@@ -44,12 +44,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE
+        ],
         submenu: [],
       },
           {
@@ -63,12 +64,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
           {
@@ -82,33 +84,16 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
-          {
-        path: "/admin/configurations/settlement/rate-maintenance",
-        title: "Rate Maintenance",
-        moduleName: "rate-maintenance",
-        iconType: "",
-        icon: "",
-        class: "ml-menu",
-        groupTitle: false,
-        badge: "",
-        badgeClass: "",
-        role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
-        submenu: [],
-      },
+       
           {
         path: "/admin/configurations/settlement/tariff-configs",
         title: "Tariff Configurations",
@@ -120,12 +105,13 @@ const settlements = [
         badge: "",
         badgeClass: "",
         role: [""],
-        // permissions: [
-        //   permissions.CREATE_SUBSIDIARY,
-        //   permissions.EDIT_SUBSIDIARY,
-        //   permissions.VIEW_SUBSIDIARY,
-        //   permissions.DELETE_SUBSIDIARY,
-        // ],
+        permissions: [
+          permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
+        ],
         submenu: [],
       },
      ],
@@ -141,9 +127,11 @@ const settlements = [
     groupTitle: false,
     badge: "",
     badgeClass: "",
-    role: ["ROLE_SUPERUSER"],
-    // permissions: [Permissions.INITIALIZE_SETTLEMENT
-    // ],
+    role: ["ROLE_SUPERUSER", "All"],
+    permissions: [
+      permissions.INITIALIZE_SETTLEMENT
+    ],
+
     submenu: [],
   },
   ];

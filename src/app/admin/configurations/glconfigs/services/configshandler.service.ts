@@ -86,6 +86,7 @@ export class ConfigshandlerService {
   filescheduler_url = environment.apiUrl + "/api/v1/scheduler-configs";
   srclocation_url = environment.apiUrl + "/api/v1/source-locations";
   engine_url = environment.apiUrl + "/api/v1/recon/";
+  settlement_gl_config_url = environment.apiUrl + "/api/v1/settlement-gl-config";
 
   constructor(private http: HttpClient) { }
 
@@ -250,6 +251,12 @@ export class ConfigshandlerService {
     status: boolean;
   }): Observable<any> {
     return this.http.post<any>(`${this.moduleType_url}/create`, moduleData);
+  }
+  createRates(rateTypeData: {
+    moduleName: string;
+    status: boolean;
+  }): Observable<any> {
+    return this.http.post<any>(`${this.moduleType_url}/create`, rateTypeData);
   }
   getAllModuleTypes(
     page: number = 0,
@@ -466,12 +473,12 @@ export class ConfigshandlerService {
 
   /*******************************************============FILE CONFIGURATIONS SERVICE=======================**************************** */
   // File Configuration Methods
-  getAllFileConfigurations(): Observable<any> {
+  getAllFileConfigurations(page = 0, size = 10, sortBy = 'id', direction = 'asc'): Observable<any> {
     const params = new HttpParams()
-      .set('page', '0')
-      .set('size', '1000')
-      .set('sortBy', 'id')
-      .set('direction', 'asc');
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
     return this.http.get<any>(this.filesconfigs_url, { params });
   }
 
@@ -530,8 +537,13 @@ export class ConfigshandlerService {
     return this.http.get(`${this.filescheduler_url}/${id}`);
   }
 
-  getAllSchedulerConfigs(): Observable<any> {
-    return this.http.get(`${this.filescheduler_url}`);
+  getAllSchedulerConfigs(page = 0, size = 10, sortBy = 'id', direction = 'asc'): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+    return this.http.get(`${this.filescheduler_url}`, { params });
   }
 
   createSchedulerConfig(payload: any): Observable<any> {
@@ -554,12 +566,12 @@ export class ConfigshandlerService {
 
   /*******************************************============END OF FILE CONFIGURATIONS SERVICE=======================**************************** */
 
-  getAllFileSources(): Observable<any> {
+  getAllFileSources(page = 0, size = 10, sortBy = 'id', direction = 'desc'): Observable<any> {
     const params = new HttpParams()
-      .set('page', '0')
-      .set('size', '1000')
-      .set('sortBy', 'id')
-      .set('direction', 'desc');
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
 
     return this.http.get(`${this.srclocation_url}`, { params });
   }
@@ -667,6 +679,73 @@ export class ConfigshandlerService {
     return this.http.get<Columns[]>(`${this.engine_url}amount-columns`).pipe(map(columns => columns))
   }
 
+
+
+  //settelement gl configs
+
+  createSettlementGlConfig(data:any){
+  return this.http.post(`${this.settlement_gl_config_url}`,data)
+  }
+
+  updateSettlementGlConfig(id:number,data:any){
+  return this.http.put(`${this.settlement_gl_config_url}/${id}`,data)
+  }
+
+  getSettlementGlConfigById(id:number){
+  return this.http.get(`${this.settlement_gl_config_url}/${id}`)
+  }
+  // settlement gl configs
+
+  getSettlementGlConfigs(
+    page:number=0,
+    size:number=10,
+    sortBy:string="id",
+    direction:string="asc",
+    keyword?:string
+  ){
+    let params:any={
+      page,
+      size,
+      sortBy,
+      direction
+    }
+
+    if(keyword){
+      params.keyword=keyword
+    }
+
+    return this.http.get<any>(`${this.settlement_gl_config_url}`,{params})
+  }
+
+  getSettlementGlConfigsByApprovalStatus(
+    status:"APPROVED"|"PENDING"|"REJECTED",
+    page:number=0,
+    size:number=10,
+    sortBy:string="id",
+    direction:string="asc"
+  ){
+    const params={
+      status,
+      page,
+      size,
+      sortBy,
+      direction
+    }
+
+    return this.http.get<any>(
+      `${this.settlement_gl_config_url}/by-approval-status`,
+      {params}
+    )
+  }
+
+  approveSettlementGlConfig(id:number){
+    return this.http.post(`${this.settlement_gl_config_url}/approve/${id}`,{})
+  }
+
+  rejectSettlementGlConfig(id:number,reason:string){
+    const params=new HttpParams().set("reason",reason)
+    return this.http.post(`${this.settlement_gl_config_url}/reject/${id}`,{}, {params})
+  }
 
 }
 

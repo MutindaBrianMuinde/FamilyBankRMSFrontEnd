@@ -15,7 +15,8 @@ export enum ReconType {
   CARDS = 'CARDS',
   IMTS = 'IMTS',
   ATM = 'ATM',
-  CONTROLLED = 'CONTROLLED'
+  CONTROLLED = 'CONTROLLED',
+  PESALINK = 'PESALINK'
 }
 
 interface LookupItem {
