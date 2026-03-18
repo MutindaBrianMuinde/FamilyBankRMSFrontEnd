@@ -112,14 +112,14 @@ getAllBranches(
   }
 
 getBranchesByApprovalStatus(
-  approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED',
+  status: 'APPROVED' | 'PENDING' | 'REJECTED',
   page = 0,
   size = 100,
   sortBy = 'id',
   direction = 'desc'
 ): Observable<any> {
   const params = new HttpParams()
-    .set('approvalStatus', approvalStatus)
+    .set('status', status)
     .set('page', page)
     .set('size', size)
     .set('sortBy', sortBy)
@@ -159,13 +159,17 @@ updateBranch(id: number, data: any): Observable<any> {
   }
 
 
-   approveBranch(id: number): Observable<any> {
-    return this.http.put(`${this.branchesUrl}/${id}/verify`, { action: 'APPROVE' });
-  }
- 
-  rejectBranch(id: number, reason: string): Observable<any> {
-    return this.http.put(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT', reason });
-  }
+approveBranch(id: number): Observable<any> {
+  return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'APPROVE' }).pipe(
+    map(response => response?.result || response)
+  );
+}
+
+rejectBranch(id: number, reason: string): Observable<any> {
+  return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT', reason }).pipe(
+    map(response => response?.result || response)
+  );
+}
 
 
 
