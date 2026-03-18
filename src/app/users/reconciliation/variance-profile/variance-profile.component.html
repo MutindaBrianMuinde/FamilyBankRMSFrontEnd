@@ -59,7 +59,9 @@
                         <div 
                             class="flex justify-between items-center border-b border-gray-200 pb-2">
                             <span class="text-gray-700  text-sm sm:text-base">Has Statement Files</span>
-                            <span class="text-[#000000] font-semibold text-sm sm:text-base">{{varianceDetails?.hasMTs}}</span>
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center" 
+                            [ngClass]="getHasMTs(varianceDetails?.hasMTs).class">
+                            {{getHasMTs(varianceDetails?.hasStatementFiles).text}}</span>
                         </div>
 
                         <!--Right Details  -->

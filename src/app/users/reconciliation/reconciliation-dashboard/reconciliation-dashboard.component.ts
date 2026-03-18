@@ -151,9 +151,9 @@ protected readonly PermissionsReference = PermissionsReference;
   exceptionsStatusKey: string = 'Exception';
 
   //Multiple-GL Module Settings
-  multiGLModuleTabs: string[] = ['Variance','Reconciliation']
-  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'sourceVariance', 'destinationVariance', 'netComputedVariance'];
-  reconTabColumns: string[] = ['glName', 'glNumber', 'moduleTypeName']; //From this list, append reconstatuses + Actions
+  multiGLModuleTabs: string[] = ['Reconciliation']
+  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency','currentSourceClosingBal', 'currentDestinationClosingBal','netComputedVariance'];
+  reconTabColumns: string[] = ['glNumber', 'glName',  'matched', 'exceptions']; //From this list, append reconstatuses + Actions
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -185,13 +185,24 @@ protected readonly PermissionsReference = PermissionsReference;
     ageInDays: 'Aging',
     initiationTime: 'Initiation Time',
     completionTime: 'Completion Time',
+    glNumber: 'GL No',
+    hasMTs: 'Has Stmt Files',
+    statementAccountNumber: 'Stmt Acc No',
+    currentSourceClosingBal: 'Source Bal',
+    currentDestinationClosingBal: 'Destination Bal',
+    netComputedVariance: 'Net Variance',
+
   };
 
   columnTypes: { [key: string]: string } = {
     reconDate: 'date',
     tranAmount: 'amount',
     status: 'badge',
-    select: 'checkbox'
+    select: 'checkbox',
+    hasMTs: 'bool-badge',
+    currentSourceClosingBal: 'amount',
+    currentDestinationClosingBal: 'amount',
+    netComputedVariance: 'amount',
   };
 
   private readonly moduleCards: Record<string, () => Card[]> = {
@@ -1382,6 +1393,7 @@ protected readonly PermissionsReference = PermissionsReference;
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
+    this.isLoading = true
     //Create Variance Table Columns
     this.updateColumns(this.varianceTabColumns)
     this.displayedActions = []
@@ -1395,7 +1407,7 @@ protected readonly PermissionsReference = PermissionsReference;
         this.reconService.computeVariance(params)
           .pipe(takeUntil(this.subject))
       )
-
+      this.isLoading = false
       const rows = response?.entity ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
