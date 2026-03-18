@@ -4,7 +4,7 @@
     <app-dynamic-tables [pageTitle]="'Module types'" [pageSubtitle]="'Manage system module types'"
       [TableSubtitle]="'List of all configured module types in the system.'" [addButtonLabel]="'Add Module Type'"
       [showAddButton]="true" searchPlaceholder="Search module types..." [columns]="columns" [data]="moduleTypes"
-      [actions]="actions" (add)="addModuleType()" [serverSideSearch]="true" (search)="onSearch($event)"
+      [actions]="actions" [buttonPermission]="permissionsReference.CREATE_MODULE_TYPE" (add)="addModuleType()" [serverSideSearch]="true" (search)="onSearch($event)"
       [pageSize]="10">
     </app-dynamic-tables>
 

@@ -8,7 +8,7 @@ import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
-
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 export enum ReconType {
   MOBILE = 'MOBILE',
   NOSTROS = 'NOSTROS',
@@ -51,6 +51,7 @@ interface ModuleTypeData {
   styleUrls: ['./add-module-types.component.scss']
 })
 export class AddModuleTypesComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   moduleForm: FormGroup;
   
   // Recon Types

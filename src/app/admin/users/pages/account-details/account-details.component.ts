@@ -150,7 +150,7 @@ export class AccountDetailsComponent {
   buildView(user: any): void {
     this.leftColumnFields = [
       { label: 'Email', value: user.email },
-      { label: 'Username', value: user.firstName + ' ' + user.lastName },
+      { label: 'Role', value: user?.roles?.name },
     ];
 
     this.rightColumnFields = [
@@ -168,11 +168,6 @@ export class AccountDetailsComponent {
         onClick: () => this.editUser()
       }
     ];
-
-    const formattedRoles = (user.roles || []).map((r: any) => ({
-      name: r.name,
-      accessRights: r.accessRights.map((ar: any) => ar.name).join(', ')
-    }));
 
     this.tabs = [
       {

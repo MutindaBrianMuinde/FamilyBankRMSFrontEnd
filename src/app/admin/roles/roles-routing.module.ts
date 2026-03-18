@@ -3,29 +3,36 @@ import { RouterModule, Routes } from '@angular/router';
 import { AddRoleComponent } from './pages/add-role/add-role.component';
 import { RolesComponent } from './pages/roles/roles.component';
 import { ViewRoleComponent } from './pages/view-role/view-role.component';
+import { AuthGuard } from 'src/app/core/guard/auth.guard';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+
+const Permissions = PermissionsReference;
 
 const routes: Routes = [
   {
     path: "add",
     component: AddRoleComponent,
-    // canActivate: [RoutePrivilegeGuard],
-    // data: { requiredPrivilege: ["Create role"] },
+    canActivate: [AuthGuard],
+    data: { permissions: [Permissions.CREATE_ROLE] },
   },
    {
     path: "edit/:id",
     component: AddRoleComponent,
+    canActivate: [AuthGuard],
+    data: { permissions: [Permissions.EDIT_ROLE] },
+
   },
   {
     path: "view",
     component: RolesComponent,
-    // canActivate: [RoutePrivilegeGuard],
-    // data: { requiredPrivilege: ["View roles"] },
+    canActivate: [AuthGuard],
+    data: { permissions: [Permissions.VIEW_ROLE] },
   },
   {
     path: "view-role/:id",
     component: ViewRoleComponent,
-    // canActivate: [RoutePrivilegeGuard],
-    // data: { requiredPrivilege: ["View roles"] },
+    canActivate: [AuthGuard],
+    data: { permissions: [Permissions.VIEW_ROLE] },
   }
 ];
 

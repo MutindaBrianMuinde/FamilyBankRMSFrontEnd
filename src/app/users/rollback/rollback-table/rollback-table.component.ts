@@ -6,6 +6,7 @@ import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 export interface ModuleTypeOption {
   id: string  | null; 
@@ -19,6 +20,7 @@ export interface ModuleTypeOption {
   styleUrl: './rollback-table.component.sass',
 })
 export class RollbackTableComponent implements OnChanges, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
@@ -26,6 +28,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
+  @Input() buttonPermission: string = '';
   @Input() showAddButton = true;
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';

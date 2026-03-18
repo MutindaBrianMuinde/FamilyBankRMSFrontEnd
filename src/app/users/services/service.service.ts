@@ -1,6 +1,8 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Console } from 'console';
+import { Observable, catchError, map, tap, throwError } from 'rxjs';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { environment } from 'src/environments/environment';
 
 export enum AccountType {
@@ -99,8 +101,26 @@ export interface Column {
 export class ServiceService {
 
   constructor(
-    private _http: HttpClient
+    private _http: HttpClient,
+    private snackbar: SnackbarService
   ) { }
+
+   handleResponse({ showSuccess = true }: { showSuccess?: boolean; } = {}) {
+      return (source$: Observable<any>) =>
+        source$.pipe(
+          tap((response: any) => {
+            if (showSuccess && response) {
+              const successMsg = response.message ?? response?.result?.message ?? 'Success';
+              this.snackbar.alertSuccess(successMsg);
+            }
+          }),
+          catchError((error) => {
+            const errorMsg =  error?.error?.message ?? error?.message ?? 'Something went wrong';
+            this.snackbar.alertError(errorMsg);
+            return throwError(() => error);
+          })
+        );
+    }
 
   private draftKey = 'initiateReconDraft';
 
@@ -117,19 +137,19 @@ export class ServiceService {
 
   //Variance Services
   //Compute Variance 
-  public computeVariance(params: { moduleTypeId: any; date: any }): Observable<any> {
+  public computeVariance(params: { moduleTypeId: any; date: any }, showSuccess: boolean = true): Observable<any> {
     const url = `${environment.baseUrl}/api/v1/variance-calculation`;
 
     const httpParams = new HttpParams()
       .set('moduleTypeId', params.moduleTypeId)
       .set('date', params.date);
 
-    return this._http.post<any>(url, null, { params: httpParams });
+    return this._http.post<any>(url, null, { params: httpParams }).pipe(this.handleResponse({showSuccess}));
   }
   //Get Variance computed on specific Dates
-  public getVariancebyDate(params: { moduleTypeId: any, date: any, page: number, size: number }): Observable<any> {
+  public getVariancebyDate(params: { moduleTypeId: any, date: any, page: number, size: number }, showSuccess: boolean = true): Observable<any> {
     const url = `${environment.baseUrl}/api/v1/variance-calculation/fetch-by-date`
-    return this._http.get<any>(url, { params })
+    return this._http.get<any>(url, { params }).pipe(this.handleResponse({showSuccess}));
   }
 
   //Get Variance History

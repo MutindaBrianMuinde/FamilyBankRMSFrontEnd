@@ -19,7 +19,7 @@
         </button>
     </div>
 
-    <div class="relative w-full max-w-[200px] tailwind-only" *ngIf="showModuleTypeFilter">
+    <div class="relative w-full max-w-[pt-3] tailwind-only" *ngIf="showModuleTypeFilter">
         <div class="relative flex items-center">
             <input type="text" [formControl]="moduleControl" [matAutocomplete]="moduleAuto" (input)="onModuleInput($event)"
             (focus)="onModuleFocus()" (click)="onModuleFocus()" (keydown)="onModuleKeydown($event)" (blur)="onModuleBlur()"
@@ -43,7 +43,7 @@
         </mat-autocomplete>
     </div>
 
-    <ng-container>
+    <ng-container *appHasPermission="[PermissionsReference.VALIDATE_HTTUM]">
         <button (click)="validateHTTUM()" *ngIf="activeTab === 'Validate HTTUM'" [disabled]="!form"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
@@ -56,7 +56,7 @@
         </button>
     </ng-container>
 
-    <ng-container>
+    <ng-container *appHasPermission="[PermissionsReference.VERIFY_HTTUM]">
         <button 
             (click)="verifyHTTUM()" *ngIf="activeTab === 'Verify HTTUM'" [disabled]="!form"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
@@ -214,6 +214,13 @@
                                 <span *ngSwitchCase="'date'" class="text-center block">
                                     {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
                                 </span>
+
+                                <!-- Amount -->
+                                <ng-container *ngSwitchCase="'amount'">
+                                    <span class="whitespace-nowrap">
+                                        {{ row?.[col.field] | amount}}
+                                    </span>
+                                </ng-container>
 
                                 <ng-container *ngSwitchDefault>
                                     <!-- INDEX -->

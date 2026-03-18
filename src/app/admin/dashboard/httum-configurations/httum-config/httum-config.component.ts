@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-httum-config',
@@ -14,6 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
   styleUrl: './httum-config.component.sass',
 })
 export class HttumConfigComponent implements OnInit {
+  protected readonly permissionsReference = PermissionsReference;
   allData: { PENDING: any[]; APPROVED: any[]; PENDING_DELETE: any[] } = {
     PENDING: [],
     APPROVED: [],
@@ -54,6 +56,7 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.permissionsReference.VIEW_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.viewHTTUMConfig(row)
     },
   ];
@@ -63,16 +66,19 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.permissionsReference.EDIT_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.editHTTUMConfig(row),
     },
     {
       label: "Approve",
       icon: "check_circle",
+      permission: this.permissionsReference.APPROVE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.approveHTTTUMConfig(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.permissionsReference.DELETE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.deleteHTTUMConfig(row),
     },
   ];
@@ -82,6 +88,7 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Approve",
       icon: "check_circle",
+      permission: this.permissionsReference.APPROVE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.approveHTTTUMConfig(row),
     },
   ];
@@ -91,11 +98,13 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.permissionsReference.EDIT_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.editHTTUMConfig(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.permissionsReference.DELETE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.deleteHTTUMConfig(row),
     },
   ];

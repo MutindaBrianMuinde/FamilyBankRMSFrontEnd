@@ -18,6 +18,7 @@ import { HttpParams } from "@angular/common/http";
 import { PreviewconfigDialogComponent } from "../../dialogs/previewconfig-dialog/previewconfig-dialog.component";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 import { ConfigshandlerService } from "../../../glconfigs/services/configshandler.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface LookupItem {
   id: number;
@@ -32,6 +33,7 @@ interface LookupItem {
   styleUrls: ["./add-gfr-configuration.component.scss"],
 })
 export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   action: string;
   currentConfigId: number | null = null;
 
@@ -63,191 +65,6 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   // instructions
   showPreviewInstructions: boolean = false;
   private hoverTimeout: any;
-
-  columns = [
-    {
-      name: "glAccount",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "GL account number",
-    },
-    {
-      name: "accountNumber",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Unique account number",
-    },
-    {
-      name: "tranDate",
-      colIndex: null,
-      type: "date",
-      required: true,
-      description: "Transaction date",
-    },
-    {
-      name: "tranId",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction identifier(ID)",
-    },
-    {
-      name: "tranType",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction PartTranType",
-    },
-    {
-      name: "valueDate",
-      colIndex: null,
-      type: "date",
-      required: false,
-      description: "Value Date",
-    },
-    {
-      name: "tranAmount",
-      colIndex: null,
-      type: "number",
-      required: true,
-      description: "Transaction amount",
-    },
-    {
-      name: "debitAmount",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Debit transaction amount",
-    },
-    {
-      name: "creditAmount",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Credit transaction amount",
-    },
-    {
-      name: "tranParticular",
-      colIndex: null,
-      type: "text",
-      required: true,
-      description: "Transaction particular",
-    },
-    {
-      name: "tranParticular2",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction particular 2",
-    },
-    {
-      name: "transactionCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction currency",
-    },
-    {
-      name: "accountCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Currency of the account",
-    },
-    {
-      name: "refNum",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Reference number for tracking",
-    },
-    {
-      name: "tranRemarks",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Remarks or notes for the transaction",
-    },
-    {
-      name: "rate",
-      colIndex: null,
-      type: "number",
-      required: false,
-      description: "Exchange or interest rate applied",
-    },
-    {
-      name: "solId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Branch system identifier",
-    },
-    {
-      name: "tranEventCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Code representing the transaction event",
-    },
-    {
-      name: "invoiceId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Linked invoice identifier",
-    },
-    {
-      name: "consumerId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Customer/consumer identifier",
-    },
-    {
-      name: "paymentTrackingId",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Identifier for tracking payment",
-    },
-    {
-      name: "channel",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Transaction channel (ATM, Mobile, etc.) code",
-    },
-    {
-      name: "refCurrency",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Reference currency code",
-    },
-    {
-      name: "branchCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Branch identifier where transaction occurred",
-    },
-    {
-      name: "finResponseCode",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Finacle response code",
-    },
-    {
-      name: "tranStatus",
-      colIndex: null,
-      type: "text",
-      required: false,
-      description: "Status of the transaction",
-    },
-  ];
 
   isEditMode: boolean = false;
   editingConfigId: number;
@@ -304,9 +121,10 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
         colIndex: v.colIndex,
         format: v.format,
         mandatory: v.mandatory,
-        type: this.columns.find((c) => c.name === v.colName)?.type ?? "text",
+        type:
+          COLUMN_FIELDS.find((c) => c.colName === v.colName)?.type ?? "text",
         description:
-          this.columns.find((c) => c.name === v.colName)?.description ?? "",
+          COLUMN_FIELDS.find((c) => c.colName === v.colName)?.header ?? "",
       }));
     });
 
@@ -374,11 +192,11 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
     this.columnTypeConfigForm = this.fb.group({
       columns: this.fb.array(
-        this.columns.map((col) =>
+        COLUMN_FIELDS.map((col) =>
           this.fb.group({
-            colName: [col.name],
+            colName: [col.colName],
             colIndex: [
-              col.colIndex,
+              null,
               [Validators.pattern("^[0-9]*$"), Validators.min(0)],
             ],
             format: [""],
@@ -1223,7 +1041,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Database Query defaults
       queryType: "opening_balance_today",
       databaseQuery: "",
-      queryParameters: {},
+      queryParameters: { glAccount: "", reconDateOffset: 0 },
     },
     closingBalanceRule: {
       balanceType: "CLOSING",
@@ -1246,7 +1064,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       // Database Query defaults
       queryType: "closing_balance_yesterday",
       databaseQuery: "",
-      queryParameters: {},
+      queryParameters: { glAccount: "", reconDateOffset: -1 },
       // Calculation defaults
       calculationConfig: {
         useOpeningBalance: true,
@@ -2679,7 +2497,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (rule.sourceType === "DATABASE_QUERY") {
       rule.extractionMethod = "DATABASE_QUERY_BALANCE";
       rule.queryType = "closing_balance_yesterday";
-      rule.databaseQuery = "";
+      rule.queryParameters = { glAccount: "", reconDateOffset: -1 };
+      rule.databaseQuery = this.buildAutoQuery("closing_balance_yesterday");
     } else if (rule.sourceType === "FILE_EXTRACTION") {
       rule.extractionMethod = "RUNNING_BALANCE";
       rule.searchDirection = "LAST";
@@ -2752,7 +2571,8 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
     if (rule.sourceType === "DATABASE_QUERY") {
       rule.extractionMethod = "DATABASE_QUERY_BALANCE";
       rule.queryType = "opening_balance_today";
-      rule.databaseQuery = "";
+      rule.queryParameters = { glAccount: "", reconDateOffset: 0 };
+      rule.databaseQuery = this.buildAutoQuery("opening_balance_today");
     } else if (rule.sourceType === "FILE_EXTRACTION") {
       rule.extractionMethod = "RUNNING_BALANCE";
       rule.searchDirection = "FIRST";
@@ -2761,6 +2581,62 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
       rule.identifierMatchType = "CONTAINS";
       rule.regexCaptureGroup = 1;
     }
+  }
+
+  /**
+   * Handle queryType change for DATABASE_QUERY balance rules.
+   * Auto-sets reconDateOffset and auto-generates the SQL for preset types.
+   * For 'custom', clears the query so the user writes their own.
+   */
+  onQueryTypeChange(rule: BalanceRule): void {
+    if (!rule.queryParameters) {
+      rule.queryParameters = {};
+    }
+    if (rule.queryType === "opening_balance_today") {
+      rule.queryParameters["reconDateOffset"] = 0;
+      rule.databaseQuery = this.buildAutoQuery(rule.queryType);
+    } else if (rule.queryType === "closing_balance_yesterday") {
+      rule.queryParameters["reconDateOffset"] = -1;
+      rule.databaseQuery = this.buildAutoQuery(rule.queryType);
+    } else if (rule.queryType === "custom") {
+      // Clear so user writes their own; preserve offset as-is
+      rule.databaseQuery = "";
+    }
+  }
+
+  /**
+   * Returns the auto-generated SQL for a preset queryType.
+   * Uses the gl_balance table with :glAccount and :reconDate named params.
+   */
+  buildAutoQuery(
+    queryType:
+      | "opening_balance_today"
+      | "closing_balance_yesterday"
+      | "custom"
+      | undefined,
+  ): string {
+    switch (queryType) {
+      case "opening_balance_today":
+        return "SELECT opening_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate";
+      case "closing_balance_yesterday":
+        return "SELECT closing_balance FROM gl_balance WHERE gl_account = :glAccount AND DATE(recon_date) = :reconDate";
+      default:
+        return "";
+    }
+  }
+
+  /**
+   * Resolves a test date string by applying reconDateOffset (in days).
+   * Returns the final date that will be passed as :reconDate to the SQL query.
+   */
+  resolveQueryDate(
+    dateStr: string | undefined | null,
+    offset: number | string,
+  ): string {
+    if (!dateStr) return "(pick a test date)";
+    const d = new Date(dateStr + "T00:00:00");
+    d.setDate(d.getDate() + Number(offset ?? 0));
+    return d.toISOString().split("T")[0];
   }
 
   /**
@@ -2773,6 +2649,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   addTransactionFilter(): void {
     if (!this.balanceConfig.closingBalanceRule?.calculationConfig) {
       return;
+    }
+
+    // Guard: ensure transactionFilters array always exists
+    if (
+      !this.balanceConfig.closingBalanceRule.calculationConfig
+        .transactionFilters
+    ) {
+      this.balanceConfig.closingBalanceRule.calculationConfig.transactionFilters =
+        [];
     }
 
     const filters =
@@ -3829,8 +3714,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   queryType: balanceConfigObj.openingBalanceRule.queryType,
                   databaseQuery:
                     balanceConfigObj.openingBalanceRule.databaseQuery,
-                  queryParameters:
-                    balanceConfigObj.openingBalanceRule.queryParameters,
+                  queryParameters: ((
+                    qp = balanceConfigObj.openingBalanceRule.queryParameters,
+                  ) =>
+                    qp
+                      ? {
+                          ...qp,
+                          reconDateOffset: Number(qp.reconDateOffset ?? 0),
+                        }
+                      : { glAccount: "", reconDateOffset: 0 })(),
                   fallbackValue:
                     balanceConfigObj.openingBalanceRule.fallbackValue,
                   description: balanceConfigObj.openingBalanceRule.description,
@@ -3908,13 +3800,26 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                   queryType: balanceConfigObj.closingBalanceRule.queryType,
                   databaseQuery:
                     balanceConfigObj.closingBalanceRule.databaseQuery,
-                  queryParameters:
-                    balanceConfigObj.closingBalanceRule.queryParameters,
+                  queryParameters: ((
+                    qp = balanceConfigObj.closingBalanceRule.queryParameters,
+                  ) =>
+                    qp
+                      ? {
+                          ...qp,
+                          reconDateOffset: Number(qp.reconDateOffset ?? -1),
+                        }
+                      : { glAccount: "", reconDateOffset: -1 })(),
                   calculationConfig: balanceConfigObj.closingBalanceRule
                     .calculationConfig
                     ? {
                         ...balanceConfigObj.closingBalanceRule
                           .calculationConfig,
+                        transactionFilters:
+                          balanceConfigObj.closingBalanceRule.calculationConfig
+                            .transactionFilters ??
+                          balanceConfigObj.closingBalanceRule
+                            .transactionFilters ??
+                          [],
                         openingBalanceQuery: balanceConfigObj.closingBalanceRule
                           .calculationConfig.openingBalanceQuery ?? {
                           query: "",
@@ -4042,59 +3947,80 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   }
 
   private buildConfigData() {
-    const columnsData = this.columnMappings.map((col: any) => {
-      const colIndex =
-        col.colIndex === "" || col.colIndex === null
-          ? null
-          : typeof col.colIndex === "string"
-            ? parseInt(col.colIndex)
-            : col.colIndex;
+    const columnsData = this.columnMappings
+      .filter((col: any) => {
+        // Only include columns that have an actual mapping defined
+        // Unmapped columns (no colIndex, no positions, no xmlPath) are excluded
+        // from the payload — they are always re-derived from COLUMN_FIELDS on load
+        const hasMappingForDelimited =
+          col.colIndex !== null &&
+          col.colIndex !== undefined &&
+          col.colIndex !== "";
+        const hasMappingForFixedWidth =
+          (col.startPosition !== null &&
+            col.startPosition !== undefined &&
+            col.startPosition !== "") ||
+          (col.endPosition !== null &&
+            col.endPosition !== undefined &&
+            col.endPosition !== "");
+        const hasMappingForXml = col.xmlPath && col.xmlPath.trim() !== "";
+        return (
+          hasMappingForDelimited || hasMappingForFixedWidth || hasMappingForXml
+        );
+      })
+      .map((col: any) => {
+        const colIndex =
+          col.colIndex === "" || col.colIndex === null
+            ? null
+            : typeof col.colIndex === "string"
+              ? parseInt(col.colIndex)
+              : col.colIndex;
 
-      const startPosition =
-        col.startPosition === "" || col.startPosition === null
-          ? null
-          : typeof col.startPosition === "string"
-            ? parseInt(col.startPosition)
-            : col.startPosition;
+        const startPosition =
+          col.startPosition === "" || col.startPosition === null
+            ? null
+            : typeof col.startPosition === "string"
+              ? parseInt(col.startPosition)
+              : col.startPosition;
 
-      const endPosition =
-        col.endPosition === "" || col.endPosition === null
-          ? null
-          : typeof col.endPosition === "string"
-            ? parseInt(col.endPosition)
-            : col.endPosition;
+        const endPosition =
+          col.endPosition === "" || col.endPosition === null
+            ? null
+            : typeof col.endPosition === "string"
+              ? parseInt(col.endPosition)
+              : col.endPosition;
 
-      // Parse xmlPath to extract attributeName if format is "Tag@attribute"
-      let xmlPath = col.xmlPath || null;
-      let attributeName = null;
+        // Parse xmlPath to extract attributeName if format is "Tag@attribute"
+        let xmlPath = col.xmlPath || null;
+        let attributeName = null;
 
-      if (
-        col.extractionType === "attribute" &&
-        xmlPath &&
-        xmlPath.includes("@")
-      ) {
-        const parts = xmlPath.split("@");
-        xmlPath = parts[0];
-        attributeName = parts[1] || null;
-      }
+        if (
+          col.extractionType === "attribute" &&
+          xmlPath &&
+          xmlPath.includes("@")
+        ) {
+          const parts = xmlPath.split("@");
+          xmlPath = parts[0];
+          attributeName = parts[1] || null;
+        }
 
-      return {
-        id: col.id || null,
-        colName: col.colName,
-        colIndex: colIndex,
-        format: col.format,
-        mandatory: col.mandatory,
-        startPosition: startPosition,
-        endPosition: endPosition,
-        type: col.type,
-        header: col.header,
-        // XML-specific fields
-        xmlPath: xmlPath,
-        extractionType: col.extractionType || null,
-        attributeName: attributeName,
-        defaultValue: col.defaultValue || null,
-      };
-    });
+        return {
+          id: col.id || null,
+          colName: col.colName,
+          colIndex: colIndex,
+          format: col.format,
+          mandatory: col.mandatory,
+          startPosition: startPosition,
+          endPosition: endPosition,
+          type: col.type,
+          header: col.header,
+          // XML-specific fields
+          xmlPath: xmlPath,
+          extractionType: col.extractionType || null,
+          attributeName: attributeName,
+          defaultValue: col.defaultValue || null,
+        };
+      });
 
     // Build lineFilters array with all new fields
     const lineFilters = this.lineConfig.lineFilters.map((filter) => ({
@@ -4251,8 +4177,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                 queryParameters:
                   this.balanceConfig.openingBalanceRule.sourceType ===
                   "DATABASE_QUERY"
-                    ? (this.balanceConfig.openingBalanceRule.queryParameters ??
-                      null)
+                    ? (() => {
+                        const qp =
+                          this.balanceConfig.openingBalanceRule.queryParameters;
+                        if (!qp) return null;
+                        return {
+                          ...qp,
+                          reconDateOffset: Number(qp.reconDateOffset ?? 0),
+                        };
+                      })()
                     : null,
 
                 // FILE_EXTRACTION fields — only sent for FILE_EXTRACTION
@@ -4434,8 +4367,15 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
                 queryParameters:
                   this.balanceConfig.closingBalanceRule.sourceType ===
                   "DATABASE_QUERY"
-                    ? (this.balanceConfig.closingBalanceRule.queryParameters ??
-                      null)
+                    ? (() => {
+                        const qp =
+                          this.balanceConfig.closingBalanceRule.queryParameters;
+                        if (!qp) return null;
+                        return {
+                          ...qp,
+                          reconDateOffset: Number(qp.reconDateOffset ?? -1),
+                        };
+                      })()
                     : null,
 
                 // Calculated Balance Configuration — only sent for CALCULATED
@@ -4855,9 +4795,9 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           type: col.type ?? "text",
           required: col.required ?? false,
           header: col.header ?? "",
-          colIndex: col.colIndex ?? null,
-          startPosition: col.startPosition ?? null,
-          endPosition: col.endPosition ?? null,
+          colIndex: col.colIndex != null ? col.colIndex : null,
+          startPosition: col.startPosition != null ? col.startPosition : null,
+          endPosition: col.endPosition != null ? col.endPosition : null,
           format: col.format ?? this.getDefaultFormat(col.type ?? "text"),
           mandatory: col.mandatory ?? false,
           // XML fields - combine path and attribute for UI
@@ -4867,6 +4807,29 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
           defaultValue: col.defaultValue ?? "",
         };
       });
+
+      // Append any COLUMN_FIELDS entries not present in the saved config
+      // (handles newly added columns that didn't exist when config was first saved)
+      const savedColNames = new Set(this.columnMappings.map((c) => c.colName));
+      const missingColumns = COLUMN_FIELDS.filter(
+        (field) => !savedColNames.has(field.colName),
+      ).map((field) => ({
+        ...field,
+        id: null,
+        colIndex: null,
+        startPosition: null,
+        endPosition: null,
+        format: this.getDefaultFormat(field.type),
+        mandatory: field.required,
+        xmlPath: "",
+        extractionType: "element" as const,
+        attributeName: "",
+        defaultValue: "",
+      }));
+
+      if (missingColumns.length) {
+        this.columnMappings = [...this.columnMappings, ...missingColumns];
+      }
     } else {
       this.columnMappings = COLUMN_FIELDS.map((field) => ({
         ...field,
@@ -6329,6 +6292,32 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
 
       if (draft.balanceConfig) {
         this.balanceConfig = draft.balanceConfig;
+        // Ensure queryParameters is never null and reconDateOffset is always a number
+        if (
+          this.balanceConfig.closingBalanceRule?.sourceType === "DATABASE_QUERY"
+        ) {
+          const qp = this.balanceConfig.closingBalanceRule.queryParameters;
+          this.balanceConfig.closingBalanceRule.queryParameters = qp
+            ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? -1) }
+            : { glAccount: "", reconDateOffset: -1 };
+        }
+        if (
+          this.balanceConfig.openingBalanceRule?.sourceType === "DATABASE_QUERY"
+        ) {
+          const qp = this.balanceConfig.openingBalanceRule.queryParameters;
+          this.balanceConfig.openingBalanceRule.queryParameters = qp
+            ? { ...qp, reconDateOffset: Number(qp.reconDateOffset ?? 0) }
+            : { glAccount: "", reconDateOffset: 0 };
+        }
+        // Ensure transactionFilters is never null after restoring draft
+        if (
+          this.balanceConfig.closingBalanceRule?.calculationConfig &&
+          !this.balanceConfig.closingBalanceRule.calculationConfig
+            .transactionFilters
+        ) {
+          this.balanceConfig.closingBalanceRule.calculationConfig.transactionFilters =
+            [];
+        }
       }
       if (draft.pipeline && Array.isArray(draft.pipeline)) {
         this.pipeline = draft.pipeline;
@@ -6533,7 +6522,11 @@ interface BalanceRule {
   // For DATABASE_QUERY
   databaseQuery?: string;
   queryType?: "closing_balance_yesterday" | "opening_balance_today" | "custom";
-  queryParameters?: { [key: string]: any };
+  queryParameters?: {
+    glAccount?: string;
+    reconDateOffset?: number;
+    [key: string]: any;
+  };
 
   // For FILE_EXTRACTION (existing methods)
   extractionMethod?: BalanceExtractionMethod;
@@ -7111,6 +7104,30 @@ const COLUMN_FIELDS: ColumnField[] = [
     header: "Unique account number",
   },
   {
+    colName: "customerAccount",
+    type: "text",
+    required: false,
+    header: "Customer account number",
+  },
+  {
+    colName: "statementAccount",
+    type: "text",
+    required: false,
+    header: "Statement account number",
+  },
+  {
+    colName: "phoneNumber",
+    type: "text",
+    required: false,
+    header: "Phone number",
+  },
+  {
+    colName: "cardNumber",
+    type: "text",
+    required: false,
+    header: "Card number",
+  },
+  {
     colName: "tranDate",
     type: "date",
     required: true,
@@ -7249,4 +7266,78 @@ const COLUMN_FIELDS: ColumnField[] = [
     required: false,
     header: "Status of the transaction",
   },
+  {
+    colName: "agentCode",
+    type: "text",
+    required: false,
+    header: "Agent code",
+  },
+  {
+    colName: "processedDate",
+    type: "date",
+    required: false,
+    header: "Processed date",
+  },
+  {
+    colName: "totalAmount",
+    type: "number",
+    required: false,
+    header: "Total amount",
+  },
+  {
+    colName: "feeAmount",
+    type: "number",
+    required: false,
+    header: "Fee amount",
+  },
+  {
+    colName: "commissionAmount",
+    type: "number",
+    required: false,
+    header: "Commission amount",
+  },
+  {
+    colName: "fxAmount",
+    type: "number",
+    required: false,
+    header: "FX amount",
+  },
+  {
+    colName: "serialNumber",
+    type: "text",
+    required: false,
+    header: "Serial number",
+  },
+  {
+    colName: "runningBal",
+    type: "number",
+    required: false,
+    header: "Running balance",
+  },
+  { colName: "columnA", type: "number", required: false, header: "Column A" },
+  { colName: "columnB", type: "number", required: false, header: "Column B" },
+  { colName: "columnC", type: "number", required: false, header: "Column C" },
+  { colName: "columnD", type: "number", required: false, header: "Column D" },
+  { colName: "columnE", type: "number", required: false, header: "Column E" },
+  { colName: "columnF", type: "text", required: false, header: "Column F" },
+  { colName: "columnG", type: "text", required: false, header: "Column G" },
+  { colName: "columnH", type: "text", required: false, header: "Column H" },
+  { colName: "columnI", type: "text", required: false, header: "Column I" },
+  { colName: "columnJ", type: "text", required: false, header: "Column J" },
+  { colName: "columnK", type: "text", required: false, header: "Column K" },
+  { colName: "columnL", type: "text", required: false, header: "Column L" },
+  { colName: "columnM", type: "text", required: false, header: "Column M" },
+  { colName: "columnN", type: "text", required: false, header: "Column N" },
+  { colName: "columnO", type: "date", required: false, header: "Column O" },
+  { colName: "columnP", type: "date", required: false, header: "Column P" },
+  { colName: "columnQ", type: "date", required: false, header: "Column Q" },
+  { colName: "columnR", type: "date", required: false, header: "Column R" },
+  { colName: "columnS", type: "text", required: false, header: "Column S" },
+  { colName: "columnT", type: "text", required: false, header: "Column T" },
+  { colName: "columnU", type: "number", required: false, header: "Column U" },
+  { colName: "columnV", type: "number", required: false, header: "Column V" },
+  { colName: "columnW", type: "text", required: false, header: "Column W" },
+  { colName: "columnX", type: "text", required: false, header: "Column X" },
+  { colName: "columnY", type: "text", required: false, header: "Column Y" },
+  { colName: "columnZ", type: "text", required: false, header: "Column Z" },
 ];

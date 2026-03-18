@@ -8,7 +8,7 @@ import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroy
 @Component({
     selector: "app-signin",
     templateUrl: "./signin.component.html",
-    styleUrls: [],  // Remove reference to CSS file since using Tailwind
+    styleUrls: [], 
     standalone: false
 })
 export class SigninComponent
@@ -32,8 +32,6 @@ export class SigninComponent
     }
   
     ngOnInit() {
-
-        // Push a dummy state to prevent back navigation
         history.pushState(null, '', window.location.href);
         window.onpopstate = () => {
             history.pushState(null, '', window.location.href);
@@ -50,8 +48,6 @@ export class SigninComponent
     ngOnDestroy(): void {
         window.onpopstate = null;
     }
-
-    //helper for better UX
     markAsTouched(controlName: string) {
   this.authForm.get(controlName)?.markAsTouched();
 }

@@ -1,4 +1,4 @@
-::ng-deep .tailwind-only mat-icon {
+::ng-deep .tailwind-only mat-icson {
   display: inline-block !important;  
   vertical-align: middle !important; 
   line-height: 1.7 !important;        
@@ -25,4 +25,18 @@
   margin-bottom: 24px;
 }
 
+//Enforce Min-height for the Table Cells - For tables where there are o action buttons; prevents the shrinking of the height
+table thead th,
+table tbody td {
+  min-height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  vertical-align: middle;
+}
 
+/* Optional: narrow the checkbox column when you add a class to that column */
+.col-checkbox {
+  width: 40px !important;
+
+  text-align: center !important;
+}
