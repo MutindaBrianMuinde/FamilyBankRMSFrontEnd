@@ -43,7 +43,7 @@ interface TableAction<T> {
 })
 export class ManualTriggersComponent implements OnInit {
 
-  isLoading = false;
+  isLoading = true;
   selectedTabIndex = 0;
 
   selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';

@@ -79,7 +79,7 @@ protected readonly PermissionsReference = PermissionsReference;
     sessionId: new FormControl("")
   });
 
-  isLoading: boolean = false;
+  isLoading: boolean = true;
 
   statuses: ReconStatus[] = [];
   latestStatusBreakdown: any = {};

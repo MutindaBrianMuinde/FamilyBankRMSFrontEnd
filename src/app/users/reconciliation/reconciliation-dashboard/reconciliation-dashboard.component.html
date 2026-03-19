@@ -121,7 +121,7 @@
       [TableSubtitle]="getMultiGLTableSubtitle()" [data]="tableData" [columns]="displayedColumns"
       [columnPreferenceData]="columnPreferenceData" [actions]="actions" [pageIndex]="currentPage" [pageSize]="pageSize"
       [totalElements]="totalElements" (pageChange)="onPageChange($event)" (triggerAnalytics)="getMutliGLData()"
-      (columnsChanged)="onColumnsChanged($event)">
+      (columnsChanged)="onColumnsChanged($event)" [isLoading]="isLoading">
     </app-recon-dashboard-table>
 
     } @else {
@@ -142,7 +142,7 @@
       (pageChange)="onPageChange($event)" (triggerAnalytics)="runPostReconLoad()" (search)="updateSearch($event, activeTab)"
       (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"               
       (moduleTypeChanged)="onSourceFilterChange($event)" (validateExceptions)="validateExceptions($event)"
-      (verifyPendingExceptions)="verifyPendingExceptions($event)">
+      (verifyPendingExceptions)="verifyPendingExceptions($event)" [isLoading]="isLoading">
     </app-recon-dashboard-table>
 
     }
