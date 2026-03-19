@@ -178,7 +178,7 @@ protected readonly PermissionsReference = PermissionsReference;
       case 'All Records': return '*';
       case 'Matches': return 'Match';
       case 'Pending': return 'Pending';
-      case 'Pending Verification': return this.exceptionsStatusKey;
+      case 'Pending Verification': return 'y';
       case 'Manual': return 'Manual';
       case 'Validate HTTUM': return 'n';
       case 'Verify HTTUM': return 'y';
@@ -403,9 +403,9 @@ protected readonly PermissionsReference = PermissionsReference;
     }
 
     // If no source selected → normal behavior
-    if (tab === 'Pending Verification') {
+    if (tab.includes('Pending Verification')) {
       // For Pending Verification, use the exceptions status key
-      await this.getTransactionsByStatus(this.exceptionsStatusKey);
+      await this.getHTTUMByFlag(this.activeTab);
     } else {
       await this.getTransactionsByStatus(this.activeTab);
     }
@@ -870,6 +870,7 @@ protected readonly PermissionsReference = PermissionsReference;
                 this.activeTab.toLowerCase() === 'exception' || 
                 this.activeTab.toLowerCase() === 'exceptions') {
               this.getTransactionsByStatus(this.activeTab);
+              this.getHTTUMByFlag('Pending Verification');
             }
           },
           error: (err) => {
@@ -911,7 +912,7 @@ protected readonly PermissionsReference = PermissionsReference;
             // Refresh data
             this.getTransactionAnalytics();
             if (this.activeTab === 'Pending Verification') {
-              this.getTransactionsByStatus(this.exceptionsStatusKey);
+              this.getHTTUMByFlag(this.activeTab);
             }
           },
           error: (err) => {
