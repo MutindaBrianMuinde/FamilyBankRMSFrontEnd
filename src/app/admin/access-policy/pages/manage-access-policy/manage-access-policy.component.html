@@ -71,16 +71,11 @@
                                 </div>
 
                                 <!-- Attach All -->
-                                <div class="mat-option flex items-center px-3 py-2 cursor-pointer"
+                                <div class="flex items-center px-3 py-2 cursor-pointer hover:bg-gray-100"
                                     (click)="toggleSelectAll(); $event.stopPropagation()">
-                                    <!-- Checkbox -->
-                                    <span class="mat-pseudo-checkbox mr-3" [ngClass]="{
-                                        'mat-pseudo-checkbox-checked mr-3': isAllSelected,
-                                        'mat-pseudo-checkbox-unchecked mr-3': !isAllSelected
-                                        }"></span>
+                                    <span class="custom-checkbox mr-3" [class.checked]="isAllSelected"></span>
 
-                                    <!-- Label -->
-                                    <span class="mat-option-text">
+                                    <span class="text-sm">
                                         {{ isAllSelected ? 'Deselect All' : 'Attach All' }}
                                     </span>
                                 </div>
