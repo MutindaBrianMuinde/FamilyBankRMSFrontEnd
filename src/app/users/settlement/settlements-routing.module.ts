@@ -29,7 +29,8 @@ const routes: Routes = [
     path: 'tariff-configs',
     children: [
       { path: '', component: TariffsConfigurationsComponent },
-      { path: 'add-tariff', component: AddTariffComponent }
+      { path: 'add-tariff', component: AddTariffComponent },
+      { path: 'edit-tariff/:id', component: AddTariffComponent }
     ]
   },
   {
