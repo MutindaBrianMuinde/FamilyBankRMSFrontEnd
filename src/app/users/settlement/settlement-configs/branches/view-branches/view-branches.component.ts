@@ -25,6 +25,11 @@ export class ViewBranchesComponent implements OnInit, OnDestroy {
   entityActions:     any[] = [];
   tabs: ViewTab<any>[] = [];
 
+  moduleFeatures?: {
+    leftColumn:  { label: string; value: string; clickable?: boolean }[];
+    rightColumn: { label: string; value: string; clickable?: boolean }[];
+  };
+
   @ViewChild(ViewDetailsComponent)
   viewDetailsComponent!: ViewDetailsComponent;
 
@@ -46,7 +51,7 @@ export class ViewBranchesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response: any) => {
-          this.branch = response.result ?? response;
+          this.branch = response?.result ?? response;
           this.buildView(this.branch);
           this.loading = false;
         },
@@ -58,34 +63,57 @@ export class ViewBranchesComponent implements OnInit, OnDestroy {
   }
 
   buildView(data: any): void {
+
+    // ── Main columns ────────────────────────────────────────────────
     this.leftColumnFields = [
-      { label: 'Branch Name',    value: data.name                          },
-      { label: 'Branch Code',    value: data.branchCode                    },
-      { label: 'Legacy Code',    value: data.legacyCode         || '-'     },
-      { label: 'Type',           value: data.type                          },
-      { label: 'Currency',       value: data.currency                      },
+      { label: 'Branch Name',  value: data.name           || '-' },
+      { label: 'Branch Code',  value: data.branchCode     || '-' },
+      { label: 'Legacy Code',  value: data.legacyCode     || '-' },
     ];
 
     this.rightColumnFields = [
-      { label: 'Subsidiary',         value: data.subsidiaryName             || '-' },
-      { label: 'Module Type',        value: data.moduleTypeName             || '-' },
-      { label: 'Special Rate',       value: data.isSpecialRate === 'Y' ? 'Yes' : 'No' },
-      { label: 'Special Rate Code',  value: data.isSpecialRate === 'Y' ? (data.specialRateCode || '-') : '-' },
-      { label: 'Status',             value: data.status                     || '-' },
+      { label: 'Currency',     value: data.currency       || '-' },
+      { label: 'Subsidiary',   value: data.subsidiaryName || '-' },
+      { label: 'Module Type',  value: data.moduleTypeName || '-' },
     ];
 
-    // Only show account fields that have values
-    const accountFields = [
-      { label: 'Settlement Account',  value: data.settlementAccount  },
-      { label: 'Commission Account',  value: data.commissionAccount  },
-      { label: 'FX Gain Account',     value: data.fxgainAccount      },
-      { label: 'Shared Account',      value: data.sharedAccount      },
-    ].filter(f => !!f.value);
+    // ── Branch Features (moduleFeatures panel) ───────────────────────
+    this.moduleFeatures = {
+      leftColumn: [
+        {
+          label: 'Special Rate',
+          value: data.isSpecialRate === 'Y' ? 'Yes' : 'No',
+        },
+        {
+          label: 'Special Rate Code',
+          value: data.isSpecialRate === 'Y' ? (data.specialRateCode || '-') : '-',
+        },
+        {
+          label: 'Settlement Account',
+          value: data.settlementAccount  || '-',
+        },
+        {
+          label: 'Commission Account',
+          value: data.commissionAccount  || '-',
+        },
+      ],
+      rightColumn: [
+        {
+          label: 'FX Gain Account',
+          value: data.fxgainAccount      || '-',
+        },
+        {
+          label: 'Shared Account',
+          value: data.sharedAccount      || '-',
+        },
+      { label: 'Type',         value: data.type           || '-' },
 
-    if (accountFields.length) {
-      this.rightColumnFields.push(...accountFields);
-    }
+      { label: 'Status',       value: data.status         || '-' },
 
+      ],
+    };
+
+    // ── Actions ──────────────────────────────────────────────────────
     this.entityActions = [
       {
         label:   'Edit',
@@ -94,18 +122,19 @@ export class ViewBranchesComponent implements OnInit, OnDestroy {
       }
     ];
 
+    // ── Audit tab ────────────────────────────────────────────────────
     this.tabs = [
       {
         label: 'Audit',
         icon:  'audit_icon.svg',
         data: [
           {
-            createdBy:        data.createdBy              || '-',
-            createdDate:      this.formatDate(data.createdDate),
-            verifiedBy:       data.verifiedBy             || '-',
-            verifiedDate:     this.formatDate(data.verifiedDate),
-            updatedBy:        data.updatedBy              || '-',
-            updatedDate:      this.formatDate(data.updatedDate),
+            createdBy:    data.createdBy                    || '-',
+            createdDate:  this.formatDate(data.createdDate),
+            verifiedBy:   data.verifiedBy                   || '-',
+            verifiedDate: this.formatDate(data.verifiedDate),
+            updatedBy:    data.updatedBy                    || '-',
+            updatedDate:  this.formatDate(data.updatedDate),
           }
         ],
         columns: [
@@ -121,24 +150,17 @@ export class ViewBranchesComponent implements OnInit, OnDestroy {
     ];
   }
 
-  // Handles both ISO string and date array formats
   formatDate(value: any): string {
     if (!value) return '-';
-
-    // Array format: [2026, 3, 18, 15, 18, 43, ...]
     if (Array.isArray(value)) {
       if (value.length < 3) return '-';
-      const [year, month, day, hours = 0, minutes = 0, seconds = 0] = value;
-      const d = new Date(year, month - 1, day, hours, minutes, seconds);
-      return this.formatJsDate(d);
+      const [year, month, day, hours = 0, minutes = 0] = value;
+      return this.formatJsDate(new Date(year, month - 1, day, hours, minutes));
     }
-
-    // ISO string format: "2026-03-18T15:18:43.223723"
     if (typeof value === 'string') {
       const d = new Date(value);
       return isNaN(d.getTime()) ? '-' : this.formatJsDate(d);
     }
-
     return '-';
   }
 
