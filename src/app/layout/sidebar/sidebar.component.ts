@@ -182,9 +182,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       let userRole = this.currentUser.roles?.name;
       this.userFullName = this.currentUser.username;
       this.userImg = "assets/images/logo1.png";
-      // this.sidebarItems = ROUTES
       this.sidebarItems = this.filterSidebarMenus(ROUTES);
-      
     }
 
     this.bodyTag = this.document.body;

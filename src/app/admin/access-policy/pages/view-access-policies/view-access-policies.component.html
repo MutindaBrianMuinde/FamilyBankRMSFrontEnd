@@ -9,6 +9,8 @@
       [showAddButton]="true"
       [buttonPermission]="PermissionsReference.CREATE_POLICY"
       searchPlaceholder="Search policies..."
+      [serverSideSearch]="true"
+      (search)="searchAccessPolicies($event)"
       [columns]="columns"
       [data]="filteredAccessPolicies"
       [actions]="actions"

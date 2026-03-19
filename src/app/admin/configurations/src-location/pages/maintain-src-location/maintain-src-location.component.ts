@@ -83,8 +83,8 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
-      // onClick: (row: FileSource) => this.viewFileSource(row),
       permission: this.PermissionsReference.VIEW_FILE_SOURCE,
+      // onClick: (row: FileSource) => this.viewFileSource(row),
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/src-location/file-sources/view",
@@ -101,13 +101,14 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     {
       label: "Download",
       icon: "drive_file_move",
+      permission: this.PermissionsReference.DOWNLOAD_FILE_SOURCE,
       onClick: (row: FileSource) => this.downloadFiles(row),
     },
     {
       label: "Delete",
       icon: "delete",
-      show: (row: FileSource) => row.status === true,
       permission: this.PermissionsReference.DELETE_FILE_SOURCE,
+      show: (row: FileSource) => row.status === true,
       onClick: (row: FileSource) => this.deactivateFileSource(row),
     },
   ];
@@ -115,14 +116,15 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   fileSources: FileSource[] = [];
   filteredFileSources: FileSource[] = [];
   isLoading = true;
+  totalDataCount = 0;
 
   private searchSubject = new Subject<string>();
   private destroy$ = new Subject<void>();
 
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
   sortBy = "id";
-  sortDirection = "asc";
+  sortDirection = "desc";
 
 
   constructor(
@@ -151,9 +153,10 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   loadFileSources(): void {
     this.isLoading = true;
 
-    this.configService.getAllFileSources().subscribe({
+    this.configService.getAllFileSources(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
       next: (res: any) => {
-        const rawData = res.result?.data || [];
+        const rawData = res.result?.data || res.result?.content || [];
+        this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? rawData.length;
 
         this.fileSources = rawData.map((item: any) => ({
           ...item,
@@ -174,6 +177,12 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
+    this.pageSize = event.pageSize;
+    this.loadFileSources();
   }
 
   refresh(): void {
@@ -232,6 +241,7 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
           status: item.status === true || item.status === false ? item.status : false,
         }));
         this.filteredFileSources = [...this.fileSources];
+        this.totalDataCount = result.totalItems ?? this.fileSources.length;
         this.isLoading = false;
         this.notificationService.alertSuccess(result.message || 'Search completed');
       },
@@ -258,15 +268,6 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
     });
   }
 
-
-
-  // editFileSource(data: FileSource): void {
-  //   console.log("Editing file source:", data);
-  //   this.router.navigate(["/admin/configurations/src-location/file-sources/add"], {
-  //     queryParams: { id: data.id }
-  //   });
-  // }
-
   editFileSource(data: FileSource): void {
     console.log("Editing file source:", data);
     this.router.navigate(["/admin/configurations/src-location/file-sources/add", data.id,], {
@@ -280,8 +281,8 @@ export class MaintainSrcLocationComponent implements OnInit, OnDestroy {
   downloadFiles(row: FileSource): void {
     this.moverService.openMoveFilesDialog(
       row.sourceType,
-      () => this.refresh(), // Callback to refresh table after success
-      row.id,               // sourceLocationId
+      () => this.refresh(),
+      row.id,             
       row.username
     );
   }

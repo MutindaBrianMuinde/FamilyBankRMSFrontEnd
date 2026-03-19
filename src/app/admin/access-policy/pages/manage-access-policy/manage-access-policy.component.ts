@@ -78,6 +78,10 @@ export class ManageAccessPolicyComponent {
   selectedCategory: string;
   filterByPermissionCategory(category: string) {
     this.selectedCategory = category
+
+    //Reset Pagination
+    this.page = 0
+    this.size = 10
     console.log("Selected Category", this.selectedCategory);
     this.searchPermissions()
   }

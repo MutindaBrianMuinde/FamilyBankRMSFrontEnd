@@ -31,7 +31,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
 
   columns = [
     { label: "#", field: "index", width: "5ch" },
@@ -98,8 +98,8 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
     {
       label: "Delete",
       icon: "delete",
-      color: "warn",
       permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+      color: "warn",
       onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
     },
   ];

@@ -11,21 +11,33 @@
 
   <mat-dialog-content>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-2">
-      <div>
+      <div *ngIf="glAccount">
+        <label class="block text-xs font-medium text-gray-600 mb-1">GL Account</label>
+        <input type="text" [value]="glAccount" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+      </div>
+      <div *ngIf="!glAccount">
         <label class="block text-xs font-medium text-gray-600 mb-1">GL Name</label>
         <input type="text" [value]="glName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
-      <div>
+      <div *ngIf="!glAccount">
         <label class="block text-xs font-medium text-gray-600 mb-1">GL Number</label>
         <input type="text" [value]="glNumber" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
-      <div>
+      <div *ngIf="statementAccountNumber">
         <label class="block text-xs font-medium text-gray-600 mb-1">Statement Account No.</label>
         <input type="text" [value]="statementAccountNumber" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+      </div>
+      <div *ngIf="configType">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Config Type</label>
+        <input type="text" [value]="configType" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
       <div>
         <label class="block text-xs font-medium text-gray-600 mb-1">Module Type</label>
         <input type="text" [value]="moduleTypeName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+      </div>
+      <div *ngIf="subsidiaryName">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary</label>
+        <input type="text" [value]="subsidiaryName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
       <div>
         <label class="block text-xs font-medium text-gray-600 mb-1">Currency</label>

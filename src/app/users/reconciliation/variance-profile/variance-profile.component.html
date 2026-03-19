@@ -59,7 +59,9 @@
                         <div 
                             class="flex justify-between items-center border-b border-gray-200 pb-2">
                             <span class="text-gray-700  text-sm sm:text-base">Has Statement Files</span>
-                            <span class="text-[#000000] font-semibold text-sm sm:text-base">{{varianceDetails?.hasMTs}}</span>
+                            <span class="px-3 rounded-full text-[10px] font-bold text-center" 
+                            [ngClass]="getHasMTs(varianceDetails?.hasMTs).class">
+                            {{getHasMTs(varianceDetails?.hasStatementFiles).text}}</span>
                         </div>
 
                         <!--Right Details  -->
@@ -75,7 +77,7 @@
 
                         <!-- Destination Variance -->
                         <div class="flex justify-between items-center">
-                            <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Destination Variance</span>
+                            <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Dest Variance</span>
                             <span
                                 class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.destinationVariance
                                 ?? '_'
@@ -88,7 +90,7 @@
                 <div class="mt-8 pt-6 border-t-2 border-[#00A5E4]">
                     <!-- Net Computed Variance-->
                     <div class="flex justify-between items-center">
-                        <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Net Computed Variance</span>
+                        <span class="text-l sm:text-l font-bold text-[#2A5CAA]">Net Variance</span>
                         <span class="text-xl sm:text-xl font-bold text-[#2A5CAA]">{{varianceDetails?.netComputedVariance
                             ?? '_'
                             | amount:varianceDetails?.currency }}</span>

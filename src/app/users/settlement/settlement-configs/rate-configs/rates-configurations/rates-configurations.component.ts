@@ -1,11 +1,240 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
+import { Observable, Subject, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
+import { MatPaginator } from "@angular/material/paginator";
+import { MatSort } from "@angular/material/sort";
+import { MatTableDataSource } from "@angular/material/table";
+import { Router } from "@angular/router";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
+import { MatDialog } from "@angular/material/dialog";
+// import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ConfigshandlerService, ModuleType } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
+import { SettlementService } from "../../../services/settlement-service";
+
+
+
+export interface TableColumn {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date';
+  extraField?: string;
+  width?: string;
+  maxChars?: number;
+}
+
 
 @Component({
-  selector: 'app-rates-configurations',
+  selector: "app-rates-configurations",
   standalone: false,
-  templateUrl: './rates-configurations.component.html',
-  styleUrl: './rates-configurations.component.sass',
+  templateUrl: "./rates-configurations.component.html",
+  styleUrls: ["./rates-configurations.component.sass"], 
 })
-export class RatesConfigurationsComponent {
+export class RatesConfigurationsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
+  displayedColumns: string[] = ["id", "percentage", "rateType", "moduleTypeName", "status", "actions"];
+  columns = [
+    { label: "#", field: "index", width: "5ch" },
+    { label: "Percentage", field: "percentage", width: "10ch" },
+    { label: "Rate Type", field: "rateType", width: "10ch" },
+    { label: "Module", field: "moduleTypeName", width: "10ch" },
+    { label: "Status", field: "status", type: "badge" },
+  ];
+  dataSource!: MatTableDataSource<any>;
 
+  private searchSubject = new Subject<string>();
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
+
+  isLoading = true;
+  rateConfigs: any[] = [];
+
+  page = 0;
+  size = 10;
+  sortBy = "id";
+  direction = "desc";
+  totalItems = 0;
+
+  actions = [
+    {
+      label: "View",
+      icon: "visibility",
+      permission: this.permissionsReference.VIEW_MODULE_TYPE,
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/settlement/rate-configs/view",
+          row.id,
+        ]),
+    },
+    {
+      label: "Edit",
+      icon: "edit",
+      permission: this.permissionsReference.EDIT_MODULE_TYPE,
+      onClick: (row: any) =>
+        this.router.navigate([
+          "/admin/configurations/settlement/rate-configs/edit",
+          row.id
+        ]),
+    },
+    {
+      label: "Delete",
+      icon: "delete",
+      permission: this.permissionsReference.DELETE_MODULE_TYPE,
+      onClick: (row: any) => this.confirmDelete(row),
+    },
+  ];
+
+  tableHeaderButtons = [
+    { id: "create", label: "Add", icon: "add", variant: "gradient" },
+  ];
+
+  constructor(
+    private router: Router,
+    private configService: ConfigshandlerService,
+    private settlementService: SettlementService,
+    private snackbar: SnackbarService,
+    private dialog: MatDialog,
+  ) { }
+
+  ngOnInit(): void {
+    this.getRateConfigs();
+    this.onSearch();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSubject.complete();
+  }
+
+  onSearch(searchTerm?: string): void {
+    if (searchTerm !== undefined) {
+      this.searchSubject.next(searchTerm);
+      return;
+    }
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.isLoading = true;
+        this.page = 0;
+        return this.settlementService.getAllRateConfigs(
+          this.page,
+          this.size,
+          this.sortBy,
+          this.direction,
+          term?.trim() || undefined
+        );
+      })
+    ).subscribe({
+      next: (res: any) => {
+        this.rateConfigs = (res.data || []).map((item, index) => ({
+          ...item,
+          index: index + 1 + (this.page * this.size)
+        }));
+        this.totalItems = res.totalItems || 0;
+        this.isLoading = false;
+        if (this.rateConfigs.length > 0 && searchTerm) {
+          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
+        }
+      },
+      error: (err) => {
+        console.error('Search failed:', err);
+        this.isLoading = false;
+        this.snackbar.alertError(err.error?.message || 'Search failed');
+      }
+    });
+  }
+
+  getRateConfigs(): void {
+    this.isLoading = true;
+    this.settlementService
+      .getAllRateConfigs(this.page, this.size, this.sortBy, this.direction)
+      .subscribe({
+        next: (res: any) => {
+          this.rateConfigs = (res.data || []).map((item, index) => ({
+            ...item,
+            index: index + 1 + (this.page * this.size)
+          }));
+          this.totalItems = res.totalItems || 0;
+          this.isLoading = false;
+        },
+        error: (err) => {
+          console.error('Full error object:', err);
+          this.rateConfigs = [];
+          this.isLoading = false;
+          this.snackbar.alertError(
+            'Failed to load Rate Configs: ' + (err?.message || 'Unknown error')
+          );
+        },
+      });
+  }
+
+  // viewModuleType(data: any): void {
+  //   this.dialog.open(ViewModuleTypesComponent, {
+  //     width: '30%',
+  //     height: '100vh',
+  //     position: { top: '0', right: '0' },
+  //     data: { id: data.id },
+  //     panelClass: 'right-side-dialog'
+  //   });
+  // }
+
+  refresh(): void {
+    this.getRateConfigs();
+  }
+
+  applyFilter(event: Event | string): void {
+    let filterValue = "";
+    if (typeof event === "string") {
+      filterValue = event;
+    } else {
+      filterValue = (event.target as HTMLInputElement).value;
+    }
+    this.onSearch(filterValue);
+  }
+
+  addRates(): void {
+    this.router.navigate([
+      "/admin/configurations/settlement/rate-configs/configure",
+    ]);
+  }
+
+  // viewModules(row: any) {
+  //   this.dialog.open(ViewModuleTypesComponent, {
+  //     width: '1000px',
+  //     data: { module: row }
+  //   });
+  // }
+
+  onHeaderButton(id: string) {
+    if (id === "create") this.addRates();
+  }
+
+  confirmDelete(row: any) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Delete Rate Configuration',
+        message: `Are you sure you want to delete the rate configuration "${row.rateType}" for module "${row.moduleTypeName}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.settlementService.deleteRateConfig(row.id).subscribe({
+          next: () => {
+            this.snackbar.alertSuccess(`Rate configuration "${row.rateType}" deleted successfully!`);
+            this.refresh();
+          },
+          error: (err) => {
+            console.error('Delete failed:', err);
+            this.snackbar.alertError(`Failed to delete rate configuration: ${err.message}`);
+          }
+        });
+      }
+    });
+  }
 }
