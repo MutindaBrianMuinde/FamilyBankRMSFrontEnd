@@ -290,7 +290,6 @@ export class ViewGlMaintenanceComponent implements OnInit {
           { label: 'Process Type', field: 'processType' },
           { label: 'Recon Type', field: 'reconType' },
           { label: 'Status', field: 'status', type: 'badge' },
-
         ],
         actions: [
           {
@@ -338,32 +337,26 @@ export class ViewGlMaintenanceComponent implements OnInit {
   }
 
   viewFile(row: any): void {
-    if (row && row.id) {
-      this.router.navigate([
-        'admin/configurations/file-configs/view', row.id,
-      ]);
-    }
+    this.router.navigate([
+      'admin/configurations/file-configs/view', row.id,
+    ]);
   }
 
   viewRollback(row: any): void {
-    if (row && row.id) {
-      this.router.navigate([
-        '/users/rollback/view', row.id,
-      ]);
-    }
+    this.router.navigate([
+      '/users/rollback/view', row.id,
+    ]);
   }
 
   viewRecon(row: any): void {
-    if (row && row.reconId) {
-      this.router.navigate(["/users/reconciliation-dashboard/mgt"], {
-        state: {
-          reconType: row.reconType,
-          moduleName: row.moduleName,
-          reconDate: row.reconDate,
-          moduleTypeId: row.moduleTypeId // if you have this in your data
-        }
-      });
-    }
+    this.router.navigate(["/users/reconciliation-dashboard/mgt"], {
+      state: {
+        reconType: row.reconType,
+        moduleName: row.moduleName,
+        reconDate: row.reconDate,
+        moduleTypeId: row.moduleTypeId
+      }
+    });
   }
 
   downloadFile(file: any): void {
