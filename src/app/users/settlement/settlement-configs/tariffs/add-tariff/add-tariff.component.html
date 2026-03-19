@@ -1,138 +1,223 @@
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
+
+    <!-- Header -->
     <div class="mb-6 flex items-start justify-between">
       <div>
-        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">Tariffs</h4>
-        <p class="text-sm text-gray-500">Add or update tariff</p>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">Rate Maintenance</h4>
+        <p class="text-sm text-gray-500">Create or update rate configuration</p>
       </div>
       <button (click)="onCancel()"
         class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
         ← Back
       </button>
     </div>
+
     <div class="bg-white rounded-lg border border-blue-200">
+
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Tariff' : 'Create Tariff' }}
+          {{ mode === 'edit' ? 'Edit Rate Maintenance' : 'Create Rate Maintenance' }}
         </h3>
         <p class="text-xs text-gray-500">
-          {{ mode === 'edit' ? 'Fill in the form below to update a tariff' : 'Fill in the form below to create a tariff'
+          {{
+            mode === 'edit'
+              ? 'Fill in the form below to update rate maintenance'
+              : 'Fill in the form below to create a rate maintenance'
           }}
         </p>
       </div>
 
-      <!-- Form Container -->
       <div class="px-6 pt-2 pb-6">
         <form [formGroup]="tariffForm" class="space-y-4">
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- Subsidiary -->
             <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Tariff Name *</label>
-              <input type="text" formControlName="tariffName" placeholder="Enter tariff name"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="tariffForm.get('tariffName')?.invalid && tariffForm.get('tariffName')?.touched"
-                class="text-red-600 text-xs mt-1">Tariff Name is required
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Tariff Type *</label>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary *</label>
               <div class="relative flex items-center">
-                <mat-select formControlName="tariffType"
-                  class="w-full h-10 px-3 pr-8 text-sm border border-gray-300 rounded-md text-gray-900 bg-white appearance-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
-                  <mat-option value="" disabled>Select tariff type</mat-option>
-                  <mat-option value="PERCENTAGE">Percentage</mat-option>
-                  <mat-option value="FIXED_AMOUNT">Fixed Amount</mat-option>
-                </mat-select>
-              </div>
-              <div *ngIf="tariffForm.get('tariffType')?.invalid && tariffForm.get('tariffType')?.touched"
-                class="text-red-600 text-xs mt-1">Tariff Type is required
-              </div>
-            </div>
-          </div>
-          <div *ngIf="tariffForm.get('tariffType')?.value === 'PERCENTAGE'"
-            class="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 bg-[#00A5E4]/5 rounded-md border border-blue-100">
-            <div class="md:col-span-2">
-              <p class="text-xs font-semibold text-[#2A5CAA]">Percentage Breakdown</p>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Agent Share (%) *</label>
-              <input type="number" formControlName="agentShare" placeholder="e.g. 40" min="0" max="100"
-                class="w-full h-10 px-1 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="tariffForm.get('agentShare')?.invalid && tariffForm.get('agentShare')?.touched"
-                class="text-red-600 text-xs mt-1">
-                <span *ngIf="tariffForm.get('agentShare')?.errors?.['required']">Agent Share is required</span>
-                <span
-                  *ngIf="tariffForm.get('agentShare')?.errors?.['min'] || tariffForm.get('agentShare')?.errors?.['max']">Must
-                  be between 0 and 100</span>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Bank Share (%) *</label>
-              <input type="number" formControlName="bankShare" placeholder="e.g. 60" min="0" max="100"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="tariffForm.get('bankShare')?.invalid && tariffForm.get('bankShare')?.touched"
-                class="text-red-600 text-xs mt-1">
-                <span *ngIf="tariffForm.get('bankShare')?.errors?.['required']">Bank Share is required</span>
-                <span
-                  *ngIf="tariffForm.get('bankShare')?.errors?.['min'] || tariffForm.get('bankShare')?.errors?.['max']">Must
-                  be between 0 and 100</span>
-              </div>
-            </div>
-            <div class="md:col-span-2" *ngIf="shareSumInvalid">
-              <p class="!text-[#2A5CAA] text-xs">Agent Share + Bank Share should equal 100%. Current total:
-                <strong>{{ (tariffForm.get('agentShare')?.value || 0) + (tariffForm.get('bankShare')?.value || 0)
-                  }}%</strong>
-              </p>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Minimum Amount *</label>
-              <input type="number" formControlName="minimumAmount" placeholder="Enter minimum amount" min="0"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="tariffForm.get('minimumAmount')?.invalid && tariffForm.get('minimumAmount')?.touched"
-                class="text-red-600 text-xs mt-1">Minimum Amount is required
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Maximum Amount *</label>
-              <input type="number" formControlName="maximumAmount" placeholder="Enter maximum amount" min="0"
-                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
-              <div *ngIf="tariffForm.get('maximumAmount')?.invalid && tariffForm.get('maximumAmount')?.touched"
-                class="text-red-600 text-xs mt-1">Maximum Amount is required
-              </div>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-gray-600 mb-1">Rate Maintenance *</label>
-              <div class="relative flex items-center">
-                <input type="text" formControlName="rateMaintenanceSearch" [matAutocomplete]="autoRateMaintenance"
-                  placeholder="Select rate maintenance..."
-                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <input
+                  type="text"
+                  formControlName="subsidiarySearch"
+                  [matAutocomplete]="autoSubsidiary"
+                  placeholder="Select subsidiary..."
+                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
                 <img src="assets/images/down-arrow.png" alt="dropdown icon"
                   class="w-3 h-3 absolute right-3 pointer-events-none" />
-                <mat-autocomplete #autoRateMaintenance="matAutocomplete"
-                  (optionSelected)="onRateMaintenanceSelected($event)">
-                  <mat-option *ngFor="let rm of filteredRateMaintenances | async" [value]="rm">
-                    {{ rm.name }}
-                    <span *ngIf="rm.code" class="text-gray-500">({{ rm.code }})</span>
+
+                <!-- Pass full object as [value]; display fn formats it in the input -->
+                <mat-autocomplete
+                  #autoSubsidiary="matAutocomplete"
+                  [displayWith]="displaySubsidiary"
+                  (optionSelected)="onSubsidiarySelected($event)">
+                  <mat-option *ngIf="loadingSubsidiaries" disabled>Loading...</mat-option>
+                  <mat-option
+                    *ngFor="let subsidiary of filteredSubsidiaries | async"
+                    [value]="subsidiary">
+                    {{ subsidiary.name }}
+                    <span *ngIf="subsidiary.code" class="text-gray-500 text-xs">({{ subsidiary.code }})</span>
                   </mat-option>
                 </mat-autocomplete>
               </div>
               <div
-                *ngIf="tariffForm.get('rateMaintenanceId')?.invalid && tariffForm.get('rateMaintenanceSearch')?.touched"
-                class="text-red-600 text-xs mt-1">Rate Maintenance is required
+                *ngIf="tariffForm.get('subsidiarySearch')?.invalid && tariffForm.get('subsidiarySearch')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Subsidiary is required
+              </div>
+            </div>
+
+            <!-- Module Type -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+              <div class="relative flex items-center">
+                <input
+                  type="text"
+                  formControlName="moduleTypeSearch"
+                  [matAutocomplete]="autoModuleType"
+                  placeholder="Select module type..."
+                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+                <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                  class="w-3 h-3 absolute right-3 pointer-events-none" />
+
+                <!-- Pass full object as [value]; display fn formats it in the input -->
+                <mat-autocomplete
+                  #autoModuleType="matAutocomplete"
+                  [displayWith]="displayModuleType"
+                  (optionSelected)="onModuleTypeSelected($event)">
+                  <mat-option *ngIf="loadingModuleTypes" disabled>Loading...</mat-option>
+                  <mat-option
+                    *ngFor="let moduleType of filteredModuleTypes | async"
+                    [value]="moduleType">
+                    {{ moduleType.name }}
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+              <div
+                *ngIf="tariffForm.get('moduleTypeSearch')?.invalid && tariffForm.get('moduleTypeSearch')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Module Type is required
+              </div>
+            </div>
+
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- Rate Code -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Rate Code *</label>
+              <input
+                type="text"
+                formControlName="rateCode"
+                placeholder="Input a rate code..."
+                class="w-full h-10 px-3 border text-sm  border-gray-300 text-gray-900 rounded-md text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+              <div
+                *ngIf="tariffForm.get('rateCode')?.invalid && tariffForm.get('rateCode')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Rate Code is required
+              </div>
+            </div>
+
+            <!-- Range Type -->
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Range Type *</label>
+              <div class="relative flex items-center">
+                <mat-select
+                  formControlName="rangeType"
+                  class="w-full h-10 px-3 pr-10 text-xs border border-gray-300 rounded-md text-gray-900 appearance-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                >
+                  <mat-option value="" disabled>Select range type...</mat-option>
+                  <mat-option value="PERCENTAGE">Percentage</mat-option>
+                  <mat-option value="FIXED_VALUE">Fixed Value</mat-option>
+                </mat-select>
+              </div>
+              <div
+                *ngIf="tariffForm.get('rangeType')?.invalid && tariffForm.get('rangeType')?.touched"
+                class="text-red-600 text-xs mt-1">
+                Range Type is required
               </div>
             </div>
           </div>
+
+          <!-- Lower & Upper Limit — always visible -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Lower Limit *</label>
+              <input
+                type="number"
+                formControlName="lowerLimit"
+                placeholder="0.00"
+                class="w-full h-10 px-3 border text-sm  border-gray-300 text-gray-900 rounded-md text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Upper Limit *</label>
+              <input
+                type="number"
+                formControlName="upperLimit"
+                placeholder="0.00"
+                class="w-full h-10 px-3 border text-sm  border-gray-300 text-gray-900 rounded-md text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
+
+          <!-- PERCENTAGE: Agent Share + Bank Share -->
+          <ng-container *ngIf="tariffForm.get('rangeType')?.value === 'PERCENTAGE'">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Agent Share (%) *</label>
+                <input
+                  type="number"
+                  formControlName="agentShare"
+                  placeholder="0.00"
+                  class="w-full h-10 px-3 border text-sm border-gray-300 text-gray-900 rounded-md text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Bank Share (%) *</label>
+                <input
+                  type="number"
+                  formControlName="bankShare"
+                  placeholder="0.00"
+                  class="w-full h-10 px-3 border text-sm border-gray-300 text-gray-900 rounded-md text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- FIXED_VALUE: Fixed Share -->
+          <ng-container *ngIf="tariffForm.get('rangeType')?.value === 'FIXED_VALUE'">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Fixed Share *</label>
+                <input
+                  type="number"
+                  formControlName="fixedShare"
+                  placeholder="0.00"
+                  class="w-full h-10 px-3 border text-sm border-gray-300 text-gray-900 rounded-md text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- Actions -->
           <div class="flex justify-end gap-3 mt-6">
-            <button type="button" (click)="onCancel()"
-              class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition">
+            <button
+              type="button"
+              (click)="onCancel()"
+              class="w-32 h-10 border border-red-600 text-red-500 rounded-md text-sm">
               Cancel
             </button>
-            <button type="button" (click)="onSubmit()" [disabled]="loading || tariffForm.invalid"
-              class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition">
-              {{ loading ? 'Saving...' : (mode === 'edit' ? 'Update' : 'Submit') }}
+            <button
+              type="button"
+              (click)="onSubmit()"
+              [disabled]="loading || tariffForm.invalid"
+              class="w-32 h-10 bg-[#00A5E4] text-white rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+              {{ loading ? 'Saving...' : 'Submit' }}
             </button>
           </div>
 
