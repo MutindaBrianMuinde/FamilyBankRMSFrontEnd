@@ -208,11 +208,11 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
   refresh(): void { this.loadTariffs(); }
 
   viewTariff(data: any): void {
-    this.router.navigate(['admin/configurations/settlement/tariff-configs/view-tariff', data.id]);
+    this.router.navigate(['admin/configurations/settlement/tariff-configs/view', data.id]);
   }
 
   editTariff(data: any): void {
-    this.router.navigate(['admin/configurations/settlement/tariff-configs/edit-tariff', data.id]);
+    this.router.navigate(['admin/configurations/settlement/tariff-configs/edit', data.id]);
   }
 
   openMakerCheckerDialog(row: any, actionType: "APPROVE" | "REJECT") {
@@ -286,6 +286,6 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
 
 
   addTariff(): void {
-    this.router.navigate(['admin/configurations/settlement/tariff-configs/add-tariff']);
+    this.router.navigate(['admin/configurations/settlement/tariff-configs/add']);
   }
 }

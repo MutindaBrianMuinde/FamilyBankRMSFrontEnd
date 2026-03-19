@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ViewTariffsComponent } from './view-tariffs.component';
+import { ViewTariffComponent } from './view-tariff.component';
 
-describe('ViewTariffsComponent', () => {
-  let component: ViewTariffsComponent;
-  let fixture: ComponentFixture<ViewTariffsComponent>;
+describe('ViewTariffComponent', () => {
+  let component: ViewTariffComponent;
+  let fixture: ComponentFixture<ViewTariffComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ViewTariffsComponent]
+      declarations: [ViewTariffComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ViewTariffsComponent);
+    fixture = TestBed.createComponent(ViewTariffComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject, Observable } from 'rxjs';
+import { Subject, Observable, forkJoin } from 'rxjs';
 import { map, startWith, takeUntil, debounceTime, distinctUntilChanged, finalize } from 'rxjs/operators';
 import { SettlementService } from '../../../services/settlement-service';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -46,12 +46,12 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.buildForm();
-    this.setupAutocomplete();
-    this.setupRangeTypeListener();
-    this.loadLookupData();
-    this.checkMode();
-  }
+  this.buildForm();
+  this.setupAutocomplete();
+  this.setupRangeTypeListener();
+  this.checkMode();      // sets mode/id only, no longer triggers tariff load
+  this.loadLookupData(); // triggers tariff load internally after lookups resolve
+}
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -67,7 +67,7 @@ export class AddTariffComponent implements OnInit, OnDestroy {
     if (id) {
       this.mode = 'edit';
       this.tariffId = +id;
-      this.loadTariffById();
+      // this.loadTariffById();
     }
   }
 
@@ -195,7 +195,16 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   private setupRangeTypeListener(): void {
     this.tariffForm.get('rangeType')!.valueChanges
       .pipe(takeUntil(this.destroy$))
-      .subscribe(type => this.applyRangeValidators(type));
+      // .subscribe(type => this.applyRangeValidators(type));
+      .subscribe(type => {
+      if (!this.loading) {
+        const agent = this.tariffForm.get('agentShare')!;
+        const bank  = this.tariffForm.get('bankShare')!;
+        const fixed = this.tariffForm.get('fixedShare')!;
+        [agent, bank, fixed].forEach(c => c.reset(null, { emitEvent: false }));
+      }
+      this.applyRangeValidators(type);
+    });
   }
 
   private applyRangeValidators(rangeType: string): void {
@@ -205,7 +214,7 @@ export class AddTariffComponent implements OnInit, OnDestroy {
 
     [agent, bank, fixed].forEach(c => {
       c.clearValidators();
-      c.reset(null, { emitEvent: false });
+      // c.reset(null, { emitEvent: false });
     });
 
     if (rangeType === 'PERCENTAGE') {
@@ -221,10 +230,57 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   // ─────────────────────────────────────────────────────────────
   // LOOKUPS
   // ─────────────────────────────────────────────────────────────
+  // private loadLookupData(): void {
+  //   this.loadSubsidiaries();
+  //   this.loadModuleTypes();
+  // }
+
   private loadLookupData(): void {
-    this.loadSubsidiaries();
-    this.loadModuleTypes();
-  }
+  this.loadingSubsidiaries = true;
+  this.loadingModuleTypes = true;
+
+  const subsidiaries$ = this.configservice
+    .getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc');
+
+  const moduleTypes$ = this.configservice
+    .getAllModuleTypes(0, 1000, 'id', 'asc');
+
+  forkJoin({ subsidiaries: subsidiaries$, moduleTypes: moduleTypes$ })
+    .pipe(
+      finalize(() => {
+        this.loadingSubsidiaries = false;
+        this.loadingModuleTypes = false;
+      }),
+      takeUntil(this.destroy$)
+    )
+    .subscribe({
+      next: ({ subsidiaries, moduleTypes }: any) => {
+        // Populate subsidiaries
+        const subData = subsidiaries.result?.data || subsidiaries;
+        this.subsidiaries = subData
+          .filter((x: any) => x.status === true)
+          .map((x: any) => ({
+            id: x.subsidiaryId || x.id,
+            name: x.subsidiaryName || x.name,
+            code: x.subsidiaryCode || x.code
+          }));
+
+        // Populate module types
+        this.moduleTypes = (moduleTypes as any[]).map(x => ({
+          id: x.id,
+          name: x.moduleName || x.name
+        }));
+
+        // NOW it's safe to load the tariff — arrays are guaranteed populated
+        if (this.mode === 'edit') {
+          this.loadTariffById();
+        }
+      },
+      error: () => {
+        this.snackBar.open('Failed to load lookup data', 'Close', { duration: 3000 });
+      }
+    });
+}
 
   private loadSubsidiaries(): void {
     this.loadingSubsidiaries = true;
