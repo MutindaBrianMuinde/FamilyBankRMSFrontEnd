@@ -2,3 +2,15 @@
     color: black !important;
     font-weight: 300 !important;
 }
+
+.mat-pseudo-checkbox {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #666;
+  display: inline-block;
+  border-radius: 2px;
+}
+
+.mat-pseudo-checkbox-checked {
+  background-color: #1976d2;
+}
