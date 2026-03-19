@@ -19,6 +19,8 @@ import { SettlementDashboardComponent } from './settlement/settlement-dashboard/
 import { SettlementsDashboardTableComponent } from './settlement/settlements-dashboard-table/settlements-dashboard-table.component';
 import { AddTariffComponent } from './settlement-configs/tariffs/add-tariff/add-tariff.component';
 import { ViewBranchesComponent } from './settlement-configs/branches/view-branches/view-branches.component';
+import { MakerCheckerComponent } from './settlement-configs/tariffs/maker-checker/maker-checker.component';
+import { ViewTariffComponent } from './settlement-configs/tariffs/view-tariff/view-tariff.component';
 // import { MatSelectModule } from '@angular/material/select';
 
 
@@ -37,7 +39,9 @@ import { ViewBranchesComponent } from './settlement-configs/branches/view-branch
     SettlementsDashboardTableComponent,
     AddTariffComponent,
     ViewRateConfigsComponent,
-    ViewBranchesComponent
+    ViewBranchesComponent,
+    MakerCheckerComponent,
+    ViewTariffComponent,
   ],
   imports: [
     CommonModule,

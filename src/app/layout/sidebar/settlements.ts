@@ -96,7 +96,7 @@ const settlements = [
        
           {
         path: "/admin/configurations/settlement/tariff-configs",
-        title: "Tariff Configurations",
+        title: "Rate Maintanance",
         moduleName: "tarriffs",
         iconType: "",
         icon: "",

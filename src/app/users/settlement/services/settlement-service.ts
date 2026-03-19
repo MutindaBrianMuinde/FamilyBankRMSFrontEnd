@@ -13,7 +13,7 @@ export class SettlementService {
    rateCodesUrl   = `${environment.apiUrl}/api/v1/rate-codes`;
    branchesUrl    = `${environment.apiUrl}/api/v1/branches`;
    tariff_url = environment.apiUrl + "/api/v1/tariff";
-   rate_maintenance_url = environment.apiUrl + "/api/v1/rate-maintenance";
+   rate_maintenance_url = environment.apiUrl + "/api/v1/settlements/rate-maintenance";
    settlement_url = environment.apiUrl + "/api/v1/settlements";
 
   constructor(private http: HttpClient) { }
@@ -72,8 +72,6 @@ export class SettlementService {
       })
     );
   }
- 
-
 
  getAllRateCodes(
     page: number = 0,
@@ -253,4 +251,65 @@ rejectBranch(id: number, reason: string): Observable<any> {
   }): Observable<any> {
     return this.http.post<any>(`${this.settlement_url}/process`, payload);
   }
+
+/** ==================== Rate Maintenance APIs ==================== **/
+getRateMaintenanceById(id: number): Observable<any> {
+  return this.http.get<any>(`${this.rate_maintenance_url}/${id}`).pipe(
+    map(response => response.result || response)
+  );
+}
+
+updateRateMaintenance(id: number, payload: any): Observable<any> {
+  return this.http.put<any>(`${this.rate_maintenance_url}/${id}`, payload).pipe(
+    map(response => response.result || response)
+  );
+}
+
+verifyRateMaintenance(id: number): Observable<any> {
+  return this.http.put<any>(`${this.rate_maintenance_url}/${id}/verify`, {}).pipe(
+    map(response => response.result || response)
+  );
+}
+
+rejectRateMaintenance(id: number, reason: string): Observable<any> {
+  return this.http.put<any>(
+    `${this.rate_maintenance_url}/${id}/reject`,
+    { reason }
+  ).pipe(
+    map(response => response.result || response)
+  );
+}
+
+getAllRateMaintenancesList(
+  page: number = 0,
+  size: number = 10,
+  sortBy: string = 'id',
+  direction: string = 'asc'
+): Observable<any> {
+  const params = {
+    page: page.toString(),
+    size: size.toString(),
+    sortBy,
+    direction,
+  };
+
+  return this.http.get<any>(`${this.rate_maintenance_url}`, { params }).pipe(
+    map(response => {
+      const pagedData = response.result || response;
+      return {
+        data: pagedData.content || pagedData.data || [],
+        currentPage: pagedData.number ?? pagedData.currentPage ?? 0,
+        totalItems: pagedData.totalElements ?? pagedData.totalItems ?? 0,
+        totalPages: pagedData.totalPages ?? 0,
+        message: response.message || '',
+      };
+    })
+  );
+}
+
+createRateMaintenance(payload: any): Observable<any> {
+  return this.http.post<any>(`${this.rate_maintenance_url}`, payload).pipe(
+    map(response => response.result || response)
+  );
+}
 }

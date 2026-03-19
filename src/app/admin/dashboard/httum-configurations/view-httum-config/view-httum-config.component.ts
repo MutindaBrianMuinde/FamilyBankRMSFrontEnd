@@ -20,8 +20,8 @@ export class ViewHttumConfigComponent {
   httumConfig: any;
   loading = true;
   
-  headerTitle = 'HTTUM Configuration Details';
-  headerSubtitle = 'View HTTUM configuration';
+  headerTitle = 'Upload File Configuration Details';
+  headerSubtitle = 'View Upload File configuration';
   
   leftColumnFields: any[] = [];
   rightColumnFields: any[] = [];

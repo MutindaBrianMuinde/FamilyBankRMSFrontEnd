@@ -205,7 +205,8 @@
                                     'text-[#2A5CAA] bg-[#2A5CAA]/10':
                                     transformStatus(row[col.field]) === 'Active' ||
                                     transformStatus(row[col.field]) === 'Success' ||
-                                    transformStatus(row[col.field]) === 'Approved' ,
+                                    transformStatus(row[col.field]) === 'Approved' ||
+                                    transformStatus(row[col.field]) === 'Completed',
 
                                     'text-white bg-[#2A5CAA]':
                                     transformStatus(row[col.field]) === 'Inactive' ||

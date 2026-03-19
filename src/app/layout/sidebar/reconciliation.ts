@@ -116,7 +116,7 @@ const reconciliation = [
   },
    {
     path: "/admin/dashboard/httum-records",
-    title: "HTTUM Records",
+    title: "Upload File Records",
     moduleName: "httum-records",
     iconType: "feather",
     icon: "folder",
