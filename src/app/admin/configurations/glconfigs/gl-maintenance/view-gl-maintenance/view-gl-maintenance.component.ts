@@ -107,10 +107,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
             .filter((rollback: any) => rollback.glMaintenanceId.includes(glId))
             .map((rollback: any) => ({
               ...rollback,
-              reconDateFormatted: this.formatDotNetDate(
-                // find index of the current glId in the array
-                rollback.reconDate // keep as-is if single
-              ),
+              reconDate: rollback.reconDate, 
               rollbackDateFormatted: this.formatDotNetDate(rollback.createdAt),
               requestStatus: rollback.requestStatus,
               glName: rollback.glMaintenanceName[
@@ -247,7 +244,7 @@ export class ViewGlMaintenanceComponent implements OnInit {
         icon: 'rollback_icon.svg',
         data: [], // will update after getRollbacks()
         columns: [
-          { label: 'Recon Date', field: 'reconDateFormatted' },
+          { label: 'Recon Date', field: 'reconDate' },
           { label: 'Rollback Date', field: 'rollbackDateFormatted' },
           { label: 'Reason', field: 'reason' },
           { label: 'Status', field: 'requestStatus', type: 'badge' },

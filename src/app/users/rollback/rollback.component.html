@@ -15,6 +15,7 @@
       (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
       [actions]="currentActions"
       (add)="addRollback()"
+      [isLoading]="isLoading"
     >
     <div page-widgets class="kpi-grid mb-4">
       <app-card

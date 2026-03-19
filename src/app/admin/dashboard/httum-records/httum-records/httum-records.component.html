@@ -86,18 +86,10 @@
             [columns]="currentColumns"
             [data]="currentData"
             [actions]="action"
+            [isLoading]="isLoading"
             (statusChanged)="onStatusChange($event)"
             (search)="updateSearch($event, selectedStatus)"
             (triggerAnalytics)="loadHTTUMByStatus(selectedStatus)">
         </app-httum-records-table>
-
-        <!-- LOADER (Global, but can add per tab if needed) -->
-        <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-            <mat-progress-spinner
-                color="primary"
-                [diameter]="40"
-                mode="indeterminate"
-            ></mat-progress-spinner>
-        </div>
     </div>
 </section>
