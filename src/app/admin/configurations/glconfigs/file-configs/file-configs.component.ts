@@ -84,15 +84,15 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   isLoading: boolean = true;
   fileConfigurations: FileConfiguration[] = [];
-
+  totalDataCount = 0;
   private searchSubject = new Subject<string>();
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
   sortBy = "id";
   sortDirection = "asc";
 
   constructor(
-    public dialog: MatDialog, // Added
+    public dialog: MatDialog,
     private router: Router,
     private route: ActivatedRoute,
     private configService: ConfigshandlerService,
@@ -122,9 +122,11 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
   loadFileConfigurations(): void {
     this.isLoading = true;
 
-    this.configService.getAllFileConfigurations().subscribe({
+    this.configService.getAllFileConfigurations(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
       next: (res) => {
-        this.fileConfigurations = res.result?.data || res;
+        const rawData = res.result?.data || res.result?.content || res;
+        this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? rawData.length;
+        this.fileConfigurations = rawData;
         this.dataSource.data = this.fileConfigurations;
 
         setTimeout(() => {
@@ -150,6 +152,12 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
     });
   }
 
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
+    this.pageSize = event.pageSize;
+    this.loadFileConfigurations();
+  }
+
   refresh(): void {
     this.loadFileConfigurations();
   }
@@ -163,9 +171,9 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
       width: '1000px',
       maxWidth: '90vw',
       maxHeight: '90vh',
-      panelClass: "app-maker-checker-dialog", // Reuse consistent styling
+      panelClass: "app-maker-checker-dialog", 
       disableClose: false,
-      data: { fileConfig: row } // Pass the selected row
+      data: { fileConfig: row }
     });
   }
 
@@ -237,6 +245,7 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
       next: (result: FileConfigSearchResult) => {
         if (!result) return;
         this.fileConfigurations = result.data;
+        this.totalDataCount = result.totalItems ?? this.fileConfigurations.length;
         this.dataSource.data = this.fileConfigurations;
         this.isLoading = false;
         this.notificationService.alertSuccess(result.message || 'Search completed');

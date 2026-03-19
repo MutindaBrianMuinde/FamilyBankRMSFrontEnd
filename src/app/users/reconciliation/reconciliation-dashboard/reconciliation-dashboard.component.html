@@ -3,17 +3,11 @@
     <!-- Page Header -->
     <div class="flex items-center justify-between mb-6">
       <div>
-        <div class="flex items-center gap-3">
-          <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
-            {{ (selectedReconType || '') | titlecase }} Reconciliation
-          </h2>
-          <span *ngIf="isManagementView"
-            class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
-            Mgt View
-          </span>
-        </div>
+        <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
+          {{ selectedReconType }} Reconciliation
+        </h2>
         <p class="text-sm text-gray-500">
-          {{ isManagementView ? 'Recon Management view' : 'Manage ' + selectedReconType + ' Reconciliation' }}
+          Manage {{ selectedReconType }} Reconciliation
         </p>
       </div>
 
@@ -38,101 +32,73 @@
 
     <!-- Filters -->
     <div class="bg-white rounded-xl border p-4 mb-6">
-      <ng-container *ngIf="isViewOnlyMode; else editableFilters">
-        <div
-          class="grid grid-cols-1 md:grid-cols-2 gap-3"
-          [ngClass]="selectedModuleType?.hasSessions ? 'xl:grid-cols-4' : 'xl:grid-cols-3'">
-          <div class="rounded-lg bg-slate-50 border border-slate-200 px-4 py-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Recon Type</p>
-            <p class="mt-0.5 text-sm font-medium leading-5 text-slate-900">{{ selectedReconType || '-' }}</p>
+      <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+
+          <!-- Recon Type -->
+          <div class="md:col-span-1">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
+            <mat-select [disabled]="isViewOnlyMode" formControlName="reconType"
+              (selectionChange)="onReconTypeChange($event.value)" placeholder="Select Recon Type">
+              <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
+                {{ reconType }}
+              </mat-option>
+            </mat-select>
           </div>
 
-          <div class="rounded-lg bg-slate-50 border border-slate-200 px-4 py-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Module</p>
-            <p class="mt-0.5 text-sm font-medium leading-5 text-slate-900">{{ viewOnlyModuleName }}</p>
+          <!-- Module Type -->
+          <div class="md:col-span-1 relative flex flex-col" *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
+            <mat-select [disabled]="isViewOnlyMode" formControlName="moduleTypeId"
+              (selectionChange)="onModuleTypeChange($event.value)" placeholder="Select Module Type">
+              <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
+                {{ moduleType.name }}
+              </mat-option>
+            </mat-select>
           </div>
 
-          <div *ngIf="selectedModuleType?.hasSessions" class="rounded-lg bg-slate-50 border border-slate-200 px-4 py-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Session</p>
-            <p class="mt-0.5 text-sm font-medium leading-5 text-slate-900">{{ viewOnlySessionName }}</p>
+          <!-- Date Picker -->
+          <div class="md:col-span-1 relative">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+            <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
+              [disabled]="isViewOnlyMode" placeholder="Select reconciliation date"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+              focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
           </div>
 
-          <div class="rounded-lg bg-slate-50 border border-slate-200 px-4 py-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Date</p>
-            <p class="mt-0.5 text-sm font-medium leading-5 text-slate-900">{{ formattedViewOnlyDate }}</p>
+          <!-- Session: only shows if module has sessions -->
+          <div *ngIf="selectedModuleType?.hasSessions" class="md:col-span-1 relative flex flex-col">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Session</label>
+            <mat-select [disabled]="isViewOnlyMode" formControlName="sessionId" 
+              (selectionChange)="onSessionChange($event.value)" placeholder="Select Session">
+              <mat-option *ngFor="let session of sessions" [value]="session.id">
+                {{ session.sessionName  }}
+              </mat-option>
+            </mat-select>
           </div>
-        </div>
-      </ng-container>
 
-      <ng-template #editableFilters>
-        <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-
-            <div class="md:col-span-1">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Recon Type</label>
-              <mat-select formControlName="reconType" (selectionChange)="onReconTypeChange($event.value)"
-                placeholder="Select Recon Type">
-                <mat-option *ngFor="let reconType of reconTypes" [value]="reconType">
-                  {{ reconType }}
-                </mat-option>
-              </mat-select>
+          <!-- Initiate Button - Hidden in view-only mode -->
+          <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
+            <div class="md:col-span-1 flex justify-start md:justify-end" *ngIf="!isViewOnlyMode">
+              <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
+                class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                style="background-color: #2a5caa">
+                <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
+                {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
+              </button>
             </div>
-
-            <div class="md:col-span-1 relative flex flex-col" *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
-              <mat-select formControlName="moduleTypeId" (selectionChange)="onModuleTypeChange($event.value)"
-                placeholder="Select Module Type">
-                <mat-option *ngFor="let moduleType of moduleTypes" [value]="moduleType.id">
-                  {{ moduleType.name }}
-                </mat-option>
-              </mat-select>
-            </div>
-
-            <div *ngIf="selectedModuleType?.hasSessions" class="md:col-span-1 relative flex flex-col">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Session</label>
-              <mat-select formControlName="sessionId" (selectionChange)="onSessionChange($event.value)"
-                placeholder="Select Session">
-                <mat-option *ngFor="let session of sessions" [value]="session.id">
-                  {{ session.sessionName  }}
-                </mat-option>
-              </mat-select>
-            </div>
-
-            <div class="md:col-span-1 relative">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-              <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-                placeholder="Select reconciliation date"
-                class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
-                focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
-            </div>
-
-            <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-            <div class="md:col-span-1 flex justify-start md:justify-end">
-                <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
-                  class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                  style="background-color: #2a5caa">
-                  <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
-                  {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
-                </button>
-              </div>
           </ng-container>
           
-          </div>
-        </form>
-      </ng-template>
+        </div>
+      </form>
     </div>
 
-    <!-- <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+    <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
       <div class="flex items-center gap-2">
         <span class="text-blue-600">ℹ️</span>
-        <span class="text-sm text-blue-800">
-          {{ isManagementView ? 'You are viewing a read-only reconciliation from Recon Management.' : 'You are viewing a read-only snapshot of this reconciliation.' }}
-        </span>
+        <span class="text-sm text-blue-800">You are viewing a read-only snapshot of this reconciliation.</span>
       </div>
-    </div> -->
-
-    <!--Single-GL Module  Tabs -->
-
+    </div>
 
     <!-- Single-GL Module Table Component -->
     @if (
@@ -175,7 +141,8 @@
       [pageIndex]="currentPage" [pageSize]="pageSize" [totalElements]="totalElements" [form]="dateForm.valid"
       (pageChange)="onPageChange($event)" (triggerAnalytics)="runPostReconLoad()" (search)="updateSearch($event, activeTab)"
       (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"               
-      (moduleTypeChanged)="onSourceFilterChange($event)">
+      (moduleTypeChanged)="onSourceFilterChange($event)" (validateExceptions)="validateExceptions($event)"
+      (verifyPendingExceptions)="verifyPendingExceptions($event)">
     </app-recon-dashboard-table>
 
     }

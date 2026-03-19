@@ -34,7 +34,7 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 1000;
+  pageSize = 10;
   sortBy = "id";
   sortDirection = "asc";
   columns = [
@@ -88,8 +88,8 @@ export class MatchingConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Delete",
       icon: "delete",
-      color: "warn",
       permission: this.PermissionsReference.DELETE_MATCHING_CONFIGURATION,
+      color: "warn",
       onClick: (row: MatchingConfig) => this.deleteMatchingConfig(row),
     },
   ];

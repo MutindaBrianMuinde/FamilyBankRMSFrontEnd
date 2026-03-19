@@ -45,9 +45,9 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
 
   isLoading = true;
   moduleTypes: any[] = [];
-
+  totalDataCount = 0;
   page = 0;
-  size = 100;
+  size = 10;
   sortBy = "id";
   direction = "desc";
 
@@ -130,16 +130,10 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: any) => {
         if (!res) return;
-        this.moduleTypes = res.data || [];
-        // Add index if not present, consistent with getAll
-        this.moduleTypes = this.moduleTypes.map((item, index) => ({
-          ...item,
-          index: index + 1
-        }));
+        this.moduleTypes = (res.data || []).map((item: any, index: number) => ({ ...item, index: index + 1 }));
+        this.totalDataCount = res.totalItems ?? this.moduleTypes.length;
         this.isLoading = false;
-        if (this.moduleTypes.length > 0) {
-          this.snackbar.alertSuccess(res.message || 'Search completed successfully');
-        }
+        if (this.moduleTypes.length > 0) this.snackbar.alertSuccess(res.message || 'Search completed successfully');
       },
       error: (err) => {
         console.error('Search failed:', err);
@@ -149,7 +143,6 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // COMPONENT - Enhanced error handling and data verification
   getModules(): void {
     this.isLoading = true;
     this.moduleTypes = [];
@@ -157,8 +150,10 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
     this.configService
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
-        next: (res: ModuleType[]) => {
-          this.moduleTypes = res || [];
+        next: (res: any) => {
+          const rawData = (res as any)?.result?.data || (res as any)?.result?.content || res || [];
+          this.totalDataCount = (res as any)?.result?.totalElements ?? (res as any)?.result?.totalItems ?? rawData.length;
+          this.moduleTypes = rawData;
           this.isLoading = false;
         },
         error: (err) => {
@@ -170,6 +165,12 @@ export class ModuleTypesComponent implements OnInit, OnDestroy {
           );
         },
       });
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;
+    this.getModules();
   }
 
   viewModuleType(data: any): void {

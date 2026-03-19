@@ -1,1 +1,16 @@
-<p>rates-configurations works!</p>
+
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
+    <!-- DYNAMIC TABLE -->
+    <app-dynamic-tables [pageTitle]="'Rate-configurations'" [pageSubtitle]="'Manage system rate-configurations'"
+      [TableSubtitle]="'List of all configured rate-configurations in the system.'" [addButtonLabel]="'Add Rate Config'"
+      [showAddButton]="true" searchPlaceholder="Search rate-configurations..." [columns]="columns" [data]="rateConfigs"
+      [actions]="actions" [buttonPermission]="permissionsReference.CREATE_MODULE_TYPE" (add)="addRates()" [serverSideSearch]="true" (search)="onSearch($event)">
+    </app-dynamic-tables>
+
+    <!-- LOADER -->
+    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
+      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
+    </div>
+  </div>
+</section>

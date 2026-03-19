@@ -22,8 +22,9 @@ export class CurrencyComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
   currencies: any[] = [];
   isLoading = true;
+  totalDataCount = 0;
   page: number = 0;
-  size: number = 200;
+  size: number = 10;
   sortBy: string = "id";
   direction: string = "desc";
 
@@ -87,7 +88,8 @@ export class CurrencyComponent implements OnInit, OnDestroy {
 
     this.configService.getAllCurrencies(this.page, this.size, this.sortBy, this.direction).subscribe({
       next: (res: any) => {
-        const allCurr = res.result?.data || [];
+        const allCurr = res.result?.data || res.result?.content || [];
+        this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? allCurr.length;
         this.currencies = allCurr.filter((sub: any) => sub.status === true);
         this.isLoading = false;
       },
@@ -99,6 +101,12 @@ export class CurrencyComponent implements OnInit, OnDestroy {
         this.isLoading = false;
       },
     });
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;
+    this.loadCurrencies();
   }
 
   onSearch(searchTerm?: string): void {
@@ -132,6 +140,7 @@ export class CurrencyComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         if (!res) return;
         this.currencies = res.data || [];
+        this.totalDataCount = res.totalItems ?? this.currencies.length;
         this.isLoading = false;
       },
       error: (err) => {

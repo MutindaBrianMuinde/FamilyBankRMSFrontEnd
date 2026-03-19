@@ -4,14 +4,10 @@
     <app-dynamic-tables [pageTitle]="'Matching Configurations'"
       [pageSubtitle]="'Manage system matching rules configurations.'"
       [TableSubtitle]="'List of all configured matching rules in the system.'" [addButtonLabel]="'Add Matching rules'"
-      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_MATCHING_CONFIGURATION" searchPlaceholder="Search matching rules..." [columns]="columns" [data]="matchingConfigs"
-      [actions]="actions" (add)="addMatchingConfig()" (search)="onSearch($event)" [serverSideSearch]="true"
-      [pageSize]="10">
+      [showAddButton]="true" [buttonPermission]="PermissionsReference.CREATE_MATCHING_CONFIGURATION"
+      searchPlaceholder="Search matching rules..." [columns]="columns" [data]="matchingConfigs"
+      [actions]="actions" (add)="addMatchingConfig()" (search)="onSearch($event)"
+      [isLoading]="isLoading" [pageSize]="10">
     </app-dynamic-tables>
-
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-    </div>
   </div>
 </section>
