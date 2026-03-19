@@ -9,6 +9,7 @@ import { AddBranchesComponent } from './settlement-configs/branches/add-branches
 import { ViewGlConfigsComponent } from './settlement-configs/gl-configs/view-gl-configs/view-gl-configs.component';
 import { AddGlConfigsComponent } from './settlement-configs/gl-configs/add-gl-configs/add-gl-configs.component';
 import { ViewRateConfigsComponent } from './settlement-configs/rate-configs/view-rate-configs/view-rate-configs.component';
+import { ViewBranchesComponent } from './settlement-configs/branches/view-branches/view-branches.component';
 import { AddTariffComponent } from './settlement-configs/tariffs/add-tariff/add-tariff.component';
 import { SettlementDashboardComponent } from './settlement/settlement-dashboard/settlement-dashboard.component';
 import { ViewTariffComponent } from './settlement-configs/tariffs/view-tariff/view-tariff.component';
@@ -17,12 +18,15 @@ import { ViewTariffComponent } from './settlement-configs/tariffs/view-tariff/vi
 
 const routes: Routes = [
 
-  {
-    path: 'branches',
-    children: [
-      { path: '', component: BranchesConfigsComponent },
-      { path: 'configure', component: AddBranchesComponent },
-    ]
+{
+  path: 'branches',
+  children: [
+    { path: '', component: BranchesConfigsComponent },
+    { path: 'configure', component: AddBranchesComponent },
+    { path: 'view/:id', component: ViewBranchesComponent },
+    { path: 'edit/:id', component: AddBranchesComponent },
+  ]
+
   },
 
   {
