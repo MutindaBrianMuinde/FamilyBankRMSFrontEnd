@@ -141,7 +141,6 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       subsidiaryId:     [null, Validators.required],
       subsidiarySearch: ['',   Validators.required],
       moduleTypeId:     [null, Validators.required],
-      agentAccountType: [''],
       commissionAccount: [''],
       settlementAccount: [''],
       fxgainAccount:     [''],
@@ -241,10 +240,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
 
-  onAgentAccountTypeChange(event: any): void {
-    const selected = this.agentAccountOptions.find(o => o.value === event.value);
-    this.selectedAccountControlName = selected?.controlName || '';
-  }
+
 
 
   onSpecialRateChange(event: any): void {
@@ -320,55 +316,55 @@ private loadBranch(id: number): void {
   });
 }
 
-  onSubmit(): void {
-    if (this.branchForm.invalid) {
-      this.branchForm.markAllAsTouched();
-      this.showError('Please complete all required fields');
-      return;
-    }
 
-    this.loading = true;
-    const fv = this.branchForm.getRawValue();
+onSubmit(): void {
+  if (this.branchForm.invalid) {
+    this.branchForm.markAllAsTouched();
+    this.showError('Please complete all required fields');
+    return;
+  }
 
-    const payload: any = {
-      name:         fv.name,
-      branchCode:   fv.branchCode,
-      legacyCode:   fv.legacyCode   || undefined,
-      type:         fv.type,
-      currency:     fv.currency,
-      subsidiaryId: fv.subsidiaryId,
-      moduleTypeId: fv.moduleTypeId,
-      isSpecialRate: fv.isSpecialRate,
-    };
+  this.loading = true;
+  const fv = this.branchForm.getRawValue();
 
-    if (fv.isSpecialRate === 'Y') {
-      payload.specialRateCode = fv.specialRateCode;
-    }
+  const payload: any = {
+    name:          fv.name,
+    branchCode:    fv.branchCode,
+    legacyCode:    fv.legacyCode  || undefined,
+    type:          fv.type,
+    currency:      fv.currency,
+    subsidiaryId:  fv.subsidiaryId,
+    moduleTypeId:  fv.moduleTypeId,
+    isSpecialRate: fv.isSpecialRate,
+  };
 
-    if (fv.commissionAccount) payload.commissionAccount = fv.commissionAccount;
-    if (fv.settlementAccount) payload.settlementAccount = fv.settlementAccount;
-    if (fv.fxgainAccount)     payload.fxgainAccount     = fv.fxgainAccount;
-    if (fv.sharedAccount)     payload.sharedAccount     = fv.sharedAccount;
+  if (fv.isSpecialRate === 'Y') {
+    payload.specialRateCode = fv.specialRateCode;
+  }
 
-    const apiCall = this.mode === 'edit'
-      ? this.settlementService.updateBranch(this.branchId!, payload)
-      : this.settlementService.createBranch(payload);
+  if (fv.settlementAccount)  payload.settlementAccount  = fv.settlementAccount;
+  if (fv.commissionAccount)  payload.commissionAccount  = fv.commissionAccount;
+  if (fv.fxgainAccount)      payload.fxgainAccount      = fv.fxgainAccount;
+  if (fv.sharedAccount)      payload.sharedAccount      = fv.sharedAccount;
 
-   apiCall.pipe(
-  finalize(() => this.loading = false),
-  takeUntil(this.destroy$)
-).subscribe({
-  next: (result: any) => {
-    this.snackBar.open(
-      `Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`,
-      'Close', { duration: 3000 }
-    );
-    this.navigateBack();
-  },
-  error: (err: any) => this.showError(err?.error?.message || 'Failed to save branch'),
-});
- }
+  const apiCall = this.mode === 'edit'
+    ? this.settlementService.updateBranch(this.branchId!, payload)
+    : this.settlementService.createBranch(payload);
 
+  apiCall.pipe(
+    finalize(() => this.loading = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: () => {
+      this.snackBar.open(
+        `Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`,
+        'Close', { duration: 3000 }
+      );
+      this.navigateBack();
+    },
+    error: (err: any) => this.showError(err?.error?.message || 'Failed to save branch'),
+  });
+}
 
   toggleBulkUpload(): void { this.showBulkUpload = !this.showBulkUpload; }
 
