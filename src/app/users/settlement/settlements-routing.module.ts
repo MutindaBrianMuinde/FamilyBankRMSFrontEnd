@@ -10,6 +10,8 @@ import { ViewGlConfigsComponent} from './settlement-configs/gl-configs/view-gl-c
 import { AddGlConfigsComponent } from './settlement-configs/gl-configs/add-gl-configs/add-gl-configs.component';
 import { ViewRateConfigsComponent } from './settlement-configs/rate-configs/view-rate-configs/view-rate-configs.component';
 import { ViewBranchesComponent } from './settlement-configs/branches/view-branches/view-branches.component';
+import { AddTariffComponent } from './settlement-configs/tariffs/add-tariff/add-tariff.component';
+import { SettlementDashboardComponent } from './settlement/settlement-dashboard/settlement-dashboard.component';
 
 
 
@@ -30,8 +32,8 @@ const routes: Routes = [
     path: 'tariff-configs',
     children: [
       { path: '', component: TariffsConfigurationsComponent },
+      { path: 'add-tariff', component: AddTariffComponent }
     ]
-
   },
   {
     path: 'gl-configs',
@@ -52,8 +54,13 @@ const routes: Routes = [
       { path: 'view/:id', component: ViewRateConfigsComponent },
       { path: 'edit/:id', component: AddRateConfigsComponent },
     ]
-
   },
+  {
+    path: 'settlement-dashboard',
+    children: [
+      { path: '', component: SettlementDashboardComponent },
+    ]
+  }
 
 
 

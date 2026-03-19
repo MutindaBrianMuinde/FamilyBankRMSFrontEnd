@@ -129,11 +129,7 @@ const settlements = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
     permissions: [
-      permissions.CREATE_FILE_SOURCE,
-      permissions.EDIT_FILE_SOURCE,
-      permissions.VIEW_FILE_SOURCE,
-      permissions.DELETE_FILE_SOURCE,
-      permissions.CREATE_MODULE_TYPE,
+      permissions.INITIALIZE_SETTLEMENT
     ],
 
     submenu: [],

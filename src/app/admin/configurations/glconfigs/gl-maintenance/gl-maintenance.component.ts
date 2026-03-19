@@ -136,7 +136,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 100;
+  pageSize = 10;
   sortField = "glName";
   sortBy = "id";
   sortDirection = "desc";
@@ -193,9 +193,26 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       this.configService.getGLAccountsByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.configService.getGLAccountsByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
-    requests[0].subscribe(res => { this.activeGLs = res.result?.data || res; this.updateFilteredGLs(); });
-    requests[1].subscribe(res => { this.pendingGLs = res.result?.data || res; this.updateFilteredGLs(); });
-    requests[2].subscribe(res => { this.rejectedGLs = res.result?.data || res; this.updateFilteredGLs(); this.isLoading = false; });
+    requests[0].subscribe(res => {
+      this.activeGLs = res.result?.data || res.result?.content || res;
+      this.totalElements = res.result?.totalElements ?? res.result?.totalItems ?? this.activeGLs.length;
+      this.updateFilteredGLs();
+    });
+    requests[1].subscribe(res => {
+      this.pendingGLs = res.result?.data || res.result?.content || res;
+      this.updateFilteredGLs();
+    });
+    requests[2].subscribe(res => {
+      this.rejectedGLs = res.result?.data || res.result?.content || res;
+      this.updateFilteredGLs();
+      this.isLoading = false;
+    });
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
+    this.pageSize = event.pageSize;
+    this.loadAllGLAccounts();
   }
 
 

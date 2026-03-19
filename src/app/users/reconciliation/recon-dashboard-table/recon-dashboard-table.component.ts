@@ -324,8 +324,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     }
 
     const exceptionIds = this.selection.selected
-      .map(selected => selected.id)
-      .filter(id => !!id);
+      .map(selected => selected.rrn)
+      .filter(rrn => !!rrn);
 
     if (!exceptionIds.length) {
       this.snackbar.alertError('Please select record(s) to verify.');
@@ -516,6 +516,22 @@ export class ReconDashboardTableComponent implements OnChanges {
       text: String(status),
       class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
     };
+  }
+
+  getBoolBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'true') {
+      return {
+        text: 'Yes',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      }
+    }
+    if (status === false || status === 0 || value === 'false') {
+      return {
+        text: 'No',
+        class: 'text-white bg-[#2A5CAA]'
+      }
+    }
   }
 
   getActionLabel(icon: string): string {

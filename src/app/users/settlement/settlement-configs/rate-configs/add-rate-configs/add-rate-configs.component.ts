@@ -108,7 +108,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
   private createRateConfigForm(): FormGroup {
     return this.fb.group({
-      percentage: [0, [Validators.required]],
+      percentage: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
       rateType: ['', Validators.required],
       moduleTypeId: [null, Validators.required],
       subsidiaryId: [null, Validators.required],
@@ -212,8 +212,20 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
         this.snackBar.open('Rate Config saved successfully!', 'Close', { duration: 2000 });
         this.router.navigate(['/admin/configurations/settlement/rate-configs']);
       },
-      error: () => {
-        this.snackBar.open('Error saving Rate Config', 'Close', { duration: 3000 });
+      error: (err) => {
+        this.loading = false;
+        console.error('Error saving Rate Config:', err);
+        
+        let errorMessage = 'Error saving Rate Configuration';
+        if (err.error && typeof err.error === 'string') {
+          errorMessage = err.error;
+        } else if (err.error && err.error.message) {
+          errorMessage = err.error.message;
+        } else if (err.message) {
+          errorMessage = err.message;
+        }
+        
+        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
       }
     });
   }

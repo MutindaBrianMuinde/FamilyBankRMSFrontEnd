@@ -191,9 +191,15 @@ getAllUsers() {
           roleName: user?.roles?.name
         }));
 
-        this.isLoading = false;
         this.filteredUsers = [...this.users];
-        
+
+        // ✅ Always have a baseline
+        this.computeCountsFromUsers(this.users);
+
+        // ✅ Then try to override with analytics
+        this.getUserAnalytics();
+
+        this.isLoading = false;
       },
       error: (err) => {
         this.isLoading = false;
@@ -308,15 +314,37 @@ getAllUsers() {
     });
   }
 
- getUserAnalytics() {
+  private computeCountsFromUsers(users: User[]) {
+  this.activeAccounts = users.filter(
+    u => this.getNormalizedStatus(u) === 'active'
+  ).length;
+
+  this.lockedAccounts = users.filter(
+    u => this.getNormalizedStatus(u) === 'locked'
+  ).length;
+
+  this.deletedAccounts = users.filter(
+    u => this.getNormalizedStatus(u) === 'deleted'
+  ).length;
+
+  this.totalAccounts = users.length;
+}
+
+getUserAnalytics() {
   this.userService.getUserAnalytics().subscribe({
     next: (res) => {
+      if (!res || !Array.isArray(res) || res.length === 0) {
+        // ⚠️ Fallback trigger
+        this.computeCountsFromUsers(this.users);
+        return;
+      }
+
       this.activeAccounts = 0;
       this.lockedAccounts = 0;
       this.deletedAccounts = 0;
 
       res.forEach((each) => {
-        switch (each.status.toLowerCase()) {
+        switch ((each.status || '').toLowerCase()) {
           case "active":
             this.activeAccounts = each.count;
             break;
@@ -329,10 +357,19 @@ getAllUsers() {
         }
       });
 
-      this.totalAccounts = this.activeAccounts + this.lockedAccounts + this.deletedAccounts;
+      this.totalAccounts =
+        this.activeAccounts +
+        this.lockedAccounts +
+        this.deletedAccounts;
+
       this.cdr.detectChanges();
     },
-    error: (err) => console.error(err)
+
+    error: () => {
+      // 🚨 HARD fallback on API failure
+      this.computeCountsFromUsers(this.users);
+      this.cdr.detectChanges();
+    }
   });
 }
 
