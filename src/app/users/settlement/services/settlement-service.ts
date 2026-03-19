@@ -130,7 +130,7 @@ getBranchesByApprovalStatus(
   );
 }
  
-  getBranchById(id: number): Observable<any> {
+  getBranchById(id: number){
     return this.http.get(`${this.branchesUrl}/${id}`);
   }
  

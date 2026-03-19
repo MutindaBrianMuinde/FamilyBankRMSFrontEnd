@@ -11,7 +11,6 @@ import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
 import { SettlementService } from '../../../services/settlement-service';
 
-// Updated to match actual API field names
 interface Branch {
   id?: number;
   name: string;
@@ -58,7 +57,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   private searchSubject = new Subject<string>();
   activeActions: any[] = [];
 
-  // ── Column definitions ────────────────────────────────────────────────────────
 
   baseColumns = [
     { label: '#', field: 'index', width: '5ch' },
@@ -75,20 +73,19 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   rejectionReasonColumn = { label: 'Rejection Reason', field: 'reason', width: '20ch' };
   statusColumn = { label: 'Status', field: 'status', type: 'badge', width: '12ch' };
 
-  // ── Action sets ───────────────────────────────────────────────────────────────
 
   getActiveActions() {
     return [
       {
         label: 'View',
         icon: 'visibility',
-        onClick: (row: Branch) => this.onView(row),
+        onClick: (row: any) => this.onView(row),
       },
       {
         label: 'Edit',
         icon: 'edit',
         onClick: (row: Branch) => this.router.navigate(
-          ['/admin/configurations/settlement/branches/configure/edit', row.id],
+          ['/admin/configurations/settlement/branches/edit', row.id],
           { state: { branch: row } }
         ),
       },
@@ -111,14 +108,13 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     ];
   }
 
-  // ── Data ──────────────────────────────────────────────────────────────────────
 
   filteredBranches: Branch[] = [];
   approvedBranches: Branch[] = [];
   pendingBranches: Branch[] = [];
   rejectedBranches: Branch[] = [];
 
-  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'PENDING';
+  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
   approvalStatusOptions = [
     { id: 'APPROVED', name: 'APPROVED' },
     { id: 'PENDING', name: 'PENDING' },
@@ -180,7 +176,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.searchSubject.complete();
   }
 
-  // ── Load ──────────────────────────────────────────────────────────────────────
 
   loadAllBranches(): void {
     this.isLoading = true;
@@ -191,7 +186,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
       this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
 
-    // Service map() has already stripped response.result — unwrap data/content directly
     requests[0].subscribe(res => {
       this.approvedBranches = this.mapWithIndex(res?.data || res?.content || res || []);
       this.updateFilteredBranches();
@@ -213,7 +207,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     return data.map((item, index) => ({ ...item, index: index + 1 }));
   }
 
-  // ── Search ────────────────────────────────────────────────────────────────────
 
   onSearchBranches(searchTerm?: string): void {
     if (searchTerm !== undefined) {
@@ -258,7 +251,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     });
   }
 
-  // ── Filter / Status Cards ─────────────────────────────────────────────────────
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
     this.onApprovalStatusFilterChange(status);
@@ -309,7 +301,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.onApprovalStatusFilterChange(this.selectedApprovalStatus || 'APPROVED');
   }
 
-  // ── Navigation ────────────────────────────────────────────────────────────────
 
   addBranch(): void {
     this.router.navigate(['/admin/configurations/settlement/branches/configure']);
@@ -317,12 +308,11 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
 
   onView(row: Branch): void {
     this.router.navigate(
-      ['/admin/configurations/settlement/branches/configure/view', row.id],
+      ['/admin/configurations/settlement/branches/view', row.id],
       { state: { branch: row } }
     );
   }
 
-  // ── Pagination / Sort ─────────────────────────────────────────────────────────
 
   onPageChange(event: any): void {
     this.currentPage = event.pageIndex;
@@ -336,7 +326,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.loadAllBranches();
   }
 
-  // ── Maker-Checker Dialog ──────────────────────────────────────────────────────
 
   openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
     const actionLabel = actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch';

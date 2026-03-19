@@ -89,26 +89,26 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     this.setupAutocomplete();
     this.loadLookupData();
 
-    // Resolve mode from route
-    const modeParam  = this.route.snapshot.paramMap.get('mode');
-    const idParam    = this.route.snapshot.paramMap.get('id');
-    const navState   = this.router.getCurrentNavigation()?.extras.state || history.state;
-    const branchData = navState?.['branch'];
+  const url = this.router.url;
 
-    if (modeParam === 'edit' && idParam) {
-      this.mode     = 'edit';
-      this.branchId = +idParam;
-      branchData ? this.populateForm(branchData) : this.loadBranch(this.branchId);
-
-    } else if (modeParam === 'view' && idParam) {
-      this.mode     = 'view';
-      this.branchId = +idParam;
-      branchData ? this.populateForm(branchData) : this.loadBranch(this.branchId);
-      this.branchForm.disable();
-
+    if (url.includes('/view/')) {
+      this.mode = 'view';
+    } else if (url.includes('/edit/')) {
+      this.mode = 'edit';
     } else {
       this.mode = 'create';
     }
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.branchId = +id;
+      this.loadBranch(this.branchId);
+    }
+
+    if (this.mode === 'view') {
+      // this.disableAllForms();
+    }
+  
 
     this.branchForm.get('isSpecialRate')!.valueChanges
       .pipe(takeUntil(this.destroy$))
@@ -256,54 +256,69 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   }
 
 
-  private populateForm(data: any): void {
-    const isSpecial = data.isSpecialRate === 'Y';
+private populateForm(data: any): void {
+  const isSpecial = data.isSpecialRate === 'Y';
 
+  this.branchForm.patchValue({
+    name:               data.name,
+    branchCode:         data.branchCode,
+    legacyCode:         data.legacyCode        || '',
+    type:               data.type,
+    currency:           data.currency,
+    subsidiaryId:       data.subsidiaryId,
+    moduleTypeId:       data.moduleTypeId,
+    commissionAccount:  data.commissionAccount || '',
+    settlementAccount:  data.settlementAccount || '',
+    fxgainAccount:      data.fxgainAccount     || '',
+    sharedAccount:      data.sharedAccount     || '',
+    isSpecialRate:      data.isSpecialRate      || 'N',
+    isSpecialRateCheck: isSpecial,
+    specialRateCode:    data.specialRateCode   || '',
+  });
+
+  // Determine which account type is populated and set the dropdown + active control
+  const accountTypeMap: { field: string; value: string; controlName: string }[] = [
+    { field: 'commissionAccount', value: 'COMMISSION_ACCOUNT', controlName: 'commissionAccount' },
+    { field: 'settlementAccount', value: 'SETTLEMENT_ACCOUNT', controlName: 'settlementAccount' },
+    { field: 'fxgainAccount',     value: 'FX_GAIN_ACCOUNT',    controlName: 'fxgainAccount'     },
+    { field: 'sharedAccount',     value: 'SHARED_ACCOUNT',     controlName: 'sharedAccount'     },
+  ];
+
+  const activeAccount = accountTypeMap.find(a => !!data[a.field]);
+  if (activeAccount) {
+    this.branchForm.patchValue({ agentAccountType: activeAccount.value });
+    this.selectedAccountControlName = activeAccount.controlName;
+  }
+
+  // Patch autocomplete display fields
+  setTimeout(() => {
+    // Currency — match by code
+    const currency = this.currencies.find(c => c.code === data.currency || c.name === data.currency);
+    if (currency) {
+      this.branchForm.patchValue({
+        currencySearch: `${currency.name}${currency.code ? ' (' + currency.code + ')' : ''}`,
+      });
+    }
+
+    // Subsidiary — use subsidiaryName from response directly if lookup not yet ready
+    const subsidiary = this.subsidiaries.find(s => s.id === data.subsidiaryId);
     this.branchForm.patchValue({
-      name:               data.name,
-      branchCode:         data.branchCode,
-      legacyCode:         data.legacyCode        || '',
-      type:               data.type,
-      currency:           data.currency,
-      subsidiaryId:       data.subsidiaryId,
-      moduleTypeId:       data.moduleTypeId,
-      commissionAccount:  data.commissionAccount || '',
-      settlementAccount:  data.settlementAccount || '',
-      fxgainAccount:      data.fxgainAccount     || '',
-      sharedAccount:      data.sharedAccount     || '',
-      isSpecialRate:      data.isSpecialRate      || 'N',
-      isSpecialRateCheck: isSpecial,
-      specialRateCode:    data.specialRateCode   || '',
+      subsidiarySearch: subsidiary
+        ? `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}`
+        : data.subsidiaryName || '', // ← fallback to response field
     });
-
-    // Patch autocomplete display fields after lookups are ready
-    setTimeout(() => {
-      const currency = this.currencies.find(c => c.code === data.currency || c.name === data.currency);
-      if (currency) {
-        this.branchForm.patchValue({
-          currencySearch: `${currency.name}${currency.code ? ' (' + currency.code + ')' : ''}`,
-        });
-      }
-      const subsidiary = this.subsidiaries.find(s => s.id === data.subsidiaryId);
-      if (subsidiary) {
-        this.branchForm.patchValue({
-          subsidiarySearch: `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}`,
-        });
-      }
-    }, 300);
-  }
-
-  private loadBranch(id: number): void {
-    this.loading = true;
-    this.settlementService.getBranchById(id).pipe(
-      finalize(() => this.loading = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: data => this.populateForm(data),
-      error: ()   => this.showError('Failed to load branch details'),
-    });
-  }
-
+  }, 300);
+}
+private loadBranch(id: number): void {
+  this.loading = true;
+  this.settlementService.getBranchById(id).pipe(
+    finalize(() => this.loading = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: (response: any) => this.populateForm(response.result ?? response), // ← fix here
+    error: () => this.showError('Failed to load branch details'),
+  });
+}
 
   onSubmit(): void {
     if (this.branchForm.invalid) {
