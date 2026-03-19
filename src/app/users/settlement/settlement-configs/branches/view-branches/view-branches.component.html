@@ -1,1 +1,40 @@
-<p>view-branches works!</p>
+<app-view-details
+  *ngIf="!loading && branch"
+
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+
+  backButtonLabel="Back"
+  [backButtonClick]="back.bind(this)"
+
+  [entityName]="branch?.name"
+  [entityStatus]="branch?.status"
+
+  entityImage="assets/images/icons/gl_icon.svg"
+
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+
+  [entityActions]="entityActions"
+
+  [moduleFeatures]="moduleFeatures"
+  moduleFeaturesTitle="Branch Features"
+
+  [tabs]="tabs">
+</app-view-details>
+
+<!-- Error state -->
+<div *ngIf="!loading && !branch" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <p class="text-gray-500">Could not load branch details.</p>
+    <button (click)="back()" class="mt-4 text-blue-600 underline">Go Back</button>
+  </div>
+</div>
+
+<!-- Loading state -->
+<div *ngIf="loading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading branch details...</p>
+  </div>
+</div>
