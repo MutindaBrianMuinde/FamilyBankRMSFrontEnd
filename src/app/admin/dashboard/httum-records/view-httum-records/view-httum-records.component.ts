@@ -21,8 +21,8 @@ export class ViewHttumRecordsComponent {
   httumRecord: any;
   loading = true;
 
-  headerTitle = 'HTTUM Record Details';
-  headerSubtitle = 'View HTTUM transaction record';
+  headerTitle = 'Upload File Record Details';
+  headerSubtitle = 'View Upload File transaction record';
 
   leftColumnFields: any[] = [];
   rightColumnFields: any[] = [];
@@ -81,7 +81,7 @@ export class ViewHttumRecordsComponent {
           const record = records.find((r: any) => r.id === id);
 
           if (!record) {
-            this.snackbar.alertError('HTTUM Record not found');
+            this.snackbar.alertError('Upload File Record not found');
             this.loading = false;
             return;
           }
@@ -91,7 +91,7 @@ export class ViewHttumRecordsComponent {
           this.loading = false;
         },
         error: () => {
-          this.snackbar.alertError('Failed to load HTTUM records');
+          this.snackbar.alertError('Failed to load upload file records');
           this.loading = false;
         }
       });

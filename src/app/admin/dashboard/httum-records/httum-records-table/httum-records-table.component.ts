@@ -28,7 +28,7 @@ interface VerifyResponse {
   styleUrl: './httum-records-table.component.sass',
 })
 export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
-  protected readonly permissionsReference = PermissionsReference
+  protected readonly PermissionsReference = PermissionsReference
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 

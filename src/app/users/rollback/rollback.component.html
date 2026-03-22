@@ -15,6 +15,7 @@
       (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
       [actions]="currentActions"
       (add)="addRollback()"
+      [isLoading]="isLoading"
     >
     <div page-widgets class="kpi-grid mb-4">
       <app-card
@@ -31,14 +32,5 @@
       </app-card>
     </div>
     </app-rollback-table>
-
-    <!-- LOADER (Global, but can add per tab if needed) -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner
-        color="primary"
-        [diameter]="40"
-        mode="indeterminate"
-      ></mat-progress-spinner>
-    </div>
   </div>
 </section>

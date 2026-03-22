@@ -27,10 +27,10 @@ export class HttumRecordsComponent implements OnInit {
   });
 
   statusOptions = [
-    { label: 'Pending HTTUM', value: 'Pending' },
-    { label: 'Verified HTTUM', value: 'Verified' },
-    { label: 'Posted HTTUM', value: 'Posted' },
-    { label: 'Failed HTTUM', value: 'Failed' },
+    { label: 'Pending Upload File', value: 'Pending' },
+    { label: 'Verified Upload File', value: 'Verified' },
+    { label: 'Posted Upload File', value: 'Posted' },
+    { label: 'Failed Upload File', value: 'Failed' },
   ];
 
   selectedStatus: string = '';
@@ -137,17 +137,17 @@ export class HttumRecordsComponent implements OnInit {
 
   get currentStatusLabel(): string {
     return (
-      this.statusOptions.find(s => s.value === this.selectedStatus)?.label || 'HTTUM Records'
+      this.statusOptions.find(s => s.value === this.selectedStatus)?.label || 'Upload File Records'
     );
   }
 
   get currentTableSubtitle(): string {
     switch (this.selectedStatus) {
-      case 'Pending': return 'List of pending httum records in the system.';
-      case 'Verified': return 'List of approved httum records in the system.';
-      case 'Posted': return 'List of posted httum records in the system.';
-      case 'Failed': return 'List of failed httum records in the system.';
-      default: return 'List of HTTUM records in the system';
+      case 'Pending': return 'List of pending upload file records in the system.';
+      case 'Verified': return 'List of verified upload file records in the system.';
+      case 'Posted': return 'List of posted upload file records in the system.';
+      case 'Failed': return 'List of failed upload file records in the system.';
+      default: return 'List of upload file records in the system';
     }
   }
 

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { SubsidiarySearchResult } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
@@ -84,28 +84,66 @@ export class SettlementService {
     );
   }
 
-  getAllBranches(
-    page: number = 0,
-    size: number = 10,
-    sortBy: string = 'id',
-    direction: string = 'asc'
+getAllBranches(
+    page = 0,
+    size = 10,
+    sortBy = 'id',
+    direction = 'desc',
+    filters: {
+      searchValue?: string;
+      status?: string;
+      moduleTypeId?: number;
+      subsidiaryId?: number;
+    } = {}
   ): Observable<any> {
-    return this.http.get<any>(
-      `${this.branchesUrl}?page=${page}&size=${size}&sortBy=${sortBy}&direction=${direction}`
-    );
+    let params = new HttpParams()
+      .set('page', page)
+      .set('size', size)
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    if (filters.searchValue) params = params.set('searchValue', filters.searchValue);
+    if (filters.status)      params = params.set('status', filters.status);
+    if (filters.moduleTypeId != null) params = params.set('moduleTypeId', filters.moduleTypeId);
+    if (filters.subsidiaryId != null) params = params.set('subsidiaryId', filters.subsidiaryId);
+
+    return this.http.get<any>(this.branchesUrl, { params });
   }
+
+getBranchesByApprovalStatus(
+  status: 'APPROVED' | 'PENDING' | 'REJECTED',
+  page = 0,
+  size = 100,
+  sortBy = 'id',
+  direction = 'desc'
+): Observable<any> {
+  const params = new HttpParams()
+    .set('status', status)
+    .set('page', page)
+    .set('size', size)
+    .set('sortBy', sortBy)
+    .set('direction', direction);
+
+  return this.http.get<any>(this.branchesUrl, { params }).pipe(
+    map(response => response?.result?.data || [])
+  );
+}
  
-  getBranchById(id: number): Observable<any> {
+  getBranchById(id: number){
     return this.http.get(`${this.branchesUrl}/${id}`);
   }
  
-  createBranch(data: any): Observable<any> {
-    return this.http.post(this.branchesUrl, data);
-  }
- 
-  updateBranch(id: number, data: any): Observable<any> {
-    return this.http.put(`${this.branchesUrl}/${id}`, data);
-  }
+createBranch(data: any): Observable<any> {
+  return this.http.post<any>(this.branchesUrl, data).pipe(
+    map(response => response.result || response)
+  );
+}
+
+updateBranch(id: number, data: any): Observable<any> {
+  return this.http.put<any>(`${this.branchesUrl}/${id}`, data).pipe(
+    map(response => response.result || response)
+  );
+}
  
   deleteBranch(id: number): Observable<any> {
     return this.http.delete(`${this.branchesUrl}/${id}`);
@@ -118,6 +156,21 @@ export class SettlementService {
   downloadBranchTemplate(): Observable<Blob> {
     return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
   }
+
+
+approveBranch(id: number): Observable<any> {
+  return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'APPROVE' }).pipe(
+    map(response => response?.result || response)
+  );
+}
+
+rejectBranch(id: number, reason: string): Observable<any> {
+  return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT', reason }).pipe(
+    map(response => response?.result || response)
+  );
+}
+
+
 
   createTariff(payload: any): Observable<any> {
     return this.http.post<any>(`${this.tariff_url}/create`, payload);
