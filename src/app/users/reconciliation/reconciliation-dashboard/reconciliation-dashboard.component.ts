@@ -1345,7 +1345,7 @@ protected readonly PermissionsReference = PermissionsReference;
       .set('sortBy', "id")
       .set('direction', "asc");
     this.reconService
-      .fetchModules(params)
+      .fetchModules(params, true)
       .subscribe({
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
@@ -1545,7 +1545,7 @@ protected readonly PermissionsReference = PermissionsReference;
       return;
     }
     this.updateColumns(this.reconTabColumns)
-    this.displayedActions = this.glTableActions
+    this.actions = this.glTableActions
     this.tableData = this.multiGLModuleAnalytics?.entity.map((row: any)=> {
       return {
         glName: row.glName,
