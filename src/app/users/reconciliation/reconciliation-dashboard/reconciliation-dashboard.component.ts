@@ -781,12 +781,14 @@ protected readonly PermissionsReference = PermissionsReference;
 
     const statusValue = customStatus || this.defaultTabsStatus(status);
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
       .set('status', statusValue)
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
+
+       params = this.appendSessionParam(params);
     
     try {
       const response = await firstValueFrom(
