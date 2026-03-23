@@ -387,6 +387,13 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
 
+ private appendSessionParam(params: HttpParams): HttpParams {
+    const sessionId = this.getActiveSessionId();
+    if (sessionId) {
+      return params.set('sessionId', sessionId.toString());
+    }
+    return params;
+  }
 
 
 
