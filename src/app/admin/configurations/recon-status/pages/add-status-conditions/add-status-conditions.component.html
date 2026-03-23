@@ -5,8 +5,8 @@
     <div class="mb-6 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          {{ mode === 'view' ? 'View Status Condition' : (mode === 'edit' ? 'Edit Status Condition' : 
-          'Add Status Condition') }}
+          {{ mode === 'view' ? 'View Status Condition' : (mode === 'edit' ? 'Edit Status Condition' : 'Add Status
+          Condition') }}
         </h4>
         <p class="text-sm text-gray-500">Configure status conditions and rules</p>
       </div>
@@ -29,12 +29,12 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Edit Status Condition' : mode === 'view' ? 'View Status Condition' : 
-          'Create Status Condition' }}
+          {{ mode === 'edit' ? 'Edit Status Condition' : mode === 'view' ? 'View Status Condition' : 'Create Status
+          Condition' }}
         </h3>
         <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'edit' ? 'Update the status condition details below' : mode === 'view' ? 
-          'View details of this status condition' : 'Fill in the details to create a new status condition' }}
+          {{ mode === 'edit' ? 'Update the status condition details below' : mode === 'view' ? 'View details of this
+          status condition' : 'Fill in the details to create a new status condition' }}
         </p>
         <span *ngIf="draftSaved && mode !== 'view'"
           class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
@@ -82,7 +82,7 @@
 
           <!-- Module Type -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+            <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
               <mat-select formControlName="moduleTypeId" [disabled]="mode === 'view'" placeholder="Select Module Type"
                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
