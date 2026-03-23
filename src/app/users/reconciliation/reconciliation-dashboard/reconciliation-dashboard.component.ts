@@ -1412,7 +1412,7 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   searchGen(page, size, value: string, status) {
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("moduleId", this.selectedModuleTypeId)
       .set("status", this.defaultTabsStatus(status))
@@ -1420,6 +1420,9 @@ protected readonly PermissionsReference = PermissionsReference;
       .set("search", value)
       .set("page", page)
       .set("size", size)
+
+      params = this.appendSessionParam(params);
+
     this.reconService
       .globalSearch(params)
       .subscribe({
