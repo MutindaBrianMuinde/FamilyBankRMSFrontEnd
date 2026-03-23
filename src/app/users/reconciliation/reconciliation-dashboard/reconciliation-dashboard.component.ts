@@ -1091,10 +1091,10 @@ protected readonly PermissionsReference = PermissionsReference;
     }
   }
 
- generateExcelReport(card: Card): void {
+  generateExcelReport(card: Card): void {
     const status = card.statusKey;
-    console.log("Selected status for Excel report:", status);
-    console.log("Selected date for Excel report:", this.selectedProcessingDate);
+    console.log("Selected status for verification:", status);
+    console.log("Selected date for verification:", this.selectedProcessingDate);
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
@@ -1111,27 +1111,33 @@ protected readonly PermissionsReference = PermissionsReference;
         let params = new HttpParams()
           .set("date", this.selectedProcessingDate)
           .set("moduleId", this.selectedModuleTypeId)
-          .set("status", status);
+          .set("status", status)
 
-        params = this.appendSessionParam(params); 
-
-        console.log("Parameters for Excel report generation:", params.toString());
-
+           params = this.appendSessionParam(params);
+        console.log("Parameters for Excel report generation:", params);
         this.reconService.generateExcelReport(params).subscribe({
           next: (res) => {
             const a = document.createElement("a");
             document.body.appendChild(a);
-            const blob: any = new Blob([res.data], { type: "octet/stream" });
+            const blob: any = new Blob([res.data], {
+              type: "octet/stream",
+            });
             const url = window.URL.createObjectURL(blob);
             a.href = url;
             a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
             a.click();
             window.URL.revokeObjectURL(url);
-            this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+            this.snackbar.showNotification(
+              "Report generated successfully",
+              "snackbar-success"
+            );
           },
           error: (err) => {
-            console.error('Excel generation failed:', err);
-            this.snackbar.showNotification("Excel File could not be generated", "snackbar-danger");
+            console.error('Delete failed:', err);
+            this.snackbar.showNotification(
+              "Excel File could not be generated",
+              "snackbar-danger"
+            );
           }
         });
       }
