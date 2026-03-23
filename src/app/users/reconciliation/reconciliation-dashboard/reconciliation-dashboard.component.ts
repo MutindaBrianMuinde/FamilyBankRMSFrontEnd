@@ -342,6 +342,14 @@ protected readonly PermissionsReference = PermissionsReference;
     this.currentSelectedDate = this.pendingViewState.reconDate;
     this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
 
+
+        // ✅ Sync selectedSessionId so helper method resolves correctly in view-only mode
+    const resolvedSessionId = this.pendingViewState.sessionId || matchingModule.sessions[0]?.id;
+    if (resolvedSessionId) {
+      this.selectedSessionId = resolvedSessionId;
+    }
+
+
     this.dateForm.patchValue({
       reconType: this.pendingViewState.reconType || '',
       reconDate: this.pendingViewState.reconDate,
@@ -762,7 +770,7 @@ protected readonly PermissionsReference = PermissionsReference;
       .set('status', statusValue)
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
-
+    
     try {
       const response = await firstValueFrom(
         this.reconService.getByStatus(params)
