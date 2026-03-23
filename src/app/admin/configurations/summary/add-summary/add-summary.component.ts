@@ -232,7 +232,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             `previous day - (${balanceName})`,
             'tran amounts source',
             'tran amount destination',
-            'float',
+            'float source',
+            'float destination',
             'closing balance source',
             'closing balance destination',
             'opening bal source',
@@ -1203,6 +1204,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         // Normalize known value labels to machine-friendly source tokens.
         normalized = normalized.replace(/\btran\s+amounts\s+source\b/gi, 'tran_amounts_source');
         normalized = normalized.replace(/\btran\s+amount\s+destination\b/gi, 'tran_amount_destination');
+        normalized = normalized.replace(/\bfloat\s+source\b/gi, 'float_source');
+        normalized = normalized.replace(/\bfloat\s+destination\b/gi, 'float_destination');
         normalized = normalized.replace(/\bclosing\s+balance\s+source\b/gi, 'closing_balance_source');
         normalized = normalized.replace(/\bclosing\s+balance\s+destination\b/gi, 'closing_balance_destination');
         normalized = normalized.replace(/\bopening\s+bal\s+source\b/gi, 'opening_bal_source');
