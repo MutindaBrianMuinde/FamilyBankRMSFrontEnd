@@ -405,13 +405,21 @@
                       <!-- Column Name (shown when applyToSpecificColumn is true) -->
                       <div *ngIf="conditionForm.get('applyToSpecificColumn')?.value">
                         <label class="block text-xs font-medium text-gray-600 mb-1">Column Name *</label>
-                        <mat-select formControlName="columnName" placeholder="Select column"
-                          class="w-full h-10 text-sm border border-gray-300 rounded-md bg-white">
-                          <mat-option *ngFor="let col of columns" [value]="col.columnName">
-                            {{ col.headerName }} ({{ col.columnName }})
-                          </mat-option>
-                        </mat-select>
-                        <div *ngIf="conditionForm.get('columnName')?.invalid && conditionForm.get('columnName')?.touched"
+                        <div class="relative flex items-center">
+                          <input type="text" formControlName="columnNameSearch" [matAutocomplete]="autoConditionColumn"
+                            placeholder="Search and select column..."
+                            class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                          <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                            class="w-3 h-3 absolute right-3 pointer-events-none" />
+                          <mat-autocomplete #autoConditionColumn="matAutocomplete" [displayWith]="displayColumn"
+                            [panelWidth]="'350px'" (optionSelected)="onConditionColumnSelected($event.option.value)">
+                            <mat-option *ngFor="let col of filteredConditionColumns$ | async" [value]="col">
+                              {{ col.headerName }} ({{ col.columnName }})
+                            </mat-option>
+                          </mat-autocomplete>
+                        </div>
+                        <input type="hidden" formControlName="columnName">
+                        <div *ngIf="conditionForm.get('columnNameSearch')?.invalid && conditionForm.get('columnNameSearch')?.touched"
                           class="text-red-600 text-xs mt-1">
                           Column Name is required
                         </div>
@@ -544,6 +552,12 @@
                   <label class="block text-xs font-medium text-gray-600 mb-1">Source Columns *</label>
                   <mat-select multiple formControlName="sourceColumns" placeholder="Select source columns"
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option>
+                      <ngx-mat-select-search [formControl]="sourceColumnFilterCtrl"
+                        placeholderLabel="Search source columns..."
+                        noEntriesFoundLabel="No matching columns">
+                      </ngx-mat-select-search>
+                    </mat-option>
                     <!-- Select All -->
                     <mat-option (click)="toggleAllSource(); $event.stopPropagation()" class="text-cyan-600">
                       <mat-pseudo-checkbox [state]="getSourceAllState()" color="primary"></mat-pseudo-checkbox>
@@ -566,6 +580,12 @@
                   <label class="block text-xs font-medium text-gray-600 mb-1">Destination Columns *</label>
                   <mat-select multiple formControlName="destinationColumns" placeholder="Select destination columns"
                     class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
+                    <mat-option>
+                      <ngx-mat-select-search [formControl]="destinationColumnFilterCtrl"
+                        placeholderLabel="Search destination columns..."
+                        noEntriesFoundLabel="No matching columns">
+                      </ngx-mat-select-search>
+                    </mat-option>
                     <!-- Select All -->
                     <mat-option (click)="toggleAllDestination(); $event.stopPropagation()" class="text-cyan-600">
                       <mat-pseudo-checkbox [state]="getDestinationAllState()" color="primary"></mat-pseudo-checkbox>
@@ -694,12 +714,20 @@
                   <!-- Column -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Column *</label>
-                    <mat-select formControlName="column" placeholder="Select column"
-                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
-                        {{ col.headerName }} ({{ col.columnName }})
-                      </mat-option>
-                    </mat-select>
+                    <div class="relative flex items-center">
+                      <input type="text" formControlName="columnSearch" [matAutocomplete]="autoChargeColumn"
+                        placeholder="Search and select column..."
+                        class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                      <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                        class="w-3 h-3 absolute right-3 pointer-events-none" />
+                      <mat-autocomplete #autoChargeColumn="matAutocomplete" [displayWith]="displayColumn"
+                        [panelWidth]="'350px'" (optionSelected)="onChargeColumnSelected($event.option.value)">
+                        <mat-option *ngFor="let col of filteredChargeColumns$ | async" [value]="col">
+                          {{ col.headerName }} ({{ col.columnName }})
+                        </mat-option>
+                      </mat-autocomplete>
+                    </div>
+                    <input type="hidden" formControlName="column">
                   </div>
                   <!-- Operator -->
                   <div>
@@ -726,12 +754,20 @@
                   <!-- Group By Column -->
                   <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Group By Column *</label>
-                    <mat-select formControlName="column" placeholder="Select column"
-                      class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600 appearance-none">
-                      <mat-option *ngFor="let col of getFilteredColumns()" [value]="col.columnName">
-                        {{ col.headerName }} ({{ col.columnName }})
-                      </mat-option>
-                    </mat-select>
+                    <div class="relative flex items-center">
+                      <input type="text" formControlName="columnSearch" [matAutocomplete]="autoChargeGroupColumn"
+                        placeholder="Search and select column..."
+                        class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
+                      <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                        class="w-3 h-3 absolute right-3 pointer-events-none" />
+                      <mat-autocomplete #autoChargeGroupColumn="matAutocomplete" [displayWith]="displayColumn"
+                        [panelWidth]="'350px'" (optionSelected)="onChargeColumnSelected($event.option.value)">
+                        <mat-option *ngFor="let col of filteredChargeColumns$ | async" [value]="col">
+                          {{ col.headerName }} ({{ col.columnName }})
+                        </mat-option>
+                      </mat-autocomplete>
+                    </div>
+                    <input type="hidden" formControlName="column">
                   </div>
                 </div>
 

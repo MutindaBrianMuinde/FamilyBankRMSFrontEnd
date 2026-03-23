@@ -30,19 +30,19 @@ export class VarianceProfileComponent {
       hasMTs: data?.hasMTs,
       leftData: {
         prevSourceClosingBal: data?.prevSourceClosingBal,
-        currentSourceClosingBal: data?.currentSourceClosingBal,
-        currentSourceDebits: data?.currentSourceDebits,
-        currentSourceCredits: data?.currentSourceCredits,
         sourceDebitsCarriedForward: data?.sourceDebitsCarriedForward,
         sourceCreditsCarriedForward: data?.sourceCreditsCarriedForward,
+        currentSourceDebits: data?.currentSourceDebits,
+        currentSourceCredits: data?.currentSourceCredits,
+        currentSourceClosingBal: data?.currentSourceClosingBal,
       },
       rightData: {
         prevDestClosingBal: data?.prevDestinationClosingBal,
-        currentDestClosingBal: data?.currentDestinationClosingBal,
-        currentDestDebits: data?.currentDestinationDebits,
-        currentDestCredits: data?.currentDestinationCredits,
         destDebitsCarriedForward: data?.destinationDebitsCarriedForward,
         destCreditsCarriedForward: data?.destinationCreditsCarriedForward,
+        currentDestDebits: data?.currentDestinationDebits,
+        currentDestCredits: data?.currentDestinationCredits,
+        currentDestClosingBal: data?.currentDestinationClosingBal,
       },
     }
 

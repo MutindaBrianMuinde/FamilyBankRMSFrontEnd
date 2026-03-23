@@ -15,110 +15,167 @@
       </button>
     </div>
     <div class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
-  <div class="relative w-full max-w-[650px]">
-    <input type="text" placeholder="" [(ngModel)]="searchText" (input)="onSearch()"
-      class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
+      <div class="relative w-full max-w-[650px]">
+        <input type="text" placeholder="Search source,destination" [(ngModel)]="searchText" (input)="onSearch()"
+          class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
 
-    <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
-      <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
-    </div>
+        <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
+          <mat-icon class="!text-gray-400 text-base leading-none">search</mat-icon>
+        </div>
 
-    <button *ngIf="searchText" (click)="clearSearch()"
-      class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
-      aria-label="Clear search">
-      <mat-icon class="text-base leading-none">close</mat-icon>
-    </button>
-  </div>
-  </div>
-    <div class="bg-white rounded-2xl border p-4 relative flex flex-col">
-      <div class="grid grid-cols-2 gap-6 mb-3">
-        <h3 class="text-sm font-semibold !text-[#2A5CAA] text-center">SOURCE</h3>
-        <h3 class="text-sm font-semibold !text-[#2A5CAA] text-center">DESTINATION</h3>
+        <button *ngIf="searchText" (click)="clearSearch()"
+          class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center text-gray-400 hover:text-gray-600"
+          aria-label="Clear search">
+          <mat-icon class="text-base leading-none">close</mat-icon>
+        </button>
       </div>
-      <div *ngIf="filteredTransactions.length > 0"  class="space-y-4 pr-2">
-        <div *ngFor="let tx of pagedTransactions" class="grid grid-cols-2 gap-6">
-          <div class="flex items-center gap-2" *ngIf="tx.core && isMeaningful(tx.core); else emptyCore">
-            <input type="checkbox" [(ngModel)]="tx.core.selected" class="w-4 h-4 accent-[#2A5CAA]"
-              (change)="onTransactionCheck(tx, 'source')" [disabled]="!isMatchMode && (disableAll || isAlreadyPaired(tx.core.id))" />
 
-            <div class="border border-gray-300 rounded-xl p-4 hover:bg-gray-50 transition flex flex-col w-full">
-              <div class="space-y-1">
-                <div class="flex justify-between border-b text-xs text-gray-500">
-                  <span>RRN</span>
-                  <span class="font-medium text-gray-800">{{ tx.core.rrn }}</span>
+      <div class="flex items-center gap-2">
+        <label class="text-sm text-gray-500">Page size</label>
+        <select [ngModel]="pageSize" (ngModelChange)="changePageSize($event)"
+          class="rounded-md border border-gray-300 bg-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-1 focus:ring-[#2a5caa]">
+          <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
+        </select>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl border p-4 relative flex flex-col">
+      <div *ngIf="selectionInstruction"
+        class="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
+        {{ selectionInstruction }}
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div class="rounded-xl border border-gray-200 overflow-hidden">
+          <div class="flex items-center justify-between border-b border-gray-200 bg-slate-50 px-4 py-3">
+            <h3 class="text-sm font-semibold !text-[#2A5CAA]">SOURCE</h3>
+            <span class="text-xs text-gray-500">{{ filteredSources.length }} records</span>
+          </div>
+
+          <div *ngIf="pagedSources.length > 0; else noSourceRecords" class="divide-y divide-gray-200">
+            <div *ngFor="let tx of pagedSources" class="flex items-start gap-3 px-4 py-3">
+              <input *ngIf="isMeaningful(tx)" type="checkbox" [(ngModel)]="tx.selected"
+                class="mt-1 w-4 h-4 accent-[#2A5CAA]" (change)="onTransactionCheck(tx, 'source')"
+                [disabled]="isSelectionDisabled('source', tx)" />
+
+              <div class="min-w-0 flex-1 rounded-xl border border-gray-200 p-3 hover:bg-gray-50 transition">
+                <div class="space-y-1" *ngIf="isMeaningful(tx)">
+                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
+                    <span>RRN</span>
+                    <span class="font-medium text-gray-800 text-right">{{ tx.rrn || '-' }}</span>
+                  </div>
+                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
+                    <span>Type</span>
+                    <span class="font-medium text-gray-800 text-right">{{ tx.tranType || '-' }}</span>
+                  </div>
+                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
+                    <span>Amount</span>
+                    <span class="font-medium text-gray-800 text-right">{{ tx.amount || '-' }}</span>
+                  </div>
+                  <div class="flex justify-between gap-3 text-xs text-gray-500">
+                    <span>Particulars</span>
+                    <span class="font-semibold text-gray-900 text-right">{{ tx.tranParticular || '-' }}</span>
+                  </div>
                 </div>
-                <div class="flex justify-between border-b text-xs text-gray-500">
-                  <span>Type</span>
-                  <span class="font-medium text-gray-800">{{ tx.core.tranType }}</span>
-                </div>
-                <div class="flex justify-between border-b text-xs text-gray-500">
-                  <span>Amount</span>
-                  <span class="font-medium text-gray-800">{{ tx.core.amount }}</span>
-                </div>
-                <div class="flex justify-between text-xs text-gray-500">
-                  <span>Particulars</span>
-                  <span class="font-semibold text-gray-900">{{ tx.core.tranParticular }}</span>
-                </div>
+                <!-- View icon -->
+                <button (click)="openDetail(tx)"
+                  class="mt-2 flex items-center gap-1 text-xs text-[#2A5CAA] hover:underline focus:outline-none">
+                  <mat-icon class="!text-[14px] !h-[14px] !w-[14px] leading-none">visibility</mat-icon>
+                </button>
               </div>
             </div>
           </div>
-          <ng-template #emptyCore>
-  <div class="border border-gray-300 rounded-xl p-4 text-gray-400 text-center">
-    No pair transaction found on core
-  </div>
-</ng-template>
-          <div class="flex items-center gap-2" *ngIf="tx.thirdparty && isMeaningful(tx.thirdparty)">
-            <input type="checkbox" [(ngModel)]="tx.thirdparty.selected" class="w-4 h-4 accent-[#2A5CAA]"
-              (change)="onTransactionCheck(tx, 'destination')"
-              [disabled]="!isMatchMode && (disableAll || isAlreadyPaired(tx.thirdparty.id))" />
 
-            <div class="border border-gray-300 rounded-xl p-4 hover:bg-gray-50 transition flex flex-col w-full">
-              <div class="space-y-1">
-                <div class="flex justify-between border-b text-xs text-gray-500">
-                  <span>RRN</span>
-                  <span class="font-medium text-gray-800">{{ tx.thirdparty.rrn }}</span>
+          <ng-template #noSourceRecords>
+            <div class="px-4 py-10 text-center text-sm text-gray-500">No source transactions found.</div>
+          </ng-template>
+
+          <div class="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm">
+            <span class="text-gray-500">Showing {{ sourcePageStart }}-{{ sourcePageEnd }} of {{ filteredSources.length
+              }}</span>
+
+            <div class="flex items-center gap-1">
+              <button (click)="prevPage('source')" [disabled]="sourcePageIndex === 0"
+                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+                ‹
+              </button>
+              <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+                {{ sourcePageIndex + 1 }}
+              </span>
+              <button (click)="nextPage('source')" [disabled]="sourcePageIndex === sourceTotalPages - 1"
+                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+                ›
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-gray-200 overflow-hidden">
+          <div class="flex items-center justify-between border-b border-gray-200 bg-slate-50 px-4 py-3">
+            <h3 class="text-sm font-semibold !text-[#2A5CAA]">DESTINATION</h3>
+            <span class="text-xs text-gray-500">{{ filteredDestinations.length }} records</span>
+          </div>
+
+          <div *ngIf="pagedDestinations.length > 0; else noDestinationRecords" class="divide-y divide-gray-200">
+            <div *ngFor="let tx of pagedDestinations" class="flex items-start gap-3 px-4 py-3">
+              <input *ngIf="isMeaningful(tx)" type="checkbox" [(ngModel)]="tx.selected"
+                class="mt-1 w-4 h-4 accent-[#2A5CAA]" (change)="onTransactionCheck(tx, 'destination')"
+                [disabled]="isSelectionDisabled('destination', tx)" />
+
+              <div class="min-w-0 flex-1 rounded-xl border border-gray-200 p-3 hover:bg-gray-50 transition">
+                <div class="space-y-1" *ngIf="isMeaningful(tx)">
+                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
+                    <span>RRN</span>
+                    <span class="font-medium text-gray-800 text-right">{{ tx.rrn || '-' }}</span>
+                  </div>
+                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
+                    <span>Type</span>
+                    <span class="font-medium text-gray-800 text-right">{{ tx.tranType || '-' }}</span>
+                  </div>
+                  <div class="flex justify-between gap-3 border-b text-xs text-gray-500">
+                    <span>Amount</span>
+                    <span class="font-medium text-gray-800 text-right">{{ tx.amount || '-' }}</span>
+                  </div>
+                  <div class="flex justify-between gap-3 text-xs text-gray-500">
+                    <span>Particulars</span>
+                    <span class="font-semibold text-gray-900 text-right">{{ tx.tranParticular || '-' }}</span>
+                  </div>
                 </div>
-                <div class="flex justify-between border-b text-xs text-gray-500">
-                  <span>Type</span>
-                  <span class="font-medium text-gray-800">{{ tx.thirdparty.tranType }}</span>
-                </div>
-                <div class="flex justify-between border-b text-xs text-gray-500">
-                  <span>Amount</span>
-                  <span class="font-medium text-gray-800">{{ tx.thirdparty.amount }}</span>
-                </div>
-                <div class="flex justify-between text-xs text-gray-500">
-                  <span>Particulars</span>
-                  <span class="font-semibold text-gray-900">{{ tx.thirdparty.tranParticular }}</span>
-                </div>
+                <!-- View icon -->
+                <button (click)="openDetail(tx)"
+                  class="mt-2 flex items-center gap-1 text-xs text-[#2A5CAA] hover:underline focus:outline-none">
+                  <mat-icon class="!text-[14px] !h-[14px] !w-[14px] leading-none">visibility</mat-icon>
+                </button>
               </div>
+            </div>
+          </div>
+
+          <ng-template #noDestinationRecords>
+            <div class="px-4 py-10 text-center text-sm text-gray-500">No destination transactions found.</div>
+          </ng-template>
+
+          <div class="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm">
+            <span class="text-gray-500">Showing {{ destinationPageStart }}-{{ destinationPageEnd }} of {{
+              filteredDestinations.length }}</span>
+
+            <div class="flex items-center gap-1">
+              <button (click)="prevPage('destination')" [disabled]="destinationPageIndex === 0"
+                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+                ‹
+              </button>
+              <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+                {{ destinationPageIndex + 1 }}
+              </span>
+              <button (click)="nextPage('destination')" [disabled]="destinationPageIndex === destinationTotalPages - 1"
+                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+                ›
+              </button>
             </div>
           </div>
         </div>
       </div>
-      <div *ngIf="!isLoading && filteredTransactions.length === 0" class="py-10 text-center text-gray-500 text-sm">
-        No transactions found for the selected criteria.
-      </div>
-      <div class="flex items-center justify-between px-4 py-3 text-sm">
-    <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredTransactions.length }}
-    </span>
 
-    <div class="flex items-center gap-1">
-      <button (click)="prevPage()" [disabled]="pageIndex === 0"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-        ‹
-      </button>
-      <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-        {{ pageIndex + 1 }}
-      </span>
-      <button (click)="nextPage()" [disabled]="pageIndex === totalPages - 1"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-        ›
-      </button>
-    </div>
-  </div>
       <div class="flex justify-end mt-1">
-        <button (click)="selectTransactions()" [disabled]="filteredTransactions.length === 0"
+        <button (click)="selectTransactions()" [disabled]="pairedTransactions.length === 0"
           class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50">
           Select
         </button>
@@ -128,23 +185,44 @@
       <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
     </div>
   </div>
-  <div *ngIf="pairPopupVisible && !isMatchMode" class="fixed inset-0 z-50 flex items-center justify-center">
-    <div class="absolute inset-0 bg-transparent backdrop-blur-xs"></div>
+</section>
 
-    <div class="relative bg-white rounded-xl shadow-xl w-150 p-4 flex flex-col gap-4 z-10">
-      <h3 class="text-md font-semibold !text-[#2A5CAA]">Confirm Pairing</h3>
-      <p class="text-gray-600">
-        Do you want to pair the selected SOURCE and DESTINATION transactions?
-      </p>
+<!-- Transaction Detail Modal -->
+<div *ngIf="viewedTransaction" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+  (click)="closeDetail()">
 
-      <div class="flex justify-end gap-3">
-        <button (click)="confirmPair()" class="px-4 py-2 bg-[#00A5E4] text-white rounded-lg hover:bg-[#2A5CAA]">
-          Pair
-        </button>
-        <button (click)="cancelPair()" class="px-4 py-2 bg-gray-100 text-red-500 rounded-lg hover:bg-red-50">
-          Cancel
-        </button>
+  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
+    (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-5 py-4 bg-[#2A5CAA]">
+      <div class="flex items-center gap-2 text-white">
+        <mat-icon class="!text-[18px] !h-[18px] !w-[18px]">receipt_long</mat-icon>
+        <span class="text-sm font-semibold tracking-wide">Transaction Details</span>
       </div>
+      <button (click)="closeDetail()" class="text-white/80 hover:text-white">
+        <mat-icon class="!text-[18px] !h-[18px] !w-[18px]">close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="px-5 py-4 space-y-2 text-sm">
+      <ng-container *ngFor="let field of detailFields">
+        <div
+          *ngIf="viewedTransaction[field.key] !== null && viewedTransaction[field.key] !== undefined && viewedTransaction[field.key] !== ''"
+          class="flex justify-between gap-4 border-b border-gray-100 pb-2">
+          <span class="text-gray-500 shrink-0">{{ field.label }}</span>
+          <span class="font-medium text-gray-800 text-right break-all">{{ viewedTransaction[field.key] }}</span>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Footer -->
+    <div class="px-5 pb-4 flex justify-end">
+      <button (click)="closeDetail()"
+        class="px-5 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1f4a8a] transition">
+        Close
+      </button>
     </div>
   </div>
-</section>
+</div>

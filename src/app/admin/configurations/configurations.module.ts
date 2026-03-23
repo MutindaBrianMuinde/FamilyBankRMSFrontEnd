@@ -40,6 +40,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
 import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
 import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
@@ -116,7 +117,8 @@ import { EditSchedulerComponent } from './glconfigs/scheduler/edit-scheduler/edi
         ReactiveFormsModule,
         MatButtonModule,
         MatSnackBarModule,
-        MatDialogModule
+        MatDialogModule,
+        NgxMatSelectSearchModule
     ]
 })
 export class ConfigurationsModule {
