@@ -189,7 +189,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       pageSize: this.size,
     }
     if(searchTerm) params['policyName'] = searchTerm;
-    if(this.selectedPolicyStatus !== '') params['status'] = this.selectedPolicyStatus
+    if(this.selectedPolicyStatus !== '') params['policyStatus'] = this.selectedPolicyStatus
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
         this.accessPolicies = response.result?.content || [];
