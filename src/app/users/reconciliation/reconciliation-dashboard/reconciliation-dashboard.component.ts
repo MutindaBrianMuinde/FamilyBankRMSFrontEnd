@@ -342,6 +342,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.currentSelectedDate = this.pendingViewState.reconDate;
     this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
 
+
+    const resolvedSessionId = this.pendingViewState.sessionId || matchingModule.sessions[0]?.id;
+    if (resolvedSessionId) {
+      this.selectedSessionId = resolvedSessionId;
+    }
+
+
     this.dateForm.patchValue({
       reconType: this.pendingViewState.reconType || '',
       reconDate: this.pendingViewState.reconDate,
@@ -371,6 +378,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .replace(/\b\w/g, c => c.toUpperCase());
   }
   columnPreferenceData: any;
+
+
+ private getActiveSessionId(): number | null {
+    if (!this.selectedModuleType?.hasSessions) return null;
+    const fromForm = this.dateForm.get('sessionId')?.value;
+    return fromForm ? Number(fromForm) : (this.selectedSessionId || null);
+  }
+
+
+ private appendSessionParam(params: HttpParams): HttpParams {
+    const sessionId = this.getActiveSessionId();
+    if (sessionId) {
+      return params.set('sessionId', sessionId.toString());
+    }
+    return params;
+  }
+
+
 
   async onTabChange(tab: string) {
     console.log("Changing Tab");
@@ -756,13 +781,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const statusValue = customStatus || this.defaultTabsStatus(status);
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
       .set('status', statusValue)
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
 
+       params = this.appendSessionParam(params);
+    
     try {
       const response = await firstValueFrom(
         this.reconService.getByStatus(params)
@@ -787,12 +814,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
       .set('verifiedFlag', this.defaultTabsStatus(status))
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
+
+      params = this.appendSessionParam(params);
 
     try {
       const response = await firstValueFrom(
@@ -1079,10 +1108,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        const params = new HttpParams()
+        let params = new HttpParams()
           .set("date", this.selectedProcessingDate)
           .set("moduleId", this.selectedModuleTypeId)
           .set("status", status)
+
+           params = this.appendSessionParam(params);
         console.log("Parameters for Excel report generation:", params);
         this.reconService.generateExcelReport(params).subscribe({
           next: (res) => {
@@ -1381,7 +1412,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   searchGen(page, size, value: string, status) {
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("moduleId", this.selectedModuleTypeId)
       .set("status", this.defaultTabsStatus(status))
@@ -1389,6 +1420,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set("search", value)
       .set("page", page)
       .set("size", size)
+
+      params = this.appendSessionParam(params);
+
     this.reconService
       .globalSearch(params)
       .subscribe({
