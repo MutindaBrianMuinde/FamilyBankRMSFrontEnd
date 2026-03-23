@@ -343,7 +343,6 @@ protected readonly PermissionsReference = PermissionsReference;
     this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
 
 
-        // ✅ Sync selectedSessionId so helper method resolves correctly in view-only mode
     const resolvedSessionId = this.pendingViewState.sessionId || matchingModule.sessions[0]?.id;
     if (resolvedSessionId) {
       this.selectedSessionId = resolvedSessionId;
@@ -379,6 +378,17 @@ protected readonly PermissionsReference = PermissionsReference;
       .replace(/\b\w/g, c => c.toUpperCase());
   }
   columnPreferenceData: any;
+
+
+ private getActiveSessionId(): number | null {
+    if (!this.selectedModuleType?.hasSessions) return null;
+    const fromForm = this.dateForm.get('sessionId')?.value;
+    return fromForm ? Number(fromForm) : (this.selectedSessionId || null);
+  }
+
+
+
+
 
   async onTabChange(tab: string) {
     console.log("Changing Tab");
