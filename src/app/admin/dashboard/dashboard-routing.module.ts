@@ -38,7 +38,7 @@ const routes: Routes = [
 
   },
   {
-    path: 'httum-config',
+    path: 'upload-file-config',
     children: [
       { path: '', component: HttumConfigComponent },
       { path: 'add', component: AddHttumConfigComponent },
@@ -46,14 +46,14 @@ const routes: Routes = [
     ]
   },
   {
-    path: 'httum-config/:mode/:id',
+    path: 'upload-file-config/:mode/:id',
     component: AddHttumConfigComponent,
     data: {
-      title: 'Edit HTTUM Configuration'
+      title: 'Edit Upload File Configuration'
     }
   },
   {
-    path: 'httum-records',
+    path: 'upload-file-records',
     children: [
       { path: '', component: HttumRecordsComponent },
       { path: 'add', component: AddHttumRecordsComponent },
@@ -61,10 +61,10 @@ const routes: Routes = [
     ]
   },
   {
-    path: 'httum-records/:mode/:id',
+    path: 'upload-file-records/:mode/:id',
     component: AddHttumRecordsComponent,
     data: {
-      title: 'Edit HTTUM Records'
+      title: 'Edit Upload File Records'
     }
   },
 

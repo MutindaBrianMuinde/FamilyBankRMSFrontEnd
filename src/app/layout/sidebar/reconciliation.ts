@@ -115,7 +115,7 @@ const reconciliation = [
     submenu: [],
   },
    {
-    path: "/admin/dashboard/httum-records",
+    path: "/admin/dashboard/upload-file-records",
     title: "Upload File Records",
     moduleName: "httum-records",
     iconType: "feather",

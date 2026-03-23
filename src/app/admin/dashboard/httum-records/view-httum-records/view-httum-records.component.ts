@@ -154,7 +154,7 @@ export class ViewHttumRecordsComponent {
   }
 
   back(): void {
-    this.router.navigate(['/admin/dashboard/httum-records']);
+    this.router.navigate(['/admin/dashboard/upload-file-records']);
   }
 
   editParticular(row: any): void {
@@ -165,7 +165,7 @@ export class ViewHttumRecordsComponent {
         rowData: {
           particulars: [row]
         },
-        title: 'Pending HTTUM',
+        title: 'Pending Upload File',
         action: 'UPDATE'
       }
     });

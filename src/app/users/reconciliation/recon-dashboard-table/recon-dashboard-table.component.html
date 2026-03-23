@@ -74,7 +74,7 @@
     </ng-container>
 
     <ng-container *appHasPermission="[PermissionsReference.VALIDATE_HTTUM]">
-        <button (click)="validateHTTUM()" *ngIf="activeTab === 'Validate HTTUM'" [hidden]="!selection.hasValue()"
+        <button (click)="validateHTTUM()" *ngIf="activeTab === 'Validate Upload File'" [hidden]="!selection.hasValue()"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
             background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
@@ -88,7 +88,7 @@
 
     <ng-container *appHasPermission="[PermissionsReference.VERIFY_HTTUM]">
         <button 
-            (click)="verifyHTTUM()" *ngIf="activeTab === 'Verify HTTUM'" [hidden]="!selection.hasValue()"
+            (click)="verifyHTTUM()" *ngIf="activeTab === 'Verify Upload File'" [hidden]="!selection.hasValue()"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
             background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);">
