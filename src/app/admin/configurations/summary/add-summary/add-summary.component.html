@@ -236,8 +236,17 @@
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">Column Type *</label>
+                                    <mat-select [(ngModel)]="summaryDisplayColumnType" [ngModelOptions]="{standalone: true}"
+                                        (selectionChange)="onSummaryDisplayColumnTypeChange($event.value)"
+                                        class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                        <mat-option value="field">Transaction Field</mat-option>
+                                        <mat-option value="template">Custom Combined Column</mat-option>
+                                    </mat-select>
+                                </div>
+                                <div>
                                     <label class="block text-xs font-medium text-gray-600 mb-1">Transaction Field *</label>
-                                    <div class="relative flex items-center">
+                                    <div class="relative flex items-center" *ngIf="summaryDisplayColumnType === 'field'; else customTemplateField">
                                         <input type="text" [ngModelOptions]="{standalone: true}" [(ngModel)]="summaryDisplayColumnSearch"
                                             [matAutocomplete]="summaryDisplayAuto" placeholder="Select Transaction Field..."
                                             class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600" />
@@ -252,6 +261,14 @@
                                             </mat-option>
                                         </mat-autocomplete>
                                     </div>
+                                    <ng-template #customTemplateField>
+                                        <input [(ngModel)]="selectedSummaryDisplayColumnTemplate" [ngModelOptions]="{standalone: true}" type="text"
+                                            [placeholder]="'Example: REV {{tranParticular}} {{tranAmount}}'"
+                                            class="w-full h-10 text-sm border border-gray-300 rounded-md px-3 text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                                    </ng-template>
+                                    <p *ngIf="summaryDisplayColumnType === 'template'" class="mt-1 text-[11px] text-gray-500">
+                                        Use placeholders like <code>&#123;&#123;tranParticular&#125;&#125;</code>, <code>&#123;&#123;tranAmount&#125;&#125;</code>, <code>&#123;&#123;rrn&#125;&#125;</code>, <code>&#123;&#123;reconDate&#125;&#125;</code>.
+                                    </p>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-gray-600 mb-1">Header Label *</label>
@@ -269,13 +286,13 @@
 
                             <div class="mt-4" *ngIf="summaryDisplayColumns.length > 0">
                                 <div class="flex flex-wrap gap-2">
-                                    <div *ngFor="let column of summaryDisplayColumns; let i = index"
-                                        class="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3 py-1.5 text-xs text-gray-700">
-                                        <span class="font-medium text-gray-900">{{ column.label }}</span>
-                                        <span class="text-gray-500">({{ column.field }})</span>
-                                        <button type="button" (click)="removeSummaryDisplayColumn(i)"
-                                            class="text-red-500 hover:text-red-700">
-                                            ×
+                                <div *ngFor="let column of summaryDisplayColumns; let i = index"
+                                    class="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3 py-1.5 text-xs text-gray-700">
+                                    <span class="font-medium text-gray-900">{{ column.label }}</span>
+                                    <span class="text-gray-500">{{ column.type === 'template' ? '[Custom]' : '(' + column.field + ')' }}</span>
+                                    <button type="button" (click)="removeSummaryDisplayColumn(i)"
+                                        class="text-red-500 hover:text-red-700">
+                                        ×
                                         </button>
                                     </div>
                                 </div>

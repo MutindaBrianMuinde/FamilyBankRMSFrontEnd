@@ -16,8 +16,10 @@ interface CalculationOperand {
 }
 
 interface StatusDisplayColumnConfig {
+    type?: 'field' | 'template';
     field: string;
     label: string;
+    template?: string;
 }
 
 type CalculationOperatorValue = 'plus' | 'minus' | 'multiple' | 'divide';
@@ -108,9 +110,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     customCalculationOperators: string[] = ['+', '-', '*', '/'];
     customNumericValue: string = '';
     summaryDisplayColumns: StatusDisplayColumnConfig[] = [];
+    summaryDisplayColumnType: 'field' | 'template' = 'field';
     selectedSummaryDisplayColumnField: string = '';
     selectedSummaryDisplayColumnLabel: string = '';
     summaryDisplayColumnSearch: string = '';
+    selectedSummaryDisplayColumnTemplate: string = '';
 
     availableStatusColumnOptions: Array<{ field: string; label: string }> = [
         { field: 'reconDate', label: 'Date' },
@@ -1202,9 +1206,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     addSummaryDisplayColumn(): void {
+        const type = this.summaryDisplayColumnType;
         const field = (this.selectedSummaryDisplayColumnField || '').trim();
-        if (!field) {
+        const template = (this.selectedSummaryDisplayColumnTemplate || '').trim();
+        if (type === 'field' && !field) {
             this.notificationService.alertError('Select a transaction column to display');
+            return;
+        }
+        if (type === 'template' && !template) {
+            this.notificationService.alertError('Enter a custom column template');
             return;
         }
 
@@ -1214,12 +1224,22 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        if (this.summaryDisplayColumns.some((column) => column.field === field)) {
+        if (type === 'field' && this.summaryDisplayColumns.some((column) => column.type !== 'template' && column.field === field)) {
             this.notificationService.alertError('That transaction column has already been added');
             return;
         }
 
-        this.summaryDisplayColumns = [...this.summaryDisplayColumns, { field, label }];
+        if (type === 'template' && this.summaryDisplayColumns.some((column) => column.type === 'template' && (column.template || '') === template)) {
+            this.notificationService.alertError('That custom column template has already been added');
+            return;
+        }
+
+        this.summaryDisplayColumns = [...this.summaryDisplayColumns, {
+            type,
+            field: type === 'template' ? '' : field,
+            label,
+            template: type === 'template' ? template : ''
+        }];
         this.resetSummaryDisplaySelection();
         this.saveDraft();
     }
@@ -1242,6 +1262,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
     }
 
+    onSummaryDisplayColumnTypeChange(type: 'field' | 'template'): void {
+        this.summaryDisplayColumnType = type;
+        this.selectedSummaryDisplayColumnField = '';
+        this.summaryDisplayColumnSearch = '';
+        this.selectedSummaryDisplayColumnTemplate = '';
+        if (!this.selectedSummaryDisplayColumnLabel.trim()) {
+            this.selectedSummaryDisplayColumnLabel = '';
+        }
+    }
+
     displaySummaryDisplayColumn(column?: StatusDisplayColumnConfig | string | null): string {
         if (!column) {
             return '';
@@ -1257,6 +1287,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             }
 
             return column;
+        }
+
+        if (column.type === 'template') {
+            return column.label || 'Custom Column';
         }
 
         const label = column.label || this.getDefaultStatusColumnLabel(column.field);
@@ -1276,27 +1310,36 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private normalizeStatusDisplayColumns(columns: any[]): StatusDisplayColumnConfig[] {
-        const normalized = (columns || [])
-            .map((column) => ({
-                field: (column?.field || '').toString().trim(),
-                label: (column?.label || '').toString().trim()
-            }))
-            .filter((column) => !!column.field)
-            .map((column) => ({
-                field: column.field,
-                label: column.label || this.getDefaultStatusColumnLabel(column.field)
-            }));
+        const normalized: StatusDisplayColumnConfig[] = (columns || [])
+            .map((column): StatusDisplayColumnConfig => {
+                const type: 'field' | 'template' =
+                    (column?.type || 'field').toString().trim().toLowerCase() === 'template'
+                        ? 'template'
+                        : 'field';
+
+                const field = (column?.field || '').toString().trim();
+                const label = (column?.label || '').toString().trim();
+                const template = (column?.template || '').toString().trim();
+
+                return {
+                    type,
+                    field: type === 'template' ? '' : field,
+                    label: label || (type === 'template' ? 'Custom Column' : this.getDefaultStatusColumnLabel(field)),
+                    template: type === 'template' ? template : ''
+                };
+            })
+            .filter((column) => column.type === 'template' ? !!column.template : !!column.field);
 
         return normalized.length > 0 ? normalized : this.getDefaultStatusColumns();
     }
 
     private getDefaultStatusColumns(): StatusDisplayColumnConfig[] {
         return [
-            { field: 'reconDate', label: 'Date' },
-            { field: 'rrn', label: 'Ref No' },
-            { field: 'tranParticular', label: 'Narration' },
-            { field: 'tranAmount', label: 'Amount' },
-            { field: 'aging', label: 'Aging' }
+            { type: 'field', field: 'reconDate', label: 'Date', template: '' },
+            { type: 'field', field: 'rrn', label: 'Ref No', template: '' },
+            { type: 'field', field: 'tranParticular', label: 'Narration', template: '' },
+            { type: 'field', field: 'tranAmount', label: 'Amount', template: '' },
+            { type: 'field', field: 'aging', label: 'Aging', template: '' }
         ];
     }
 
@@ -1306,7 +1349,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     formatStatusColumns(columns: any[]): string {
         return this.normalizeStatusDisplayColumns(columns)
-            .map((column) => `${column.label} (${column.field})`)
+            .map((column) => column.type === 'template'
+                ? `${column.label} [Custom]`
+                : `${column.label} (${column.field})`)
             .join(', ');
     }
 
@@ -1316,9 +1361,11 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private resetSummaryDisplaySelection(): void {
+        this.summaryDisplayColumnType = 'field';
         this.selectedSummaryDisplayColumnField = '';
         this.selectedSummaryDisplayColumnLabel = '';
         this.summaryDisplayColumnSearch = '';
+        this.selectedSummaryDisplayColumnTemplate = '';
     }
 
     private normalizeEnumValue(value: any): string {

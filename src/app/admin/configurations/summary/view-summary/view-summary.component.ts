@@ -102,7 +102,10 @@ export class ViewSummaryComponent implements OnInit, OnDestroy {
             statuses = tree.statuses || data.statuses || [];
             displayColumns = (tree.displayColumns || []).map((column: any) => ({
                 ...column,
-                displayLabel: `${column?.label || column?.field} (${column?.field})`
+                columnType: (column?.type || 'field') === 'template' ? 'Custom' : 'Field',
+                displayLabel: (column?.type || 'field') === 'template'
+                    ? (column?.template || '')
+                    : `${column?.label || column?.field} (${column?.field})`
             }));
 
             if (tree.calculations) {
@@ -160,6 +163,7 @@ export class ViewSummaryComponent implements OnInit, OnDestroy {
                 icon: 'rules_icon.svg',
                 data: displayColumns,
                 columns: [
+                    { label: 'Type', field: 'columnType' },
                     { label: 'Header Label', field: 'label' },
                     { label: 'Transaction Field', field: 'field' },
                     { label: 'Preview', field: 'displayLabel' }
