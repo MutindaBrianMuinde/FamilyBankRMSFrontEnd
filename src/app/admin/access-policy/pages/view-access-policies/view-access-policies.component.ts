@@ -59,12 +59,11 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   inactivePolicies = 0;
   activePolicies = 0;
-  deletedAccounts = 0;
   totalPolicies = 0;
 
   filteredUsers: User[] = [];
   selectedUserCard: 'TOTAL' | 'ACTIVE' | 'INACTIVE' = 'TOTAL';
-
+  selectedPolicyStatus: string = '';
   statusCards = [
     {
       key: 'TOTAL',
@@ -138,27 +137,13 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   ngOnInit(): void {
     this.searchAccessPolicies();
-    this.getUserAnalytics();
+    this.getPoliciesAnalytics();
   }
 
   onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
     this.selectedUserCard = cardKey;
-
-    switch (cardKey) {
-      case 'TOTAL':
-        this.filteredUsers = [...this.users];
-        break;
-      case 'ACTIVE':
-        this.filteredUsers = this.users.filter(
-          u => this.getNormalizedStatus(u) === 'active'
-        );
-        break;
-      case 'INACTIVE':
-        this.filteredUsers = this.users.filter(
-          u => this.getNormalizedStatus(u) === 'inactive'
-        );
-        break;
-    }
+    this.selectedPolicyStatus = cardKey
+    this.searchAccessPolicies()
   }
 
   private getNormalizedStatus(row: User): string {
@@ -167,7 +152,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   refresh() {
     this.searchAccessPolicies();
-    this.getUserAnalytics();
+    this.getPoliciesAnalytics();
   }
 
 
@@ -200,6 +185,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       pageSize: this.size,
     }
     if(searchTerm) params['policyName'] = searchTerm;
+    if(this.selectedPolicyStatus !== '') params['status'] = this.selectedPolicyStatus
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
         this.accessPolicies = response.result?.content || [];
@@ -259,28 +245,12 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
 
 
-  getUserAnalytics() {
-    this.userService.getUserAnalytics().subscribe({
-      next: (res) => {
-        this.activePolicies = 0;
-        this.inactivePolicies = 0;
-        this.deletedAccounts = 0;
-
-        res.forEach((each) => {
-          switch (each.status.toLowerCase()) {
-            case "active":
-              this.activePolicies = each.count;
-              break;
-            case "inactive":
-              this.inactivePolicies = each.count;
-              break;
-            case "deleted":
-              this.deletedAccounts = each.count;
-              break;
-          }
-        });
-
-        this.totalPolicies = this.activePolicies + this.inactivePolicies + this.deletedAccounts;
+  getPoliciesAnalytics() {
+    this.accessPolicyService.getPoliciesAnalytics().subscribe({
+      next: (response) => {
+        this.activePolicies = response.result?.activePoliciesCount || 0;
+        this.inactivePolicies = response.result?.inactivePoliciesCount || 0;
+        this.totalPolicies = this.totalDataCount || 0;
         this.cdr.detectChanges();
       },
       error: (err) => console.error(err)
@@ -300,7 +270,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
     dialogRef.afterClosed().subscribe((res) => {
       this.getAllUsers();
-      this.getUserAnalytics();
+      this.getPoliciesAnalytics();
     });
   }
 
