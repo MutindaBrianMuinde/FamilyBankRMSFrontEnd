@@ -292,7 +292,7 @@ export class HttumRecordsComponent implements OnInit {
     };
     console.log('view', navigationExtras)
 
-    this.router.navigate(['/admin/dashboard/httum-records/view', row.id], navigationExtras);
+    this.router.navigate(['/admin/dashboard/upload-file-records/view', row.id], navigationExtras);
   }
 
   updateSearch(event:any[],status){
@@ -329,7 +329,7 @@ export class HttumRecordsComponent implements OnInit {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: `Generate ${status} httum records excel`,
+        title: `Generate ${status} upload file records excel`,
         message: `Are you sure you want to generate excel report?`,
         confirmText: 'Generate',
         cancelText: 'Cancel',
@@ -351,7 +351,7 @@ export class HttumRecordsComponent implements OnInit {
             });
             const url = window.URL.createObjectURL(blob);
             a.href = url;
-            a.download = `HTTUM_FILE_${this.dateForm.value.moduleName}_${status}_${date}.xlsx`;
+            a.download = `UPLOAD_FILE_${this.dateForm.value.moduleName}_${status}_${date}.xlsx`;
             a.click();
             window.URL.revokeObjectURL(url);
 

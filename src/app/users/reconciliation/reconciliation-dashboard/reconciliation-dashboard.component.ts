@@ -164,7 +164,7 @@ protected readonly PermissionsReference = PermissionsReference;
 
   //Single-GL Module Settings
   defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
-  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
+  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate Upload File', 'Verify Upload File'];
   allStatusTabs: string[] = [...this.defaultTabs];
   exceptionsStatusKey: string = 'Exception';
 
@@ -180,8 +180,8 @@ protected readonly PermissionsReference = PermissionsReference;
       case 'Pending': return 'Pending';
       case 'Pending Verification': return 'y';
       case 'Manual': return 'Manual';
-      case 'Validate HTTUM': return 'n';
-      case 'Verify HTTUM': return 'y';
+      case 'Validate Upload File': return 'n';
+      case 'Verify Upload File': return 'y';
       default: return defaultTabName;
     }
   }
@@ -413,7 +413,7 @@ protected readonly PermissionsReference = PermissionsReference;
       await this.getTransactionsByStatus(this.activeTab);
     }
     // Only call getHTTUMByFlag for HTTUM-related tabs
-    if (tab.includes('HTTUM')) {
+    if (tab.includes('Upload File')) {
       await this.getHTTUMByFlag(this.activeTab);
     }
 
@@ -783,7 +783,7 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   async getHTTUMByFlag(status: string) {
-    if (!status || !status.includes('HTTUM')) {
+    if (!status || !status.includes('Upload File')) {
       return;
     }
 
