@@ -259,4 +259,27 @@ createRateMaintenance(payload: any): Observable<any> {
     map(response => response.result || response)
   );
 }
+
+downloadTransactions(params: {
+  moduleTypeId: number;
+  settlementDate: string;
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  direction?: string;
+}): Observable<Blob> {
+  const httpParams: any = {
+    moduleTypeId: params.moduleTypeId.toString(),
+    settlementDate: params.settlementDate,
+    page: (params.page ?? 0).toString(),
+    size: (params.size ?? 10).toString(),
+    sortBy: params.sortBy ?? 'settlementDate',
+    direction: params.direction ?? 'desc',
+  };
+
+  return this.http.get(`${this.settlement_url}/transactions`, {
+    params: httpParams,
+    responseType: 'blob',
+  });
+}
 }

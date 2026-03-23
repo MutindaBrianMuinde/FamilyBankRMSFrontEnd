@@ -129,7 +129,12 @@ const settlements = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
     permissions: [
-      permissions.INITIALIZE_SETTLEMENT
+      permissions.INITIALIZE_SETTLEMENT,
+        permissions.CREATE_SUBSIDIARY,
+          permissions.EDIT_SUBSIDIARY,
+          permissions.VIEW_SUBSIDIARY,
+          permissions.DELETE_SUBSIDIARY,
+          permissions.CREATE_MODULE_TYPE,
     ],
 
     submenu: [],
