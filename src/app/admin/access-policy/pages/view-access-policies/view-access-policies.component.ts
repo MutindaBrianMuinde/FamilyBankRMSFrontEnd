@@ -142,7 +142,11 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
 
   onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
     this.selectedUserCard = cardKey;
+    if(cardKey === 'TOTAL') {
+      this.selectedPolicyStatus = ''
+    }else{
     this.selectedPolicyStatus = cardKey
+    }
     this.searchAccessPolicies()
   }
 
