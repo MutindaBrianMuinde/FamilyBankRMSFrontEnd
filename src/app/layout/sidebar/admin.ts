@@ -274,8 +274,8 @@ const admin = [
     submenu: [],
   },
   {
-    path: "/admin/dashboard/httum-config",
-    title: "HTTUM Configurations",
+    path: "/admin/dashboard/upload-file-config",
+    title: "Upload File Configurations",
     moduleName: "httum-configuration",
     iconType: "feather",
     icon: "file",

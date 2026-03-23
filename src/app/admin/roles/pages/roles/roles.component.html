@@ -6,25 +6,16 @@
       [pageSubtitle]="'Manage system roles'"
       [TableSubtitle]="'List of all configured roles in the system.'"
       [addButtonLabel]="'Add Role'"
-      [buttonPermission]="PermissionsReference.CREATE_ROLE"
       [showAddButton]="true"
       [buttonPermission]="PermissionsReference.CREATE_ROLE"
       searchPlaceholder="Search roles..."
       [columns]="columns"
       [data]="Roles"
       [actions]="actions"
+      [isLoading]="isLoading"
       (add)="addRoleCall()"
     >
     </app-dynamic-tables>
-
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner
-        color="primary"
-        [diameter]="40"
-        mode="indeterminate"
-      ></mat-progress-spinner>
-    </div>
   </div>
 </section>
 

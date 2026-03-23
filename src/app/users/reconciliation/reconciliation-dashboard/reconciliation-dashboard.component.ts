@@ -80,7 +80,7 @@ interface DynamicCard extends Card {
   styleUrl: './reconciliation-dashboard.component.scss'
 })
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
-protected readonly PermissionsReference = PermissionsReference;
+  protected readonly PermissionsReference = PermissionsReference;
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
@@ -88,7 +88,7 @@ protected readonly PermissionsReference = PermissionsReference;
     sessionId: new FormControl("")
   });
 
-  isLoading: boolean = false;
+  isLoading: boolean = true;
 
   statuses: ReconStatus[] = [];
   latestStatusBreakdown: any = {};
@@ -164,7 +164,7 @@ protected readonly PermissionsReference = PermissionsReference;
 
   //Single-GL Module Settings
   defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
-  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
+  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate Upload File', 'Verify Upload File'];
   allStatusTabs: string[] = [...this.defaultTabs];
   exceptionsStatusKey: string = 'Exception';
 
@@ -180,8 +180,8 @@ protected readonly PermissionsReference = PermissionsReference;
       case 'Pending': return 'Pending';
       case 'Pending Verification': return 'y';
       case 'Manual': return 'Manual';
-      case 'Validate HTTUM': return 'n';
-      case 'Verify HTTUM': return 'y';
+      case 'Validate Upload File': return 'n';
+      case 'Verify Upload File': return 'y';
       default: return defaultTabName;
     }
   }
@@ -413,7 +413,7 @@ protected readonly PermissionsReference = PermissionsReference;
       await this.getTransactionsByStatus(this.activeTab);
     }
     // Only call getHTTUMByFlag for HTTUM-related tabs
-    if (tab.includes('HTTUM')) {
+    if (tab.includes('Upload File')) {
       await this.getHTTUMByFlag(this.activeTab);
     }
 
@@ -783,7 +783,7 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   async getHTTUMByFlag(status: string) {
-    if (!status || !status.includes('HTTUM')) {
+    if (!status || !status.includes('Upload File')) {
       return;
     }
 
@@ -800,7 +800,7 @@ protected readonly PermissionsReference = PermissionsReference;
           .pipe(takeUntil(this.subject))
       )
       const rows = response?.entity?.content ?? [];
-      console.log('httum', rows)
+      console.log('upload file', rows)
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
 
@@ -853,7 +853,7 @@ protected readonly PermissionsReference = PermissionsReference;
       width: '600px',
       data: {
         title: 'Validate Exception Records',
-        message: `Are you sure you want to validate exception records?`,
+        message: `Are you sure you want to validate the record(s)?`,
         confirmText: 'Validate',
         cancelText: 'Cancel',
       }
@@ -898,7 +898,7 @@ protected readonly PermissionsReference = PermissionsReference;
       width: '600px',
       data: {
         title: 'Verify Exception Records',
-        message: `Are you sure you want to verify records?`,
+        message: `Are you sure you want to verify the record(s)?`,
         confirmText: 'Verify',
         cancelText: 'Cancel',
       }
@@ -1345,7 +1345,7 @@ protected readonly PermissionsReference = PermissionsReference;
       .set('sortBy', "id")
       .set('direction', "asc");
     this.reconService
-      .fetchModules(params)
+      .fetchModules(params, true)
       .subscribe({
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
@@ -1545,7 +1545,7 @@ protected readonly PermissionsReference = PermissionsReference;
       return;
     }
     this.updateColumns(this.reconTabColumns)
-    this.displayedActions = this.glTableActions
+    this.actions = this.glTableActions
     this.tableData = this.multiGLModuleAnalytics?.entity.map((row: any)=> {
       return {
         glName: row.glName,

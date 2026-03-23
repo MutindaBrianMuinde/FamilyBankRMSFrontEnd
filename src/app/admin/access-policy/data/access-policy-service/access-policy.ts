@@ -10,8 +10,14 @@ export class AccessPolicy {
     api_url = environment.apiUrl;
   constructor(private http: HttpClient, private snackbar: SnackbarService) { }
 
+  //Get Role Summary (Policies, Permisssions, Modules)
   getRolePolicies(params: any): Observable<any>{
     return this .http.get<any>(`${this.api_url}/api/v1/policies/get-role-details`, { params });
+  }
+
+  //Policies Analytics
+  getPoliciesAnalytics(): Observable<any> {
+    return this.http.get<any>(`${this.api_url}/api/v1/policies/get-polies-status-count`);
   }
 
   //Access Policy APIs

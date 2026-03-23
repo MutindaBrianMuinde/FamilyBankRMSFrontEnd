@@ -337,7 +337,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   validateHTTUM() {
     if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before validating HTTUM records');
+      this.snackbar.alertError('Please fill out the filters before validating upload file records');
       return;
     }
 
@@ -349,8 +349,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Validate HTTUM Transaction Record(s)',
-        message: `Are you sure you want to validate the HTTUM record(s)?`,
+        title: 'Validate Upload File Transaction Record(s)',
+        message: `Are you sure you want to validate the record(s)?`,
         confirmText: 'Validate',
         cancelText: 'Cancel',
       }
@@ -381,7 +381,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   verifyHTTUM() {
     if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before verifying HTTUM records');
+      this.snackbar.alertError('Please fill out the filters before verifying upload file records');
       return;
     }
 
@@ -396,8 +396,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Verify HTTUM Transaction Record(s)',
-        message: `Are you sure you want to verify the HTTUM record(s)?`,
+        title: 'Verify Upload File Transaction Record(s)',
+        message: `Are you sure you want to verify the record(s)?`,
         confirmText: 'Verify',
         cancelText: 'Cancel',
       }

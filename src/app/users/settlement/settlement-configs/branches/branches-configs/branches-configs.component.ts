@@ -1,15 +1,48 @@
-import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
-import { Subject, of } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
+import { SelectionModel } from '@angular/cdk/collections';
+import { Subject, Observable } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { Component, OnInit, ViewChild, AfterViewInit, Input, OnDestroy } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { MatDialog } from '@angular/material/dialog';
-import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
 import { SettlementService } from '../../../services/settlement-service';
+
+interface Branch {
+  id?: number;
+  name: string;
+  branchCode: string;
+  legacyCode?: string;
+  type: string;
+  currency?: string;
+  subsidiaryId: number;
+  subsidiaryName?: string;
+  moduleTypeId: number;
+  moduleTypeName?: string;
+  isSpecialRate: 'Y' | 'N';
+  specialRateCode?: string;
+  commissionAccount?: string;
+  settlementAccount?: string;
+  fxgainAccount?: string;
+  sharedAccount?: string;
+  status: boolean;
+  approvalStatus: string;
+  createdBy?: string;
+  verifiedBy?: string;
+  reason?: string;
+}
+
+export interface TableColumn {
+  label: string;
+  field: string;
+  type?: 'badge' | 'date';
+  extraField?: string;
+  width?: string;
+  maxChars?: number;
+}
 
 @Component({
   selector: 'app-branches-configs',
@@ -17,111 +50,165 @@ import { SettlementService } from '../../../services/settlement-service';
   templateUrl: './branches-configs.component.html',
   styleUrl: './branches-configs.component.sass',
 })
-export class BranchesConfigsComponent implements OnInit, OnDestroy {
+export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestroy {
 
-  protected readonly permissionsReference = PermissionsReference;
-
-  columns = [
-    { label: '#',               field: 'index',          width: '5ch'  },
-    { label: 'Branch Name',     field: 'branchName',     width: '15ch' },
-    { label: 'Branch Code',     field: 'branchCode',     width: '12ch' },
-    { label: 'Agent Code',      field: 'agentCode',      width: '12ch' },
-    { label: 'Type',            field: 'type',           width: '10ch' },
-    { label: 'Subsidiary',      field: 'subsidiaryName', width: '12ch' },
-    { label: 'Module Type',     field: 'moduleTypeName', width: '12ch' },
-    { label: 'Status',          field: 'status',         type: 'badge' },
-  ];
-
-  dataSource!: MatTableDataSource<any>;
+  @Input() columns: TableColumn[] = [];
 
   private searchSubject = new Subject<string>();
+  activeActions: any[] = [];
+
+
+  baseColumns = [
+    { label: '#', field: 'index', width: '5ch' },
+    { label: 'Branch Name', field: 'name', width: '15ch' },
+    { label: 'Branch Code', field: 'branchCode', width: '12ch' },
+    { label: 'Legacy Code', field: 'legacyCode', width: '12ch' },
+    { label: 'Type', field: 'type', width: '10ch' },
+    { label: 'Subsidiary', field: 'subsidiaryName', width: '12ch' },
+    { label: 'Module Type', field: 'moduleTypeName', width: '12ch' },
+  ];
+
+  requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
+  approvedByColumn = { label: 'Approved By', field: 'verifiedBy', width: '12ch' };
+  rejectionReasonColumn = { label: 'Rejection Reason', field: 'reason', width: '20ch' };
+  statusColumn = { label: 'Status', field: 'status', type: 'badge', width: '12ch' };
+
+
+  getActiveActions() {
+    return [
+      {
+        label: 'View',
+        icon: 'visibility',
+        onClick: (row: any) => this.onView(row),
+      },
+      {
+        label: 'Edit',
+        icon: 'edit',
+        onClick: (row: Branch) => this.router.navigate(
+          ['/admin/configurations/settlement/branches/edit', row.id],
+          { state: { branch: row } }
+        ),
+      },
+    ];
+  }
+
+  getPendingActions() {
+    return [
+      ...this.getActiveActions(),
+      {
+        label: 'Approve',
+        icon: 'check_circle',
+        onClick: (row: Branch) => this.openMakerCheckerDialog(row, 'APPROVE'),
+      },
+      {
+        label: 'Reject',
+        icon: 'cancel',
+        onClick: (row: Branch) => this.openMakerCheckerDialog(row, 'REJECT'),
+      },
+    ];
+  }
+
+
+  filteredBranches: Branch[] = [];
+  approvedBranches: Branch[] = [];
+  pendingBranches: Branch[] = [];
+  rejectedBranches: Branch[] = [];
+
+  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
+  approvalStatusOptions = [
+    { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'PENDING', name: 'PENDING' },
+    { id: 'REJECTED', name: 'REJECTED' },
+  ];
+
+  statusCards = [
+    {
+      key: 'APPROVED',
+      title: 'Approved Branches',
+      count: () => this.approvedBranches.length,
+      icon: 'approved.svg',
+    },
+    {
+      key: 'PENDING',
+      title: 'Pending Approval',
+      count: () => this.pendingBranches.length,
+      icon: 'pending.svg',
+    },
+    {
+      key: 'REJECTED',
+      title: 'Rejected Branches',
+      count: () => this.rejectedBranches.length,
+      icon: 'rejected.svg',
+    },
+  ];
+
+  dataSource: MatTableDataSource<Branch> = new MatTableDataSource<Branch>([]);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
+  selection = new SelectionModel<Branch>(true, []);
   isLoading = true;
-  branches: any[] = [];
 
-  page = 0;
-  size = 100;
+  currentPage = 0;
+  pageSize = 100;
+  sortField = 'id';
   sortBy = 'id';
-  direction = 'desc';
-
-  actions = [
-    {
-      label: 'View',
-      icon: 'visibility',
-      permission: this.permissionsReference.VIEW_MODULE_TYPE,
-      onClick: (row: any) =>
-        this.router.navigate([
-          '/admin/configurations/settlement/branches/configure/view',
-          row.id,
-        ], { state: { branch: row } }),
-    },
-    {
-      label: 'Edit',
-      icon: 'edit',
-      permission: this.permissionsReference.EDIT_MODULE_TYPE,
-      onClick: (row: any) =>
-        this.router.navigate([
-          '/admin/configurations/settlement/branches/configure/edit',
-          row.id,
-        ], { state: { branch: row } }),
-    },
-    {
-      label: 'Delete',
-      icon: 'delete',
-      permission: this.permissionsReference.DELETE_MODULE_TYPE,
-      onClick: (row: any) => this.confirmDelete(row),
-    },
-  ];
-
-  tableHeaderButtons = [
-    { id: 'create', label: 'Add', icon: 'add', variant: 'gradient' },
-  ];
+  sortDirection = 'desc';
 
   constructor(
+    public dialog: MatDialog,
     private router: Router,
     private settlementService: SettlementService,
     private snackbar: SnackbarService,
-    private dialog: MatDialog,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
-    this.getBranches();
-    this.onSearch();
+    this.loadAllBranches();
+    this.onSearchBranches();
+  }
+
+  ngAfterViewInit(): void {
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   ngOnDestroy(): void {
     this.searchSubject.complete();
   }
 
-  getBranches(): void {
-    this.isLoading = true;
-    this.branches = [];
 
-    this.settlementService
-      .getAllBranches(this.page, this.size, this.sortBy, this.direction)
-      .subscribe({
-        next: (res: any) => {
-          const data = res?.content || res || [];
-          this.branches = data.map((item: any, index: number) => ({
-            ...item,
-            index: index + 1,
-          }));
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Failed to load branches:', err);
-          this.branches = [];
-          this.isLoading = false;
-          this.snackbar.alertError(
-            'Failed to load branches: ' + (err?.message || 'Unknown error')
-          );
-        },
-      });
+  loadAllBranches(): void {
+    this.isLoading = true;
+
+    const requests: Observable<any>[] = [
+      this.settlementService.getBranchesByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+    ];
+
+    requests[0].subscribe(res => {
+      this.approvedBranches = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.updateFilteredBranches();
+    });
+
+    requests[1].subscribe(res => {
+      this.pendingBranches = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.updateFilteredBranches();
+    });
+
+    requests[2].subscribe(res => {
+      this.rejectedBranches = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.updateFilteredBranches();
+      this.isLoading = false;
+    });
   }
 
-  onSearch(searchTerm?: string): void {
+  private mapWithIndex(data: any[]): Branch[] {
+    return data.map((item, index) => ({ ...item, index: index + 1 }));
+  }
+
+
+  onSearchBranches(searchTerm?: string): void {
     if (searchTerm !== undefined) {
       this.searchSubject.next(searchTerm);
       return;
@@ -132,76 +219,163 @@ export class BranchesConfigsComponent implements OnInit, OnDestroy {
       distinctUntilChanged(),
       switchMap(term => {
         this.isLoading = true;
-        this.page = 0;
+        this.currentPage = 0;
 
         if (!term?.trim()) {
-          return of(null).pipe(tap(() => this.getBranches()));
+          return new Observable(observer => {
+            this.loadAllBranches();
+            observer.complete();
+          });
         }
 
-        // Replace with a branch-specific search endpoint if available
-        return this.settlementService.getAllBranches(this.page, this.size, this.sortBy, this.direction);
+        return this.settlementService.getAllBranches(
+          this.currentPage, this.pageSize, this.sortBy, this.sortDirection,
+          { searchValue: term.trim() }
+        );
       })
     ).subscribe({
-      next: (res: any) => {
-        if (!res) return;
-        const data = res?.content || res || [];
-        this.branches = data.map((item: any, index: number) => ({
-          ...item,
-          index: index + 1,
-        }));
+      next: (result: any) => {
+        if (!result) return;
+        // Service map() already unwrapped result envelope
+        const data = result?.data || result?.content || result || [];
+        this.approvedBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'APPROVED'));
+        this.pendingBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'PENDING'));
+        this.rejectedBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'REJECTED'));
+        this.updateFilteredBranches();
         this.isLoading = false;
       },
-      error: (err) => {
-        console.error('Search failed:', err);
-        this.isLoading = false;
+      error: err => {
         this.snackbar.alertError(err.error?.message || 'Search failed');
+        this.isLoading = false;
       },
     });
   }
 
-  refresh(): void {
-    this.getBranches();
+
+  onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+    this.onApprovalStatusFilterChange(status);
   }
 
-  applyFilter(event: Event | string): void {
-    const filterValue = typeof event === 'string'
-      ? event
-      : (event.target as HTMLInputElement).value;
-    this.onSearch(filterValue);
+  onApprovalStatusFilterChange(statusId: string): void {
+    this.selectedApprovalStatus = statusId as any;
+    this.updateColumnsForStatus(this.selectedApprovalStatus);
+
+    switch (statusId) {
+      case 'APPROVED':
+        this.filteredBranches = [...this.approvedBranches];
+        this.activeActions = this.getActiveActions();
+        break;
+      case 'PENDING':
+        this.filteredBranches = [...this.pendingBranches];
+        this.activeActions = this.getPendingActions();
+        break;
+      case 'REJECTED':
+        this.filteredBranches = [...this.rejectedBranches];
+        this.activeActions = this.getActiveActions();
+        break;
+      default:
+        this.filteredBranches = [...this.approvedBranches, ...this.pendingBranches, ...this.rejectedBranches];
+        this.activeActions = this.getActiveActions();
+        break;
+    }
   }
+
+  updateColumnsForStatus(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+    switch (status) {
+      case 'APPROVED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
+        break;
+      case 'PENDING':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
+        break;
+      case 'REJECTED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.rejectionReasonColumn, this.statusColumn];
+        break;
+      default:
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
+        break;
+    }
+  }
+
+  updateFilteredBranches(): void {
+    this.onApprovalStatusFilterChange(this.selectedApprovalStatus || 'APPROVED');
+  }
+
 
   addBranch(): void {
     this.router.navigate(['/admin/configurations/settlement/branches/configure']);
   }
 
-  onHeaderButton(id: string): void {
-    if (id === 'create') this.addBranch();
+  onView(row: Branch): void {
+    this.router.navigate(
+      ['/admin/configurations/settlement/branches/view', row.id],
+      { state: { branch: row } }
+    );
   }
 
-  confirmDelete(row: any): void {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
-      data: {
-        title: 'Delete Branch',
-        message: `Are you sure you want to delete the branch "${row.branchName}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-      },
-    });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.settlementService.deleteBranch(row.id).subscribe({
-          next: () => {
-            this.snackbar.alertSuccess(`Branch "${row.branchName}" deleted successfully!`);
-            this.refresh();
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            this.snackbar.alertError(`Failed to delete branch: ${err?.error?.message || err.message}`);
-          },
-        });
-      }
+  onPageChange(event: any): void {
+    this.currentPage = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.loadAllBranches();
+  }
+
+  onSortChange(event: any): void {
+    this.sortField = event.active;
+    this.sortDirection = event.direction;
+    this.loadAllBranches();
+  }
+
+
+  openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
+    const actionLabel = actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch';
+
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: '1000px',
+      maxWidth: '90vw',
+      panelClass: 'app-maker-checker-dialog',
+      data: {
+        title: actionLabel,
+        subtitle: 'Review details before confirming action',
+        branchName: row.name,
+        branchCode: row.branchCode,
+        type: row.type,
+        moduleTypeName: row.moduleTypeName,
+        subsidiaryName: row.subsidiaryName,
+        status: row.status,
+        preSelectedAction: actionType,
+        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+          let apiCall: Observable<any>;
+
+          if (decision === 'APPROVE') {
+            apiCall = this.settlementService.approveBranch(row.id!);
+          } else {
+            if (!reason?.trim()) {
+              this.snackbar.alertError('Rejection reason is required');
+              return;
+            }
+            apiCall = this.settlementService.rejectBranch(row.id!, reason.trim());
+          }
+
+          apiCall.subscribe({
+            next: () => {
+              this.snackbar.alertSuccess(
+                `Branch "${row.name}" ${decision.toLowerCase()}d successfully`
+              );
+              // Switch view to reflect where the branch now lives
+              this.selectedApprovalStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+              this.loadAllBranches();
+              dialogRef.close();
+            },
+            error: err => {
+              this.snackbar.alertError(
+                err.error?.message || `Failed to ${decision.toLowerCase()} branch`
+              );
+            },
+          });
+        },
+      },
     });
   }
 }

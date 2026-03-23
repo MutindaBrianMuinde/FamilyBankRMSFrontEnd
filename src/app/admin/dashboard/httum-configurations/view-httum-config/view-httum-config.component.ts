@@ -20,8 +20,8 @@ export class ViewHttumConfigComponent {
   httumConfig: any;
   loading = true;
   
-  headerTitle = 'HTTUM Configuration Details';
-  headerSubtitle = 'View HTTUM configuration';
+  headerTitle = 'Upload File Configuration Details';
+  headerSubtitle = 'View Upload File configuration';
   
   leftColumnFields: any[] = [];
   rightColumnFields: any[] = [];
@@ -54,7 +54,7 @@ export class ViewHttumConfigComponent {
         const httumConfig = httumConfigs.find(h => h.id === id);
   
         if (!httumConfig) {
-          this.snackbar.alertError('HTTUM Configuration not found');
+          this.snackbar.alertError('Upload File Configuration not found');
           this.loading = false;
           return;
         }
@@ -64,7 +64,7 @@ export class ViewHttumConfigComponent {
         this.loading = false;
       },
       error: (err) => {
-        this.snackbar.alertError('Failed to load HTTUM configurations');
+        this.snackbar.alertError('Failed to load Upload File configurations');
         this.loading = false;
       }
     });
@@ -144,7 +144,7 @@ export class ViewHttumConfigComponent {
   }
   
   back(): void {
-    this.router.navigate(['/admin/dashboard/httum-config']);
+    this.router.navigate(['/admin/dashboard/upload-file-config']);
   }
   
   editHttumConfig(): void {
