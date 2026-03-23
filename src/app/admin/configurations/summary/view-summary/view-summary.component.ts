@@ -95,10 +95,15 @@ export class ViewSummaryComponent implements OnInit, OnDestroy {
         let balances = [];
         let statuses = [];
         let computations = [];
+        let displayColumns = [];
 
         if (tree && typeof tree === 'object' && !Array.isArray(tree)) {
             balances = tree.balances || data.balances || [];
             statuses = tree.statuses || data.statuses || [];
+            displayColumns = (tree.displayColumns || []).map((column: any) => ({
+                ...column,
+                displayLabel: `${column?.label || column?.field} (${column?.field})`
+            }));
 
             if (tree.calculations) {
                 computations = tree.calculations;
@@ -148,6 +153,16 @@ export class ViewSummaryComponent implements OnInit, OnDestroy {
                 columns: [
                     { label: 'Status By', field: 'statusName' },
                     { label: 'From', field: 'from' }
+                ]
+            },
+            {
+                label: 'Display Columns',
+                icon: 'rules_icon.svg',
+                data: displayColumns,
+                columns: [
+                    { label: 'Header Label', field: 'label' },
+                    { label: 'Transaction Field', field: 'field' },
+                    { label: 'Preview', field: 'displayLabel' }
                 ]
             },
             {

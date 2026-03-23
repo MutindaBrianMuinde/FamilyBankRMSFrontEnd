@@ -15,6 +15,11 @@ interface CalculationOperand {
     operator?: string;
 }
 
+interface StatusDisplayColumnConfig {
+    field: string;
+    label: string;
+}
+
 type CalculationOperatorValue = 'plus' | 'minus' | 'multiple' | 'divide';
 
 interface CalculationSourceNode {
@@ -102,6 +107,34 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     editedCalculationIndex = -1;
     customCalculationOperators: string[] = ['+', '-', '*', '/'];
     customNumericValue: string = '';
+    summaryDisplayColumns: StatusDisplayColumnConfig[] = [];
+    selectedSummaryDisplayColumnField: string = '';
+    selectedSummaryDisplayColumnLabel: string = '';
+    summaryDisplayColumnSearch: string = '';
+
+    availableStatusColumnOptions: Array<{ field: string; label: string }> = [
+        { field: 'reconDate', label: 'Date' },
+        { field: 'tranDate', label: 'Transaction Date' },
+        { field: 'valueDate', label: 'Value Date' },
+        { field: 'rrn', label: 'Ref No' },
+        { field: 'refNum', label: 'Reference' },
+        { field: 'tranId', label: 'Transaction ID' },
+        { field: 'tranParticular', label: 'Narration' },
+        { field: 'tranRemarks', label: 'Remarks' },
+        { field: 'status', label: 'Status' },
+        { field: 'tranType', label: 'Type' },
+        { field: 'tranAmount', label: 'Amount' },
+        { field: 'totalAmount', label: 'Total Amount' },
+        { field: 'commissionAmount', label: 'Commission' },
+        { field: 'feeAmount', label: 'Fee' },
+        { field: 'exceptionReason', label: 'Exception Reason' },
+        { field: 'uniqueRef', label: 'Unique Ref' },
+        { field: 'correspondingRef', label: 'Corresponding Ref' },
+        { field: 'phoneNumber', label: 'Phone Number' },
+        { field: 'customerAccount', label: 'Customer Account' },
+        { field: 'solId', label: 'Sol ID' },
+        { field: 'aging', label: 'Aging' }
+    ];
 
     operators: Array<{ label: string; value: CalculationOperatorValue }> = [
         { label: '+', value: 'plus' },
@@ -170,6 +203,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             computed_name: ['', Validators.required]
         });
 
+        this.resetSummaryDisplayColumns();
         this.initializeWorksheet();
     }
 
@@ -381,6 +415,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
                         // Handle nested structure: { balances: [], statuses: [], calculations: [] }
                         if (tree && typeof tree === 'object' && !Array.isArray(tree)) {
+                            this.summaryDisplayColumns = this.normalizeStatusDisplayColumns(tree.displayColumns);
+
                             if (tree.balances) {
                                 this.balances = (tree.balances || []).map((b: any) => this.withBalanceDisplay({
                                     ...b,
@@ -447,6 +483,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         const draft = {
             step1: this.step1Form.value,
+            summaryDisplayColumns: this.summaryDisplayColumns,
             balances: this.balances,
             statuses: this.statuses,
             calculations: this.calculations,
@@ -469,6 +506,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                 if (draft.step1?.moduleTypeId) {
                     this.loadStatuses(draft.step1.moduleTypeId);
                 }
+                this.summaryDisplayColumns = this.normalizeStatusDisplayColumns(draft.summaryDisplayColumns);
                 this.balances = (draft.balances || []).map((b: any) => this.withBalanceDisplay({
                     ...b,
                     from: b.from || b.obtainFrom || ''
@@ -982,6 +1020,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
             summaryComputationTree: {
                 version: 2,
+                displayColumns: this.summaryDisplayColumns,
                 sheet: this.serializeWorksheet(),
                 calculations: this.serializeCalculations()
             },
@@ -1160,6 +1199,126 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             includePendingLabel: status?.includePending ? 'Yes' : 'No',
             includeChargesLabel: status?.includeCharges ? 'Yes' : 'No'
         }));
+    }
+
+    addSummaryDisplayColumn(): void {
+        const field = (this.selectedSummaryDisplayColumnField || '').trim();
+        if (!field) {
+            this.notificationService.alertError('Select a transaction column to display');
+            return;
+        }
+
+        const label = (this.selectedSummaryDisplayColumnLabel || this.getDefaultStatusColumnLabel(field)).trim();
+        if (!label) {
+            this.notificationService.alertError('Enter a column header label');
+            return;
+        }
+
+        if (this.summaryDisplayColumns.some((column) => column.field === field)) {
+            this.notificationService.alertError('That transaction column has already been added');
+            return;
+        }
+
+        this.summaryDisplayColumns = [...this.summaryDisplayColumns, { field, label }];
+        this.resetSummaryDisplaySelection();
+        this.saveDraft();
+    }
+
+    removeSummaryDisplayColumn(index: number): void {
+        this.summaryDisplayColumns.splice(index, 1);
+        this.summaryDisplayColumns = [...this.summaryDisplayColumns];
+        this.saveDraft();
+    }
+
+    onSummaryDisplayColumnSelected(column: StatusDisplayColumnConfig): void {
+        if (!column) {
+            return;
+        }
+
+        this.selectedSummaryDisplayColumnField = column.field;
+        this.summaryDisplayColumnSearch = this.displaySummaryDisplayColumn(column);
+        if (!this.selectedSummaryDisplayColumnLabel.trim()) {
+            this.selectedSummaryDisplayColumnLabel = column.label;
+        }
+    }
+
+    displaySummaryDisplayColumn(column?: StatusDisplayColumnConfig | string | null): string {
+        if (!column) {
+            return '';
+        }
+
+        if (typeof column === 'string') {
+            const matchingOption = this.availableStatusColumnOptions.find((option) =>
+                option.field === column || option.label === column
+            );
+
+            if (matchingOption) {
+                return `${matchingOption.label} (${matchingOption.field})`;
+            }
+
+            return column;
+        }
+
+        const label = column.label || this.getDefaultStatusColumnLabel(column.field);
+        const field = column.field || '';
+        return field ? `${label} (${field})` : label;
+    }
+
+    filterSummaryDisplayColumnOptions(): StatusDisplayColumnConfig[] {
+        const search = (this.summaryDisplayColumnSearch || '').trim().toLowerCase();
+        return this.availableStatusColumnOptions
+            .filter((option) => !this.summaryDisplayColumns.some((column) => column.field === option.field))
+            .filter((option) =>
+                !search ||
+                option.label.toLowerCase().includes(search) ||
+                option.field.toLowerCase().includes(search)
+            );
+    }
+
+    private normalizeStatusDisplayColumns(columns: any[]): StatusDisplayColumnConfig[] {
+        const normalized = (columns || [])
+            .map((column) => ({
+                field: (column?.field || '').toString().trim(),
+                label: (column?.label || '').toString().trim()
+            }))
+            .filter((column) => !!column.field)
+            .map((column) => ({
+                field: column.field,
+                label: column.label || this.getDefaultStatusColumnLabel(column.field)
+            }));
+
+        return normalized.length > 0 ? normalized : this.getDefaultStatusColumns();
+    }
+
+    private getDefaultStatusColumns(): StatusDisplayColumnConfig[] {
+        return [
+            { field: 'reconDate', label: 'Date' },
+            { field: 'rrn', label: 'Ref No' },
+            { field: 'tranParticular', label: 'Narration' },
+            { field: 'tranAmount', label: 'Amount' },
+            { field: 'aging', label: 'Aging' }
+        ];
+    }
+
+    private getDefaultStatusColumnLabel(field: string): string {
+        return this.availableStatusColumnOptions.find((option) => option.field === field)?.label || field;
+    }
+
+    formatStatusColumns(columns: any[]): string {
+        return this.normalizeStatusDisplayColumns(columns)
+            .map((column) => `${column.label} (${column.field})`)
+            .join(', ');
+    }
+
+    private resetSummaryDisplayColumns(): void {
+        this.summaryDisplayColumns = this.getDefaultStatusColumns();
+        this.resetSummaryDisplaySelection();
+    }
+
+    private resetSummaryDisplaySelection(): void {
+        this.selectedSummaryDisplayColumnField = '';
+        this.selectedSummaryDisplayColumnLabel = '';
+        this.summaryDisplayColumnSearch = '';
     }
 
     private normalizeEnumValue(value: any): string {
