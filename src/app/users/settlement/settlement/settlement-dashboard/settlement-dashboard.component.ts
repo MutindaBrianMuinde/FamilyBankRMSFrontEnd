@@ -394,8 +394,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.selectedModuleType = this.moduleTypes.find(
       (module: any) => module.id === this.selectedModuleTypeId
     );
-    console.log("Selected Module:", this.selectedModuleType);
-
     if (this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances?.length > 1) {
       console.log("Multi GL Mode")
       // Show Multi GL Tabs
@@ -417,12 +415,9 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   selectedModuleFields: string[] = [];
-  //In Multi GL Mode, parse the columns to the method
   updateColumns(selectedModuleFields?: string[]) {
 
     this.selectedModuleFields = selectedModuleFields ?? this.columnReference[this.activeTab] ?? this.defaultColumns ?? []
-
-    // Remove 'select' column in view-only mode
     if (this.isViewOnlyMode) {
       this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
     }
@@ -1333,9 +1328,51 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.router.navigate(['users/gl-analytics', navExtras])
   }
 
-  multiGLMode(): boolean {
-    return this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1
-  }
+  // multiGLMode(): boolean {
+  //   return this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1
+  // }
 
+  isDownloading: boolean = false;
+
+  downloadTransactions(): void {
+    if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
+      this.snackbar.alertError('Please select a module type and date first');
+      return;
+    }
+
+    this.isDownloading = true;
+
+    this.settlementService.downloadTransactions({
+      moduleTypeId: this.selectedModuleTypeId,
+      settlementDate: this.selectedProcessingDate,
+      page: this.currentPage,
+      size: this.pageSize,
+      sortBy: 'settlementDate',
+      direction: 'desc',
+    }).subscribe({
+      next: (blob: Blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.isDownloading = false;
+        this.snackbar.showNotification(
+          'Transactions downloaded successfully',
+          'snackbar-success'
+        );
+      },
+      error: (err) => {
+        this.isDownloading = false;
+        console.error('Download failed:', err);
+        this.snackbar.alertError(
+          err?.error?.message || 'Failed to download transactions'
+        );
+      },
+    });
+  }
 
 }
