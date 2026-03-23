@@ -80,7 +80,7 @@ interface DynamicCard extends Card {
   styleUrl: './reconciliation-dashboard.component.scss'
 })
 export class ReconciliationDashboardComponent extends BaseComponent implements OnInit {
-protected readonly PermissionsReference = PermissionsReference;
+  protected readonly PermissionsReference = PermissionsReference;
   dateForm: FormGroup = new FormGroup({
     moduleTypeId: new FormControl("", Validators.required),
     reconDate: new FormControl("", Validators.required),
@@ -800,7 +800,7 @@ protected readonly PermissionsReference = PermissionsReference;
           .pipe(takeUntil(this.subject))
       )
       const rows = response?.entity?.content ?? [];
-      console.log('httum', rows)
+      console.log('upload file', rows)
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
 
@@ -853,7 +853,7 @@ protected readonly PermissionsReference = PermissionsReference;
       width: '600px',
       data: {
         title: 'Validate Exception Records',
-        message: `Are you sure you want to validate exception records?`,
+        message: `Are you sure you want to validate the record(s)?`,
         confirmText: 'Validate',
         cancelText: 'Cancel',
       }
@@ -898,7 +898,7 @@ protected readonly PermissionsReference = PermissionsReference;
       width: '600px',
       data: {
         title: 'Verify Exception Records',
-        message: `Are you sure you want to verify records?`,
+        message: `Are you sure you want to verify the record(s)?`,
         confirmText: 'Verify',
         cancelText: 'Cancel',
       }
