@@ -99,7 +99,7 @@ export class ManageAccessPolicyComponent {
   searchPermissions(searchTerm?: string) {
     this.permissionSearch = searchTerm
     console.log('Searching permissions with term:', searchTerm);
-
+    this.loading=true
     const params = {
       pageNumber: this.page,
       pageSize: this.size,
@@ -130,7 +130,7 @@ export class ManageAccessPolicyComponent {
 
   //Search Modules
   searchModuleTypes(searchTerm?: string) {
-    console.log('Searching module types with term:', searchTerm);
+    this.loading=true
     const params = {
       page: this.page,
       size: this.size,
@@ -169,6 +169,7 @@ export class ManageAccessPolicyComponent {
     this.accessPolicyService.getAccessPolicy({ policyId: id }, true).subscribe({
 
       next: (response) => {
+        this.loading=false
         console.log("Access Policy Response", response);
         this.accessPolicy = response?.result
         this.selectedPermissions = (this.accessPolicy?.permissions || []).map((permisssion: any) => permisssion.id).map(String)
