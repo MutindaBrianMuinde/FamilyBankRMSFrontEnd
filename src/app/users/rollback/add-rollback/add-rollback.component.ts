@@ -119,7 +119,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .set('sortBy', "id")
       .set('direction', "asc");
     this.rollbackservice
-      .fetchModules(params)
+      .fetchModules(params, true)
       .subscribe({
         next: (res: any) => {
           this.modules = (res.result?.data || []).filter((module: any) => module.status === true)

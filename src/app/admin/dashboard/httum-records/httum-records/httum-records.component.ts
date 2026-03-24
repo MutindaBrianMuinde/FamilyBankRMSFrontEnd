@@ -262,7 +262,7 @@ export class HttumRecordsComponent implements OnInit {
       .set('sortBy', "id")
       .set('direction', "asc");
     this.httumService
-      .fetchModules(params)
+      .fetchModules(params, true)
       .subscribe({
         next: (res: any) => {
           this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
