@@ -1368,7 +1368,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return iconMap[tab] || 'exceptions.svg';
   }
 
-  getModules(): void {
+  getModules(reconType?: string): void {
     //Reset ID if empty
     if (this.moduleTypeName === '') {
       this.dateForm.get('moduleTypeId')?.setValue(null);
@@ -1380,6 +1380,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set('size', 1000)
       .set('sortBy', "id")
       .set('direction', "asc");
+
+    if (reconType) {
+      params = params.set('reconType', reconType);
+      console.log(`Fetching modules filtered by reconType="${reconType}"`);
+    }
+
     this.reconService
       .fetchModules(params, true)
       .subscribe({
