@@ -31,7 +31,9 @@ export enum ReconType {
   CARDS = 'Cards',
   IMTS = 'IMTS',
   ATM = 'ATM',
-  CONTROLLED = 'Controlled'
+  CONTROLLED = 'Controlled',
+  PESALINK = 'PesaLink',
+  FLOAT = 'Float'
 }
 
 interface Session {
@@ -635,9 +637,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   getTransactionAnalytics() {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId);
+      params = this.appendSessionParam(params);
+
+
     this.reconService.getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
