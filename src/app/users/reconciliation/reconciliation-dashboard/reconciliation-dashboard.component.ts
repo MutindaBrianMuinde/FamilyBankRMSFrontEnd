@@ -1568,7 +1568,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         const rows = response?.entity?.data ?? [];
         this.tableData = rows;
         this.totalElements = response?.entity?.totalElements ?? 0;
-
       } catch (error) {
         console.error("Error", error);
         this.isLoading = false;
@@ -1587,7 +1586,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.reconService.computeVariance(params, true)
             .pipe(takeUntil(this.subject))
         )
-
+        this.isLoading = false
         const rows = response?.entity ?? [];
         this.tableData = rows;
         this.totalElements = response?.entity?.totalElements ?? 0;
