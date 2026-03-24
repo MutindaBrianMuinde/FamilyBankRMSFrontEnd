@@ -12,6 +12,8 @@ import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ServiceService, SourceCategory } from 'src/app/users/services/service.service';
 import { SettlementsDashboardTableComponent } from '../settlements-dashboard-table/settlements-dashboard-table.component';
 import { SettlementService } from '../../services/settlement-service';
+import { TransactionProfileComponent } from 'src/app/users/reconciliation/transaction-profile/transaction-profile.component';
+import { SettlementProfileComponent } from '../settlement-profile/settlement-profile.component';
 
 interface Session {
   id: number;
@@ -71,6 +73,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   selectedModuleTypeId!: number;
   selectedProcessingDate!: string;
   selectedSessionId!: number;
+  isSettlementDisabled: boolean = false;
 
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
     id: index,
@@ -81,15 +84,12 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // Settlement has fixed columns — no dynamic tab-based columns
   readonly defaultColumns: string[] = [
-    'transactionType',
-    'glAccount',
-    'cardNumber',
+    // '#',
     'settlementDate',
     'referenceNumber',
     'settlementAmount',
-    // 'subsidiary',
-    // 'partTranType',
-    // 'transParticular'
+    'partTranType',
+    'transParticular'
   ];
 
   readonly columnLabelMap: { [key: string]: string } = {
@@ -98,9 +98,9 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     cardNumber: 'Card Number',
     settlementDate: 'Settlement Date',
     referenceNumber: 'Reference Number',
-    settlementAmount: 'Settlement Amount',
+    settlementAmount: 'Amount',
     subsidiary: 'Subsidiary',
-    partTranType: 'Part Tran Type',
+    partTranType: 'Tran Type',
     transParticular: 'Transaction Particular',
   };
 
@@ -267,6 +267,12 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   // ─── Settlement Initiation ───────────────────────────────────────────────────
 
   initSettlement(): void {
+    if (this.isSettlementDisabled) {
+    this.snackbar.alertError(
+      'Settlement has already been processed for this date. You cannot initiate again.'
+    );
+    return;
+  }
     this.isLoading = true;
 
     const rawDate = this.dateForm.get('reconDate')?.value;
@@ -319,28 +325,40 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   async getSettlementTransactions(): Promise<void> {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+  if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
-    this.isLoading = true;
-    try {
-      const response = await firstValueFrom(
-        this.settlementService.getSettlementTransactions({
-          moduleTypeId: this.selectedModuleTypeId,
-          settlementDate: this.selectedProcessingDate,
-          page: this.currentPage,
-          size: this.pageSize,
-        }).pipe(takeUntil(this.subject))
-      );
+  this.isLoading = true;
+  try {
+    const response = await firstValueFrom(
+      this.settlementService.getSettlementTransactions({
+        moduleTypeId: this.selectedModuleTypeId,
+        settlementDate: this.selectedProcessingDate,
+        page: this.currentPage,
+        size: this.pageSize,
+      }).pipe(takeUntil(this.subject))
+    );
 
-      // Pass full paginated response — table setter handles content + pagination
-      this.tableData = response ?? { content: [], totalElements: 0, size: this.pageSize, number: 0 };
-    } catch (error) {
-      console.error('Error fetching settlement transactions:', error);
-      this.tableData = { content: [], totalElements: 0, size: this.pageSize, number: 0 };
-    } finally {
-      this.isLoading = false;
-    }
+    // Add row numbering
+    const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+      ...item,
+      number: index + 1 + this.currentPage * this.pageSize, // handles pagination correctly
+    }));
+
+    this.tableData = {
+      ...response,
+      content: contentWithNumbers
+    };
+
+    // Disable settlement if there is already data
+    this.isSettlementDisabled = !!this.tableData.content?.length;
+  } catch (error) {
+    console.error('Error fetching settlement transactions:', error);
+    this.tableData = { content: [], totalElements: 0, size: this.pageSize, number: 0 };
+    this.isSettlementDisabled = false;
+  } finally {
+    this.isLoading = false;
   }
+}
 
   onPageChange(event: { pageIndex: number; pageSize: number }): void {
     this.currentPage = event.pageIndex;
@@ -350,13 +368,16 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // ─── Columns ─────────────────────────────────────────────────────────────────
 
-  buildColumns(): void {
-    this.displayedColumns = this.defaultColumns.map(field => ({
+ buildColumns(): void {
+  this.displayedColumns = [
+    { field: 'number', label: '#', type: 'number' }, // numbering column
+    ...this.defaultColumns.map(field => ({
       field,
       label: this.columnLabelMap[field] || this.toTitleCase(field),
       type: this.columnTypes[field] || 'text'
-    }));
-  }
+    }))
+  ];
+}
 
   toTitleCase(value: string): string {
     return value
@@ -367,47 +388,50 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // ─── Download ────────────────────────────────────────────────────────────────
 
-  downloadTransactions(): void {
-    if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
-      this.snackbar.alertError('Please select a module type and date first');
-      return;
+downloadTransactions(): void {
+  if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
+    this.snackbar.alertError('Please select a module type and date first');
+    return;
+  }
+
+  this.isDownloading = true;
+
+  this.settlementService.downloadTransactions({
+    moduleTypeId: this.selectedModuleTypeId,
+    settlementDate: this.selectedProcessingDate,
+  }).subscribe({
+    next: (blob: Blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      // Save as .xlsm now
+      a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.xlsm`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      this.isDownloading = false;
+      this.snackbar.showNotification('Transactions downloaded successfully', 'snackbar-success');
+    },
+    error: (err) => {
+      this.isDownloading = false;
+      this.snackbar.alertError(err?.error?.message || 'Failed to download transactions');
     }
+  });
+}
 
-    this.isDownloading = true;
-
-    this.settlementService.downloadTransactions({
-      moduleTypeId: this.selectedModuleTypeId,
-      settlementDate: this.selectedProcessingDate,
-      page: this.currentPage,
-      size: this.pageSize,
-      sortBy: 'settlementDate',
-      direction: 'desc',
-    }).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.xlsx`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-        this.isDownloading = false;
-        this.snackbar.showNotification('Transactions downloaded successfully', 'snackbar-success');
-      },
-      error: (err) => {
-        this.isDownloading = false;
-        this.snackbar.alertError(err?.error?.message || 'Failed to download transactions');
-      }
-    });
-  }
-
-  // ─── Row Action ──────────────────────────────────────────────────────────────
-
-  viewRecord(row: any): void {
-    // Open transaction profile dialog if applicable — import TransactionProfileComponent if needed
-    console.log('View record:', row);
-  }
+   viewRecord(row: any) {
+      const dialogRef = this.dialog.open(SettlementProfileComponent, {
+        width: '30%',
+        height: '100vh',
+        position: {
+          top: '0',
+          right: '0',
+        },
+        panelClass: 'right-side-dialog',
+        data: row,
+      })
+    }
 
   // ─── Utilities ───────────────────────────────────────────────────────────────
 
