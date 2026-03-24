@@ -21,6 +21,7 @@ import { AddTariffComponent } from './settlement-configs/tariffs/add-tariff/add-
 import { ViewBranchesComponent } from './settlement-configs/branches/view-branches/view-branches.component';
 import { MakerCheckerComponent } from './settlement-configs/tariffs/maker-checker/maker-checker.component';
 import { ViewTariffComponent } from './settlement-configs/tariffs/view-tariff/view-tariff.component';
+import { SettlementProfileComponent } from './settlement/settlement-profile/settlement-profile.component';
 // import { MatSelectModule } from '@angular/material/select';
 
 
@@ -42,6 +43,7 @@ import { ViewTariffComponent } from './settlement-configs/tariffs/view-tariff/vi
     ViewBranchesComponent,
     MakerCheckerComponent,
     ViewTariffComponent,
+    SettlementProfileComponent,
   ],
   imports: [
     CommonModule,
