@@ -102,6 +102,20 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
       color: "warn",
       onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
     },
+    {
+      label: "Soft Delete",
+      icon: "delete",
+      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+      color: "warn",
+      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+    },
+    {
+      label: "Restore",
+      icon: "restore",
+      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+      color: "warn",
+      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+    },
   ];
 
   tableHeaderButtons = [

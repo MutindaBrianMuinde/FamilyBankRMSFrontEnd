@@ -399,10 +399,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
 
-    private cardStatusToApiValue(statusKey: string): string {
-    if (statusKey === 'All') return '*';
-    return statusKey;
-  }
 
     private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);

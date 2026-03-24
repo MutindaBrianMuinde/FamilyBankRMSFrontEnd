@@ -218,6 +218,22 @@ export class ReconService {
       { params: { id: id.toString() } }
     );
   }
+  deleteStatus(id: number): Observable<void> {
+    console.log('Deleting status condition ID:', id);
+
+    return this.http.delete<void>(
+      `${this.reconStatusUrl}/soft-delete`,
+      { params: { id: id.toString() } }
+    );
+  }
+  restoreStatus(id: number): Observable<void> {
+    console.log('Restoring status condition ID:', id);
+
+    return this.http.delete<void>(
+      `${this.reconStatusUrl}/restore`,
+      { params: { id: id.toString() } }
+    );
+  }
 
 
   getReconsByModuleType(page: number, size: number, moduleTypeId: number): Observable<any[]> {
