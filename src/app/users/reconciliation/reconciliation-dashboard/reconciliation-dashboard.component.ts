@@ -405,7 +405,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
-    return entry ? entry[0] : null; // returns the enum key e.g. 'PESALINK'
+    return entry ? entry[0] : null; 
   }
 
   async onTabChange(tab: string) {
@@ -536,7 +536,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onReconTypeChange(value: string): void {
     this.selectedReconType = value;
  
-    // Reset dependent fields when recon type changes
+  // Reset dependent fields so stale module/session data is cleared
     this.dateForm.patchValue({ moduleTypeId: '', sessionId: '' }, { emitEvent: false });
     this.selectedModuleType = null;
     this.selectedModuleTypeId = null;
@@ -545,6 +545,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.moduleTypes = [];
     this.resetUIForNewSelection();
  
+
+      // Reload modules filtered by this recon type
     const enumKey = this.getReconTypeEnumKey(value);
     console.log(`ReconType selected: display="${value}" enumKey="${enumKey}"`);
  
