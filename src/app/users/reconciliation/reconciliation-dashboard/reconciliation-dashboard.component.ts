@@ -31,7 +31,9 @@ export enum ReconType {
   CARDS = 'Cards',
   IMTS = 'IMTS',
   ATM = 'ATM',
-  CONTROLLED = 'Controlled'
+  CONTROLLED = 'Controlled',
+  PESALINK = 'PesaLink',
+  FLOAT = 'Float'
 }
 
 interface Session {
@@ -170,8 +172,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Reconciliation']
-  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency','currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
-  reconTabColumns: string[] = ['glNumber', 'glName',  'matched', 'exceptions']; //From this list, append reconstatuses + Actions
+  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency', 'currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
+  reconTabColumns: string[] = ['glNumber', 'glName',]; //From this list, append reconstatuses + Actions
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -213,6 +215,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   columnTypes: { [key: string]: string } = {
     reconDate: 'date',
     tranAmount: 'amount',
+    totalAmount: 'amount',
     status: 'badge',
     hasMTs: 'bool-badge',
     select: 'checkbox',
@@ -396,6 +399,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
 
+    private cardStatusToApiValue(statusKey: string): string {
+    if (statusKey === 'All') return '*';
+    return statusKey;
+  }
+
+    private getReconTypeEnumKey(value: string): string | null {
+    const entry = Object.entries(ReconType).find(([, v]) => v === value);
+    return entry ? entry[0] : null; // returns the enum key e.g. 'PESALINK'
+  }
 
   async onTabChange(tab: string) {
     console.log("Changing Tab");
@@ -524,6 +536,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   onReconTypeChange(value: string): void {
     this.selectedReconType = value;
+ 
+    // Reset dependent fields when recon type changes
+    this.dateForm.patchValue({ moduleTypeId: '', sessionId: '' }, { emitEvent: false });
+    this.selectedModuleType = null;
+    this.selectedModuleTypeId = null;
+    this.selectedSessionId = 0;
+    this.sessions = [];
+    this.moduleTypes = [];
+    this.resetUIForNewSelection();
+ 
+    const enumKey = this.getReconTypeEnumKey(value);
+    console.log(`ReconType selected: display="${value}" enumKey="${enumKey}"`);
+ 
+    this.getModules(enumKey);
   }
 
   initReconDate(): void {
@@ -596,20 +622,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
     console.log('params', params)
 
-    try{
+    try {
       const response = await firstValueFrom(
         this.reconService.checkExists(params)
           .pipe(takeUntil(this.subject))
       )
 
-       if (response && response.message && response.message.toLowerCase().includes("true")) {
-            this.checkedExists = true;
-          } else {
-            this.checkedExists = false;
-          }
+      if (response && response.message && response.message.toLowerCase().includes("true")) {
+        this.checkedExists = true;
+      } else {
+        this.checkedExists = false;
+      }
 
-    } catch(error){
-          this.checkedExists = false;
+    } catch (error) {
+      this.checkedExists = false;
 
     }
     // this.reconService.checkExists(params)
@@ -630,36 +656,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     //     }
     //   });
   }
-  multiGLModuleAnalytics: any;
+  multiGLModuleAnalytics: any[] = [];
 
   getTransactionAnalytics() {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId);
+      params = this.appendSessionParam(params);
+
+
     this.reconService.getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          const analytics = res?.entity?.[0];
+          const analytics = res?.entity?.aggregate;
+          this.multiGLModuleAnalytics = res?.entity?.glBreakdown
 
           if (!analytics) {
             this.resetAnalytics();
             return;
-          } 
-          //Single GL Module
-            else if (res?.entity?.length === 1){
+          }
 
-            }
-            //Multi-gl module
-            else if (res?.entity?.length > 1){
-              this.multiGLModuleAnalytics = res;
-              // this.totalElements = response?.entity?.totalElements ?? 0;
-            }
 
-          const distinctStatuses = analytics.distinctStatuses || [];
-
+          const distinctStatuses = Object.keys(analytics?.statusBreakdown) || [];
+          console.log("Distinct Statuses:", distinctStatuses);
           this.statuses = distinctStatuses.map((status: string) => {
             const normalized = this.normalizeStatus(status);
             return {
@@ -757,8 +779,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.statuses = response?.entity?.data.map((item: any) => {
         const normalized = this.normalizeStatus(item.statusName);
         // Check if this is the exceptions status
-        if (item.statusName.toLowerCase() === 'exception' || 
-            item.statusName.toLowerCase() === 'exceptions') {
+        if (item.statusName.toLowerCase() === 'exception' ||
+          item.statusName.toLowerCase() === 'exceptions') {
           this.exceptionsStatusKey = item.statusName; // Store the original status name
         }
         return {
@@ -895,12 +917,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           next: (res) => {
             this.snackbar.alertSuccess(res.data?.message || 'Exceptions validated successfully');
             this.isLoading = false;
-            
+
             // Refresh data
             this.getTransactionAnalytics();
-            if (this.activeTab === 'Exceptions' || 
-                this.activeTab.toLowerCase() === 'exception' || 
-                this.activeTab.toLowerCase() === 'exceptions') {
+            if (this.activeTab === 'Exceptions' ||
+              this.activeTab.toLowerCase() === 'exception' ||
+              this.activeTab.toLowerCase() === 'exceptions') {
               this.getTransactionsByStatus(this.activeTab);
               this.getHTTUMByFlag('Pending Verification');
             }
@@ -940,7 +962,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           next: (res) => {
             this.snackbar.alertSuccess(res.data?.message || 'Exceptions verified successfully');
             this.isLoading = false;
-            
+
             // Refresh data
             this.getTransactionAnalytics();
             if (this.activeTab === 'Pending Verification') {
@@ -974,7 +996,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   private buildCardsFromAnalytics(): void {
     const breakdown = this.latestStatusBreakdown || {};
-
+    console.log("BreakDown", breakdown)
     const totalCard = {
       title: 'Total Transactions',
       subTitle: 'Generate All Transactions Records Excel',
@@ -1226,42 +1248,42 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.updateColumns();
   }
 
-  rebuildTabs(){
-    if(this.selectedModuleType){
-      if(this.moduleMode === 'single-gl'){
+  rebuildTabs() {
+    if (this.selectedModuleType) {
+      if (this.moduleMode === 'single-gl') {
         // Get all status names from the fetched statuses
         const statusTabNames = this.statuses.map(status => status.name);
-        
+
         // Check if exceptions status exists
-        const hasExceptions = statusTabNames.some(name => 
+        const hasExceptions = statusTabNames.some(name =>
           name.toLowerCase() === 'exception' || name.toLowerCase() === 'exceptions'
         );
-        
+
         // Build tabs: Default tabs + dynamically created status tabs
         let tabs = [...this.defaultTabs];
-        
+
         // Add all status tabs (including exceptions)
         tabs = [...tabs, ...statusTabNames];
-        
+
         // If exceptions exists, add "Pending Verification" tab after it
         if (hasExceptions) {
-          const exceptionsIndex = tabs.findIndex(tab => 
+          const exceptionsIndex = tabs.findIndex(tab =>
             tab.toLowerCase() === 'exception' || tab.toLowerCase() === 'exceptions'
           );
-          
+
           if (exceptionsIndex !== -1) {
             // Insert "Pending Verification" after the Exceptions tab
             tabs.splice(exceptionsIndex + 1, 0, 'Pending Verification');
           }
         }
-        
+
         // Add variance check if enabled
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ? 
+        this.allStatusTabs = this.selectedModuleType.varianceCheck ?
           ['Variance', ...tabs] : tabs;
-          
+
       } else {
         // Multi-gl mode
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ? 
+        this.allStatusTabs = this.selectedModuleType.varianceCheck ?
           ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
     }
@@ -1363,18 +1385,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return iconMap[tab] || 'exceptions.svg';
   }
 
-  getModules(): void {
+  getModules(reconType?: string): void {
     //Reset ID if empty
     if (this.moduleTypeName === '') {
       this.dateForm.get('moduleTypeId')?.setValue(null);
     }
     this.isLoading = true;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', "id")
       .set('direction', "asc");
+
+    if (reconType) {
+      params = params.set('reconType', reconType);
+      console.log(`Fetching modules filtered by reconType="${reconType}"`);
+    }
+
     this.reconService
       .fetchModules(params, true)
       .subscribe({
@@ -1524,7 +1552,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
     if (this.checkedExists) {
-    console.log("Recon was already done, GET Variance Don't Compute");
+      console.log("Recon was already done, GET Variance Don't Compute");
       const params = {
         moduleTypeId: this.selectedModuleTypeId,
         date: this.selectedProcessingDate,
@@ -1536,7 +1564,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.reconService.getVariancebyDate(params, true)
             .pipe(takeUntil(this.subject))
         )
-        this.isLoading= false
+        this.isLoading = false
         const rows = response?.entity?.data ?? [];
         this.tableData = rows;
         this.totalElements = response?.entity?.totalElements ?? 0;
@@ -1578,17 +1606,26 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-    this.updateColumns(this.reconTabColumns)
+    const reconTabCols = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount','totalAmount']
+    this.updateColumns(reconTabCols)
     this.actions = this.glTableActions
-    this.tableData = this.multiGLModuleAnalytics?.entity.map((row: any)=> {
-      return {
-        glName: row.glName,
-        glNumber: row.glMaintenanceId,
-        exceptions: row.statusBreakdown.Exception.count,
-        matched: row.statusBreakdown.Match.count,
-      }
-    })
-   
+    this.tableData = this.multiGLModuleAnalytics?.map((glBreakDown: any) => {
+      const row: any = {
+        glName: glBreakDown?.glName,
+        glNumber: glBreakDown?.glMaintenanceId,
+      };
+
+      reconTabCols.forEach((col: string) => {
+
+        // Skip base fields
+        if (col === 'glName' || col === 'glNumber') return;
+
+        row[col] = glBreakDown?.statusBreakdown?.[col]?.count ?? glBreakDown[col] ?? 0
+      });
+
+      return row;
+    });
+
   }
 
   //Route User to GL Recon Analytics Page
