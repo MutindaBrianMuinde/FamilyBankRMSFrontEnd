@@ -312,4 +312,48 @@ createRateMaintenance(payload: any): Observable<any> {
     map(response => response.result || response)
   );
 }
+
+getSettlementTransactions(params: {
+  moduleTypeId: number;
+  settlementDate: string;
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  direction?: string;
+}): Observable<any> {
+  const httpParams = new HttpParams()
+    .set('moduleTypeId', params.moduleTypeId.toString())
+    .set('settlementDate', params.settlementDate)
+    .set('page', (params.page ?? 0).toString())
+    .set('size', (params.size ?? 10).toString())
+    .set('sortBy', params.sortBy ?? 'settlementDate')
+    .set('direction', params.direction ?? 'desc');
+
+  return this.http.get<any>(`${this.settlement_url}/transactions`, {
+    params: httpParams,
+  });
+}
+
+downloadTransactions(params: {
+  moduleTypeId: number;
+  settlementDate: string;
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  direction?: string;
+}): Observable<Blob> {
+  const httpParams: any = {
+    moduleTypeId: params.moduleTypeId.toString(),
+    settlementDate: params.settlementDate,
+    page: (params.page ?? 0).toString(),
+    size: (params.size ?? 10).toString(),
+    sortBy: params.sortBy ?? 'settlementDate',
+    direction: params.direction ?? 'desc',
+  };
+
+  return this.http.get(`${this.settlement_url}/transactions`, {
+    params: httpParams,
+    responseType: 'blob',
+  });
+}
 }

@@ -11,7 +11,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
-// import { ViewGlConfigsComponent } from "../view-gl-configs/view-gl-configs.component"; // Update when view component is aligned
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface GLConfig {
   id?: number;
@@ -47,7 +47,7 @@ export interface TableColumn {
 })
 export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() columns: TableColumn[] = [];
-
+  protected readonly permissionsReference = PermissionsReference;
   private searchSubject = new Subject<string>();
   activeActions: any[] = [];
 
@@ -70,17 +70,20 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
       {
         label: "View",
         icon: "visibility",
+        permission: this.permissionsReference.VIEW_SETTLEMENT_GL,
         onClick: (row: any) => this.onView(row),
       },
-      { label: 'Edit', icon: 'edit', onClick: (row: GLConfig) => this.openConfig('edit', row) },
+      { label: 'Edit', icon: 'edit', 
+        permission: this.permissionsReference.EDIT_SETTLEMENT_GL,
+        onClick: (row: GLConfig) => this.openConfig('edit', row) },
     ];
   }
 
   getPendingActions() {
     return [
       ...this.getActiveActions(),
-      { label: "Approve", icon: "check_circle", onClick: (row: GLConfig) => this.openMakerCheckerDialog(row, "APPROVE") },
-      { label: "Reject", icon: "cancel", onClick: (row: GLConfig) => this.openMakerCheckerDialog(row, "REJECT") },
+      { label: "Approve", icon: "check_circle", permission: this.permissionsReference.APPROVE_SETTLEMENT_GL, onClick: (row: GLConfig) => this.openMakerCheckerDialog(row, "APPROVE") },
+      { label: "Reject", icon: "cancel", permission: this.permissionsReference.REJECT_SETTLEMENT_GL, onClick: (row: GLConfig) => this.openMakerCheckerDialog(row, "REJECT") },
     ];
   }
 
