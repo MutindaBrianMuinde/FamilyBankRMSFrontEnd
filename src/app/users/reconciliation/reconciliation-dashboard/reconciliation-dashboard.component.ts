@@ -399,6 +399,15 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
 
+    private cardStatusToApiValue(statusKey: string): string {
+    if (statusKey === 'All') return '*';
+    return statusKey;
+  }
+
+    private getReconTypeEnumKey(value: string): string | null {
+    const entry = Object.entries(ReconType).find(([, v]) => v === value);
+    return entry ? entry[0] : null; // returns the enum key e.g. 'PESALINK'
+  }
 
   async onTabChange(tab: string) {
     console.log("Changing Tab");
@@ -527,6 +536,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   onReconTypeChange(value: string): void {
     this.selectedReconType = value;
+ 
+    // Reset dependent fields when recon type changes
+    this.dateForm.patchValue({ moduleTypeId: '', sessionId: '' }, { emitEvent: false });
+    this.selectedModuleType = null;
+    this.selectedModuleTypeId = null;
+    this.selectedSessionId = 0;
+    this.sessions = [];
+    this.moduleTypes = [];
+    this.resetUIForNewSelection();
+ 
+    const enumKey = this.getReconTypeEnumKey(value);
+    console.log(`ReconType selected: display="${value}" enumKey="${enumKey}"`);
+ 
+    this.getModules(enumKey);
   }
 
   initReconDate(): void {
@@ -1362,18 +1385,24 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return iconMap[tab] || 'exceptions.svg';
   }
 
-  getModules(): void {
+  getModules(reconType?: string): void {
     //Reset ID if empty
     if (this.moduleTypeName === '') {
       this.dateForm.get('moduleTypeId')?.setValue(null);
     }
     this.isLoading = true;
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', "id")
       .set('direction', "asc");
+
+    if (reconType) {
+      params = params.set('reconType', reconType);
+      console.log(`Fetching modules filtered by reconType="${reconType}"`);
+    }
+
     this.reconService
       .fetchModules(params, true)
       .subscribe({
