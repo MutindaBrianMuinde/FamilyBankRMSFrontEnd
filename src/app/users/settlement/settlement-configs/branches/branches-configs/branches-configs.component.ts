@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
 import { SettlementService } from '../../../services/settlement-service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface Branch {
   id?: number;
@@ -52,6 +53,9 @@ export interface TableColumn {
 })
 export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestroy {
 
+  protected readonly PermissionsReference = PermissionsReference;
+
+
   @Input() columns: TableColumn[] = [];
 
   private searchSubject = new Subject<string>();
@@ -79,11 +83,13 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
       {
         label: 'View',
         icon: 'visibility',
+        permission: this.PermissionsReference.VIEW_BRANCH_CONFIG,
         onClick: (row: any) => this.onView(row),
       },
       {
         label: 'Edit',
         icon: 'edit',
+        permission: this.PermissionsReference.EDIT_BRANCH_CONFIG,
         onClick: (row: Branch) => this.router.navigate(
           ['/admin/configurations/settlement/branches/edit', row.id],
           { state: { branch: row } }
@@ -98,6 +104,8 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
       {
         label: 'Approve',
         icon: 'check_circle',
+        permission: this.PermissionsReference.APPROVE_BRANCH_CONFIG,
+
         onClick: (row: Branch) => this.openMakerCheckerDialog(row, 'APPROVE'),
       },
       {
