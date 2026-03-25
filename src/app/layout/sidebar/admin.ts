@@ -228,8 +228,8 @@ const admin = [
       permissions.CREATE_STATUS_CLASSIFICATION,
       permissions.EDIT_STATUS_CLASSIFICATION,
       permissions.VIEW_STATUS_CLASSIFICATION,
+      // permissions.DEACTIVATE_STATUS_CLASSIFICATION,
       permissions.DELETE_STATUS_CLASSIFICATION,
-      permissions.REJECT_STATUS_CLASSIFICATION,
       permissions.APPROVE_STATUS_CLASSIFICATION
     ],
 

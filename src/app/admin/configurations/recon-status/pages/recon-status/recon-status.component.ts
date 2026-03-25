@@ -102,20 +102,20 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
       color: "warn",
       onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
     },
-    {
-      label: "Soft Delete",
-      icon: "delete",
-      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
-      color: "warn",
-      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
-    },
-    {
-      label: "Restore",
-      icon: "restore",
-      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
-      color: "warn",
-      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
-    },
+   {
+    label: "Soft Delete",
+    icon: "delete",
+    permission: this.PermissionsReference.DEACTIVATE_STATUS_CLASSIFICATION,
+    color: "warn",
+    onClick: (row: StatusCondition) => this.softDeleteStatus(row),
+  },
+   {
+    label: "Restore",
+    icon: "restore",
+    permission: this.PermissionsReference.RESTORE_STATUS_CLASSIFICATION,
+    color: "warn",
+    onClick: (row: StatusCondition) => this.restoreStatus(row),
+  },
   ];
 
   tableHeaderButtons = [
@@ -278,7 +278,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe((confirmed: boolean) => {
       if (confirmed && data.id) {
-        this.reconService.deleteStatusCondition(data.id).subscribe({
+        this.reconService.deleteStatusCondition(data.id, data.moduleTypeId).subscribe({
           next: () => {
             this.notificationService.alertSuccess(
               "Status Condition deleted successfully"
@@ -294,6 +294,64 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
       }
     });
   }
+
+
+
+  softDeleteStatus(data: StatusCondition): void {
+  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    width: "520px",
+    data: {
+      title: "Deactivate Status Condition",
+      message: `Are you sure you want to deactivate "${data.statusName}"?`,
+      confirmText: "Deactivate",
+      cancelText: "Cancel",
+    },
+  });
+
+  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+    if (confirmed && data.id && data.moduleTypeId) {
+      this.reconService.deleteStatus(data.id, data.moduleTypeId).subscribe({
+        next: () => {
+          this.notificationService.alertSuccess("Status Condition deactivated successfully");
+          this.refresh();
+        },
+        error: (err) => {
+          this.notificationService.alertError(
+            err.error?.message || "Failed to deactivate Status Condition"
+          );
+        },
+      });
+    }
+  });
+}
+
+restoreStatus(data: StatusCondition): void {
+  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    width: "520px",
+    data: {
+      title: "Restore Status Condition",
+      message: `Are you sure you want to restore "${data.statusName}"?`,
+      confirmText: "Restore",
+      cancelText: "Cancel",
+    },
+  });
+
+  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+    if (confirmed && data.id && data.moduleTypeId) {
+      this.reconService.restoreStatus(data.id, data.moduleTypeId).subscribe({
+        next: () => {
+          this.notificationService.alertSuccess("Status Condition restored successfully");
+          this.refresh();
+        },
+        error: (err) => {
+          this.notificationService.alertError(
+            err.error?.message || "Failed to restore Status Condition"
+          );
+        },
+      });
+    }
+  });
+}
 
   getPriorityClass(priority: number): string {
     if (priority <= 3) return 'badge-danger';
