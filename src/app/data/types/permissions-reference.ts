@@ -201,6 +201,13 @@ export const PermissionsReference = {
   DELETE_RATES_CONFIG: 'DELETE_RATES_CONFIG',
 
 
+  //branchesconfig
+  CREATE_BRANCH_CONFIG:'CREATE_BRANCH_CONFIG',
+  VIEW_BRANCH_CONFIG:'VIEW_BRANCH_CONFIG',
+  EDIT_BRANCH_CONFIG:'EDIT_BRANCH_CONFIG',
+  APPROVE_BRANCH_CONFIG:'APPROVE_BRANCH_CONFIG',
+
+
 } as const;
 
 // This ensures the values are strictly typed and immutable
