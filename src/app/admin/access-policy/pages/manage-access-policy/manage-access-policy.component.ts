@@ -55,7 +55,7 @@ export class ManageAccessPolicyComponent {
       id: [''],
       accessPolicyName: ['', [Validators.required]],
       accessPolicyDescription: ['', [Validators.required]],
-      moduleTypeIds: [[], [Validators.required]],
+      moduleTypeIds: [[], ],
       allModules: [false, [Validators.required]],
       permissionIds: [[], [Validators.required]],
       allPermissions: [false, [Validators.required]],
