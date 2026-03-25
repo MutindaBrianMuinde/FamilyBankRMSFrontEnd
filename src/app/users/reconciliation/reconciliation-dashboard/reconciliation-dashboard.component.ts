@@ -335,7 +335,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
   get viewOnlyModuleName(): string {
-    return this.selectedModuleType?.name || '-';
+    if(this.isViewOnlyMode){
+      return this.selectedModuleType?.name || '-'
+    }else {
+      return `Manage ${this.selectedModuleType?.name} `
+    }
   }
 
   get viewOnlySessionName(): string {
@@ -343,7 +347,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     if (sessionId) {
       const sessionName = this.sessions.find(session => session.id === sessionId)?.sessionName;
-      return `- ${sessionName}`;
+      return ` - ${sessionName}`;
     } else return ''
 
   }
