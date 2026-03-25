@@ -2,6 +2,7 @@ import { HttpParams } from '@angular/common/http';
 import { Component, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ViewTab, ViewDetailsComponent } from 'src/app/shared/components/view-details/view-details.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ServiceService } from 'src/app/users/services/service.service';
@@ -13,13 +14,14 @@ import { ServiceService } from 'src/app/users/services/service.service';
   styleUrl: './view-httum-config.component.sass',
 })
 export class ViewHttumConfigComponent {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   
   httumConfig: any;
   loading = true;
   
-  headerTitle = 'HTTUM Configuration Details';
-  headerSubtitle = 'View HTTUM configuration';
+  headerTitle = 'Upload File Configuration Details';
+  headerSubtitle = 'View Upload File configuration';
   
   leftColumnFields: any[] = [];
   rightColumnFields: any[] = [];
@@ -52,7 +54,7 @@ export class ViewHttumConfigComponent {
         const httumConfig = httumConfigs.find(h => h.id === id);
   
         if (!httumConfig) {
-          this.snackbar.alertError('HTTUM Configuration not found');
+          this.snackbar.alertError('Upload File Configuration not found');
           this.loading = false;
           return;
         }
@@ -62,7 +64,7 @@ export class ViewHttumConfigComponent {
         this.loading = false;
       },
       error: (err) => {
-        this.snackbar.alertError('Failed to load HTTUM configurations');
+        this.snackbar.alertError('Failed to load Upload File configurations');
         this.loading = false;
       }
     });
@@ -96,6 +98,7 @@ export class ViewHttumConfigComponent {
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_HTTUM_CONFIGURATION,
         onClick: () => this.editHttumConfig()
       }
     ];
@@ -141,7 +144,7 @@ export class ViewHttumConfigComponent {
   }
   
   back(): void {
-    this.router.navigate(['/admin/dashboard/httum-config']);
+    this.router.navigate(['/admin/dashboard/upload-file-config']);
   }
   
   editHttumConfig(): void {

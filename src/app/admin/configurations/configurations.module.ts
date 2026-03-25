@@ -40,6 +40,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
 import { AddFileConfigsComponent } from './glconfigs/file-configs/add-file-configs/add-file-configs.component';
 import { ViewFileConfigsComponent } from './glconfigs/file-configs/view-file-configs/view-file-configs.component';
 import { FileConfigsComponent } from './glconfigs/file-configs/file-configs.component';
@@ -52,6 +53,10 @@ import { ViewMatchingConfigurationComponent } from './view-matching-configuratio
 import { SummaryListComponent } from './summary/summary-list/summary-list.component';
 import { AddSummaryComponent } from './summary/add-summary/add-summary.component';
 import { ViewSummaryComponent } from './summary/view-summary/view-summary.component';
+import { SchedulerComponent } from './glconfigs/scheduler/scheduler/scheduler.component';
+import { AddSchedulerComponent } from './glconfigs/scheduler/add-scheduler/add-scheduler.component';
+import { ViewSchedulerComponent } from './glconfigs/scheduler/view-scheduler/view-scheduler.component';
+import { EditSchedulerComponent } from './glconfigs/scheduler/edit-scheduler/edit-scheduler.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
@@ -81,7 +86,11 @@ import { ViewSummaryComponent } from './summary/view-summary/view-summary.compon
 
         SummaryListComponent,
         AddSummaryComponent,
-        ViewSummaryComponent
+        ViewSummaryComponent,
+        SchedulerComponent,
+        AddSchedulerComponent,
+        ViewSchedulerComponent,
+        EditSchedulerComponent
     ],
     imports: [
         CommonModule,
@@ -108,7 +117,8 @@ import { ViewSummaryComponent } from './summary/view-summary/view-summary.compon
         ReactiveFormsModule,
         MatButtonModule,
         MatSnackBarModule,
-        MatDialogModule
+        MatDialogModule,
+        NgxMatSelectSearchModule
     ]
 })
 export class ConfigurationsModule {

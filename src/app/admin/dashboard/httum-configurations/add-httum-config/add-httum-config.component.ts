@@ -11,6 +11,7 @@ import { AccountType, AmountSource, Column, EntryType, GlEntryConfig, HttumConfi
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { GlMaintenance, MatchingConfigurationsService } from "src/app/admin/configurations/matching-configurations.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface GlEntryDisplay extends GlEntryConfig {
   valueDisplay?: string;
@@ -24,6 +25,7 @@ interface GlEntryDisplay extends GlEntryConfig {
   standalone: false,
 })
 export class AddHttumConfigComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   httumForm: FormGroup;
   glEntryForm: FormGroup;
   
@@ -58,7 +60,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
   mode: 'create' | 'edit' = 'create';
   private httumId: number | null = null;
   private destroy$ = new Subject<void>();
-  private DRAFT_KEY = 'httum_config_draft';
+  private DRAFT_KEY = 'upload_file_config_draft';
   alertMessage: string = '';
   alertType: 'success' | 'error' = 'success';
   isEditingGlEntry = false;
@@ -107,7 +109,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     
     // Try to get data from navigation state
     const navigationState = this.router.getCurrentNavigation()?.extras.state || history.state;
-    const httumData = navigationState?.['httumConfig'];
+    const httumData = navigationState?.['uploadFileConfig'];
     
     console.log('Mode parameter:', modeParam);
     console.log('ID parameter:', idParam);
@@ -520,12 +522,12 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (config) => {
-        console.log('Loaded HTTUM config:', config);
+        console.log('Loaded Upload File config:', config);
         this.populateForm(config);
       },
       error: (err) => {
-        console.error('Error loading HTTUM config:', err);
-        this.showAlert('Failed to load HTTUM config', 'error');
+        console.error('Error loading Upload File config:', err);
+        this.showAlert('Failed to load Upload File config', 'error');
       }
     });
   }
@@ -558,7 +560,7 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     this.glEntryForm.patchValue({
       entryOrder: this.glEntriesPreview.length + 1,
     });
-    console.log('httum form', this.httumForm, "gl entry", this.glEntryForm)
+    console.log('upload file form', this.httumForm, "gl entry", this.glEntryForm)
 
     const value = config.customerAccountColumn;
 
@@ -625,18 +627,18 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: () => {
         const successMessage = this.mode === 'edit' 
-          ? 'HTTUM config updated successfully!' 
-          : 'HTTUM config added successfully!';
+          ? 'Upload File config updated successfully!' 
+          : 'Upload File config added successfully!';
         this.snackbar.alertSuccess(successMessage);
         this.clearDraft();
         // Navigate back to parent
-        this.router.navigate(['/admin/dashboard/httum-config'])
+        this.router.navigate(['/admin/dashboard/upload-file-config'])
           .then(success => console.log('Back navigation successful:', success))
           .catch(error => console.error('Back navigation failed:', error));
       },
       error: (err: any) => {
-        console.error('HTTUM save error:', err);
-        const msg = err?.error.error || 'Failed to save HTTUM config';
+        console.error('Upload File save error:', err);
+        const msg = err?.error.error || 'Failed to save upload file config';
         this.snackbar.alertError(msg);
       }
     });
@@ -662,11 +664,11 @@ export class AddHttumConfigComponent implements OnInit, OnDestroy {
       dialogRef.afterClosed().subscribe((confirmed: boolean) => {
         if (confirmed) {
           this.clearDraft();
-          this.router.navigate(['/admin/dashboard/httum-config']);
+          this.router.navigate(['/admin/dashboard/upload-file-config']);
         }
       });
     } else {
-      this.router.navigate(['/admin/dashboard/httum-config']);
+      this.router.navigate(['/admin/dashboard/upload-file-config']);
     }
   }
 

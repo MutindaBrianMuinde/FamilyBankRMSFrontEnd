@@ -5,16 +5,12 @@
     <app-dynamic-tables [pageTitle]="'Reconciliation Status'" [pageSubtitle]="'Manage system Reconciliation Statuses'"
       [TableSubtitle]="'List of all configured Reconciliation Statuses in the system.'"
       [addButtonLabel]="'Add Status Condition'" [showAddButton]="true" searchPlaceholder="Search status conditions..."
+      [buttonPermission]="PermissionsReference.CREATE_STATUS_CLASSIFICATION"
       filterPlaceholder="Filter by module type..." ModuleTypefilter="filter by module type..."
       [showModuleTypeFilter]="true" [showExcel]="false" [showPdf]="false" [moduleTypes]="moduleTypeOptions"
       (moduleTypeChanged)="onModuleTypeFilterChange($event)" [columns]="columns" [data]="statusConditions"
-      [actions]="actions" (add)="addStatusCondition()" (search)="onSearch($event)" [serverSideSearch]="true"
-      [pageSize]="10">
+      [actions]="actions" (add)="addStatusCondition()" (search)="onSearch($event)"
+      [isLoading]="isLoading" [pageSize]="10">
     </app-dynamic-tables>
-
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-    </div>
   </div>
 </section>

@@ -12,6 +12,7 @@ import { ConfigshandlerService, GlSearchResult } from "../services/configshandle
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { Observable } from "rxjs";
 import { ViewGlMaintenanceComponent } from "./view-gl-maintenance/view-gl-maintenance.component";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface GLAccount {
   id?: number;
@@ -57,7 +58,7 @@ export interface TableColumn {
 })
 export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   @Input() columns: TableColumn[] = [];
-
+  protected readonly PermissionsReference = PermissionsReference;
   private searchSubject = new Subject<string>();
   private searchValue = '';
   activeActions: any[] = [];
@@ -84,17 +85,32 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       {
         label: "View",
         icon: "visibility",
+        permission: this.PermissionsReference.VIEW_GL_MAINTENANCE,
         onClick: (row: any) => this.onView(row),
       },
-      { label: 'Edit', icon: 'edit', onClick: (row: GLAccount) => this.openGL('edit', row) },
+      { 
+        label: 'Edit', 
+        icon: 'edit', 
+        permission: this.PermissionsReference.EDIT_GL_MAINTENANCE,
+        onClick: (row: GLAccount) => this.openGL('edit', row) },
     ];
   }
 
   getPendingActions() {
     return [
       ...this.getActiveActions(),
-      { label: "Approve", icon: "check_circle", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE") },
-      { label: "Reject", icon: "cancel", onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT") },
+      { 
+        label: "Approve", 
+        icon: "check_circle", 
+        permission: this.PermissionsReference.APPROVE_GL_MAINTENANCE,
+        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "APPROVE") 
+      },
+      { 
+        label: "Reject", 
+        icon: "cancel", 
+        permission: this.PermissionsReference.REJECT_GL_MAINTENANCE,
+        onClick: (row: GLAccount) => this.openMakerCheckerDialog(row, "REJECT") 
+      },
     ];
   }
 
@@ -120,7 +136,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 100;
+  pageSize = 10;
   sortField = "glName";
   sortBy = "id";
   sortDirection = "desc";
@@ -177,9 +193,26 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       this.configService.getGLAccountsByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.configService.getGLAccountsByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
-    requests[0].subscribe(res => { this.activeGLs = res.result?.data || res; this.updateFilteredGLs(); });
-    requests[1].subscribe(res => { this.pendingGLs = res.result?.data || res; this.updateFilteredGLs(); });
-    requests[2].subscribe(res => { this.rejectedGLs = res.result?.data || res; this.updateFilteredGLs(); this.isLoading = false; });
+    requests[0].subscribe(res => {
+      this.activeGLs = res.result?.data || res.result?.content || res;
+      this.totalElements = res.result?.totalElements ?? res.result?.totalItems ?? this.activeGLs.length;
+      this.updateFilteredGLs();
+    });
+    requests[1].subscribe(res => {
+      this.pendingGLs = res.result?.data || res.result?.content || res;
+      this.updateFilteredGLs();
+    });
+    requests[2].subscribe(res => {
+      this.rejectedGLs = res.result?.data || res.result?.content || res;
+      this.updateFilteredGLs();
+      this.isLoading = false;
+    });
+  }
+
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
+    this.pageSize = event.pageSize;
+    this.loadAllGLAccounts();
   }
 
 

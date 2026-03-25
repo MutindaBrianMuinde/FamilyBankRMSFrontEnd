@@ -23,7 +23,7 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 interface VerifyResponse {
   data: {
     statusCode: number;
@@ -43,6 +43,7 @@ export interface ModuleTypeOption {
   styleUrl: './recon-dashboard-table.component.sass'
 })
 export class ReconDashboardTableComponent implements OnChanges {
+  protected readonly PermissionsReference = PermissionsReference;
   @Input() moduleMode = "";
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
@@ -64,6 +65,8 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Output() rowClick = new EventEmitter<any>();
   @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
   @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
+  @Output() validateExceptions = new EventEmitter<number[]>();
+  @Output() verifyPendingExceptions = new EventEmitter<number[]>();
   @Output() columnsChanged = new EventEmitter<any>();
   @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
 
@@ -148,7 +151,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     console.log('tab', this.activeTab);
     console.log('form', this.form);
-    if (changes['columns'] && this.showSelectColumn) {
+    if (changes['columns']) {
       const hasSelect = this.columns.some(c => c.field === 'select');
       if (!hasSelect) {
         this.columns = [
@@ -290,13 +293,51 @@ export class ReconDashboardTableComponent implements OnChanges {
     this.updatePagedData();
   }
 
-  get showSelectColumn(): boolean {
-    return ['Validate HTTUM', 'Verify HTTUM'].includes(this.TableSubtitle);
+  // get showSelectColumn(): boolean {
+  //   return ['Exceptions', 'Exception', 'EXCEPTION', 'Pending Verification', 'Validate HTTUM', 'Verify HTTUM'].includes(this.TableSubtitle);
+  // }
+
+  // Validate exceptions method
+  validateSelectedExceptions() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before validating exceptions records');
+      return;
+    }
+
+    const exceptionIds = this.selection.selected
+      .map(selected => selected.id)
+      .filter(id => !!id);
+
+    if (!exceptionIds.length) {
+      this.snackbar.alertError('Please select exception record(s) to validate.');
+      return;
+    }
+
+    this.validateExceptions.emit(exceptionIds);
+  }
+
+  // Verify pending exceptions method
+  verifySelectedPendingExceptions() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before verifying records');
+      return;
+    }
+
+    const exceptionIds = this.selection.selected
+      .map(selected => selected.rrn)
+      .filter(rrn => !!rrn);
+
+    if (!exceptionIds.length) {
+      this.snackbar.alertError('Please select record(s) to verify.');
+      return;
+    }
+
+    this.verifyPendingExceptions.emit(exceptionIds);
   }
 
   validateHTTUM() {
     if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before validating HTTUM records');
+      this.snackbar.alertError('Please fill out the filters before validating upload file records');
       return;
     }
 
@@ -308,8 +349,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Validate HTTUM Transaction Record(s)',
-        message: `Are you sure you want to validate the HTTUM record(s)?`,
+        title: 'Validate Upload File Transaction Record(s)',
+        message: `Are you sure you want to validate the record(s)?`,
         confirmText: 'Validate',
         cancelText: 'Cancel',
       }
@@ -340,7 +381,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   verifyHTTUM() {
     if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before verifying HTTUM records');
+      this.snackbar.alertError('Please fill out the filters before verifying upload file records');
       return;
     }
 
@@ -355,8 +396,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Verify HTTUM Transaction Record(s)',
-        message: `Are you sure you want to verify the HTTUM record(s)?`,
+        title: 'Verify Upload File Transaction Record(s)',
+        message: `Are you sure you want to verify the record(s)?`,
         confirmText: 'Verify',
         cancelText: 'Cancel',
       }
@@ -427,10 +468,10 @@ export class ReconDashboardTableComponent implements OnChanges {
     });
   }
 
-  get canShowActionButton(): boolean {
-    return (this.TableSubtitle === 'Validate HTTUM' || this.TableSubtitle === 'Verify HTTUM') 
-    && this.selection.hasValue();
-  }
+  // get canShowActionButton(): boolean {
+  //   return (this.TableSubtitle === 'Validate HTTUM' || this.TableSubtitle === 'Verify HTTUM') 
+  //   && this.selection.hasValue();
+  // }
 
   formatBackendDate(value: any): Date | null {
     if (!value) return null;
@@ -477,6 +518,22 @@ export class ReconDashboardTableComponent implements OnChanges {
     };
   }
 
+  getBoolBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'true') {
+      return {
+        text: 'Yes',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      }
+    }
+    if (status === false || status === 0 || value === 'false') {
+      return {
+        text: 'No',
+        class: 'text-white bg-[#2A5CAA]'
+      }
+    }
+  }
+
   getActionLabel(icon: string): string {
     const map: Record<string, string> = {
       visibility: 'View',
@@ -491,6 +548,43 @@ export class ReconDashboardTableComponent implements OnChanges {
     };
     return map[icon] || '';
   }
+
+  // // Update the canShowActionButton property
+  // get canShowActionButton(): boolean {
+  //   // const tab = this.activeTab;
+  //   return (this.activeTab === 'Exceptions' || 
+  //           this.activeTab === 'Exception' || 
+  //           this.activeTab === 'EXCEPTIONS' || 
+  //           this.activeTab === 'EXCEPTION' || 
+  //           this.activeTab === 'Pending Verification' || 
+  //           this.activeTab === 'Validate HTTUM' || 
+  //           this.activeTab === 'Verify HTTUM') 
+  //     && this.selection.hasValue();
+  // }
+
+  // // Update getActionButtonLabel method
+  // getActionButtonLabel(): string {
+  //   // const tab = this.activeTab;
+  //   if (this.activeTab === 'Exceptions' || this.activeTab === 'Exception' || this.activeTab === 'EXCEPTIONS' || this.activeTab === 'EXCEPTION') {
+  //     return 'Validate';
+  //   }
+  //   if (this.activeTab === 'Pending Verification') return 'Verify';
+  //   if (this.activeTab === 'Validate HTTUM') return 'Validate HTTUM';
+  //   if (this.activeTab === 'Verify HTTUM') return 'Verify HTTUM';
+  //   return '';
+  // }
+
+  // // Update getActionButtonMethod method
+  // getActionButtonMethod(): (() => void) | null {
+  //   // const tab = this.activeTab;
+  //   if (this.activeTab === 'Exceptions' || this.activeTab === 'Exception' || this.activeTab === 'EXCEPTIONS' || this.activeTab === 'EXCEPTION') {
+  //     return () => this.validateSelectedExceptions();
+  //   }
+  //   if (this.activeTab === 'Pending Verification') return () => this.verifySelectedPendingExceptions();
+  //   if (this.activeTab === 'Validate HTTUM') return () => this.validateHTTUM();
+  //   if (this.activeTab === 'Verify HTTUM') return () => this.verifyHTTUM();
+  //   return null;
+  // }
 
   clearSearch() {
     this.searchText = '';

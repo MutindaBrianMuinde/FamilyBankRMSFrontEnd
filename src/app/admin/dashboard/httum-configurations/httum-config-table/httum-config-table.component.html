@@ -8,14 +8,16 @@
     </p>
   </div>
 
-  <button *ngIf="showAddButton" (click)="onAdd()"
-    class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
-    style="
-      font-family: Inter, Helvetica, Arial, sans-serif;
-      background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);"
-    >
-    + {{ addButtonLabel }}
-  </button>
+  <ng-container *appHasPermission="[buttonPermission]">
+    <button *ngIf="showAddButton" (click)="onAdd()"
+      class="text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
+      style="
+        font-family: Inter, Helvetica, Arial, sans-serif;
+        background: linear-gradient(135deg, #00a5e4 0%, #2a5caa 100%);"
+      >
+      + {{ addButtonLabel }}
+    </button>
+  </ng-container>
 </div>
 
 <ng-content select="[page-widgets]"></ng-content>
@@ -100,7 +102,7 @@
             </div>
           </th>
 
-          <th *ngIf="actions.length > 0" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
+          <th *ngIf="hasAnyVisibleActions()" class="!border-b-2 px-3 py-2 text-sm font-semibold text-[#1f4aa8]">
             <div class="flex justify-center">
               Actions
             </div>
@@ -111,7 +113,7 @@
       <tbody>
         <!-- Loading State -->
         <tr *ngIf="isLoading">
-          <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" class="px-4 py-10 text-center">
+          <td [colSpan]="columns.length + (hasAnyVisibleActions() ? 1 : 0)" class="px-4 py-10 text-center">
             <div class="flex flex-col items-center justify-center gap-2 text-gray-400">
               <svg class="animate-spin h-8 w-8 text-[#2A5CAA]" xmlns="http://www.w3.org/2000/svg"
                 fill="none" viewBox="0 0 24 24">
@@ -125,7 +127,7 @@
 
         <!-- No Records State -->
         <tr *ngIf="!isLoading && pagedData.length === 0">
-          <td [colSpan]="columns.length + (actions.length > 0 ? 1 : 0)" class="px-4 py-4 text-center">
+          <td [colSpan]="columns.length + (hasAnyVisibleActions() ? 1 : 0)" class="px-4 py-4 text-center">
             <div class="flex flex-col items-center justify-center gap-1 text-gray-400">
               <!-- Empty Icon -->       
               <p class="text-sm text-gray-400">
@@ -169,10 +171,10 @@
             </ng-container>
           </td>
 
-          <td *ngIf="actions.length > 0" class="px-2 py-2 align-middle">
+          <td *ngIf="hasAnyVisibleActions()" class="px-2 py-2 align-middle">
             <div class="flex items-center justify-center gap-1.5 relative">
               <!-- First maxVisibleActions buttons -->
-              <ng-container *ngFor="let action of getVisibleActions(row) | slice:0:maxVisibleActions; let i = index">
+              <ng-container *ngFor="let action of getVisibleActions(row) | slice:0:maxVisibleActions">
                 <button *ngIf="!action.show || action.show(row)" (click)="action.onClick(row); $event.stopPropagation()"
                   matTooltip="{{ !action.label ? getActionLabel(action.icon) : '' }}" matTooltipPosition="below"
                   class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
@@ -185,7 +187,7 @@
               </ng-container>
 
               <!-- Ellipsis button -->
-              <ng-container *ngIf="actions.length > maxVisibleActions">
+              <ng-container *ngIf="getVisibleActions(row).length > maxVisibleActions">
                 <div class="relative">
                   <button class="ellipsis-btn px-1 py-1 border text-[#000] !border-[#2A5CAA] rounded hover:bg-gray-100"
                     (click)="toggleRowActions(row, $event); $event.stopPropagation()">

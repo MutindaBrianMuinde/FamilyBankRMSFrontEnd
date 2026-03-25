@@ -5,10 +5,20 @@ import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } 
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 
 export interface ModuleTypeOption {
   id: number | null; 
   name: string;
+}
+
+export interface TableAction<T = any> {
+  label: string;
+  icon: string;
+  permission?: Permissions;
+  show?: (row: T) => boolean;
+  onClick: (row: T) => void;
 }
 
 @Component({
@@ -18,6 +28,9 @@ export interface ModuleTypeOption {
   styleUrl: './httum-config-table.component.sass',
 })
 export class HttumConfigTableComponent implements OnChanges, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference
+  @Input() actions: TableAction[] = [];
+  @Input() userPermissions: Permissions[] = [];
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
@@ -25,6 +38,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
+  @Input() buttonPermission: string = '';
   @Input() showAddButton = true;
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
@@ -36,7 +50,7 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
-  @Input() actions: any[] = [];
+  // @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
   @Input() showExcel: boolean = true;
@@ -71,12 +85,15 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   searchValue: string; 
   private search$ = new Subject<string>();
 
-  constructor() {
+  constructor(
+    private tokenStorage: TokenStorageService,
+  ) {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
   }
 
   ngOnInit(): void {
+    this.userPermissions = this.tokenStorage.getPolicies();
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
         debounceTime(350),
@@ -309,9 +326,34 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
     return this.pagedData.some(row => row.showMoreActions);
   }
 
-  getVisibleActions(row: any): any[] {
-    return this.actions.filter(action =>
-      !action.show || action.show(row)
+  // getVisibleActions(row: any): any[] {
+  //   return this.actions.filter(action =>
+  //     !action.show || action.show(row)
+  //   );
+  // }
+
+  getVisibleActions(row: any): TableAction[] {
+    // Flatten all permissions from all policies
+    const userPermissionNames = this.userPermissions
+      .flatMap((policy: any) => policy.permissions || [])
+      .map((perm: any) => perm.permissionName);
+
+    return this.actions.filter(action => {
+      const passesShow = !action.show || action.show(row);
+      const passesPermission =
+        !action.permission || userPermissionNames.includes(action.permission);
+
+      return passesShow && passesPermission;
+    });
+  }
+
+  hasAnyVisibleActions(): boolean {
+    const userPermissionNames = this.userPermissions
+      .flatMap((policy: any) => policy.permissions || [])
+      .map((perm: any) => perm.permissionName);
+
+    return this.actions.some(action =>
+      !action.permission || userPermissionNames.includes(action.permission)
     );
   }
 

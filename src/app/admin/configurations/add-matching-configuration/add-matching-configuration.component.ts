@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { FormBuilder, FormControl, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Observable, Subject } from "rxjs";
 import { HttpErrorResponse } from "@angular/common/http";
@@ -15,6 +15,7 @@ import {
 } from "../matching-configurations.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
 
 interface ModuleType {
   id: number;
@@ -78,6 +79,7 @@ interface ChargeIdentifierDisplay extends ChargeIdentifier {
   styleUrls: ['./add-matching-configuration.component.scss']
 })
 export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   step1Form: FormGroup;
   ruleForm: FormGroup;
   pairIdentifierForm: FormGroup;
@@ -173,7 +175,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   isEditingDuplicate = false;
   isEditingCharge = false;
   ruleColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     { label: "Rule Name", field: "matchingRuleName" },
     {
       label: "Source Column",
@@ -202,7 +204,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Priority", field: "priority" },
   ];
   pairColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     {
       label: "Source Column",
       field: "sourceColumnDisplay",
@@ -229,7 +231,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     { label: "Group", field: "group" },
   ];
   duplicateColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     {
       label: "Source Columns",
       field: "sourceColumnsDisplay",
@@ -242,7 +244,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     },
   ];
   chargeColumns = [
-    { label: "ID", field: "index" },
+    { label: "#", field: "index" },
     // { label: "Charge ID", field: "id"},
     // { label: "GL Maintenance ID", field: "glMaintenanceId" },
     { label: "GL Account", field: "glName", formatter: (row: ChargeIdentifierDisplay) => row.glName || '-' },
@@ -267,11 +269,15 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   filteredRuleDestinationColumns$!: Observable<Column[]>;
   filteredPairSourceColumns$!: Observable<Column[]>;
   filteredPairDestinationColumns$!: Observable<Column[]>;
+  filteredConditionColumns$!: Observable<Column[]>;
+  filteredChargeColumns$!: Observable<Column[]>;
 
 
   // New variables for select all and search (reusable pattern: duplicate for other controls if needed)
   sourceFilter: string = '';
   destinationFilter: string = '';
+  sourceColumnFilterCtrl = new FormControl('');
+  destinationColumnFilterCtrl = new FormControl('');
   markAsInput: string = ''; // temporary input holder
 
   constructor(
@@ -380,13 +386,18 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     // Watch for changes in applyToSpecificColumn to manage validators
     this.conditionForm.get('applyToSpecificColumn')?.valueChanges.subscribe(value => {
       const columnNameControl = this.conditionForm.get('columnName');
+      const columnNameSearchControl = this.conditionForm.get('columnNameSearch');
       if (value) {
         columnNameControl?.setValidators([Validators.required]);
+        columnNameSearchControl?.setValidators([Validators.required]);
       } else {
         columnNameControl?.clearValidators();
+        columnNameSearchControl?.clearValidators();
         columnNameControl?.setValue('');
+        columnNameSearchControl?.setValue('');
       }
       columnNameControl?.updateValueAndValidity();
+      columnNameSearchControl?.updateValueAndValidity();
     });
 
     // Watch for operator changes to manage conditionValue validators
@@ -400,6 +411,22 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       }
       conditionValueControl?.updateValueAndValidity();
     });
+
+    this.conditionForm.get('columnNameSearch')?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(value => this.syncSelectedColumn(value, 'columnName', this.conditionForm));
+
+    this.chargeForm.get('columnSearch')?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(value => this.syncSelectedColumn(value, 'column', this.chargeForm));
+
+    this.sourceColumnFilterCtrl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(value => this.setSourceFilter(value || ''));
+
+    this.destinationColumnFilterCtrl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(value => this.setDestinationFilter(value || ''));
 
     this.step1Form.valueChanges
       .pipe(debounceTime(1000), takeUntil(this.destroy$))
@@ -469,6 +496,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       appliedTo: [condition?.appliedTo || '', Validators.required],
       applyToSpecificColumn: [condition?.applyToSpecificColumn || false],
       columnName: [condition?.columnName || ''],
+      columnNameSearch: [''],
       operator: [condition?.operator || '', Validators.required],
       conditionValue: [condition?.conditionValue || ''],
       logicalOperator: [condition?.logicalOperator || ''],
@@ -515,6 +543,18 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
         startWith(''),
         map(value => this.filterColumns(value))
       );
+
+    this.filteredConditionColumns$ =
+      this.conditionForm.get('columnNameSearch')!.valueChanges.pipe(
+        startWith(''),
+        map(value => this.filterColumns(value))
+      );
+
+    this.filteredChargeColumns$ =
+      this.chargeForm.get('columnSearch')!.valueChanges.pipe(
+        startWith(''),
+        map(value => this.filterColumns(value))
+      );
   }
 
   private filterColumns(value: string | Column): Column[] {
@@ -538,6 +578,32 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       col.columnName.toLowerCase().includes(filterValue)
     );
   }
+
+  private syncSelectedColumn(
+    value: string | Column,
+    targetControlName: string,
+    form: FormGroup
+  ): void {
+    if (!value) {
+      form.get(targetControlName)?.setValue('', { emitEvent: false });
+      return;
+    }
+
+    if (typeof value === 'object') {
+      form.get(targetControlName)?.setValue(value.columnName, { emitEvent: false });
+      return;
+    }
+
+    const normalized = value.trim().toLowerCase();
+    const matchedColumn = this.columns.find(col =>
+      col.columnName.toLowerCase() === normalized ||
+      col.headerName.toLowerCase() === normalized ||
+      `${col.headerName} (${col.columnName})`.toLowerCase() === normalized
+    );
+
+    form.get(targetControlName)?.setValue(matchedColumn?.columnName || '', { emitEvent: false });
+  }
+
   private createDuplicateForm(duplicate?: DuplicateKeysDisplay): FormGroup {
     return this.fb.group({
       sourceColumns: [duplicate?.sourceColumns || [], Validators.minLength(1)],
@@ -550,6 +616,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       sourceType: [charge?.sourceType || '', Validators.required],
       identificationType: [charge?.identificationType || '', Validators.required],
       column: [''],
+      columnSearch: [''],
       operator: [''],
       value: [''],
       status: [charge?.conditions?.status || '']
@@ -713,6 +780,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       appliedTo: '',
       applyToSpecificColumn: false,
       columnName: '',
+      columnNameSearch: '',
       operator: '',
       conditionValue: '',
       logicalOperator: ''
@@ -808,13 +876,22 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     }
   }
 
+  onConditionColumnSelected(col: Column): void {
+    this.conditionForm.patchValue({
+      columnName: col.columnName,
+      columnNameSearch: this.displayColumn(col)
+    });
+  }
+
   editCondition(condition: MatchCondition): void {
     this.editedConditionTemp = condition;
+    const columnObj = this.columns.find(c => c.columnName === condition.columnName) || null;
     this.conditionForm.patchValue({
       id: condition.id,
       appliedTo: condition.appliedTo,
       applyToSpecificColumn: condition.applyToSpecificColumn,
       columnName: condition.columnName,
+      columnNameSearch: columnObj || condition.columnName || '',
       operator: condition.operator,
       conditionValue: condition.conditionValue,
       logicalOperator: condition.logicalOperator,
@@ -995,6 +1072,10 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   private editedDuplicateTemp: DuplicateKeysDisplay | null = null;
   editDuplicate(row: DuplicateKeysDisplay): void {
     this.editedDuplicateTemp = row;
+    this.sourceFilter = '';
+    this.destinationFilter = '';
+    this.sourceColumnFilterCtrl.setValue('', { emitEvent: false });
+    this.destinationColumnFilterCtrl.setValue('', { emitEvent: false });
     this.duplicateForm.patchValue({
       sourceColumns: row.sourceColumns,
       destinationColumns: row.destinationColumns,
@@ -1004,6 +1085,10 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
   private resetDuplicateForm(): void {
+    this.sourceFilter = '';
+    this.destinationFilter = '';
+    this.sourceColumnFilterCtrl.setValue('', { emitEvent: false });
+    this.destinationColumnFilterCtrl.setValue('', { emitEvent: false });
     this.duplicateForm.reset({
       sourceColumns: [],
       destinationColumns: [],
@@ -1082,14 +1167,24 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       this.showAlert("Please complete all required fields for charge identifier", "error");
     }
   }
+
+  onChargeColumnSelected(col: Column): void {
+    this.chargeForm.patchValue({
+      column: col.columnName,
+      columnSearch: this.displayColumn(col)
+    });
+  }
+
   editCharge(row: ChargeIdentifierDisplay): void {
     this.editedChargeTemp = row;
     const parsed = this.parseConditions(row.conditions, row.identificationType);
+    const columnObj = this.columns.find(c => c.columnName === parsed.column) || null;
     this.chargeForm.patchValue({
       glMaintenanceId: row.glMaintenanceId,
       sourceType: row.sourceType,
       identificationType: row.identificationType,
       column: parsed.column,
+      columnSearch: columnObj || parsed.column || '',
       operator: this.reverseOperatorMap[parsed.operator || ''] || '',
       value: parsed.value,
       status: row.conditions?.status 
@@ -1104,6 +1199,7 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
       sourceType: '',
       identificationType: '',
       column: '',
+      columnSearch: '',
       operator: '',
       value: '',
 
@@ -1244,6 +1340,14 @@ export class AddMatchingConfigurationComponent implements OnInit, OnDestroy {
   // Updated: Now takes optional type, but we use separate getters for source/destination
   getFilteredColumns(): Column[] {
     return this.columns;
+  }
+
+  setSourceFilter(value: string): void {
+    this.sourceFilter = value.trim().toLowerCase();
+  }
+
+  setDestinationFilter(value: string): void {
+    this.destinationFilter = value.trim().toLowerCase();
   }
 
   // New: Filtered columns for source (reusable: copy pattern for other selects)

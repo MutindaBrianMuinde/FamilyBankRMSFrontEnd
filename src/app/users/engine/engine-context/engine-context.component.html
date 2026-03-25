@@ -8,20 +8,13 @@
       [addButtonLabel]="'Add Engine Context'"
       [showAddButton]="true"
       searchPlaceholder="Search engine context..."
+      [buttonPermission]="PermissionsReference.CREATE_ENGINE_CONTEXT"
       [columns]="columns"
       [data]="engineContext"
       [actions]="actions"
+      [isLoading]="isLoading"
       (add)="addEngineContext()"
     >
     </app-dynamic-tables>
-
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner
-        color="primary"
-        [diameter]="40"
-        mode="indeterminate"
-      ></mat-progress-spinner>
-    </div>
   </div>
 </section>

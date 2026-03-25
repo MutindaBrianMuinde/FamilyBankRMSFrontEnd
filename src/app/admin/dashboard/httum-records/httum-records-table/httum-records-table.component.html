@@ -43,8 +43,8 @@
         </mat-autocomplete>
     </div>
 
-    <ng-container>
-        <button *ngIf="pageTitle === 'Pending HTTUM'" [hidden]="!selection.hasValue()"
+    <ng-container *appHasPermission="[PermissionsReference.APPROVE_HTTUM]">
+        <button *ngIf="pageTitle === 'Pending Upload File'" [hidden]="!selection.hasValue()"
             (click)="verifyHTTUM()"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
@@ -57,8 +57,8 @@
         </button>
     </ng-container>
 
-    <ng-container>
-        <button *ngIf="pageTitle === 'Verified HTTUM'"
+    <ng-container *appHasPermission="[PermissionsReference.POST_HTTUM]">
+        <button *ngIf="pageTitle === 'Verified Upload File'"
             (click)="postHTTUM()"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;

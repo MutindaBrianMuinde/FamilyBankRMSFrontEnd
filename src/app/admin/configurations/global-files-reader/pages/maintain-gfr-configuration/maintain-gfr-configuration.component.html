@@ -9,23 +9,16 @@
       [TableSubtitle]="'List of all configured GFRs in the system.'"
       [addButtonLabel]="'Add GFR Configuration'"
       [showAddButton]="true"
+      [buttonPermission]="permissionsReference.CREATE_GLOBAL_FILE_READER"
       searchPlaceholder="Search GFRs..."
       [columns]="columns"
       [data]="reconConfigs"
       [actions]="actions"
       (add)="addFileConfig()"
       [pageSize]="10"
+      [isLoading]="isLoading"
     >
     </app-dynamic-tables>
-
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner
-        color="primary"
-        [diameter]="40"
-        mode="indeterminate"
-      ></mat-progress-spinner>
-    </div>
   </div>
 </section>
 

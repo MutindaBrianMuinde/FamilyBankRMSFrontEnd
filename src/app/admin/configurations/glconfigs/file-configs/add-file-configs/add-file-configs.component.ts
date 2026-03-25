@@ -13,6 +13,8 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 export enum FileType {
   CORE = "CORE",
@@ -57,6 +59,7 @@ interface FileConfigurationData {
   styleUrl: "./add-file-configs.component.scss",
 })
 export class AddFileConfigsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   configForm: FormGroup;
   SourceTypes: SourceType[] = Object.values(SourceType);
   fileTypes: FileType[] = Object.values(FileType);
@@ -107,6 +110,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
+    private snackbar: SnackbarService,
     private snackBar: MatSnackBar,
   ) {
     this.configForm = this.createForm();
@@ -225,9 +229,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           }
         },
         error: () => {
-          this.snackBar.open("Failed to load File Configuration", "Close", {
-            duration: 3000,
-          });
+          this.snackbar.alertError("Failed to load File Configuration");
           this.router.navigate(["/admin/configurations/file-configs"]);
         },
       });
@@ -327,9 +329,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           console.error("Error loading GL accounts:", error);
-          this.snackBar.open("Failed to load GL accounts", "Close", {
-            duration: 2000,
-          });
+          this.snackbar.alertError("Failed to load GL accounts");
         },
       });
   }
@@ -359,16 +359,12 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           this.templateDownloaded = true;
           this.downloadingTemplate = false;
           this.currentUploadStep = 2;
-          this.snackBar.open("Template downloaded successfully", "Close", {
-            duration: 2000,
-          });
+          this.snackbar.showNotification("Template downloaded successfully", 'snackbar-success');
         },
         error: (error) => {
           console.error("Failed to download template:", error);
           this.downloadingTemplate = false;
-          this.snackBar.open("Failed to download template", "Close", {
-            duration: 2000,
-          });
+          this.snackbar.alertError("Failed to download template");
         },
       });
   }
@@ -383,14 +379,10 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
         this.currentUploadStep = 3;
-        this.snackBar.open(`File selected: ${file.name}`, "Close", {
-          duration: 2000,
-        });
+        this.snackbar.showNotification(`File selected: ${file.name}`, 'snackbar-success');
       } else {
-        this.snackBar.open(
-          "Please select a valid Excel file (.xls or .xlsx)",
-          "Close",
-          { duration: 2000 },
+        this.snackbar.alertError(
+          "Please select a valid Excel file (.xls or .xlsx)"
         );
         event.target.value = "";
       }
@@ -399,9 +391,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
 
   uploadBulkFile(): void {
     if (!this.selectedFile) {
-      this.snackBar.open("Please select a file first", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Please select a file first");
       return;
     }
     this.uploadingFile = true;
@@ -413,10 +403,9 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: any) => {
           this.uploadingFile = false;
-          this.snackBar.open(
+          this.snackbar.showNotification(
             res.message || "File configurations uploaded successfully",
-            "Close",
-            { duration: 5000 },
+            'snackbar-success'
           );
           this.router.navigate(["/admin/configurations/file-configs"]);
         },
@@ -425,7 +414,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           this.uploadingFile = false;
           const errorMessage =
             error?.error?.message || error?.message || "Bulk upload failed";
-          this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+          this.snackbar.alertError(errorMessage);
         },
       });
   }
@@ -434,9 +423,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     if (this.mode === "view") return;
     if (!this.configForm.valid) {
       this.configForm.markAllAsTouched();
-      this.snackBar.open("Please complete all required fields", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.showNotification("Please complete all required fields", 'snackbar-success');
       return;
     }
     this.loading = true;
@@ -467,7 +454,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           this.mode === "edit"
             ? "File Configuration updated successfully!"
             : "File Configuration added successfully!";
-        this.snackBar.open(successMessage, "Close", { duration: 2000 });
+        this.snackbar.showNotification(successMessage, 'snackbar-success');
         this.router.navigate(["/admin/configurations/file-configs"]);
       },
       error: (error: any) => {
@@ -477,7 +464,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           error.error?.message ||
           error.message ||
           "Failed to save File Configuration";
-        this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+        this.snackbar.alertError(errorMessage);
       },
     });
   }

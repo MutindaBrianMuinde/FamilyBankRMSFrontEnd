@@ -5,6 +5,7 @@ import { NotificationService } from 'src/app/data/services/notification.service'
 import { ServiceService } from '../../services/service.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface GLMaintenance {
   id: number;
@@ -35,13 +36,14 @@ type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
   styleUrl: './add-rollback.component.sass'
 })
 export class AddRollbackComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   rollbackForm!: FormGroup;
   actionType!: ActionType;
   loading = false;
   isReadonly = false;
   loadingGLAccounts = false;
 
-  modules: Module [] = [];
+  modules: { id: number; name: string }[] = [];
 
   private destroy$ = new Subject<void>();
   maxDate = new Date().toISOString().split('T')[0];
@@ -59,14 +61,14 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     this.rollbackForm = this.fb.group({
       id: [''],
-      glMaintenanceId: [''],
+      moduleTypeId: [''],
       reconDate: [''],
       reason: [''],
       remarks: ['']
     });
 
     if (this.actionType === 'ADD') {
-      this.rollbackForm.get('glMaintenanceId')?.setValidators([Validators.required]);
+      this.rollbackForm.get('moduleTypeId')?.setValidators([Validators.required]);
       this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
       this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
@@ -117,10 +119,14 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       .set('sortBy', "id")
       .set('direction', "asc");
     this.rollbackservice
-      .fetchModules(params)
+      .fetchModules(params, true)
       .subscribe({
         next: (res: any) => {
-          this.modules = (res.result?.data || res.data || res).filter((module: any) => module.status === true) as Module[];
+          this.modules = (res.result?.data || []).filter((module: any) => module.status === true)
+            .map((item: any) => ({
+              id: item.id,
+              name: item.moduleName,
+            }));
 
           console.log('Fetched modules:', this.modules);
           this.loading = false;
@@ -132,20 +138,20 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       });
   }
 
-  onModuleChange(moduleId: number): void {
-    const selectedModule = this.modules.find(m => m.id === moduleId);
+  // onModuleChange(moduleId: number): void {
+  //   const selectedModule = this.modules.find(m => m.id === moduleId);
 
-    if (!selectedModule) {
-      this.rollbackForm.patchValue({ glMaintenanceId: [] });
-      return;
-    }
+  //   if (!selectedModule) {
+  //     this.rollbackForm.patchValue({ glMaintenanceId: [] });
+  //     return;
+  //   }
 
-    const glIds = selectedModule.glMaintenances
-    .filter(gl => gl.status === true) 
-    .map(gl => gl.id);
+  //   const glIds = selectedModule.glMaintenances
+  //   .filter(gl => gl.status === true) 
+  //   .map(gl => gl.id);
 
-    console.log('GL Maintenance IDs:', glIds);
-  }
+  //   console.log('GL Maintenance IDs:', glIds);
+  // }
 
   onSubmit() {
     if (this.rollbackForm.invalid) return;
@@ -156,17 +162,18 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     switch (this.actionType) {
       case 'ADD':
-        const selectedModule = this.modules.find(
-          m => m.id === formValue.glMaintenanceId
-        );
+        // const selectedModule = this.modules.find(
+        //   m => m.id === formValue.glMaintenanceId
+        // );
 
-        const glIds = selectedModule ? selectedModule.glMaintenances
-          .filter(gl => gl.status === true)
-          .map(gl => gl.id)
-        : [];
+        // const glIds = selectedModule ? selectedModule.glMaintenances
+        //   .filter(gl => gl.status === true)
+        //   .map(gl => gl.id)
+        // : [];
 
         request$ = this.rollbackservice.createRollback({
-          glMaintenanceId: glIds,
+          // glMaintenanceId: glIds,
+          moduleTypeId: formValue.moduleTypeId,
           reconDate: formValue.reconDate,
           reason: formValue.reason
         });

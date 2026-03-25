@@ -13,7 +13,7 @@ export class AddSubsidiaryComponent implements OnInit {
   mode: 'add' | 'view' | 'update' | 'delete' = 'add';
   isReadonly = false;
 
-  subsidiaryId: number | null = null; // Updated to number type
+  subsidiaryId: number | null = null; 
   subsidiaryName = '';
   subsidiaryCode = '';
   shortName = '';
@@ -59,7 +59,6 @@ export class AddSubsidiaryComponent implements OnInit {
   this.loading = true;
 
   if (this.mode === 'delete') {
-    // call delete service
     this.configService.deleteSub(Number(this.subsidiaryId)).subscribe({
       next: () => {
         this.notificationService.alertSuccess('Subsidiary deleted successfully!');
@@ -73,8 +72,6 @@ export class AddSubsidiaryComponent implements OnInit {
     });
     return;
   }
-
-  // add/update payload
   const payload = {
     subsidiaryName: this.subsidiaryName,
     subsidiaryCode: this.subsidiaryCode,
