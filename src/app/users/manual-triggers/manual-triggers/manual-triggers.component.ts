@@ -8,6 +8,7 @@ import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/m
 import { ManualMatchingMakerCheckerComponent } from '../manual-matching-maker-checker/manual-matching-maker-checker.component';
 import { Transaction, ViewTransactionComponent } from '../view-transaction/view-transaction.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 export interface ManualReconInitPayload {
   transactions: string;
   moduleTypeId: number;
@@ -161,6 +162,7 @@ export class ManualTriggersComponent implements OnInit {
     private dialog: MatDialog,
     private router: Router,
     private snackBar: MatSnackBar,
+    private snackbar: SnackbarService,
     private reconService: ServiceService
   ) { }
 
@@ -229,7 +231,7 @@ export class ManualTriggersComponent implements OnInit {
       error: (err) => {
         this.isLoading = false;
         console.error('Error fetching manual requests:', err);
-        this.snackBar.open('Failed to load manual requests', 'Close', { duration: 2000 });
+        this.snackbar.alertError('Failed to load manual requests');
       }
     });
   }

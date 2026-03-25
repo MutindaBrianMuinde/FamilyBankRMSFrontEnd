@@ -103,6 +103,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   summary: any;
 
   selectedProcessingDate!: string;
+  selectedGlMaintenanceId!: number;
   selectedModuleTypeId!: number;
   selectedSessionId!: number;
   moduleTypeName: string = ''
@@ -661,9 +662,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId);
-      params = this.appendSessionParam(params);
-
+      .set('moduleId', this.selectedModuleTypeId)
+      .set('glMaintenanceId', this.selectedGlMaintenanceId)
+      params = this.appendSessionParam(params)
 
     this.reconService.getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
@@ -804,11 +805,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
-      .set('status', statusValue)
+      .set('glMaintenanceId', this.selectedGlMaintenanceId)
+      params = this.appendSessionParam(params)
       .set('page', this.currentPage.toString())
-      .set('size', this.pageSize.toString());
-
-       params = this.appendSessionParam(params);
+      .set('size', this.pageSize.toString())
+      .set('status', statusValue);
     
     try {
       const response = await firstValueFrom(
@@ -864,9 +865,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       return;
     }
 
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('moduleId', this.selectedModuleTypeId)
+      .set('glMaintenanceId', this.selectedGlMaintenanceId)
+      params = this.appendSessionParam(params)
       .set('status', this.defaultTabsStatus(status))
       .set('sourceType', this.selectedSource)
       .set('page', this.currentPage.toString())
@@ -1131,9 +1134,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         let params = new HttpParams()
           .set("date", this.selectedProcessingDate)
           .set("moduleId", this.selectedModuleTypeId)
+          .set('glMaintenanceId', this.selectedGlMaintenanceId)
+          params = this.appendSessionParam(params)
           .set("status", status)
 
-           params = this.appendSessionParam(params);
         console.log("Parameters for Excel report generation:", params);
         this.reconService.generateExcelReport(params).subscribe({
           next: (res) => {
@@ -1328,6 +1332,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.selectedModuleType = selectedModule;
     this.moduleTypeName = selectedModule?.name || '';
 
+    // Set the default GL maintenance ID if available
+    if (selectedModule?.glMaintenances && selectedModule.glMaintenances.length > 0) {
+      // For modules with single GL, automatically select it
+      if (selectedModule.glMaintenances.length === 1) {
+        this.selectedGlMaintenanceId = selectedModule.glMaintenances[0].id;
+      } else {
+        // For multiple GLs, you might want to set to null and let user select
+        this.selectedGlMaintenanceId = null;
+      }
+    } else {
+      this.selectedGlMaintenanceId = null;
+    }
+
     // Reset selectedSessionId when module changes
     this.selectedSessionId = 0; // or undefined
 
@@ -1441,13 +1458,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("moduleId", this.selectedModuleTypeId)
+      .set("glMaintenanceId", this.selectedGlMaintenanceId)
+      params = this.appendSessionParam(params)
       .set("status", this.defaultTabsStatus(status))
-      .set('source', this.selectedSource)
+      .set("source", this.selectedSource)
       .set("search", value)
       .set("page", page)
       .set("size", size)
-
-      params = this.appendSessionParam(params);
 
     this.reconService
       .globalSearch(params)
