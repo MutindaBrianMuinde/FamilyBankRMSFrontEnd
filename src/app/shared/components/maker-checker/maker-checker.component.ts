@@ -1,19 +1,9 @@
-import { Component, Inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-
 export interface MakerCheckerData {
   title: string;
   subtitle?: string;
-  glName: string;
-  glNumber: string;
-  glAccount?: string;
-  statementAccountNumber: string;
-  moduleTypeName: string;
-  currencyName: string;
   status: boolean;
   preSelectedAction: 'APPROVE' | 'REJECT';
-  configType?: string;
-  subsidiaryName?: string;
+  fields: { label: string; value: any }[];  // ← generic key-value pairs
   onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => void;
 }
 
@@ -26,15 +16,8 @@ export interface MakerCheckerData {
 export class MakerCheckerComponent {
   title: string;
   subtitle?: string;
-  glName!: string;
-  glNumber!: string;
-  glAccount?: string;
-  statementAccountNumber!: string;
-  moduleTypeName!: string;
-  currencyName!: string;
   status!: boolean;
-  configType?: string;
-  subsidiaryName?: string;
+  fields: { label: string; value: any }[] = [];
 
   decision: 'APPROVE' | 'REJECT';
   reason: string = '';
@@ -46,17 +29,8 @@ export class MakerCheckerComponent {
   ) {
     this.title = data.title;
     this.subtitle = data.subtitle;
-    this.glName = data.glName;
-    this.glNumber = data.glNumber;
-    this.glAccount = data.glAccount;
-    this.statementAccountNumber = data.statementAccountNumber;
-    this.moduleTypeName = data.moduleTypeName;
-    this.currencyName = data.currencyName;
     this.status = data.status;
-    this.configType = data.configType;
-    this.subsidiaryName = data.subsidiaryName;
-
-    // Pre-select the action chosen from the table
+    this.fields = data.fields;
     this.decision = data.preSelectedAction;
   }
 
@@ -65,10 +39,8 @@ export class MakerCheckerComponent {
       alert('Rejection reason is required');
       return;
     }
-
     this.loading = true;
     this.data.onConfirm(this.decision, this.decision === 'REJECT' ? this.reason.trim() : undefined);
-    // Dialog will be closed by parent after API response
   }
 
   onCancel() {
