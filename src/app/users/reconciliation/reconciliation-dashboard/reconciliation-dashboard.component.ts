@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { NavigationExtras, Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { Location } from '@angular/common';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { firstValueFrom, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
@@ -63,12 +64,18 @@ interface ReconStatus {
   key: string;
 }
 
-interface ViewOnlyState {
+interface ReconNavigationState {
+  isManagementView: boolean;
+  isGlReconView: boolean;
   reconType?: string;
-  moduleName?: string;
   reconDate?: string;
+  moduleName?: string;
+  moduleTypeId?: number;
   sessionId?: number;
   navigationId?: number;
+  glMaintenanceId?: number;
+  glName?: number;
+  glNumber?: string;
 }
 
 interface DynamicCard extends Card {
@@ -175,6 +182,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   multiGLModuleTabs: string[] = ['Reconciliation']
   varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency', 'currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
   reconTabColumns: string[] = ['glNumber', 'glName',]; //From this list, append reconstatuses + Actions
+  isSelecting: boolean;
 
   defaultTabsStatus(defaultTabName: string): string {
     switch (defaultTabName) {
@@ -262,7 +270,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     private configService: ConfigshandlerService,
     private tokenStorageService: TokenStorageService,
     private _datePipe: DatePipe,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    private location: Location,
   ) {
     super();
   }
@@ -270,11 +279,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   // Add this property at the top of your component class
   isViewOnlyMode: boolean = false;
   isManagementView: boolean = false;
-  private pendingViewState: ViewOnlyState | null = null;
+  private pendingViewState: ReconNavigationState | null = null;
+
+  //Single GL Recon View for Modules containing multiple GLs
+  isGlReconView: boolean = false;
+
 
   ngOnInit(): void {
-    this.isManagementView = this.router.url.includes('/reconciliation-dashboard/mgt');
-
     this.dateForm = new FormGroup({
       moduleTypeId: new FormControl("", Validators.required),
       reconDate: new FormControl("", Validators.required),
@@ -283,6 +294,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     this.getModules();
+    this.getGLs();
     this.setDefaultCards();
     this.setTabs('default');
     this.updateColumns();
@@ -304,16 +316,23 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     });
 
     const navigation = this.router.getCurrentNavigation();
-    const state = (navigation?.extras?.state || window.history.state) as ViewOnlyState;
+    const state = (navigation?.extras?.state || window.history.state) as ReconNavigationState;
+    console.log("State:", state);
 
-    // Check if navigated from recon management with state data
-    if (state?.reconDate && state?.moduleName && state?.navigationId) {
-      this.isViewOnlyMode = true;
+    this.isManagementView = state.isManagementView
+    this.isGlReconView = state.isGlReconView
+    //Set View Only Mode in Management View
+    if (this.isManagementView) {
+      this.isViewOnlyMode = true
+    }
+
+    if (this.isGlReconView || this.isManagementView) {
       this.selectedReconType = state.reconType || '';
       this.pendingViewState = state;
       this.applyViewOnlyState();
     }
   }
+
 
   get viewOnlyModuleName(): string {
     return this.selectedModuleType?.name || '-';
@@ -321,7 +340,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   get viewOnlySessionName(): string {
     const sessionId = this.dateForm.get('sessionId')?.value;
-    return this.sessions.find(session => session.id === sessionId)?.sessionName || '-';
+
+    if (sessionId) {
+      const sessionName = this.sessions.find(session => session.id === sessionId)?.sessionName;
+      return `- ${sessionName}`;
+    } else return ''
+
   }
 
   get formattedViewOnlyDate(): string {
@@ -384,14 +408,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   columnPreferenceData: any;
 
 
- private getActiveSessionId(): number | null {
+  private getActiveSessionId(): number | null {
     if (!this.selectedModuleType?.hasSessions) return null;
     const fromForm = this.dateForm.get('sessionId')?.value;
     return fromForm ? Number(fromForm) : (this.selectedSessionId || null);
   }
 
-
- private appendSessionParam(params: HttpParams): HttpParams {
+  private appendSessionParam(params: HttpParams): HttpParams {
     const sessionId = this.getActiveSessionId();
     if (sessionId) {
       return params.set('sessionId', sessionId.toString());
@@ -399,11 +422,20 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return params;
   }
 
+  appendglMaintenancIdorModuleId(params: HttpParams): HttpParams {
+    console.log("this.isGlReconView", this.isGlReconView)
+    if (this.isGlReconView) {
+      return params.set('glMaintenanceId', this.pendingViewState?.glMaintenanceId);
+    } else {
+      return params.set('moduleId', this.selectedModuleTypeId)
+    }
+  }
 
 
-    private getReconTypeEnumKey(value: string): string | null {
+
+  private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
-    return entry ? entry[0] : null; 
+    return entry ? entry[0] : null;
   }
 
   async onTabChange(tab: string) {
@@ -482,7 +514,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     );
     console.log("Selected Module:", this.selectedModuleType);
 
-    if (this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances?.length > 1) {
+    //If in GL Recon View, GO TO SINGLE GL MODE
+    if (!this.isGlReconView && this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances?.length > 1) {
       console.log("Multi GL Mode")
       // Show Multi GL Tabs
       this.moduleMode = 'multi-gl';
@@ -490,7 +523,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.rebuildTabs()
       console.log("MULTI-GL TABS:", this.allStatusTabs);
       this.onMultiGLTabChange(this.allStatusTabs[0]);
-    } else {
+    }
+    //Single GL Module (Default) / GL Recon View
+    else {
       this.moduleMode = 'single-gl'
       console.log("Single GL Mode")
       //Single GL Module
@@ -533,8 +568,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   onReconTypeChange(value: string): void {
     this.selectedReconType = value;
- 
-  // Reset dependent fields so stale module/session data is cleared
+
+    // Reset dependent fields so stale module/session data is cleared
     this.dateForm.patchValue({ moduleTypeId: '', sessionId: '' }, { emitEvent: false });
     this.selectedModuleType = null;
     this.selectedModuleTypeId = null;
@@ -542,12 +577,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.sessions = [];
     this.moduleTypes = [];
     this.resetUIForNewSelection();
- 
 
-      // Reload modules filtered by this recon type
+
+    // Reload modules filtered by this recon type
     const enumKey = this.getReconTypeEnumKey(value);
     console.log(`ReconType selected: display="${value}" enumKey="${enumKey}"`);
- 
+
     this.getModules(enumKey);
   }
 
@@ -662,10 +697,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
-      .set('glMaintenanceId', this.selectedGlMaintenanceId)
-      params = this.appendSessionParam(params)
-
+    params = this.appendSessionParam(params);
+    params = this.appendglMaintenancIdorModuleId(params);
+    console.log("summary params", params);
     this.reconService.getTransactionAnalytics(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
@@ -804,13 +838,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
-      .set('glMaintenanceId', this.selectedGlMaintenanceId)
-      params = this.appendSessionParam(params)
+      .set('status', statusValue)
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString())
       .set('status', statusValue);
-    
+    params = this.appendSessionParam(params);
+    params = this.appendglMaintenancIdorModuleId(params);
     try {
       const response = await firstValueFrom(
         this.reconService.getByStatus(params)
@@ -837,13 +870,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
       .set('verifiedFlag', this.defaultTabsStatus(status))
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
 
-      params = this.appendSessionParam(params);
-
+    params = this.appendSessionParam(params);
+    params = this.appendglMaintenancIdorModuleId(params);
     try {
       const response = await firstValueFrom(
         this.reconService.fetchHTTUMTransactions(params)
@@ -867,13 +899,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
-      .set('glMaintenanceId', this.selectedGlMaintenanceId)
-      params = this.appendSessionParam(params)
       .set('status', this.defaultTabsStatus(status))
       .set('sourceType', this.selectedSource)
       .set('page', this.currentPage.toString())
       .set('size', this.pageSize.toString());
+    params = this.appendSessionParam(params)
+    params = this.appendglMaintenancIdorModuleId(params)
 
     try {
       const response = await firstValueFrom(
@@ -1133,10 +1164,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       if (result) {
         let params = new HttpParams()
           .set("date", this.selectedProcessingDate)
-          .set("moduleId", this.selectedModuleTypeId)
-          .set('glMaintenanceId', this.selectedGlMaintenanceId)
-          params = this.appendSessionParam(params)
+          // .set("moduleId", this.selectedModuleTypeId)
+          // .set('glMaintenanceId', this.selectedGlMaintenanceId)
           .set("status", status)
+          params = this.appendSessionParam(params)
+          params = this.appendglMaintenancIdorModuleId(params)
 
         console.log("Parameters for Excel report generation:", params);
         this.reconService.generateExcelReport(params).subscribe({
@@ -1457,14 +1489,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   searchGen(page, size, value: string, status) {
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
-      .set("moduleId", this.selectedModuleTypeId)
-      .set("glMaintenanceId", this.selectedGlMaintenanceId)
-      params = this.appendSessionParam(params)
       .set("status", this.defaultTabsStatus(status))
       .set("source", this.selectedSource)
       .set("search", value)
       .set("page", page)
       .set("size", size)
+
+    params = this.appendSessionParam(params);
+    params = this.appendglMaintenancIdorModuleId(params);
 
     this.reconService
       .globalSearch(params)
@@ -1581,7 +1613,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         )
         this.isLoading = false
         const rows = response?.entity?.data ?? [];
-        this.tableData = rows;
+
+        //Return all Variance Rows, but if in glReconView, only return variance row for the GL in question
+        this.tableData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
         this.totalElements = response?.entity?.totalElements ?? 0;
       } catch (error) {
         console.error("Error", error);
@@ -1620,13 +1654,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-    const reconTabCols = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount','totalAmount']
+    const reconTabCols = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount', 'totalAmount']
     this.updateColumns(reconTabCols)
     this.actions = this.glTableActions
     this.tableData = this.multiGLModuleAnalytics?.map((glBreakDown: any) => {
       const row: any = {
         glName: glBreakDown?.glName,
-        glNumber: glBreakDown?.glMaintenanceId,
+        glNumber: glBreakDown?.glNumber,
+        glMaintenanceId: glBreakDown?.glMaintenanceId,
       };
 
       reconTabCols.forEach((col: string) => {
@@ -1644,20 +1679,121 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   //Route User to GL Recon Analytics Page
   viewGLReconDetails(row: any) {
-    const navExtras: NavigationExtras = {
-      queryParams: {
-        moduleTypeId: this.selectedModuleType?.id,
-        moduleTypeName: this.selectedModuleType?.name,
-        glId: row?.glId,
-        glName: row?.glName,
-        date: this.selectedProcessingDate
-      }
-    }
-    this.router.navigate(['users/gl-analytics', navExtras])
+    const stateData: ReconNavigationState = {
+      isManagementView: this.isManagementView,
+      isGlReconView: true,
+      reconType: this.dateForm?.get('reconType')?.value,
+      reconDate: row?.reconDate,
+      moduleName: this.selectedModuleType?.name,
+      moduleTypeId: this.selectedModuleType?.id,
+      glMaintenanceId: row?.glMaintenanceId,
+      glName: row?.glName,
+      glNumber: row?.glNumber,
+    };
+
+    this.router.navigate(['/users/reconciliation-dashboard/gl-reconciliation-analytics'], { state: stateData });
   }
+
+  //
 
   multiGLMode(): boolean {
     return this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1
+  }
+
+  // GL Search in GL RECON VIEW
+    glSearchControl = new FormControl<any>(null);
+    filteredGLs: any[] = [];
+  getGLs(searchTerm?: Event){
+    if(!this.isGlReconView) return;
+
+    const params = {
+      page: 0,
+      size: 10,
+      sortBy: 'id',
+      direction: 'desc',
+      searchValue: (searchTerm?.target as HTMLInputElement).value?.trim()?.toLowerCase(),
+    }
+
+    this.configService.searchAllGlmaintenance(params).subscribe({
+        next: (result) => {
+          this.filteredGLs = result?.data ?? []
+          this.isLoading = false
+        },
+        error: (err) => {
+          this.isLoading = false;
+        }
+      });
+  }
+  displayGL(option: any): string {
+    return option && typeof option === 'object' ? option.glName : (option || '');
+  }
+
+  onGLFocus(): void {
+    this.filteredGLs = this.filteredGLs
+  }
+
+
+  onGLKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.filteredGLs.length > 0) {
+      const first = this.filteredGLs[0];
+      this.isSelecting = true;
+      this.glSearchControl.setValue(first, { emitEvent: false });
+      event.preventDefault();
+    }
+
+    const val = this.glSearchControl.value;
+    if (
+      typeof val === 'object' &&
+      val !== null &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.key.length === 1 &&
+      /^[a-zA-Z0-9 ]$/.test(event.key)
+    ) {
+      this.glSearchControl.setValue('');
+    }
+  }
+
+  onGLSelected(event: any): void {
+    console.log('Option selected:', event.option.value);
+    this.isSelecting = true;
+    const selected = event.option.value || null;
+    this.glSearchControl.setValue(selected, { emitEvent: false });
+
+    setTimeout(() => {
+      this.isSelecting = false;
+    }, 200);
+  }
+
+  onGLBlur(): void {
+    if (this.isSelecting) {
+      return;
+    }
+
+    const value = this.glSearchControl.value;
+
+    if (typeof value === 'string' && value.trim()) {
+      const matched = this.filteredGLs.find(
+        gl => gl.glName.toLowerCase() === value.trim().toLowerCase()
+      );
+
+      if (matched) {
+        this.glSearchControl.setValue(matched, { emitEvent: false });
+      }
+    }
+  }
+
+  isSelectedGL(): boolean {
+    const value = this.glSearchControl.value;
+    return !!value && typeof value === 'object' && value.id !== null;
+  }
+
+  clearGLFilter(): void {
+  }
+
+  goBack(){
+    this.location.back()
   }
 
 
