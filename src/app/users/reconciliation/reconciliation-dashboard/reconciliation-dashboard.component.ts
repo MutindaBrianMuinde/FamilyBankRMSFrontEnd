@@ -138,7 +138,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
   page = 0;
-  size = 1000;
+  size = 10;
   sortBy = "id";
   direction = "asc";
 
@@ -236,7 +236,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   };
 
   currentPage = 0;
-  pageSize = 10;
+  pageSize = 1000000;
   totalElements = 0;
   columnPreferences: any[] = []
   moduleStatuses: any[] = []
@@ -383,15 +383,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
   columnPreferenceData: any;
 
-
- private getActiveSessionId(): number | null {
+  private getActiveSessionId(): number | null {
     if (!this.selectedModuleType?.hasSessions) return null;
     const fromForm = this.dateForm.get('sessionId')?.value;
     return fromForm ? Number(fromForm) : (this.selectedSessionId || null);
   }
 
-
- private appendSessionParam(params: HttpParams): HttpParams {
+  private appendSessionParam(params: HttpParams): HttpParams {
     const sessionId = this.getActiveSessionId();
     if (sessionId) {
       return params.set('sessionId', sessionId.toString());
@@ -399,9 +397,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     return params;
   }
 
-
-
-    private getReconTypeEnumKey(value: string): string | null {
+  private getReconTypeEnumKey(value: string): string | null {
     const entry = Object.entries(ReconType).find(([, v]) => v === value);
     return entry ? entry[0] : null; 
   }
