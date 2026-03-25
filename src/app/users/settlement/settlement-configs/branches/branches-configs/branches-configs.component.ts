@@ -346,7 +346,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
       subtitle: 'Review details before confirming action',
       status: row.status,
       preSelectedAction: actionType,
-      fields: [                                   // ← branch-specific fields
+      fields: [                                   
         { label: 'Branch Name',   value: row.name },
         { label: 'Branch Code',   value: row.branchCode },
         { label: 'Type',          value: row.type },
