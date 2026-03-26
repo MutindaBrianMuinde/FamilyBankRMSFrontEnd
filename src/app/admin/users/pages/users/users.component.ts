@@ -127,7 +127,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     {
       label: "Update Role",
       icon: "admin_panel_settings",
-      permission: this.PermissionsReference.UPDATE_ROLE,
+      permission: this.PermissionsReference.UPDATE_USER_ROLE,
       onClick: (row: User) => this.updateRole(row),
     },
     {
