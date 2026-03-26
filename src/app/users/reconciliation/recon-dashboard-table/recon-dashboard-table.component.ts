@@ -153,12 +153,12 @@ export class ReconDashboardTableComponent implements OnChanges {
     console.log('form', this.form);
     if (changes['columns']) {
       const hasSelect = this.columns.some(c => c.field === 'select');
-      if (!hasSelect) {
-        this.columns = [
-          { field: 'select', label: '', type: 'checkbox' },
-          ...this.columns
-        ];
-      }
+      // if (!hasSelect) {
+      //   this.columns = [
+      //     { field: 'select', label: '', type: 'checkbox' },
+      //     ...this.columns
+      //   ];
+      // }
     }
 
     if (changes['moduleTypes'] && this.moduleTypes?.length) {

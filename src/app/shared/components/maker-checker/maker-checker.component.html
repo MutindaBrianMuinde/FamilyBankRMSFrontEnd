@@ -11,55 +11,28 @@
 
   <mat-dialog-content>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-2">
-      <div *ngIf="glAccount">
-        <label class="block text-xs font-medium text-gray-600 mb-1">GL Account</label>
-        <input type="text" [value]="glAccount" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+
+      <!-- ✅ CHANGED: was hardcoded GL fields, now dynamic -->
+      <div *ngFor="let field of fields">
+        <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
+        <input type="text" [value]="field.value ?? '—'" disabled
+          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
-      <div *ngIf="!glAccount">
-        <label class="block text-xs font-medium text-gray-600 mb-1">GL Name</label>
-        <input type="text" [value]="glName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div *ngIf="!glAccount">
-        <label class="block text-xs font-medium text-gray-600 mb-1">GL Number</label>
-        <input type="text" [value]="glNumber" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div *ngIf="statementAccountNumber">
-        <label class="block text-xs font-medium text-gray-600 mb-1">Statement Account No.</label>
-        <input type="text" [value]="statementAccountNumber" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div *ngIf="configType">
-        <label class="block text-xs font-medium text-gray-600 mb-1">Config Type</label>
-        <input type="text" [value]="configType" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Module Type</label>
-        <input type="text" [value]="moduleTypeName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div *ngIf="subsidiaryName">
-        <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary</label>
-        <input type="text" [value]="subsidiaryName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Currency</label>
-        <input type="text" [value]="currencyName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
+
+      <!-- ✅ UNCHANGED: status always present -->
       <div>
         <label class="block text-xs font-medium text-gray-600 mb-1">Status</label>
-        <input type="text" [value]="status ? 'Active' : 'Inactive'" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+        <input type="text" [value]="status ? 'Active' : 'Inactive'" disabled
+          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
+
     </div>
 
-    <!-- Selected Action (read-only) -->
-    <!-- <div class="mb-4">
-      <label class="block text-xs font-medium text-gray-600 mb-1">Selected Action</label>
-      <div class="text-sm font-medium" [ngClass]="decision === 'APPROVE' ? 'text-green-600' : 'text-red-600'">
-        {{ decision === 'APPROVE' ? 'Approve GL Account' : 'Reject GL Account' }}
-      </div>
-    </div> -->
-
-    <!-- Reason – only for Reject -->
+    <!-- ✅ UNCHANGED: rejection reason -->
     <div *ngIf="decision === 'REJECT'">
-      <label class="block text-xs font-medium text-gray-600 mb-1">Rejection Reason <span class="text-red-600">*</span></label>
+      <label class="block text-xs font-medium text-gray-600 mb-1">
+        Rejection Reason <span class="text-red-600">*</span>
+      </label>
       <textarea
         rows="2"
         [(ngModel)]="reason"
@@ -70,6 +43,7 @@
     </div>
   </mat-dialog-content>
 
+  <!-- ✅ UNCHANGED: footer buttons -->
   <div class="px-8 py-4 border-t flex justify-end gap-4">
     <button
       (click)="onCancel()"
@@ -77,7 +51,6 @@
     >
       Cancel
     </button>
-
     <button
       (click)="onConfirm()"
       [disabled]="loading || (decision === 'REJECT' && reason.trim() === '')"

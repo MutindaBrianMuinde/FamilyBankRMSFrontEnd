@@ -7,7 +7,7 @@
         </div>
 
         <button (click)="onClose()" class="text-gray-400 hover:text-gray-600 transition">
-            <mat-icon class="text-xl">close</mat-icon>
+            <span class="text-2xl">x</span>
         </button>
     </div>
 
@@ -61,7 +61,7 @@
                             <span class="text-gray-700  text-sm sm:text-base">Has Statement Files</span>
                             <span class="px-3 rounded-full text-[10px] font-bold text-center" 
                             [ngClass]="getHasMTs(varianceDetails?.hasMTs).class">
-                            {{getHasMTs(varianceDetails?.hasStatementFiles).text}}</span>
+                            {{getHasMTs(varianceDetails?.hasMTs).text}}</span>
                         </div>
 
                         <!--Right Details  -->

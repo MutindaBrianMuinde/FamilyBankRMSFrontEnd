@@ -11,6 +11,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ModuleTypeHandlerService } from "../../services/module-type-handler.service";
 import { ReconService } from "../../../recon-status/recon.service";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 
 
@@ -82,6 +83,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private reconservice: ReconService,
+    private snackbar: SnackbarService,
     private snackBar: MatSnackBar,
     private moduleTypeHandler: ModuleTypeHandlerService,
 
@@ -221,7 +223,7 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading = false;
-        this.snackBar.open('Failed to load GL Account', 'Close', { duration: 3000 });
+        this.snackbar.alertError('Failed to load GL Account');
       }
     });
   }
@@ -334,7 +336,7 @@ private toggleStatementField(moduleTypeId: number) {
       },
       error: (error) => {
         console.error('Error loading currencies:', error);
-        this.snackBar.open('Failed to load currencies', 'Close', { duration: 2000 });
+        this.snackbar.alertError('Failed to load currencies');
       }
     });
   }
@@ -358,7 +360,7 @@ private loadModuleTypes(): void {
       },
       error: (error) => {
         console.error('Error loading module types:', error);
-        this.snackBar.open('Failed to load module types', 'Close', { duration: 2000 });
+        this.snackbar.alertError('Failed to load module types');
       }
     });
 }
@@ -446,7 +448,7 @@ private loadModuleTypes(): void {
         const draft = JSON.parse(draftJson);
         this.step1Form.patchValue(draft.step1);
         this.step2Form.patchValue(draft.step2);
-        this.snackBar.open('Draft restored from previous session', 'Close', { duration: 2000 });
+        this.snackbar.showNotification('Draft restored from previous session', 'snackbar-success');
       } catch (error) {
         console.error('Failed to load draft:', error);
       }
@@ -476,14 +478,14 @@ private loadModuleTypes(): void {
   // Step submission
   submitStep(stepIndex: number): void {
     if (!this.isStepValid(stepIndex)) {
-      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      this.snackbar.alertError('Please complete all required fields');
       return;
     }
 
     this.loading = true;
     try {
       this.saveDraftToSession();
-      this.snackBar.open('Step saved!', 'Close', { duration: 2000 });
+      this.snackbar.showNotification('Step saved!', 'snackbar-success');
       this.changeStep(1); // Move to next step
     } catch (error: any) {
       this.handleError('Error saving step', error);
@@ -507,12 +509,12 @@ private loadModuleTypes(): void {
         window.URL.revokeObjectURL(url);
         this.templateDownloaded = true;
         this.downloadingTemplate = false;
-        this.snackBar.open('Template downloaded successfully', 'Close', { duration: 2000 });
+        this.snackbar.showNotification('Template downloaded successfully', 'snackbar-success');
       },
       error: (error) => {
         console.error('Failed to download template:', error);
         this.downloadingTemplate = false;
-        this.snackBar.open('Failed to download template', 'Close', { duration: 2000 });
+        this.snackbar.alertError('Failed to download template');
       }
     });
   }
@@ -527,9 +529,9 @@ private loadModuleTypes(): void {
       ];
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
-        this.snackBar.open(`File selected: ${file.name}`, 'Close', { duration: 2000 });
+        this.snackbar.showNotification(`File selected: ${file.name}`, 'snackbar-success');
       } else {
-        this.snackBar.open('Please select a valid Excel file (.xls or .xlsx)', 'Close', { duration: 2000 });
+        this.snackbar.alertError('Please select a valid Excel file (.xls or .xlsx)');
         event.target.value = '';
       }
     }
@@ -537,7 +539,7 @@ private loadModuleTypes(): void {
 
   uploadBulkFile(): void {
     if (!this.selectedFile) {
-      this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
+      this.snackbar.alertError('Please select a file first');
       return;
     }
 
@@ -551,7 +553,7 @@ private loadModuleTypes(): void {
       next: (res: any) => {
         this.uploadingFile = false;
         console.log('Bulk upload response:', res);
-        this.snackBar.open(res.message, 'Close', { duration: 5000 });
+        this.snackbar.showNotification(res.message, 'snackbar-success');
 
         this.clearDraft();
         this.router.navigate(['/admin/configurations/gl-maintenance']);
@@ -561,7 +563,7 @@ private loadModuleTypes(): void {
         this.uploadingFile = false;
 
         const errorMessage = error?.error?.message || error?.message || 'Bulk upload failed';
-        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+        this.snackbar.alertError(errorMessage);
       }
     });
   }
@@ -573,7 +575,7 @@ private loadModuleTypes(): void {
   // Form submission for both creation and updation
   onSubmit(): void {
     if (!this.isAllDataComplete()) {
-      this.snackBar.open('Please complete all steps', 'Close', { duration: 2000 });
+      this.snackbar.alertError('Please complete all steps');
       return;
     }
 
@@ -604,7 +606,7 @@ private loadModuleTypes(): void {
         const successMessage = this.mode === 'edit'
           ? 'GL Account updated successfully!'
           : 'GL Account added successfully!';
-        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        this.snackbar.showNotification(successMessage, 'snackbar-success');
         this.router.navigate(['/admin/configurations/gl-maintenance']);
         // this.dialogRef.close(true);
       },
@@ -612,13 +614,13 @@ private loadModuleTypes(): void {
         this.loading = false;
         console.error('Failed to save GL Account:', error);
         const errorMessage = error.error?.message || error.message || 'Failed to save GL Account';
-        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+        this.snackbar.alertError(errorMessage);
       }
     });
   }
 
   private handleError(message: string, error: any): void {
-    this.snackBar.open(message, 'Close', { duration: 5000 });
+    this.snackbar.alertError(message);
     console.error(message, error);
   }
 
@@ -635,7 +637,7 @@ private loadModuleTypes(): void {
         accessFee: 0,
       });
       this.clearDraft();
-      this.snackBar.open('Form cleared', 'Close', { duration: 2000 });
+      this.snackbar.showNotification('Form cleared', 'snackbar-success');
     }
   }
 
