@@ -229,6 +229,25 @@ const admin = [
     submenu: [],
   },
   {
+    path: "/admin/configurations/manual-balances",
+    title: "Manual Balances",
+    moduleName: "manual-balances",
+    iconType: "feather",
+    icon: "database",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER", "All"],
+    permissions: [
+      permissions.CREATE_GL_MAINTENANCE,
+      permissions.EDIT_GL_MAINTENANCE,
+      permissions.VIEW_GL_MAINTENANCE
+    ],
+
+    submenu: [],
+  },
+  {
     path: "/admin/configurations/recon-status/recon-configurations",
     title: "Status Classifications",
     moduleName: "recon-status-management",
