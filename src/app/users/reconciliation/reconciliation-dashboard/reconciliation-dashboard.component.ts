@@ -1154,10 +1154,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           },
           error: (err) => {
             console.error('Delete failed:', err);
-            this.snackbar.showNotification(
-              "Excel File could not be generated",
-              "snackbar-danger"
-            );
+            this.snackbar.alertError("Excel File could not be generated");
           }
         });
       }
@@ -1199,7 +1196,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           },
           error: (err) => {
             console.error('Delete failed:', err);
-            this.snackbar.showNotification("Excel File could not be generated", "snackbar-danger");
+            this.snackbar.alertError("Excel File could not be generated");
           }
         });
       }

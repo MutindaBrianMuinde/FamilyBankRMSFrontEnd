@@ -169,7 +169,7 @@
     <!-- Table Component -->
     <app-recon-dashboard-table #reconTable [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()" [activeTab]="activeTab"
       [data]="tableData" [columns]="displayedColumns" [columnPreferenceData]="columnPreferenceData" [actions]="actions"
-      [pageIndex]="currentPage" [pageSize]="size" [totalElements]="totalElements" [form]="dateForm.valid"
+      [pageIndex]="currentPage" [pageSize]="10" [totalElements]="totalElements" [form]="dateForm.valid"
       (pageChange)="onPageChange($event)" (triggerAnalytics)="runPostReconLoad()" (search)="updateSearch($event, activeTab)"
       (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"               
       (moduleTypeChanged)="onSourceFilterChange($event)" (validateExceptions)="validateExceptions($event)"
