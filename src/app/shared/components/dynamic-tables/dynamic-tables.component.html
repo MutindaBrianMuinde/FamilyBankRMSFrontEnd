@@ -190,7 +190,7 @@
                     {{ getRowNumber(i) }}
                   </ng-container>
                   <ng-template #normalField>
-                    {{ row?.[col.field] }}
+                    {{ col.formatter ? col.formatter(row) : row?.[col.field] }}
                   </ng-template>
                 </span>
               </ng-container>

@@ -29,6 +29,8 @@ import { EditSchedulerComponent } from "./glconfigs/scheduler/edit-scheduler/edi
 import { ViewSchedulerComponent } from "./glconfigs/scheduler/view-scheduler/view-scheduler.component";
 import { AuthGuard } from "src/app/core/guard/auth.guard";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { ManualBalanceComponent } from "./manual-balances/manual-balance.component";
+import { ManualBalancesComponent } from "./manual-balances/manual-balances.component";
 
 const Permissions = PermissionsReference;
 
@@ -213,6 +215,23 @@ const routes: Routes = [
       { path: 'add', component: AddMatchingConfigurationComponent },
       // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
       { path: 'view/:id', component: ViewMatchingConfigurationComponent }
+    ]
+  },
+  {
+    path: 'manual-balances',
+    canActivate: [AuthGuard],
+    data: {
+      permissions: [
+        Permissions.CREATE_MANUAL_BALANCE,
+        Permissions.EDIT_MANUAL_BALANCE,
+        Permissions.VIEW_MANUAL_BALANCE,
+        Permissions.DELETE_MANUAL_BALANCE
+      ]
+    },
+    children: [
+      { path: '', component: ManualBalancesComponent },
+      { path: 'add', component: ManualBalanceComponent },
+      { path: 'edit/:id', component: ManualBalanceComponent },
     ]
   },
   // {
