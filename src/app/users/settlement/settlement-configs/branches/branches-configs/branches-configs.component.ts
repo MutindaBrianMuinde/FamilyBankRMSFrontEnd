@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
 import { SettlementService } from '../../../services/settlement-service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface Branch {
   id?: number;
@@ -52,6 +53,9 @@ export interface TableColumn {
 })
 export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestroy {
 
+  protected readonly PermissionsReference = PermissionsReference;
+
+
   @Input() columns: TableColumn[] = [];
 
   private searchSubject = new Subject<string>();
@@ -79,11 +83,13 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
       {
         label: 'View',
         icon: 'visibility',
+        permission: this.PermissionsReference.VIEW_BRANCH_CONFIG,
         onClick: (row: any) => this.onView(row),
       },
       {
         label: 'Edit',
         icon: 'edit',
+        permission: this.PermissionsReference.EDIT_BRANCH_CONFIG,
         onClick: (row: Branch) => this.router.navigate(
           ['/admin/configurations/settlement/branches/edit', row.id],
           { state: { branch: row } }
@@ -98,6 +104,8 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
       {
         label: 'Approve',
         icon: 'check_circle',
+        permission: this.PermissionsReference.APPROVE_BRANCH_CONFIG,
+
         onClick: (row: Branch) => this.openMakerCheckerDialog(row, 'APPROVE'),
       },
       {
@@ -327,24 +335,26 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   }
 
 
-  openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
-    const actionLabel = actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch';
+ openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
+  const dialogRef = this.dialog.open(MakerCheckerComponent, {
+    disableClose: true,
+    width: '1000px',
+    maxWidth: '90vw',
+    panelClass: 'app-maker-checker-dialog',
+    data: {
+      title: actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch',
+      subtitle: 'Review details before confirming action',
+      status: row.status,
+      preSelectedAction: actionType,
+      fields: [                                   
+        { label: 'Branch Name',   value: row.name },
+        { label: 'Branch Code',   value: row.branchCode },
+        { label: 'Type',          value: row.type },
+        { label: 'Module Type',   value: row.moduleTypeName },
+        { label: 'Subsidiary',    value: row.subsidiaryName },
+      ],
 
-    const dialogRef = this.dialog.open(MakerCheckerComponent, {
-      disableClose: true,
-      width: '1000px',
-      maxWidth: '90vw',
-      panelClass: 'app-maker-checker-dialog',
-      data: {
-        title: actionLabel,
-        subtitle: 'Review details before confirming action',
-        branchName: row.name,
-        branchCode: row.branchCode,
-        type: row.type,
-        moduleTypeName: row.moduleTypeName,
-        subsidiaryName: row.subsidiaryName,
-        status: row.status,
-        preSelectedAction: actionType,
+
         onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
           let apiCall: Observable<any>;
 

@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, Observable, forkJoin } from 'rxjs';
 import { map, startWith, takeUntil, debounceTime, distinctUntilChanged, finalize } from 'rxjs/operators';
 import { SettlementService } from '../../../services/settlement-service';
@@ -43,15 +43,15 @@ export class AddTariffComponent implements OnInit, OnDestroy {
     private configservice: ConfigshandlerService,
     private router: Router,
     private route: ActivatedRoute
-  ) {}
+  ) { }
 
   ngOnInit(): void {
-  this.buildForm();
-  this.setupAutocomplete();
-  this.setupRangeTypeListener();
-  this.checkMode();      // sets mode/id only, no longer triggers tariff load
-  this.loadLookupData(); // triggers tariff load internally after lookups resolve
-}
+    this.buildForm();
+    this.setupAutocomplete();
+    this.setupRangeTypeListener();
+    this.checkMode();      // sets mode/id only, no longer triggers tariff load
+    this.loadLookupData(); // triggers tariff load internally after lookups resolve
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -90,28 +90,23 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   }
 
   private patchForm(data: any): void {
-    const range = data.ranges?.[0] || {};
 
-    // find full objects for autocomplete
     const subsidiary = this.subsidiaries.find(s => s.id === data.subsidiaryId);
     const moduleType = this.moduleTypes.find(m => m.id === data.moduleTypeId);
 
     this.tariffForm.patchValue({
       subsidiaryId: data.subsidiaryId,
       subsidiarySearch: subsidiary || null,
-
       moduleTypeId: data.moduleTypeId,
       moduleTypeSearch: moduleType || null,
-
       rateCode: data.rateCode,
       rangeType: data.rangeType,
+    });
 
-      lowerLimit: range.lowerLimit,
-      upperLimit: range.upperLimit,
-
-      agentShare: range.agentShare || null,
-      bankShare: range.bankShare || null,
-      fixedShare: range.fixedShare || null,
+    // Populate ranges
+    this.ranges.clear();
+    (data.ranges || []).forEach((r: any) => {
+      this.ranges.push(this.createRange(r));
     });
 
     this.applyRangeValidators(data.rangeType);
@@ -122,22 +117,46 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   // ─────────────────────────────────────────────────────────────
   private buildForm(): void {
     this.tariffForm = this.fb.group({
-      subsidiaryId:     [null, Validators.required],
+      subsidiaryId: [null, Validators.required],
       subsidiarySearch: [null, Validators.required],
 
-      moduleTypeId:     [null, Validators.required],
+      moduleTypeId: [null, Validators.required],
       moduleTypeSearch: [null, Validators.required],
 
       rateCode: ['', Validators.required],
       rangeType: ['', Validators.required],
 
-      lowerLimit: [null, Validators.required],
-      upperLimit: [null, Validators.required],
-
-      agentShare: [null],
-      bankShare:  [null],
-      fixedShare: [null],
+      ranges: this.fb.array([this.createRange()])
     });
+  }
+
+  get ranges(): FormArray {
+    return this.tariffForm.get('ranges') as FormArray;
+  }
+
+  createRange(data?: any): FormGroup {
+    return this.fb.group({
+      lowerLimit: [data?.lowerLimit ?? null, Validators.required],
+      upperLimit: [data?.upperLimit ?? null, Validators.required],
+      agentShare: [data?.agentShare ?? null],
+      bankShare: [data?.bankShare ?? null],
+      fixedShare: [data?.fixedShare ?? null],
+    });
+  }
+
+  addRange(): void {
+    this.ranges.push(this.createRange());
+  }
+
+  duplicateRange(index: number): void {
+    const current = this.ranges.at(index).value;
+    this.ranges.push(this.createRange(current));
+  }
+
+  removeRange(index: number): void {
+    if (this.ranges.length > 1) {
+      this.ranges.removeAt(index);
+    }
   }
 
   displaySubsidiary = (item: LookupItem): string =>
@@ -197,34 +216,37 @@ export class AddTariffComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       // .subscribe(type => this.applyRangeValidators(type));
       .subscribe(type => {
-      if (!this.loading) {
-        const agent = this.tariffForm.get('agentShare')!;
-        const bank  = this.tariffForm.get('bankShare')!;
-        const fixed = this.tariffForm.get('fixedShare')!;
-        [agent, bank, fixed].forEach(c => c.reset(null, { emitEvent: false }));
-      }
-      this.applyRangeValidators(type);
-    });
+        if (!this.loading) {
+          const agent = this.tariffForm.get('agentShare')!;
+          const bank = this.tariffForm.get('bankShare')!;
+          const fixed = this.tariffForm.get('fixedShare')!;
+          [agent, bank, fixed].forEach(c => c.reset(null, { emitEvent: false }));
+        }
+        this.applyRangeValidators(type);
+      });
   }
 
   private applyRangeValidators(rangeType: string): void {
-    const agent = this.tariffForm.get('agentShare')!;
-    const bank  = this.tariffForm.get('bankShare')!;
-    const fixed = this.tariffForm.get('fixedShare')!;
+    this.ranges.controls.forEach((group: FormGroup) => {
+      const agent = group.get('agentShare')!;
+      const bank = group.get('bankShare')!;
+      const fixed = group.get('fixedShare')!;
 
-    [agent, bank, fixed].forEach(c => {
-      c.clearValidators();
-      // c.reset(null, { emitEvent: false });
+      agent.clearValidators();
+      bank.clearValidators();
+      fixed.clearValidators();
+
+      if (rangeType === 'PERCENTAGE') {
+        agent.setValidators(Validators.required);
+        bank.setValidators(Validators.required);
+      } else if (rangeType === 'FIXED_VALUE') {
+        fixed.setValidators(Validators.required);
+      }
+
+      agent.updateValueAndValidity();
+      bank.updateValueAndValidity();
+      fixed.updateValueAndValidity();
     });
-
-    if (rangeType === 'PERCENTAGE') {
-      agent.setValidators(Validators.required);
-      bank.setValidators(Validators.required);
-    } else if (rangeType === 'FIXED_VALUE') {
-      fixed.setValidators(Validators.required);
-    }
-
-    [agent, bank, fixed].forEach(c => c.updateValueAndValidity());
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -236,51 +258,51 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   // }
 
   private loadLookupData(): void {
-  this.loadingSubsidiaries = true;
-  this.loadingModuleTypes = true;
+    this.loadingSubsidiaries = true;
+    this.loadingModuleTypes = true;
 
-  const subsidiaries$ = this.configservice
-    .getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc');
+    const subsidiaries$ = this.configservice
+      .getAllSubsidiaries(0, 1000, 'subsidiaryName', 'asc');
 
-  const moduleTypes$ = this.configservice
-    .getAllModuleTypes(0, 1000, 'id', 'asc');
+    const moduleTypes$ = this.configservice
+      .getAllModuleTypes(0, 1000, 'id', 'asc');
 
-  forkJoin({ subsidiaries: subsidiaries$, moduleTypes: moduleTypes$ })
-    .pipe(
-      finalize(() => {
-        this.loadingSubsidiaries = false;
-        this.loadingModuleTypes = false;
-      }),
-      takeUntil(this.destroy$)
-    )
-    .subscribe({
-      next: ({ subsidiaries, moduleTypes }: any) => {
-        // Populate subsidiaries
-        const subData = subsidiaries.result?.data || subsidiaries;
-        this.subsidiaries = subData
-          .filter((x: any) => x.status === true)
-          .map((x: any) => ({
-            id: x.subsidiaryId || x.id,
-            name: x.subsidiaryName || x.name,
-            code: x.subsidiaryCode || x.code
+    forkJoin({ subsidiaries: subsidiaries$, moduleTypes: moduleTypes$ })
+      .pipe(
+        finalize(() => {
+          this.loadingSubsidiaries = false;
+          this.loadingModuleTypes = false;
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: ({ subsidiaries, moduleTypes }: any) => {
+          // Populate subsidiaries
+          const subData = subsidiaries.result?.data || subsidiaries;
+          this.subsidiaries = subData
+            .filter((x: any) => x.status === true)
+            .map((x: any) => ({
+              id: x.subsidiaryId || x.id,
+              name: x.subsidiaryName || x.name,
+              code: x.subsidiaryCode || x.code
+            }));
+
+          // Populate module types
+          this.moduleTypes = (moduleTypes as any[]).map(x => ({
+            id: x.id,
+            name: x.moduleName || x.name
           }));
 
-        // Populate module types
-        this.moduleTypes = (moduleTypes as any[]).map(x => ({
-          id: x.id,
-          name: x.moduleName || x.name
-        }));
-
-        // NOW it's safe to load the tariff — arrays are guaranteed populated
-        if (this.mode === 'edit') {
-          this.loadTariffById();
+          // NOW it's safe to load the tariff — arrays are guaranteed populated
+          if (this.mode === 'edit') {
+            this.loadTariffById();
+          }
+        },
+        error: () => {
+          this.snackBar.open('Failed to load lookup data', 'Close', { duration: 3000 });
         }
-      },
-      error: () => {
-        this.snackBar.open('Failed to load lookup data', 'Close', { duration: 3000 });
-      }
-    });
-}
+      });
+  }
 
   private loadSubsidiaries(): void {
     this.loadingSubsidiaries = true;
@@ -318,24 +340,28 @@ export class AddTariffComponent implements OnInit, OnDestroy {
 
     const v = this.tariffForm.value;
 
-    const range: any = {
-      lowerLimit: v.lowerLimit,
-      upperLimit: v.upperLimit,
-    };
+    const ranges = this.ranges.value.map((r: any) => {
+      const obj: any = {
+        lowerLimit: r.lowerLimit,
+        upperLimit: r.upperLimit,
+      };
 
-    if (v.rangeType === 'PERCENTAGE') {
-      range.agentShare = v.agentShare;
-      range.bankShare  = v.bankShare;
-    } else {
-      range.fixedShare = v.fixedShare;
-    }
+      if (v.rangeType === 'PERCENTAGE') {
+        obj.agentShare = r.agentShare;
+        obj.bankShare = r.bankShare;
+      } else {
+        obj.fixedShare = r.fixedShare;
+      }
+
+      return obj;
+    });
 
     const payload = {
       subsidiaryId: v.subsidiaryId,
       moduleTypeId: v.moduleTypeId,
       rateCode: v.rateCode,
       rangeType: v.rangeType,
-      ranges: [range],
+      ranges
     };
 
     this.loading = true;
