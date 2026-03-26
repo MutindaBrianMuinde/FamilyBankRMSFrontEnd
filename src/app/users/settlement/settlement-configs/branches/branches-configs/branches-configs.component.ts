@@ -335,24 +335,26 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   }
 
 
-  openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
-    const actionLabel = actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch';
+ openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
+  const dialogRef = this.dialog.open(MakerCheckerComponent, {
+    disableClose: true,
+    width: '1000px',
+    maxWidth: '90vw',
+    panelClass: 'app-maker-checker-dialog',
+    data: {
+      title: actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch',
+      subtitle: 'Review details before confirming action',
+      status: row.status,
+      preSelectedAction: actionType,
+      fields: [                                   
+        { label: 'Branch Name',   value: row.name },
+        { label: 'Branch Code',   value: row.branchCode },
+        { label: 'Type',          value: row.type },
+        { label: 'Module Type',   value: row.moduleTypeName },
+        { label: 'Subsidiary',    value: row.subsidiaryName },
+      ],
 
-    const dialogRef = this.dialog.open(MakerCheckerComponent, {
-      disableClose: true,
-      width: '1000px',
-      maxWidth: '90vw',
-      panelClass: 'app-maker-checker-dialog',
-      data: {
-        title: actionLabel,
-        subtitle: 'Review details before confirming action',
-        branchName: row.name,
-        branchCode: row.branchCode,
-        type: row.type,
-        moduleTypeName: row.moduleTypeName,
-        subsidiaryName: row.subsidiaryName,
-        status: row.status,
-        preSelectedAction: actionType,
+
         onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
           let apiCall: Observable<any>;
 

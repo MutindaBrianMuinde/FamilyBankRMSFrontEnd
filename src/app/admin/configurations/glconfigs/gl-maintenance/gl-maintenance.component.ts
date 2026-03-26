@@ -396,52 +396,54 @@ ngOnDestroy(): void {
     });
   }
 
-  openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
-    const actionLabel = actionType === "APPROVE" ? "Approve GL Account" : "Reject GL Account";
+openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
+  const actionLabel = actionType === "APPROVE" ? "Approve GL Account" : "Reject GL Account";
 
-    const dialogRef = this.dialog.open(MakerCheckerComponent, {
-      disableClose: true,
-      width: "1000px",
-      maxWidth: "90vw",
-      panelClass: "app-maker-checker-dialog",
-      data: {
-        title: actionLabel,
-        subtitle: "Review details before confirming action",
-        glName: row.glName,
-        glNumber: row.glNumber,
-        statementAccountNumber: row.statementAccountNumber,
-        moduleTypeName: row.moduleTypeName,
-        currencyName: row.currencyName,
-        status: row.status,
-        preSelectedAction: actionType,
-        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
-          let apiCall: Observable<any>;
+  const dialogRef = this.dialog.open(MakerCheckerComponent, {
+    disableClose: true,
+    width: "1000px",
+    maxWidth: "90vw",
+    panelClass: "app-maker-checker-dialog",
+    data: {
+      title: actionLabel,
+      subtitle: "Review details before confirming action",
+      status: row.status,
+      preSelectedAction: actionType,
+      fields: [
+        { label: 'GL Name',              value: row.glName },
+        { label: 'GL Number',            value: row.glNumber },
+        { label: 'Statement Account No.', value: row.statementAccountNumber },
+        { label: 'Module Type',          value: row.moduleTypeName },
+        { label: 'Currency',             value: row.currencyName },
+      ],
+      onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+        let apiCall: Observable<any>;
 
-          if (decision === 'APPROVE') {
-            apiCall = this.configService.approveGLAccount(row.id!);
-          } else {
-            if (!reason?.trim()) {
-              this.notificationService.alertError('Rejection reason is required');
-              return;
-            }
-            apiCall = this.configService.rejectGLAccount(row.id!, reason.trim());
+        if (decision === 'APPROVE') {
+          apiCall = this.configService.approveGLAccount(row.id!);
+        } else {
+          if (!reason?.trim()) {
+            this.notificationService.alertError('Rejection reason is required');
+            return;
           }
-
-          apiCall.subscribe({
-            next: () => {
-              this.notificationService.alertSuccess(
-                `GL Account "${row.glName}" ${decision.toLowerCase()}d successfully`
-              );
-              this.loadAllGLAccounts();
-              dialogRef.close();
-            },
-            error: (err) => {
-              const errorMsg = err.error?.message || `Failed to ${decision.toLowerCase()} GL account`;
-              this.notificationService.alertError(errorMsg);
-            }
-          });
+          apiCall = this.configService.rejectGLAccount(row.id!, reason.trim());
         }
+
+        apiCall.subscribe({
+          next: () => {
+            this.notificationService.alertSuccess(
+              `GL Account "${row.glName}" ${decision.toLowerCase()}d successfully`
+            );
+            this.loadAllGLAccounts();
+            dialogRef.close();
+          },
+          error: (err) => {
+            const errorMsg = err.error?.message || `Failed to ${decision.toLowerCase()} GL account`;
+            this.notificationService.alertError(errorMsg);
+          }
+        });
       }
-    });
-  }
+    }
+  });
+}
 }
