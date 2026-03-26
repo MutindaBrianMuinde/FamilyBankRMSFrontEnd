@@ -55,14 +55,14 @@ export class ManualBalancesComponent implements OnInit {
     {
       label: 'Edit',
       icon: 'edit',
-      permission: this.PermissionsReference.EDIT_GL_MAINTENANCE,
+      permission: this.PermissionsReference.EDIT_MANUAL_BALANCE,
       onClick: (row: ManualBalanceRecord) => this.editBalance(row),
     },
     {
       label: 'Delete',
       icon: 'delete',
       color: 'warn',
-      permission: this.PermissionsReference.DELETE_GL_MAINTENANCE,
+      permission: this.PermissionsReference.DELETE_MANUAL_BALANCE,
       onClick: (row: ManualBalanceRecord) => this.deleteBalance(row),
     },
   ];

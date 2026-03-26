@@ -240,9 +240,10 @@ const admin = [
     badgeClass: "",
     role: ["ROLE_SUPERUSER", "All"],
     permissions: [
-      permissions.CREATE_GL_MAINTENANCE,
-      permissions.EDIT_GL_MAINTENANCE,
-      permissions.VIEW_GL_MAINTENANCE
+      permissions.CREATE_MANUAL_BALANCE,
+      permissions.EDIT_MANUAL_BALANCE,
+      permissions.VIEW_MANUAL_BALANCE,
+      permissions.DELETE_MANUAL_BALANCE
     ],
 
     submenu: [],

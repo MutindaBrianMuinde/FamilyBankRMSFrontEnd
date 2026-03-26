@@ -222,10 +222,10 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     data: {
       permissions: [
-        Permissions.CREATE_GL_MAINTENANCE,
-        Permissions.EDIT_GL_MAINTENANCE,
-        Permissions.VIEW_GL_MAINTENANCE,
-        Permissions.DELETE_GL_MAINTENANCE
+        Permissions.CREATE_MANUAL_BALANCE,
+        Permissions.EDIT_MANUAL_BALANCE,
+        Permissions.VIEW_MANUAL_BALANCE,
+        Permissions.DELETE_MANUAL_BALANCE
       ]
     },
     children: [
