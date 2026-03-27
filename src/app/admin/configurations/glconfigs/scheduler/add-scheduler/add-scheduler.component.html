@@ -17,11 +17,11 @@
                     <!-- Source Type -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Source Type*</label>
-                        <mat-select formControlName="sourceType" (selectionChange)="onSourceTypeChange()"
+                        <mat-select formControlName="scheduleType" (selectionChange)="onscheduleTypeChange()"
                             placeholder="Select Source Type">
-                            <mat-option *ngFor="let type of sourceTypes" [value]="type">{{ type }}</mat-option>
+                            <mat-option *ngFor="let type of scheduleTypes" [value]="type">{{ type }}</mat-option>
                         </mat-select>
-                        <div *ngIf="mainForm.get('sourceType')?.invalid && mainForm.get('sourceType')?.touched"
+                        <div *ngIf="mainForm.get('scheduleType')?.invalid && mainForm.get('scheduleType')?.touched"
                             class="text-xs text-red-600 mt-1">
                             Source Type is required
                         </div>
@@ -41,12 +41,6 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Cron Expression -->
-                    <!-- <div>
-                        <label class="block text-xs font-medium text-gray-600 mb-1">Cron Expression*</label>
-                        <input formControlName="cronExpression" type="text" placeholder="e.g., 0 0 * * *"
-                            class="w-full h-10 px-3 text-sm border text-gray-600 border-gray-300 rounded-md" />
-                    </div> -->
                      <!-- Frequency -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Frequency*</label>

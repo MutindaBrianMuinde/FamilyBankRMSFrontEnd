@@ -1,0 +1,187 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
+import { environment } from 'src/environments/environment';
+
+interface ApiResponse {
+  success?: boolean;
+  message?: string;
+  result?: {
+    data?: any[];
+    currentPage?: number;
+    totalItems?: number;
+    totalPages?: number;
+  };
+  data?: any[];
+}
+
+export enum BalanceSourceType {
+  SOURCE = 'SOURCE',
+  DESTINATION = 'DESTINATION',
+  OTHER = 'OTHER',
+}
+
+export interface ManualBalancePayload {
+  glMaintenanceId: number;
+  reconDate: string;
+  sourceType: BalanceSourceType;
+  openingBalance?: number | null;
+  closingBalance?: number | null;
+  sessionId?: number | null;
+  customSource?: string | null;
+}
+
+export interface ModuleTypeLookup {
+  id: number;
+  name: string;
+}
+
+export interface GlLookup {
+  id: number;
+  glName: string;
+  glNumber: string;
+  moduleTypeId?: number;
+}
+
+export interface SessionLookup {
+  id: number;
+  sessionName?: string;
+  name?: string;
+}
+
+export interface ManualBalanceRecord {
+  id: number;
+  glAccount: string;
+  glMaintenanceId: number;
+  glName: string;
+  moduleTypeId: number;
+  moduleName: string;
+  openingBalance?: number | null;
+  closingBalance?: number | null;
+  sourceType: string;
+  reconDate: string;
+  sessionId?: number | null;
+  sessionName?: string | null;
+  customSource?: string | null;
+}
+
+export interface ManualBalancePagedResult {
+  data: ManualBalanceRecord[];
+  currentPage: number;
+  totalItems: number;
+  totalPages: number;
+  message: string;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ManualBalancesService {
+  private baseUrl = `${environment.apiUrl}/api/v1`;
+
+  constructor(private http: HttpClient) {}
+
+  createManualBalance(payload: ManualBalancePayload): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/gl-balances/manual`, payload);
+  }
+
+  updateManualBalance(id: number, payload: ManualBalancePayload): Observable<any> {
+    return this.http.put<any>(`${this.baseUrl}/gl-balances/${id}`, payload);
+  }
+
+  deleteManualBalance(id: number): Observable<any> {
+    return this.http.delete<any>(`${this.baseUrl}/gl-balances/${id}`);
+  }
+
+  getManualBalanceById(id: number): Observable<ManualBalanceRecord> {
+    return this.http.get<any>(`${this.baseUrl}/gl-balances/${id}`).pipe(
+      map((response) => response?.result || response),
+    );
+  }
+
+  getManualBalances(
+    page: number = 0,
+    size: number = 10,
+    sortBy: string = 'id',
+    direction: string = 'desc'
+  ): Observable<ManualBalancePagedResult> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<any>(`${this.baseUrl}/gl-balances`, { params }).pipe(
+      map((response) => {
+        const result = response?.result || {};
+        return {
+          data: Array.isArray(result.data) ? result.data : [],
+          currentPage: result.currentPage ?? 0,
+          totalItems: result.totalItems ?? 0,
+          totalPages: result.totalPages ?? 0,
+          message: response?.message || 'Records fetched successfully',
+        };
+      }),
+      catchError(() =>
+        of({
+          data: [],
+          currentPage: 0,
+          totalItems: 0,
+          totalPages: 0,
+          message: 'No records found',
+        }),
+      ),
+    );
+  }
+
+  getAllModuleTypes(
+    page: number = 0,
+    size: number = 1000,
+    sortBy: string = 'id',
+    direction: string = 'asc'
+  ): Observable<ModuleTypeLookup[]> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<ApiResponse>(`${this.baseUrl}/module-type/getAll`, { params }).pipe(
+      map((response) => {
+        const data = response?.result?.data ?? response?.data ?? [];
+        if (!Array.isArray(data)) {
+          return [];
+        }
+
+        return data
+          .filter((item: any) => item.status !== false)
+          .map((item: any) => ({
+            id: item.id,
+            name: item.moduleName || item.name,
+          }));
+      }),
+      catchError(() => of([])),
+    );
+  }
+
+  getAllGlAccounts(): Observable<GlLookup[]> {
+    return this.http.get<any>(`${this.baseUrl}/gl-maintenance`).pipe(
+      map((response) => {
+        const data = response?.result?.data || response || [];
+        return Array.isArray(data) ? data : [];
+      }),
+      catchError(() => of([])),
+    );
+  }
+
+  getSessionsPerGl(glMaintenanceId: number): Observable<SessionLookup[]> {
+    return this.http.get<any>(`${this.baseUrl}/module-type/getSessionsPergl/${glMaintenanceId}`).pipe(
+      map((response) => {
+        const data = response?.result || response;
+        return Array.isArray(data) ? data : [];
+      }),
+      catchError(() => of([])),
+    );
+  }
+}

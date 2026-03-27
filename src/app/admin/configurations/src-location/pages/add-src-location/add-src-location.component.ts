@@ -595,24 +595,26 @@ onEmailProviderChange(provider: EmailAccountType): void {
     return headers;
   }
 
+
   private loadReconFileConfigs(): void {
-    this.configService
-      .getAllFileConfigurations()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          const configs = res.result?.data || res;
-          this.reconFileConfigs = configs.map((config: any) => ({
-            id: config.id,
-            fileName: config.fileName,
-          }));
-        },
-        error: (error: any) => {
-          console.error("Failed to load recon file configs:", error);
-          this.snackbar.alertError("Failed to load recon file configs");
-        },
-      });
-  }
+  this.configService
+    .getAllFileConfigurationsForDropdown()
+    .pipe(takeUntil(this.destroy$))
+    .subscribe({
+      next: (res: any) => {
+        const configs = res.result?.data || res;
+
+        this.reconFileConfigs = configs.map((config: any) => ({
+          id: config.id,
+          fileName: config.fileName,
+        }));
+      },
+      error: (error: any) => {
+        console.error("Failed to load recon file configs:", error);
+        this.snackbar.alertError("Failed to load recon file configs");
+      },
+    });
+}
 
   private createForm(): UntypedFormGroup {
     const formConfig: any = {

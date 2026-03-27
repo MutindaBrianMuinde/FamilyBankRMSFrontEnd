@@ -200,12 +200,12 @@
               </span>
 
               <!-- Date -->
-              <span *ngSwitchCase="'date'" class="block text-center">
+              <span *ngSwitchCase="'date'" class="block text-left">
                 {{ formatBackendDate(row?.[col.field]) | date: 'MMM dd, yyyy' }}
               </span>
 
               <!-- Amount -->
-              <span *ngSwitchCase="'amount'" class="block text-right">
+              <span *ngSwitchCase="'amount'" class="block text-left">
                 {{ row?.[col.field] | number: '1.2-2' }}
               </span>
 
