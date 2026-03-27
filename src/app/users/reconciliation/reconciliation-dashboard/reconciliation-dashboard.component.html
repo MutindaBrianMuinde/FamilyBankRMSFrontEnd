@@ -1,6 +1,89 @@
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
+
+
+    <!-- CUSTOM HEADER DURING MGMT VIEW || GL RECON VIEW-->
+    @if(isGlReconView || isManagementView){
     <!-- Page Header -->
+    <div class="w-full flex items-center justify-between mb-6">
+      <div class="w-2/5 gap-1">
+        <div class="flex flex-row gap-1">
+          <h1 class="banner-title">
+            {{ selectedReconType | titlecase}} Reconciliation
+          </h1>
+          <span *ngIf="isManagementView"
+            class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+            Mgt View
+          </span>
+        </div>
+
+        <p class="banner-subtitle flex flex-row">
+          <span *ngIf="!isViewOnlyMode">Manage &nbsp;</span>
+          <span class="text-[#2A5CAA] font-bold"> {{ viewOnlyModuleName }}</span>
+           <span> &nbsp;Reconciliation </span>
+          <span class="text-[#2A5CAA] font-bold"> {{viewOnlySessionName}}</span>
+        </p>
+        <div class="date-div">
+          <div
+            class="date-display inline-flex flex-row items-center gap-1 text-white bg-[#2A5CAA] rounded-md px-2 py-1">
+            <img src="assets/images/icons/date.png" alt="Calendar Icon" class="w-4 h-4" />
+            <div class="date-text">
+              {{selectedProcessingDate}}
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Only Display the GL Search in GL RECON VIEW -->
+      @if(isGlReconView){
+      <div class="relative w-2/5">
+        <div class="relative flex items-center">
+          <input type="text" [formControl]="glSearchControl" [matAutocomplete]="glAuto" (input)="getGLs($event?.target?.value)"
+            (focus)="onGLFocus()" (click)="onGLFocus()" (keydown)="onGLKeydown($event?.target?.value)" (blur)="onGLBlur()"
+            placeholder="Filter by module type..."
+            class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
+          <img src="assets/images/down-arrow.png" alt="dropdown" class="w-3 h-3 absolute right-3 pointer-events-none" />
+          <button *ngIf="isSelectedGL()" (click)="clearGLFilter(); $event.stopPropagation()"
+            class="absolute right-8 flex items-center text-gray-400 hover:text-gray-600" aria-label="Clear filter"
+            type="button">
+            <mat-icon class="text-base">close</mat-icon>
+          </button>
+        </div>
+
+        <mat-autocomplete #glAuto="matAutocomplete" [displayWith]="displayModuleType"
+          (optionSelected)="onGLSelected($event?.option?.value)">
+          <mat-option *ngFor="let gl of filteredGLs" [value]="gl">
+            {{ gl.glName }}
+          </mat-option>
+        </mat-autocomplete>
+      </div>
+      }
+      <!-- Buttons -->
+      <div class=" w-1/5 flex justify-end items-center gap-3">
+        @if(isGlReconView){
+        <!-- Back  -->
+        <button type="button" (click)="goBack()"
+          class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+          ← Back
+        </button>
+        }
+        @else {
+        <!-- Refresh -->
+        <button [disabled]="isLoading" (click)="runPostReconLoad()"
+          class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
+          style="background-color: #00a5e4">
+          <i-feather name="refresh-cw" class="w-4 h-4"></i-feather>
+          {{ isLoading ? 'Loading...' : 'Refresh' }}
+        </button>
+        }
+
+      </div>
+    </div>
+    }
+
+    <!-- Module Reconciliation Analytics (Default) -->
+    @else {
     <div class="flex items-center justify-between mb-6">
       <div>
         <div class="flex items-center gap-3">
@@ -27,6 +110,8 @@
         </button>
       </div>
     </div>
+    }
+
 
     <!-- Summary Cards -->
     <div class="kpi-wrapper">
@@ -37,34 +122,9 @@
     </div>
 
     <!-- Filters -->
+    <!-- Editable Filters ONLY when in Init Recon Mode ie Not View Only Mode -->
+    @if(!isManagementView && !isGlReconView){
     <div class="bg-white rounded-xl border p-4 mb-6">
-      <ng-container *ngIf="isViewOnlyMode; else editableFilters">
-        <div
-          class="grid grid-cols-1 md:grid-cols-2 gap-3"
-          [ngClass]="selectedModuleType?.hasSessions ? 'xl:grid-cols-4' : 'xl:grid-cols-3'">
-          <div class="rounded-lg bg-slate-50 border border-slate-200 px-4 py-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Recon Type</p>
-            <p class="mt-0.5 text-sm font-medium leading-5 text-slate-900">{{ selectedReconType || '-' }}</p>
-          </div>
-
-          <div class="rounded-lg bg-slate-50 border border-slate-200 px-4 py-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Module</p>
-            <p class="mt-0.5 text-sm font-medium leading-5 text-slate-900">{{ viewOnlyModuleName }}</p>
-          </div>
-
-          <div *ngIf="selectedModuleType?.hasSessions" class="rounded-lg bg-slate-50 border border-slate-200 px-4 py-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Session</p>
-            <p class="mt-0.5 text-sm font-medium leading-5 text-slate-900">{{ viewOnlySessionName }}</p>
-          </div>
-
-          <div class="rounded-lg bg-slate-50 border border-slate-200 px-4 py-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Date</p>
-            <p class="mt-0.5 text-sm font-medium leading-5 text-slate-900">{{ formattedViewOnlyDate }}</p>
-          </div>
-        </div>
-      </ng-container>
-
-      <ng-template #editableFilters>
         <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
 
@@ -78,7 +138,8 @@
               </mat-select>
             </div>
 
-            <div class="md:col-span-1 relative flex flex-col" *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+            <div class="md:col-span-1 relative flex flex-col"
+              *appHasPermission="[PermissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
               <mat-select formControlName="moduleTypeId" (selectionChange)="onModuleTypeChange($event.value)"
                 placeholder="Select Module Type">
@@ -91,8 +152,7 @@
             <div class="md:col-span-1 relative">
               <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
               <input type="date" formControlName="reconDate" (change)="onDateChange($event)" [max]="maxDate"
-                placeholder="Select reconciliation date"
-                class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+                placeholder="Select reconciliation date" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
                 focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
             </div>
 
@@ -101,13 +161,13 @@
               <mat-select formControlName="sessionId" (selectionChange)="onSessionChange($event.value)"
                 placeholder="Select Session">
                 <mat-option *ngFor="let session of sessions" [value]="session.id">
-                  {{ session.sessionName  }}
+                  {{ session.sessionName }}
                 </mat-option>
               </mat-select>
             </div>
 
             <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_RECONCILIATION, selectedModuleTypeId]">
-            <div class="md:col-span-1 flex justify-start md:justify-end">
+              <div class="md:col-span-1 flex justify-start md:justify-end">
                 <button type="submit" [disabled]="isLoading || dateForm.invalid || checkedExists"
                   class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
                   style="background-color: #2a5caa">
@@ -115,12 +175,12 @@
                   {{ isLoading ? 'Loading...' : 'Initiate Recon' }}
                 </button>
               </div>
-          </ng-container>
-          
+            </ng-container>
+
           </div>
         </form>
-      </ng-template>
     </div>
+    }
 
     <!-- <div *ngIf="isViewOnlyMode" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
       <div class="flex items-center gap-2">
@@ -152,7 +212,7 @@
       [TableSubtitle]="getMultiGLTableSubtitle()" [data]="tableData" [columns]="displayedColumns"
       [columnPreferenceData]="columnPreferenceData" [actions]="actions" [pageIndex]="currentPage" [pageSize]="pageSize"
       [totalElements]="totalElements" (pageChange)="onPageChange($event)" (triggerAnalytics)="getMutliGLData()"
-      (columnsChanged)="onColumnsChanged($event)">
+      (columnsChanged)="onColumnsChanged($event)" [isLoading]="isLoading">
     </app-recon-dashboard-table>
 
     } @else {
@@ -167,13 +227,14 @@
     </div>
 
     <!-- Table Component -->
-    <app-recon-dashboard-table #reconTable [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()" [activeTab]="activeTab"
-      [data]="tableData" [columns]="displayedColumns" [columnPreferenceData]="columnPreferenceData" [actions]="actions"
-      [pageIndex]="currentPage" [pageSize]="pageSize" [totalElements]="totalElements" [form]="dateForm.valid"
-      (pageChange)="onPageChange($event)" (triggerAnalytics)="runPostReconLoad()" (search)="updateSearch($event, activeTab)"
-      (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"               
+    <app-recon-dashboard-table #reconTable [pageTitle]="getPageTitle()" [TableSubtitle]="getTableSubtitle()"
+      [activeTab]="activeTab" [data]="tableData" [columns]="displayedColumns"
+      [columnPreferenceData]="columnPreferenceData" [actions]="actions" [pageIndex]="currentPage" [pageSize]="pageSize"
+      [totalElements]="totalElements" [form]="dateForm.valid" (pageChange)="onPageChange($event)"
+      (triggerAnalytics)="runPostReconLoad()" (search)="updateSearch($event, activeTab)"
+      (columnsChanged)="onColumnsChanged($event)" [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions"
       (moduleTypeChanged)="onSourceFilterChange($event)" (validateExceptions)="validateExceptions($event)"
-      (verifyPendingExceptions)="verifyPendingExceptions($event)">
+      (verifyPendingExceptions)="verifyPendingExceptions($event)" [isLoading]="isLoading">
     </app-recon-dashboard-table>
 
     }

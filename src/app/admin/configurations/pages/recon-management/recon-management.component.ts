@@ -55,6 +55,8 @@ export class ReconManagementComponent implements OnInit {
           ["/users/reconciliation-dashboard/mgt"],
           {
             state: {
+             isManagementView: true,
+             isGlReconView: false,
               reconType: row.reconType,
               moduleName: row.moduleName,
               reconDate: row.reconDate,

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { NavigationExtras, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
@@ -7,23 +7,13 @@ import { firstValueFrom, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
-import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
-import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
-import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ServiceService, SourceCategory } from 'src/app/users/services/service.service';
-import { TransactionProfileComponent } from 'src/app/users/reconciliation/transaction-profile/transaction-profile.component';
-import { ReconDashboardTableComponent } from 'src/app/users/reconciliation/recon-dashboard-table/recon-dashboard-table.component';
+import { SettlementsDashboardTableComponent } from '../settlements-dashboard-table/settlements-dashboard-table.component';
 import { SettlementService } from '../../services/settlement-service';
-
-interface Card {
-  title: string;
-  subTitle: string;
-  count: number;
-  icon: string;
-  statusKey?: string;
-}
+import { TransactionProfileComponent } from 'src/app/users/reconciliation/transaction-profile/transaction-profile.component';
+import { SettlementProfileComponent } from '../settlement-profile/settlement-profile.component';
 
 interface Session {
   id: number;
@@ -35,25 +25,10 @@ interface ModuleType {
   id: number;
   name: string;
   currency: string;
-  glMaintenances: any[],
-  varianceCheck: boolean,
+  glMaintenances: any[];
+  varianceCheck: boolean;
   hasSessions: boolean;
   sessions: Session[];
-}
-
-interface InitReconPayload {
-  moduleTypeId: number;
-  reconDate: string;
-  sessionId?: number;
-}
-
-interface ReconStatus {
-  name: string;
-  key: string;
-}
-
-interface DynamicCard extends Card {
-  statusKey?: string;
 }
 
 @Component({
@@ -64,162 +39,84 @@ interface DynamicCard extends Card {
 })
 export class SettlementDashboardComponent extends BaseComponent implements OnInit {
   protected readonly PermissionsReference = PermissionsReference;
+
   dateForm: FormGroup = new FormGroup({
-    moduleTypeId: new FormControl("", Validators.required),
-    reconDate: new FormControl("", Validators.required),
-    // reconType: new FormControl("", Validators.required),
-    sessionId: new FormControl("")
+    moduleTypeId: new FormControl('', Validators.required),
+    reconDate: new FormControl('', Validators.required),
+    sessionId: new FormControl('')
   });
 
   isLoading: boolean = false;
+  isDownloading: boolean = false;
+  isViewOnlyMode: boolean = false;
 
-  statuses: ReconStatus[] = [];
-  latestStatusBreakdown: any = {};
-
-  allRecords = 0;
-  matchedRecords = 0;
-  mismatchRecords = 0;
-  manualRecords: number = 0;
-
-  summary: any;
-
-  selectedProcessingDate!: string;
-  selectedModuleTypeId!: number;
-  selectedSessionId!: number;
-  moduleTypeName: string = ''
-  // reconTypes: ReconType[] = Object.values(ReconType);
-  // ReconType = ReconType;
+  // Table
+  tableData: any = null;
+  displayedColumns: { label: string; field: string; type?: string }[] = [];
 
   actions = [
     {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: any) => this.viewRecords(row),
+      label: 'View',
+      icon: 'visibility',
+      onClick: (row: any) => this.viewRecord(row),
     },
   ];
 
-  glTableActions = [
-    {
-      label: "View",
-      icon: "visibility",
-      onClick: (row: any) => this.viewGLReconDetails(row),
-    },
-  ];
+  // Pagination
+  currentPage = 0;
+  pageSize = 10;
 
-  displayedActions: any[] = [];
-
-
-  page = 0;
-  size = 1000;
-  sortBy = "id";
-  direction = "asc";
-
+  // Module
   moduleTypes: ModuleType[] = [];
-  sessions: any[] = [];
+  sessions: Session[] = [];
+  selectedModuleType: ModuleType | null = null;
+  selectedModuleTypeId!: number;
+  selectedProcessingDate!: string;
+  selectedSessionId!: number;
+  isSettlementDisabled: boolean = false;
+
   sourceOptions = Object.values(SourceCategory).map((value, index) => ({
     id: index,
     name: value
   }));
-  selectedModuleType: ModuleType | null = null;
-  moduleMode: string = 'single-gl';
-  selectedModuleHasSessions: boolean = false;
-  currentSearchValue: string = '';
 
-  currentSelectedDate!: string;
-  parentContainers: DynamicCard[][] = [[], [], []];
-  @ViewChild('reconTable') reconTable!: ReconDashboardTableComponent;
+  maxDate = new Date().toISOString().split('T')[0];
 
-  activeTab: string = 'All Records';
-  tabs: string[] = [];
-  tableData: any[] = [];
+  // Settlement has fixed columns — no dynamic tab-based columns
+  readonly defaultColumns: string[] = [
+    // '#',
+    'settlementDate',
+    'referenceNumber',
+    'settlementAmount',
+    'partTranType',
+    'transParticular'
+  ];
 
-  displayedColumns: { label: string; field: string; type?: string }[] = [];
-  maxDate = new Date().toISOString().split("T")[0];
-
-  //Single-GL Module Settings
-  defaultColumns: string[] = ['select', 'rrn', 'tranAmount', 'reconDate', 'tranParticular', 'status', 'tranId'];
-  defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate HTTUM', 'Verify HTTUM'];
-  allStatusTabs: string[] = [...this.defaultTabs]
-
-  //Multiple-GL Module Settings
-  multiGLModuleTabs: string[] = ['Variance', 'Reconciliation']
-  varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'sourceVariance', 'destinationVariance', 'netComputedVariance'];
-  reconTabColumns: string[] = ['glName', 'glNumber', 'moduleTypeName'];
-
-  defaultTabsStatus(defaultTabName: string): string {
-    switch (defaultTabName) {
-      case 'All Records': return '*';
-      case 'Matches': return 'Match';
-      case 'Pending': return 'Pending';
-      case 'Manual': return 'Manual';
-      case 'Validate HTTUM': return 'n';
-      case 'Verify HTTUM': return 'y';
-      default: return defaultTabName;
-    }
-  }
-
-  cardList: Card[] = [];
-
-  columnLabelMap: { [key: string]: string } = {
-    rrn: 'RRN',
-    tranAmount: 'Amount',
-    details: 'Details',
-    receiptNo: 'Receipt No',
-    status: 'Status',
-    action: 'Action',
-    select: 'Select',
-    tranId: 'Tran ID',
-    reconDate: 'Recon Date',
-    tranParticular: 'Transaction Particular',
-    exceptionReason: 'Exception Reason',
-    ageInDays: 'Aging',
-    initiationTime: 'Initiation Time',
-    completionTime: 'Completion Time',
+  readonly columnLabelMap: { [key: string]: string } = {
+    transactionType: 'Transaction Type',
+    glAccount: 'GL Account',
+    cardNumber: 'Card Number',
+    settlementDate: 'Settlement Date',
+    referenceNumber: 'Reference Number',
+    settlementAmount: 'Amount',
+    subsidiary: 'Subsidiary',
+    partTranType: 'Tran Type',
+    transParticular: 'Transaction Particular',
   };
 
-  columnTypes: { [key: string]: string } = {
-    reconDate: 'date',
-    tranAmount: 'amount',
-    status: 'badge',
-    select: 'checkbox'
+  readonly columnTypes: { [key: string]: string } = {
+    settlementDate: 'date',
+    settlementAmount: 'amount',
   };
 
-  private readonly moduleCards: Record<string, () => Card[]> = {
-    default: () => [
-      { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
-      { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
-      { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
-      { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' },
-      { title: 'Summary', subTitle: 'Generate Summary Transactions Records Excel', count: this.summary, icon: 'accounts_icon.svg' }
-    ],
-  };
-
-  currentPage = 0;
-  pageSize = 10;
-  totalElements = 0;
-  columnPreferences: any[] = []
-  moduleStatuses: any[] = []
-  columnReference: Record<string, string[]> = {};
-  selectedSource: string | null = null;
-
-  checkedExists: boolean = false;
-  checkExistsDate: string;
-
-
-
-  // Define variables to hold data
-  // reconType: string | undefined;
-  moduleName: string | undefined;
-  reconDate: string | undefined;
+  @ViewChild('settlementTable') settlementTable!: SettlementsDashboardTableComponent;
 
   constructor(
     private router: Router,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
     private reconService: ServiceService,
-    private reconciliationService: ReconService,
     private settlementService: SettlementService,
-    private configService: ConfigshandlerService,
     private tokenStorageService: TokenStorageService,
     private _datePipe: DatePipe,
     private changeDetector: ChangeDetectorRef
@@ -227,845 +124,116 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     super();
   }
 
-  // Add this property at the top of your component class
-  isViewOnlyMode: boolean = false;
-
   ngOnInit(): void {
     this.dateForm = new FormGroup({
-      moduleTypeId: new FormControl("", Validators.required),
-      reconDate: new FormControl("", Validators.required),
-      // reconType: new FormControl("", Validators.required),
-      sessionId: new FormControl("") // optional by default
+      moduleTypeId: new FormControl('', Validators.required),
+      reconDate: new FormControl('', Validators.required),
+      sessionId: new FormControl('')
     });
 
-    this.getModules();
-    this.setDefaultCards();
-    this.setTabs('default');
-    this.updateColumns();
-
-    // Watch for module changes to update session validator dynamically
+    // Dynamically toggle sessionId validator when module changes
     this.dateForm.get('moduleTypeId')?.valueChanges.subscribe((moduleId) => {
       const selectedModule = this.moduleTypes.find(m => m.id === moduleId);
       this.selectedModuleType = selectedModule || null;
 
       if (selectedModule?.hasSessions) {
-        // Add required validator for sessionId
         this.dateForm.get('sessionId')?.setValidators([Validators.required]);
       } else {
-        // Remove validator for sessionId
         this.dateForm.get('sessionId')?.clearValidators();
         this.dateForm.get('sessionId')?.setValue(null);
       }
       this.dateForm.get('sessionId')?.updateValueAndValidity();
     });
 
+    this.buildColumns();
+    this.getModules();
+    this.checkNavigationState();
+  }
+
+  // ─── Navigation State (view-only mode from settlement management) ───────────
+
+  private checkNavigationState(): void {
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras?.state || window.history.state;
 
-    // Check if navigated from settlement management with state data
     if (state?.reconDate && state?.moduleName && state?.navigationId) {
-      console.log('Received navigation state:', state);
-
-      // Enable view-only mode
       this.isViewOnlyMode = true;
-
       this.selectedProcessingDate = state.reconDate;
-      this.currentSelectedDate = state.reconDate;
 
       setTimeout(() => {
-        const matchingModule = this.moduleTypes.find(
-          m => m.name === state.moduleName
-        );
+        const matchingModule = this.moduleTypes.find(m => m.name === state.moduleName);
+        if (!matchingModule) return;
 
-        if (matchingModule) {
-          this.selectedModuleType = matchingModule;
-          this.selectedModuleTypeId = matchingModule.id;
+        this.selectedModuleType = matchingModule;
+        this.selectedModuleTypeId = matchingModule.id;
 
-          this.dateForm.patchValue({
-            reconDate: state.reconDate,
-            moduleTypeId: matchingModule.id,
-            sessionId: state.sessionId || (matchingModule.sessions[0]?.id ?? null)
-          }, { emitEvent: false });
+        this.sessions = matchingModule.hasSessions
+          ? matchingModule.sessions.map(s => ({ id: s.id, sessionName: s.sessionName }))
+          : [];
 
-          // Populate sessions
-          this.sessions = matchingModule.hasSessions ? matchingModule.sessions : [];
+        this.dateForm.patchValue({
+          reconDate: state.reconDate,
+          moduleTypeId: matchingModule.id,
+          sessionId: state.sessionId ?? matchingModule.sessions[0]?.id ?? null
+        }, { emitEvent: false });
 
-          // Disable form controls in view-only mode
-          if (this.isViewOnlyMode) {
-            this.dateForm.disable();
-          }
-
-          // Populate sessions properly
-          if (matchingModule.hasSessions && matchingModule.sessions?.length) {
-            this.sessions = matchingModule.sessions.map(s => ({
-              id: s.id,
-              sessionName: s.sessionName
-            }));
-          } else {
-            this.sessions = [];
-          }
-
-          this.runPostReconLoad();
-        }
+        this.dateForm.disable();
+        this.runPostReconLoad();
       }, 500);
     }
   }
 
-  private distributeCards(): void {
-    // Reset
-    this.parentContainers = [[], [], []];
+  // ─── Module Loading ──────────────────────────────────────────────────────────
 
-    this.cardList.forEach((card, index) => {
-      const columnIndex = index % 3; // round-robin
-      this.parentContainers[columnIndex].push(card);
-    });
-  }
-
-  private normalizeStatus(status: string): string {
-    return status
-      .replace(/S$/, '')
-      .toLowerCase()
-      .replace(/\b\w/g, c => c.toUpperCase());
-  }
-  columnPreferenceData: any;
-
-  async onTabChange(tab: string) {
-    console.log("Changing Tab");
-
-    this.activeTab = tab;
-    this.tableData = [];
-    this.reconTable?.selection.clear();
-    this.currentPage = 0;
-
-    //If Variance is selected while in single-gl Mode
-    if (tab === 'Variance') {
-      this.computeVariance();
-      return;
+  getModules(): void {
+    if (!this.dateForm.get('moduleTypeId')?.value) {
+      this.dateForm.get('moduleTypeId')?.setValue(null);
     }
-
-    this.updateColumns();
-
-    const hasSource = !!this.selectedSource;
-    const hasSearchValue = !!this.currentSearchValue?.trim();
-
-    // If source selected
-    if (hasSource) {
-
-      // If search value also exists → use global search
-      if (hasSearchValue) {
-        this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
-        return;
-      }
-
-      // If only source exists → filter by source
-      await this.getTransactionsBySource(this.activeTab);
-      return;
-    }
-
-    // If no source selected → normal behavior
-    await this.getTransactionsByStatus(this.activeTab);
-    await this.getHTTUMByFlag(this.activeTab);
-
-    this.buildColumnPreferenceData();
-    console.log("columnPreferenceData", this.columnPreferenceData);
-  }
-
-  buildColumnPreferenceData(): any {
-    console.log("ColumnReference", this.columnReference)
-    console.log("Active Tab", this.activeTab)
-    this.columnPreferenceData = {
-      id: this.getCreatedStatusClassificationId(this.activeTab),
-      email: this.tokenStorageService.getUser().email,
-      moduleTypeId: this.selectedModuleTypeId,
-      statusClassificationName: this.activeTab,
-      allColumns: ['select', ...Object.keys(this.tableData[0])],
-      columnPreference: this.columnReference[this.activeTab]
-    }
-  }
-
-  public async runPostReconLoad() {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
-    this.getCheckedExists();
-    this.getTransactionAnalytics();
-
-    // Determine number of GLs in selected module
-    this.selectedModuleType = this.moduleTypes.find(
-      (module: any) => module.id === this.selectedModuleTypeId
-    );
-    console.log("Selected Module:", this.selectedModuleType);
-
-    if (this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances?.length > 1) {
-      console.log("Multi GL Mode")
-      // Show Multi GL Tabs
-      this.moduleMode = 'multi-gl';
-      //Set Multi GL Mode Tabs and select the first Tab
-      this.rebuildTabs()
-      console.log("MULTI-GL TABS:", this.allStatusTabs);
-      this.onMultiGLTabChange(this.allStatusTabs[0]);
-    } else {
-      this.moduleMode = 'single-gl'
-      console.log("Single GL Mode")
-      //Single GL Module
-      await this.getStatus(0, this.pageSize);
-      this.displayedActions = this.actions
-      this.rebuildTabs()
-      await this.getTablePreferences();
-      this.onTabChange(this.allStatusTabs[0]);
-    }
-  }
-
-  selectedModuleFields: string[] = [];
-  //In Multi GL Mode, parse the columns to the method
-  updateColumns(selectedModuleFields?: string[]) {
-
-    this.selectedModuleFields = selectedModuleFields ?? this.columnReference[this.activeTab] ?? this.defaultColumns ?? []
-
-    // Remove 'select' column in view-only mode
-    if (this.isViewOnlyMode) {
-      this.selectedModuleFields = this.selectedModuleFields.filter(field => field !== 'select');
-    }
-
-    console.log('Fields:', this.selectedModuleFields);
-    this.displayedColumns = this.selectedModuleFields.map(field => ({
-      field,
-      label: this.columnLabelMap[field] || this.toTitleCase(field),
-      type: this.columnTypes[field] || 'text'
-    }));
-
-    console.log('Displayed columns:', this.displayedColumns);
-  }
-
-
-  toTitleCase(value: string): string {
-    return value
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase())
-      .trim();
-  }
-
-  // onReconTypeChange(value: string): void {
-  //   this.selectedModuleType = value;
-  // }
-
-  initSettlement(): void {
-  this.isLoading = true;
-
-  const rawDate = this.dateForm.get('reconDate')?.value;
-  const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-  const sessionId = this.dateForm.get('sessionId')?.value;
-
-  console.log('Initiating settlement for date:', rawDate, 'moduleTypeId:', moduleTypeId, 'sessionId:', sessionId);
-
-  const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
-
-  // If module requires sessions, ensure session is selected
-  if (selectedModule?.hasSessions && !sessionId) {
-    this.isLoading = false;
-    this.snackbar.alertError(
-      `This module requires a session. Available sessions: ${selectedModule.sessions
-        .map(s => `${s.id}=${s.sessionName}`)
-        .join(', ')}`
-    );
-    return;
-  }
-
-  const settlementDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
-  const payload: any = {
-    moduleTypeId: Number(moduleTypeId),
-    settlementDate
-  };
-
-  // Add sessionId if module requires it
-  if (selectedModule?.hasSessions && sessionId) {
-    payload.sessionId = Number(sessionId);
-  }
-
-  console.log('Settlement initiation payload:', payload);
-
-  this.settlementService.processSettlement(payload).subscribe({
-    next: (response) => {
-      this.isLoading = false;
-      console.log('Settlement initiation response:', response);
-      this.snackbar.showNotification(
-        response?.message || 'Settlement initiated successfully',
-        'snackbar-success'
-      );
-      this.runPostReconLoad();
-    },
-    error: (err) => {
-      this.isLoading = false;
-      console.error('Settlement initiation error:', err);
-      const message = err?.error?.message || err?.message || 'Failed to initiate settlement';
-      this.snackbar.alertError(message);
-    }
-  });
-}
-
-  getCheckedExists() {
-    this.checkedExists = false;
-
-    const sessionId = this.dateForm.get('sessionId')?.value || this.selectedSessionId;
-
-    let params = new HttpParams()
-      .set('reconDate', this.selectedProcessingDate)
-      .set('moduleTypeId', this.selectedModuleTypeId);
-    if (sessionId && this.selectedModuleType?.hasSessions) {
-      params = params.set('sessionId', sessionId.toString());
-    }
-    console.log('params', params)
-    this.reconService.checkExists(params)
-      .pipe(takeUntil(this.subject))
-      .subscribe({
-        next: (res) => {
-          console.log('checkExists response:', res);
-
-          if (res && res.message && res.message.toLowerCase().includes("true")) {
-            this.checkedExists = true;
-          } else {
-            this.checkedExists = false;
-          }
-        },
-        error: (err) => {
-          console.log("No data", err);
-          this.checkedExists = false;
-        }
-      });
-  }
-
-  getTransactionAnalytics() {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+    this.isLoading = true;
 
     const params = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId);
-    this.reconService.getTransactionAnalytics(params)
-      .pipe(takeUntil(this.subject))
-      .subscribe({
-        next: (res) => {
-          const analytics = res?.entity?.[0];
+      .set('page', 0)
+      .set('size', 1000)
+      .set('sortBy', 'id')
+      .set('direction', 'asc');
 
-          if (!analytics) {
-            this.resetAnalytics();
-            return;
-          }
+    this.reconService.fetchModules(params).subscribe({
+      next: (res: any) => {
+        this.moduleTypes = (res.result?.data || [])
+          .filter((m: any) => m.status === true && m.processType === 'SETTLEMENT')
+          .map((item: any) => ({
+            id: item.id,
+            name: item.moduleName,
+            currency: item.currency,
+            glMaintenances: item.glMaintenances,
+            varianceCheck: item.varianceCheck,
+            hasSessions: !!item.hasSessions,
+            sessions: item.sessions?.map((s: any) => ({
+              id: s.id,
+              sessionName: s.sessionName,
+              sessionOrder: s.sessionOrder
+            })) || []
+          }));
 
-          const distinctStatuses = analytics.distinctStatuses || [];
-
-          this.statuses = distinctStatuses.map((status: string) => {
-            const normalized = this.normalizeStatus(status);
-            return {
-              name: normalized,
-              key: normalized
-            };
-          });
-
-          this.allRecords = analytics.totalCount ?? 0;
-          this.latestStatusBreakdown = analytics.statusBreakdown ?? {};
-
-          this.matchedRecords = analytics.statusBreakdown?.Match?.count || 0;
-          this.manualRecords = analytics.statusBreakdown?.Manual?.count || 0;
-
-          // ALWAYS rebuild cards AFTER analytics arrives
-          this.buildCards();
-        },
-        error: () => {
-          this.resetAnalytics();
-          this.buildCards();
-        }
-      });
-  }
-
-  public resetAnalytics() {
-    this.latestStatusBreakdown = {};
-    this.statuses = [];
-    this.allRecords = 0;
-    this.matchedRecords = 0;
-    this.manualRecords = 0;
-  }
-
-  async getTablePreferences() {
-
-    console.log("allStatusTabs", this.allStatusTabs)
-    try {
-      //Do HTTP Request and await response
-      const response = await firstValueFrom(
-        this.reconciliationService
-          .searchTablePreference({ email: this.tokenStorageService.getUser().email, moduleId: this.selectedModuleTypeId })
-          .pipe(takeUntil(this.subject))
-      )
-
-      //Run on Success
-      this.columnPreferences = response?.result?.content || [];
-      this.columnReference = this.allStatusTabs.reduce(
-        (acc: Record<string, string[]>, statusName: string) => {
-          const pref = this.columnPreferences.find(
-            (p: any) => p.statusClassificationName === statusName
-          );
-          acc[statusName] = pref?.columnPreference ?? this.defaultColumns;
-          return acc;
-        }, {});
-      console.log(" builded  columnReference", this.columnReference)
-    } catch (error) {
-      //Catch Error
-      console.error('Error fetching table preferences details', error);
-      // fallback to defaults
-      this.columnReference = this.allStatusTabs.reduce(
-        (acc: Record<string, string[]>, statusName: string) => {
-          acc[statusName] = this.defaultColumns;
-          return acc;
-        },
-        {}
-      );
-
-      //Run regardless of HTTP success /error
-    } finally {
-
-    }
-  }
-
-  onColumnsChanged(event: any) {
-    const oldColumnRef = { ...this.columnReference }
-    this.columnReference = { ...this.columnReference, [this.activeTab]: [...event] }
-    this.updateColumns()
-    this.buildColumnPreferenceData()
-  }
-
-  async getStatus(page: number, size: number) {
-    if (!this.selectedModuleTypeId) return;
-
-    const params = new HttpParams()
-      .set('page', page.toString())
-      .set('size', size.toString())
-      .set('moduleTypeId', this.selectedModuleTypeId);
-
-    try {
-      const response = await firstValueFrom(
-        this.reconService.fetchStatus(params)
-          .pipe()
-      )
-
-      this.moduleStatuses = response?.entity?.data || [];
-      this.statuses = response?.entity?.data.map((item: any) => {
-        const normalized = this.normalizeStatus(item.statusName);
-        return {
-          name: normalized,
-          key: normalized
-        };
-      });
-      console.log("mmm:", this.moduleStatuses);
-      console.log("Fetched statuses:", this.statuses);
-    } catch (error) {
-      this.statuses = [];
-    }
-  }
-
-  //Fetch Transaction for selected status
-  async getTransactionsByStatus(status: string) {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
-
-    const params = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
-      .set('status', this.defaultTabsStatus(status))
-      .set('page', this.currentPage.toString())
-      .set('size', this.pageSize.toString());
-
-    try {
-      const response = await firstValueFrom(
-        this.reconService.getByStatus(params)
-          .pipe(takeUntil(this.subject))
-      )
-
-      const rows = response?.entity?.content ?? [];
-      this.tableData = rows;
-      this.totalElements = response?.entity?.totalElements ?? 0;
-
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    } finally {
-
-    }
-
-  }
-
-  async getHTTUMByFlag(status: string) {
-    if (!status.includes('HTTUM')) return
-
-    const params = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
-      .set('verifiedFlag', this.defaultTabsStatus(status))
-      .set('page', this.currentPage.toString())
-      .set('size', this.pageSize.toString());
-
-    try {
-      const response = await firstValueFrom(
-        this.reconService.fetchHTTUMTransactions(params)
-          .pipe(takeUntil(this.subject))
-      )
-      const rows = response?.entity?.content ?? [];
-      console.log('httum', rows)
-      this.tableData = rows;
-      this.totalElements = response?.entity?.totalElements ?? 0;
-
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    }
-  }
-
-  async getTransactionsBySource(status: string) {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId || !this.selectedSource) {
-      return;
-    }
-
-    const params = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
-      .set('status', this.defaultTabsStatus(status))
-      .set('sourceType', this.selectedSource)
-      .set('page', this.currentPage.toString())
-      .set('size', this.pageSize.toString());
-
-    try {
-      const response = await firstValueFrom(
-        this.reconService.getBySource(params)
-          .pipe(takeUntil(this.subject))
-      )
-
-      const rows = response?.entity?.content ?? [];
-      console.log('by source', rows)
-      this.tableData = rows;
-      this.totalElements = response?.entity?.totalElements ?? 0;
-
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    } finally {
-
-    }
-
-  }
-
-  updateTable(event: number) {
-    this.getTransactionsByStatus(this.activeTab);
-    this.getHTTUMByFlag(this.activeTab);
-  }
-
-  private buildCards(): void {
-    if (this.latestStatusBreakdown && Object.keys(this.latestStatusBreakdown).length > 0) {
-      this.buildCardsFromAnalytics();
-    } else {
-      this.buildCardsFromStatuses();
-    }
-    this.distributeCards();
-  }
-
-  private buildCardsFromAnalytics(): void {
-    const breakdown = this.latestStatusBreakdown || {};
-
-    const totalCard = {
-      title: 'Total Transactions',
-      subTitle: 'Generate All Transactions Records Excel',
-      count: this.allRecords,
-      icon: 'accounts_icon.svg',
-      statusKey: 'All'
-    };
-
-    const matchCard = {
-      title: 'Matched',
-      subTitle: 'Generate Match Transactions Records Excel',
-      count: this.matchedRecords,
-      icon: 'accounts_icon.svg',
-      statusKey: 'Match'
-    };
-
-    const manualCard = {
-      title: 'Manual',
-      subTitle: 'Generate Manual Transactions Records Excel',
-      count: this.manualRecords,
-      icon: 'accounts_icon.svg',
-      statusKey: 'Manual'
-    };
-
-    const summary = {
-      title: 'Summary',
-      subTitle: 'Generate Summary Transactions Records Excel',
-      count: this.summary,
-      icon: 'accounts_icon.svg',
-    };
-
-    const statusCards = Object.keys(breakdown)
-      .filter(status => status !== 'Match' && status !== 'Manual')
-      .map(statusKey => {
-        const normalizedName = this.normalizeStatus(statusKey);
-
-        return {
-          title: normalizedName,
-          subTitle: `Generate ${normalizedName} Transactions Records Excel`,
-          count: breakdown[statusKey]?.count ?? 0,
-          icon: 'accounts_icon.svg',
-          statusKey
-        };
-      });
-
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
-  }
-
-  private buildCardsFromStatuses(): void {
-    const breakdown = this.latestStatusBreakdown || {};
-
-    const totalCard = {
-      title: 'Total Transactions',
-      subTitle: 'Generate All Transactions Records Excel',
-      count: this.allRecords,
-      icon: 'accounts_icon.svg',
-      statusKey: 'All'
-    };
-
-    const matchCard = {
-      title: 'Matched',
-      subTitle: 'Generate Match Transactions Records Excel',
-      count: this.matchedRecords,
-      icon: 'accounts_icon.svg',
-      statusKey: 'Match'
-    };
-
-    const manualCard = {
-      title: 'Manual',
-      subTitle: 'Generate Manual Transactions Records Excel',
-      count: this.manualRecords,
-      icon: 'accounts_icon.svg',
-      statusKey: 'Manual'
-    };
-
-    const summary = {
-      title: 'Summary',
-      subTitle: 'Generate Summary Transactions Records Excel',
-      count: this.summary,
-      icon: 'accounts_icon.svg',
-    };
-
-    const statusCards = this.statuses
-      .filter(status => status.name !== 'Matched' && status.name !== 'Manual')
-      .map(status => ({
-        title: status.name,
-        subTitle: `Generate ${status.name} Transactions Records Excel`,
-        count: breakdown[status.key]?.count ?? 0,
-        icon: 'accounts_icon.svg',
-        statusKey: status.key
-      }));
-
-    this.cardList = [totalCard, matchCard, ...statusCards, manualCard, summary];
-  }
-
-  onPageChange(event: { pageIndex: number, pageSize: number }): void {
-    console.log('Page changed:', event);
-    this.currentPage = event.pageIndex;
-    this.pageSize = event.pageSize;
-    this.getTransactionsByStatus(this.activeTab);
-    this.getHTTUMByFlag(this.activeTab);
-  }
-
-  handleCardClick(card: Card): void {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      this.snackbar.alertError('Please select module, recon and date first');
-      return;
-    }
-
-    if (card.statusKey) {
-      this.generateExcelReport(card);
-    } else {
-      this.generateSummaryExcelReport(card);
-    }
-  }
-
-  generateExcelReport(card: Card): void {
-    const status = card.statusKey;
-    console.log("Selected status for verification:", status);
-    console.log("Selected date for verification:", this.selectedProcessingDate);
-
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
-      data: {
-        title: `Generate ${status} Transaction Records Excel`,
-        message: `Are you sure you want to generate excel report?`,
-        confirmText: 'Generate',
-        cancelText: 'Cancel',
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        const params = new HttpParams()
-          .set("date", this.selectedProcessingDate)
-          .set("moduleId", this.selectedModuleTypeId)
-          .set("status", status)
-        console.log("Parameters for Excel report generation:", params);
-        this.reconService.generateExcelReport(params).subscribe({
-          next: (res) => {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            const blob: any = new Blob([res.data], {
-              type: "octet/stream",
-            });
-            const url = window.URL.createObjectURL(blob);
-            a.href = url;
-            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-            this.snackbar.showNotification(
-              "Report generated successfully",
-              "snackbar-success"
-            );
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            this.snackbar.showNotification(
-              "Excel File could not be generated",
-              "snackbar-danger"
-            );
-          }
-        });
-      }
-    });
-  }
-
-  generateSummaryExcelReport(card: Card): void {
-    console.log("Selected date for verification:", this.selectedProcessingDate);
-
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      width: '600px',
-      data: {
-        title: `Generate Summary Transaction Records Excel`,
-        message: `Are you sure you want to generate excel report?`,
-        confirmText: 'Generate',
-        cancelText: 'Cancel',
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        const params = new HttpParams()
-          .set("reconDate", this.selectedProcessingDate)
-          .set("moduleTypeId", this.selectedModuleTypeId)
-        console.log("Parameters for Excel report generation:", params);
-        this.reconService.generateSummaryExcelReport(params).subscribe({
-          next: (res) => {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            const blob: any = new Blob([res.data], {
-              type: "octet/stream",
-            });
-            const url = window.URL.createObjectURL(blob);
-            a.href = url;
-            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-            this.snackbar.showNotification(
-              "Report generated successfully",
-              "snackbar-success"
-            );
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            this.snackbar.showNotification(
-              "Excel File could not be generated",
-              "snackbar-danger"
-            );
-          }
-        });
-      }
-    });
-  }
-
-  viewRecords(row: any) {
-    const dialogRef = this.dialog.open(TransactionProfileComponent, {
-      width: '30%',
-      height: '100vh',
-      position: {
-        top: '0',
-        right: '0',
+        this.isLoading = false;
       },
-      panelClass: 'right-side-dialog',
-      data: {
-        ...row
+      error: (err) => {
+        console.error('Error loading modules', err);
+        this.isLoading = false;
       }
-    })
-  }
-
-  setDefaultCards(): void {
-    this.cardList = this.moduleCards['default']();
-    this.distributeCards();
-  }
-
-  setTabs(moduleType: string): void {
-    this.activeTab = this.allStatusTabs[0];
-    this.updateColumns();
-  }
-
-  rebuildTabs() {
-    if (this.selectedModuleType) {
-      if (this.moduleMode === 'single-gl') {
-        const tabs = this.selectedModuleType.varianceCheck ? ['Variance', ...this.defaultTabs] : this.defaultTabs;
-        this.allStatusTabs = [...tabs, ...this.moduleStatuses.map((status: any) => status.statusName)]
-      } else {
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ? ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
-      }
-    }
-    this.changeDetector.detectChanges();
-  }
-
-  public resetUIForNewSelection(): void {
-    this.tableData = [];
-    this.totalElements = 0;
-    this.resetAnalytics()
-  }
-
-  onDateChange(event: any): void {
-    const rawDate = event.target?.value || event.value;
-    if (!rawDate) return;
-
-    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
-    this.resetUIForNewSelection();
-    this.runPostReconLoad();
-  }
-
-  onSessionChange(sessionId: number): void {
-    const selectedModule = this.selectedModuleType;
-    if (!selectedModule?.hasSessions) {
-      return;
-    }
-
-    // Find the selected session details
-    const selectedSession = this.sessions.find(s => s.id === sessionId);
-    this.selectedSessionId = sessionId;
-
-    console.log('Session changed:', {
-      sessionId, sessionName: selectedSession?.sessionName,
-      moduleTypeId: this.selectedModuleTypeId, moduleName: selectedModule?.name
     });
-
-    this.resetUIForNewSelection();
-    this.runPostReconLoad();
   }
 
-  onModuleTypeChange(moduleTypeId: number) {
+  // ─── Form Change Handlers ────────────────────────────────────────────────────
+
+  onModuleTypeChange(moduleTypeId: number): void {
     this.selectedModuleTypeId = moduleTypeId;
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
     this.selectedModuleType = selectedModule;
-    this.moduleTypeName = selectedModule?.name || '';
 
-    // Reset selectedSessionId when module changes
     this.selectedSessionId = 0;
-
-    // Handle sessions
     this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
+
     if (selectedModule?.hasSessions && this.sessions.length) {
       const firstSessionId = this.sessions[0].id;
       this.dateForm.get('sessionId')?.setValue(firstSessionId);
@@ -1074,26 +242,208 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     } else {
       this.dateForm.get('sessionId')?.setValue(null);
       this.dateForm.get('sessionId')?.clearValidators();
-      this.selectedSessionId = 0;
     }
     this.dateForm.get('sessionId')?.updateValueAndValidity();
 
-    this.resetUIForNewSelection();
+    this.resetTable();
     this.runPostReconLoad();
   }
 
-  getCreatedStatusClassificationId(statusName: string): number | null {
-    const status = this.columnPreferences.find((status: any) => status.statusClassificationName === statusName)
-    return status?.id ?? null
+  onSessionChange(sessionId: number): void {
+    if (!this.selectedModuleType?.hasSessions) return;
+    this.selectedSessionId = sessionId;
+    this.resetTable();
+    this.runPostReconLoad();
+  }
+
+  onDateChange(event: any): void {
+    const rawDate = event.target?.value || event.value;
+    if (!rawDate) return;
+    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
+    this.resetTable();
+    this.runPostReconLoad();
+  }
+
+  // ─── Settlement Initiation ───────────────────────────────────────────────────
+
+  initSettlement(): void {
+    if (this.isSettlementDisabled) {
+    this.snackbar.alertError(
+      'Settlement has already been processed for this date. You cannot initiate again.'
+    );
+    return;
+  }
+    this.isLoading = true;
+
+    const rawDate = this.dateForm.get('reconDate')?.value;
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+    const sessionId = this.dateForm.get('sessionId')?.value;
+    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+
+    if (selectedModule?.hasSessions && !sessionId) {
+      this.isLoading = false;
+      this.snackbar.alertError(
+        `This module requires a session. Available sessions: ${selectedModule.sessions
+          .map(s => `${s.id}=${s.sessionName}`)
+          .join(', ')}`
+      );
+      return;
+    }
+
+    const settlementDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    const payload: any = { moduleTypeId: Number(moduleTypeId), settlementDate };
+
+    if (selectedModule?.hasSessions && sessionId) {
+      payload.sessionId = Number(sessionId);
+    }
+
+    this.settlementService.processSettlement(payload).subscribe({
+      next: (response) => {
+        this.isLoading = false;
+        this.snackbar.showNotification(
+          response?.message || 'Settlement initiated successfully',
+          'snackbar-success'
+        );
+        this.runPostReconLoad();
+      },
+      error: (err) => {
+        this.isLoading = false;
+        const message = err?.error?.message || err?.message || 'Failed to initiate settlement';
+        this.snackbar.alertError(message);
+      }
+    });
+  }
+
+  // ─── Data Loading ────────────────────────────────────────────────────────────
+
+  public runPostReconLoad(): void {
+    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+
+    this.selectedModuleType = this.moduleTypes.find(m => m.id === this.selectedModuleTypeId) ?? null;
+    this.buildColumns();
+    this.getSettlementTransactions();
+  }
+
+  async getSettlementTransactions(): Promise<void> {
+  if (!this.selectedProcessingDate || !this.selectedModuleTypeId) return;
+
+  this.isLoading = true;
+  try {
+    const response = await firstValueFrom(
+      this.settlementService.getSettlementTransactions({
+        moduleTypeId: this.selectedModuleTypeId,
+        settlementDate: this.selectedProcessingDate,
+        page: this.currentPage,
+        size: this.pageSize,
+      }).pipe(takeUntil(this.subject))
+    );
+
+    // Add row numbering
+    const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
+      ...item,
+      number: index + 1 + this.currentPage * this.pageSize, // handles pagination correctly
+    }));
+
+    this.tableData = {
+      ...response,
+      content: contentWithNumbers
+    };
+
+    // Disable settlement if there is already data
+    this.isSettlementDisabled = !!this.tableData.content?.length;
+  } catch (error) {
+    console.error('Error fetching settlement transactions:', error);
+    this.tableData = { content: [], totalElements: 0, size: this.pageSize, number: 0 };
+    this.isSettlementDisabled = false;
+  } finally {
+    this.isLoading = false;
+  }
+}
+
+  onPageChange(event: { pageIndex: number; pageSize: number }): void {
+    this.currentPage = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.getSettlementTransactions();
+  }
+
+  // ─── Columns ─────────────────────────────────────────────────────────────────
+
+ buildColumns(): void {
+  this.displayedColumns = [
+    { field: 'number', label: '#', type: 'number' }, // numbering column
+    ...this.defaultColumns.map(field => ({
+      field,
+      label: this.columnLabelMap[field] || this.toTitleCase(field),
+      type: this.columnTypes[field] || 'text'
+    }))
+  ];
+}
+
+  toTitleCase(value: string): string {
+    return value
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/^./, str => str.toUpperCase())
+      .trim();
+  }
+
+  // ─── Download ────────────────────────────────────────────────────────────────
+
+downloadTransactions(): void {
+  if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
+    this.snackbar.alertError('Please select a module type and date first');
+    return;
+  }
+
+  this.isDownloading = true;
+
+  this.settlementService.downloadTransactions({
+    moduleTypeId: this.selectedModuleTypeId,
+    settlementDate: this.selectedProcessingDate,
+  }).subscribe({
+    next: (blob: Blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      // Save as .xlsm now
+      a.download = `${this.getSelectedModuleName()}_Settlement_Transactions_${this.selectedProcessingDate}.xlsm`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      this.isDownloading = false;
+      this.snackbar.showNotification('Transactions downloaded successfully', 'snackbar-success');
+    },
+    error: (err) => {
+      this.isDownloading = false;
+      this.snackbar.alertError(err?.error?.message || 'Failed to download transactions');
+    }
+  });
+}
+
+   viewRecord(row: any) {
+      const dialogRef = this.dialog.open(SettlementProfileComponent, {
+        width: '30%',
+        height: '100vh',
+        position: {
+          top: '0',
+          right: '0',
+        },
+        panelClass: 'right-side-dialog',
+        data: row,
+      })
+    }
+
+  // ─── Utilities ───────────────────────────────────────────────────────────────
+
+  private resetTable(): void {
+    this.tableData = null;
+    this.currentPage = 0;
   }
 
   getSelectedModuleName(): string {
     const selectedId = this.dateForm.get('moduleTypeId')?.value;
     const module = this.moduleTypes.find(m => m.id === selectedId);
-
-    if (!module) return '';
-
-    return module.name.replace(/\s+/g, '_')
+    return module ? module.name.replace(/\s+/g, '_') : '';
   }
 
   getPageTitle(): string {
@@ -1102,240 +452,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   getTableSubtitle(): string {
-    return `${this.activeTab}`;
+    return 'Settlement Transactions';
   }
-
-  getTabIcon(tab: string): string {
-    const iconMap: { [key: string]: string } = {
-      'All Records': 'records.svg',
-      'Exceptions': 'exceptions.svg',
-      'Matches': 'matched.svg',
-      'Auto Reversal': 'reversals.svg',
-      'Pending': 'transaction.svg',
-    };
-    return iconMap[tab] || 'exceptions.svg';
-  }
-
-  getModules(): void {
-    //Reset ID if empty
-    if (this.moduleTypeName === '') {
-      this.dateForm.get('moduleTypeId')?.setValue(null);
-    }
-    this.isLoading = true;
-
-    const params = new HttpParams()
-      .set('page', 0)
-      .set('size', 1000)
-      .set('sortBy', "id")
-      .set('direction', "asc");
-    this.reconService
-      .fetchModules(params)
-      .subscribe({
-        next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true && module.processType === 'SETTLEMENT')
-            .map((item: any) => ({
-              id: item.id,
-              name: item.moduleName,
-              currency: item.currency,
-              glMaintenances: item.glMaintenances,
-              varianceCheck: item.varianceCheck,
-              hasSessions: !!item.hasSessions,
-              sessions: item.sessions?.map((s: any) => ({
-                id: s.id,
-                sessionName: s.sessionName,
-                sessionOrder: s.sessionOrder
-              })) || []
-            }));
-
-          console.log('Fetched modules:', this.moduleTypes);
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Error loading modules', err);
-          this.isLoading = false;
-        }
-      });
-  }
-
-  updateSearch(event: any[], status: string) {
-    const [page, size, value] = event;
-    this.currentSearchValue = value?.trim() || '';
-    this.searchGen(page, size, this.currentSearchValue, status);
-  }
-
-  searchGen(page, size, value: string, status) {
-    const params = new HttpParams()
-      .set("date", this.selectedProcessingDate)
-      .set("moduleId", this.selectedModuleTypeId)
-      .set("status", this.defaultTabsStatus(status))
-      .set('source', this.selectedSource)
-      .set("search", value)
-      .set("page", page)
-      .set("size", size)
-    this.reconService
-      .globalSearch(params)
-      .subscribe({
-        next: (res) => {
-          console.log("search data", res)
-          this.isLoading = false;
-          const rows = res?.entity?.data ?? [];
-          console.log("search rows", rows)
-          this.tableData = rows;
-        },
-      });
-  }
-
-  onSourceFilterChange(source: string | null) {
-    this.selectedSource = source;
-
-    // If cleared (All records selected)
-    if (!source) {
-      this.currentSearchValue = '';
-      this.getTransactionsByStatus(this.activeTab);
-      this.getHTTUMByFlag(this.activeTab);
-      return;
-    }
-
-    // Required filters check
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
-
-    const hasSearchValue = !!this.currentSearchValue?.trim();
-
-    if (hasSearchValue) {
-      this.searchGen(0, this.pageSize, this.currentSearchValue, this.activeTab);
-    } else {
-      this.getTransactionsBySource(this.activeTab);
-    }
-  }
-
-
-  //MODULE WITH MULTIPLE GLs
-  getMultiGLPageTitle(): string {
-    if (this.selectedMultiGLTab === 'Variance') {
-      return 'Variance Details';
-    } else {
-      return 'GL Settlement'
-    }
-  }
-
-  getMultiGLTableSubtitle(): string {
-    if (this.selectedMultiGLTab === 'Variance') {
-      return `${this.selectedModuleType?.currency}`
-    } else {
-      return `"General Ledgers"`;
-    }
-  }
-
-  onMultiGLPageChange(event: { pageIndex: number, pageSize: number }): void {
-    this.currentPage = event.pageIndex;
-    this.pageSize = event.pageSize;
-    this.getMultiGLData();
-  }
-
-  getMultiGLData() {
-    if (this.selectedMultiGLTab === 'Variance') {
-      this.computeVariance();
-    } else {
-      this.getModuleGLs();
-    }
-  }
-
-
-  selectedMultiGLTab: string = 'Variance';
-  onMultiGLTabChange(tab: string) {
-    this.selectedMultiGLTab = tab;
-    console.log("selectedMultiGLTab", this.selectedMultiGLTab);
-    if (this.selectedMultiGLTab === 'Variance') {
-      this.computeVariance();
-    } else {
-      this.getModuleGLs();
-    }
-  }
-
-  //Variance Details
-  async computeVariance() {
-
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
-    //Create Variance Table Columns
-    this.updateColumns(this.varianceTabColumns)
-    this.displayedActions = []
-    const params = {
-      moduleTypeId: this.selectedModuleTypeId,
-      date: this.selectedProcessingDate,
-    };
-
-    try {
-      const response = await firstValueFrom(
-        this.reconService.computeVariance(params)
-          .pipe(takeUntil(this.subject))
-      )
-
-      const rows = response?.entity ?? [];
-      this.tableData = rows;
-      this.totalElements = response?.entity?.totalElements ?? 0;
-
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    } finally {
-    }
-
-  }
-
-  //Fetch List of GLs with recon summary
-  async getModuleGLs() {
-    if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
-      return;
-    }
-    this.updateColumns(this.reconTabColumns)
-    this.displayedActions = this.glTableActions
-
-    const params = new HttpParams()
-      .set('date', this.selectedProcessingDate)
-      .set('moduleId', this.selectedModuleTypeId)
-      .set('status', '*')
-      .set('page', this.currentPage.toString())
-      .set('size', this.pageSize.toString());
-
-    try {
-      const response = await firstValueFrom(
-        this.reconService.getByStatus(params)
-          .pipe(takeUntil(this.subject))
-      )
-
-      const rows = response?.entity?.content ?? [];
-      this.tableData = rows;
-      this.totalElements = response?.entity?.totalElements ?? 0;
-
-    } catch (error) {
-      console.error("Error", error);
-      this.isLoading = false;
-    } finally {
-
-    }
-  }
-
-  //Route User to GL Settlement Analytics Page
-  viewGLReconDetails(row: any) {
-    const navExtras: NavigationExtras = {
-      queryParams: {
-        moduleTypeId: this.selectedModuleType?.id,
-        moduleTypeName: this.selectedModuleType?.name,
-        glId: row?.glId,
-        glName: row?.glName,
-        date: this.selectedProcessingDate
-      }
-    }
-    this.router.navigate(['users/gl-analytics', navExtras])
-  }
-
-  multiGLMode(): boolean {
-    return this.selectedModuleType && Array.isArray(this.selectedModuleType?.glMaintenances) && this.selectedModuleType?.glMaintenances.length > 1
-  }
-
-
 }

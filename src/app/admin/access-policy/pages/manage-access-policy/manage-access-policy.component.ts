@@ -55,7 +55,7 @@ export class ManageAccessPolicyComponent {
       id: [''],
       accessPolicyName: ['', [Validators.required]],
       accessPolicyDescription: ['', [Validators.required]],
-      moduleTypeIds: [[], [Validators.required]],
+      moduleTypeIds: [[], ],
       allModules: [false, [Validators.required]],
       permissionIds: [[], [Validators.required]],
       allPermissions: [false, [Validators.required]],
@@ -99,7 +99,7 @@ export class ManageAccessPolicyComponent {
   searchPermissions(searchTerm?: string) {
     this.permissionSearch = searchTerm
     console.log('Searching permissions with term:', searchTerm);
-
+    this.loading=true
     const params = {
       pageNumber: this.page,
       pageSize: this.size,
@@ -130,7 +130,7 @@ export class ManageAccessPolicyComponent {
 
   //Search Modules
   searchModuleTypes(searchTerm?: string) {
-    console.log('Searching module types with term:', searchTerm);
+    this.loading=true
     const params = {
       page: this.page,
       size: this.size,
@@ -169,6 +169,7 @@ export class ManageAccessPolicyComponent {
     this.accessPolicyService.getAccessPolicy({ policyId: id }, true).subscribe({
 
       next: (response) => {
+        this.loading=false
         console.log("Access Policy Response", response);
         this.accessPolicy = response?.result
         this.selectedPermissions = (this.accessPolicy?.permissions || []).map((permisssion: any) => permisssion.id).map(String)
@@ -200,44 +201,41 @@ export class ManageAccessPolicyComponent {
     this.accessPolicyForm.get('moduleTypeIds')?.setValue(Array.from(this.selectedModuleIds));
   }
 
-  onModuleSelectionChange(event: MatSelectChange) {
-    const values: string[] = event.value;
-    console.log("onModuleSelectionChange", values);
-    if (values.includes('__all__')) {
-      console.log("Returning from onModuleSelectionChange");
-      return; // handled by toggleSelectAll
-    }
+onModuleSelectionChange(event: MatSelectChange) {
+  const values: string[] = event.value;
+  this.selectedModuleIds = new Set(values);
+  this.accessPolicyForm.get('moduleTypeIds')?.setValue(values);
+  this.isAllSelected = values.length === this.filteredModuleTypes.length;
+}
 
-    this.selectedModuleIds = new Set(values);
-    this.accessPolicyForm.get('moduleTypeIds')?.setValue(values)
+toggleSelectAll() {
+  
+  console.log("isAllSelected", this.isAllSelected);
+  if (this.isAllSelected) {
+    console.log("Deselecting....")
+    // Deselect everything
+    this.selectedModuleIds.clear();
+    this.accessPolicyForm.get('moduleTypeIds')?.setValue([]);
     this.isAllSelected = false;
-  }
+  } else {
+    console.log("Selecting...")
+    // Select all (ONLY real IDs)
 
-  toggleSelectAll() {
-    if (this.isAllSelected) {
-      // Deselect everything
-      this.isAllSelected = false;
-      this.selectedModuleIds.clear();
-      this.accessPolicyForm.get('moduleTypeIds')?.setValue([]);
-      this.cdr.detectChanges()
-    } else {
-      // Select all
-      this.isAllSelected = true;
-      const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
-      this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
-      this.accessPolicyForm.get('moduleTypeIds')?.setValue(allIds);
-    }
+    const allIds = this.filteredModuleTypes.map(m => m.id);
+    this.selectedModuleIds = new Set(allIds);
+    this.accessPolicyForm.get('moduleTypeIds')?.setValue(allIds);
+    this.isAllSelected = true;
   }
-
+}
 
   // Call this after backend returns new results while isAllSelected is true
-  patchNewModulesIfAllSelected() {
-    if (!this.isAllSelected) return;
+patchNewModulesIfAllSelected() {
+  if (!this.isAllSelected) return;
 
-    const allIds = ['__all__', ...this.filteredModuleTypes.map(m => m.id)];
-    this.accessPolicyForm.get('moduleTypeIds')?.setValue(allIds);
-    this.selectedModuleIds = new Set(this.filteredModuleTypes.map(m => m.id));
-  }
+  const allIds = this.filteredModuleTypes.map(m => m.id);
+  this.accessPolicyForm.get('moduleTypeIds')?.setValue(allIds);
+  this.selectedModuleIds = new Set(allIds);
+}
 
   onPanelOpen(isOpen: boolean) {
     if (isOpen && this.isAllSelected) {

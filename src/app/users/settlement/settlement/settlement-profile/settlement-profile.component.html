@@ -1,0 +1,101 @@
+<div class="wrapper w-full h-full px-4 py-3 bg-[#ecf0f4]">
+  <div class="transaction-container w-full flex flex-col gap-11">
+    <!-- Header -->
+    <div class="transaction-header w-full flex justify-between">
+      <div class="banner-text flex flex-col">
+        <div class="banner-title">Transaction Profile</div>
+        <div class="banner-description">View Transaction Profile</div>
+      </div>
+      <div class="banner-buttons">
+        <button (click)="close()" class="text-gray-400 hover:text-gray-600 transition">
+          <mat-icon class="text-2xl">close</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Body -->
+    <div class="transaction-main-body w-full flex border rounded-xl bg-white !border-[#2A5CAA] px-4 py-4">
+      <div class="left-side w-7/12 flex flex-col gap-2">
+        <!-- RRN -->
+        <div class="detail !gap-0">
+          <div class="key !text-xs !text-[#000] font-semibold">Reference Number:</div>
+          <button
+            type="button"
+            (click)="copyRRN(transactionData?.rrn)"
+            class="group flex items-center !gap-0.5 w-fit px-0.5 !text-xs !text-[#2A5CAA] !font-semibold active:scale-95 transition"
+          >
+            <span class="select-all">{{ transactionData?.rrn }}</span>
+            <mat-icon class="text-[16px] !font-semibold group-hover:opacity-100 transition">content_copy</mat-icon>
+          </button>
+        </div>
+
+        <!-- Amount -->
+        <div class="detail">
+          <div class="key text-xs text-[#000] font-semibold">Amount:</div>
+          <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.tranAmount }}</div>
+        </div>
+
+        <!-- Tran Date -->
+        <div class="detail">
+          <div class="key text-xs text-[#000] font-semibold">Tran Date:</div>
+          <div class="value !text-xs !text-[#000] !font-normal">{{ formatDate(transactionData?.tranDate) }}</div>
+        </div>
+
+        <!-- Module Type -->
+        <div class="detail">
+          <div class="key text-xs text-[#000] font-semibold">Module type:</div>
+          <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.moduleType}}</div>
+        </div>
+      </div>
+
+      <div class="right-side w-5/12">
+        <div class="flex flex-col gap-2 ml-auto">
+          <div class="detail mb-2">
+            <div class="key text-xs text-[#000] font-semibold">Tran Type:</div>
+            <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.status }}</div>
+          </div>
+          <div class="detail">
+            <div class="key text-xs text-[#000] font-semibold">Tran Type:</div>
+            <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.tranType }}</div>
+          </div>
+          <div class="detail">
+            <div class="key text-xs text-[#000] font-semibold">Value Date:</div>
+            <div class="value !text-xs !text-[#000] !font-normal">{{ formatDate(transactionData?.valueDate) }}</div>
+          </div>
+          <div class="detail">
+            <div class="key text-xs text-[#000] font-semibold">Gl Account:</div>
+            <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.glName }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Additional Details -->
+    <div class="transaction-additional-details flex flex-col gap-3">
+      <div class="transaction-big-details border rounded-xl bg-white !border-[#2A5CAA] px-4 py-4 flex flex-col gap-3">
+        <div class="subheader w-full border-b pb-2 !text-sm font-bold !text-[#2A5CAA]">Additional Details</div>
+        
+        <div class="detail">
+          <div class="key text-xs text-[#000] font-semibold">Tran Particular:</div>
+          <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.tranParticular }}</div>
+        </div>
+        <div class="detail">
+          <div class="key text-xs text-[#000] font-semibold">GL Number:</div>
+          <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.glAccount }}</div>
+        </div>
+        <div class="detail">
+          <div class="key text-xs text-[#000] font-semibold">Card Number:</div>
+          <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.cardNumber }}</div>
+        </div>
+        <div class="detail" *ngIf="transactionData?.subsidiary">
+          <div class="key text-xs text-[#000] font-semibold">Subsidiary:</div>
+          <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.subsidiary }}</div>
+        </div>
+        <div class="detail" *ngIf="transactionData?.terminalNumber">
+          <div class="key text-xs text-[#000] font-semibold">Terminal:</div>
+          <div class="value !text-xs !text-[#000] !font-normal">{{ transactionData?.terminalNumber }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

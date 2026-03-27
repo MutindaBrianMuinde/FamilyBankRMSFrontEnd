@@ -24,6 +24,10 @@ const routes: Routes = [
     component: ReconciliationDashboardComponent,
   },
   {
+    path: "reconciliation-dashboard/gl-reconciliation-analytics",
+    component: ReconciliationDashboardComponent,
+  },
+  {
     path: "view-recon",
     canActivate: [AuthGuard],
     data: { permissions: [

@@ -4,7 +4,9 @@ import { SettlementDashboardComponent } from "./settlement/settlement-dashboard/
 
 @NgModule({
     declarations: [
-        SettlementDashboardComponent
+        SettlementDashboardComponent,
+        
+        
     ],
     imports: [
         SettlementRoutingModule

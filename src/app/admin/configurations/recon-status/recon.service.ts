@@ -209,15 +209,33 @@ export class ReconService {
   //   );
   // }
 
+deleteStatusCondition(id: number, moduleTypeId: number): Observable<void> {
+  console.log('Deleting status condition ID:', id);
 
-  deleteStatusCondition(id: number): Observable<void> {
-    console.log('Deleting status condition ID:', id);
+  return this.http.delete<void>(
+    `${this.reconStatusUrl}/permanent-delete`,
+    { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }
+  );
+}
 
-    return this.http.delete<void>(
-      `${this.reconStatusUrl}/permanent-delete`,
-      { params: { id: id.toString() } }
-    );
-  }
+deleteStatus(id: number, moduleTypeId: number): Observable<void> {
+  console.log('Soft deleting status condition ID:', id);
+
+  return this.http.put<void>(
+    `${this.reconStatusUrl}/soft-delete`,
+    null,                          
+    { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }  
+  );
+}
+
+restoreStatus(id: number, moduleTypeId: number): Observable<void> {
+  console.log('Restoring status condition ID:', id);
+
+  return this.http.put<void>(
+    `${this.reconStatusUrl}/restore`, null,
+    { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }
+  );
+}
 
 
   getReconsByModuleType(page: number, size: number, moduleTypeId: number): Observable<any[]> {

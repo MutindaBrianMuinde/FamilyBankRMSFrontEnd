@@ -4,14 +4,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, Subject } from 'rxjs';
-import {
-  takeUntil, finalize, debounceTime,
-  distinctUntilChanged, map, startWith
-} from 'rxjs/operators';
+import { takeUntil, finalize, debounceTime, distinctUntilChanged, map, startWith } from 'rxjs/operators';
+import { SettlementService } from '../../../services/settlement-service';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
-import { SettlementService } from '../../../services/settlement-service';
 
 interface LookupItem {
   id: number;
@@ -24,15 +21,9 @@ interface ModuleType {
   name: string;
 }
 
-interface RateCode {
-  id: number;
-  name: string;
-}
-
-// Each agent account option maps to its own form control
 export interface AgentAccountOption {
-  value: string;  
-  label: string;   
+  value: string;    
+  label: string;     
   controlName: string; 
 }
 
@@ -45,14 +36,13 @@ export interface AgentAccountOption {
 export class AddBranchesComponent implements OnInit, OnDestroy {
 
   branchForm!: FormGroup;
-  loading = false;
-  loadingModuleTypes = false;
-  loadingRateCodes = false;
-  uploadingFile = false;
+  loading             = false;
+  loadingModuleTypes  = false;
+  uploadingFile       = false;
   downloadingTemplate = false;
-  templateDownloaded = false;
-  showBulkUpload = false;
-  currentUploadStep = 1;
+  templateDownloaded  = false;
+  showBulkUpload      = false;
+  currentUploadStep   = 1;
   selectedFile: File | null = null;
 
   mode: 'create' | 'edit' | 'view' = 'create';
@@ -60,13 +50,12 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   // Lookup data
-  moduleTypes: ModuleType[] = [];
-  rateCodes: RateCode[] = [];
-  currencies: LookupItem[] = [];
+  moduleTypes:  ModuleType[] = [];
+  currencies:   LookupItem[] = [];
   subsidiaries: LookupItem[] = [];
 
   // Autocomplete observables
-  filteredCurrencies!: Observable<LookupItem[]>;
+  filteredCurrencies!:   Observable<LookupItem[]>;
   filteredSubsidiaries!: Observable<LookupItem[]>;
 
   branchTypes = [
@@ -77,11 +66,12 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
   agentAccountOptions: AgentAccountOption[] = [
     { value: 'COMMISSION_ACCOUNT', label: 'Commission Account', controlName: 'commissionAccount' },
     { value: 'SETTLEMENT_ACCOUNT', label: 'Settlement Account', controlName: 'settlementAccount' },
-    { value: 'FX_GAIN_ACCOUNT',    label: 'FX Gain Account',    controlName: 'fxGainAccount'    },
+    { value: 'FX_GAIN_ACCOUNT',    label: 'FX Gain Account',    controlName: 'fxgainAccount'     },
+    { value: 'SHARED_ACCOUNT',     label: 'Shared Account',     controlName: 'sharedAccount'     },
   ];
 
-  // Tracks which account types are currently selected in the multi-select
-  selectedAccountTypes: string[] = [];
+  // Bound to [formControlName] on the account number input
+  selectedAccountControlName: string = '';
 
   constructor(
     private fb: FormBuilder,
@@ -99,49 +89,36 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     this.setupAutocomplete();
     this.loadLookupData();
 
-    const modeParam = this.route.snapshot.paramMap.get('mode');
-    const idParam   = this.route.snapshot.paramMap.get('id');
+  const url = this.router.url;
 
-    const navState   = this.router.getCurrentNavigation()?.extras.state || history.state;
-    const branchData = navState?.['branch'];
-
-    if (modeParam === 'edit' && idParam) {
-      this.mode     = 'edit';
-      this.branchId = +idParam;
-      branchData ? this.populateForm(branchData) : this.loadBranch(this.branchId);
-
-    } else if (modeParam === 'view' && idParam) {
-      this.mode     = 'view';
-      this.branchId = +idParam;
-      branchData ? this.populateForm(branchData) : this.loadBranch(this.branchId);
-      this.branchForm.disable();
-
+    if (url.includes('/view/')) {
+      this.mode = 'view';
+    } else if (url.includes('/edit/')) {
+      this.mode = 'edit';
     } else {
       this.mode = 'create';
     }
 
-    this.branchForm.get('specialRate')!.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(enabled => {
-        const ctrl = this.branchForm.get('specialRateValue')!;
-        if (enabled) {
-          ctrl.setValidators([Validators.required]);
-        } else {
-          ctrl.clearValidators();
-          ctrl.reset();
-        }
-        ctrl.updateValueAndValidity();
-      });
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.branchId = +id;
+      this.loadBranch(this.branchId);
+    }
 
-    this.branchForm.get('sharedAccount')!.valueChanges
+    if (this.mode === 'view') {
+      // this.disableAllForms();
+    }
+  
+
+    this.branchForm.get('isSpecialRate')!.valueChanges
       .pipe(takeUntil(this.destroy$))
-      .subscribe(enabled => {
-        const ctrl = this.branchForm.get('sharedAccountNumber')!;
-        if (enabled) {
+      .subscribe(val => {
+        const ctrl = this.branchForm.get('specialRateCode')!;
+        if (val === 'Y') {
           ctrl.setValidators([Validators.required]);
         } else {
           ctrl.clearValidators();
-          ctrl.reset();
+          ctrl.reset('');
         }
         ctrl.updateValueAndValidity();
       });
@@ -155,66 +132,49 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
 
   private createBranchForm(): FormGroup {
     return this.fb.group({
-      // Core
-      branchName: ['', [Validators.required, Validators.maxLength(100)]],
-      branchCode: ['', [Validators.required, Validators.maxLength(50)]],
-      agentCode:  [''],
-      type:       ['', Validators.required],
-
-      // Lookup (autocomplete)
-      currencyId:       [null, Validators.required],
-      currencySearch:   ['',   Validators.required],
+      name:             ['', [Validators.required, Validators.maxLength(100)]],
+      branchCode:       ['', [Validators.required, Validators.maxLength(50)]],
+      legacyCode:       [''],
+      type:             ['', Validators.required],
+      currency:         ['', Validators.required],
+      currencySearch:   ['', Validators.required],
       subsidiaryId:     [null, Validators.required],
       subsidiarySearch: ['',   Validators.required],
-
-      // Lookup (mat-select)
-      moduleTypeId: [null, Validators.required],
-      rateCodeId:   [null, Validators.required],
-
+      moduleTypeId:     [null, Validators.required],
       commissionAccount: [''],
       settlementAccount: [''],
-      fxGainAccount:     [''],
-      agentAccountType: [''],
-
-      specialRate:          [false],
-      specialRateValue:     [''],    
-      sharedAccount:        [false],
-      sharedAccountNumber:  [''],   
-      status: [true],
+      fxgainAccount:     [''],
+      sharedAccount:     [''],
+      isSpecialRate:      ['N'], 
+      isSpecialRateCheck: [false], 
+      specialRateCode:    [''],
     });
   }
 
 
   private setupAutocomplete(): void {
     this.filteredCurrencies = this.branchForm.get('currencySearch')!.valueChanges.pipe(
-      startWith(''),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filter(value || '', this.currencies))
+      startWith(''), debounceTime(300), distinctUntilChanged(),
+      map(v => this._filter(v || '', this.currencies))
     );
-
     this.filteredSubsidiaries = this.branchForm.get('subsidiarySearch')!.valueChanges.pipe(
-      startWith(''),
-      debounceTime(300),
-      distinctUntilChanged(),
-      map(value => this._filter(value || '', this.subsidiaries))
+      startWith(''), debounceTime(300), distinctUntilChanged(),
+      map(v => this._filter(v || '', this.subsidiaries))
     );
   }
 
   private _filter(value: string, list: LookupItem[]): LookupItem[] {
     if (typeof value !== 'string') return list;
     const term = value.toLowerCase();
-    return list.filter(item =>
-      item.name.toLowerCase().includes(term) ||
-      (item.code && item.code.toLowerCase().includes(term))
+    return list.filter(i =>
+      i.name.toLowerCase().includes(term) ||
+      (i.code && i.code.toLowerCase().includes(term))
     );
   }
 
-  //Lookup Loaders 
 
   private loadLookupData(): void {
     this.loadModuleTypes();
-    this.loadRateCodes();
     this.loadCurrencies();
     this.loadSubsidiaries();
   }
@@ -230,17 +190,6 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadRateCodes(): void {
-    this.loadingRateCodes = true;
-    this.settlementService.getAllRateCodes(0, 1000).pipe(
-      finalize(() => this.loadingRateCodes = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: res => this.rateCodes = res?.content || res || [],
-      error: ()  => this.showError('Failed to load rate codes'),
-    });
-  }
-
   private loadCurrencies(): void {
     this.configService.getAllCurrencies(0, 100, 'currencyName', 'asc').pipe(
       takeUntil(this.destroy$)
@@ -248,11 +197,7 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       next: response => {
         const data = response.result?.data || response;
         this.currencies = Array.isArray(data)
-          ? data.map((item: any) => ({
-              id: item.id,
-              name: item.currencyName,
-              code: item.currencyCode,
-            }))
+          ? data.map((i: any) => ({ id: i.id, name: i.currencyName, code: i.currencyCode }))
           : [];
       },
       error: () => this.showError('Failed to load currencies'),
@@ -266,175 +211,162 @@ export class AddBranchesComponent implements OnInit, OnDestroy {
       next: response => {
         const data = response.result?.data || response;
         this.subsidiaries = Array.isArray(data)
-          ? data
-              .filter((item: any) => item.status === true)
-              .map((item: any) => ({
-                id:   item.subsidiaryId   || item.id,
-                name: item.subsidiaryName || item.name,
-                code: item.subsidiaryCode || item.code,
-              }))
+          ? data.filter((i: any) => i.status === true).map((i: any) => ({
+              id:   i.subsidiaryId   || i.id,
+              name: i.subsidiaryName || i.name,
+              code: i.subsidiaryCode || i.code,
+            }))
           : [];
       },
       error: () => this.showError('Failed to load subsidiaries'),
     });
   }
 
-  //Autocomplete Selection Handlers 
 
   onCurrencySelected(event: any): void {
-    const currency = event.option.value as LookupItem;
+    const c = event.option.value as LookupItem;
     this.branchForm.patchValue({
-      currencyId:     currency.id,
-      currencySearch: `${currency.name}${currency.code ? ' (' + currency.code + ')' : ''}`,
+      currency:       c.code || c.name,
+      currencySearch: `${c.name}${c.code ? ' (' + c.code + ')' : ''}`,
     });
   }
 
   onSubsidiarySelected(event: any): void {
-    const subsidiary = event.option.value as LookupItem;
+    const s = event.option.value as LookupItem;
     this.branchForm.patchValue({
-      subsidiaryId:     subsidiary.id,
-      subsidiarySearch: `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}`,
+      subsidiaryId:     s.id,
+      subsidiarySearch: `${s.name}${s.code ? ' (' + s.code + ')' : ''}`,
     });
   }
 
 
 
-  isAccountSelected(value: string): boolean {
-    return this.selectedAccountTypes.includes(value);
+
+
+  onSpecialRateChange(event: any): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.branchForm.patchValue({
+      isSpecialRate:      checked ? 'Y' : 'N',
+      isSpecialRateCheck: checked,
+    });
   }
 
-selectedAccountControlName: string = '';
 
-onAgentAccountTypeChange(event: any): void {
-  const selected = this.agentAccountOptions.find(o => o.value === event.value);
-  this.selectedAccountControlName = selected?.controlName || '';
+private populateForm(data: any): void {
+  const isSpecial = data.isSpecialRate === 'Y';
+
+  this.branchForm.patchValue({
+    name:               data.name,
+    branchCode:         data.branchCode,
+    legacyCode:         data.legacyCode        || '',
+    type:               data.type,
+    currency:           data.currency,
+    subsidiaryId:       data.subsidiaryId,
+    moduleTypeId:       data.moduleTypeId,
+    commissionAccount:  data.commissionAccount || '',
+    settlementAccount:  data.settlementAccount || '',
+    fxgainAccount:      data.fxgainAccount     || '',
+    sharedAccount:      data.sharedAccount     || '',
+    isSpecialRate:      data.isSpecialRate      || 'N',
+    isSpecialRateCheck: isSpecial,
+    specialRateCode:    data.specialRateCode   || '',
+  });
+
+  // Determine which account type is populated and set the dropdown + active control
+  const accountTypeMap: { field: string; value: string; controlName: string }[] = [
+    { field: 'commissionAccount', value: 'COMMISSION_ACCOUNT', controlName: 'commissionAccount' },
+    { field: 'settlementAccount', value: 'SETTLEMENT_ACCOUNT', controlName: 'settlementAccount' },
+    { field: 'fxgainAccount',     value: 'FX_GAIN_ACCOUNT',    controlName: 'fxgainAccount'     },
+    { field: 'sharedAccount',     value: 'SHARED_ACCOUNT',     controlName: 'sharedAccount'     },
+  ];
+
+  const activeAccount = accountTypeMap.find(a => !!data[a.field]);
+  if (activeAccount) {
+    this.branchForm.patchValue({ agentAccountType: activeAccount.value });
+    this.selectedAccountControlName = activeAccount.controlName;
+  }
+
+  // Patch autocomplete display fields
+  setTimeout(() => {
+    // Currency — match by code
+    const currency = this.currencies.find(c => c.code === data.currency || c.name === data.currency);
+    if (currency) {
+      this.branchForm.patchValue({
+        currencySearch: `${currency.name}${currency.code ? ' (' + currency.code + ')' : ''}`,
+      });
+    }
+
+    // Subsidiary — use subsidiaryName from response directly if lookup not yet ready
+    const subsidiary = this.subsidiaries.find(s => s.id === data.subsidiaryId);
+    this.branchForm.patchValue({
+      subsidiarySearch: subsidiary
+        ? `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}`
+        : data.subsidiaryName || '', // ← fallback to response field
+    });
+  }, 300);
+}
+private loadBranch(id: number): void {
+  this.loading = true;
+  this.settlementService.getBranchById(id).pipe(
+    finalize(() => this.loading = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: (response: any) => this.populateForm(response.result ?? response), // ← fix here
+    error: () => this.showError('Failed to load branch details'),
+  });
 }
 
 
-
-  onSingleAccountTypeChange(accountValue: string, event: any): void {
-  if (event.value) {
-    if (!this.selectedAccountTypes.includes(accountValue)) {
-      this.selectedAccountTypes = [...this.selectedAccountTypes, accountValue];
-    }
-  } else {
-    this.selectedAccountTypes = this.selectedAccountTypes.filter(v => v !== accountValue);
-    const opt = this.agentAccountOptions.find(o => o.value === accountValue);
-    if (opt) this.branchForm.get(opt.controlName)?.reset('');
+onSubmit(): void {
+  if (this.branchForm.invalid) {
+    this.branchForm.markAllAsTouched();
+    this.showError('Please complete all required fields');
+    return;
   }
+
+  this.loading = true;
+  const fv = this.branchForm.getRawValue();
+
+  const payload: any = {
+    name:          fv.name,
+    branchCode:    fv.branchCode,
+    legacyCode:    fv.legacyCode  || undefined,
+    type:          fv.type,
+    currency:      fv.currency,
+    subsidiaryId:  fv.subsidiaryId,
+    moduleTypeId:  fv.moduleTypeId,
+    isSpecialRate: fv.isSpecialRate,
+  };
+
+  if (fv.isSpecialRate === 'Y') {
+    payload.specialRateCode = fv.specialRateCode;
+  }
+
+  if (fv.settlementAccount)  payload.settlementAccount  = fv.settlementAccount;
+  if (fv.commissionAccount)  payload.commissionAccount  = fv.commissionAccount;
+  if (fv.fxgainAccount)      payload.fxgainAccount      = fv.fxgainAccount;
+  if (fv.sharedAccount)      payload.sharedAccount      = fv.sharedAccount;
+
+  const apiCall = this.mode === 'edit'
+    ? this.settlementService.updateBranch(this.branchId!, payload)
+    : this.settlementService.createBranch(payload);
+
+  apiCall.pipe(
+    finalize(() => this.loading = false),
+    takeUntil(this.destroy$)
+  ).subscribe({
+    next: () => {
+      this.snackBar.open(
+        `Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`,
+        'Close', { duration: 3000 }
+      );
+      this.navigateBack();
+    },
+    error: (err: any) => this.showError(err?.error?.message || 'Failed to save branch'),
+  });
 }
 
-  private populateForm(data: any): void {
-    this.branchForm.patchValue({
-      branchName:          data.branchName,
-      branchCode:          data.branchCode,
-      agentCode:           data.agentCode,
-      type:                data.type,
-      currencyId:          data.currencyId,
-      subsidiaryId:        data.subsidiaryId,
-      moduleTypeId:        data.moduleTypeId,
-      rateCodeId:          data.rateCodeId,
-      commissionAccount:   data.commissionAccount   || '',
-      settlementAccount:   data.settlementAccount   || '',
-      fxGainAccount:       data.fxGainAccount       || '',
-      specialRate:         data.specialRate         ?? false,
-      specialRateValue:    data.specialRateValue    || '',
-      sharedAccount:       data.sharedAccount       ?? false,
-      sharedAccountNumber: data.sharedAccountNumber || '',
-      status:              data.status              ?? true,
-    });
-
-    const preSelected: string[] = [];
-    if (data.commissionAccount) preSelected.push('COMMISSION_ACCOUNT');
-    if (data.settlementAccount) preSelected.push('SETTLEMENT_ACCOUNT');
-    if (data.fxGainAccount)     preSelected.push('FX_GAIN_ACCOUNT');
-    this.selectedAccountTypes = preSelected;
-
-    
-    setTimeout(() => {
-      const currency = this.currencies.find(c => c.id === data.currencyId);
-      if (currency) {
-        this.branchForm.patchValue({
-          currencySearch: `${currency.name}${currency.code ? ' (' + currency.code + ')' : ''}`,
-        });
-      }
-
-      const subsidiary = this.subsidiaries.find(s => s.id === data.subsidiaryId);
-      if (subsidiary) {
-        this.branchForm.patchValue({
-          subsidiarySearch: `${subsidiary.name}${subsidiary.code ? ' (' + subsidiary.code + ')' : ''}`,
-        });
-      }
-    }, 300);
-  }
-
-  private loadBranch(id: number): void {
-    this.loading = true;
-    this.settlementService.getBranchById(id).pipe(
-      finalize(() => this.loading = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: data => this.populateForm(data),
-      error: ()   => this.showError('Failed to load branch details'),
-    });
-  }
-
-
-  onSubmit(): void {
-    if (this.branchForm.invalid) {
-      this.branchForm.markAllAsTouched();
-      this.showError('Please complete all required fields');
-      return;
-    }
-
-    this.loading = true;
-    const fv = this.branchForm.getRawValue();
-
-    const payload: any = {
-      branchName:   fv.branchName,
-      branchCode:   fv.branchCode,
-      agentCode:    fv.agentCode,
-      type:         fv.type,
-      currencyId:   fv.currencyId,
-      subsidiaryId: fv.subsidiaryId,
-      moduleTypeId: fv.moduleTypeId,
-      rateCodeId:   fv.rateCodeId,
-
-      ...(this.isAccountSelected('COMMISSION_ACCOUNT') && { commissionAccount: fv.commissionAccount }),
-      ...(this.isAccountSelected('SETTLEMENT_ACCOUNT') && { settlementAccount: fv.settlementAccount }),
-      ...(this.isAccountSelected('FX_GAIN_ACCOUNT')    && { fxGainAccount:     fv.fxGainAccount    }),
-
-      // Toggles with their conditional values
-      specialRate:   fv.specialRate,
-      ...(fv.specialRate  && { specialRateValue:    fv.specialRateValue    }),
-      sharedAccount: fv.sharedAccount,
-      ...(fv.sharedAccount && { sharedAccountNumber: fv.sharedAccountNumber }),
-      status: true,
-    };
-
-    const apiCall = this.mode === 'edit'
-      ? this.settlementService.updateBranch(this.branchId!, payload)
-      : this.settlementService.createBranch(payload);
-
-    apiCall.pipe(
-      finalize(() => this.loading = false),
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: () => {
-        this.snackBar.open(
-          `Branch ${this.mode === 'edit' ? 'updated' : 'created'} successfully!`,
-          'Close', { duration: 3000 }
-        );
-        this.navigateBack();
-      },
-      error: (err: any) => this.showError(err?.error?.message || 'Failed to save branch'),
-    });
-  }
-
-
-  toggleBulkUpload(): void {
-    this.showBulkUpload = !this.showBulkUpload;
-  }
+  toggleBulkUpload(): void { this.showBulkUpload = !this.showBulkUpload; }
 
   onFileSelected(event: any): void {
     const file = event.target.files[0];
@@ -453,19 +385,13 @@ onAgentAccountTypeChange(event: any): void {
   }
 
   uploadBulkFile(): void {
-    if (!this.selectedFile) {
-      this.snackBar.open('Please select a file first', 'Close', { duration: 2000 });
-      return;
-    }
+    if (!this.selectedFile) return;
     this.uploadingFile = true;
     const formData = new FormData();
     formData.append('file', this.selectedFile);
-
-    this.settlementService.uploadBranchesBulk(formData).pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
+    this.settlementService.uploadBranchesBulk(formData).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
-        this.uploadingFile = false;
+        this.uploadingFile     = false;
         this.currentUploadStep = 3;
         this.snackBar.open(res?.message || 'Upload successful', 'Close', { duration: 5000 });
         this.navigateBack();
@@ -479,9 +405,7 @@ onAgentAccountTypeChange(event: any): void {
 
   downloadTemplate(): void {
     this.downloadingTemplate = true;
-    this.settlementService.downloadBranchTemplate().pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
+    this.settlementService.downloadBranchTemplate().pipe(takeUntil(this.destroy$)).subscribe({
       next: (blob: Blob) => {
         const url  = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -504,19 +428,19 @@ onAgentAccountTypeChange(event: any): void {
 
   onCancel(): void {
     if (this.branchForm.dirty) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      const ref = this.dialog.open(ConfirmDialogComponent, {
         disableClose: true,
         width: '520px',
         maxWidth: '90vw',
         panelClass: 'app-confirm-dialog',
         data: {
-          title: 'Unsaved Changes',
-          message: 'You have unsaved changes. If you leave now, your changes will be lost.',
-          confirmText: 'Leave',
-          cancelText: 'Stay',
+          title:        'Unsaved Changes',
+          message:      'You have unsaved changes. If you leave now, your changes will be lost.',
+          confirmText:  'Leave',
+          cancelText:   'Stay',
         },
       });
-      dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      ref.afterClosed().subscribe((confirmed: boolean) => {
         if (confirmed) this.navigateBack();
       });
     } else {

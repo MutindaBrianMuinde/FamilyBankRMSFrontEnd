@@ -9,6 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 export enum ReconType {
   MOBILE = 'MOBILE',
   NOSTROS = 'NOSTROS',
@@ -16,7 +17,8 @@ export enum ReconType {
   IMTS = 'IMTS',
   ATM = 'ATM',
   CONTROLLED = 'CONTROLLED',
-  PESALINK = 'PESALINK'
+  PESALINK = 'PESALINK',
+  FLOAT = 'FLOAT'
 }
 
 interface LookupItem {
@@ -84,6 +86,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private snackBar: MatSnackBar,
+    private snackbar: SnackbarService,
     private dialog: MatDialog
   ) {
     this.moduleForm = this.createModuleForm();
@@ -183,7 +186,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
           );
 
           if (!moduleType) {
-            this.snackBar.open('Module type not found', 'Close', { duration: 3000 });
+            this.snackbar.alertError('Module type not found');
             return;
           }
 
@@ -206,9 +209,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           console.error('Failed to fetch module type', err);
-          this.snackBar.open('Failed to load module type', 'Close', {
-            duration: 3000,
-          });
+          this.snackbar.alertError('Failed to load module type');
         },
       });
   }
@@ -245,7 +246,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         console.error('Error loading subsidiaries:', error);
-        this.snackBar.open('Failed to load subsidiaries', 'Close', { duration: 2000 });
+        this.snackbar.alertError('Failed to load subsidiaries');
       }
     });
   }
@@ -273,7 +274,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading = false;
-        this.snackBar.open('Failed to load Module Type', 'Close', { duration: 3000 });
+        this.snackbar.alertError('Failed to load Module Type');
       }
     });
   }
@@ -350,7 +351,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
   onSubmit(): void {
     if (!this.moduleForm.valid) {
-      this.snackBar.open('Please complete all required fields', 'Close', { duration: 2000 });
+      this.snackbar.alertError('Please complete all required fields');
       return;
     }
 
@@ -358,7 +359,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
 
     // Guard: if hasSessions is true, at least one non-empty session must exist
     if (hasSessions && this.sessions.value.filter((s: any) => s.sessionName?.trim()).length === 0) {
-      this.snackBar.open('Please add at least one session when "Has Sessions" is enabled', 'Close', { duration: 3000 });
+      this.snackbar.showNotification('Please add at least one session when "Has Sessions" is enabled', 'snackbar-success');
       return;
     }
 
@@ -395,7 +396,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
         const successMessage = this.mode === 'edit' 
           ? 'Module Type updated successfully!' 
           : 'Module Type added successfully!';
-        this.snackBar.open(successMessage, 'Close', { duration: 2000 });
+        this.snackbar.showNotification(successMessage, 'snackbar-success');
         this.router.navigate(['/admin/configurations/module-types']);
       },
       error: (error: any) => {
@@ -403,7 +404,7 @@ export class AddModuleTypesComponent implements OnInit, OnDestroy {
         console.error('Failed to save Module Type:', error);
         console.error('Request payload was:', moduleTypeData);
         const errorMessage = error.error?.message || error.message || 'Failed to save Module Type';
-        this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
+        this.snackbar.alertError(errorMessage);
       }
     });
   }

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ConfigshandlerService } from '../../services/configshandler.service';
 import { NotificationService } from 'src/app/data/services/notification.service';
 
-export enum SourceType {
+export enum ScheduleType {
   EMAIL = "EMAIL",
   SFTP = "SFTP",
   API = "API",
@@ -13,9 +13,9 @@ export enum SourceType {
 
 }
 
-interface FileSource {
+export interface FileSource {
   id?: number;
-  sourceType: "EMAIL" | "SFTP" | "API" | "DATABASE";
+  scheduleType: "EMAIL" | "SFTP" | "API" | "DATABASE";
   localPath?: string;
   remotePath?: string;
   hostname?: string;
@@ -43,7 +43,7 @@ interface FileSource {
 })
 export class AddSchedulerComponent {
   mainForm: FormGroup;
-  sourceTypes = Object.values(SourceType);
+  scheduleTypes = Object.values(ScheduleType);
   sourceLocations: any[] = [];
   showApiConfiguration = false;
   isLoading = true;
@@ -62,9 +62,8 @@ export class AddSchedulerComponent {
 
   ngOnInit(): void {
     this.mainForm = this.fb.group({
-      sourceType: ['', Validators.required],
+      scheduleType: ['', Validators.required],
       sourceLocationId: [null, Validators.required],
-      cronExpression: ['', Validators.required],
       inputTime: [''],
       frequency: ['DAILY', Validators.required],
       customRegex: ['']
@@ -75,7 +74,7 @@ export class AddSchedulerComponent {
   loadFileSources(): void {
     this.isLoading = true;
 
-    this.configService.getAllFileSources().subscribe({
+    this.configService.getAllFileSourcesForDropdown().subscribe({
       next: (res: any) => {
         const rawData = res.result?.data || [];
 
@@ -83,7 +82,7 @@ export class AddSchedulerComponent {
           ...item,
           reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
           reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
-          sourceType: item.sourceType ?? "N/A",
+          scheduleType: item.scheduleType ?? "N/A",
           status:
             item.status === true || item.status === false ? item.status : false,
         }));
@@ -100,25 +99,25 @@ export class AddSchedulerComponent {
     });
   }
 
-  onSourceTypeChange(): void {
-    const sourceType = this.mainForm.get('sourceType')?.value;
-    if (!sourceType) return;
+  onscheduleTypeChange(): void {
+    const scheduleType = this.mainForm.get('scheduleType')?.value;
+    if (!scheduleType) return;
 
-    this.showApiConfiguration = sourceType === SourceType.API;
+    this.showApiConfiguration = scheduleType === scheduleType.API;
     Object.keys(this.mainForm.controls).forEach(key => {
-      if (!['sourceType', 'sourceLocationId', 'cronExpression', 'inputTime', 'frequency', 'customRegex'].includes(key)) {
+      if (!['scheduleType', 'sourceLocationId', 'inputTime', 'frequency', 'customRegex'].includes(key)) {
         this.mainForm.removeControl(key);
       }
     });
-    if (sourceType === SourceType.SFTP) {
+    if (scheduleType === scheduleType.SFTP) {
       ['localPath', 'remotePath', 'hostname', 'port', 'username', 'password'].forEach(field => {
         this.mainForm.addControl(field, this.fb.control(''));
       });
-    } else if (sourceType === SourceType.DATABASE) {
+    } else if (scheduleType === scheduleType.DATABASE) {
       ['hostname', 'port', 'username', 'password', 'databaseType', 'databaseName', 'authDatabase', 'query'].forEach(field => {
         this.mainForm.addControl(field, this.fb.control(''));
       });
-    } else if (sourceType === SourceType.EMAIL) {
+    } else if (scheduleType === scheduleType.EMAIL) {
       ['hostname', 'port', 'username', 'password', 'localPath'].forEach(field => {
         this.mainForm.addControl(field, this.fb.control(''));
       });
@@ -132,7 +131,10 @@ export class AddSchedulerComponent {
       return;
     }
 
-    const payload = this.mainForm.value;
+    const payload = {
+      ...this.mainForm.value,
+      enabled: true
+    };
     this.configService.createSchedulerConfig(payload).subscribe({
       next: () => {
         this.router.navigate(['/admin/configurations/file-scheduler']);

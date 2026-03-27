@@ -166,21 +166,6 @@ const admin = [
 
         submenu: [],
       },
-        {
-        path: "/admin/configurations/file-scheduler",
-        title: "File Scheduler",
-        moduleName: "file-scheduler",
-        iconType: "",
-        icon: "",
-        class: "ml-menu",
-        groupTitle: false,
-        badge: "",
-        badgeClass: "",
-        role: ["ROLE_SUPERUSER"],
-        permissions: ['CREATE_FILE_CONFIGURATION', 'EDIT_FILE_CONFIGURATION', 'VIEW_FILE_CONFIGURATION', 'DELETE_FILE_CONFIGURATION'],
-
-        submenu: [],
-      },
     ],
   },
 
@@ -265,8 +250,8 @@ const admin = [
       permissions.CREATE_STATUS_CLASSIFICATION,
       permissions.EDIT_STATUS_CLASSIFICATION,
       permissions.VIEW_STATUS_CLASSIFICATION,
+      // permissions.DEACTIVATE_STATUS_CLASSIFICATION,
       permissions.DELETE_STATUS_CLASSIFICATION,
-      permissions.REJECT_STATUS_CLASSIFICATION,
       permissions.APPROVE_STATUS_CLASSIFICATION
     ],
 
@@ -296,8 +281,23 @@ const admin = [
     submenu: [],
   },
   {
-    path: "/admin/dashboard/httum-config",
-    title: "HTTUM Configurations",
+    path: "/admin/configurations/file-scheduler",
+    title: "File Upload Scheduler",
+    moduleName: "file-scheduler",
+    iconType: "feather",
+    icon: "upload",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    permissions: ['CREATE_FILE_CONFIGURATION', 'EDIT_FILE_CONFIGURATION', 'VIEW_FILE_CONFIGURATION', 'DELETE_FILE_CONFIGURATION'],
+
+    submenu: [],
+  },
+  {
+    path: "/admin/dashboard/upload-file-config",
+    title: "Upload File Configurations",
     moduleName: "httum-configuration",
     iconType: "feather",
     icon: "file",

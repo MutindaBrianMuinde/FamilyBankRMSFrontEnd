@@ -8,9 +8,7 @@ import { Router } from "@angular/router";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
-// import { ViewModuleTypesComponent } from "./view-module-types/view-module-types.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { ConfigshandlerService, ModuleType } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
 import { SettlementService } from "../../../services/settlement-service";
 
 
@@ -29,7 +27,7 @@ export interface TableColumn {
   selector: "app-rates-configurations",
   standalone: false,
   templateUrl: "./rates-configurations.component.html",
-  styleUrls: ["./rates-configurations.component.sass"], 
+  styleUrls: ["./rates-configurations.component.sass"],
 })
 export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
@@ -60,7 +58,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
-      permission: this.permissionsReference.VIEW_MODULE_TYPE,
+      permission: this.permissionsReference.VIEW_RATES_CONFIG,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/settlement/rate-configs/view",
@@ -70,7 +68,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Edit",
       icon: "edit",
-      permission: this.permissionsReference.EDIT_MODULE_TYPE,
+      permission: this.permissionsReference.EDIT_RATES_CONFIG,
       onClick: (row: any) =>
         this.router.navigate([
           "/admin/configurations/settlement/rate-configs/edit",
@@ -80,7 +78,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "Delete",
       icon: "delete",
-      permission: this.permissionsReference.DELETE_MODULE_TYPE,
+      permission: this.permissionsReference.DELETE_RATES_CONFIG,
       onClick: (row: any) => this.confirmDelete(row),
     },
   ];
@@ -91,7 +89,6 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
 
   constructor(
     private router: Router,
-    private configService: ConfigshandlerService,
     private settlementService: SettlementService,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
@@ -170,15 +167,6 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
       });
   }
 
-  // viewModuleType(data: any): void {
-  //   this.dialog.open(ViewModuleTypesComponent, {
-  //     width: '30%',
-  //     height: '100vh',
-  //     position: { top: '0', right: '0' },
-  //     data: { id: data.id },
-  //     panelClass: 'right-side-dialog'
-  //   });
-  // }
 
   refresh(): void {
     this.getRateConfigs();
@@ -200,12 +188,6 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
     ]);
   }
 
-  // viewModules(row: any) {
-  //   this.dialog.open(ViewModuleTypesComponent, {
-  //     width: '1000px',
-  //     data: { module: row }
-  //   });
-  // }
 
   onHeaderButton(id: string) {
     if (id === "create") this.addRates();

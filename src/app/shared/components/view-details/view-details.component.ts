@@ -193,6 +193,7 @@ export class ViewDetailsComponent<T = any> implements OnInit {
     if (value === 'Active' ||value === 1 || value === '1' || value === true || value === 'true') return 'Active';
     if (value === 'Inactive' || value === 0 || value === '0' || value === false || value === 'false') return 'Inactive';
     if (value === 'APPROVED') return 'Approved';
+    if (value === 'COMPLETED') return 'Completed';
     if (value === 'PENDING_APPROVAL') return 'Pending';
     if (value === 'REJECTED') return 'Rejected';
     if (value === 'FAILED') return 'Failed';

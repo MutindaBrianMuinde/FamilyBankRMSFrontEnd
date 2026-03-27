@@ -28,7 +28,7 @@ interface VerifyResponse {
   styleUrl: './httum-records-table.component.sass',
 })
 export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
-  protected readonly permissionsReference = PermissionsReference
+  protected readonly PermissionsReference = PermissionsReference
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
@@ -235,15 +235,15 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   }
 
   get showSelectColumn(): boolean {
-    return this.pageTitle === 'Pending HTTUM';
+    return this.pageTitle === 'Pending Upload File';
   }
 
   postHTTUM(): void {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Post HTTUM Records',
-        message: `Are you sure you want to post HTTUM records?`,
+        title: 'Post Upload File Records',
+        message: `Are you sure you want to post upload file records?`,
         confirmText: 'Post',
         cancelText: 'Cancel',
       }
@@ -283,8 +283,8 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Approve HTTUM Record',
-        message: `Are you sure you want to approve the HTTUM record?`,
+        title: 'Approve Upload File Record',
+        message: `Are you sure you want to approve the upload file record?`,
         confirmText: 'Approve',
         cancelText: 'Cancel',
       }
