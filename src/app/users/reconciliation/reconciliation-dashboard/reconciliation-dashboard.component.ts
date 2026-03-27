@@ -145,7 +145,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
   page = 0;
-  size = 1000;
+  size = 10;
   sortBy = "id";
   direction = "asc";
 
@@ -635,10 +635,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.reconService.initReconDate(body).subscribe({
       next: (response) => {
         this.isLoading = false;
+        this.runPostReconLoad();
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
       },
       error: (err) => {
-        this.runPostReconLoad();
         this.isLoading = false;
 
         console.error('Recon initiation error:', err);
@@ -1173,10 +1173,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           },
           error: (err) => {
             console.error('Delete failed:', err);
-            this.snackbar.showNotification(
-              "Excel File could not be generated",
-              "snackbar-danger"
-            );
+            this.snackbar.alertError("Excel File could not be generated");
           }
         });
       }
@@ -1217,7 +1214,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           },
           error: (err) => {
             console.error('Delete failed:', err);
-            this.snackbar.showNotification("Excel File could not be generated", "snackbar-danger");
+            this.snackbar.alertError("Excel File could not be generated");
           }
         });
       }

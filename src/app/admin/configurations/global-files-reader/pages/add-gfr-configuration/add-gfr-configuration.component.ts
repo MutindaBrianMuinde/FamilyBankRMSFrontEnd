@@ -3277,7 +3277,7 @@ export class AddGfrConfigurationComponent implements OnInit, OnDestroy {
   fetchFileConfigs(glMaintenanceId: number) {
     this.loadingFileConfigs = true;
     this.configService
-      .getAllFileConfigurations()
+      .getAllFileConfigurationsForDropdown()
       .pipe(finalize(() => (this.loadingFileConfigs = false)))
       .subscribe({
         next: (response) => {
