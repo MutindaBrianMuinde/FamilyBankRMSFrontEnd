@@ -31,7 +31,7 @@ import { AuthGuard } from "src/app/core/guard/auth.guard";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ManualBalanceComponent } from "./manual-balances/manual-balance.component";
 import { ManualBalancesComponent } from "./manual-balances/manual-balances.component";
-import { ViewManualBalanceComponent } from "./manual-balances/view-manual-balance.component";
+import { ViewManualBalanceComponent } from "./manual-balances/view-manual-balance/view-manual-balance.component";
 
 const Permissions = PermissionsReference;
 

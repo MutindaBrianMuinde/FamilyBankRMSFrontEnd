@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ViewTab } from 'src/app/shared/components/view-details/view-details.component';
-import { ManualBalanceRecord, ManualBalancesService } from '../manual-balances.service';
+import { ManualBalanceRecord, ManualBalancesService } from '../../manual-balances.service';
 
 @Component({
   selector: 'app-view-manual-balance',

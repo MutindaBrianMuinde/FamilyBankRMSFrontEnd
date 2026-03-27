@@ -59,7 +59,7 @@ import { ViewSchedulerComponent } from './glconfigs/scheduler/view-scheduler/vie
 import { EditSchedulerComponent } from './glconfigs/scheduler/edit-scheduler/edit-scheduler.component';
 import { ManualBalanceComponent } from './manual-balances/manual-balance.component';
 import { ManualBalancesComponent } from './manual-balances/manual-balances.component';
-import { ViewManualBalanceComponent } from './manual-balances/view-manual-balance.component';
+import { ViewManualBalanceComponent } from './manual-balances/view-manual-balance/view-manual-balance.component';
 @NgModule({
     declarations: [
         ReconFileConfigDetailsComponent,
