@@ -585,61 +585,80 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.getModules(enumKey);
   }
 
-  initReconDate(): void {
-    this.isLoading = true;
+initReconDate(proceedOnFileMiss: boolean = false): void {
+  this.isLoading = true;
 
-    //In multi-gl Mode, switch to the Reconciliation Dashboard
-    if(this.moduleMode === 'multi-gl'){
-      this.onMultiGLTabChange('Reconciliation')
-    }
-
-    const rawDate = this.dateForm.get('reconDate')?.value;
-    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-    const sessionId = this.dateForm.get('sessionId')?.value;
-
-    // If module requires sessions, ensure session is selected
-    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
-    if (selectedModule?.hasSessions && !sessionId) {
-      this.isLoading = false;
-      this.snackbar.alertError(
-        `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
-      );
-      return;
-    }
-
-    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
-    this.currentSelectedDate = this.selectedProcessingDate;
-    this.selectedModuleTypeId = Number(moduleTypeId);
-
-    // Set selectedSessionId from form
-    if (sessionId) {
-      this.selectedSessionId = Number(sessionId);
-    }
-
-    const body: InitReconPayload = {
-      moduleTypeId: this.selectedModuleTypeId,
-      reconDate: this.selectedProcessingDate
-    };
-
-    if (selectedModule?.hasSessions && this.selectedSessionId) {
-      body.sessionId = this.selectedSessionId; // <-- add sessionId if required
-    }
-
-    this.reconService.initReconDate(body).subscribe({
-      next: (response) => {
-        this.isLoading = false;
-        this.runPostReconLoad();
-        this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
-      },
-      error: (err) => {
-        this.isLoading = false;
-
-        console.error('Recon initiation error:', err);
-        const message = err?.error?.message || err?.message;
-        this.snackbar.alertError(message || 'Failed to initiate reconciliation');
-      }
-    });
+  if (this.moduleMode === 'multi-gl') {
+    this.onMultiGLTabChange('Reconciliation');
   }
+
+  const rawDate      = this.dateForm.get('reconDate')?.value;
+  const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+  const sessionId    = this.dateForm.get('sessionId')?.value;
+
+  const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+  if (selectedModule?.hasSessions && !sessionId) {
+    this.isLoading = false;
+    this.snackbar.alertError(
+      `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
+    );
+    return;
+  }
+
+  this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+  this.currentSelectedDate    = this.selectedProcessingDate;
+  this.selectedModuleTypeId   = Number(moduleTypeId);
+
+  if (sessionId) {
+    this.selectedSessionId = Number(sessionId);
+  }
+
+  const body: InitReconPayload & { proceedOnFileMiss?: boolean } = {
+    moduleTypeId: this.selectedModuleTypeId,
+    reconDate:    this.selectedProcessingDate,
+  };
+
+  if (selectedModule?.hasSessions && this.selectedSessionId) {
+    body.sessionId = this.selectedSessionId;
+  }
+
+  if (proceedOnFileMiss) {
+    body['proceedOnFileMiss'] = true;
+  }
+
+  this.reconService.initReconDate(body).subscribe({
+    next: (response: any) => {
+      this.isLoading = false;
+
+      // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
+      if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+        this.openFileMissingDialog(response);
+        return;
+      }
+
+      this.runPostReconLoad();
+      this.snackbar.showNotification(
+        response?.message || 'Reconciliation initiated successfully',
+        'snackbar-success'
+      );
+    },
+    error: (err) => {
+      this.isLoading = false;
+      console.error('Recon initiation error:', err);
+
+      // Some HTTP clients surface 202 as an error — handle gracefully
+      const errBody = err?.error || err;
+      if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+        this.openFileMissingDialog(errBody);
+        return;
+      }
+      
+      console.error('Recon initiation error:', err);
+      const message = err?.error?.message || err?.message;
+      this.snackbar.alertError(message || 'Failed to initiate reconciliation');
+    }
+  });
+}
 
   async getCheckedExists() {
     this.checkedExists = false;
