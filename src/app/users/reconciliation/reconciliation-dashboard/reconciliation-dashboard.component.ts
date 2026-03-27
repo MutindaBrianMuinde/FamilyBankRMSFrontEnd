@@ -353,7 +353,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     if (sessionId) {
       const sessionName = this.sessions.find(session => session.id === sessionId)?.sessionName;
-      return ` - ${sessionName}`;
+      return ` | ${sessionName} Session`;
     } else return ''
 
   }
