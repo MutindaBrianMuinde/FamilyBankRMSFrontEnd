@@ -33,6 +33,7 @@ interface GLAccountData {
   tolerance: number;
   accessFee: number;
   status?: boolean;
+  allowFileMiss: boolean;
 }
 
 @Component({
@@ -194,7 +195,8 @@ export class AddGlMaintenanceComponent implements OnInit, OnDestroy {
       moduleTypeId: [null, Validators.required],
       moduleTypeSearch: ['', Validators.required],
       tolerance: [0, [Validators.required, Validators.min(0)]],
-      accessFee: [0, [Validators.required, Validators.min(0)]]
+      accessFee: [0, [Validators.required, Validators.min(0)]],
+      allowFileMiss: [false],
     });
 
     // Add status field only in edit mode using setControl
@@ -237,6 +239,7 @@ private populateForm(gl: any): void {
     moduleTypeId: gl.moduleTypeId,
     tolerance: gl.tolerance,
     accessFee: gl.accessFee,
+    allowFileMiss: gl.allowFileMiss,
   });
 
   if (this.moduleTypes.length > 0) {
@@ -585,10 +588,10 @@ private loadModuleTypes(): void {
       glNumber: this.step1Form.value.glNumber!,
       statementAccountNumber: this.step1Form.value.statementAccountNumber!,
       currencyId: this.step1Form.value.currencyId!,
-      // currencyCode: this.step1Form.value.currencyCode!,
       moduleTypeId: this.step1Form.value.moduleTypeId!,
       tolerance: this.step1Form.value.tolerance!,
-      accessFee: this.step1Form.value.accessFee!
+      accessFee: this.step1Form.value.accessFee!,
+      allowFileMiss: this.step1Form.value.allowFileMiss ?? false,
     };
 
     if (this.mode === 'edit' && this.step1Form.get('status')) {
