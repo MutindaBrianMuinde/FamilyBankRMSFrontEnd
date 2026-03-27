@@ -660,6 +660,48 @@ initReconDate(proceedOnFileMiss: boolean = false): void {
   });
 }
 
+
+
+
+private openFileMissingDialog(responseBody: any): void {
+  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    disableClose: true,
+    width: '520px',
+    maxWidth: '90vw',
+    panelClass: 'app-confirm-dialog',
+    data: {
+      title: 'Missing Reconciliation File',
+      // Rich HTML message — rendered via [innerHTML]="message" in ConfirmDialogComponent
+      message: `
+        <div class="space-y-3 mt-2">
+          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+            ${(responseBody.status as string).replace(/_/g, ' ')}
+          </span>
+          <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
+          <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">Missing File</p>
+            <p class="text-sm font-medium text-red-800 break-all">${responseBody.missingFile}</p>
+          </div>
+        </div>
+      `,
+      confirmText: 'Proceed Anyway',  // closes with true  → re-run with proceedOnFileMiss: true
+      cancelText:  'Investigate',     // closes with false → redirect to dashboard
+      isWarning: false,
+    }
+  });
+
+  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+    if (confirmed) {
+      // Re-initiate recon with the proceed flag — backend will skip the missing file
+      this.initReconDate(true);
+    } else {
+      // Cancel and redirect so the user can investigate
+      this.router.navigate(['/users/reconciliation-dashboard']);
+    }
+  });
+}
+
+
   async getCheckedExists() {
     this.checkedExists = false;
 
