@@ -190,7 +190,7 @@
                     {{ getRowNumber(i) }}
                   </ng-container>
                   <ng-template #normalField>
-                    {{ row?.[col.field] }}
+                    {{ col.formatter ? col.formatter(row) : row?.[col.field] }}
                   </ng-template>
                 </span>
               </ng-container>
@@ -227,12 +227,12 @@
                         (click)="action.onClick(row); closeRowActions(row); $event.stopPropagation()"
                         class="flex items-center gap-1 px-2 py-1 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 rounded transition-colors"
                         style="font-family: 'Inter', sans-serif;">
-                        <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
-                        <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
+                          <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
+                          <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
                       </button>
 
                       <!-- Dropdown -->
-                      <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 bg-white border border-gray-300 rounded shadow-lg
+                      <!-- <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 bg-white border border-gray-300 rounded shadow-lg
                         max-h-[160px] overflow-y-auto hide-scrollbar row-actions-container" [ngStyle]="{
                           top: row.dropdownPosition === 'top' ? 'auto' : '100%',
                           bottom: row.dropdownPosition === 'top' ? '100%' : 'auto',
@@ -246,7 +246,7 @@
                           <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
                           <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
                         </button>
-                      </div>
+                      </div> -->
                     </div>
                   </div>
                 </ng-container>

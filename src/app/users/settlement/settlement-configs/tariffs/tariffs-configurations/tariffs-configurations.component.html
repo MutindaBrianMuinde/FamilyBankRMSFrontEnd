@@ -3,9 +3,9 @@
     <!-- DYNAMIC TABLE -->
     <app-dynamic-tables [pageTitle]="'Rate Maintanance'" [pageSubtitle]="'Manage system rates'"
       [TableSubtitle]="'List of all configured rates in the system.'" [addButtonLabel]="'Add Rate Maintanance'"
-      [showAddButton]="true" searchPlaceholder="Search rates..." [columns]="columns" [data]="filteredTariffs"
-      [actions]="actions" (add)="addTariff()" (search)="onSearchTariffs($event)" [isLoading]="isLoading"
-      [pageSize]="10">
+      [showAddButton]="true" [buttonPermission]="permissionsReference.CREATE_RATE_MAINTANANCE"
+      searchPlaceholder="Search rates..." [columns]="columns" [data]="filteredTariffs" [actions]="actions" (add)="addTariff()"
+      (search)="onSearchTariffs($event)" [isLoading]="isLoading" [pageSize]="10">
       <div page-widgets class="kpi-grid mb-4">
         <app-card *ngFor="let card of statusCards" [cardData]="{
             title: card.title,

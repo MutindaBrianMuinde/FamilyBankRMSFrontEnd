@@ -31,26 +31,26 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
     {
       label: "View",
       icon: "visibility",
-      permission: this.permissionsReference.VIEW_TARIFF,
+      permission: this.permissionsReference.VIEW_RATE_MAINTANANCE,
       onClick: (row: any) => this.viewTariff(row),
     },
     {
       label: "Edit",
       icon: "edit",
-      permission: this.permissionsReference.EDIT_TARIFF,
+      permission: this.permissionsReference.EDIT_RATE_MAINTANANCE,
       onClick: (row: any) => this.editTariff(row),
     },
     {
       label: "Approve",
       icon: "check_circle",
-      permission: this.permissionsReference.APPROVE_TARIFF,
+      permission: this.permissionsReference.APPROVE_RATE_MAINTANANCE,
       show: (row: any) => row.status === 'PENDING',
       onClick: (row: any) => this.openMakerCheckerDialog(row, "APPROVE"),
     },
     {
       label: "Reject",
       icon: "cancel",
-      permission: this.permissionsReference.APPROVE_TARIFF,
+      permission: this.permissionsReference.REJECT_RATE_MAINTANANCE,
       show: (row: any) => row.status === 'PENDING',
       onClick: (row: any) => this.openMakerCheckerDialog(row, "REJECT"),
     }
@@ -217,7 +217,7 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
 
   openMakerCheckerDialog(row: any, actionType: "APPROVE" | "REJECT") {
     const actionLabel =
-      actionType === "APPROVE" ? "Approve Tariff" : "Reject Tariff";
+      actionType === "APPROVE" ? "Approve Rate Maintanance" : "Reject Rate Maintanance";
 
     const dialogRef = this.dialog.open(MakerCheckerComponent, {
       disableClose: true,
@@ -226,7 +226,7 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
       panelClass: "app-maker-checker-dialog",
       data: {
         title: actionLabel,
-        subtitle: "Review tariff details before confirming action",
+        subtitle: "Review rate maintanance details before confirming action",
 
         // ✅ Tariff-specific fields
         rateCode: row.rateCode,

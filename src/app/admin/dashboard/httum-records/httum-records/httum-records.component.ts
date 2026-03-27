@@ -361,10 +361,7 @@ export class HttumRecordsComponent implements OnInit {
             );
           },
           error: () => {
-            this.snackbar.showNotification(
-              "Excel File could not be generated",
-              "snackbar-danger"
-            );
+            this.snackbar.alertError("Excel File could not be generated");
           }
         });
       }

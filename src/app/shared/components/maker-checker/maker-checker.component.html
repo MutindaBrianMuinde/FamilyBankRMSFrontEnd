@@ -25,7 +25,10 @@
         <input type="text" [value]="status ? 'Active' : 'Inactive'" disabled
           class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
-
+      <div *ngFor="let field of extraFields">
+        <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
+        <input type="text" [value]="field.value" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+      </div>
     </div>
 
     <!-- ✅ UNCHANGED: rejection reason -->
