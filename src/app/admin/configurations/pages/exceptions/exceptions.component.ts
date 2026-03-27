@@ -13,6 +13,7 @@ import { ConfigshandlerService } from "../../glconfigs/services/configshandler.s
 import { ReconService } from "../../recon-status/recon.service";
 import { MatchingConfigurationsService } from "../../matching-configurations.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 interface LookupItem {
   id: number;
@@ -112,6 +113,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     private exceptionshandler: ReconService,
     private configservice: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
+    private snackbar: SnackbarService,
     private snackBar: MatSnackBar
   ) {
     this.onboardForm = this.createForm();
@@ -166,7 +168,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         },
         error: (error) => {
           console.error("Error loading module types:", error);
-          this.snackBar.open("Failed to load module types", "Close", { duration: 2000 });
+          this.snackbar.alertError("Failed to load module types");
         },
       });
   }
@@ -193,7 +195,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         },
         error: (error) => {
           console.error("Error loading GL accounts:", error);
-          this.snackBar.open("Failed to load GL accounts", "Close", { duration: 2000 });
+          this.snackbar.alertError("Failed to load GL accounts");
         },
       });
   }
@@ -250,9 +252,9 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
         this.selectedFile = file;
         this.testPassed = false;
         this.testResultMessage = "";
-        this.snackBar.open(`File selected: ${file.name}`, "Close", { duration: 2000 });
+        this.snackbar.showNotification(`File selected: ${file.name}`, 'snackbar-success');
       } else {
-        this.snackBar.open("Please select a valid file format", "Close", { duration: 2000 });
+        this.snackbar.alertError("Please select a valid file format");
         event.target.value = "";
         this.selectedFile = null;
       }
@@ -262,7 +264,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
   onTest(): void {
     if (!this.onboardForm.valid || !this.selectedFile) {
       this.onboardForm.markAllAsTouched();
-      this.snackBar.open("Please complete all required fields and select a file", "Close", { duration: 2000 });
+      this.snackbar.alertError("Please complete all required fields and select a file");
       return;
     }
 
@@ -294,7 +296,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.showSummary = true;
 
-          this.snackBar.open(this.testResultMessage, "Close", { duration: 3000 });
+          this.snackbar.showNotification(this.testResultMessage, 'snackbar-success');
         },
         error: (error: any) => {
           console.error("Test failed:", error);
@@ -302,7 +304,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
           this.testPassed = false;
           const errorMessage = error?.error?.message || error?.message || "Test failed. Please check your file and try again.";
           this.testResultMessage = errorMessage;
-          this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+          this.snackbar.alertError(errorMessage);
         },
       });
   }
@@ -311,9 +313,9 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
     if (!this.onboardForm.valid || !this.selectedFile || !this.testPassed) {
       this.onboardForm.markAllAsTouched();
       if (!this.testPassed) {
-        this.snackBar.open("Please run a test before submitting", "Close", { duration: 2000 });
+        this.snackbar.alertError("Please run a test before submitting");
       } else {
-        this.snackBar.open("Please complete all required fields and select a file", "Close", { duration: 2000 });
+        this.snackbar.alertError("Please complete all required fields and select a file");
       }
       return;
     }
@@ -343,7 +345,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
 
           this.showSummary = true;
 
-          this.snackBar.open(res.message, "Close", { duration: 3000 });
+          this.snackbar.showNotification(res.message, 'snackbar-success');
 
           this.onboardForm.reset();
           this.selectedFile = null;
@@ -355,7 +357,7 @@ export class ExceptionsComponent implements OnInit, OnDestroy, AfterViewInit {
           this.loading = false;
           this.saveToDb = false;
           const errorMessage = error?.error?.message || error?.message || "Failed to upload exception file";
-          this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+          this.snackbar.alertError(errorMessage);
         },
       });
   }

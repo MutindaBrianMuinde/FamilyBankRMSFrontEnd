@@ -12,6 +12,7 @@ import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { ConfigshandlerService, FileConfigSearchResult } from "../../services/configshandler.service";
 import { ViewFileConfigsComponent } from "../../file-configs/view-file-configs/view-file-configs.component";
+import { FileSource } from "../add-scheduler/add-scheduler.component";
 
 export interface FileConfiguration {
   id?: number;
@@ -34,18 +35,16 @@ export class SchedulerComponent {
 protected readonly PermissionsReference = PermissionsReference;
   columns = [
     { label: "#", field: "index", width: "5ch" },
-    { label: "File Name", field: "fileName", width: "15ch" },
-    { label: "GL Account", field: "glMaintenanceName", width: "15ch" },
-    { label: "File Extension", field: "fileExtension", width: "7ch" },
+    { label: "Source Type", field: "scheduleType", width: "15ch" },
+    { label: "Input Time", field: "inputTime", width: "7ch" },
     {
-      label: "File Type",
-      field: "fileType",
+      label: "Frequency",
+      field: "frequency",
       width: "10ch"
     },
-    // { label: "Date Format", field: "fileDateFormat" },
     {
       label: "Status",
-      field: "status",
+      field: "enabled",
       type: "badge",
     },
   ];
@@ -88,7 +87,10 @@ protected readonly PermissionsReference = PermissionsReference;
   currentPage = 0;
   pageSize = 10;
   sortBy = "id";
-  sortDirection = "asc";
+  sortDirection = "desc";
+
+  filteredFileSources: FileSource[] = [];
+  fileSources: FileSource[] = [];
 
   constructor(
     public dialog: MatDialog,
@@ -103,6 +105,7 @@ protected readonly PermissionsReference = PermissionsReference;
   ngOnInit(): void {
     this.loadFileSchedulers();
 
+     this.loadFileSources();
   }
 
   ngOnDestroy(): void {
@@ -119,37 +122,64 @@ protected readonly PermissionsReference = PermissionsReference;
   }
 
   loadFileSchedulers(): void {
-    this.isLoading = true;
+  this.isLoading = true;
 
-    this.configService.getAllSchedulerConfigs(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
-      next: (res) => {
-        const rawData = res.result?.data || res.result?.content || res;
-        this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? rawData.length;
-        this.fileSchedulers = rawData;
-        this.dataSource.data = this.fileSchedulers;
+  this.configService.getAllSchedulerConfigs(this.currentPage, this.pageSize, this.sortBy, this.sortDirection).subscribe({
+    next: (res) => {
+      const rawData = res.result?.data || res.result?.content || res;
+      this.totalDataCount = res.result?.totalElements ?? res.result?.totalItems ?? rawData.length;
 
-        setTimeout(() => {
-          if (this.paginator) {
-            this.dataSource.paginator = this.paginator;
-          }
-          if (this.sort) {
-            this.dataSource.sort = this.sort;
-          }
-        });
+      this.fileSchedulers = rawData.map((row: any) => ({
+        ...row,
+        status: row.enabled
+      }));
 
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error("Error fetching file configurations:", err);
-        this.isLoading = false;
-        const errorMsg =
-          err.error?.message ||
-          err.message ||
-          "Failed to load file configurations";
-        this.notificationService.alertError(errorMsg);
-      },
-    });
-  }
+      this.dataSource.data = this.fileSchedulers;
+
+      setTimeout(() => {
+        if (this.paginator) this.dataSource.paginator = this.paginator;
+        if (this.sort) this.dataSource.sort = this.sort;
+      });
+
+      this.isLoading = false;
+    },
+    error: (err) => {
+      this.isLoading = false;
+      const errorMsg = err.error?.message || err.message || "Failed to load file configurations";
+      this.notificationService.alertError(errorMsg);
+    },
+  });
+}
+
+loadFileSources(): void {
+  this.isLoading = true;
+
+  this.configService.getAllFileSources().subscribe({
+    next: (res: any) => {
+      const rawData = res.result?.data || [];
+
+      this.fileSources = rawData.map((item: any) => ({
+        ...item,
+        reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+        reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+        scheduleType: item.scheduleType ?? "N/A",
+        status:
+          item.status === true || item.status === false ? item.status : false,
+        // Map sourceLocationId to human-readable name
+        sourceLocationName: item.reconFileConfig?.glMaintenance?.glName ?? "N/A"
+      }));
+
+      this.filteredFileSources = [...this.fileSources];
+      this.isLoading = false;
+    },
+    error: (err) => {
+      this.isLoading = false;
+      this.notificationService.alertError(
+        err.error?.message || "Failed to load file sources"
+      );
+    },
+  });
+}
 
   refresh(): void {
     this.loadFileSchedulers();

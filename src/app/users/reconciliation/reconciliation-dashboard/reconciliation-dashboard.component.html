@@ -18,6 +18,7 @@
         </div>
 
         <p class="banner-subtitle flex flex-row">
+          <span *ngIf="!isViewOnlyMode">Manage &nbsp;</span>
           <span class="text-[#2A5CAA] font-bold"> {{ viewOnlyModuleName }}</span>
            <span> &nbsp;Reconciliation </span>
           <span class="text-[#2A5CAA] font-bold"> {{viewOnlySessionName}}</span>
@@ -38,8 +39,8 @@
       @if(isGlReconView){
       <div class="relative w-2/5">
         <div class="relative flex items-center">
-          <input type="text" [formControl]="glSearchControl" [matAutocomplete]="glAuto" (input)="getGLs($event)"
-            (focus)="onGLFocus()" (click)="onGLFocus()" (keydown)="onGLKeydown($event)" (blur)="onGLBlur()"
+          <input type="text" [formControl]="glSearchControl" [matAutocomplete]="glAuto" (input)="getGLs($event?.target?.value)"
+            (focus)="onGLFocus()" (click)="onGLFocus()" (keydown)="onGLKeydown($event?.target?.value)" (blur)="onGLBlur()"
             placeholder="Filter by module type..."
             class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#2a5caa] focus:border-[#2a5caa]" />
           <img src="assets/images/down-arrow.png" alt="dropdown" class="w-3 h-3 absolute right-3 pointer-events-none" />
@@ -51,7 +52,7 @@
         </div>
 
         <mat-autocomplete #glAuto="matAutocomplete" [displayWith]="displayModuleType"
-          (optionSelected)="onGLSelected($event)">
+          (optionSelected)="onGLSelected($event?.option?.value)">
           <mat-option *ngFor="let gl of filteredGLs" [value]="gl">
             {{ gl.glName }}
           </mat-option>
@@ -122,7 +123,7 @@
 
     <!-- Filters -->
     <!-- Editable Filters ONLY when in Init Recon Mode ie Not View Only Mode -->
-    @if(!isViewOnlyMode){
+    @if(!isManagementView && !isGlReconView){
     <div class="bg-white rounded-xl border p-4 mb-6">
         <form (ngSubmit)="initReconDate()" [formGroup]="dateForm">
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
@@ -209,7 +210,7 @@
     <!-- Multi-GL Module Table Component -->
     <app-recon-dashboard-table [moduleMode]="moduleMode" [pageTitle]="getMultiGLPageTitle()"
       [TableSubtitle]="getMultiGLTableSubtitle()" [data]="tableData" [columns]="displayedColumns"
-      [columnPreferenceData]="columnPreferenceData" [actions]="actions" [pageIndex]="currentPage" [pageSize]="pageSize"
+      [columnPreferenceData]="columnPreferenceData" [actions]="actions" [pageIndex]="currentPage" [pageSize]="size"
       [totalElements]="totalElements" (pageChange)="onPageChange($event)" (triggerAnalytics)="getMutliGLData()"
       (columnsChanged)="onColumnsChanged($event)" [isLoading]="isLoading">
     </app-recon-dashboard-table>
