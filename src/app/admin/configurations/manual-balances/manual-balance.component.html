@@ -3,7 +3,7 @@
     <div class="mb-6 flex items-start justify-between gap-4">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          {{ mode === 'view' ? 'View Manual Balance' : (mode === 'edit' ? 'Edit Manual Balance' : 'Add Manual Balance') }}
+          {{ mode === 'edit' ? 'Edit Manual Balance' : 'Add Manual Balance' }}
         </h4>
         <p class="text-sm text-gray-500">Configure balance details for a selected GL account</p>
       </div>
@@ -19,14 +19,12 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'view' ? 'Manual Balance Details' : (mode === 'edit' ? 'Update Manual Balance' : 'Create Manual Balance') }}
+          {{ mode === 'edit' ? 'Update Manual Balance' : 'Create Manual Balance' }}
         </h3>
         <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'view'
-            ? 'Review the details of this manual GL balance'
-            : (mode === 'edit'
-              ? 'Update the details of this manual GL balance'
-              : 'Fill in the details to create or update a manual GL balance') }}
+          {{ mode === 'edit'
+            ? 'Update the details of this manual GL balance'
+            : 'Fill in the details to create a manual GL balance' }}
         </p>
       </div>
 
@@ -173,11 +171,10 @@
               type="button"
               (click)="close()"
               class="px-6 py-2 border border-cyan-600 text-gray-600 rounded-md hover:bg-gray-50">
-              {{ mode === 'view' ? 'Back' : 'Cancel' }}
+              Cancel
             </button>
 
             <button
-              *ngIf="mode !== 'view'"
               type="button"
               (click)="submit()"
               [disabled]="loading || loadingGlAccounts || loadingModuleTypes || loadingBalance"

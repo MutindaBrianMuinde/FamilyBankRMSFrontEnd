@@ -214,6 +214,8 @@ export class ManualBalancesComponent implements OnInit {
           { label: 'Recon Date', value: row.reconDate || '' },
           { label: 'Source', value: String(sourceLabel).toUpperCase() },
           { label: 'Session', value: row.sessionName || 'N/A' },
+          { label: 'Opening Balance', value: String(row.openingBalance ?? 'N/A') },
+          { label: 'Closing Balance', value: String(row.closingBalance ?? 'N/A') },
         ],
         onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
           let apiCall: Observable<any>;
