@@ -243,7 +243,9 @@ const admin = [
       permissions.CREATE_MANUAL_BALANCE,
       permissions.EDIT_MANUAL_BALANCE,
       permissions.VIEW_MANUAL_BALANCE,
-      permissions.DELETE_MANUAL_BALANCE
+      permissions.DELETE_MANUAL_BALANCE,
+      permissions.APPROVE_MANUAL_BALANCE,
+      permissions.REJECT_MANUAL_BALANCE
     ],
 
     submenu: [],

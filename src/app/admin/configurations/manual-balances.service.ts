@@ -64,6 +64,11 @@ export interface ManualBalanceRecord {
   sessionId?: number | null;
   sessionName?: string | null;
   customSource?: string | null;
+  status: boolean;
+  approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED';
+  createdBy?: string | null;
+  verifiedBy?: string | null;
+  reason?: string | null;
 }
 
 export interface ManualBalancePagedResult {
@@ -92,6 +97,51 @@ export class ManualBalancesService {
 
   deleteManualBalance(id: number): Observable<any> {
     return this.http.delete<any>(`${this.baseUrl}/gl-balances/${id}`);
+  }
+
+  getManualBalancesByApprovalStatus(
+    approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED',
+    page: number = 0,
+    size: number = 10,
+    sortBy: string = 'id',
+    direction: string = 'desc'
+  ): Observable<ManualBalancePagedResult> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString())
+      .set('sortBy', sortBy)
+      .set('direction', direction);
+
+    return this.http.get<any>(`${this.baseUrl}/gl-balances/approval-status/${approvalStatus}`, { params }).pipe(
+      map((response) => {
+        const result = response?.result || {};
+        return {
+          data: Array.isArray(result.data) ? result.data : [],
+          currentPage: result.currentPage ?? 0,
+          totalItems: result.totalItems ?? 0,
+          totalPages: result.totalPages ?? 0,
+          message: response?.message || 'Records fetched successfully',
+        };
+      }),
+      catchError(() =>
+        of({
+          data: [],
+          currentPage: 0,
+          totalItems: 0,
+          totalPages: 0,
+          message: 'No records found',
+        }),
+      ),
+    );
+  }
+
+  approveManualBalance(id: number): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/gl-balances/approve/${id}`, {});
+  }
+
+  rejectManualBalance(id: number, reason: string): Observable<any> {
+    const params = new HttpParams().set('reason', reason);
+    return this.http.post<any>(`${this.baseUrl}/gl-balances/reject/${id}`, {}, { params });
   }
 
   getManualBalanceById(id: number): Observable<ManualBalanceRecord> {

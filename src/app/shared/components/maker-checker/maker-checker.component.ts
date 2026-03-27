@@ -14,6 +14,7 @@ export interface MakerCheckerData {
   preSelectedAction: 'APPROVE' | 'REJECT';
   configType?: string;
   subsidiaryName?: string;
+  extraFields?: Array<{ label: string; value: string }>;
   onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => void;
 }
 
@@ -35,6 +36,7 @@ export class MakerCheckerComponent {
   status!: boolean;
   configType?: string;
   subsidiaryName?: string;
+  extraFields: Array<{ label: string; value: string }> = [];
 
   decision: 'APPROVE' | 'REJECT';
   reason: string = '';
@@ -55,6 +57,7 @@ export class MakerCheckerComponent {
     this.status = data.status;
     this.configType = data.configType;
     this.subsidiaryName = data.subsidiaryName;
+    this.extraFields = data.extraFields || [];
 
     // Pre-select the action chosen from the table
     this.decision = data.preSelectedAction;

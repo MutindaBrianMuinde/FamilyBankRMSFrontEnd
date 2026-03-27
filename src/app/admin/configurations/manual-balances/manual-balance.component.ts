@@ -32,7 +32,7 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   protected readonly sourceTypes = Object.values(BalanceSourceType);
 
   form!: FormGroup;
-  mode: 'add' | 'edit' = 'add';
+  mode: 'add' | 'edit' | 'view' = 'add';
   balanceId: number | null = null;
   maxDate = new Date().toISOString().split('T')[0];
   loading = false;
@@ -73,6 +73,10 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   }
 
   submit(): void {
+    if (this.mode === 'view') {
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.notificationService.alertError('Please complete the required balance details');
@@ -257,8 +261,22 @@ export class ManualBalanceComponent implements OnInit, OnDestroy {
   private setupRoute(): void {
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       const id = params.get('id');
-      this.mode = id ? 'edit' : 'add';
+      const routePath = this.route.snapshot.routeConfig?.path || '';
+      if (routePath.startsWith('view/')) {
+        this.mode = 'view';
+      } else if (id) {
+        this.mode = 'edit';
+      } else {
+        this.mode = 'add';
+      }
+
       this.balanceId = id ? Number(id) : null;
+
+      if (this.mode === 'view') {
+        this.form.disable({ emitEvent: false });
+      } else {
+        this.form.enable({ emitEvent: false });
+      }
 
       if (!this.balanceId) {
         return;

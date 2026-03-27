@@ -225,12 +225,15 @@ const routes: Routes = [
         Permissions.CREATE_MANUAL_BALANCE,
         Permissions.EDIT_MANUAL_BALANCE,
         Permissions.VIEW_MANUAL_BALANCE,
-        Permissions.DELETE_MANUAL_BALANCE
+        Permissions.DELETE_MANUAL_BALANCE,
+        Permissions.APPROVE_MANUAL_BALANCE,
+        Permissions.REJECT_MANUAL_BALANCE
       ]
     },
     children: [
       { path: '', component: ManualBalancesComponent },
       { path: 'add', component: ManualBalanceComponent },
+      { path: 'view/:id', component: ManualBalanceComponent },
       { path: 'edit/:id', component: ManualBalanceComponent },
     ]
   },
