@@ -1,15 +1,17 @@
 <section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
-  <div class="max-w-9xl mx-auto px-4 py-6">
+  <div class="max-w-7xl mx-auto px-6 py-6">
     <app-dynamic-tables
       [pageTitle]="'Manual Balances'"
-      [pageSubtitle]="'Manage manual GL balance entries.'"
+      [pageSubtitle]="'Manage manual GL balance entries with maker-checker approval.'"
       [TableSubtitle]="'List of manually maintained balances.'"
       [addButtonLabel]="'Add Manual Balance'"
       [showAddButton]="true"
       [buttonPermission]="PermissionsReference.CREATE_MANUAL_BALANCE"
+      [showModuleTypeFilter]="false"
+      [moduleTypes]="approvalStatusOptions"
       [columns]="columns"
       [data]="balances"
-      [actions]="actions"
+      [actions]="activeActions"
       [isLoading]="isLoading"
       [totalDataCount]="totalItems"
       [pageIndex]="pageIndex"
@@ -17,6 +19,19 @@
       [showSearch]="false"
       (add)="addManualBalance()"
       (paginationChange)="onPaginationChange($event)">
+      <div page-widgets class="kpi-grid mb-4">
+        <app-card
+          *ngFor="let card of statusCards"
+          [cardData]="{
+            title: card.title,
+            count: card.count(),
+            icon: card.icon,
+            key: card.key
+          }"
+          (cardClick)="onStatusCardClick($event)"
+          [class.active]="selectedApprovalStatus === card.key">
+        </app-card>
+      </div>
     </app-dynamic-tables>
   </div>
 </section>
