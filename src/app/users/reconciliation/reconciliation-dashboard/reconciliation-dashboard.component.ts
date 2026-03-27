@@ -244,7 +244,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   };
 
   currentPage = 0;
-  pageSize = 1000000;
+  pageSize = 10;
   totalElements = 0;
   columnPreferences: any[] = []
   moduleStatuses: any[] = []
