@@ -34,7 +34,6 @@ export class AuthGuard  {
     const routePermissions: string[] = findPermissionsInSnapshot(route) ?? [];
     const permissions: string[] = statePermissions ?? routePermissions;
 
-    console.log('auth guard permissions resolved:', permissions);
     // const hasAccess = this.accessControlService.canTakeAction(permissions);
     // if (hasAccess ) {
     //   return true;
