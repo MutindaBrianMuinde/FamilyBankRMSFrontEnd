@@ -628,10 +628,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.reconService.initReconDate(body).subscribe({
       next: (response) => {
         this.isLoading = false;
+        this.runPostReconLoad();
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
       },
       error: (err) => {
-        this.runPostReconLoad();
         this.isLoading = false;
 
         console.error('Recon initiation error:', err);
