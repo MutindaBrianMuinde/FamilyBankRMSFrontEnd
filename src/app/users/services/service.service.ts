@@ -39,9 +39,13 @@ export enum TransactionCategory {
 }
 
 export enum SourceCategory {
-  SOURCE = 'Source',
-  BRIDGE = 'Bridge',
-  DESTINATION = 'Destination'
+  SOURCE = 'SOURCE',
+  BRIDGE = 'BRIDGE',
+  DESTINATION = 'DESTINATION',
+  OTHER = 'OTHER',
+  SETTLEMENT = 'SETTLEMENT',
+  COMMISSION = 'COMMISSION',
+  SUMMARY = 'SUMMARY'
 }
 
 export interface NarrationConfig {

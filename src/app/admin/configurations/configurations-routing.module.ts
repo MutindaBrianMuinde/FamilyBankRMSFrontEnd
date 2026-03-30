@@ -29,9 +29,15 @@ import { EditSchedulerComponent } from "./glconfigs/scheduler/edit-scheduler/edi
 import { ViewSchedulerComponent } from "./glconfigs/scheduler/view-scheduler/view-scheduler.component";
 import { AuthGuard } from "src/app/core/guard/auth.guard";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+
 import { ManualBalanceComponent } from "./manual-balances/manual-balance.component";
 import { ManualBalancesComponent } from "./manual-balances/manual-balances.component";
 import { ViewManualBalanceComponent } from "./manual-balances/view-manual-balance/view-manual-balance.component";
+
+import { BranchMaintenanceListComponent } from "./branch-maintenance/branch-maintenance-list/branch-maintenance-list.component";
+import { AddBranchMaintenanceComponent } from "./branch-maintenance/add-branch-maintenance/add-branch-maintenance.component";
+import { ViewBranchMaintenanceComponent } from "./branch-maintenance/view-branch-maintenance/view-branch-maintenance.component";
+
 
 const Permissions = PermissionsReference;
 
@@ -193,7 +199,7 @@ const routes: Routes = [
     children: [
       { path: '', component: SchedulerComponent },
       { path: 'create-scheduler', component: AddSchedulerComponent },
-      { path: 'edit-scheduler/:id', component: EditSchedulerComponent },
+      { path: 'edit-scheduler/:id', component: AddSchedulerComponent },
       { path: 'view/:id', component: ViewSchedulerComponent },
     ]
   },
@@ -342,7 +348,21 @@ const routes: Routes = [
     },
     component: ViewSummaryComponent,
   },
-
+  {
+    path: 'branch-maintenance',
+    canActivate: [AuthGuard],
+    data: {
+      permissions: [
+  
+      ]
+    },
+    children: [
+      { path: '', component: BranchMaintenanceListComponent },
+      { path: 'add', component: AddBranchMaintenanceComponent },
+      { path: 'edit/:id', component: AddBranchMaintenanceComponent },
+      { path: 'view/:id', component: ViewBranchMaintenanceComponent }
+    ]
+  }
 ];
 
 @NgModule({
