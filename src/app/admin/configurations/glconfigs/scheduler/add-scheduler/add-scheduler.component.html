@@ -2,8 +2,10 @@
     <div class="max-w-7xl mx-auto px-6 py-6">
         <div class="mb-4 flex items-start justify-between">
             <div>
-                <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">File Upload Scheduler</h4>
-                <p class="text-sm text-gray-500">Add a new file upload scheduler</p>
+                <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">{{ isEditMode ? 'Edit File Upload Scheduler' :
+                    'File Upload Scheduler' }}</h4>
+                <p class="text-sm text-gray-500">{{ isEditMode ? 'Update scheduler details' : 'Add a new file upload
+                    scheduler' }}</p>
             </div>
             <button type="button" (click)="onCancel()"
                 class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
@@ -31,7 +33,7 @@
                         <label class="block text-xs font-medium text-gray-600 mb-1">File Source*</label>
                         <mat-select formControlName="sourceLocationId" placeholder="Select Source Location">
                             <mat-option *ngFor="let src of fileSources" [value]="src.id">
-                                {{ src.sourceType }} - {{ src.reconFileConfig?.fileName }}
+                                {{ src.scheduleType }} (ID: {{ src.id }}) - {{ src.reconFileConfigName }}
                             </mat-option>
                         </mat-select>
                         <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"
@@ -41,7 +43,7 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                     <!-- Frequency -->
+                    <!-- Frequency -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Frequency*</label>
                         <mat-select formControlName="frequency" placeholder="Select Frequency">
@@ -49,7 +51,6 @@
                             <mat-option value="WEEKLY">Weekly</mat-option>
                             <mat-option value="MONTHLY">Monthly</mat-option>
                             <mat-option value="HOURLY">Hourly</mat-option>
-                            <!-- <mat-option value="CUSTOM">Custom</mat-option> -->
                         </mat-select>
                     </div>
                     <!-- Input Time -->
@@ -57,13 +58,13 @@
                         <label class="block text-xs font-medium text-gray-600 mb-1">Upload Time</label>
                         <input formControlName="inputTime" type="time" step="1800"
                             class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
-                        <div *ngIf="mainForm.get('inputTime')?.invalid && mainForm.get('inputTime')?.touched" class="text-xs text-red-600 mt-1">
+                        <div *ngIf="mainForm.get('inputTime')?.invalid && mainForm.get('inputTime')?.touched"
+                            class="text-xs text-red-600 mt-1">
                             Upload time is required
                         </div>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
                     <!-- Custom Regex -->
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Custom Regex</label>
@@ -71,14 +72,15 @@
                             class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md" />
                     </div>
                 </div>
+
                 <div class="flex justify-end gap-4">
                     <button type="button" (click)="onCancel()"
                         class="w-32 h-10 text-sm font-medium text-red-500 border border-blue-600 rounded-md hover:bg-red-50 transition">
                         Cancel
                     </button>
-                    <button type="submit" [disabled]="isLoading"
+                    <button type="submit" [disabled]="isLoading || mainForm.invalid"
                         class="w-42 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA]">
-                        Save Scheduler
+                        {{ isEditMode ? 'Update Scheduler' : 'Save Scheduler' }}
                     </button>
                 </div>
             </form>

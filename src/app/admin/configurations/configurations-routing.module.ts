@@ -192,7 +192,7 @@ const routes: Routes = [
     children: [
       { path: '', component: SchedulerComponent },
       { path: 'create-scheduler', component: AddSchedulerComponent },
-      { path: 'edit-scheduler/:id', component: EditSchedulerComponent },
+      { path: 'edit-scheduler/:id', component: AddSchedulerComponent },
       { path: 'view/:id', component: ViewSchedulerComponent },
     ]
   },
