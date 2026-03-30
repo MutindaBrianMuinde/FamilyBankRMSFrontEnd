@@ -338,6 +338,27 @@ const admin = [
 
     submenu: [],
   },
+  {
+    path: "/admin/configurations/branch-maintenance",
+    title: "Float Branch Maintenance",
+    moduleName: "branch-maintenance",
+    iconType: "feather",
+    icon: "git-branch",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    // permissions: [
+    //   permissions.CREATE_BRANCH_MAINTENANCE,
+    //   permissions.EDIT_BRANCH_MAINTENANCE,
+    //   permissions.VIEW_BRANCH_MAINTENANCE,
+    //   permissions.DELETE_BRANCH_MAINTENANCE,
+      
+    // ],
+
+    submenu: [],
+  },
 ];
 
 export { admin };

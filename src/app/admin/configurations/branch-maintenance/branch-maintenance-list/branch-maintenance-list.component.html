@@ -1,0 +1,12 @@
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all" style="font-family: 'Inter', sans-serif">
+    <div class="max-w-9xl mx-auto px-4 py-6">
+        <app-dynamic-tables [pageTitle]="'Float Branch Maintenance'" [pageSubtitle]="'Manage branch configurations.'"
+            [TableSubtitle]="'List of all configured branches.'" [addButtonLabel]="'Add Branch Config'"
+            [showAddButton]="true" 
+            searchPlaceholder="Search branches..." [columns]="columns" [data]="branches" [actions]="actions"
+            [totalDataCount]="totalDataCount" [pageIndex]="page" [pageSize]="size"
+            (paginationChange)="pageChangeEvent($event)" (search)="searchEvent($event)"
+            (add)="onHeaderButton('create')" [isLoading]="isLoading">
+        </app-dynamic-tables>
+    </div>
+</section>
