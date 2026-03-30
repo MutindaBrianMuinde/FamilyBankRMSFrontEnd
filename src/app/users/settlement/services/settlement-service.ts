@@ -334,6 +334,19 @@ getSettlementTransactions(params: {
   });
 }
 
+
+previewSettlement(
+  body: { moduleTypeId: number; settlementDate: string; sessionId?: number },
+  pagination: { page: number; size: number }
+): Observable<any> {
+  const params = new HttpParams()
+    .set('page', pagination.page.toString())
+    .set('size', pagination.size.toString());
+
+  return this.http.post(`${this.settlement_url}/settlements/preview`, body, { params });
+}
+
+
 downloadTransactions(params: {
   moduleTypeId: number;
   settlementDate: string;
