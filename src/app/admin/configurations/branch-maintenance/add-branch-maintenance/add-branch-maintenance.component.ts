@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BranchMaintenanceService } from '../branch-maintenance.service';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { MatchingConfigurationsService } from '../../matching-configurations.service';
-import { Subject, Observable } from 'rxjs';
+import { BehaviorSubject, Subject, Observable, combineLatest } from 'rxjs';
 import { takeUntil, startWith, map } from 'rxjs/operators';
 
 @Component({
@@ -20,6 +20,7 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
     loading = false;
 
     moduleTypes: any[] = [];
+    private moduleTypesSubject = new BehaviorSubject<any[]>([]);
     filteredModuleTypes!: Observable<any[]>;
 
     private destroy$ = new Subject<void>();
@@ -61,10 +62,14 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
             }
         });
 
-        this.filteredModuleTypes = this.form.get('moduleTypeSearch')!.valueChanges.pipe(
-            startWith(''),
-            map(value => typeof value === 'string' ? value : value?.name),
-            map(name => name ? this._filterModuleTypes(name) : this.moduleTypes.slice())
+        this.filteredModuleTypes = combineLatest([
+            this.form.get('moduleTypeSearch')!.valueChanges.pipe(startWith('')),
+            this.moduleTypesSubject
+        ]).pipe(
+            map(([value, types]) => {
+                const name = typeof value === 'string' ? value : (value?.name || value?.moduleName);
+                return name ? this._filterModuleTypes(name, types) : types.slice();
+            })
         );
     }
 
@@ -73,9 +78,9 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
         this.destroy$.complete();
     }
 
-    private _filterModuleTypes(name: string): any[] {
+    private _filterModuleTypes(name: string, types: any[]): any[] {
         const filterValue = name.toLowerCase();
-        return this.moduleTypes.filter(mt => mt.name?.toLowerCase().includes(filterValue) || mt.moduleName?.toLowerCase().includes(filterValue));
+        return types.filter(mt => mt.name?.toLowerCase().includes(filterValue) || mt.moduleName?.toLowerCase().includes(filterValue));
     }
 
     loadModuleTypes(): void {
@@ -84,6 +89,7 @@ export class AddBranchMaintenanceComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: (types) => {
                     this.moduleTypes = types || [];
+                    this.moduleTypesSubject.next(this.moduleTypes);
                     
                     // If we have a moduleTypeId but no name yet (race condition), find it now
                     const currentId = this.form.get('moduleTypeId')?.value;
