@@ -12,7 +12,7 @@ import { MatMenuTrigger } from "@angular/material/menu";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
-import { Router } from "@angular/router";
+import { NavigationExtras, Router } from "@angular/router";
 import { takeUntil, throwError } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
@@ -109,7 +109,11 @@ export class UsersComponent extends BaseComponent implements OnInit {
       permission: this.PermissionsReference.VIEW_USER,
       onClick: (row: User) => this.detailsCall(row),
     },
-    { label: "Edit", icon: "edit", onClick: (row: User) => this.editCall(row) },
+    { 
+      label: "Edit", 
+      icon: "edit", 
+      onClick: (row: User) => this.EditUser(row) 
+    },
     {
       label: "Lock",
       icon: "lock",
@@ -124,12 +128,12 @@ export class UsersComponent extends BaseComponent implements OnInit {
       onClick: (row: User) => this.unLockAccountCall(row),
       show: (row: User) => this.getNormalizedStatus(row) === "locked",
     },
-    {
-      label: "Update Role",
-      icon: "admin_panel_settings",
-      permission: this.PermissionsReference.UPDATE_USER_ROLE,
-      onClick: (row: User) => this.updateRole(row),
-    },
+    // {
+    //   label: "Update Role",
+    //   icon: "admin_panel_settings",
+    //   permission: this.PermissionsReference.UPDATE_USER_ROLE,
+    //   onClick: (row: User) => this.updateRole(row),
+    // },
     {
       label: "Reset Password",
       icon: "vpn_key",
@@ -215,23 +219,14 @@ getAllUsers() {
     return roles.map(r => r.name.replace("ROLE_", "")).join(", ");
   }
 
-  editCall(user) {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = false;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = "950px";
-    dialogConfig.data = {
-      user,
-    };
-
-    const dilaogRef = this.dialog.open(UpdateAccountComponent, dialogConfig);
-
-    dilaogRef.afterClosed().subscribe((res) => {
-      this.getAllUsers();
-      this.getUserAnalytics();
-    });
-
-    console.log(user);
+  EditUser(user: any) {
+    console.log("Editing user:", user);
+     const navigationExtras: NavigationExtras = {
+      queryParams: {
+        id: user?.id
+      }
+    }
+    this.router.navigate(['/admin/user-accounts/add-account'], navigationExtras);
   }
 
   updateUserpassword(user) {

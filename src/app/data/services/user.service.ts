@@ -3,6 +3,7 @@ import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { environment } from "src/environments/environment";
 import { User } from "../../core/models/user";
+import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 
 @Injectable({
   providedIn: "root",
@@ -10,13 +11,13 @@ import { User } from "../../core/models/user";
 export class UserService {
   user_url = `${environment.apiUrl}/users/`;
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, private accessPolicyService: AccessPolicy) { }
 
-  getUserById(userId: number): Observable<any> {
+  getUserById(userId: number, showSuccess?: boolean): Observable<any> {
     const getUserDetailsUrl = `${environment.apiUrl}/users/get-user-by-id`;
     return this.http.get<any>(getUserDetailsUrl, {
-      params: { id: userId.toString() }
-    });
+      params: { id: userId }
+    }).pipe(this.accessPolicyService.handleResponse({showSuccess}))
   }
 
   fetchAllActiveAccounts(): Observable<any> {
