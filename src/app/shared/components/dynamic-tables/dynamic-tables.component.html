@@ -60,6 +60,17 @@
       </mat-option>
     </mat-autocomplete>
   </div>
+
+  @if(customFilters.length > 0) {
+  <div class="relateive w-1/3 max-w-md tailwind-only">
+    <mat-select [(ngModel)]="selectedCustomFilter" (selectionChange)="onCustomFilterChange($event.value)"
+      [placeholder]="customFilterLabel" class="w-full">
+      <mat-option *ngFor="let filter of customFilters" [value]="filter.value">
+        {{ filter.label }}
+      </mat-option>
+    </mat-select>
+  </div>
+  }
 </div>
 
 <div class="bg-white border border-gray-300 rounded-lg overflow-visible relative overflow-x-auto">
@@ -227,8 +238,8 @@
                         (click)="action.onClick(row); closeRowActions(row); $event.stopPropagation()"
                         class="flex items-center gap-1 px-2 py-1 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 rounded transition-colors"
                         style="font-family: 'Inter', sans-serif;">
-                          <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
-                          <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
+                        <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
+                        <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
                       </button>
 
                       <!-- Dropdown -->
