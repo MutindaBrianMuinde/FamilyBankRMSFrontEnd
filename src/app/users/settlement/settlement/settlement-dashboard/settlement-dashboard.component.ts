@@ -500,6 +500,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
     this.settlementService.downloadTransactions({
       moduleTypeId: this.selectedModuleTypeId,
+      sessionId: this.selectedSessionId,
       settlementDate: this.selectedProcessingDate,
     }).subscribe({
       next: (blob: Blob) => {

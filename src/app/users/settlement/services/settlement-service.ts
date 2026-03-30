@@ -247,6 +247,7 @@ rejectBranch(id: number, reason: string): Observable<any> {
 
   processSettlement(payload: {
     moduleTypeId: number;
+    sessionId: number;
     settlementDate: string;
   }): Observable<any> {
     return this.http.post<any>(`${this.settlement_url}/process`, payload);
@@ -317,6 +318,7 @@ getSettlementTransactions(params: {
   moduleTypeId: number;
   settlementDate: string;
   page?: number;
+  sessionId?: number;
   size?: number;
   sortBy?: string;
   direction?: string;
@@ -324,6 +326,7 @@ getSettlementTransactions(params: {
   const httpParams = new HttpParams()
     .set('moduleTypeId', params.moduleTypeId.toString())
     .set('settlementDate', params.settlementDate)
+    .set('sessionId', params.sessionId.toString())
     .set('page', (params.page ?? 0).toString())
     .set('size', (params.size ?? 10).toString())
     .set('sortBy', params.sortBy ?? 'settlementDate')
@@ -343,12 +346,13 @@ previewSettlement(
     .set('page', pagination.page.toString())
     .set('size', pagination.size.toString());
 
-  return this.http.post(`${this.settlement_url}/settlements/preview`, body, { params });
+  return this.http.post(`${this.settlement_url}/preview`, body, { params });
 }
 
 
 downloadTransactions(params: {
   moduleTypeId: number;
+  sessionId: number;
   settlementDate: string;
 }): Observable<Blob> {
   const body = {
