@@ -287,14 +287,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   ngOnInit(): void {
 
-    
+
     const navigation = this.router.getCurrentNavigation();
     const state = (navigation?.extras?.state || window.history.state) as ReconNavigationState;
-    console.log("State",state)
+    console.log("State", state)
     this.isManagementView = state?.isManagementView ?? false
     this.isGlReconView = state?.isGlReconView ?? false
     this.pendingViewState = state;
-    
+
 
 
     this.dateForm = new FormGroup({
@@ -320,7 +320,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.applyViewOnlyState();
     }
 
-    
+
     // Watch for module changes to update session validator dynamically
     this.dateForm.get('moduleTypeId')?.valueChanges.subscribe((moduleId) => {
       const selectedModule = this.moduleTypes.find(m => m.id === moduleId);
@@ -341,9 +341,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
   get viewOnlyModuleName(): string {
-    if(this.isGlReconView){
+    if (this.isGlReconView) {
       return `${this.selectedModuleType?.name} | ${this.pendingViewState?.glName}`
-    }else {
+    } else {
       return this.selectedModuleType?.name || '-'
     }
   }
@@ -585,94 +585,92 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.getModules(enumKey);
   }
 
-initReconDate(proceedOnFileMiss: boolean = false): void {
-  this.isLoading = true;
+  initReconDate(proceedOnFileMiss: boolean = false): void {
+    this.isLoading = true;
 
-  if (this.moduleMode === 'multi-gl') {
-    this.onMultiGLTabChange('Reconciliation');
-  }
-
-  const rawDate      = this.dateForm.get('reconDate')?.value;
-  const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-  const sessionId    = this.dateForm.get('sessionId')?.value;
-
-  const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
-  if (selectedModule?.hasSessions && !sessionId) {
-    this.isLoading = false;
-    this.snackbar.alertError(
-      `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
-    );
-    return;
-  }
-
-  this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
-  this.currentSelectedDate    = this.selectedProcessingDate;
-  this.selectedModuleTypeId   = Number(moduleTypeId);
-
-  if (sessionId) {
-    this.selectedSessionId = Number(sessionId);
-  }
-
-  const body: InitReconPayload & { proceedOnFileMiss?: boolean } = {
-    moduleTypeId: this.selectedModuleTypeId,
-    reconDate:    this.selectedProcessingDate,
-  };
-
-  if (selectedModule?.hasSessions && this.selectedSessionId) {
-    body.sessionId = this.selectedSessionId;
-  }
-
-  if (proceedOnFileMiss) {
-    body['proceedOnFileMiss'] = true;
-  }
-
-  this.reconService.initReconDate(body).subscribe({
-    next: (response: any) => {
-      this.isLoading = false;
-
-      // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
-      if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
-        this.openFileMissingDialog(response);
-        return;
-      }
-
-      this.runPostReconLoad();
-      this.snackbar.showNotification(
-        response?.message || 'Reconciliation initiated successfully',
-        'snackbar-success'
-      );
-    },
-    error: (err) => {
-      this.isLoading = false;
-      console.error('Recon initiation error:', err);
-
-      // Some HTTP clients surface 202 as an error — handle gracefully
-      const errBody = err?.error || err;
-      if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
-        this.openFileMissingDialog(errBody);
-        return;
-      }
-      
-      console.error('Recon initiation error:', err);
-      const message = err?.error?.message || err?.message;
-      this.snackbar.alertError(message || 'Failed to initiate reconciliation');
+    if (this.moduleMode === 'multi-gl') {
+      this.onMultiGLTabChange('Reconciliation');
     }
-  });
-}
+
+    const rawDate = this.dateForm.get('reconDate')?.value;
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+    const sessionId = this.dateForm.get('sessionId')?.value;
+
+    const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
+    if (selectedModule?.hasSessions && !sessionId) {
+      this.isLoading = false;
+      this.snackbar.alertError(
+        `This module requires a session. Available sessions: ${selectedModule.sessions.map(s => `${s.id}=${s.sessionName}`).join(', ')}`
+      );
+      return;
+    }
+
+    this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    this.currentSelectedDate = this.selectedProcessingDate;
+    this.selectedModuleTypeId = Number(moduleTypeId);
+
+    if (sessionId) {
+      this.selectedSessionId = Number(sessionId);
+    }
+
+    const body: InitReconPayload & { proceedOnFileMiss?: boolean } = {
+      moduleTypeId: this.selectedModuleTypeId,
+      reconDate: this.selectedProcessingDate,
+    };
+
+    if (selectedModule?.hasSessions && this.selectedSessionId) {
+      body.sessionId = this.selectedSessionId;
+    }
+
+    if (proceedOnFileMiss) {
+      body['proceedOnFileMiss'] = true;
+    }
+
+    this.reconService.initReconDate(body).subscribe({
+      next: (response: any) => {
+        this.isLoading = false;
+
+        // Intercept FILE_MISSING_ACTION_REQUIRED (HTTP 202)
+        if (response?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+          this.openFileMissingDialog(response);
+          return;
+        }
+
+        this.runPostReconLoad();
+        this.snackbar.showNotification(
+          response?.message || 'Reconciliation initiated successfully',
+          'snackbar-success'
+        );
+      },
+      error: (err) => {
+        this.isLoading = false;
+        console.error('Recon initiation error:', err);
+
+        const errBody = err?.error || err;
+        if (errBody?.status === 'FILE_MISSING_ACTION_REQUIRED') {
+          this.openFileMissingDialog(errBody);
+          return;
+        }
+
+        console.error('Recon initiation error:', err);
+        const message = err?.error?.message || err?.message;
+        this.snackbar.alertError(message || 'Failed to initiate reconciliation');
+      }
+    });
+  }
 
 
 
 
-private openFileMissingDialog(responseBody: any): void {
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    disableClose: true,
-    width: '520px',
-    maxWidth: '90vw',
-    panelClass: 'app-confirm-dialog',
-    data: {
-      title: 'Missing Reconciliation File',
-      // Rich HTML message — rendered via [innerHTML]="message" in ConfirmDialogComponent
-      message: `
+  private openFileMissingDialog(responseBody: any): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      disableClose: true,
+      width: '520px',
+      maxWidth: '90vw',
+      panelClass: 'app-confirm-dialog',
+      data: {
+        title: 'Missing Reconciliation File',
+        message: `
         <div class="space-y-3 mt-2">
           <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
             ${(responseBody.status as string).replace(/_/g, ' ')}
@@ -684,22 +682,20 @@ private openFileMissingDialog(responseBody: any): void {
           </div>
         </div>
       `,
-      confirmText: 'Proceed Anyway',  // closes with true  → re-run with proceedOnFileMiss: true
-      cancelText:  'Investigate',     // closes with false → redirect to dashboard
-      isWarning: false,
-    }
-  });
+        confirmText: 'Proceed Anyway',
+        cancelText: 'Investigate',
+        isWarning: false,
+      }
+    });
 
-  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-    if (confirmed) {
-      // Re-initiate recon with the proceed flag — backend will skip the missing file
-      this.initReconDate(true);
-    } else {
-      // Cancel and redirect so the user can investigate
-      this.router.navigate(['/users/reconciliation-dashboard']);
-    }
-  });
-}
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.initReconDate(true);
+      } else {
+        this.router.navigate(['/users/reconciliation-dashboard']);
+      }
+    });
+  }
 
 
   async getCheckedExists() {
@@ -1205,8 +1201,8 @@ private openFileMissingDialog(responseBody: any): void {
           .set("date", this.selectedProcessingDate)
           .set("moduleId", this.selectedModuleTypeId)
           .set("status", status)
-          params = this.appendSessionParam(params)
-          params = this.appendglMaintenanceId(params)
+        params = this.appendSessionParam(params)
+        params = this.appendglMaintenanceId(params)
 
         this.reconService.generateExcelReport(params).subscribe({
           next: (res) => {
@@ -1705,7 +1701,7 @@ private openFileMissingDialog(responseBody: any): void {
 
   //Route User to GL Recon Analytics Page
   viewGLReconDetails(row: any) {
-    
+
     const stateData: ReconNavigationState = {
       isManagementView: this.isManagementView,
       isGlReconView: true,
@@ -1729,11 +1725,11 @@ private openFileMissingDialog(responseBody: any): void {
   }
 
   // GL Search in GL RECON VIEW
-    glSearchControl = new FormControl<any>(null);
-    filteredGLs: any[] = [];
-  getGLs(searchTerm?: string){
+  glSearchControl = new FormControl<any>(null);
+  filteredGLs: any[] = [];
+  getGLs(searchTerm?: string) {
     console.log("in ")
-    if(!this.isGlReconView)  return;
+    if (!this.isGlReconView) return;
     console.log("Getting...")
     const params = {
       page: 0,
@@ -1743,17 +1739,17 @@ private openFileMissingDialog(responseBody: any): void {
       moduleTypeId: this.pendingViewState?.moduleTypeId,
       searchValue: searchTerm?.trim()?.toLowerCase(),
     }
-    
+
 
     this.configService.searchAllGlmaintenance(params).subscribe({
-        next: (result) => {
-          this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId)
-          this.isLoading = false
-        },
-        error: (err) => {
-          this.isLoading = false;
-        }
-      });
+      next: (result) => {
+        this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId)
+        this.isLoading = false
+      },
+      error: (err) => {
+        this.isLoading = false;
+      }
+    });
   }
   displayGL(option: any): string {
     return option && typeof option === 'object' ? option.glName : (option || '');
@@ -1822,7 +1818,7 @@ private openFileMissingDialog(responseBody: any): void {
   clearGLFilter(): void {
   }
 
-  goBack(){
+  goBack() {
     this.location.back()
   }
 }
