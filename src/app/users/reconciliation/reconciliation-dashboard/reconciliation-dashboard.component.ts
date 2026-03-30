@@ -1178,17 +1178,32 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     
     // For single-gl mode
     if (this.moduleMode === 'single-gl') {
-      if (this.activeTab.includes('Upload File')) {
-        this.getHTTUMByFlag(this.activeTab);
-      } else {
-        this.getTransactionsByStatus(this.activeTab);
-      }
-    } 
-    // For multi-gl mode
-    else if (this.moduleMode === 'multi-gl') {
+      this.fetchDataForCurrentTab();
+    } else {
       this.getMultiGLData();
     }
   }
+
+  private async fetchDataForCurrentTab(): Promise<void> {
+  const hasSource = !!this.selectedSource;
+  const hasSearchValue = !!this.currentSearchValue?.trim();
+
+  if (hasSource) {
+    if (hasSearchValue) {
+      this.searchGen(this.currentPage, this.pageSize, this.currentSearchValue, this.activeTab);
+    } else {
+      await this.getTransactionsBySource(this.activeTab);
+    }
+  } else {
+    if (this.activeTab.includes('Pending Verification')) {
+      await this.getHTTUMByFlag(this.activeTab);
+    } else if (this.activeTab.includes('Upload File')) {
+      await this.getHTTUMByFlag(this.activeTab);
+    } else {
+      await this.getTransactionsByStatus(this.activeTab);
+    }
+  }
+}
 
   handleCardClick(card: Card): void {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
@@ -1532,6 +1547,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   searchGen(page, size, value: string, status) {
+    this.currentPage = page; // Ensure currentPage is updated
+    this.pageSize = size;
+  
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("status", this.defaultTabsStatus(status))
@@ -1549,7 +1567,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .subscribe({
         next: (res) => {
           this.isLoading = false;
-          const rows = res?.entity?.data ?? [];
+          const rows = res?.entity?.content ?? [];
           this.tableData = rows;
           this.totalElements = res?.entity?.totalElements ?? 0;
         },

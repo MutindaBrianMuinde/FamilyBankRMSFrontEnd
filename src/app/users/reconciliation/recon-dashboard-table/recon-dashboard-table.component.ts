@@ -178,7 +178,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
-      this.pageIndex = 0;
+      // this.pageIndex = 0;
       this.selection.clear();
       this.updatePagedData();
     }
@@ -268,8 +268,8 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   updatePagedData(): void {
     const startIndex = this.pageIndex * this.pageSize;
-    const endIndex = startIndex + this.pageSize;
-    this.pagedData = this.filteredData.slice(startIndex, endIndex);
+    this.pagedData = this.filteredData.slice(startIndex, startIndex + this.pageSize);
+    // this.cdr.detectChanges();
   }
 
   onSearchChange(value: string) { 
@@ -459,10 +459,12 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   goToPage(index: number): void {
-    this.pageChange.emit({
-      pageIndex: index,
-      pageSize: this.pageSize
-    });
+    if (index !== this.pageIndex && index >= 0 && index < this.totalPages) {
+      this.pageChange.emit({
+        pageIndex: index,
+        pageSize: this.pageSize
+      });
+    }
   }
 
   formatBackendDate(value: any): Date | null {
