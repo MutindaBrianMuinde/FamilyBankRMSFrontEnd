@@ -178,7 +178,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
-      // this.pageIndex = 0;
+      this.pageIndex = 0;
       this.selection.clear();
       this.updatePagedData();
     }
