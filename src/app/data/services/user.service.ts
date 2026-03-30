@@ -26,10 +26,15 @@ export class UserService {
     return this.http.get<any>(fetchAllActiveAccountsUrl);
   }
 
-  fetchAllUserAccounts(): Observable<any> {
+  fetchAllUserAccounts(params?: any): Observable<any> {
     const fetchAllUserAccountsUrl = `${this.user_url}all-accounts`;
 
-    return this.http.get<any>(fetchAllUserAccountsUrl);
+    if(params) {
+      return this.http.get<any>(fetchAllUserAccountsUrl, { params });
+    }else
+    {
+      return this.http.get<any>(fetchAllUserAccountsUrl);
+    }
   }
 
   createUserAccounts(user: User): Observable<any> {

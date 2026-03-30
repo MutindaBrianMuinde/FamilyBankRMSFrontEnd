@@ -52,8 +52,13 @@ export class UsersComponent extends BaseComponent implements OnInit {
   deletedAccounts = 0;
   totalAccounts = 0;
 
+  //Pagination
+  pageNumber: number = 0
+  pageSize: number = 10;
+  totalElements: number = 0;
+
   filteredUsers: User[] = [];
-  selectedUserCard: 'TOTAL' | 'ACTIVE' | 'LOCKED' = 'TOTAL';
+  selectedUserCard: 'TOTAL' | 'ACTIVE' | 'INACTIVE' = 'TOTAL';
 
   statusCards = [
   {
@@ -69,12 +74,19 @@ export class UsersComponent extends BaseComponent implements OnInit {
     icon: 'active_icon.svg'
   },
   {
-    key: 'LOCKED',
-    title: 'Locked Users',
+    key: 'INACTIVE',
+    title: 'Inactive Users',
     count: () => this.lockedAccounts,
     icon: 'locked_icon.svg'
   }
 ];
+
+  approvalStatusFilters: {label: string, value: any}[] = [
+    { label: 'Approved', value: 'APPROVED' },
+    { label: 'Pending', value: 'PENDING' },
+    { label: 'Rejected', value: 'REJECTED' }
+  ]
+
   constructor(
     private userService: UserService,
     public dialog: MatDialog,
@@ -128,12 +140,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
       onClick: (row: User) => this.unLockAccountCall(row),
       show: (row: User) => this.getNormalizedStatus(row) === "locked",
     },
-    // {
-    //   label: "Update Role",
-    //   icon: "admin_panel_settings",
-    //   permission: this.PermissionsReference.UPDATE_USER_ROLE,
-    //   onClick: (row: User) => this.updateRole(row),
-    // },
     {
       label: "Reset Password",
       icon: "vpn_key",
@@ -154,24 +160,21 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.getUserAnalytics();
   }
 
-onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'LOCKED') {
+onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
   this.selectedUserCard = cardKey;
 
   switch (cardKey) {
     case 'TOTAL':
-      this.filteredUsers = [...this.users];
+      this.userStatus = null
       break;
     case 'ACTIVE':
-      this.filteredUsers = this.users.filter(
-        u => this.getNormalizedStatus(u) === 'active'
-      );
+      this.userStatus = 'ACTIVE'
       break;
-    case 'LOCKED':
-      this.filteredUsers = this.users.filter(
-        u => this.getNormalizedStatus(u) === 'locked'
-      );
+    case 'INACTIVE':
+      this.userStatus = 'INACTIVE'
       break;
   }
+  this.getAllUsers();
 }
 
   private getNormalizedStatus(row: User): string {
@@ -184,11 +187,21 @@ onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'LOCKED') {
   }
 
 
-getAllUsers() {
-  this.userService.fetchAllUserAccounts()
+getAllUsers(searchTerm?: string) {
+  this.isLoading = true;
+  const params = {
+    pageNumber: this.pageNumber,
+    pageSize: this.pageSize,
+  }
+  if(searchTerm) params['searchTerm'] = searchTerm;
+  if(this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
+  if(this.userStatus !== null) params['status'] = this.userStatus;
+  console.log("Fetching users with params:", params);
+  this.userService.fetchAllUserAccounts(params)
     .pipe(takeUntil(this.subject))
     .subscribe({
       next: (res) => {
+        this.totalElements = res?.users?.totalElements;
         this.users = res.users.content?.map((user: any, index: number) => ({
           ...user,
           index: index + 1,
@@ -211,6 +224,22 @@ getAllUsers() {
       },
     });
 }
+
+approvalStatus: any = null
+userStatus: any = null
+filterByStatus(filterBy: string){
+  console.log("Filtering by approval status:", filterBy);
+  this.approvalStatus = filterBy;
+  console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.userStatus);
+  this.getAllUsers();
+}
+
+pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
+  this.pageNumber = event.pageIndex;
+  this.pageSize = event.pageSize;
+  this.getAllUsers();
+}
+
 
 
 
