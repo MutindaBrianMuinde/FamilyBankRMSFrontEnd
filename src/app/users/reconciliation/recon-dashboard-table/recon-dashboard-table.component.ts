@@ -24,6 +24,7 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+
 interface VerifyResponse {
   data: {
     statusCode: number;
@@ -293,10 +294,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     this.updatePagedData();
   }
 
-  // get showSelectColumn(): boolean {
-  //   return ['Exceptions', 'Exception', 'EXCEPTION', 'Pending Verification', 'Validate HTTUM', 'Verify HTTUM'].includes(this.TableSubtitle);
-  // }
-
   // Validate exceptions method
   validateSelectedExceptions() {
     if (!this.form) {
@@ -468,11 +465,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     });
   }
 
-  // get canShowActionButton(): boolean {
-  //   return (this.TableSubtitle === 'Validate HTTUM' || this.TableSubtitle === 'Verify HTTUM') 
-  //   && this.selection.hasValue();
-  // }
-
   formatBackendDate(value: any): Date | null {
     if (!value) return null;
 
@@ -548,43 +540,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     };
     return map[icon] || '';
   }
-
-  // // Update the canShowActionButton property
-  // get canShowActionButton(): boolean {
-  //   // const tab = this.activeTab;
-  //   return (this.activeTab === 'Exceptions' || 
-  //           this.activeTab === 'Exception' || 
-  //           this.activeTab === 'EXCEPTIONS' || 
-  //           this.activeTab === 'EXCEPTION' || 
-  //           this.activeTab === 'Pending Verification' || 
-  //           this.activeTab === 'Validate HTTUM' || 
-  //           this.activeTab === 'Verify HTTUM') 
-  //     && this.selection.hasValue();
-  // }
-
-  // // Update getActionButtonLabel method
-  // getActionButtonLabel(): string {
-  //   // const tab = this.activeTab;
-  //   if (this.activeTab === 'Exceptions' || this.activeTab === 'Exception' || this.activeTab === 'EXCEPTIONS' || this.activeTab === 'EXCEPTION') {
-  //     return 'Validate';
-  //   }
-  //   if (this.activeTab === 'Pending Verification') return 'Verify';
-  //   if (this.activeTab === 'Validate HTTUM') return 'Validate HTTUM';
-  //   if (this.activeTab === 'Verify HTTUM') return 'Verify HTTUM';
-  //   return '';
-  // }
-
-  // // Update getActionButtonMethod method
-  // getActionButtonMethod(): (() => void) | null {
-  //   // const tab = this.activeTab;
-  //   if (this.activeTab === 'Exceptions' || this.activeTab === 'Exception' || this.activeTab === 'EXCEPTIONS' || this.activeTab === 'EXCEPTION') {
-  //     return () => this.validateSelectedExceptions();
-  //   }
-  //   if (this.activeTab === 'Pending Verification') return () => this.verifySelectedPendingExceptions();
-  //   if (this.activeTab === 'Validate HTTUM') return () => this.validateHTTUM();
-  //   if (this.activeTab === 'Verify HTTUM') return () => this.verifyHTTUM();
-  //   return null;
-  // }
 
   clearSearch() {
     this.searchText = '';

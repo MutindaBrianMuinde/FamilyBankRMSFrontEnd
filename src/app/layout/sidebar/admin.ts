@@ -228,7 +228,9 @@ const admin = [
       permissions.CREATE_MANUAL_BALANCE,
       permissions.EDIT_MANUAL_BALANCE,
       permissions.VIEW_MANUAL_BALANCE,
-      permissions.DELETE_MANUAL_BALANCE
+      permissions.DELETE_MANUAL_BALANCE,
+      permissions.APPROVE_MANUAL_BALANCE,
+      permissions.REJECT_MANUAL_BALANCE
     ],
 
     submenu: [],
@@ -333,6 +335,27 @@ const admin = [
       permissions.REJECT_SUMMARY_CONFIGURATION,
       permissions.APPROVE_SUMMARY_CONFIGURATION
     ],
+
+    submenu: [],
+  },
+  {
+    path: "/admin/configurations/branch-maintenance",
+    title: "Float Branch Maintenance",
+    moduleName: "branch-maintenance",
+    iconType: "feather",
+    icon: "git-branch",
+    class: "",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    // permissions: [
+    //   permissions.CREATE_BRANCH_MAINTENANCE,
+    //   permissions.EDIT_BRANCH_MAINTENANCE,
+    //   permissions.VIEW_BRANCH_MAINTENANCE,
+    //   permissions.DELETE_BRANCH_MAINTENANCE,
+      
+    // ],
 
     submenu: [],
   },
