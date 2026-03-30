@@ -1108,8 +1108,19 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.getTransactionsByStatus(this.activeTab);
-    this.getHTTUMByFlag(this.activeTab);
+    
+    // For single-gl mode
+    if (this.moduleMode === 'single-gl') {
+      if (this.activeTab.includes('Upload File')) {
+        this.getHTTUMByFlag(this.activeTab);
+      } else {
+        this.getTransactionsByStatus(this.activeTab);
+      }
+    } 
+    // For multi-gl mode
+    else if (this.moduleMode === 'multi-gl') {
+      this.getMultiGLData();
+    }
   }
 
   handleCardClick(card: Card): void {
@@ -1473,6 +1484,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           this.isLoading = false;
           const rows = res?.entity?.data ?? [];
           this.tableData = rows;
+          this.totalElements = res?.entity?.totalElements ?? 0;
         },
       });
   }
@@ -1567,7 +1579,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const params = {
         moduleTypeId: this.selectedModuleTypeId,
         date: this.selectedProcessingDate,
-        page: this.page,
+        page: this.currentPage,
         size: this.pageSize
       };
       try {
