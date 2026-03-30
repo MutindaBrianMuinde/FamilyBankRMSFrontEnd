@@ -13,7 +13,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { NavigationExtras, Router } from "@angular/router";
-import { takeUntil, throwError } from "rxjs";
+import { Observable, takeUntil, throwError } from "rxjs";
 import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
@@ -31,6 +31,7 @@ import { ResetPasswordComponent } from "../reset-password/reset-password.compone
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { UpdateRoleComponent } from "../update-role/update-role.component";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 
 @Component({
   selector: "app-users",
@@ -61,27 +62,27 @@ export class UsersComponent extends BaseComponent implements OnInit {
   selectedUserCard: 'TOTAL' | 'ACTIVE' | 'INACTIVE' = 'TOTAL';
 
   statusCards = [
-  {
-    key: 'TOTAL',
-    title: 'Total Users',
-    count: () => this.totalAccounts,
-    icon: 'accounts_icon.svg'
-  },
-  {
-    key: 'ACTIVE',
-    title: 'Active Users',
-    count: () => this.activeAccounts,
-    icon: 'active_icon.svg'
-  },
-  {
-    key: 'INACTIVE',
-    title: 'Inactive Users',
-    count: () => this.lockedAccounts,
-    icon: 'locked_icon.svg'
-  }
-];
+    {
+      key: 'TOTAL',
+      title: 'Total Users',
+      count: () => this.totalAccounts,
+      icon: 'accounts_icon.svg'
+    },
+    {
+      key: 'ACTIVE',
+      title: 'Active Users',
+      count: () => this.activeAccounts,
+      icon: 'active_icon.svg'
+    },
+    {
+      key: 'INACTIVE',
+      title: 'Inactive Users',
+      count: () => this.lockedAccounts,
+      icon: 'locked_icon.svg'
+    }
+  ];
 
-  approvalStatusFilters: {label: string, value: any}[] = [
+  approvalStatusFilters: { label: string, value: any }[] = [
     { label: 'Approved', value: 'APPROVED' },
     { label: 'Pending', value: 'PENDING' },
     { label: 'Rejected', value: 'REJECTED' }
@@ -91,7 +92,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     private userService: UserService,
     public dialog: MatDialog,
     private router: Router,
-     private cdr: ChangeDetectorRef,
+    private cdr: ChangeDetectorRef,
     private snackbar: SnackbarService
   ) {
     super();
@@ -121,10 +122,24 @@ export class UsersComponent extends BaseComponent implements OnInit {
       permission: this.PermissionsReference.VIEW_USER,
       onClick: (row: User) => this.detailsCall(row),
     },
-    { 
-      label: "Edit", 
-      icon: "edit", 
-      onClick: (row: User) => this.EditUser(row) 
+    {
+      label: "Edit",
+      icon: "edit",
+      onClick: (row: User) => this.EditUser(row)
+    },
+    {
+      label: 'Approve',
+      icon: 'check_circle',
+      permission: this.PermissionsReference.APPROVE_USER,
+      onClick: (row: User) => this.openMakerCheckerDialog(row, "APPROVE"),
+      show: (row: User) => row.approvalStatus === 'PENDING'
+    },
+    {
+      label: 'Reject',
+      icon: 'cancel',
+      permission: this.PermissionsReference.REJECT_USER,
+      onClick: (row: User) => this.openMakerCheckerDialog(row, "REJECT"),
+      show: (row: User) => row.approvalStatus === 'PENDING'
     },
     {
       label: "Lock",
@@ -160,22 +175,22 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.getUserAnalytics();
   }
 
-onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
-  this.selectedUserCard = cardKey;
+  onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
+    this.selectedUserCard = cardKey;
 
-  switch (cardKey) {
-    case 'TOTAL':
-      this.userStatus = null
-      break;
-    case 'ACTIVE':
-      this.userStatus = 'ACTIVE'
-      break;
-    case 'INACTIVE':
-      this.userStatus = 'INACTIVE'
-      break;
+    switch (cardKey) {
+      case 'TOTAL':
+        this.userStatus = null
+        break;
+      case 'ACTIVE':
+        this.userStatus = 'ACTIVE'
+        break;
+      case 'INACTIVE':
+        this.userStatus = 'INACTIVE'
+        break;
+    }
+    this.getAllUsers();
   }
-  this.getAllUsers();
-}
 
   private getNormalizedStatus(row: User): string {
     return (row?.status ?? "").trim().toLowerCase();
@@ -186,76 +201,174 @@ onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
     this.getUserAnalytics();
   }
 
-
-getAllUsers(searchTerm?: string) {
-  this.isLoading = true;
-  const params = {
-    pageNumber: this.pageNumber,
-    pageSize: this.pageSize,
+  // Decide which fetch method to call based on the selected approval status filter
+  fetchUsers() {
+    if (this.approvalStatus === 'PENDING') {
+      this.getPendingUsers();
+    } else {
+      this.getAllUsers();
+    }
   }
-  if(searchTerm) params['searchTerm'] = searchTerm;
-  if(this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
-  if(this.userStatus !== null) params['status'] = this.userStatus;
-  console.log("Fetching users with params:", params);
-  this.userService.fetchAllUserAccounts(params)
-    .pipe(takeUntil(this.subject))
-    .subscribe({
-      next: (res) => {
-        this.totalElements = res?.users?.totalElements;
-        this.users = res.users.content?.map((user: any, index: number) => ({
-          ...user,
-          index: index + 1,
-          roleName: user?.roles?.name
-        }));
 
-        this.filteredUsers = [...this.users];
+  //Get Users From the User's Table
+  getAllUsers(searchTerm?: string) {
+    this.isLoading = true;
+    const params = {
+      pageNumber: this.pageNumber,
+      pageSize: this.pageSize,
+    }
+    if (searchTerm) params['searchTerm'] = searchTerm;
+    if (this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
+    if (this.userStatus !== null) params['status'] = this.userStatus;
+    console.log("Fetching users with params:", params);
+    this.userService.fetchAllUserAccounts(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          this.totalElements = res?.users?.totalElements;
+          this.users = res.users.content?.map((user: any, index: number) => ({
+            ...user,
+            index: index + 1,
+            roleName: user?.roles?.name
+          }));
 
-        // ✅ Always have a baseline
-        this.computeCountsFromUsers(this.users);
+          this.filteredUsers = [...this.users];
 
-        // ✅ Then try to override with analytics
-        this.getUserAnalytics();
+          // ✅ Always have a baseline
+          this.computeCountsFromUsers(this.users);
 
-        this.isLoading = false;
-      },
-      error: (err) => {
-        this.isLoading = false;
-        throw err;
-      },
-    });
-}
+          // ✅ Then try to override with analytics
+          this.getUserAnalytics();
 
-approvalStatus: any = null
-userStatus: any = null
-filterByStatus(filterBy: string){
-  console.log("Filtering by approval status:", filterBy);
-  this.approvalStatus = filterBy;
-  console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.userStatus);
-  this.getAllUsers();
-}
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.isLoading = false;
+          throw err;
+        },
+      });
+  }
 
-pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
-  this.pageNumber = event.pageIndex;
-  this.pageSize = event.pageSize;
-  this.getAllUsers();
-}
+  //Fetch Users from the Draft Table
+  //Only When 'PENDING' Filter is Selected
+  getPendingUsers(searchTerm?: string) {
+    this.isLoading = true;
+    const params = {
+      pageNumber: this.pageNumber,
+      pageSize: this.pageSize,
+    }
+    if (searchTerm) params['searchTerm'] = searchTerm;
+    if (this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
+    if (this.userStatus !== null) params['status'] = this.userStatus;
 
+    this.userService.fetchAllPendingUserAccounts(params)
+      .pipe(takeUntil(this.subject))
+      .subscribe({
+        next: (res) => {
+          this.totalElements = res?.users?.totalElements;
+          this.users = res.users.content?.map((user: any, index: number) => ({
+            ...user,
+            index: index + 1,
+            roleName: user?.roles?.name
+          }));
+
+          this.filteredUsers = [...this.users];
+
+          // ✅ Always have a baseline
+          this.computeCountsFromUsers(this.users);
+
+          // ✅ Then try to override with analytics
+          this.getUserAnalytics();
+
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.isLoading = false;
+          throw err;
+        },
+      });
+  }
+
+  approvalStatus: any = null
+  userStatus: any = null
+  filterByStatus(filterBy: string) {
+    console.log("Filtering by approval status:", filterBy);
+    this.approvalStatus = filterBy;
+    console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.userStatus);
+    this.getAllUsers();
+  }
+
+  pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
+    this.pageNumber = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.getAllUsers();
+  }
 
 
 
   private mapRoles(roles: any[]): string {
-    if (!roles || roles.length === 0) return "—"; 
+    if (!roles || roles.length === 0) return "—";
     return roles.map(r => r.name.replace("ROLE_", "")).join(", ");
   }
 
   EditUser(user: any) {
     console.log("Editing user:", user);
-     const navigationExtras: NavigationExtras = {
+    const navigationExtras: NavigationExtras = {
       queryParams: {
         id: user?.id
       }
     }
     this.router.navigate(['/admin/user-accounts/add-account'], navigationExtras);
+  }
+
+  openMakerCheckerDialog(row: any, actionType: "APPROVE" | "REJECT") {
+    console.log("Opening Maker-Checker Dialog for action:", actionType, "on user:", row);
+    const actionLabel = actionType === "APPROVE" ? "Approve User Account" : "Reject User Account";
+
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: "1000px",
+      maxWidth: "90vw",
+      panelClass: "app-maker-checker-dialog",
+      data: {
+        title: actionLabel,
+        subtitle: "Review details before confirming action",
+        status: row.status,
+        preSelectedAction: actionType,
+        fields: [
+          { label: "First Name", value: row.firstName },
+          { label: "Last Name", value: row.lastName },
+          { label: 'Email Address', value: row.email },
+          { label: 'Role', value: row?.roleName }
+        ],
+
+        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+          let apiCall: Observable<any>;
+          const params = {
+            entityId: row?.id,
+            approvalStatus: decision,
+            remarks: reason ?? '',
+          }
+
+          if (!reason?.trim()) {
+            this.snackbar.alertError('Rejection reason is required');
+            return;
+          }
+          apiCall = this.userService.approveUserAccount(params);
+
+          apiCall.subscribe({
+            next: () => {
+              this.getAllUsers()
+              dialogRef.close();
+            },
+            error: (err) => {
+
+
+            }
+          });
+        }
+      }
+    });
   }
 
   updateUserpassword(user) {
@@ -339,63 +452,63 @@ pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
   }
 
   private computeCountsFromUsers(users: User[]) {
-  this.activeAccounts = users.filter(
-    u => this.getNormalizedStatus(u) === 'active'
-  ).length;
+    this.activeAccounts = users.filter(
+      u => this.getNormalizedStatus(u) === 'active'
+    ).length;
 
-  this.lockedAccounts = users.filter(
-    u => this.getNormalizedStatus(u) === 'locked'
-  ).length;
+    this.lockedAccounts = users.filter(
+      u => this.getNormalizedStatus(u) === 'locked'
+    ).length;
 
-  this.deletedAccounts = users.filter(
-    u => this.getNormalizedStatus(u) === 'deleted'
-  ).length;
+    this.deletedAccounts = users.filter(
+      u => this.getNormalizedStatus(u) === 'deleted'
+    ).length;
 
-  this.totalAccounts = users.length;
-}
+    this.totalAccounts = users.length;
+  }
 
-getUserAnalytics() {
-  this.userService.getUserAnalytics().subscribe({
-    next: (res) => {
-      if (!res || !Array.isArray(res) || res.length === 0) {
-        // ⚠️ Fallback trigger
-        this.computeCountsFromUsers(this.users);
-        return;
-      }
-
-      this.activeAccounts = 0;
-      this.lockedAccounts = 0;
-      this.deletedAccounts = 0;
-
-      res.forEach((each) => {
-        switch ((each.status || '').toLowerCase()) {
-          case "active":
-            this.activeAccounts = each.count;
-            break;
-          case "locked":
-            this.lockedAccounts = each.count;
-            break;
-          case "deleted":
-            this.deletedAccounts = each.count;
-            break;
+  getUserAnalytics() {
+    this.userService.getUserAnalytics().subscribe({
+      next: (res) => {
+        if (!res || !Array.isArray(res) || res.length === 0) {
+          // ⚠️ Fallback trigger
+          this.computeCountsFromUsers(this.users);
+          return;
         }
-      });
 
-      this.totalAccounts =
-        this.activeAccounts +
-        this.lockedAccounts +
-        this.deletedAccounts;
+        this.activeAccounts = 0;
+        this.lockedAccounts = 0;
+        this.deletedAccounts = 0;
 
-      this.cdr.detectChanges();
-    },
+        res.forEach((each) => {
+          switch ((each.status || '').toLowerCase()) {
+            case "active":
+              this.activeAccounts = each.count;
+              break;
+            case "locked":
+              this.lockedAccounts = each.count;
+              break;
+            case "deleted":
+              this.deletedAccounts = each.count;
+              break;
+          }
+        });
 
-    error: () => {
-      // 🚨 HARD fallback on API failure
-      this.computeCountsFromUsers(this.users);
-      this.cdr.detectChanges();
-    }
-  });
-}
+        this.totalAccounts =
+          this.activeAccounts +
+          this.lockedAccounts +
+          this.deletedAccounts;
+
+        this.cdr.detectChanges();
+      },
+
+      error: () => {
+        // 🚨 HARD fallback on API failure
+        this.computeCountsFromUsers(this.users);
+        this.cdr.detectChanges();
+      }
+    });
+  }
 
   deleteCall(account) {
     const dialogConfig = new MatDialogConfig();
@@ -475,39 +588,39 @@ getUserAnalytics() {
     this.contextMenu.openMenu();
   }
 
- killSession(item: any): void {
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    disableClose: false,
-    width: "520px",
-    maxWidth: "90vw",
-    panelClass: "app-confirm-dialog",
-    data: {
-      title: "Confirm Session Termination",
-      message: `Are you sure you want to terminate the active session for:<br><strong>${item.email}</strong>?`,
-      confirmText: "Terminate",
-      cancelText: "Cancel",
-    },
-  });
-
-  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-    if (!confirmed) return;
-
-    this.userService.kickOut(item.email).subscribe({
-      next: () => {
-        this.snackbar.showNotification(
-          "User session terminated successfully.",
-          "snackbar-success"
-        );
-        this.getAllUsers();
-        this.getUserAnalytics();
-      },
-      error: (err) => {
-        this.snackbar.showNotification(
-          err?.error?.message || "This user is not currently logged in.",
-          "snackbar-error"
-        );
+  killSession(item: any): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      disableClose: false,
+      width: "520px",
+      maxWidth: "90vw",
+      panelClass: "app-confirm-dialog",
+      data: {
+        title: "Confirm Session Termination",
+        message: `Are you sure you want to terminate the active session for:<br><strong>${item.email}</strong>?`,
+        confirmText: "Terminate",
+        cancelText: "Cancel",
       },
     });
-  });
-}
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (!confirmed) return;
+
+      this.userService.kickOut(item.email).subscribe({
+        next: () => {
+          this.snackbar.showNotification(
+            "User session terminated successfully.",
+            "snackbar-success"
+          );
+          this.getAllUsers();
+          this.getUserAnalytics();
+        },
+        error: (err) => {
+          this.snackbar.showNotification(
+            err?.error?.message || "This user is not currently logged in.",
+            "snackbar-error"
+          );
+        },
+      });
+    });
+  }
 }

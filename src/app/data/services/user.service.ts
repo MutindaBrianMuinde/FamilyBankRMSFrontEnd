@@ -37,6 +37,11 @@ export class UserService {
     }
   }
 
+  fetchAllPendingUserAccounts(params: any): Observable<any> {
+    const fetchAllPendingUserAccountsUrl = `${this.user_url}pending-accounts`;
+    return this.http.get<any>(fetchAllPendingUserAccountsUrl, { params }).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+  }
+
   createUserAccounts(user: User): Observable<any> {
     const createUserAccountsUrl = `${this.user_url}create-user`;
 
@@ -85,11 +90,6 @@ export class UserService {
     return this.http.put<any>(updateUserPasswordUrl, passwordDetails);
   }
 
-  // updateUserRole(roleDetails): Observable<any> {
-  //   const updateUserRoleUrl = `${this.user_url}update-user-role`;
-
-  //   return this.http.put<any>(updateUserRoleUrl, roleDetails);
-  // }
 
   updateUserRole(email: string, roleId: string): Observable<any> {
   const requestBody = {
@@ -112,6 +112,11 @@ export class UserService {
     const updateUserUrl = `${this.user_url}update-user/${userId}`;
 
     return this.http.put<any>(updateUserUrl, user);
+  }
+
+  approveUserAccount(params: any, showSuccess?: boolean): Observable<any> {
+    const approveUserAccountUrl = `${this.user_url}users/approve-user`;
+    return this.http.post<any>(approveUserAccountUrl, params).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
   }
 
   getUserAnalytics() {
