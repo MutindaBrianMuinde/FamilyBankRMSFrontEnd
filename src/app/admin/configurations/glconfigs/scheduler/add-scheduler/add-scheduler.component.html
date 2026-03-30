@@ -33,7 +33,7 @@
                         <label class="block text-xs font-medium text-gray-600 mb-1">File Source*</label>
                         <mat-select formControlName="sourceLocationId" placeholder="Select Source Location">
                             <mat-option *ngFor="let src of fileSources" [value]="src.id">
-                                {{ src.scheduleType }} (ID: {{ src.id }}) - {{ src.reconFileConfigName }}
+                                {{ src.sourceType }} - {{ src.reconFileConfigName }}
                             </mat-option>
                         </mat-select>
                         <div *ngIf="mainForm.get('sourceLocationId')?.invalid && mainForm.get('sourceLocationId')?.touched"

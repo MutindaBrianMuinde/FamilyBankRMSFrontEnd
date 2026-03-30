@@ -132,13 +132,13 @@ export class ViewSchedulerComponent implements OnInit, OnDestroy {
         data: this.sourceLocations ?? [],
         columns: [
           { label: 'Source ID', field: 'id' },
+          { label: 'Source Type', field: 'sourceType' },
           { label: 'File Name', field: 'reconFileConfigName' },
-          { label: 'Schedule Type', field: 'scheduleType' },
           { label: 'Status', field: 'status', type: 'badge' }
         ],
         actions: [
           {
-            label: 'View Source',
+            label: 'View',
             icon: 'visibility',
             permission: PermissionsReference.VIEW_FILE_SOURCE,
             onClick: (row: any) => this.viewSource(row)
