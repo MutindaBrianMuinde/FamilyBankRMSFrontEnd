@@ -512,7 +512,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     }
   }
 
-  public async runPostReconLoad() {
+  public async runPostReconLoad(fromInitiateRecon?: boolean) {
+    console.log("frominitiaterecon",fromInitiateRecon)
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
@@ -531,7 +532,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.moduleMode = 'multi-gl';
       //Set Multi GL Mode Tabs and select the first Tab
       this.rebuildTabs()
-      this.onMultiGLTabChange(this.allStatusTabs[0]);
+      if(fromInitiateRecon === undefined) this.onMultiGLTabChange(this.allStatusTabs[0]);
     }
     //Single GL Module (Default) / GL Recon View
     else {
@@ -541,7 +542,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.displayedActions = this.actions
       this.rebuildTabs()
       await this.getTablePreferences();
-      this.onTabChange(this.allStatusTabs[0]);
+      if(fromInitiateRecon === undefined) this.onTabChange(this.allStatusTabs[0]);
+      
     }
   }
 
@@ -635,7 +637,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.reconService.initReconDate(body).subscribe({
       next: (response) => {
         this.isLoading = false;
-        this.runPostReconLoad();
+        this.runPostReconLoad(true);
         this.snackbar.showNotification(response?.message || 'Reconciliation initiated successfully', 'snackbar-success');
       },
       error: (err) => {
@@ -1608,7 +1610,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         )
         this.isLoading = false
         const rows = response?.entity ?? [];
-        this.tableData = rows;
+        this.tableData = this.isGlReconView ? rows.filter((row: any) => row?.glNumber === this.pendingViewState?.glNumber) : rows
         this.totalElements = response?.entity?.totalElements ?? 0;
 
       } catch (error) {
