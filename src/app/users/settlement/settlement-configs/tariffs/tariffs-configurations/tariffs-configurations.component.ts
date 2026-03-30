@@ -138,7 +138,7 @@ export class TariffsConfigurationsComponent implements OnInit, OnDestroy {
   }
 
   private bucketByStatus(): void {
-    this.approvedTariffs = this.allTariffs.filter(t => t.status === 'APPROVED');
+    this.approvedTariffs = this.allTariffs.filter(t => t.status === 'VERIFIED');
     this.pendingTariffs = this.allTariffs.filter(t => t.status === 'PENDING');
     this.rejectedTariffs = this.allTariffs.filter(t => t.status === 'REJECTED');
   }
