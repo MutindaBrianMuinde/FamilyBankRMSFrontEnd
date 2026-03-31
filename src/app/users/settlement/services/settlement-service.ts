@@ -314,29 +314,33 @@ createRateMaintenance(payload: any): Observable<any> {
   );
 }
 
-getSettlementTransactions(params: {
-  moduleTypeId: number;
-  settlementDate: string;
-  page?: number;
-  sessionId?: number;
-  size?: number;
-  sortBy?: string;
-  direction?: string;
-}): Observable<any> {
-  const httpParams = new HttpParams()
-    .set('moduleTypeId', params.moduleTypeId.toString())
-    .set('settlementDate', params.settlementDate)
-    .set('sessionId', params.sessionId.toString())
-    .set('page', (params.page ?? 0).toString())
-    .set('size', (params.size ?? 10).toString())
-    .set('sortBy', params.sortBy ?? 'settlementDate')
-    .set('direction', params.direction ?? 'desc');
+ getSettlementTransactions(params: {
+    moduleTypeId: number;
+    settlementDate: string;
+    page?: number;
+    sessionId?: number;
+    size?: number;
+    sortBy?: string;
+    direction?: string;
+  }): Observable<any> {
 
-  return this.http.get<any>(`${this.settlement_url}/transactions`, {
-    params: httpParams,
-  });
-}
-
+    let httpParams = new HttpParams()
+      .set('moduleTypeId', params.moduleTypeId.toString())
+      .set('settlementDate', params.settlementDate)
+      .set('page', (params.page ?? 0).toString())
+      .set('size', (params.size ?? 10).toString())
+      .set('sortBy', params.sortBy ?? 'settlementDate')
+      .set('direction', params.direction ?? 'desc');
+ 
+    if (params.sessionId) {
+      httpParams = httpParams.set('sessionId', params.sessionId.toString());
+    }
+ 
+    return this.http.get<any>(`${this.settlement_url}/transactions`, {
+      params: httpParams,
+    });
+  }
+ 
 
 previewSettlement(
   body: { moduleTypeId: number; settlementDate: string; sessionId?: number },
