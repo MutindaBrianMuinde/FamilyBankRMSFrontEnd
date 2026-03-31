@@ -162,31 +162,33 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   private checkNavigationState(): void {
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras?.state || window.history.state;
-
+ 
     if (state?.reconDate && state?.moduleName && state?.navigationId) {
       this.isViewOnlyMode = true;
       this.selectedProcessingDate = state.reconDate;
-
-      setTimeout(() => {
-        const matchingModule = this.moduleTypes.find(m => m.name === state.moduleName);
-        if (!matchingModule) return;
-
-        this.selectedModuleType = matchingModule;
-        this.selectedModuleTypeId = matchingModule.id;
-
-        this.sessions = matchingModule.hasSessions
-          ? matchingModule.sessions.map(s => ({ id: s.id, sessionName: s.sessionName }))
-          : [];
-
-        this.dateForm.patchValue({
-          reconDate: state.reconDate,
-          moduleTypeId: matchingModule.id,
-          sessionId: state.sessionId ?? matchingModule.sessions[0]?.id ?? null
-        }, { emitEvent: false });
-
-        this.dateForm.disable();
-        this.runPostReconLoad();
-      }, 500);
+ 
+      const matchingModule = this.moduleTypes.find(m => m.name === state.moduleName);
+      if (!matchingModule) return;
+ 
+      this.selectedModuleType = matchingModule;
+      this.selectedModuleTypeId = matchingModule.id;
+      this.selectedSessionId = state.sessionId ?? matchingModule.sessions[0]?.id ?? 0;
+ 
+      this.sessions = matchingModule.hasSessions
+        ? matchingModule.sessions.map(s => ({ id: s.id, sessionName: s.sessionName }))
+        : [];
+ 
+      // Patch without emitting so valueChanges subscriber does NOT fire
+      this.dateForm.patchValue({
+        reconDate: state.reconDate,
+        moduleTypeId: matchingModule.id,
+        sessionId: this.selectedSessionId || null
+      }, { emitEvent: false });
+ 
+      this.dateForm.disable();
+ 
+      // Only now trigger a single data load
+      this.runPostReconLoad();
     }
   }
 
