@@ -266,7 +266,7 @@
                                         </ng-container>
 
                                         <!-- TRAN PARTICULAR (WRAP + FIXED WIDTH) -->
-                                        <ng-container *ngIf="col.field === 'tranParticular' || col.field === 'rrn'">
+                                        <ng-container *ngIf="col.field === 'tranParticular' || col.field === 'rrn' || col.field === 'tranId'">
                                             <div class="tran-particular-cell"
                                                 [title]="row?.[col.field]">
                                                 {{ row?.[col.field] }}
@@ -274,7 +274,7 @@
                                         </ng-container>
 
                                         <!-- ALL OTHER FIELDS -->
-                                        <ng-container *ngIf="col.field !== 'index' && col.field !== 'tranParticular' && col.field != 'rrn'">
+                                        <ng-container *ngIf="col.field !== 'index' && col.field !== 'tranParticular' && col.field != 'rrn' && col.field !== 'tranId'">
                                             <span class="truncate">
                                                 {{ row?.[col.field] }}
                                             </span>

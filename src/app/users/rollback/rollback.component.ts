@@ -193,7 +193,7 @@ export class RollbackComponent implements OnInit{
       let params = new HttpParams()
         .set('requestStatus', status)
         .set('page', 0)
-        .set('size', 10);
+        .set('size', 100);
 
       params = params.append('sortBy', 'id');
       params = params.append('sortBy', 'asc');

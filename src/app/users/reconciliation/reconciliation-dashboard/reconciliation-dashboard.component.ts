@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { NavigationExtras, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { Location } from '@angular/common';
@@ -902,7 +902,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
-
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -1185,25 +1184,25 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   private async fetchDataForCurrentTab(): Promise<void> {
-  const hasSource = !!this.selectedSource;
-  const hasSearchValue = !!this.currentSearchValue?.trim();
+    const hasSource = !!this.selectedSource;
+    const hasSearchValue = !!this.currentSearchValue?.trim();
 
-  if (hasSource) {
-    if (hasSearchValue) {
-      this.searchGen(this.currentPage, this.pageSize, this.currentSearchValue, this.activeTab);
+    if (hasSource) {
+      if (hasSearchValue) {
+        this.searchGen(this.currentPage, this.pageSize, this.currentSearchValue, this.activeTab);
+      } else {
+        await this.getTransactionsBySource(this.activeTab);
+      }
     } else {
-      await this.getTransactionsBySource(this.activeTab);
-    }
-  } else {
-    if (this.activeTab.includes('Pending Verification')) {
-      await this.getHTTUMByFlag(this.activeTab);
-    } else if (this.activeTab.includes('Upload File')) {
-      await this.getHTTUMByFlag(this.activeTab);
-    } else {
-      await this.getTransactionsByStatus(this.activeTab);
+      if (this.activeTab.includes('Pending Verification')) {
+        await this.getHTTUMByFlag(this.activeTab);
+      } else if (this.activeTab.includes('Upload File')) {
+        await this.getHTTUMByFlag(this.activeTab);
+      } else {
+        await this.getTransactionsByStatus(this.activeTab);
+      }
     }
   }
-}
 
   handleCardClick(card: Card): void {
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {

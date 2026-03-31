@@ -13,8 +13,7 @@ import {
 import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
-import { FormBuilder, FormGroup } from '@angular/forms';
-import { filter } from 'rxjs';
+import { FormGroup } from '@angular/forms';
 import { ServiceService } from '../../services/service.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
@@ -178,7 +177,6 @@ export class ReconDashboardTableComponent implements OnChanges {
 
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
-      this.pageIndex = 0;
       this.selection.clear();
       this.updatePagedData();
     }
@@ -267,9 +265,15 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   updatePagedData(): void {
+    // When the parent component is using server-side paging, `data` already contains
+    // only the current page rows. Do not slice it again, otherwise page 2+ becomes empty.
+    if (this.totalElements > this.filteredData.length) {
+      this.pagedData = [...this.filteredData];
+      return;
+    }
+
     const startIndex = this.pageIndex * this.pageSize;
     this.pagedData = this.filteredData.slice(startIndex, startIndex + this.pageSize);
-    // this.cdr.detectChanges();
   }
 
   onSearchChange(value: string) { 
