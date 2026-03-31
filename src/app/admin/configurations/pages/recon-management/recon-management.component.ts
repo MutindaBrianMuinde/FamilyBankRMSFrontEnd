@@ -21,7 +21,7 @@ export class ReconManagementComponent implements OnInit {
   columns = [
     { label: "#", field: "index" },
     { label: "Process Type", field: "processType" },
-    { label: "ReconType", field: "reconType" },
+    { label: "Recon Type", field: "reconType" },
     { label: "Module Type", field: "moduleName" },
     { label: "Recon Date", field: "reconDate" },
     { label: "Processing time(s)", field: "processingTimeSeconds" },

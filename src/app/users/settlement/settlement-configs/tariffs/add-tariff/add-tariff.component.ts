@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Subject, Observable, forkJoin } from 'rxjs';
 import { map, startWith, takeUntil, debounceTime, distinctUntilChanged, finalize } from 'rxjs/operators';
 import { SettlementService } from '../../../services/settlement-service';
@@ -49,8 +49,8 @@ export class AddTariffComponent implements OnInit, OnDestroy {
     this.buildForm();
     this.setupAutocomplete();
     this.setupRangeTypeListener();
-    this.checkMode();      // sets mode/id only, no longer triggers tariff load
-    this.loadLookupData(); // triggers tariff load internally after lookups resolve
+    this.checkMode();      
+    this.loadLookupData();
   }
 
   ngOnDestroy(): void {
@@ -134,14 +134,31 @@ export class AddTariffComponent implements OnInit, OnDestroy {
     return this.tariffForm.get('ranges') as FormArray;
   }
 
+private percentageSumValidator(): ValidatorFn {
+  return (group: AbstractControl): ValidationErrors | null => {
+    const agent = group.get('agentShare')?.value || 0;
+    const bank = group.get('bankShare')?.value || 0;
+
+    const total = Number(agent) + Number(bank);
+
+    if (total > 100) {
+      return { percentageExceeded: true };
+    }
+
+    return null;
+  };
+}
+
   createRange(data?: any): FormGroup {
-    return this.fb.group({
+    const group = this.fb.group({
       lowerLimit: [data?.lowerLimit ?? null, Validators.required],
       upperLimit: [data?.upperLimit ?? null, Validators.required],
       agentShare: [data?.agentShare ?? null],
       bankShare: [data?.bankShare ?? null],
       fixedShare: [data?.fixedShare ?? null],
-    });
+    },  { validators: this.percentageSumValidator() });
+    this.watchPercentageChanges(group); 
+    return group;
   }
 
   addRange(): void {
@@ -158,6 +175,20 @@ export class AddTariffComponent implements OnInit, OnDestroy {
       this.ranges.removeAt(index);
     }
   }
+
+  private watchPercentageChanges(group: FormGroup): void {
+  group.valueChanges
+    .pipe(takeUntil(this.destroy$))
+    .subscribe(() => {
+      if (group.hasError('percentageExceeded')) {
+        this.snackBar.open(
+          'Agent share and Bank share cannot exceed 100%',
+          'Close',
+          { duration: 3000 }
+        );
+      }
+    });
+}
 
   displaySubsidiary = (item: LookupItem): string =>
     item ? `${item.name}${item.code ? ' (' + item.code + ')' : ''}` : '';
@@ -336,7 +367,16 @@ export class AddTariffComponent implements OnInit, OnDestroy {
   // SUBMIT (CREATE vs EDIT)
   // ─────────────────────────────────────────────────────────────
   onSubmit(): void {
-    if (this.tariffForm.invalid) return;
+      if (this.tariffForm.invalid) {
+    if (this.ranges.controls.some(g => g.hasError('percentageExceeded'))) {
+      this.snackBar.open(
+        'One or more ranges exceed 100% total share',
+        'Close',
+        { duration: 3000 }
+      );
+    }
+    return;
+  }
 
     const v = this.tariffForm.value;
 
