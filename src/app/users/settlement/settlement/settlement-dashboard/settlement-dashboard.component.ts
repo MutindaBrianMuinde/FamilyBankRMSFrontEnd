@@ -245,7 +245,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
     if (selectedModule?.hasSessions && this.sessions.length) {
       const firstSessionId = this.sessions[0].id;
-      this.dateForm.get('sessionId')?.setValue(firstSessionId);
+      this.dateForm.get('sessionId')?.setValue(firstSessionId, { emitEvent: false });
       this.dateForm.get('sessionId')?.setValidators([Validators.required]);
       this.selectedSessionId = firstSessionId;
     } else {
