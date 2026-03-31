@@ -85,7 +85,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
   approvalStatusFilters: { label: string, value: any }[] = [
     { label: 'Approved', value: 'APPROVED' },
     { label: 'Pending', value: 'PENDING' },
-    { label: 'Rejected', value: 'REJECTED' }
   ]
 
   constructor(
