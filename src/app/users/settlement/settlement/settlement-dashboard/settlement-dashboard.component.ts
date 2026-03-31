@@ -130,12 +130,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   ngOnInit(): void {
-    this.dateForm = new FormGroup({
-      moduleTypeId: new FormControl('', Validators.required),
-      reconDate: new FormControl('', Validators.required),
-      sessionId: new FormControl('')
-    });
-
+   
      // Register sessionId validator toggling ONCE
     this.dateForm.get('moduleTypeId')?.valueChanges
       .pipe(takeUntil(this.subject))
