@@ -195,17 +195,14 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   // ─── Module Loading ──────────────────────────────────────────────────────────
 
   getModules(): void {
-    if (!this.dateForm.get('moduleTypeId')?.value) {
-      this.dateForm.get('moduleTypeId')?.setValue(null);
-    }
     this.isLoading = true;
-
+ 
     const params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'asc');
-
+ 
     this.reconService.fetchModules(params).subscribe({
       next: (res: any) => {
         this.moduleTypes = (res.result?.data || [])
@@ -223,8 +220,11 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
               sessionOrder: s.sessionOrder
             })) || []
           }));
-
+ 
         this.isLoading = false;
+ 
+      
+        this.checkNavigationState();
       },
       error: (err) => {
         console.error('Error loading modules', err);
