@@ -48,6 +48,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
       label: "Carried Forward",
       field: "isCarriedForward",
       width: "10ch",
+      type: "badge",
       formatter: (row: StatusCondition) => ({
         text: row.isCarriedForward ? "Yes" : "No",
         badgeClass: row.isCarriedForward ? "badge-success" : "badge-warning",
@@ -57,6 +58,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
       label: "Manual Matching",
       field: "hasManualMatching",
       width: "10ch",
+      type: "badge",
       formatter: (row: StatusCondition) => ({
         text: row.hasManualMatching ? "Yes" : "No",
         badgeClass: row.hasManualMatching ? "badge-info" : "badge-secondary",
