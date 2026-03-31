@@ -249,11 +249,11 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       this.dateForm.get('sessionId')?.setValidators([Validators.required]);
       this.selectedSessionId = firstSessionId;
     } else {
-      this.dateForm.get('sessionId')?.setValue(null);
+      this.dateForm.get('sessionId')?.setValue(null, { emitEvent: false });
       this.dateForm.get('sessionId')?.clearValidators();
       this.selectedSessionId = 0;
     }
-    this.dateForm.get('sessionId')?.updateValueAndValidity();
+    this.dateForm.get('sessionId')?.updateValueAndValidity({ emitEvent: false });
 
     // Sync date from form so runPostReconLoad has the correct state
     const rawDate = this.dateForm.get('reconDate')?.value;
