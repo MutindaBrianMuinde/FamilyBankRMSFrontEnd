@@ -354,22 +354,24 @@ previewSettlement(
 }
 
 
- downloadTransactions(params: {
-    moduleTypeId: number;
-    settlementDate: string;
-    sessionId?: number;
-  }): Observable<Blob> {
-    let httpParams = new HttpParams()
-      .set('moduleTypeId', params.moduleTypeId.toString())
-      .set('settlementDate', params.settlementDate);
- 
-    if (params.sessionId) {
-      httpParams = httpParams.set('sessionId', params.sessionId.toString());
-    }
- 
-    return this.http.get(`${this.settlement_url}/download`, {
-      params: httpParams,
-      responseType: 'blob'
-    });
+downloadTransactions(params: {
+  moduleTypeId: number;
+  settlementDate: string;
+  sessionId?: number;
+}): Observable<Blob> {
+  const body: any = {
+    moduleTypeId: params.moduleTypeId,
+    settlementDate: params.settlementDate,
+  };
+
+  if (params.sessionId) {
+    body.sessionId = params.sessionId;
   }
+
+  return this.http.post(
+    `${this.settlement_url}/posting-file`,
+    body,                      
+    { responseType: 'blob' as const }
+  );
+}
 }
