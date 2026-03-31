@@ -152,7 +152,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
     this.buildColumns();
     this.getModules();
-    this.checkNavigationState();
   }
 
   // ─── Navigation State (view-only mode from settlement management) ───────────
