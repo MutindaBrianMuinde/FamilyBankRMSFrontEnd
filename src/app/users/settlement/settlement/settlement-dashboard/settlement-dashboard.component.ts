@@ -136,22 +136,30 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       sessionId: new FormControl('')
     });
 
-    // Dynamically toggle sessionId validator when module changes
-    this.dateForm.get('moduleTypeId')?.valueChanges.subscribe((moduleId) => {
-      const selectedModule = this.moduleTypes.find(m => m.id === moduleId);
-      this.selectedModuleType = selectedModule || null;
-
-      if (selectedModule?.hasSessions) {
-        this.dateForm.get('sessionId')?.setValidators([Validators.required]);
-      } else {
-        this.dateForm.get('sessionId')?.clearValidators();
-        this.dateForm.get('sessionId')?.setValue(null);
-      }
-      this.dateForm.get('sessionId')?.updateValueAndValidity();
-    });
-
+     // Register sessionId validator toggling ONCE
+    this.dateForm.get('moduleTypeId')?.valueChanges
+      .pipe(takeUntil(this.subject))
+      .subscribe((moduleId) => {
+        const selectedModule = this.moduleTypes.find(m => m.id === moduleId);
+        this.selectedModuleType = selectedModule || null;
+        this.updateSessionValidator(selectedModule);
+      });
     this.buildColumns();
     this.getModules();
+  }
+
+
+// Session Validator Helper
+ 
+  private updateSessionValidator(module?: ModuleType): void {
+    const sessionCtrl = this.dateForm.get('sessionId');
+    if (module?.hasSessions) {
+      sessionCtrl?.setValidators([Validators.required]);
+    } else {
+      sessionCtrl?.clearValidators();
+      sessionCtrl?.setValue(null, { emitEvent: false });
+    }
+    sessionCtrl?.updateValueAndValidity({ emitEvent: false });
   }
 
   // ─── Navigation State (view-only mode from settlement management) ───────────
