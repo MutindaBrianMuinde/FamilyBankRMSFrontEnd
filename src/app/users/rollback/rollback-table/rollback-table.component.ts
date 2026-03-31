@@ -63,8 +63,8 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
-  pageIndex = 0;
-  pageSize = 10;
+  @Input()pageIndex = 0;
+  @Input() pageSize = 10;
 
   @Output() rowClick = new EventEmitter<any>();
 
