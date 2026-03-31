@@ -248,6 +248,7 @@ rejectBranch(id: number, reason: string): Observable<any> {
   processSettlement(payload: {
     moduleTypeId: number;
     settlementDate: string;
+    sessionId?: number;
   }): Observable<any> {
     return this.http.post<any>(`${this.settlement_url}/process`, payload);
   }
@@ -313,38 +314,62 @@ createRateMaintenance(payload: any): Observable<any> {
   );
 }
 
-getSettlementTransactions(params: {
-  moduleTypeId: number;
-  settlementDate: string;
-  page?: number;
-  size?: number;
-  sortBy?: string;
-  direction?: string;
-}): Observable<any> {
-  const httpParams = new HttpParams()
-    .set('moduleTypeId', params.moduleTypeId.toString())
-    .set('settlementDate', params.settlementDate)
-    .set('page', (params.page ?? 0).toString())
-    .set('size', (params.size ?? 10).toString())
-    .set('sortBy', params.sortBy ?? 'settlementDate')
-    .set('direction', params.direction ?? 'desc');
+ getSettlementTransactions(params: {
+    moduleTypeId: number;
+    settlementDate: string;
+    page?: number;
+    sessionId?: number;
+    size?: number;
+    sortBy?: string;
+    direction?: string;
+  }): Observable<any> {
 
-  return this.http.get<any>(`${this.settlement_url}/transactions`, {
-    params: httpParams,
-  });
+    let httpParams = new HttpParams()
+      .set('moduleTypeId', params.moduleTypeId.toString())
+      .set('settlementDate', params.settlementDate)
+      .set('page', (params.page ?? 0).toString())
+      .set('size', (params.size ?? 10).toString())
+      .set('sortBy', params.sortBy ?? 'settlementDate')
+      .set('direction', params.direction ?? 'desc');
+ 
+    if (params.sessionId) {
+      httpParams = httpParams.set('sessionId', params.sessionId.toString());
+    }
+ 
+    return this.http.get<any>(`${this.settlement_url}/transactions`, {
+      params: httpParams,
+    });
+  }
+ 
+
+previewSettlement(
+  body: { moduleTypeId: number; settlementDate: string; sessionId?: number },
+  pagination: { page: number; size: number }
+): Observable<any> {
+  const params = new HttpParams()
+    .set('page', pagination.page.toString())
+    .set('size', pagination.size.toString());
+
+  return this.http.post(`${this.settlement_url}/preview`, body, { params });
 }
 
-downloadTransactions(params: {
-  moduleTypeId: number;
-  settlementDate: string;
-}): Observable<Blob> {
-  const body = {
-    moduleTypeId: params.moduleTypeId,
-    settlementDate: params.settlementDate,
-  };
 
-  return this.http.post(`${this.settlement_url}/posting-file`, body, {
-    responseType: 'blob',
-  });
-}
+ downloadTransactions(params: {
+    moduleTypeId: number;
+    settlementDate: string;
+    sessionId?: number;
+  }): Observable<Blob> {
+    let httpParams = new HttpParams()
+      .set('moduleTypeId', params.moduleTypeId.toString())
+      .set('settlementDate', params.settlementDate);
+ 
+    if (params.sessionId) {
+      httpParams = httpParams.set('sessionId', params.sessionId.toString());
+    }
+ 
+    return this.http.get(`${this.settlement_url}/download`, {
+      params: httpParams,
+      responseType: 'blob'
+    });
+  }
 }
