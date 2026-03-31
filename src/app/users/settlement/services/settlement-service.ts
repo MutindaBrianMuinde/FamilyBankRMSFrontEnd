@@ -247,8 +247,8 @@ rejectBranch(id: number, reason: string): Observable<any> {
 
   processSettlement(payload: {
     moduleTypeId: number;
-    sessionId: number;
     settlementDate: string;
+    sessionId?: number;
   }): Observable<any> {
     return this.http.post<any>(`${this.settlement_url}/process`, payload);
   }

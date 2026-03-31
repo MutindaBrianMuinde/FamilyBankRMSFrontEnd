@@ -89,7 +89,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   maxDate = new Date().toISOString().split('T')[0];
 
-  // Settlement has fixed columns — no dynamic tab-based columns
   readonly defaultColumns: string[] = [
     'settlementDate',
     'referenceNumber',
@@ -248,10 +247,11 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     } else {
       this.dateForm.get('sessionId')?.setValue(null);
       this.dateForm.get('sessionId')?.clearValidators();
+      this.selectedSessionId = 0;
     }
     this.dateForm.get('sessionId')?.updateValueAndValidity();
 
-    // Sync date from form so runPostReconLoad has current state
+    // Sync date from form so runPostReconLoad has the correct state
     const rawDate = this.dateForm.get('reconDate')?.value;
     if (rawDate) {
       this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
@@ -279,6 +279,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.runPostReconLoad();
   }
 
+  // ─── Preview ─────────────────────────────────────────────────────────────────
 
   async previewSettlement(page: number = 0): Promise<void> {
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
@@ -310,7 +311,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       );
 
       this.previewData = response;
-      // Mark preview as done so Initiate button becomes active
       this.hasPreviewedForSession = true;
     } catch (error: any) {
       const message = error?.error?.message || error?.message || 'Failed to load preview data';
@@ -332,10 +332,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.previewSettlement(0);
   }
 
-  /**
-   * Returns a compact list of page numbers to show in the paginator.
-   * Shows max 5 pills, centred around the current page.
-   */
   getPreviewPageRange(): number[] {
     if (!this.previewData) return [];
     const total = this.previewData.totalPages;
@@ -373,7 +369,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       return;
     }
 
-    // Guard: for session-based modules the user must preview first
     if (this.selectedModuleType?.hasSessions && !this.hasPreviewedForSession) {
       this.snackbar.alertError('Please preview the settlement records before initiating settlement.');
       return;
@@ -396,7 +391,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       return;
     }
 
-    const settlementDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd');
+    const settlementDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
     const payload: any = { moduleTypeId: Number(moduleTypeId), settlementDate };
 
     if (selectedModule?.hasSessions && sessionId) {
@@ -413,9 +408,9 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
         // Sync all selected values from the form so runPostReconLoad
         // has the correct state when the user later changes date/module
-        this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
+        this.selectedProcessingDate = settlementDate;
         this.selectedModuleTypeId = Number(moduleTypeId);
-        this.selectedSessionId = Number(sessionId) || 0;
+        this.selectedSessionId = sessionId ? Number(sessionId) : 0;
         this.selectedModuleType = selectedModule || null;
 
         this.clearPreview();
@@ -452,10 +447,11 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
           settlementDate: this.selectedProcessingDate,
           page: this.currentPage,
           size: this.pageSize,
+          // Only pass sessionId when it is a valid non-zero value
+          ...(this.selectedSessionId ? { sessionId: this.selectedSessionId } : {})
         }).pipe(takeUntil(this.subject))
       );
 
-      // Add row numbering
       const contentWithNumbers = (response.content || []).map((item: any, index: number) => ({
         ...item,
         number: index + 1 + this.currentPage * this.pageSize,
@@ -466,7 +462,6 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
         content: contentWithNumbers
       };
 
-      // Disable settlement if there is already data
       this.isSettlementDisabled = !!this.tableData.content?.length;
     } catch (error) {
       console.error('Error fetching settlement transactions:', error);
@@ -538,13 +533,10 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   viewRecord(row: any) {
-    const dialogRef = this.dialog.open(SettlementProfileComponent, {
+    this.dialog.open(SettlementProfileComponent, {
       width: '30%',
       height: '100vh',
-      position: {
-        top: '0',
-        right: '0',
-      },
+      position: { top: '0', right: '0' },
       panelClass: 'right-side-dialog',
       data: row,
     });
