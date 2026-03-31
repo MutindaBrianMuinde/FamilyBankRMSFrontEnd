@@ -251,6 +251,12 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     }
     this.dateForm.get('sessionId')?.updateValueAndValidity();
 
+    // Sync date from form so runPostReconLoad has current state
+    const rawDate = this.dateForm.get('reconDate')?.value;
+    if (rawDate) {
+      this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
+    }
+
     this.resetTable();
     this.resetPreview();
     this.runPostReconLoad();
@@ -404,8 +410,17 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
           response?.message || 'Settlement initiated successfully',
           'snackbar-success'
         );
-        // Clear the preview pane after a successful initiation
+
+        // Sync all selected values from the form so runPostReconLoad
+        // has the correct state when the user later changes date/module
+        this.selectedProcessingDate = this._datePipe.transform(rawDate, 'yyyy-MM-dd')!;
+        this.selectedModuleTypeId = Number(moduleTypeId);
+        this.selectedSessionId = Number(sessionId) || 0;
+        this.selectedModuleType = selectedModule || null;
+
         this.clearPreview();
+
+        // Immediately fetch the completed settlement transactions
         this.runPostReconLoad();
       },
       error: (err) => {
