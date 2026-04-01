@@ -8,20 +8,20 @@ import { UserService } from "src/app/data/services/user.service";
 import { BaseComponent } from "src/app/shared/components/base/base.component";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { ActiveAccountsComponent } from "../active-accounts/active-accounts.component";
-import {UserError} from "../../../../shared/data/error";
+import { UserError } from "../../../../shared/data/error";
 
 @Component({
-    selector: "app-update-account",
-    templateUrl: "./update-account.component.html",
-    styleUrls: ["./update-account.component.sass"],
-    standalone: false
+  selector: "app-update-account",
+  templateUrl: "./update-account.component.html",
+  styleUrls: ["./update-account.component.sass"],
+  standalone: false
 })
 export class UpdateAccountComponent extends BaseComponent implements OnInit {
   user: any
   userId: any;
   loading: boolean;
   accountForm: UntypedFormGroup;
-  
+
   constructor(
     public dialogRef: MatDialogRef<ActiveAccountsComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
@@ -42,20 +42,20 @@ export class UpdateAccountComponent extends BaseComponent implements OnInit {
     console.log("User Data", this.data)
     this.updateAccountForm();
     // this.getRoles();
-    
+
   }
 
-  
+
 
   updateAccountForm() {
-  this.accountForm = this.fb.group({
-    firstName: [this.user.firstName, [Validators.required]],
-    lastName: [this.user.lastName, [Validators.required]],
-    email: [this.user.email, [Validators.required, Validators.email]],
-    role: [{ value: this.user.roles[0]?.name || '', disabled: true }],
-    status: [{ value: this.user.status, disabled: true }],
-  });
-}
+    this.accountForm = this.fb.group({
+      firstName: [this.user.firstName, [Validators.required]],
+      lastName: [this.user.lastName, [Validators.required]],
+      email: [this.user.email, [Validators.required, Validators.email]],
+      role: [{ value: this.user.roles?.name || '', disabled: true }],
+     status: [{ value: this.user.status, disabled: true }],
+    });
+  }
 
   updateAccount() {
     this.loading = true;
@@ -67,11 +67,11 @@ export class UpdateAccountComponent extends BaseComponent implements OnInit {
         (res) => {
           // this.updateDepartment();
 
-          if(res.statusCode == 200 || res.statusCode == 201){
-            this.snackbar.showNotification( res.message, "snackbar-success");
+          if (res.statusCode == 200 || res.statusCode == 201) {
+            this.snackbar.showNotification(res.message, "snackbar-success");
 
-             this.dialogRef.close();
-          }else {
+            this.dialogRef.close();
+          } else {
             this.loading = false;
             throw new UserError(res.message);
           }
@@ -82,7 +82,7 @@ export class UpdateAccountComponent extends BaseComponent implements OnInit {
         }
       );
   }
- 
+
 
   onNoClick() {
     this.dialogRef.close();
