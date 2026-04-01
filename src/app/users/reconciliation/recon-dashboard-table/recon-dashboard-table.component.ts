@@ -13,8 +13,7 @@ import {
 import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
-import { FormBuilder, FormGroup } from '@angular/forms';
-import { filter } from 'rxjs';
+import { FormGroup } from '@angular/forms';
 import { ServiceService } from '../../services/service.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
@@ -111,6 +110,9 @@ export class ReconDashboardTableComponent implements OnChanges {
   selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
 
+  rowsPerPage = 10;
+  rowsPerPageOptions = [10, 50, 100, 500, 1000, 10000];
+
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
@@ -178,9 +180,12 @@ export class ReconDashboardTableComponent implements OnChanges {
 
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
-      this.pageIndex = 0;
       this.selection.clear();
       this.updatePagedData();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -267,9 +272,15 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   updatePagedData(): void {
+    // When the parent component is using server-side paging, `data` already contains
+    // only the current page rows. Do not slice it again, otherwise page 2+ becomes empty.
+    if (this.totalElements > this.filteredData.length) {
+      this.pagedData = [...this.filteredData];
+      return;
+    }
+
     const startIndex = this.pageIndex * this.pageSize;
-    const endIndex = startIndex + this.pageSize;
-    this.pagedData = this.filteredData.slice(startIndex, endIndex);
+    this.pagedData = this.filteredData.slice(startIndex, startIndex + this.pageSize);
   }
 
   onSearchChange(value: string) { 
@@ -459,8 +470,21 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   goToPage(index: number): void {
+    if (index !== this.pageIndex && index >= 0 && index < this.totalPages) {
+      this.pageChange.emit({
+        pageIndex: index,
+        pageSize: this.pageSize
+      });
+    }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
     this.pageChange.emit({
-      pageIndex: index,
+      pageIndex: this.pageIndex,
       pageSize: this.pageSize
     });
   }

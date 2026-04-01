@@ -261,22 +261,38 @@
       Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
     </span>
 
-    <div class="flex items-center gap-1">
-      <button
-        (click)="prevPage()"
-        [disabled]="pageIndex === 0"
-        class="px-3 py-1 text-[#2a5caa] border rounded-md disabled:opacity-40">
-        ‹
-      </button>
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2">
+        <span class="text-gray-500">Show:</span>
+        <select
+          [(ngModel)]="pageSize"
+          (ngModelChange)="setRowsPerPage($event)"
+          class="px-3 py-1 text-sm border rounded-md text-gray-900 bg-white">
+          <option *ngFor="let option of rowsPerPageOptions" [ngValue]="option">
+            {{ option }}
+          </option>
+        </select>
+      </div>
 
-      <span class="px-3 py-1 font-medium">{{ pageIndex + 1 }}</span>
+      <div class="flex items-center gap-1">
+        <button
+          (click)="prevPage()"
+          [disabled]="pageIndex === 0"
+          class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+          ‹
+        </button>
 
-      <button
-        (click)="nextPage()"
-        [disabled]="pageIndex >= totalPages - 1"
-        class="px-3 py-1 text-[#2a5caa] border rounded-md disabled:opacity-40">
-        ›
-      </button>
+        <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+          {{ pageIndex + 1 }}
+        </span>
+
+        <button
+          (click)="nextPage()"
+          [disabled]="pageIndex === totalPages - 1"
+          class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+          ›
+        </button>
+      </div>
     </div>
   </div>
 </div>

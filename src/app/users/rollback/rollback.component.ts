@@ -20,6 +20,8 @@ export class RollbackComponent implements OnInit{
   rejectedRollbacks: any[] = [];
   filteredRollbacks: any[] = [];
   isLoading = true;
+  currentPage = 0;
+  pageSize = 10;
 
   statusOptions = [
     { id: 'PENDING_APPROVAL', name: 'Pending' },
@@ -133,6 +135,12 @@ export class RollbackComponent implements OnInit{
     this.loadAllRollbacks();
   }
 
+  onRollbackPaginationChange(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
+    this.pageSize = event.pageSize;
+    this.loadAllRollbacks();
+  }
+
   onStatusCardClick(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED') {
     this.onApprovalStatusFilterChange(status);
   }
@@ -192,8 +200,8 @@ export class RollbackComponent implements OnInit{
     const baseParams = (status: string) => {
       let params = new HttpParams()
         .set('requestStatus', status)
-        .set('page', 0)
-        .set('size', 10);
+        .set('page', this.currentPage.toString())
+        .set('size', this.pageSize.toString());
 
       params = params.append('sortBy', 'id');
       params = params.append('sortBy', 'asc');

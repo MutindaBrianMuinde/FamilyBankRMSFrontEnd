@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { NavigationExtras, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { Location } from '@angular/common';
@@ -902,7 +902,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
-
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -1175,18 +1174,37 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    
-    // For single-gl mode
+
+    // For multi-GL mode, keep the table input and fetch size aligned.
+    if (this.moduleMode !== 'single-gl') {
+      this.size = event.pageSize;
+    }
+
     if (this.moduleMode === 'single-gl') {
-      if (this.activeTab.includes('Upload File')) {
-        this.getHTTUMByFlag(this.activeTab);
-      } else {
-        this.getTransactionsByStatus(this.activeTab);
-      }
-    } 
-    // For multi-gl mode
-    else if (this.moduleMode === 'multi-gl') {
+      this.fetchDataForCurrentTab();
+    } else {
       this.getMultiGLData();
+    }
+  }
+
+  private async fetchDataForCurrentTab(): Promise<void> {
+    const hasSource = !!this.selectedSource;
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    if (hasSource) {
+      if (hasSearchValue) {
+        this.searchGen(this.currentPage, this.pageSize, this.currentSearchValue, this.activeTab);
+      } else {
+        await this.getTransactionsBySource(this.activeTab);
+      }
+    } else {
+      if (this.activeTab.includes('Pending Verification')) {
+        await this.getHTTUMByFlag(this.activeTab);
+      } else if (this.activeTab.includes('Upload File')) {
+        await this.getHTTUMByFlag(this.activeTab);
+      } else {
+        await this.getTransactionsByStatus(this.activeTab);
+      }
     }
   }
 
@@ -1532,6 +1550,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   searchGen(page, size, value: string, status) {
+    this.currentPage = page; // Ensure currentPage is updated
+    this.pageSize = size;
+  
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("status", this.defaultTabsStatus(status))
@@ -1549,7 +1570,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .subscribe({
         next: (res) => {
           this.isLoading = false;
-          const rows = res?.entity?.data ?? [];
+          const rows = res?.entity?.content ?? [];
           this.tableData = rows;
           this.totalElements = res?.entity?.totalElements ?? 0;
         },

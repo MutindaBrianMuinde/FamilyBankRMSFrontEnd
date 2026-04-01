@@ -63,13 +63,16 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
-  pageIndex = 0;
-  pageSize = 10;
+  @Input()pageIndex = 0;
+  @Input() pageSize = 10;
 
   @Output() rowClick = new EventEmitter<any>();
 
   filteredData: any[] = [];
   pagedData: any[] = [];
+
+  rowsPerPage = 10;
+  rowsPerPageOptions = [5, 10, 20, 50, 100];
 
   constructor() {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
@@ -123,6 +126,10 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
 
     if (changes['data']) {
       this.applyFilter();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -268,6 +275,13 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
       this.pageIndex++;
       this.updatePagedData();
     }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
   }
 
   toggleRowActions(row: any, event: MouseEvent): void {

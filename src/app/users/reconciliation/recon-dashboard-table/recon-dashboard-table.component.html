@@ -266,7 +266,7 @@
                                         </ng-container>
 
                                         <!-- TRAN PARTICULAR (WRAP + FIXED WIDTH) -->
-                                        <ng-container *ngIf="col.field === 'tranParticular' || col.field === 'rrn'">
+                                        <ng-container *ngIf="col.field === 'tranParticular' || col.field === 'rrn' || col.field === 'tranId'">
                                             <div class="tran-particular-cell"
                                                 [title]="row?.[col.field]">
                                                 {{ row?.[col.field] }}
@@ -274,7 +274,7 @@
                                         </ng-container>
 
                                         <!-- ALL OTHER FIELDS -->
-                                        <ng-container *ngIf="col.field !== 'index' && col.field !== 'tranParticular' && col.field != 'rrn'">
+                                        <ng-container *ngIf="col.field !== 'index' && col.field !== 'tranParticular' && col.field != 'rrn' && col.field !== 'tranId'">
                                             <span class="truncate">
                                                 {{ row?.[col.field] }}
                                             </span>
@@ -316,8 +316,24 @@
         </span>
 
         <div class="flex items-center gap-1">
+            <div class="flex items-center gap-2">
+                <span class="text-gray-500">Show:</span>
+                <select
+                    [(ngModel)]="rowsPerPage"
+                    (ngModelChange)="setRowsPerPage(rowsPerPage)"
+                    class="px-3 py-1 text-sm border-1 border-[#2a5caa] rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500 text-gray-900 font-medium">
+                    <option
+                      class="text-gray-900"
+                      *ngFor="let n of rowsPerPageOptions"
+                      [ngValue]="n">
+                      {{ n }}
+                    </option>
+                </select>
+            </div>
+            <br>
+
             <button (click)="prevPage()" [disabled]="pageIndex === 0"
-                class="px-3 py-1 text-[#2a5caa] border rounded-md">
+                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
                 ‹
             </button>
 
@@ -326,7 +342,7 @@
             </span>
 
             <button (click)="nextPage()" [disabled]="pageIndex === totalPages - 1"
-                class="px-3 py-1 text-[#2a5caa] border rounded-md">
+                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
                 ›
             </button>
         </div>

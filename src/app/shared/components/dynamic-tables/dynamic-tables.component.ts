@@ -108,6 +108,9 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   filteredData: any[] = [];
   pagedData: any[] = [];
 
+  rowsPerPage = 10;
+  rowsPerPageOptions = [5, 10, 20, 50, 100];
+
   constructor(
     private cdr: ChangeDetectorRef,
     private tokenStorage: TokenStorageService,
@@ -371,6 +374,13 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         this.updatePagedData();
       }
     }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 1;
+    this.updatePagedData();
   }
 
   // toggleRowActions(row: any, event: MouseEvent): void {
