@@ -87,6 +87,9 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
 
+  rowsPerPage = 10;
+  rowsPerPageOptions = [5, 10, 20, 50, 100];
+
   constructor(
     public dialog: MatDialog,
     private snackbar: SnackbarService,
@@ -148,6 +151,10 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
       this.filteredData = [...this.data];
       this.pageIndex = 0;
       this.updatePagedData();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -372,6 +379,13 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
       this.pageIndex++;
       this.updatePagedData();
     }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
   }
 
   formatBackendDate(value: any): Date | null {

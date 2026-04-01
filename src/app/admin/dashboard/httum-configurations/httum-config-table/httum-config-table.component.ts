@@ -85,6 +85,9 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
   searchValue: string; 
   private search$ = new Subject<string>();
 
+  rowsPerPage = 10;
+  rowsPerPageOptions = [5, 10, 20, 50, 100];
+
   constructor(
     private tokenStorage: TokenStorageService,
   ) {
@@ -146,6 +149,10 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
 
     if (changes['data']) {
       this.applyFilter();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -291,6 +298,13 @@ export class HttumConfigTableComponent implements OnChanges, OnDestroy {
       this.pageIndex++;
       this.updatePagedData();
     }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
   }
 
   toggleRowActions(row: any, event: MouseEvent): void {

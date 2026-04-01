@@ -1174,8 +1174,12 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    
-    // For single-gl mode
+
+    // For multi-GL mode, keep the table input and fetch size aligned.
+    if (this.moduleMode !== 'single-gl') {
+      this.size = event.pageSize;
+    }
+
     if (this.moduleMode === 'single-gl') {
       this.fetchDataForCurrentTab();
     } else {
