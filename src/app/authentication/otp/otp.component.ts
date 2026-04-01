@@ -50,7 +50,7 @@ export class OtpComponent implements OnInit {
           this._tokenStorage.saveToken(res.user.token);
           this._tokenStorage.saveRefreshToken(res.user.refreshToken);
           this.firstTimeLogin = res?.user?.firstLogin;
-          // this.sessionTimeoutService.startWatch()
+          this.sessionTimeoutService.startWatch()
           //Navigation Logic
         if (this.firstTimeLogin === 1) {
           console.log("Navigate to change password")
