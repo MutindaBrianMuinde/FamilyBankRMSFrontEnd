@@ -114,6 +114,10 @@ export class UsersComponent extends BaseComponent implements OnInit {
     { label: "Status", field: "status", type: "badge" },
   ];
 
+  isRowPending(approvalStatus: string): boolean {
+    return approvalStatus?.toLowerCase().includes("pending");
+  }
+
   actions = [
     {
       label: "View",
@@ -129,16 +133,16 @@ export class UsersComponent extends BaseComponent implements OnInit {
     {
       label: 'Approve',
       icon: 'check_circle',
-      permission: this.PermissionsReference.APPROVE_USER,
+      // permission: this.PermissionsReference.APPROVE_USER,
       onClick: (row: User) => this.openMakerCheckerDialog(row, "APPROVE"),
-      show: (row: User) => row.approvalStatus === 'PENDING'
+      show: (row: User) => this.isRowPending(row.approvalStatus)
     },
     {
       label: 'Reject',
       icon: 'cancel',
-      permission: this.PermissionsReference.REJECT_USER,
+      // permission: this.PermissionsReference.REJECT_USER,
       onClick: (row: User) => this.openMakerCheckerDialog(row, "REJECT"),
-      show: (row: User) => row.approvalStatus === 'PENDING'
+      show: (row: User) => this.isRowPending(row.approvalStatus)
     },
     {
       label: "Lock",
@@ -160,12 +164,12 @@ export class UsersComponent extends BaseComponent implements OnInit {
       permission: this.PermissionsReference.FORCE_RESET_USER_PASSWORD,
       onClick: (row: User) => this.resetPassword(row),
     },
-    {
-      label: "Kill Session",
-      icon: "logout",
-      permission: this.PermissionsReference.KILL_USER_SESSION,
-      onClick: (row: User) => this.killSession(row),
-    },
+    // {
+    //   label: "Kill Session",
+    //   icon: "logout",
+    //   permission: this.PermissionsReference.KILL_USER_SESSION,
+    //   onClick: (row: User) => this.killSession(row),
+    // },
   ];
 
 
@@ -297,8 +301,9 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.getAllUsers();
   }
 
-  pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
-    this.pageNumber = event.pageIndex;
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }) {
+    console.log("Page change event:", event);
+    this.pageNumber = event.pageNumber;
     this.pageSize = event.pageSize;
     this.getAllUsers();
   }
@@ -314,7 +319,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     console.log("Editing user:", user);
     const navigationExtras: NavigationExtras = {
       queryParams: {
-        id: user?.id
+        id: user?.id,
       }
     }
     this.router.navigate(['/admin/user-accounts/add-account'], navigationExtras);
@@ -345,15 +350,15 @@ export class UsersComponent extends BaseComponent implements OnInit {
           let apiCall: Observable<any>;
           const params = {
             entityId: row?.id,
-            approvalStatus: decision,
+            approvalStatus: actionType === "APPROVE" ? 'APPROVED' : 'REJECTED',
             remarks: reason ?? '',
+            updateRecordsType: 'USER'
           }
-
-          if (!reason?.trim()) {
+          if (decision === 'REJECT' && !reason?.trim()) {
             this.snackbar.alertError('Rejection reason is required');
             return;
           }
-          apiCall = this.userService.approveUserAccount(params);
+          apiCall = this.userService.approveUserRolePolicy(params);
 
           apiCall.subscribe({
             next: () => {

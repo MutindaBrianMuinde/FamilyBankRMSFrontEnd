@@ -6,6 +6,8 @@ import { TokenStorageService } from "../../core/service/token-storage.service";
 import { UserService } from "../../data/services/user.service";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 import { first } from "rxjs";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { SessionTimeout } from "src/app/authservices/session-timeout-service/session-timeout";
 
 @Component({
   selector: "app-otp",
@@ -27,7 +29,10 @@ export class OtpComponent implements OnInit {
     private _router: Router,
     private _tokenStorage: TokenStorageService,
     private _userService: UserService,
-    private accessPolicyService: AccessPolicy
+    private accessPolicyService: AccessPolicy,
+    private snackbar: SnackbarService,
+    private sessionTimeoutService: SessionTimeout,
+    private authService: AuthService
   ) { }
 
   ngOnInit(): void {
@@ -40,11 +45,12 @@ export class OtpComponent implements OnInit {
     this._auth.verifyOtp({ otp: this.otpForm.value.otp, email: user.email }).subscribe({
       next: (res) => {
         if (!!res && res.status == 200) {
+          this.snackbar.alertSuccess(res?.message)
           this._tokenStorage.saveUser(res.user);
           this._tokenStorage.saveToken(res.user.token);
           this._tokenStorage.saveRefreshToken(res.user.refreshToken);
-          this.firstTimeLogin = res?.user?.firstLogin
-
+          this.firstTimeLogin = res?.user?.firstLogin;
+          // this.sessionTimeoutService.startWatch()
           //Navigation Logic
         if (this.firstTimeLogin === 1) {
           console.log("Navigate to change password")
@@ -57,7 +63,8 @@ export class OtpComponent implements OnInit {
         }
       },
       error: (err) => {
-        this.error = err.message;
+        this.snackbar.alertError(err?.error?.message)
+        this.error = err?.error?.message;
         this.loading = false;
       },
     });

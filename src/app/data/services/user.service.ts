@@ -114,9 +114,9 @@ export class UserService {
     return this.http.put<any>(updateUserUrl, user);
   }
 
-  approveUserAccount(params: any, showSuccess?: boolean): Observable<any> {
-    const approveUserAccountUrl = `${this.user_url}users/approve-user`;
-    return this.http.post<any>(approveUserAccountUrl, params).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+  approveUserRolePolicy(params: any, showSuccess: boolean=true): Observable<any> {
+    const approveUrl = `${environment.apiUrl}/api/v1/policies/approve`;
+    return this.http.post<any>(approveUrl, params).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
   }
 
   getUserAnalytics() {

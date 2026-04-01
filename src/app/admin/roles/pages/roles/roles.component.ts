@@ -14,6 +14,7 @@ import { NotificationService } from "src/app/data/services/notification.service"
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { Observable } from "rxjs";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
+import { UserService } from "src/app/data/services/user.service";
 
 @Component({
   selector: "app-roles",
@@ -36,7 +37,9 @@ export class RolesComponent implements OnInit {
     { label: "Created Date", field: "creationDate", type: "date" },
     { label: "Status", field: "status", type: "badge" },
   ];
-
+ isRowPending(approvalStatus: string): boolean {
+    return approvalStatus?.toLowerCase().includes("pending");
+  }
   actions = [
     {
       label: "View",
@@ -58,22 +61,22 @@ export class RolesComponent implements OnInit {
       onClick: (row: any) => this.deleteRoleCall(row),
     },
 
-    //Approve Access Policy
+    //Approve Role
     {
       label: 'Approve',
       icon: 'check_circle',
       permission: this.PermissionsReference.APPROVE_ROLE,
       onClick: (row: any) => this.openMakerCheckerDialog(row, "APPROVE"),
-      show: (row: any) => row?.approvalStatus === 'PENDING'
+      show: (row: any) => this.isRowPending(row?.approvalStatus)
     },
 
-    //Reject Access Policy
+    //Reject Role
     {
       label: 'Reject',
       icon: 'cancel',
       permission: this.PermissionsReference.REJECT_ROLE,
       onClick: (row: any) => this.openMakerCheckerDialog(row, "REJECT"),
-      show: (row: any) => row?.approvalStatus === 'PENDING'
+      show: (row: any) => this.isRowPending(row?.approvalStatus)
     },
   ];
 
@@ -114,12 +117,15 @@ export class RolesComponent implements OnInit {
 
   approvalStatusFilters: { label: string, value: any }[] = [
     { label: 'Approved', value: 'APPROVED' },
-    { label: 'Pending', value: 'PENDING' },
+    { label: 'Pending Creation Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
+    { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
+    { label: 'Pending Deletion Approval', value: 'PENDING_DELETION_APPROVAL' },
   ]
 
   constructor(
     private router: Router,
     private roleService: RoleService,
+    private userService: UserService,
     private snackbar: SnackbarService,
     private dialog: MatDialog,
     private notificationService: NotificationService,
@@ -296,20 +302,21 @@ export class RolesComponent implements OnInit {
               { label: "Status", value: row?.status === 1 ? 'Active' : 'Inactive' },
 
             ],
-    
-            onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+
+            onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => {
               let apiCall: Observable<any>;
               const params = {
                 entityId: row?.id,
-                approvalStatus: decision,
+                approvalStatus: actionType === "APPROVE" ? 'APPROVED' : 'REJECTED',
                 remarks: reason ?? '',
+                updateRecordsType: 'ROLE'
               }
     
-              if (!reason?.trim()) {
-                this.snackbar.alertError('Rejection reason is required');
-                return;
-              }
-              apiCall = this.roleService.approveRole(params);
+               if (decision === 'REJECTED' && !reason?.trim()) {
+              this.snackbar.alertError('Rejection reason is required');
+              return;
+            }
+              apiCall = this.userService.approveUserRolePolicy(params);
     
               apiCall.subscribe({
                 next: () => {

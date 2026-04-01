@@ -110,11 +110,14 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     { label: "Status", field: "policyStatus", type: "badge" },
   ];
 
-  approvalStatus: 'APPROVED' | 'PENDING' | null = null;
+  approvalStatus: 'APPROVED' | 'PENDING_ONBOARDING_APPROVAL' | 'PENDING_UPDATE_APPROVAL' | null = null;
   userStatus: 'ACTIVE' | 'INACTIVE' | null = null;
     approvalStatusFilters: { label: string, value: any }[] = [
     { label: 'Approved', value: 'APPROVED' },
-    { label: 'Pending', value: 'PENDING' },
+    { label: 'Pending Onboarding Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
+    { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
+    { label: 'Pending Deletion Approval', value: 'PENDING_DELETION_APPROVAL' },
+
   ]
 
   actions = [
@@ -216,7 +219,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       pageSize: this.pageSize,
     }
     if(searchTerm) params['policyName'] = searchTerm;
-    if(this.selectedPolicyStatus) params['policyStatus'] = this.selectedPolicyStatus
+    if(this.selectedPolicyStatus) params['policiesStatus'] = this.selectedPolicyStatus
     if(this.approvalStatus) params['approvalStatus'] = this.approvalStatus
 
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
@@ -359,19 +362,20 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
             {label: 'Policy Status', value: row?.policyStatus},
           ],
   
-          onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+          onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => {
             let apiCall: Observable<any>;
             const params = {
               entityId: row?.id,
-              approvalStatus: decision,
+              approvalStatus: actionType === "APPROVE" ? 'APPROVED' : 'REJECTED',
               remarks: reason ?? '',
+              updateRecordsType: 'POLICY'
             }
   
-            if (!reason?.trim()) {
+            if (decision === 'REJECTED' && !reason?.trim()) {
               this.snackbar.alertError('Rejection reason is required');
               return;
             }
-            apiCall = this.accessPolicyService.approveAccessPolicy(params,true);
+            apiCall = this.userService.approveUserRolePolicy(params,true);
   
             apiCall.subscribe({
               next: () => {
@@ -394,8 +398,8 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     this.searchAccessPolicies();
   }
 
-  
-  filterByStatus(filterBy: 'APPROVED' | 'PENDING' | null) {
+
+  filterByStatus(filterBy: 'APPROVED' | 'PENDING_ONBOARDING_APPROVAL' | 'PENDING_UPDATE_APPROVAL' | null) {
     console.log("Filtering by approval status:", filterBy);
     this.approvalStatus = filterBy;
     console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.userStatus);

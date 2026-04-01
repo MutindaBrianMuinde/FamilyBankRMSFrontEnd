@@ -80,7 +80,10 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
           const currentUser = this.tokenStorage.getUser();
           this.tokenStorage.saveUser(currentUser);
           this.getRolePolicies(currentUser.roles.id);
-        } 
+        }else {
+          this.loading = false; 
+          this.snackbar.alertError(res.message);
+        }
       },
       (err) => {
         this.snackbar.showNotification(err.error.error, "snackbar-danger");
