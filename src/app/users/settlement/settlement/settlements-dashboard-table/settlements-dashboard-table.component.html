@@ -261,35 +261,29 @@
       Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
     </span>
 
-    <div class="flex items-center gap-4">
-      <div class="flex items-center gap-2">
-        <span class="text-gray-500">Show:</span>
-        <select
-          [(ngModel)]="pageSize"
-          (ngModelChange)="setRowsPerPage($event)"
-          class="px-3 py-1 text-sm border rounded-md text-gray-900 bg-white">
-          <option *ngFor="let option of rowsPerPageOptions" [ngValue]="option">
-            {{ option }}
-          </option>
-        </select>
+    <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
+      <div class="flex items-center gap-2 text-gray-500">
+        <span class="whitespace-nowrap">Items per page:</span>
+        <mat-select [(ngModel)]="pageSize" (selectionChange)="setRowsPerPage(pageSize)"
+          class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
+          style="font-family: Inter, Helvetica, Arial, sans-serif"
+          panelClass="custom-mat-select-panel">
+          <mat-option *ngFor="let n of rowsPerPageOptions" [value]="n">
+            {{ n }}
+          </mat-option>
+        </mat-select>
       </div>
 
       <div class="flex items-center gap-1">
-        <button
-          (click)="prevPage()"
-          [disabled]="pageIndex === 0"
-          class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+        <button (click)="prevPage()" [disabled]="pageIndex === 0"
+          class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
           ‹
         </button>
-
-        <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
+        <span class="px-3 py-1 border border-gray-300 rounded-md text-[#2a5caa] bg-gray-50 font-medium">
           {{ pageIndex + 1 }}
         </span>
-
-        <button
-          (click)="nextPage()"
-          [disabled]="pageIndex === totalPages - 1"
-          class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
+        <button (click)="nextPage()" [disabled]="pageIndex === totalPages - 1"
+          class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
           ›
         </button>
       </div>

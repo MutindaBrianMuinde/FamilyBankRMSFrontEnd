@@ -376,13 +376,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
   }
 
-  setRowsPerPage(n: number) {
-    this.rowsPerPage = n;
-    this.pageSize = n;
-    this.pageIndex = 1;
-    this.updatePagedData();
-  }
-
   // toggleRowActions(row: any, event: MouseEvent): void {
   //   const button = event.currentTarget as HTMLElement;
   //   const rect = button.getBoundingClientRect();
