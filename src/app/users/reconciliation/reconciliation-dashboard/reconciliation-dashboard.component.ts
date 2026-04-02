@@ -238,7 +238,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   private readonly moduleCards: Record<string, () => Card[]> = {
     default: () => [
-      { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
+      { ...this.getTotalCardDefinition(), count: this.allRecords, icon: 'accounts_icon.svg' },
       { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
       { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' },
@@ -675,51 +675,40 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
 
-private openFileMissingDialog(responseBody: any): void {
-  const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
-  const missingCount: number = responseBody.missingCount ?? missingFiles.length;
-
-  const filesListHtml = missingFiles
-    .map(f => `<li class="missing-file-item">${f.missingFile}</li>`)
-    .join('');
-
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    disableClose: true,
-    width: '520px',
-    maxWidth: '90vw',
-    panelClass: 'app-confirm-dialog',
-    data: {
-      title: 'Missing Reconciliation File',
-      message: `
+  private openFileMissingDialog(responseBody: any): void {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      disableClose: true,
+      width: '520px',
+      maxWidth: '90vw',
+      panelClass: 'app-confirm-dialog',
+      data: {
+        title: 'Missing Reconciliation File',
+        message: `
         <div class="space-y-3 mt-2">
           <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
             ${(responseBody.status as string).replace(/_/g, ' ')}
           </span>
           <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
           <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
-              Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
-            </p>
-            <ul style="margin: 0; padding-left: 1rem; list-style: disc;">
-              ${filesListHtml}
-            </ul>
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">Missing File</p>
+            <p class="text-sm font-medium text-red-800 break-all">${responseBody.missingFile}</p>
           </div>
         </div>
       `,
-      confirmText: 'Submit',
-      cancelText: 'Cancel',
-      isWarning: false,
-    }
-  });
+        confirmText: 'Proceed Anyway',
+        cancelText: 'Investigate',
+        isWarning: false,
+      }
+    });
 
-  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-    if (confirmed) {
-      this.initReconDate(true);
-    } else {
-      this.router.navigate(['/users/reconciliation-dashboard']);
-    }
-  });
-}
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.initReconDate(true);
+      } else {
+        this.router.navigate(['/users/reconciliation-dashboard']);
+      }
+    });
+  }
 
 
   async getCheckedExists() {
@@ -1091,8 +1080,7 @@ private openFileMissingDialog(responseBody: any): void {
   private buildCardsFromAnalytics(): void {
     const breakdown = this.latestStatusBreakdown || {};
     const totalCard = {
-      title: 'Total Transactions',
-      subTitle: 'Generate All Transactions Records Excel',
+      ...this.getTotalCardDefinition(),
       count: this.allRecords,
       icon: 'accounts_icon.svg',
       statusKey: 'All'
@@ -1142,8 +1130,7 @@ private openFileMissingDialog(responseBody: any): void {
     const breakdown = this.latestStatusBreakdown || {};
 
     const totalCard = {
-      title: 'Total Transactions',
-      subTitle: 'Generate All Transactions Records Excel',
+      ...this.getTotalCardDefinition(),
       count: this.allRecords,
       icon: 'accounts_icon.svg',
       statusKey: 'All'
@@ -1357,6 +1344,16 @@ private openFileMissingDialog(responseBody: any): void {
   setDefaultCards(): void {
     this.cardList = this.moduleCards['default']();
     this.distributeCards();
+  }
+
+  private getTotalCardDefinition(): Pick<Card, 'title' | 'subTitle'> {
+    const isFloat = this.selectedReconType === 'Float';
+    return {
+      title: isFloat ? 'Summary' : 'Total Transactions',
+      subTitle: isFloat
+        ? 'Generate Summary Transactions Records Excel'
+        : 'Generate All Transactions Records Excel'
+    };
   }
 
   setTabs(moduleType: string): void {
