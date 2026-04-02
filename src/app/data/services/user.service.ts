@@ -114,10 +114,7 @@ export class UserService {
     return this.http.put<any>(updateUserUrl, user);
   }
 
-  approveUserRolePolicy(params: any, showSuccess: boolean=true): Observable<any> {
-    const approveUrl = `${environment.apiUrl}/api/v1/policies/approve`;
-    return this.http.post<any>(approveUrl, params).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
-  }
+
 
   getUserAnalytics() {
     return this.http.get<any>(`${this.user_url}analytics`);
@@ -131,4 +128,23 @@ export class UserService {
   acceptTerms(): Observable<any> {
     return this.http.post(`${this.user_url}accept-terms`, null);
   }
+
+  //Maker Checker Approval
+
+    makerCheckerApproval(params: any, showSuccess: boolean=true): Observable<any> {
+    const approveUrl = `${environment.apiUrl}/api/v1/approval/approve`;
+    return this.http.post<any>(approveUrl, params).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+  }
+
+  searchDrafts(params: any): Observable<any> {
+    const searchDraftsUrl = `${environment.apiUrl}/api/v1/approval/search-drafts`;
+    return this.http.get<any>(searchDraftsUrl, { params }).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+  }
+
+
+  getDraftDetailsById(params: any): Observable<any> {
+    const getDraftDetailsByIdUrl = `${environment.apiUrl}/api/v1/approval/get-draft-by-id`;
+    return this.http.get<any>(getDraftDetailsByIdUrl, { params }).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+  }
+
 }

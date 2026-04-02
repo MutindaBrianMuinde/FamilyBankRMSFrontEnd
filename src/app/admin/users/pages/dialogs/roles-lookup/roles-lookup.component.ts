@@ -91,7 +91,7 @@ export class RolesLookupComponent extends BaseComponent implements OnInit {
       .pipe(takeUntil(this.subject))
       .subscribe(
         (res) => {
-          this.roles = res.roles;
+          this.roles = res?.roles?.content || [];
           this.dataSource = new MatTableDataSource<any>(this.roles);
           this.dataSource.paginator = this.paginator;
           this.dataSource.sort = this.sort;

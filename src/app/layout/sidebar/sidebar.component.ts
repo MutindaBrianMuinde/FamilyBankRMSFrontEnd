@@ -304,7 +304,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   logout(): void {
-    this.sessionTimeoutService.stopWatchingthenLogout();
+    this.sessionTimeoutService.stopWatchingThenLogout();
     // this.authService.logout();
   }
 
