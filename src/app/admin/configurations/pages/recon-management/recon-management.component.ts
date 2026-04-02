@@ -98,26 +98,37 @@ export class ReconManagementComponent implements OnInit {
 
 
 
-  ngOnInit(): void {
-    this.moduleTypeHandler.loadModuleTypes(
-      () => {
-        if (this.moduleTypes.length > 0) {
-          this.selectedModuleTypeId = this.moduleTypes[0].id;
-          this.getAllRecons(this.moduleTypes[0].id);
-        } else {
-          this.isLoading = false;
-        }
-      },
-      (err) => {
-        this.snackbar.alertError('Failed to load module types');
-        this.isLoading = false;
-      }
-    );
-  }
+  // ngOnInit(): void {
+  //   this.moduleTypeHandler.loadModuleTypes(
+  //     () => {
+  //       if (this.moduleTypes.length > 0) {
+  //         this.selectedModuleTypeId = this.moduleTypes[0].id;
+  //         this.getAllRecons(this.moduleTypes[0].id);
+  //       } else {
+  //         this.isLoading = false;
+  //       }
+  //     },
+  //     (err) => {
+  //       this.snackbar.alertError('Failed to load module types');
+  //       this.isLoading = false;
+  //     }
+  //   );
+  // }
 
 
 
-
+ngOnInit(): void {
+  this.moduleTypeHandler.loadModuleTypes(
+    () => {
+      // Always start with all records — module type filter is optional
+      this.fetchAllRecons();
+    },
+    (err) => {
+      this.snackbar.alertError('Failed to load module types');
+      this.isLoading = false;
+    }
+  );
+}
 
   get moduleTypes() {
     return this.moduleTypeHandler.moduleTypes;
