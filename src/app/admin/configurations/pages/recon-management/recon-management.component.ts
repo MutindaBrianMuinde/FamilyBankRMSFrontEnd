@@ -177,11 +177,7 @@ export class ReconManagementComponent implements OnInit {
 
 
   // Update filter change handler
-  onModuleTypeFilterChange(moduleTypeId: number | null): void {
-    if (moduleTypeId) {
-      this.getAllRecons(moduleTypeId);
-    }
-  }
+ onModuleTypeFilterChange
 
 
   refresh(): void {
