@@ -43,9 +43,11 @@ export class AuditingComponent implements OnInit {
     [],
   );
   totalRows = 0;
-  pageSize = 7;
+  pageSize = 10;
   currentPage = 0;
   pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
+  rowsPerPage = 10;
+  rowsPerPageOptions = [10, 20, 50, 100, 500];
 
   page = 1;
   audit: any;
@@ -150,8 +152,18 @@ export class AuditingComponent implements OnInit {
       });
   }
 
-  pageChanged(event: PageEvent) {
+  pageChanged(event: PageEvent | number) {
+    if (typeof event === 'number') {
+      this.rowsPerPage = event;
+      this.pageSize = event;
+      this.currentPage = 0;
+      this.page = 1;
+      this.fetchByDate();
+      return;
+    }
+
     this.currentPage = event.pageIndex;
+    this.page = event.pageIndex + 1;
     this.pageSize = event.pageSize;
     this.fetchByDate();
   }

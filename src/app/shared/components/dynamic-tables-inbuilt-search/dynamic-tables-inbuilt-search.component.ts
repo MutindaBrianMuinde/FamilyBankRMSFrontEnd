@@ -100,6 +100,9 @@ export class DynamicTablesInbuiltSearchComponent {
   pagedData: any[] = [];
   selectedIds = new Set<string>();
 
+  rowsPerPage = 10;
+  rowsPerPageOptions: number[] = [5, 10, 20, 50, 100];
+
   constructor(
     private cdr: ChangeDetectorRef
   ) {
@@ -270,7 +273,7 @@ export class DynamicTablesInbuiltSearchComponent {
   pageChangeEvent() {
     const paginationData = {
       pageNumber: this.pageIndex,
-      pageSize: 10
+      pageSize: this.pageSize
     }
     console.log("paginationData", paginationData);
     this.paginationChange.emit(paginationData)
@@ -305,6 +308,13 @@ export class DynamicTablesInbuiltSearchComponent {
       this.pageIndex++;
       this.pageChangeEvent()
     }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.pageChangeEvent();
   }
 
   // toggleRowActions(row: any, event: MouseEvent): void {

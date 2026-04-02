@@ -55,19 +55,19 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
-        // Validate token and start auto-refresh if valid
-        this.authService.validateToken().subscribe({
-            next: (isValid) => {
-                if (isValid) {
-                    console.log('Token validated, auto-refresh started');
-                } else {
-                    console.log('Token invalid');
-                }
-            },
-            error: (err) => {
-                console.error('Token validation error:', err);
-            }
-        });
+        // // Validate token and start auto-refresh if valid
+        // this.authService.validateToken().subscribe({
+        //     next: (isValid) => {
+        //         if (isValid) {
+        //             console.log('Token validated, auto-refresh started');
+        //         } else {
+        //             console.log('Token invalid');
+        //         }
+        //     },
+        //     error: (err) => {
+        //         console.error('Token validation error:', err);
+        //     }
+        // });
     }
 
     ngOnDestroy(): void {

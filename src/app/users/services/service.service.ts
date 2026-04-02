@@ -260,7 +260,7 @@ export class ServiceService {
     return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
   }
 
-  verifyRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string }) {
+  verifyRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string, moduleTypeId: number }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
   }
 

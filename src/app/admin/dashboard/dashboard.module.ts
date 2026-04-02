@@ -32,7 +32,6 @@ import { Activity, AlertCircle, BarChart2, CheckCircle, Clock, Cpu, Database, Gl
 import { FormsModule } from "@angular/forms";
 import { AddHttumConfigComponent } from "./httum-configurations/add-httum-config/add-httum-config.component";
 import { HttumConfigComponent } from "./httum-configurations/httum-config/httum-config.component";
-import { HttumConfigTableComponent } from "./httum-configurations/httum-config-table/httum-config-table.component";
 import { ViewHttumConfigComponent } from "./httum-configurations/view-httum-config/view-httum-config.component";
 import { HttumRecordsTableComponent } from "./httum-records/httum-records-table/httum-records-table.component";
 import { HttumRecordsComponent } from "./httum-records/httum-records/httum-records.component";
@@ -47,7 +46,6 @@ import { ViewHttumRecordsComponent } from "./httum-records/view-httum-records/vi
     OrderedKeyValuePipePipe,
     SystemMonitoringComponent,
     HttumConfigComponent,
-    HttumConfigTableComponent,
     AddHttumConfigComponent,
     ViewHttumConfigComponent,
     HttumRecordsTableComponent,

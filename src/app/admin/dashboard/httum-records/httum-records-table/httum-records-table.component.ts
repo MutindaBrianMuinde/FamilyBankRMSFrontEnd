@@ -7,12 +7,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
-import { ModuleTypeOption } from '../../httum-configurations/httum-config-table/httum-config-table.component';
 import { HttpParams } from '@angular/common/http';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 
 interface VerifyResponse {
   data: {
@@ -49,6 +49,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   @Output() rowClick = new EventEmitter<any>();
   @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
   @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
+  @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
@@ -86,6 +87,9 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   loading: boolean = false;
   selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
+
+  rowsPerPage = 10;
+  rowsPerPageOptions = [5, 10, 20, 50, 100];
 
   constructor(
     public dialog: MatDialog,
@@ -148,6 +152,10 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
       this.filteredData = [...this.data];
       this.pageIndex = 0;
       this.updatePagedData();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -372,6 +380,17 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
       this.pageIndex++;
       this.updatePagedData();
     }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
+    this.pageChange.emit({
+      pageIndex: this.pageIndex,
+      pageSize: this.pageSize
+    });
   }
 
   formatBackendDate(value: any): Date | null {

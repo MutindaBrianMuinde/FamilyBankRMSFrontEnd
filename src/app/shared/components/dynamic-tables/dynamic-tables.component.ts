@@ -80,6 +80,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() ModuleTypefilter = '';
 
   @Input() maxVisibleActions: number = 2;
+  @Input() customFilters: { label: string; value: any }[] = [];
+  @Input() customFilterLabel = 'Filter by Approval Status';
+  @Output() customFilterChange = new EventEmitter<string>();
+  selectedCustomFilter: any = null;
 
   module = '';
   component = 'recon-status';
@@ -100,12 +104,16 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
+  pageSizeOptions: number[] = [5, 10, 25, 50, 100];
 
   @Output() rowClick = new EventEmitter<any>();
 
   // kept for backward compatibility with non-server-side users
   filteredData: any[] = [];
   pagedData: any[] = [];
+
+  rowsPerPage = 10;
+  rowsPerPageOptions = [5, 10, 20, 50, 100];
 
   constructor(
     private cdr: ChangeDetectorRef,
@@ -243,6 +251,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }, 200);
   }
 
+  onCustomFilterChange(filterBy: string){
+    console.log("Custom filter changed:", filterBy);
+    this.customFilterChange.emit(filterBy);
+  }
+
   onModuleBlur(): void {
     if (this.isSelecting) {
       return;
@@ -309,6 +322,15 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   pageChangeEvent(): void {
     this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
+  }
+
+  onPageSizeChange(): void {
+    this.pageIndex = 0;
+    if (this.serverSideSearch || this.isServerPaginated) {
+      this.pageChangeEvent();
+    } else {
+      this.updatePagedData();
+    }
   }
 
   get totalPages(): number[] {

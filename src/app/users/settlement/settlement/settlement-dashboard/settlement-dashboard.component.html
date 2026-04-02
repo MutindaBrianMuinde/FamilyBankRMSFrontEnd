@@ -239,7 +239,8 @@
     <!-- Main Settlement Table -->
     <app-settlements-dashboard-table #settlementTable [backendData]="tableData" [pageTitle]="getPageTitle()"
       [TableSubtitle]="getTableSubtitle()" [columns]="displayedColumns" [actions]="actions"
-      [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions" (pageChange)="onPageChange($event)">
+      [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions" (pageChange)="onPageChange($event)"
+      (search)="onSearch($event)">
     </app-settlements-dashboard-table>
 
   </div>

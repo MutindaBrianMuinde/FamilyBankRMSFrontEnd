@@ -17,7 +17,9 @@ import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { VarianceProfileComponent } from '../variance-profile/variance-profile.component';
+import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 
+const Permissions = PermissionsReference;
 interface Card {
   title: string;
   subTitle: string;
@@ -273,6 +275,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     private _datePipe: DatePipe,
     private changeDetector: ChangeDetectorRef,
     private location: Location,
+    private accessControlService: AccessControlService,
   ) {
     super();
   }
@@ -1185,8 +1188,12 @@ private openFileMissingDialog(responseBody: any): void {
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    
-    // For single-gl mode
+
+    // For multi-GL mode, keep the table input and fetch size aligned.
+    if (this.moduleMode !== 'single-gl') {
+      this.size = event.pageSize;
+    }
+
     if (this.moduleMode === 'single-gl') {
       this.fetchDataForCurrentTab();
     } else {
@@ -1386,13 +1393,13 @@ private openFileMissingDialog(responseBody: any): void {
           }
         }
 
-        // Add variance check if enabled
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ?
+        // Add variance check if enabled && user has access
+        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE,this.selectedModuleType.id)) ?
           ['Variance', ...tabs] : tabs;
 
       } else {
         // Multi-gl mode
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ?
+        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE,this.selectedModuleType.id)) ?
           ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
     }

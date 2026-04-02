@@ -34,12 +34,14 @@ export class AuthGuard  {
     const routePermissions: string[] = findPermissionsInSnapshot(route) ?? [];
     const permissions: string[] = statePermissions ?? routePermissions;
 
-    // const hasAccess = this.accessControlService.canTakeAction(permissions);
-    // if (hasAccess ) {
-    //   return true;
-    // } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
-    //   return this.router.createUrlTree(['/unauthorized']); 
-    // }
-    return true;
+    const hasAccess = this.accessControlService.canTakeAction(permissions);
+    if (hasAccess ) {
+      console.log("Access granted by AuthGuard for permissions:", permissions);
+      return true;
+    } else if (!hasAccess || (!permissions || permissions.length === 0) ) {
+      console.warn("Access denied by AuthGuard. Required permissions:", permissions);
+      return this.router.createUrlTree(['/unauthorized']); 
+    }
+    // return true;
   }
 }

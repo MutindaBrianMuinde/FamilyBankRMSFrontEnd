@@ -110,6 +110,9 @@ export class ReconDashboardTableComponent implements OnChanges {
   selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
 
+  rowsPerPage = 10;
+  rowsPerPageOptions: number[] = [10, 50, 100, 500, 1000, 10000];
+
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
@@ -179,6 +182,10 @@ export class ReconDashboardTableComponent implements OnChanges {
       this.filteredData = [...this.data];
       this.selection.clear();
       this.updatePagedData();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -469,6 +476,17 @@ export class ReconDashboardTableComponent implements OnChanges {
         pageSize: this.pageSize
       });
     }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
+    this.pageChange.emit({
+      pageIndex: this.pageIndex,
+      pageSize: this.pageSize
+    });
   }
 
   formatBackendDate(value: any): Date | null {

@@ -46,6 +46,11 @@ export class AccessPolicy {
     return this.http.get<any>(`${this.api_url}/api/v1/policies/search-permissions`, { params }).pipe(this.handleResponse({ showSuccess }));
   }
 
+  //Approve Access Policy
+  approveAccessPolicy(params: any, showSuccess: boolean = true) {
+    return this.http.post<any>(`${this.api_url}/api/v1/policies/approve-policy`, params).pipe(this.handleResponse({ showSuccess }));
+  }
+
   handleResponse({ showSuccess = true }: { showSuccess?: boolean; } = {}) {
     return (source$: Observable<any>) =>
       source$.pipe(

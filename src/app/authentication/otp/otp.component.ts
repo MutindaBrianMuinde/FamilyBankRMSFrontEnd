@@ -5,7 +5,9 @@ import { Router } from "@angular/router";
 import { TokenStorageService } from "../../core/service/token-storage.service";
 import { UserService } from "../../data/services/user.service";
 import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
-import { first } from "rxjs";
+import { first, firstValueFrom } from "rxjs";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { SessionTimeout } from "src/app/authservices/session-timeout-service/session-timeout";
 
 @Component({
   selector: "app-otp",
@@ -27,66 +29,76 @@ export class OtpComponent implements OnInit {
     private _router: Router,
     private _tokenStorage: TokenStorageService,
     private _userService: UserService,
-    private accessPolicyService: AccessPolicy
+    private accessPolicyService: AccessPolicy,
+    private snackbar: SnackbarService,
+    private sessionTimeoutService: SessionTimeout,
+    private authService: AuthService
   ) { }
 
   ngOnInit(): void {
     this.hasAcceptedTerms = this._tokenStorage.getUser().hasAcceptedTerms;
   }
 
-  validateOtp() {
+  async validateOtp() {
     this.loading = true;
     const user = this._tokenStorage.getUser();
     this._auth.verifyOtp({ otp: this.otpForm.value.otp, email: user.email }).subscribe({
-      next: (res) => {
+      next: async (res) => {
         if (!!res && res.status == 200) {
           this._tokenStorage.saveUser(res.user);
           this._tokenStorage.saveToken(res.user.token);
           this._tokenStorage.saveRefreshToken(res.user.refreshToken);
-          this.firstTimeLogin = res?.user?.firstLogin
-
+          this.firstTimeLogin = res?.user?.firstLogin;
+          this.sessionTimeoutService.startWatch()
           //Navigation Logic
-        if (this.firstTimeLogin === 1) {
-          console.log("Navigate to change password")
-          this._router.navigateByUrl("/change-password").then(() => {
-            this.loading = false;
-          });
-        } else {
-          this.getRolePolicies(res?.user?.roles?.id);   
-        }
+          if (this.firstTimeLogin === 1) {
+            this.snackbar.alertSuccess(res?.message)
+            console.log("Navigate to change password")
+            this._router.navigateByUrl("/change-password").then(() => {
+              this.loading = false;
+            });
+          } else {
+            await this.getRolePolicies(res?.user?.roles?.id);
+            this.snackbar.alertSuccess(res?.message)
+
+          }
         }
       },
       error: (err) => {
-        this.error = err.message;
+        this.snackbar.alertError(err?.error?.message)
+        this.error = err?.error?.message;
         this.loading = false;
       },
     });
   }
 
 
-  getRolePolicies(roleId: number) {
 
-    const params = { roleId: roleId };
-    this.accessPolicyService.getRolePolicies(params).subscribe({
-      next: (response: any) => {
-        console.log("Fetched access policies:", response.result);
-        this._tokenStorage.savePolicies(response.result);
-        this._router
-            .navigate(["/recon-dashboard/home"], {
-              state: {
-                data: [""],
-              },
-            })
-            .then(() => {
-              this.loading = false;
-            });
-        
-      },
-      error: (error: any) => {
-        this.loading = false
-        console.log('error loading access policies', error);
-      }
-    })
+  async getRolePolicies(roleId: number) {
+    this.loading = true;
+
+    try {
+      const params = { roleId };
+
+      const response: any = await firstValueFrom(
+        this.accessPolicyService.getRolePolicies(params)
+      );
+
+      console.log('Fetched access policies:', response.result);
+
+      this._tokenStorage.savePolicies(response.result);
+
+      await this._router.navigate(['/recon-dashboard/home'], {
+        state: {
+          data: ['']
+        }
+      });
+
+    } catch (error) {
+      console.error('error loading access policies', error);
+    } finally {
+      this.loading = false;
+    }
   }
 
   resendOtp() {

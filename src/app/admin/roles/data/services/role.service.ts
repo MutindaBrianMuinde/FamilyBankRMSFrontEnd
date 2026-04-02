@@ -26,6 +26,12 @@ getRoleById(id: number | string, showSuccess: boolean = true): Observable<any> {
     return this.http.get<any>(fetchAllAccessRightsUrl)
   }
 
+  approveRole(params: any, showSuccess?: boolean): Observable<any> {
+    const approveRoleUrl = `${this.roles_url}approve-role`;
+
+    return this.http.put<any>(approveRoleUrl, params).pipe(this.accessPolicyService.handleResponse({ showSuccess }));
+  }
+
   activateRole(roleId): Observable<any>{
     const activateRoleUrl = `${this.roles_url}activate-role/${roleId}`;
 
@@ -38,10 +44,10 @@ getRoleById(id: number | string, showSuccess: boolean = true): Observable<any> {
     return this.http.get<any>(getAllActiveRolesUrl, {})
   }
 
-  getAllRoles(): Observable<any>{
+  getAllRoles(params: any, showSuccess?: boolean): Observable<any>{
     const getAllRolesUrl = `${this.roles_url}all-roles`;
 
-    return this.http.get<any>(getAllRolesUrl)
+    return this.http.get<any>(getAllRolesUrl, { params }  ).pipe(this.accessPolicyService.handleResponse({ showSuccess: false }));
   }
 
   createRole(role : Role, showSuccess: boolean = true): Observable<any>{

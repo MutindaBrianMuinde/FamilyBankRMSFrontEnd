@@ -63,6 +63,7 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
   selection = new SelectionModel<any>(true, []);
   pageIndex = 0;
   pageSize = 10;
+  rowsPerPageOptions = [10, 50, 100, 500, 1000, 10000];
   totalElements = 0;
 
   // ─── Search ──────────────────────────────────────────────────────────────────
@@ -141,6 +142,11 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
     this.pageSize     = res.size          ?? 10;
     this.pageIndex    = res.number        ?? 0;
 
+    // Keep selector in sync with the backend page size
+    if (!this.rowsPerPageOptions.includes(this.pageSize)) {
+      this.rowsPerPageOptions = [this.pageSize, ...this.rowsPerPageOptions].sort((a, b) => a - b);
+    }
+
     // Server already paged — use content directly, no client-side slicing
     this.filteredData = res.content ?? [];
     this.pagedData    = [...this.filteredData];
@@ -187,7 +193,10 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
       this.pageChange.emit({ pageIndex: this.pageIndex + 1, pageSize: this.pageSize });
     }
   }
-
+  onPageSizeChange(): void {
+    this.pageIndex = 0;
+    this.pageChange.emit({ pageIndex: this.pageIndex, pageSize: this.pageSize });
+  }
   // ─── Selection ───────────────────────────────────────────────────────────────
 
   isAllSelected(): boolean {

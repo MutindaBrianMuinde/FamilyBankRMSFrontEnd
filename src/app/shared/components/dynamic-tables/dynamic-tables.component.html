@@ -60,6 +60,17 @@
       </mat-option>
     </mat-autocomplete>
   </div>
+
+  @if(customFilters.length > 0) {
+  <div class="relateive w-1/3 max-w-md tailwind-only">
+    <mat-select [(ngModel)]="selectedCustomFilter" (selectionChange)="onCustomFilterChange($event.value)"
+      [placeholder]="customFilterLabel" class="w-full">
+      <mat-option *ngFor="let filter of customFilters" [value]="filter.value">
+        {{ filter.label }}
+      </mat-option>
+    </mat-select>
+  </div>
+  }
 </div>
 
 <div class="bg-white border border-gray-300 rounded-lg overflow-visible relative overflow-x-auto">
@@ -227,8 +238,8 @@
                         (click)="action.onClick(row); closeRowActions(row); $event.stopPropagation()"
                         class="flex items-center gap-1 px-2 py-1 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 rounded transition-colors"
                         style="font-family: 'Inter', sans-serif;">
-                          <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
-                          <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
+                        <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
+                        <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
                       </button>
 
                       <!-- Dropdown -->
@@ -259,23 +270,39 @@
 
   </div>
 
-  <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">
-    <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
-    </span>
-
-    <div class="flex items-center gap-1">
-      <button (click)="prevPage()" [disabled]="pageIndex === 0"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-        ‹
-      </button>
-      <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-        {{ pageIndex + 1 }}
+  <div
+    class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300">
+    <div class="flex-1">
+      <span class="text-gray-500">
+        Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
       </span>
-      <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-        ›
-      </button>
+    </div>
+
+    <!-- Right side: Items per page + Navigation arrows -->
+    <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
+      <div class="flex items-center gap-2 text-gray-500">
+        <span class="whitespace-nowrap">Items per page:</span>
+        <mat-select [(ngModel)]="pageSize" (selectionChange)="onPageSizeChange()"
+          class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
+          style="font-family: Inter, Helvetica, Arial, sans-serif"
+          panelClass="custom-mat-select-panel">
+          <mat-option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</mat-option>
+        </mat-select>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button (click)="prevPage()" [disabled]="pageIndex === 0"
+          class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+          ‹
+        </button>
+        <span class="px-3 py-1 border border-gray-300 rounded-md text-[#2a5caa] bg-gray-50 font-medium">
+          {{ pageIndex + 1 }}
+        </span>
+        <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
+          class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+          ›
+        </button>
+      </div>
     </div>
   </div>
 </div>

@@ -44,6 +44,11 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
       field: "fileType",
       width: "10ch"
     },
+    {
+      label: "Source Type",
+      field: "sourceType",
+      width: "10ch"
+    },
     // { label: "Date Format", field: "fileDateFormat" },
     {
       label: "Status",

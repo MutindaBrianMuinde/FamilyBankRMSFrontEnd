@@ -28,7 +28,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
   // 🔹 TABLE COLUMNS
   columns = [
     { label: "#", field: "index"},
-    { label: 'GL Maintenance', field: 'glConfig' }, 
+    { label: 'GL Maintenance', field: 'glConfig', width: '20ch' }, 
     { label: 'Mgt Type', field: 'mgtType' },
     { label: 'Delimiter', field: 'delimiter' },
     { label: 'Total Columns', field: 'totalColumns' },
@@ -37,6 +37,7 @@ export class MaintainGfrConfigurationComponent implements OnInit {
     {
       label: 'Amount Format',
       field: 'amountFormat',
+      width: '15ch',
       formatter: (value: string) =>
         value === 'split_columns'
           ? 'Split Columns (Debit & Credit)'
