@@ -59,7 +59,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
   totalElements: number = 0;
 
   filteredUsers: User[] = [];
-  selectedUserCard: 'TOTAL' | 'ACTIVE' | 'INACTIVE' = 'TOTAL';
+  selectedUserCard: 'TOTAL' | 'ACTIVE' | 'LOCKED' = 'TOTAL';
 
   statusCards = [
     {
@@ -75,8 +75,8 @@ export class UsersComponent extends BaseComponent implements OnInit {
       icon: 'active_icon.svg'
     },
     {
-      key: 'INACTIVE',
-      title: 'Inactive Users',
+      key: 'LOCKED',
+      title: 'Locked Users',
       count: () => this.lockedAccounts,
       icon: 'locked_icon.svg'
     }
@@ -84,7 +84,10 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
   approvalStatusFilters: { label: string, value: any }[] = [
     { label: 'Approved', value: 'APPROVED' },
-    { label: 'Pending', value: 'PENDING' },
+    { label: 'Pending Onboarding Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
+    { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
+    { label: 'Pending Deletion Approval', value: 'PENDING_DELETE_APPROVAL' },
+
   ]
 
   constructor(
@@ -140,7 +143,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     {
       label: 'Reject',
       icon: 'cancel',
-      // permission: this.PermissionsReference.REJECT_USER,
+      // permission: this.PermissionsReference.APPROVE_USER,
       onClick: (row: User) => this.openMakerCheckerDialog(row, "REJECT"),
       show: (row: User) => this.isRowPending(row.approvalStatus)
     },
@@ -178,7 +181,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.getUserAnalytics();
   }
 
-  onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
+  onUserCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'LOCKED') {
     this.selectedUserCard = cardKey;
 
     switch (cardKey) {
@@ -186,13 +189,13 @@ export class UsersComponent extends BaseComponent implements OnInit {
         this.userStatus = null
         break;
       case 'ACTIVE':
-        this.userStatus = 'ACTIVE'
+        this.userStatus = 'Active'
         break;
-      case 'INACTIVE':
-        this.userStatus = 'INACTIVE'
+      case 'LOCKED':
+        this.userStatus = 'Locked'
         break;
     }
-    this.getAllUsers();
+    this.fetchUsers();
   }
 
   private getNormalizedStatus(row: User): string {
@@ -200,13 +203,13 @@ export class UsersComponent extends BaseComponent implements OnInit {
   }
 
   refresh() {
-    this.getAllUsers();
+    this.fetchUsers();
     this.getUserAnalytics();
   }
 
   // Decide which fetch method to call based on the selected approval status filter
   fetchUsers() {
-    if (this.approvalStatus === 'PENDING') {
+    if (this.approvalStatus === ('PENDING_UPDATE_APPROVAL')) {
       this.getPendingUsers();
     } else {
       this.getAllUsers();
@@ -223,17 +226,20 @@ export class UsersComponent extends BaseComponent implements OnInit {
     if (searchTerm) params['searchTerm'] = searchTerm;
     if (this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
     if (this.userStatus !== null) params['status'] = this.userStatus;
-    console.log("Fetching users with params:", params);
+    console.log("Fetching Pending users with params:", params);
     this.userService.fetchAllUserAccounts(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
+          this.isLoading = false;
           this.totalElements = res?.users?.totalElements;
-          this.users = res.users.content?.map((user: any, index: number) => ({
+          const Users = res?.users?.content ||  []
+          this.users = Users.map((user: any, index: number) => ({
             ...user,
             index: index + 1,
             roleName: user?.roles?.name
-          }));
+          }))
+          console.log("Fetched users:", this.users);
 
           this.filteredUsers = [...this.users];
 
@@ -243,7 +249,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
           // ✅ Then try to override with analytics
           this.getUserAnalytics();
 
-          this.isLoading = false;
         },
         error: (err) => {
           this.isLoading = false;
@@ -259,17 +264,19 @@ export class UsersComponent extends BaseComponent implements OnInit {
     const params = {
       pageNumber: this.pageNumber,
       pageSize: this.pageSize,
+      updateRecordsType: 'USER'
     }
     if (searchTerm) params['searchTerm'] = searchTerm;
     if (this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
     if (this.userStatus !== null) params['status'] = this.userStatus;
 
-    this.userService.fetchAllPendingUserAccounts(params)
+    this.userService.searchDrafts(params)
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          this.totalElements = res?.users?.totalElements;
-          this.users = res.users.content?.map((user: any, index: number) => ({
+          this.isLoading = false;
+          this.totalElements = res?.result?.totalElements;
+          this.users = res.result.content?.map((user: any, index: number) => ({
             ...user,
             index: index + 1,
             roleName: user?.roles?.name
@@ -283,7 +290,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
           // ✅ Then try to override with analytics
           this.getUserAnalytics();
 
-          this.isLoading = false;
         },
         error: (err) => {
           this.isLoading = false;
@@ -298,7 +304,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
     console.log("Filtering by approval status:", filterBy);
     this.approvalStatus = filterBy;
     console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.userStatus);
-    this.getAllUsers();
+    this.fetchUsers();
   }
 
   pageChangeEvent(event: { pageNumber: number; pageSize: number }) {
@@ -358,7 +364,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
             this.snackbar.alertError('Rejection reason is required');
             return;
           }
-          apiCall = this.userService.approveUserRolePolicy(params);
+          apiCall = this.userService.makerCheckerApproval(params);
 
           apiCall.subscribe({
             next: () => {
