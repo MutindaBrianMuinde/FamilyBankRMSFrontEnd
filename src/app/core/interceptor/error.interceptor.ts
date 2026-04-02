@@ -53,31 +53,6 @@ export class ErrorInterceptor implements HttpInterceptor {
         this.authService.logout();
         return throwError(() => new Error("No refresh token available"));
       }
-
-      return this.authService.refresh({ refreshToken }).pipe(
-        switchMap((response) => {
-          this.isRefreshing = false;
-          if (!response?.accessToken) {
-            this.authService.logout();
-            return throwError(() => new Error("Invalid refresh response"));
-          }
-
-          const newToken = response.accessToken;
-          const refToken = response.refreshToken || refreshToken;
-
-          this._tokenStorage.saveToken(newToken);
-          this._tokenStorage.saveRefreshToken(refToken);
-          this.refreshTokenSubject.next(newToken);
-
-          return next.handle(this.addTokenHeader(request, newToken));
-        }),
-        catchError((err) => {
-          this.isRefreshing = false;
-          this.refreshTokenSubject.next(null);
-          this.authService.logout();
-          return throwError(() => err);
-        })
-      );
     } else {
       return this.refreshTokenSubject.pipe(
         filter((token) => token !== null),

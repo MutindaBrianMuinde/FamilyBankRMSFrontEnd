@@ -37,6 +37,20 @@ export class TokenStorageService {
     return window.sessionStorage.getItem(TOKEN_KEY);
   }
 
+  public decodeJWT(): any {
+    const token = this.getToken();
+    if (!token) {
+      return null;
+    }
+    try {
+      const payload = token.split('.')[1];
+      return JSON.parse(atob(payload));
+    } catch (error) {
+      console.error('Error decoding JWT:', error);
+      return null;
+    }
+  }
+
   public saveRefreshToken(token: string): void {
     window.sessionStorage.removeItem(REFRESH_TOKEN_KEY);
     window.sessionStorage.setItem(REFRESH_TOKEN_KEY, token);

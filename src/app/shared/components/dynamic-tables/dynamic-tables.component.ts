@@ -80,6 +80,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() ModuleTypefilter = '';
 
   @Input() maxVisibleActions: number = 2;
+  @Input() customFilters: { label: string; value: any }[] = [];
+  @Input() customFilterLabel = 'Filter by Approval Status';
+  @Output() customFilterChange = new EventEmitter<string>();
+  selectedCustomFilter: any = null;
 
   module = '';
   component = 'recon-status';
@@ -245,6 +249,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     setTimeout(() => {
       this.isSelecting = false;
     }, 200);
+  }
+
+  onCustomFilterChange(filterBy: string){
+    console.log("Custom filter changed:", filterBy);
+    this.customFilterChange.emit(filterBy);
   }
 
   onModuleBlur(): void {
