@@ -265,34 +265,34 @@
                 Showing {{ pageStart }}–{{ data.length }} of {{ totalDataCount }}
             </span>
 
-            <div class="flex items-center gap-1">
-                <div class="flex items-center gap-2">
-                    <span class="text-gray-500">Show:</span>
-                    <select
-                        [(ngModel)]="rowsPerPage"
-                        (ngModelChange)="setRowsPerPage(rowsPerPage)"
-                        class="px-3 py-1 text-sm border-1 border-[#2a5caa] rounded-md focus:ring-2 focus:ring-green-500 focus:border-green-500 text-gray-900 font-medium">
-                        <option
-                            class="text-gray-900"
-                            *ngFor="let n of rowsPerPageOptions"
-                            [ngValue]="n">
+            <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
+                <div class="flex items-center gap-2 text-gray-500">
+                    <span class="whitespace-nowrap">Items per page:</span>
+                    <mat-select [(ngModel)]="rowsPerPage" (selectionChange)="setRowsPerPage(rowsPerPage)"
+                        class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
+                        style="font-family: Inter, Helvetica, Arial, sans-serif"
+                        panelClass="custom-mat-select-panel">
+                        <mat-option *ngFor="let n of rowsPerPageOptions" [value]="n">
                             {{ n }}
-                        </option>
-                    </select>
+                        </mat-option>
+                    </mat-select>
                 </div>
-                <br>
 
-                <button (click)="prevPage()" [disabled]="pageIndex === 0"
-                    class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                    ‹
-                </button>
-                <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-                    {{ pageIndex + 1 }}
-                </span>
-                <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
-                    class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                    ›
-                </button>
+                <div class="flex items-center gap-1">
+                    <button (click)="prevPage()" [disabled]="pageIndex === 0"
+                        class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                        ‹
+                    </button>
+
+                    <span class="px-3 py-1 border border-gray-300 rounded-md text-[#2a5caa] bg-gray-50 font-medium">
+                        {{ pageIndex + 1 }}
+                    </span>
+
+                    <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
+                        class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                        ›
+                    </button>
+                </div>
             </div>
         </div>
     </div>

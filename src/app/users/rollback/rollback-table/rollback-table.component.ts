@@ -72,7 +72,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   pagedData: any[] = [];
 
   rowsPerPage = 10;
-  rowsPerPageOptions = [5, 10, 20, 50, 100];
+  rowsPerPageOptions: number[] = [5, 10, 20, 50, 100];
 
   constructor() {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });

@@ -19,5 +19,5 @@ export interface User{
   img?: string;
   phoneNumber?:string;
   status?: string;
-
+  approvalStatus?: string;
 }

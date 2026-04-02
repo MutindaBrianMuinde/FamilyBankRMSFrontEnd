@@ -101,7 +101,7 @@ export class DynamicTablesInbuiltSearchComponent {
   selectedIds = new Set<string>();
 
   rowsPerPage = 10;
-  rowsPerPageOptions = [5, 10, 20, 50, 100];
+  rowsPerPageOptions: number[] = [5, 10, 20, 50, 100];
 
   constructor(
     private cdr: ChangeDetectorRef
@@ -162,10 +162,6 @@ export class DynamicTablesInbuiltSearchComponent {
 
     if (changes['selectedData']) {
       this.initializeSelection();
-    }
-
-    if (changes['pageSize']) {
-      this.rowsPerPage = this.pageSize;
     }
   }
 

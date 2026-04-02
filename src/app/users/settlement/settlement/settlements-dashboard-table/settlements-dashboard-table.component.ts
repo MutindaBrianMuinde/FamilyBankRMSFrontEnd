@@ -195,7 +195,7 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
   }
   onPageSizeChange(): void {
     this.pageIndex = 0;
-    this.pageChange.emit({ pageIndex: 0, pageSize: this.pageSize });
+    this.pageChange.emit({ pageIndex: this.pageIndex, pageSize: this.pageSize });
   }
   // ─── Selection ───────────────────────────────────────────────────────────────
 

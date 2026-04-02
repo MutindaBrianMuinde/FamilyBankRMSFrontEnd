@@ -188,7 +188,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         request$ = this.rollbackservice.verifyRollback({
           entityId: formValue.id,
           action: this.actionType,
-          remarks: formValue.remarks
+          remarks: formValue.remarks,
+          moduleTypeId: formValue.moduleTypeId,
         });
       break;
     }

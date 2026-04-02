@@ -37,7 +37,7 @@ import { MainDashboardComponent } from './layout/app-layout/main-layout/main-das
 
 // Interceptors & Services
 import { fakeBackendProvider } from './core/interceptor/fake-backend';
-import { ErrorInterceptor } from './core/interceptor/error.interceptor';
+// import { ErrorInterceptor } from './core/interceptor/error.interceptor';
 import { JwtInterceptor } from './core/interceptor/jwt.interceptor';
 import { LocationStrategy, HashLocationStrategy } from '@angular/common';
 import { TranslateModule, TranslateLoader } from '@ngx-translate/core';
@@ -119,7 +119,7 @@ export function createTranslateLoader(http: HttpClient) {
     { provide: LocationStrategy, useClass: HashLocationStrategy },
     { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },    // ← FIXED
-    { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },  // ← FIXED
+    // { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },  // ← FIXED
     {
       provide: LOCALE_ID,
       useFactory: (ls: LanguageService) => sessionStorage.getItem('lang') || 'en',
