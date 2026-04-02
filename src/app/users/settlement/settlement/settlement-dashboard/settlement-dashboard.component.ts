@@ -479,7 +479,54 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   onPageChange(event: { pageIndex: number; pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.getSettlementTransactions();
+    if (this.settlementTable && this.settlementTable.searchValue) {
+      this.onSearch([this.currentPage, this.pageSize, this.settlementTable.searchValue]);
+    } else {
+      this.getSettlementTransactions();
+    }
+  }
+
+  async onSearch(event: any[]): Promise<void> {
+    const [pageIndex, pageSize, searchValue] = event;
+
+    this.currentPage = pageIndex;
+    this.pageSize = pageSize;
+
+    if (!searchValue) {
+      this.getSettlementTransactions();
+      return;
+    }
+
+    this.isLoading = true;
+    try {
+      const response = await firstValueFrom(
+        this.settlementService.searchSettlements({
+          moduleTypeId: this.selectedModuleTypeId,
+          search: searchValue,
+          page: this.currentPage,
+          size: this.pageSize
+        }).pipe(takeUntil(this.subject))
+      );
+
+      const contentWithNumbers = (response.data || []).map((item: any, index: number) => ({
+        ...item,
+        number: index + 1 + this.currentPage * this.pageSize,
+      }));
+
+      this.tableData = {
+        content: contentWithNumbers,
+        totalElements: response.totalItems,
+        totalPages: response.totalPages,
+        size: this.pageSize,
+        number: this.currentPage,
+      };
+
+    } catch (error) {
+      console.error('Error searching settlements:', error);
+      this.tableData = { content: [], totalElements: 0, size: this.pageSize, number: this.currentPage };
+    } finally {
+      this.isLoading = false;
+    }
   }
 
   // ─── Columns ─────────────────────────────────────────────────────────────────
