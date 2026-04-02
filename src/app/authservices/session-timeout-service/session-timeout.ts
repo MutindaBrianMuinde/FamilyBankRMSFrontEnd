@@ -79,8 +79,7 @@ export class SessionTimeout implements OnDestroy {
 
   private handleDecision(hasActivity: boolean) {
     if (!hasActivity) {
-      console.log("No user activity detected Logging out...");
-      this.authService.logout(); //Inactive entire window
+    this.stopWatchingthenLogout
       return;
     }
 
