@@ -20,7 +20,7 @@ export class SessionTimeout implements OnDestroy {
   startWatch() {
     const decoded = this.tokenStorageService.decodeJWT();
     if (!decoded?.exp) {
-      this.authService.logout();
+      this.stopWatchingthenLogout();
       return;
     }
 
@@ -30,7 +30,7 @@ export class SessionTimeout implements OnDestroy {
     console.log("Session timeout Watching started. Expiry at:", new Date(expiryTime).toLocaleTimeString());
     console.log("Current time:", new Date(now).toLocaleTimeString(), "Decision at:", new Date(decisionTime).toLocaleTimeString());
     if (expiryTime <= now) {
-      this.authService.logout();
+      this.stopWatchingthenLogout();
       return;
     }
 
@@ -51,6 +51,7 @@ export class SessionTimeout implements OnDestroy {
           takeUntil(this.destroy$)
         )
         .subscribe(() => {
+          console.log("User activity detected......");
           hasActivity = true;
         });
 
@@ -71,24 +72,29 @@ export class SessionTimeout implements OnDestroy {
     });
   }
 
-  stopWatching() {
-    console.log("Session timeout Watching stopped");
+  stopWatchingthenLogout() {
+    this.authService.logout();
     this.destroy$.next();
   }
 
   private handleDecision(hasActivity: boolean) {
     if (!hasActivity) {
+      console.log("No user activity detected Logging out...");
       this.authService.logout(); //Inactive entire window
       return;
     }
 
+    console.log("Handling Decision: User was active, refreshing token...");
     // Active → refresh and restart lifecycle
     this.authService.refreshToken().subscribe({
       next: (res: any) => {
         this.tokenStorageService.saveToken(res.accessToken);
         this.restart(); //startWatch() again with new token
       },
-      error: () => this.authService.logout()
+      error: () => {
+        console.warn("Token refresh failed...");
+        // this.authService.logout()
+        }
     });
   }
 
