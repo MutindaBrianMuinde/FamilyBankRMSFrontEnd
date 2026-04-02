@@ -193,12 +193,7 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
       this.pageChange.emit({ pageIndex: this.pageIndex + 1, pageSize: this.pageSize });
     }
   }
-  setRowsPerPage(value: number): void {
-    if (this.pageSize === value) {
-      return;
-    }
-
-    this.pageSize = value;
+  onPageSizeChange(): void {
     this.pageIndex = 0;
     this.pageChange.emit({ pageIndex: 0, pageSize: this.pageSize });
   }
