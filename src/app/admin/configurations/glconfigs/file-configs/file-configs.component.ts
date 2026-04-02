@@ -37,6 +37,7 @@ export class FileConfigsComponent implements OnInit, OnDestroy, AfterViewInit {
     { label: "#", field: "index", width: "5ch" },
     { label: "File Name", field: "fileName", width: "15ch" },
     { label: "GL Account", field: "glMaintenanceName", width: "15ch" },
+    { label: "Source Type", field: "sourceType", width: "15ch" },
     { label: "File Extension", field: "fileExtension", width: "7ch" },
     {
       label: "File Type",
