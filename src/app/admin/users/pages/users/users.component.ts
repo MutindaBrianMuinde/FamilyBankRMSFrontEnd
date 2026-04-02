@@ -292,10 +292,15 @@ getAllUsers() {
   updateRole(account: any) {
     this.selectedEmail = account.email;
 
-    this.dialog.open(UpdateRoleComponent, {
+   const dialogRef = this.dialog.open(UpdateRoleComponent, {
       data: {
         account: account,
       },
+    });
+
+    dialogRef.afterClosed().subscribe((res) => {
+      this.getAllUsers();
+      this.getUserAnalytics();
     });
   }
 

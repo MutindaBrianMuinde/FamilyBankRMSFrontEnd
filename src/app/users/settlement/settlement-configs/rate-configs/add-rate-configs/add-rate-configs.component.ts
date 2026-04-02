@@ -50,25 +50,25 @@ export interface RateConfig {
 
 @Component({
   selector: 'app-add-rate-configs',
-  standalone: false,  
+  standalone: false,
   templateUrl: './add-rate-configs.component.html',
   styleUrls: ['./add-rate-configs.component.sass'],
 })
 export class AddRateConfigsComponent implements OnInit, OnDestroy {
 
-    protected readonly permissionsReference = PermissionsReference;
+  protected readonly permissionsReference = PermissionsReference;
   rateConfigForm: FormGroup;
   reconTypes: ReconType[] = Object.values(ReconType);
   modules: ReconModule[] = [];
   loadingModules = false;
 
 
-  rateType = ['COMMISSION', 'EXCESS_DUTY', 'EXCHANGE', 'WITHHOLDING', 'HEAD_OFFICE', 'MARKET_SHARE'];
+  rateType = ['COMMISSION', 'EXCESS_DUTY', 'EXCHANGE', 'WITHHOLDING', 'HEAD_OFFICE', 'MARKET_SHARE', 'SETTLEMENT'];
   subsidiaries: LookupItem[] = [];
   filteredSubsidiaries!: Observable<LookupItem[]>;
   loading = false;
   private destroy$ = new Subject<void>();
-   mode: 'create' | 'edit' | 'view' = 'create';
+  mode: 'create' | 'edit' | 'view' = 'create';
   private rateConfigId: number | null = null;
 
   constructor(
@@ -84,22 +84,22 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
     this.rateConfigForm = this.createRateConfigForm();
   }
 
- ngOnInit(): void {
-  this.setupAutocomplete();
-  this.loadSubsidiaries();
-  this.loadModules();
+  ngOnInit(): void {
+    this.setupAutocomplete();
+    this.loadSubsidiaries();
+    this.loadModules();
 
-  const path = this.route.snapshot.url[0]?.path;
-  const idParam = this.route.snapshot.paramMap.get('id');
+    const path = this.route.snapshot.url[0]?.path;
+    const idParam = this.route.snapshot.paramMap.get('id');
 
-  if (path === 'edit' && idParam) {
-    this.mode = 'edit';
-    this.rateConfigId = +idParam;
-    this.loadRateConfig();
-  } else {
-    this.mode = 'create';
+    if (path === 'edit' && idParam) {
+      this.mode = 'edit';
+      this.rateConfigId = +idParam;
+      this.loadRateConfig();
+    } else {
+      this.mode = 'create';
+    }
   }
-}
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -215,7 +215,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.loading = false;
         console.error('Error saving Rate Config:', err);
-        
+
         let errorMessage = 'Error saving Rate Configuration';
         if (err.error && typeof err.error === 'string') {
           errorMessage = err.error;
@@ -224,7 +224,7 @@ export class AddRateConfigsComponent implements OnInit, OnDestroy {
         } else if (err.message) {
           errorMessage = err.message;
         }
-        
+
         this.snackBar.open(errorMessage, 'Close', { duration: 5000 });
       }
     });
