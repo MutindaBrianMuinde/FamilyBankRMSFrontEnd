@@ -87,7 +87,8 @@ export class SigninComponent
                         this.submitted = false;
                 },
                 error: (err) => {
-                    this.snackbar.alertError(this.error)
+                    console.log(err);
+                    this.snackbar.alertError(err?.error?.message ?? "An error occurred during login.");
                     this.submitted = false;
                     this.loading = false;
                 },
