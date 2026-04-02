@@ -73,30 +73,27 @@ onSubmit() {
     previousPassword: this.updatePassword.value.oldPassword,
   };
 
-  this.authService.changePassword(user).subscribe({
-    next: (res: any) => {
-      console.log(res);
+    this.authService.changePassword(user).subscribe(
+      (res) => {
+        console.log(res);
+        if (res.statusCode == 200) {
+          this.snackbar.showNotification(res.message, "snackbar-success");
+          const currentUser = this.tokenStorage.getUser();
+          this.tokenStorage.saveUser(currentUser);
+          this.getRolePolicies(currentUser.roles.id);
+        }else {
+          this.loading = false; 
+          this.snackbar.alertError(res.message);
+        }
+      },
+      (err) => {
+        this.snackbar.showNotification(err.error.error, "snackbar-danger");
+        this.loading = false;
+        throw new UserError(err.message);
 
-      this.snackbar.showNotification(res.message, "snackbar-success");
-
-      const currentUser = this.tokenStorage.getUser();
-      this.tokenStorage.saveUser(currentUser);
-      this.getRolePolicies(currentUser.roles.id);
-    },
-
-    error: (err) => {
-      console.error(err);
-
-      // ✅ Extract correct message safely
-      const errorMessage =
-        err?.error?.message || "Something went wrong. Please try again.";
-
-      this.snackbar.showNotification(errorMessage, "snackbar-danger");
-
-      this.loading = false;
-    },
-  });
-}
+      }
+    );
+  }
 
   
   getRolePolicies(roleId: number) {

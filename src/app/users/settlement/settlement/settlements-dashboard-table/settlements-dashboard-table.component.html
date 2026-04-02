@@ -256,21 +256,23 @@
   </div>
 
   <!-- Pagination Footer -->
-  <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">
-    <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
-    </span>
+  <div
+    class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300">
+    <div class="flex-1">
+      <span class="text-gray-500">
+        Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
+      </span>
+    </div>
 
+    <!-- Right side: Items per page + Navigation arrows -->
     <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
       <div class="flex items-center gap-2 text-gray-500">
         <span class="whitespace-nowrap">Items per page:</span>
-        <mat-select [(ngModel)]="pageSize" (selectionChange)="setRowsPerPage(pageSize)"
+        <mat-select [(ngModel)]="pageSize" (selectionChange)="onPageSizeChange()"
           class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
           style="font-family: Inter, Helvetica, Arial, sans-serif"
           panelClass="custom-mat-select-panel">
-          <mat-option *ngFor="let n of rowsPerPageOptions" [value]="n">
-            {{ n }}
-          </mat-option>
+          <mat-option *ngFor="let size of rowsPerPageOptions" [value]="size">{{ size }}</mat-option>
         </mat-select>
       </div>
 

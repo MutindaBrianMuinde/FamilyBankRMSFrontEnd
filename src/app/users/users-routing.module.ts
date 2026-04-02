@@ -25,6 +25,14 @@ const routes: Routes = [
   },
   {
     path: "reconciliation-dashboard/gl-reconciliation-analytics",
+    canActivate: [AuthGuard],
+    data: { permissions: [
+      Permissions.INITIALIZE_RECONCILIATION,
+      Permissions.VIEW_RECON_MANAGEMENT_RECORDS,
+      Permissions.CHECK_VARIANCE,
+      Permissions.VALIDATE_HTTUM,
+      Permissions.VERIFY_HTTUM,
+    ]},
     component: ReconciliationDashboardComponent,
   },
   {
