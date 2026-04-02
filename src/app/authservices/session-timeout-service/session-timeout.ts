@@ -87,12 +87,14 @@ export class SessionTimeout implements OnDestroy {
     // Active → refresh and restart lifecycle
     this.authService.refreshToken().subscribe({
       next: (res: any) => {
-        this.tokenStorageService.saveToken(res.accessToken);
+        console.log("Token refresh successful, new expiry")
+        this.tokenStorageService.saveToken(res?.accessToken);
+        this.tokenStorageService.saveRefreshToken(res?.refreshToken);
         this.restart(); //startWatch() again with new token
       },
       error: () => {
         console.warn("Token refresh failed...");
-        // this.authService.logout()
+        this.authService.logout()
         }
     });
   }
