@@ -255,6 +255,12 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
+  onPageChange(event: { pageIndex: number, pageSize: number }): void {
+    this.currentPage = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.loadHTTUMByStatus(this.selectedStatus);
+  }
+
   getModules(): void {
     this.isLoading = true;
 

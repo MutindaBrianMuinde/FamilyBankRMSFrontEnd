@@ -111,7 +111,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   private search$ = new Subject<string>();
 
   rowsPerPage = 10;
-  rowsPerPageOptions = [10, 50, 100, 500, 1000, 10000];
+  rowsPerPageOptions: number[] = [10, 50, 100, 500, 1000, 10000];
 
   constructor(
     private dialog: MatDialog,
