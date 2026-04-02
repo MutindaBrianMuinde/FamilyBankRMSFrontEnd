@@ -98,26 +98,37 @@ export class ReconManagementComponent implements OnInit {
 
 
 
-  ngOnInit(): void {
-    this.moduleTypeHandler.loadModuleTypes(
-      () => {
-        if (this.moduleTypes.length > 0) {
-          this.selectedModuleTypeId = this.moduleTypes[0].id;
-          this.getAllRecons(this.moduleTypes[0].id);
-        } else {
-          this.isLoading = false;
-        }
-      },
-      (err) => {
-        this.snackbar.alertError('Failed to load module types');
-        this.isLoading = false;
-      }
-    );
-  }
+  // ngOnInit(): void {
+  //   this.moduleTypeHandler.loadModuleTypes(
+  //     () => {
+  //       if (this.moduleTypes.length > 0) {
+  //         this.selectedModuleTypeId = this.moduleTypes[0].id;
+  //         this.getAllRecons(this.moduleTypes[0].id);
+  //       } else {
+  //         this.isLoading = false;
+  //       }
+  //     },
+  //     (err) => {
+  //       this.snackbar.alertError('Failed to load module types');
+  //       this.isLoading = false;
+  //     }
+  //   );
+  // }
 
 
 
-
+ngOnInit(): void {
+  this.moduleTypeHandler.loadModuleTypes(
+    () => {
+      // Always start with all records — module type filter is optional
+      this.fetchAllRecons();
+    },
+    (err) => {
+      this.snackbar.alertError('Failed to load module types');
+      this.isLoading = false;
+    }
+  );
+}
 
   get moduleTypes() {
     return this.moduleTypeHandler.moduleTypes;
@@ -128,21 +139,33 @@ export class ReconManagementComponent implements OnInit {
   }
 
   // Update getAllRecons method
-  getAllRecons(moduleTypeId: number | null): void {
-    if (!moduleTypeId) {
-      this.isLoading = false;
-      this.recons = [];
-      return;
-    }
+  // getAllRecons(moduleTypeId: number | null): void {
+  //   if (!moduleTypeId) {
+  //     this.isLoading = false;
+  //     this.recons = [];
+  //     return;
+  //   }
 
-    this.isLoading = true;
-    this.selectedModuleTypeId = moduleTypeId;
+  //   this.isLoading = true;
+  //   this.selectedModuleTypeId = moduleTypeId;
 
-    this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
-      next: (res) => this.handleReconsResponse(res),
-      error: (err) => this.handleError(err),
-    });
-  }
+  //   this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
+  //     next: (res) => this.handleReconsResponse(res),
+  //     error: (err) => this.handleError(err),
+  //   });
+  // }
+
+
+
+getAllRecons(moduleTypeId: number): void {
+  this.isLoading = true;
+  this.selectedModuleTypeId = moduleTypeId;
+
+  this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
+    next: (res) => this.handleReconsResponse(res),
+    error: (err) => this.handleError(err),
+  });
+}
 
   // Add response handler
   private handleReconsResponse(res: any[]) {
@@ -176,12 +199,27 @@ export class ReconManagementComponent implements OnInit {
   }
 
 
-  // Update filter change handler
-  onModuleTypeFilterChange(moduleTypeId: number | null): void {
-    if (moduleTypeId) {
-      this.getAllRecons(moduleTypeId);
-    }
+onModuleTypeFilterChange(moduleTypeId: number | null): void {
+  if (moduleTypeId === null) {
+    // "All records" selected — fetch without module type filter
+    this.fetchAllRecons();
+  } else {
+    this.getAllRecons(moduleTypeId);
   }
+}
+
+
+
+
+fetchAllRecons(): void {
+  this.isLoading = true;
+  this.selectedModuleTypeId = null;
+
+  this.reconService.getAllRecons(this.page, this.size).subscribe({
+    next: (res) => this.handleReconsResponse(res),
+    error: (err) => this.handleError(err),
+  });
+}
 
 
   refresh(): void {
