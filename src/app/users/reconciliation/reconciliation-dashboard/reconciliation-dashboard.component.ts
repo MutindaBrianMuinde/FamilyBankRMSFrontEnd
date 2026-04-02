@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { NavigationExtras, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { Location } from '@angular/common';
@@ -675,40 +675,51 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
 
-  private openFileMissingDialog(responseBody: any): void {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      disableClose: true,
-      width: '520px',
-      maxWidth: '90vw',
-      panelClass: 'app-confirm-dialog',
-      data: {
-        title: 'Missing Reconciliation File',
-        message: `
+private openFileMissingDialog(responseBody: any): void {
+  const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
+  const missingCount: number = responseBody.missingCount ?? missingFiles.length;
+
+  const filesListHtml = missingFiles
+    .map(f => `<li class="missing-file-item">${f.missingFile}</li>`)
+    .join('');
+
+  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    disableClose: true,
+    width: '520px',
+    maxWidth: '90vw',
+    panelClass: 'app-confirm-dialog',
+    data: {
+      title: 'Missing Reconciliation File',
+      message: `
         <div class="space-y-3 mt-2">
           <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
             ${(responseBody.status as string).replace(/_/g, ' ')}
           </span>
           <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
           <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">Missing File</p>
-            <p class="text-sm font-medium text-red-800 break-all">${responseBody.missingFile}</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
+              Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
+            </p>
+            <ul style="margin: 0; padding-left: 1rem; list-style: disc;">
+              ${filesListHtml}
+            </ul>
           </div>
         </div>
       `,
-        confirmText: 'Proceed Anyway',
-        cancelText: 'Investigate',
-        isWarning: false,
-      }
-    });
+      confirmText: 'Submit',
+      cancelText: 'Cancel',
+      isWarning: false,
+    }
+  });
 
-    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (confirmed) {
-        this.initReconDate(true);
-      } else {
-        this.router.navigate(['/users/reconciliation-dashboard']);
-      }
-    });
-  }
+  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+    if (confirmed) {
+      this.initReconDate(true);
+    } else {
+      this.router.navigate(['/users/reconciliation-dashboard']);
+    }
+  });
+}
 
 
   async getCheckedExists() {
@@ -905,7 +916,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
-
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -1178,18 +1188,37 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    
-    // For single-gl mode
+
+    // For multi-GL mode, keep the table input and fetch size aligned.
+    if (this.moduleMode !== 'single-gl') {
+      this.size = event.pageSize;
+    }
+
     if (this.moduleMode === 'single-gl') {
-      if (this.activeTab.includes('Upload File')) {
-        this.getHTTUMByFlag(this.activeTab);
-      } else {
-        this.getTransactionsByStatus(this.activeTab);
-      }
-    } 
-    // For multi-gl mode
-    else if (this.moduleMode === 'multi-gl') {
+      this.fetchDataForCurrentTab();
+    } else {
       this.getMultiGLData();
+    }
+  }
+
+  private async fetchDataForCurrentTab(): Promise<void> {
+    const hasSource = !!this.selectedSource;
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    if (hasSource) {
+      if (hasSearchValue) {
+        this.searchGen(this.currentPage, this.pageSize, this.currentSearchValue, this.activeTab);
+      } else {
+        await this.getTransactionsBySource(this.activeTab);
+      }
+    } else {
+      if (this.activeTab.includes('Pending Verification')) {
+        await this.getHTTUMByFlag(this.activeTab);
+      } else if (this.activeTab.includes('Upload File')) {
+        await this.getHTTUMByFlag(this.activeTab);
+      } else {
+        await this.getTransactionsByStatus(this.activeTab);
+      }
     }
   }
 
@@ -1535,6 +1564,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   searchGen(page, size, value: string, status) {
+    this.currentPage = page; // Ensure currentPage is updated
+    this.pageSize = size;
+  
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("status", this.defaultTabsStatus(status))
@@ -1552,7 +1584,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .subscribe({
         next: (res) => {
           this.isLoading = false;
-          const rows = res?.entity?.data ?? [];
+          const rows = res?.entity?.content ?? [];
           this.tableData = rows;
           this.totalElements = res?.entity?.totalElements ?? 0;
         },

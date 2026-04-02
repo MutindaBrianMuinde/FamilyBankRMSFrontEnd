@@ -63,14 +63,15 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
   get f() {
     return this.updatePassword.controls;
   }
+  
+onSubmit() {
+  this.loading = true;
 
-  onSubmit() {
-    this.loading = true;
-    const user = {
-      email: this.tokenStorage.getUser().email,
-      password: this.updatePassword.value.newPassword,
-      previousPassword: this.updatePassword.value.oldPassword,
-    };
+  const user = {
+    email: this.tokenStorage.getUser().email,
+    password: this.updatePassword.value.newPassword,
+    previousPassword: this.updatePassword.value.oldPassword,
+  };
 
     this.authService.changePassword(user).subscribe(
       (res) => {

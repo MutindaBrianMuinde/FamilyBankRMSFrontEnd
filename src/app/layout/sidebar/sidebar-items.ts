@@ -10,5 +10,5 @@ export const ROUTES: RouteInfo[] = [
   ...reconciliation,
   ...settlements,
   ...roles_users_audits,
-  ...report,
+  // ...report,
 ];
