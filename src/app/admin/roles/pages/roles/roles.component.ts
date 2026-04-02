@@ -171,7 +171,7 @@ export class RolesComponent implements OnInit {
     this.roleService.getAllRoles(params, true).subscribe(
       (res) => {
         this.Roles = res?.roles?.content || [];
-
+        this.tempRolesAnalytics()
         if (!!this.Roles) {
           this.isLoading = false;
           this.totalDataCount = res?.roles?.totalElements || 0;
@@ -184,6 +184,12 @@ export class RolesComponent implements OnInit {
         throw new UserError(err.message);
       }
     );
+  }
+
+  tempRolesAnalytics() {
+    this.totalRoles = this.Roles.length;
+    this.activeRoles = this.Roles.filter(role => role.status === 1).length;
+    this.lockedRoles = this.Roles.filter(role => role.status === 0).length;
   }
 
     getPendingRoles(searchTerm?: string) {
