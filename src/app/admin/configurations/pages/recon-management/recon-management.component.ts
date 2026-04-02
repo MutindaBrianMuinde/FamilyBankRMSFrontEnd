@@ -128,21 +128,33 @@ export class ReconManagementComponent implements OnInit {
   }
 
   // Update getAllRecons method
-  getAllRecons(moduleTypeId: number | null): void {
-    if (!moduleTypeId) {
-      this.isLoading = false;
-      this.recons = [];
-      return;
-    }
+  // getAllRecons(moduleTypeId: number | null): void {
+  //   if (!moduleTypeId) {
+  //     this.isLoading = false;
+  //     this.recons = [];
+  //     return;
+  //   }
 
-    this.isLoading = true;
-    this.selectedModuleTypeId = moduleTypeId;
+  //   this.isLoading = true;
+  //   this.selectedModuleTypeId = moduleTypeId;
 
-    this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
-      next: (res) => this.handleReconsResponse(res),
-      error: (err) => this.handleError(err),
-    });
-  }
+  //   this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
+  //     next: (res) => this.handleReconsResponse(res),
+  //     error: (err) => this.handleError(err),
+  //   });
+  // }
+
+
+
+getAllRecons(moduleTypeId: number): void {
+  this.isLoading = true;
+  this.selectedModuleTypeId = moduleTypeId;
+
+  this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
+    next: (res) => this.handleReconsResponse(res),
+    error: (err) => this.handleError(err),
+  });
+}
 
   // Add response handler
   private handleReconsResponse(res: any[]) {
@@ -176,8 +188,27 @@ export class ReconManagementComponent implements OnInit {
   }
 
 
-  // Update filter change handler
- onModuleTypeFilterChange
+onModuleTypeFilterChange(moduleTypeId: number | null): void {
+  if (moduleTypeId === null) {
+    // "All records" selected — fetch without module type filter
+    this.fetchAllRecons();
+  } else {
+    this.getAllRecons(moduleTypeId);
+  }
+}
+
+
+
+
+fetchAllRecons(): void {
+  this.isLoading = true;
+  this.selectedModuleTypeId = null;
+
+  this.reconService.getAllRecons(this.page, this.size).subscribe({
+    next: (res) => this.handleReconsResponse(res),
+    error: (err) => this.handleError(err),
+  });
+}
 
 
   refresh(): void {
