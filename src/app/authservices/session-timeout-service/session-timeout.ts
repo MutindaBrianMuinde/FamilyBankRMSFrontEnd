@@ -99,17 +99,10 @@ export class SessionTimeout implements OnDestroy {
         `Time until decision: ${(timeUntilDecision / 1000).toFixed(1)}s`
       );
 
-      // If decision time has already passed, make decision immediately
-      if (timeUntilDecision <= 0) {
-        console.log('Decision time has passed, evaluating activity now');
-        activitySub.unsubscribe();
-        this.isWatching = false;
-        this.ngZone.run(() => this.handleDecision(hasActivity));
-        return;
-      }
+      // 🔹 Wait until exactly exp-45s (or immediately if already passed), then evaluate and decide
+      const delayMs = Math.max(0, timeUntilDecision);
 
-      // 🔹 Wait until exactly exp-45s, then evaluate activity and refresh or logout
-      const timerSub = timer(timeUntilDecision)
+      timer(delayMs)
         .pipe(takeUntil(this.destroy$))
         .subscribe(() => {
           console.log(

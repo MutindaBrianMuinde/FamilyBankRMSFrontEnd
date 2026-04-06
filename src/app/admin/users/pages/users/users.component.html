@@ -11,7 +11,7 @@
       searchPlaceholder="Search users..."
       [columns]="columns"
       [data]="filteredUsers"
-      [actions]="actions"
+      [actions]="getActionButtons()"
       [isLoading]="isLoading"
       [customFilters]="approvalStatusFilters"
       (add)="addNewUser()"

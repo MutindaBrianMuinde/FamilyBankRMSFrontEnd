@@ -57,9 +57,12 @@ export class RolesComponent implements OnInit {
       label: "Delete",
       icon: "delete",
       permission: this.PermissionsReference.DELETE_ROLE,
-      show: (row: any) => row.status == 1,
+      // show: (row: any) => row.status === 1,
       onClick: (row: any) => this.deleteRoleCall(row),
     },
+  ];
+
+  approvalActions: any[] = [
 
     //Approve Role
     {
@@ -77,8 +80,7 @@ export class RolesComponent implements OnInit {
       permission: this.PermissionsReference.APPROVE_ROLE,
       onClick: (row: any) => this.openMakerCheckerDialog(row, "REJECT"),
       show: (row: any) => this.isRowPending(row?.approvalStatus)
-    },
-  ];
+    },]
 
   //Pagination
   pageSize = 10;
@@ -171,7 +173,7 @@ export class RolesComponent implements OnInit {
     this.roleService.getAllRoles(params, true).subscribe(
       (res) => {
         this.Roles = res?.roles?.content || [];
-
+        this.tempRolesAnalytics()
         if (!!this.Roles) {
           this.isLoading = false;
           this.totalDataCount = res?.roles?.totalElements || 0;
@@ -184,6 +186,20 @@ export class RolesComponent implements OnInit {
         throw new UserError(err.message);
       }
     );
+  }
+
+    getActionButtons(): any[] {
+    if(this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
+      return [...this.approvalActions]
+    }else {
+      return [...this.actions]
+    }
+  }
+
+  tempRolesAnalytics() {
+    this.totalRoles = this.Roles.length;
+    this.activeRoles = this.Roles.filter(role => role.status === 1).length;
+    this.lockedRoles = this.Roles.filter(role => role.status === 0).length;
   }
 
     getPendingRoles(searchTerm?: string) {
