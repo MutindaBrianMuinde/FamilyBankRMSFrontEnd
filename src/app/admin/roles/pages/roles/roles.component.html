@@ -11,7 +11,7 @@
       searchPlaceholder="Search roles..."
       [columns]="columns"
       [data]="Roles"
-      [actions]="actions"
+      [actions]="getActionButtons()"
       [isLoading]="isLoading"
       (add)="addRoleCall()"
       [customFilters]="approvalStatusFilters"
