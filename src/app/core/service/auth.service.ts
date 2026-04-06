@@ -6,6 +6,7 @@ import { environment } from "src/environments/environment";
 import { Router } from "@angular/router";
 import { TokenStorageService } from "./token-storage.service";
 import { switchMap } from "rxjs/operators";
+import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 
 
 const PASSWORD_RESET_API = `${environment.apiUrl}/api/v1/reset/`;
@@ -32,7 +33,8 @@ export class AuthService {
     constructor(
          private http: HttpClient,
          private router: Router,
-         private _tokenStorage: TokenStorageService
+         private _tokenStorage: TokenStorageService,
+         private accessPolicyService: AccessPolicy,
         ) {
         this.currentUserSubject = new BehaviorSubject<User>(JSON.parse(sessionStorage.getItem('currentUser') || '{}'));
         this.currentUser = this.currentUserSubject.asObservable();
@@ -133,8 +135,8 @@ export class AuthService {
         }
     }
 
-    resendOtp(otp): Observable<any> {
-        return this.http.post<any>(AUTH_API + "resend-otp", otp)
+    resendOtp(otp: any, showSuccess: boolean = true): Observable<any> {
+        return this.http.post<any>(AUTH_API + "resend-otp", otp).pipe(this.accessPolicyService.handleResponse({showSuccess: true}))
     }
 
     private isAuthenticated$ = new BehaviorSubject<boolean | null>(null);

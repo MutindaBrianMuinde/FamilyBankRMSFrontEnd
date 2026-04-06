@@ -21,6 +21,7 @@ export class OtpComponent implements OnInit {
   });
   error: string;
   loading: boolean = false;
+  resendingOtp: boolean = false;
   firstTimeLogin: any;
   hasAcceptedTerms: any;
 
@@ -37,6 +38,7 @@ export class OtpComponent implements OnInit {
 
   ngOnInit(): void {
     this.hasAcceptedTerms = this._tokenStorage.getUser().hasAcceptedTerms;
+    this.startResendTimer();
   }
 
   async validateOtp() {
@@ -102,18 +104,65 @@ export class OtpComponent implements OnInit {
   }
 
   resendOtp() {
+    if(this.resendTimer > 0) return; // Prevent resending if timer is still active
+    this.resendingOtp = true;
     const user = this._tokenStorage.getUser()
     this._auth.resendOtp({ email: user.email }).subscribe({
       next: (res) => {
         this.loading = false;
+        this.resendingOtp = false;
         this._tokenStorage.saveToken(res.authToken);
+        this.startResendTimer();
       },
       error: (err) => {
+        this.resendingOtp = false;
         this.error = "Could not resend OTP try again later";
       },
-      complete: () => (this.loading = false),
+      complete: () => {(this.loading = false); this.resendingOtp=false}
     });
   }
+
+
+  resendTimer: number = 0;       // seconds remaining
+  resendInterval: any = null;
+
+  // ==========================
+  // Start countdown timer
+  // ==========================
+  startResendTimer() {
+    this.resendTimer = 180; // 3 minutes
+
+    this.resendInterval = setInterval(() => {
+      this.resendTimer--;
+
+      if (this.resendTimer <= 0) {
+        clearInterval(this.resendInterval);
+      }
+    }, 1000);
+  }
+
+  // ==========================
+  // Text to show on UI
+  // ==========================
+  get resendText(): string {
+    if (this.resendTimer <= 0) {
+      if(this.resendingOtp) {
+        return 'Resending OTP...';
+      }
+      return 'Resend OTP';
+    }
+
+    if (this.resendTimer > 60) {
+      const mins = Math.floor(this.resendTimer / 60);
+      const secs = this.resendTimer % 60;
+
+      return `Resend OTP in... ${mins} min${mins > 1 ? 's' : ''} ${secs} sec${secs > 1 ? 's' : ''}`;
+    }
+
+    return `Resend OTP in... ${this.resendTimer}s`;
+  }
+
+
 
   acceptTerms(): void {
     this._userService.acceptTerms().subscribe({
