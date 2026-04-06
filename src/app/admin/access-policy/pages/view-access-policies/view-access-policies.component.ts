@@ -116,7 +116,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     { label: 'Approved', value: 'APPROVED' },
     { label: 'Pending Onboarding Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
     { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
-    { label: 'Pending Deletion Approval', value: 'PENDING_DELETE_APPROVAL' },
+    // { label: 'Pending Deletion Approval', value: 'PENDING_DELETE_APPROVAL' },
 
   ]
 
