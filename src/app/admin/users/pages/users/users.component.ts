@@ -134,20 +134,6 @@ export class UsersComponent extends BaseComponent implements OnInit {
       onClick: (row: User) => this.EditUser(row)
     },
     {
-      label: 'Approve',
-      icon: 'check_circle',
-      // permission: this.PermissionsReference.APPROVE_USER,
-      onClick: (row: User) => this.openMakerCheckerDialog(row, "APPROVE"),
-      show: (row: User) => this.isRowPending(row.approvalStatus)
-    },
-    {
-      label: 'Reject',
-      icon: 'cancel',
-      // permission: this.PermissionsReference.APPROVE_USER,
-      onClick: (row: User) => this.openMakerCheckerDialog(row, "REJECT"),
-      show: (row: User) => this.isRowPending(row.approvalStatus)
-    },
-    {
       label: "Lock",
       icon: "lock",
       permission: this.PermissionsReference.LOCK_USER,
@@ -174,6 +160,23 @@ export class UsersComponent extends BaseComponent implements OnInit {
     //   onClick: (row: User) => this.killSession(row),
     // },
   ];
+
+  approvalActions = [
+    {
+      label: 'Approve',
+      icon: 'check_circle',
+      // permission: this.PermissionsReference.APPROVE_USER,
+      onClick: (row: User) => this.openMakerCheckerDialog(row, "APPROVE"),
+      show: (row: User) => this.isRowPending(row.approvalStatus)
+    },
+    {
+      label: 'Reject',
+      icon: 'cancel',
+      // permission: this.PermissionsReference.APPROVE_USER,
+      onClick: (row: User) => this.openMakerCheckerDialog(row, "REJECT"),
+      show: (row: User) => this.isRowPending(row.approvalStatus)
+    },
+  ]
 
 
   ngOnInit(): void {
@@ -305,6 +308,14 @@ export class UsersComponent extends BaseComponent implements OnInit {
     this.approvalStatus = filterBy;
     console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.userStatus);
     this.fetchUsers();
+  }
+
+  getActionButtons(): any[] {
+    if(this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
+      return [...this.approvalActions]
+    }else {
+      return [...this.actions]
+    }
   }
 
   pageChangeEvent(event: { pageNumber: number; pageSize: number }) {
