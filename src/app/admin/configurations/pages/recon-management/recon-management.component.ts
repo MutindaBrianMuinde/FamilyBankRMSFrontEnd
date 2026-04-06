@@ -41,7 +41,7 @@ export class ReconManagementComponent implements OnInit {
   isLoading = true;
 
   page = 0;
-  size = 10;
+  size = 100000;
   sortBy = "id";
   direction = "asc";
 

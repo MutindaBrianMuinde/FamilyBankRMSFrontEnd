@@ -154,10 +154,32 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
     });
   }
 
-  formatTimestamp(timestamp: number): string {
-    if (!timestamp) return '';
-    const date = new Date(timestamp);
-    return date.toLocaleString(); 
+  formatReconDateTime(dateTimeString: string): string {
+    if (!dateTimeString) return '-';
+    
+    try {
+      // Handle format like "2026-03-19 10:33:49"
+      const date = new Date(dateTimeString);
+      if (!isNaN(date.getTime())) {
+        const year = date.getFullYear();
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const day = date.getDate().toString().padStart(2, '0');
+        const hours = date.getHours().toString().padStart(2, '0');
+        const minutes = date.getMinutes().toString().padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+      
+      // Fallback to string parsing
+      const parts = dateTimeString.split(' ');
+      if (parts.length === 2) {
+        const datePart = parts[0];
+        const timePart = parts[1].substring(0, 5);
+        return `${datePart}, ${timePart}`;
+      }
+      return dateTimeString;
+    } catch (e) {
+      return dateTimeString;
+    }
   }
 
   buildColumns(gfr: any): void {
@@ -170,7 +192,7 @@ export class ViewGfrConfigurationComponent implements OnInit, OnDestroy {
     this.rightColumnFields = [
       { label: 'Parsing Method', value: gfr.parsingMethod },
       { label: 'Created By', value: gfr.createdBy },
-      { label: 'Created On', value: this.formatTimestamp(gfr.createdAt) }
+      { label: 'Created On', value: this.formatReconDateTime(gfr.createdAt) }
     ];
 
     this.entityActions = [
