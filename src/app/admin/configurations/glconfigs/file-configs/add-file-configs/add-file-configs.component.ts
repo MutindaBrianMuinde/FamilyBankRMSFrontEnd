@@ -21,12 +21,19 @@ export enum FileType {
   THIRD_PARTY = "THIRDPARTY",
   FLOAT = "FLOAT",
   BRIDGE = "BRIDGE",
+  CHARGES = "CHARGES",
+  SETTLEMENT = "SETTLEMENT",
+  COMMISSIONS = "COMMISSIONS",
 }
 
 export enum SourceType {
-  source = "SOURCE",
-  destination = "DESTINATION",
-  bridge = "BRIDGE",
+  SOURCE = "SOURCE",
+  DESTINATION = "DESTINATION",
+  SETTLEMENT = "SETTLEMENT",
+  OTHER = "OTHER",
+  BRIDGE = "BRIDGE",
+  COMMISSION = "COMMISSION",
+  SUMMARY = "SUMMARY",
 }
 
 interface LookupItem {

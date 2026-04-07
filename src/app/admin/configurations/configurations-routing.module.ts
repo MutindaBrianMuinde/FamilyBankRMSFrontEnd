@@ -29,9 +29,15 @@ import { EditSchedulerComponent } from "./glconfigs/scheduler/edit-scheduler/edi
 import { ViewSchedulerComponent } from "./glconfigs/scheduler/view-scheduler/view-scheduler.component";
 import { AuthGuard } from "src/app/core/guard/auth.guard";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+
 import { ManualBalanceComponent } from "./manual-balances/manual-balance.component";
 import { ManualBalancesComponent } from "./manual-balances/manual-balances.component";
 import { ViewManualBalanceComponent } from "./manual-balances/view-manual-balance/view-manual-balance.component";
+
+import { BranchMaintenanceListComponent } from "./branch-maintenance/branch-maintenance-list/branch-maintenance-list.component";
+import { AddBranchMaintenanceComponent } from "./branch-maintenance/add-branch-maintenance/add-branch-maintenance.component";
+import { ViewBranchMaintenanceComponent } from "./branch-maintenance/view-branch-maintenance/view-branch-maintenance.component";
+
 
 const Permissions = PermissionsReference;
 
@@ -59,9 +65,9 @@ const routes: Routes = [
   {
     path: "subsidiary",
     canActivate: [AuthGuard],
-    // data: { permissions: [
-    //   Permissions.VIEW_SUBSIDIARY,
-    // ]},
+    data: { permissions: [
+      Permissions.VIEW_SUBSIDIARY,
+    ]},
     component: SubsidiaryComponent,
   },
   {
@@ -129,9 +135,9 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: ModuleTypesComponent },
-      { path: 'add', component: AddModuleTypesComponent },
-      { path: 'edit/:id', component: AddModuleTypesComponent },
-      { path: 'view/:id', component: ViewModuleTypesComponent },
+      { path: 'add', canActivate: [AuthGuard], data: { permissions: [Permissions.CREATE_MODULE_TYPE] }, component: AddModuleTypesComponent },
+      { path: 'edit/:id', canActivate: [AuthGuard], data: { permissions: [Permissions.EDIT_MODULE_TYPE] }, component: AddModuleTypesComponent },
+      { path: 'view/:id', canActivate: [AuthGuard], data: { permissions: [Permissions.VIEW_MODULE_TYPE] }, component: ViewModuleTypesComponent },
     ]
   },
   {
@@ -149,9 +155,9 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: GlMaintenanceComponent },
-      { path: 'add', component: AddGlMaintenanceComponent },
-      { path: 'edit/:id', component: AddGlMaintenanceComponent },
-      { path: 'view/:id', component: ViewGlMaintenanceComponent },
+      { path: 'add', canActivate: [AuthGuard], data: { permissions: [Permissions.CREATE_GL_MAINTENANCE] }, component: AddGlMaintenanceComponent },
+      { path: 'edit/:id', canActivate: [AuthGuard], data: { permissions: [Permissions.EDIT_GL_MAINTENANCE] }, component: AddGlMaintenanceComponent },
+      { path: 'view/:id', canActivate: [AuthGuard], data: { permissions: [Permissions.VIEW_GL_MAINTENANCE] }, component: ViewGlMaintenanceComponent },
 
 
     ]
@@ -171,9 +177,9 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: FileConfigsComponent },
-      { path: 'create-config', component: AddFileConfigsComponent },
-      { path: 'edit-config/:id', component: AddFileConfigsComponent },
-      { path: 'view/:id', component: ViewFileConfigsComponent },
+      { path: 'create-config', canActivate: [AuthGuard], data: { permissions: [Permissions.CREATE_FILE_CONFIGURATION] }, component: AddFileConfigsComponent },
+      { path: 'edit-config/:id', canActivate: [AuthGuard], data: { permissions: [Permissions.EDIT_FILE_CONFIGURATION] }, component: AddFileConfigsComponent },
+      { path: 'view/:id', canActivate: [AuthGuard], data: { permissions: [Permissions.VIEW_FILE_CONFIGURATION] }, component: ViewFileConfigsComponent },
     ]
   },
 
@@ -193,7 +199,7 @@ const routes: Routes = [
     children: [
       { path: '', component: SchedulerComponent },
       { path: 'create-scheduler', component: AddSchedulerComponent },
-      { path: 'edit-scheduler/:id', component: EditSchedulerComponent },
+      { path: 'edit-scheduler/:id', component: AddSchedulerComponent },
       { path: 'view/:id', component: ViewSchedulerComponent },
     ]
   },
@@ -213,9 +219,21 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: MatchingConfigurationsComponent },
-      { path: 'add', component: AddMatchingConfigurationComponent },
+      { path: 'add', 
+        canActivate: [AuthGuard],
+        data: { permissions: [
+          Permissions.CREATE_MATCHING_CONFIGURATION
+        ] }, 
+        component: AddMatchingConfigurationComponent 
+      },
       // { path: 'edit/:id', component: AddMatchingConfigurationComponent },
-      { path: 'view/:id', component: ViewMatchingConfigurationComponent }
+      { path: 'view/:id',
+        canActivate: [AuthGuard],
+        data: { permissions: [
+          Permissions.VIEW_MATCHING_CONFIGURATION
+        ] }, 
+        component: ViewMatchingConfigurationComponent
+       }
     ]
   },
   {
@@ -233,38 +251,38 @@ const routes: Routes = [
     },
     children: [
       { path: '', component: ManualBalancesComponent },
-      { path: 'add', component: ManualBalanceComponent },
-      { path: 'view/:id', component: ViewManualBalanceComponent },
-      { path: 'edit/:id', component: ManualBalanceComponent },
+      { path: 'add',
+        canActivate: [AuthGuard],
+        data: { permissions: [
+          Permissions.CREATE_MANUAL_BALANCE
+        ] },
+        component: ManualBalanceComponent },
+      { path: 'view/:id',
+        canActivate: [AuthGuard],
+        data: { permissions: [Permissions.VIEW_MANUAL_BALANCE] }, component: ViewManualBalanceComponent },
+      { path: 'edit/:id',
+        canActivate: [AuthGuard],
+        data: { permissions: [Permissions.EDIT_MANUAL_BALANCE] }, component: ManualBalanceComponent },
     ]
   },
-  // {
-  //   path: 'matching-configurations',
-  //   component: MatchingConfigurationsComponent,
-  //   data: {
-  //     title: 'Matching Configurations Component'
-  //   }
-  // },
-  // {
-  //   path: 'matching-configurations/add',
-  //   component: AddMatchingConfigurationComponent,
-  //   data: {
-  //     title: 'Add Matching Configuration'
-  //   }
-  // },
-  // {
-  //   path: 'view-matching/:id',
-  //   component: ViewMatchingConfigurationComponent
-  // },
   {
     path: 'matching-configurations/:mode/:id',
+    canActivate: [AuthGuard],
     component: AddMatchingConfigurationComponent,
     data: {
-      title: 'Edit/View Matching Configuration'
+      title: 'Edit/View Matching Configuration',
+      permissions: [
+        Permissions.EDIT_MATCHING_CONFIGURATION,
+        Permissions.VIEW_MATCHING_CONFIGURATION
+      ]
     }
   },
   {
     path: "file-configs/view-config",
+    canActivate: [AuthGuard],
+    data: {
+      permissions: [Permissions.VIEW_FILE_CONFIGURATION]
+    },
     component: ViewFileConfigsComponent,
   },
   {
@@ -330,7 +348,21 @@ const routes: Routes = [
     },
     component: ViewSummaryComponent,
   },
-
+  {
+    path: 'branch-maintenance',
+    canActivate: [AuthGuard],
+    data: {
+      permissions: [
+  
+      ]
+    },
+    children: [
+      { path: '', component: BranchMaintenanceListComponent },
+      { path: 'add', component: AddBranchMaintenanceComponent },
+      { path: 'edit/:id', component: AddBranchMaintenanceComponent },
+      { path: 'view/:id', component: ViewBranchMaintenanceComponent }
+    ]
+  }
 ];
 
 @NgModule({

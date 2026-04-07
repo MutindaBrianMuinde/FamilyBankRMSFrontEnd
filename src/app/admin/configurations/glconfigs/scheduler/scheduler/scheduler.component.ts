@@ -56,7 +56,7 @@ protected readonly PermissionsReference = PermissionsReference;
       permission: this.PermissionsReference.VIEW_FILE_CONFIGURATION,
       onClick: (row: any) =>
         this.router.navigate([
-          "/admin/configurations/file-configs/view",
+          "/admin/configurations/file-scheduler/view",
           row.id,
         ]),
     },
@@ -207,13 +207,13 @@ loadFileSources(): void {
   }
 
   editFileConfiguration(row: FileConfiguration): void {
-    this.router.navigate(
-      ['/admin/configurations/file-configs/create-config'],
-      {
-        queryParams: { id: row.id, mode: 'edit' }
-      }
-    );
-  }
+  this.router.navigate(
+    ['/admin/configurations/file-scheduler/edit-scheduler', row.id],
+    {
+      queryParams: { mode: 'edit' } 
+    }
+  );
+}
 
   deleteFileConfiguration(row: any) {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {

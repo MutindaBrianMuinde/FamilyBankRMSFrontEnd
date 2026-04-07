@@ -70,7 +70,7 @@ const routes: Routes = [
   },
   {
     path: "add-account",
-      canActivate: [AuthGuard], data: {  permissions: [Permissions.CREATE_USER]},
+      canActivate: [AuthGuard], data: {  permissions: [Permissions.CREATE_USER, Permissions.EDIT_USER] },
     component: AddAccountComponent,
   },
   {

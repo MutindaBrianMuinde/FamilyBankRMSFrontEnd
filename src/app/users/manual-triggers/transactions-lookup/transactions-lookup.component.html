@@ -203,6 +203,12 @@
           class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50">
           Select
         </button>
+      </div> -->
+      <div class="fixed bottom-6 right-6 z-50">
+        <button (click)="selectTransactions()" [disabled]="pairedTransactions.length === 0"
+          class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50 shadow-lg hover:bg-[#008fcf] transition">
+          Select
+        </button>
       </div>
     </div>
     <div *ngIf="isLoading" class="absolute inset-0 bg-white bg-opacity-60 flex items-center justify-center rounded-2xl">

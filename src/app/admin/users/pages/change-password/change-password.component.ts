@@ -63,14 +63,15 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
   get f() {
     return this.updatePassword.controls;
   }
+  
+onSubmit() {
+  this.loading = true;
 
-  onSubmit() {
-    this.loading = true;
-    const user = {
-      email: this.tokenStorage.getUser().email,
-      password: this.updatePassword.value.newPassword,
-      previousPassword: this.updatePassword.value.oldPassword,
-    };
+  const user = {
+    email: this.tokenStorage.getUser().email,
+    password: this.updatePassword.value.newPassword,
+    previousPassword: this.updatePassword.value.oldPassword,
+  };
 
     this.authService.changePassword(user).subscribe(
       (res) => {
@@ -80,7 +81,10 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
           const currentUser = this.tokenStorage.getUser();
           this.tokenStorage.saveUser(currentUser);
           this.getRolePolicies(currentUser.roles.id);
-        } 
+        }else {
+          this.loading = false; 
+          this.snackbar.alertError(res.message);
+        }
       },
       (err) => {
         this.snackbar.showNotification(err.error.error, "snackbar-danger");

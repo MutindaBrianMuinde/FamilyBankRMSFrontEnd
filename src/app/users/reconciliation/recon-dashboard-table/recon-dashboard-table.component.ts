@@ -13,8 +13,7 @@ import {
 import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
-import { FormBuilder, FormGroup } from '@angular/forms';
-import { filter } from 'rxjs';
+import { FormGroup } from '@angular/forms';
 import { ServiceService } from '../../services/service.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
@@ -24,6 +23,7 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+
 interface VerifyResponse {
   data: {
     statusCode: number;
@@ -110,6 +110,9 @@ export class ReconDashboardTableComponent implements OnChanges {
   selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
 
+  rowsPerPage = 10;
+  rowsPerPageOptions: number[] = [10, 50, 100, 500, 1000, 10000];
+
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
@@ -177,9 +180,12 @@ export class ReconDashboardTableComponent implements OnChanges {
 
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
-      this.pageIndex = 0;
       this.selection.clear();
       this.updatePagedData();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -266,9 +272,15 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   updatePagedData(): void {
+    // When the parent component is using server-side paging, `data` already contains
+    // only the current page rows. Do not slice it again, otherwise page 2+ becomes empty.
+    if (this.totalElements > this.filteredData.length) {
+      this.pagedData = [...this.filteredData];
+      return;
+    }
+
     const startIndex = this.pageIndex * this.pageSize;
-    const endIndex = startIndex + this.pageSize;
-    this.pagedData = this.filteredData.slice(startIndex, endIndex);
+    this.pagedData = this.filteredData.slice(startIndex, startIndex + this.pageSize);
   }
 
   onSearchChange(value: string) { 
@@ -292,10 +304,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     this.pageIndex = 0;
     this.updatePagedData();
   }
-
-  // get showSelectColumn(): boolean {
-  //   return ['Exceptions', 'Exception', 'EXCEPTION', 'Pending Verification', 'Validate HTTUM', 'Verify HTTUM'].includes(this.TableSubtitle);
-  // }
 
   // Validate exceptions method
   validateSelectedExceptions() {
@@ -462,16 +470,24 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   goToPage(index: number): void {
+    if (index !== this.pageIndex && index >= 0 && index < this.totalPages) {
+      this.pageChange.emit({
+        pageIndex: index,
+        pageSize: this.pageSize
+      });
+    }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
     this.pageChange.emit({
-      pageIndex: index,
+      pageIndex: this.pageIndex,
       pageSize: this.pageSize
     });
   }
-
-  // get canShowActionButton(): boolean {
-  //   return (this.TableSubtitle === 'Validate HTTUM' || this.TableSubtitle === 'Verify HTTUM') 
-  //   && this.selection.hasValue();
-  // }
 
   formatBackendDate(value: any): Date | null {
     if (!value) return null;
@@ -548,43 +564,6 @@ export class ReconDashboardTableComponent implements OnChanges {
     };
     return map[icon] || '';
   }
-
-  // // Update the canShowActionButton property
-  // get canShowActionButton(): boolean {
-  //   // const tab = this.activeTab;
-  //   return (this.activeTab === 'Exceptions' || 
-  //           this.activeTab === 'Exception' || 
-  //           this.activeTab === 'EXCEPTIONS' || 
-  //           this.activeTab === 'EXCEPTION' || 
-  //           this.activeTab === 'Pending Verification' || 
-  //           this.activeTab === 'Validate HTTUM' || 
-  //           this.activeTab === 'Verify HTTUM') 
-  //     && this.selection.hasValue();
-  // }
-
-  // // Update getActionButtonLabel method
-  // getActionButtonLabel(): string {
-  //   // const tab = this.activeTab;
-  //   if (this.activeTab === 'Exceptions' || this.activeTab === 'Exception' || this.activeTab === 'EXCEPTIONS' || this.activeTab === 'EXCEPTION') {
-  //     return 'Validate';
-  //   }
-  //   if (this.activeTab === 'Pending Verification') return 'Verify';
-  //   if (this.activeTab === 'Validate HTTUM') return 'Validate HTTUM';
-  //   if (this.activeTab === 'Verify HTTUM') return 'Verify HTTUM';
-  //   return '';
-  // }
-
-  // // Update getActionButtonMethod method
-  // getActionButtonMethod(): (() => void) | null {
-  //   // const tab = this.activeTab;
-  //   if (this.activeTab === 'Exceptions' || this.activeTab === 'Exception' || this.activeTab === 'EXCEPTIONS' || this.activeTab === 'EXCEPTION') {
-  //     return () => this.validateSelectedExceptions();
-  //   }
-  //   if (this.activeTab === 'Pending Verification') return () => this.verifySelectedPendingExceptions();
-  //   if (this.activeTab === 'Validate HTTUM') return () => this.validateHTTUM();
-  //   if (this.activeTab === 'Verify HTTUM') return () => this.verifyHTTUM();
-  //   return null;
-  // }
 
   clearSearch() {
     this.searchText = '';
