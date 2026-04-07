@@ -45,7 +45,7 @@ export class UserService {
   createUserAccounts(user: User): Observable<any> {
     const createUserAccountsUrl = `${this.user_url}create-user`;
 
-    return this.http.post<any>(createUserAccountsUrl, user);
+    return this.http.post<any>(createUserAccountsUrl, user).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
   }
 
   deleteUserAccount(userId): Observable<any> {
@@ -111,7 +111,7 @@ export class UserService {
   updateUser(userId, user): Observable<any> {
     const updateUserUrl = `${this.user_url}update-user/${userId}`;
 
-    return this.http.put<any>(updateUserUrl, user);
+    return this.http.put<any>(updateUserUrl, user).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
   }
 
 

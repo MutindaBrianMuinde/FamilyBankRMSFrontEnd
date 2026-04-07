@@ -130,18 +130,10 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
       .pipe(takeUntil(this.subject))
       .subscribe(
         (res) => {
-          this.loading = false;
-
-          if (res.statusCode == 200 || res.statusCode == 201) {
-            this.snackbar.showNotification(res.message, "snackbar-success");
-            this.router.navigate([`/admin/user-accounts/all`]);
-          } else {
-            this.loading = false;
-            throw new UserError(res.message);
-          }
+          this.loading = false;          
+          this.router.navigate([`/admin/user-accounts/all`]);
         },
         (err) => {
-          throw new UserError(err.message);;
           this.loading = false;
         }
       );
@@ -161,17 +153,10 @@ export class AddAccountComponent extends BaseComponent implements OnInit {
       .subscribe(
         (res) => {
           this.loading = false;
-
-          if (res.statusCode == 200 || res.statusCode == 201) {
-            this.snackbar.showNotification(res.message, "snackbar-success");
             this.router.navigate([`/admin/user-accounts/all`]);
-          } else {
-            this.loading = false;
-            throw new UserError(res.message);
-          }
         },
         (err) => {
-          throw new UserError(err.message);
+          // throw new UserError(err.message);
           this.loading = false;
         }
       );
