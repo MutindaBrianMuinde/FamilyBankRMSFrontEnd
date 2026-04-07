@@ -177,8 +177,19 @@ getAllRecons(moduleTypeId: number): void {
 }
 
   // Add response handler
-  private handleReconsResponse(res: any[]) {
-    this.recons = res.map((recon, index) => ({
+private handleReconsResponse(res: any[]) {
+  this.recons = res.map((recon, index) => {
+
+    let sessionName: string | null = null;
+    if (recon.sessions && Array.isArray(recon.sessions) && recon.sessions.length > 0) {
+      sessionName = recon.sessions
+        .map((s: any) => (typeof s === 'object' ? s.sessionName : s))
+        .join(', ');
+    } else if (typeof recon.sessionName === 'string' && recon.sessionName.trim()) {
+      sessionName = recon.sessionName;
+    }
+
+    return {
       index: index + 1,
       reconDate: recon.reconDate,
       reconType: recon.reconType,
@@ -195,10 +206,16 @@ getAllRecons(moduleTypeId: number): void {
       startTime: recon.startTime,
       endTime: recon.endTime,
       status: recon.status,
-    }));
+      sessionName,  // null if no sessions
+    };
+  });
 
-    this.isLoading = false;
-  }
+  // Show session column only if at least one recon has a valid session
+  const hasAnySessions = this.recons.some(r => r.sessionName !== null);
+  this.updateColumns(hasAnySessions);
+
+  this.isLoading = false;
+}
 
   // Update handleError to use notificationService
   private handleError(err: any) {
