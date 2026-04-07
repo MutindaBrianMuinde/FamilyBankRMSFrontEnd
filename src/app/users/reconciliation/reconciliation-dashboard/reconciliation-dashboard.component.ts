@@ -1549,6 +1549,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.error('Error loading modules', err);
+          const message = err?.error?.message || err?.message;
+          this.snackbar.alertError(message);
           this.isLoading = false;
         }
       });

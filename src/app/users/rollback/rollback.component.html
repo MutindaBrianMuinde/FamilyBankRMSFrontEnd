@@ -15,6 +15,7 @@
       (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
       [actions]="currentActions"
       (add)="addRollback()"
+      (search)="onSearchRollbacks($event)"
       [isLoading]="isLoading"
       [pageSize]="pageSize"
       (paginationChange)="onRollbackPaginationChange($event)"

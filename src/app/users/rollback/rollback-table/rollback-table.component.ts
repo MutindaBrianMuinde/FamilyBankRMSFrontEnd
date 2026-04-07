@@ -36,6 +36,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
+  @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
@@ -218,6 +219,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
 
   onSearch(): void {
     this.pageIndex = 0;
+    this.search.emit(this.searchText);
     this.applyFilter();
   }
 
@@ -267,6 +269,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     if (this.pageIndex > 0) {
       this.pageIndex--;
       this.updatePagedData();
+      this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
     }
   }
 
@@ -274,6 +277,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     if (this.pageIndex < this.totalPages.length - 1) {
       this.pageIndex++;
       this.updatePagedData();
+      this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
     }
   }
 
@@ -282,6 +286,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     this.pageSize = n;
     this.pageIndex = 0;
     this.updatePagedData();
+    this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
   }
 
   toggleRowActions(row: any, event: MouseEvent): void {
@@ -383,6 +388,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     this.searchText = '';
     this.search.emit('');
     this.applyFilter();
+    this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
   }
 
   getRowNumber(index: number): number {

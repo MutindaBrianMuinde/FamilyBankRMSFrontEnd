@@ -22,6 +22,8 @@ export class RollbackComponent implements OnInit{
   isLoading = true;
   currentPage = 0;
   pageSize = 10;
+  searchReconDate: string | null = null;
+  searchRequestedBy: string | null = null;
 
   statusOptions = [
     { id: 'PENDING_APPROVAL', name: 'Pending' },
@@ -185,6 +187,53 @@ export class RollbackComponent implements OnInit{
     this.onApprovalStatusFilterChange(this.selectedStatus || null);
   }
 
+  onSearchRollbacks(searchTerm: string): void {
+    if (!searchTerm || searchTerm.trim() === '') {
+      // Clear search parameters
+      this.searchReconDate = null;
+      this.searchRequestedBy = null;
+    } else {
+      // Parse search term to extract reconDate and requestedBy if provided
+      const trimmedTerm = searchTerm.trim();
+      
+      // Check for 'MMM dd, yyyy' format (e.g., "Apr 07, 2026")
+      const mmmDdyyyyPattern = /([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4})/;
+      const mmmMatch = trimmedTerm.match(mmmDdyyyyPattern);
+      
+      if (mmmMatch) {
+        // Convert 'MMM dd, yyyy' to 'yyyy-MM-dd'
+        const [_, month, day, year] = mmmMatch;
+        const monthObj = new Date(`${month} 1, 2000`);
+        const monthNum = String(monthObj.getMonth() + 1).padStart(2, '0');
+        const dayNum = String(day).padStart(2, '0');
+        this.searchReconDate = `${year}-${monthNum}-${dayNum}`;
+        
+        // Remove the date from search term to get requestedBy
+        const remainingTerm = trimmedTerm.replace(mmmDdyyyyPattern, '').trim();
+        this.searchRequestedBy = remainingTerm || null;
+      } else {
+        // Check for other date patterns (YYYY-MM-DD or MM/DD/YYYY)
+        const datePattern = /\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}/;
+        const dateMatch = trimmedTerm.match(datePattern);
+        
+        if (dateMatch) {
+          this.searchReconDate = dateMatch[0];
+          // Remove the date from search term to get requestedBy
+          const remainingTerm = trimmedTerm.replace(datePattern, '').trim();
+          this.searchRequestedBy = remainingTerm || null;
+        } else {
+          // No date found, use as requestedBy
+          this.searchReconDate = null;
+          this.searchRequestedBy = trimmedTerm;
+        }
+      }
+    }
+    
+    // Reset to first page and load data
+    this.currentPage = 0;
+    this.searchRollbacks();
+  }
+
   private normalizeRollback(row: any): any {
     return {
       ...row,
@@ -268,5 +317,48 @@ export class RollbackComponent implements OnInit{
 
   rejectRollback(data: any): void {
     this.openRollbackDialog("REJECT", data);
+  }
+
+  searchRollbacks(): void {
+    this.isLoading = true;
+
+    const baseParams = (status: string) => {
+      let params = new HttpParams()
+        .set('requestStatus', status)
+        .set('page', this.currentPage.toString())
+        .set('size', this.pageSize.toString());
+
+      if (this.searchReconDate) {
+        params = params.set('reconDate', this.searchReconDate);
+      }
+
+      if (this.searchRequestedBy) {
+        params = params.set('requestedBy', this.searchRequestedBy);
+      }
+
+      params = params.append('sortBy', 'id');
+      params = params.append('sortBy', 'asc');
+
+      return params;
+    };
+
+    forkJoin({
+      approved: this.rollbackService.fetchRollback(baseParams('APPROVED')),
+      pending: this.rollbackService.fetchRollback(baseParams('PENDING_APPROVAL')),
+      rejected: this.rollbackService.fetchRollback(baseParams('REJECTED')),
+    }).subscribe({
+      next: ({ approved, pending, rejected }) => {
+        this.approvedRollbacks = (approved.result?.data || []).map(r => this.normalizeRollback(r));
+        this.pendingRollbacks = (pending.result?.data || []).map(r => this.normalizeRollback(r));
+        this.rejectedRollbacks = (rejected.result?.data || []).map(r => this.normalizeRollback(r));
+
+        this.updateFilteredRollbacks();
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error loading rollbacks', err);
+        this.isLoading = false;
+      }
+    });
   }
 }
