@@ -18,23 +18,32 @@ export class ReconManagementComponent implements OnInit {
   protected readonly PermissionsReference = PermissionsReference;
   selectedModuleTypeId: number | null = null;
 
-  columns = [
-    { label: "#", field: "index" },
-    { label: "Process Type", field: "processType" },
-    { label: "Recon Type", field: "reconType" },
-    { label: "Module Type", field: "moduleName" },
-    { label: "Recon Date", field: "reconDate" },
-    { label: "Processing time(s)", field: "processingTimeSeconds" },
-    // { label: "Total Records", field: "totalRecords" },
-    // { label: "Total Matched", field: "totalMatches" },
-    // { label: "Total Unmatched", field: "totalNonMatched" },
-    // { label: "Manual Matches", field: "manualMatched" },
-    { label: "Retry Count", field: "retryCount" },
-    {label: "GL Count", field: "glCount"},
-    // { label: "Start Time", field: "startTime" },
-    // { label: "End Time", field: "endTime" },
-    { label: "Status", field: "status", type: "badge" },
-  ];
+private readonly baseColumns = [
+  { label: "#", field: "index" },
+  { label: "Process Type", field: "processType" },
+  { label: "Recon Type", field: "reconType" },
+  { label: "Module Type", field: "moduleName" },
+  { label: "Recon Date", field: "reconDate" },
+  { label: "Processing time(s)", field: "processingTimeSeconds" },
+  { label: "Retry Count", field: "retryCount" },
+  { label: "GL Count", field: "glCount" },
+  { label: "Status", field: "status", type: "badge" },
+];
+
+columns = [...this.baseColumns];
+
+private updateColumns(showSession: boolean): void {
+  if (showSession) {
+    // Insert Session column after Recon Date (index 4)
+    const cols = [...this.baseColumns];
+    cols.splice(5, 0, { label: "Session", field: "sessionName" });
+    this.columns = cols;
+  } else {
+    this.columns = [...this.baseColumns];
+  }
+}
+
+
   recons: any[] = [];
 
 
