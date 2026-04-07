@@ -38,7 +38,7 @@ getRoleById(id: number | string, showSuccess: boolean = true): Observable<any> {
     return this.http.put<any>(activateRoleUrl, {})
   }
 
-  getAllActiveRoles(): Observable<any>{
+  getAllActiveRoles(params?: any): Observable<any>{
     const getAllActiveRolesUrl = `${this.roles_url}active-roles`;
 
     return this.http.get<any>(getAllActiveRolesUrl, {})
