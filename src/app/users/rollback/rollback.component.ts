@@ -24,6 +24,7 @@ export class RollbackComponent implements OnInit{
   pageSize = 10;
   searchReconDate: string | null = null;
   searchRequestedBy: string | null = null;
+  searchDateFrom: string | null = null;
 
   statusOptions = [
     { id: 'PENDING_APPROVAL', name: 'Pending' },
@@ -192,39 +193,61 @@ export class RollbackComponent implements OnInit{
       // Clear search parameters
       this.searchReconDate = null;
       this.searchRequestedBy = null;
+      this.searchDateFrom = null;
     } else {
-      // Parse search term to extract reconDate and requestedBy if provided
+      // Parse search term to extract dates and requestedBy if provided
       const trimmedTerm = searchTerm.trim();
       
-      // Check for 'MMM dd, yyyy' format (e.g., "Apr 07, 2026")
-      const mmmDdyyyyPattern = /([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4})/;
-      const mmmMatch = trimmedTerm.match(mmmDdyyyyPattern);
+      // Clear previous search parameters
+      this.searchReconDate = null;
+      this.searchRequestedBy = null;
+      this.searchDateFrom = null;
       
-      if (mmmMatch) {
-        // Convert 'MMM dd, yyyy' to 'yyyy-MM-dd'
-        const [_, month, day, year] = mmmMatch;
+      // Check for 'MMM dd, yyyy, HH:mm' format first (more specific pattern)
+      const mmmDdyyyyHhMmPattern = /([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4}),\s+(\d{1,2}):(\d{2})/;
+      const mmmHhMmMatch = trimmedTerm.match(mmmDdyyyyHhMmPattern);
+      
+      if (mmmHhMmMatch) {
+        // Convert 'MMM dd, yyyy, HH:mm' to 'yyyy-MM-dd' for dateFrom
+        const [_, month, day, year] = mmmHhMmMatch;
         const monthObj = new Date(`${month} 1, 2000`);
         const monthNum = String(monthObj.getMonth() + 1).padStart(2, '0');
         const dayNum = String(day).padStart(2, '0');
-        this.searchReconDate = `${year}-${monthNum}-${dayNum}`;
+        this.searchDateFrom = `${year}-${monthNum}-${dayNum}`;
         
         // Remove the date from search term to get requestedBy
-        const remainingTerm = trimmedTerm.replace(mmmDdyyyyPattern, '').trim();
+        const remainingTerm = trimmedTerm.replace(mmmDdyyyyHhMmPattern, '').trim();
         this.searchRequestedBy = remainingTerm || null;
       } else {
-        // Check for other date patterns (YYYY-MM-DD or MM/DD/YYYY)
-        const datePattern = /\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}/;
-        const dateMatch = trimmedTerm.match(datePattern);
+        // Check for 'MMM dd, yyyy' format
+        const mmmDdyyyyPattern = /([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4})/;
+        const mmmMatch = trimmedTerm.match(mmmDdyyyyPattern);
         
-        if (dateMatch) {
-          this.searchReconDate = dateMatch[0];
+        if (mmmMatch) {
+          // Convert 'MMM dd, yyyy' to 'yyyy-MM-dd' for reconDate
+          const [_, month, day, year] = mmmMatch;
+          const monthObj = new Date(`${month} 1, 2000`);
+          const monthNum = String(monthObj.getMonth() + 1).padStart(2, '0');
+          const dayNum = String(day).padStart(2, '0');
+          this.searchReconDate = `${year}-${monthNum}-${dayNum}`;
+          
           // Remove the date from search term to get requestedBy
-          const remainingTerm = trimmedTerm.replace(datePattern, '').trim();
+          const remainingTerm = trimmedTerm.replace(mmmDdyyyyPattern, '').trim();
           this.searchRequestedBy = remainingTerm || null;
         } else {
-          // No date found, use as requestedBy
-          this.searchReconDate = null;
-          this.searchRequestedBy = trimmedTerm;
+          // Check for other date patterns (YYYY-MM-DD or MM/DD/YYYY)
+          const datePattern = /\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}/;
+          const dateMatch = trimmedTerm.match(datePattern);
+          
+          if (dateMatch) {
+            this.searchReconDate = dateMatch[0];
+            // Remove the date from search term to get requestedBy
+            const remainingTerm = trimmedTerm.replace(datePattern, '').trim();
+            this.searchRequestedBy = remainingTerm || null;
+          } else {
+            // No date found, use as requestedBy
+            this.searchRequestedBy = trimmedTerm;
+          }
         }
       }
     }
@@ -330,6 +353,10 @@ export class RollbackComponent implements OnInit{
 
       if (this.searchReconDate) {
         params = params.set('reconDate', this.searchReconDate);
+      }
+
+      if (this.searchDateFrom) {
+        params = params.set('dateFrom', this.searchDateFrom);
       }
 
       if (this.searchRequestedBy) {
