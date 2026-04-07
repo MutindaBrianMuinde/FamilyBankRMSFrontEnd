@@ -1284,9 +1284,11 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        const params = new HttpParams()
+        let params = new HttpParams()
           .set("reconDate", this.selectedProcessingDate)
           .set("moduleTypeId", this.selectedModuleTypeId)
+
+        params = this.appendSessionParam(params);
         console.log("Parameters for Excel report generation:", params);
         this.reconService.generateSummaryExcelReport(params).subscribe({
           next: (res) => {
@@ -1549,6 +1551,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.error('Error loading modules', err);
+          const message = err?.error?.message || err?.message;
+          this.snackbar.alertError(message);
           this.isLoading = false;
         }
       });
