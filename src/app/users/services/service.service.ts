@@ -448,6 +448,34 @@ export class ServiceService {
     });
   }
 
+  getTransactionsForManualMatching(
+    reconDate: string,
+    moduleId: number,
+    page: number = 0,
+    size: number = 200,
+    glMaintenanceId?: number,
+    sessionId?: number
+  ): Observable<any> {
+    const params: any = {
+      reconDate,
+      moduleId: moduleId.toString(),
+      page: page.toString(),
+      size: size.toString()
+    };
+
+    if (glMaintenanceId != null) {
+      params.glMaintenanceId = glMaintenanceId.toString();
+    }
+
+    if (sessionId != null) {
+      params.sessionId = sessionId.toString();
+    }
+
+    return this._http.get(`${environment.baseUrl}/api/v1/manual-execution/transactions/`, {
+      params
+    });
+  }
+
   manualMatch(body: {
     transactionPairs: { leftTransactionId: number; rightTransactionId: number }[];
     reason: string;
@@ -471,6 +499,7 @@ export class ServiceService {
   clearDraft() {
     sessionStorage.removeItem(this.draftKey);
   }
+
 
   fetchPendingManualExecutions(page = 0, size = 200): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;

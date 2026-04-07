@@ -1,19 +1,17 @@
 import { Component, ViewChild } from "@angular/core";
-import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { ManualReconInitPayload } from "../manual-triggers/manual-triggers.component";
 import { ConfigshandlerService } from "src/app/admin/configurations/glconfigs/services/configshandler.service";
-import { MatTableDataSource } from "@angular/material/table";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { Router } from "@angular/router";
-import { TransactionsLookupComponent } from "../transactions-lookup/transactions-lookup.component";
 import { ServiceService } from "../../services/service.service";
 import { finalize, map, Observable, startWith, Subject, takeUntil } from "rxjs";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { DynamicTablesComponent } from "src/app/shared/components/dynamic-tables/dynamic-tables.component";
 
 interface LookupItem {
   id: number;
@@ -29,6 +27,8 @@ interface LookupItem {
 })
 export class InitiateReconComponent {
   protected readonly permissionsReference = PermissionsReference;
+  @ViewChild("transactionsTable") transactionsTable?: DynamicTablesComponent;
+
   glAccounts: any[] = [];
   filteredGLAccounts: any[] = [];
   model: ManualReconInitPayload = {
@@ -40,6 +40,48 @@ export class InitiateReconComponent {
   };
 
   transactions: any[] = [];
+  isLoadingTransactions = false;
+  showInlineTransactions = false;
+  singleTableSelectionInstruction = "";
+  pendingSingleSelection: any = null;
+  pairedSingleSelections = new Map<number, number>();
+  viewedTransaction: any = null;
+
+  singleTableColumns = [
+    { label: "Select", field: "select", type: "checkbox" },
+    { label: "#", field: "index", width: "5ch" },
+    { label: "ID", field: "id", width: "8ch" },
+    { label: "Source", field: "source", width: "10ch" },
+    { label: "RRN", field: "rrn", width: "12ch" },
+    { label: "Type", field: "tranType", width: "10ch" },
+    { label: "Amount", field: "tranAmount", width: "10ch" },
+    { label: "Particulars", field: "tranParticular", width: "18ch" },
+    { label: "GL Name", field: "glName", width: "14ch" },
+    { label: "Status", field: "status", type: "badge", width: "10ch" },
+  ];
+  singleTableActions = [
+    {
+      label: "View",
+      icon: "visibility",
+      onClick: (row: any) => this.openDetail(row),
+    },
+  ];
+  detailFields: { key: string; label: string }[] = [
+    { key: "id", label: "ID" },
+    { key: "source", label: "Source" },
+    { key: "rrn", label: "RRN" },
+    { key: "tranType", label: "Type" },
+    { key: "tranAmount", label: "Amount" },
+    { key: "tranParticular", label: "Particulars" },
+    { key: "tranDate", label: "Date" },
+    { key: "valueDate", label: "Value Date" },
+    { key: "transactionCurrency", label: "Currency" },
+    { key: "glName", label: "GL Name" },
+    { key: "glNumber", label: "GL Number" },
+    { key: "customerAccount", label: "Account Number" },
+    { key: "refNum", label: "Reference" },
+    { key: "status", label: "Status" },
+  ];
   glSearch: string = "";
   maxDate = new Date().toISOString().split("T")[0];
 
@@ -59,7 +101,6 @@ export class InitiateReconComponent {
     private configService: ConfigshandlerService,
     private notificationService: NotificationService,
     private router: Router,
-    private dialog: MatDialog,
     private reconService: ServiceService,
     private configservice: ConfigshandlerService,
     private snackbar: SnackbarService,
@@ -80,6 +121,11 @@ export class InitiateReconComponent {
       map(value => this._filterModuleTypes(value))
     );
     if (state) {
+      if (state.transactionIds && Array.isArray(state.transactionIds) && state.transactionIds.length > 0) {
+        this.model.transactionIds = [...state.transactionIds];
+        this.model.transactions = state.transactions || state.transactionIds.join(', ');
+      }
+
       if (state.pairs && Array.isArray(state.pairs) && state.pairs.length > 0) {
         this.model.transactionIds = [];
         const displayStrings: string[] = [];
@@ -103,6 +149,11 @@ export class InitiateReconComponent {
         this.model.action = statusMap[state.status] ?? "MATCH";
       }
     }
+
+    if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && this.step1Form.value.transactionDate) {
+      this.showInlineTransactions = true;
+      this.fetchTransactionsForManualMatching();
+    }
   }
 
   private loadModuleTypes(state?: any): void {
@@ -120,7 +171,6 @@ export class InitiateReconComponent {
         })) : [];
 
       let moduleToRestore = null;
-
       if (state?.moduleTypeId) {
         moduleToRestore = this.moduleTypes.find(m => m.id === state.moduleTypeId);
       } else {
@@ -205,25 +255,282 @@ export class InitiateReconComponent {
     }
 
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId);
-  if (selectedModule) {
-    this.reconService.saveDraft(selectedModule);
+    if (selectedModule) {
+      this.reconService.saveDraft(selectedModule);
+    }
+
+    if (this.model.action !== "MATCH") {
+      const formattedDate = transactionDate.toISOString().split("T")[0];
+      const actionMap: Record<string, string> = {
+        MATCH: "Exception",
+        UNMATCH: "Match",
+      };
+      const status = actionMap[this.model.action] || "Exception";
+
+      this.router.navigate(["users/transactions-lookup"], {
+        queryParams: {
+          moduleTypeId,
+          transactionDate: formattedDate,
+          selectedIds: this.model.transactionIds.join(","),
+          status
+        }
+      });
+      return;
+    }
+
+    this.showInlineTransactions = true;
+    this.fetchTransactionsForManualMatching();
   }
 
-    const formattedDate = transactionDate.toISOString().split('T')[0];
-    const actionMap: Record<string, string> = {
-      MATCH: 'Exception',
-      UNMATCH: 'Match',
-    };
-    const status = actionMap[this.model.action] || 'Exception';
+  onActionChange(): void {
+    this.resetInlineTransactionState();
+    this.showInlineTransactions = false;
+  }
 
-    this.router.navigate(['users/transactions-lookup'], {
-      queryParams: {
-        moduleTypeId,
-        transactionDate: formattedDate,
-        selectedIds: this.model.transactionIds.join(','),
-        status
-      }
+  onLookupContextChanged(): void {
+    this.resetInlineTransactionState();
+    this.showInlineTransactions = false;
+  }
+
+  get hasSelectedTransactions(): boolean {
+    return this.pairedSingleSelections.size > 0;
+  }
+
+  fetchTransactionsForManualMatching(): void {
+    const moduleTypeId = this.step1Form.value.moduleTypeId;
+    const transactionDate: Date = this.step1Form.value.transactionDate;
+
+    if (!moduleTypeId || !transactionDate) {
+      return;
+    }
+
+    const formattedDate = transactionDate.toISOString().split("T")[0];
+    this.isLoadingTransactions = true;
+
+    this.reconService.getTransactionsForManualMatching(formattedDate, moduleTypeId, 0, 200).subscribe({
+      next: (res) => {
+        const content = res?.entity?.content || [];
+        this.transactions = content.map((tx: any) => ({
+          ...tx,
+          amount: tx.tranAmount,
+          selected: false,
+        }));
+        this.restoreSelectedTransactionPairs();
+        this.isLoadingTransactions = false;
+      },
+      error: () => {
+        this.isLoadingTransactions = false;
+      },
     });
+  }
+
+  private restoreSelectedTransactionPairs(): void {
+    this.pairedSingleSelections.clear();
+    this.pendingSingleSelection = null;
+
+    if (!Array.isArray(this.model.transactionIds) || this.model.transactionIds.length === 0) {
+      this.singleTableSelectionInstruction = "";
+      setTimeout(() => this.transactionsTable?.syncSelectionState());
+      return;
+    }
+
+    for (let i = 0; i < this.model.transactionIds.length; i += 2) {
+      const leftId = this.model.transactionIds[i];
+      const rightId = this.model.transactionIds[i + 1];
+      if (leftId != null && rightId != null) {
+        this.pairedSingleSelections.set(leftId, rightId);
+      }
+    }
+
+    this.transactions = this.transactions.map((tx) => ({
+      ...tx,
+      selected: this.isAlreadyPaired(tx.id),
+    }));
+
+    this.updateSingleTableInstruction();
+    setTimeout(() => this.transactionsTable?.syncSelectionState());
+  }
+
+  private resetInlineTransactionState(): void {
+    this.transactions = [];
+    this.pendingSingleSelection = null;
+    this.pairedSingleSelections.clear();
+    this.singleTableSelectionInstruction = "";
+    this.viewedTransaction = null;
+    this.model.transactionIds = [];
+    this.model.transactions = "";
+  }
+
+  isSingleTableCheckboxDisabled = (row: any): boolean => {
+    if (!row) {
+      return false;
+    }
+
+    if (this.isAlreadyPaired(row.id)) {
+      return false;
+    }
+
+    if (!this.pendingSingleSelection) {
+      return false;
+    }
+
+    if (this.pendingSingleSelection.id === row.id) {
+      return false;
+    }
+
+    return this.normalizeSource(row.source) === this.normalizeSource(this.pendingSingleSelection.source);
+  };
+
+  onSingleTableSelectionToggle(event: { row: any; selected: boolean }): void {
+    const { row, selected } = event;
+    const target = this.transactions.find(tx => tx.id === row?.id);
+
+    if (!target) {
+      return;
+    }
+
+    if (!selected) {
+      if (this.pendingSingleSelection?.id === target.id) {
+        this.pendingSingleSelection = null;
+      }
+
+      const partnerId = this.pairedSingleSelections.get(target.id);
+      if (partnerId) {
+        this.pairedSingleSelections.delete(target.id);
+        const partner = this.transactions.find(tx => tx.id === partnerId);
+        if (partner) {
+          partner.selected = false;
+        }
+      } else {
+        for (const [leftId, rightId] of this.pairedSingleSelections.entries()) {
+          if (rightId === target.id) {
+            this.pairedSingleSelections.delete(leftId);
+            const partner = this.transactions.find(tx => tx.id === leftId);
+            if (partner) {
+              partner.selected = false;
+            }
+            break;
+          }
+        }
+      }
+
+      target.selected = false;
+      this.updateSingleTableInstruction();
+      this.syncSelectedTransactions();
+      return;
+    }
+
+    if (!this.pendingSingleSelection) {
+      target.selected = true;
+      this.pendingSingleSelection = target;
+      this.updateSingleTableInstruction();
+      this.syncSelectedTransactions();
+      return;
+    }
+
+    if (this.pendingSingleSelection.id === target.id) {
+      target.selected = true;
+      this.updateSingleTableInstruction();
+      this.syncSelectedTransactions();
+      return;
+    }
+
+    if (this.normalizeSource(target.source) === this.normalizeSource(this.pendingSingleSelection.source)) {
+      target.selected = false;
+      this.transactionsTable?.syncSelectionState();
+      return;
+    }
+
+    const first = this.pendingSingleSelection;
+    const second = target;
+    const sourceTx = this.normalizeSource(first.source) === "SOURCE" ? first : second;
+    const destinationTx = sourceTx.id === first.id ? second : first;
+
+    this.pairedSingleSelections.set(sourceTx.id, destinationTx.id);
+    first.selected = true;
+    second.selected = true;
+    this.pendingSingleSelection = null;
+    this.updateSingleTableInstruction();
+    this.syncSelectedTransactions();
+  }
+
+  onSingleTableSelectionChange(rows: any[]): void {
+    const selectedIds = new Set(rows.map(row => row.id));
+    const currentlySelected = this.transactions.filter(tx => selectedIds.has(tx.id));
+    this.transactions = this.transactions.map(tx => ({
+      ...tx,
+      selected: selectedIds.has(tx.id),
+    }));
+
+    if (this.pendingSingleSelection && !selectedIds.has(this.pendingSingleSelection.id)) {
+      this.pendingSingleSelection = null;
+    }
+
+    for (const [leftId, rightId] of Array.from(this.pairedSingleSelections.entries())) {
+      if (!selectedIds.has(leftId) || !selectedIds.has(rightId)) {
+        this.pairedSingleSelections.delete(leftId);
+      }
+    }
+
+    if (!this.pendingSingleSelection && currentlySelected.length === 1 && !this.isAlreadyPaired(currentlySelected[0].id)) {
+      this.pendingSingleSelection = currentlySelected[0];
+    }
+
+    this.updateSingleTableInstruction();
+    this.syncSelectedTransactions();
+  }
+
+  private syncSelectedTransactions(): void {
+    const pairedIds: number[] = [];
+    const displayStrings: string[] = [];
+
+    for (const [sourceId, destinationId] of this.pairedSingleSelections.entries()) {
+      pairedIds.push(sourceId, destinationId);
+      displayStrings.push(`${sourceId}-${destinationId}`);
+    }
+
+    this.model.transactionIds = pairedIds;
+    this.model.transactions = displayStrings.join(", ");
+    setTimeout(() => this.transactionsTable?.syncSelectionState());
+  }
+
+  private isAlreadyPaired(transactionId: number): boolean {
+    if (this.pairedSingleSelections.has(transactionId)) {
+      return true;
+    }
+
+    return Array.from(this.pairedSingleSelections.values()).includes(transactionId);
+  }
+
+  private normalizeSource(source: any): string {
+    return String(source ?? "").trim().toUpperCase();
+  }
+
+  private updateSingleTableInstruction(): void {
+    if (!this.pendingSingleSelection) {
+      this.singleTableSelectionInstruction = "";
+      return;
+    }
+
+    if (this.normalizeSource(this.pendingSingleSelection.source) === "SOURCE") {
+      this.singleTableSelectionInstruction = "Source record selected. Select the corresponding record from destination.";
+      return;
+    }
+
+    if (this.normalizeSource(this.pendingSingleSelection.source) === "DESTINATION") {
+      this.singleTableSelectionInstruction = "Destination record selected. Select the corresponding record from source.";
+      return;
+    }
+
+    this.singleTableSelectionInstruction = "Select the corresponding record from the opposite source.";
+  }
+
+  openDetail(row: any): void {
+    this.viewedTransaction = row;
+  }
+
+  closeDetail(): void {
+    this.viewedTransaction = null;
   }
 
   private _filterModuleTypes(value: string | LookupItem): LookupItem[] {
@@ -240,6 +547,7 @@ export class InitiateReconComponent {
       moduleTypeId: moduleType.id,
       moduleTypeSearch: this.displayModuleType(moduleType)
     });
+    this.onLookupContextChanged();
   }
   displayModuleType = (item: LookupItem): string => {
     return item?.name || '';

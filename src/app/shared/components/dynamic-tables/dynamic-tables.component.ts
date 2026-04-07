@@ -100,8 +100,11 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() pageIndex = 0;
   @Input() pageSize = 10;
+  @Input() checkboxDisabled: (row: any) => boolean = () => false;
 
   @Output() rowClick = new EventEmitter<any>();
+  @Output() selectionChange = new EventEmitter<any[]>();
+  @Output() selectionToggle = new EventEmitter<{ row: any; selected: boolean }>();
 
   // kept for backward compatibility with non-server-side users
   filteredData: any[] = [];
@@ -602,6 +605,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       rows.forEach(row => this.selection.select(row));
     }
     this.cdr.detectChanges();
+    this.selectionChange.emit(this.selection.selected);
   }
 
   isIndeterminate(): boolean {
@@ -614,5 +618,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     event.stopPropagation();
     this.selection.toggle(row);
     this.cdr.detectChanges();
+    this.selectionToggle.emit({ row, selected: this.selection.isSelected(row) });
+    this.selectionChange.emit(this.selection.selected);
+  }
+
+  syncSelectionState(): void {
+    this.cdr.detectChanges();
+    this.selectionChange.emit(this.selection.selected);
   }
 }

@@ -172,7 +172,7 @@
               <ng-container [ngSwitch]="col.type">
                 <!-- Checkbox -->
                 <ng-container *ngSwitchCase="'checkbox'">
-                  <input type="checkbox" [checked]="selection.isSelected(row)" (click)="toggleRow(row, $event)"
+                  <input type="checkbox" [checked]="selection.isSelected(row)" [disabled]="checkboxDisabled(row)" (click)="toggleRow(row, $event)"
                     class="cursor-pointer accent-[#2A5CAA]" />
                 </ng-container>
                 <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
