@@ -1,4 +1,4 @@
-import { Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import { fromEvent, merge, Subject, timer } from 'rxjs';
 import { throttleTime, takeUntil } from 'rxjs';
 import { AuthService } from 'src/app/core/service/auth.service';
@@ -19,11 +19,10 @@ interface DecodedToken {
 })
 export class SessionTimeout implements OnDestroy {
   private destroy$ = new Subject<void>();
-  private readonly DECISION_BUFFER_MS = 45_000; // 45 seconds
+  private readonly DECISION_BUFFER_MS = 45_000; // 45 seconds before expiry
   private isWatching = false;
 
   constructor(
-    private ngZone: NgZone,
     private tokenStorageService: TokenStorageService,
     private authService: AuthService
   ) {}
@@ -34,7 +33,6 @@ export class SessionTimeout implements OnDestroy {
       return;
     }
 
-    // 🔹 Reset previous lifecycle (CRITICAL FIX)
     this.resetStreams();
 
     let decoded: DecodedToken | null = null;
@@ -42,13 +40,13 @@ export class SessionTimeout implements OnDestroy {
       decoded = this.tokenStorageService.decodeJWT();
     } catch (err) {
       console.error('Failed to decode JWT:', err);
-      this.stopWatchingThenLogout();
+      this.logoutUser();
       return;
     }
 
     if (!decoded?.exp) {
       console.warn('JWT missing expiry claim');
-      this.stopWatchingThenLogout();
+      this.logoutUser();
       return;
     }
 
@@ -56,94 +54,97 @@ export class SessionTimeout implements OnDestroy {
     const expiryTime = decoded.exp * 1000;
     const decisionTime = expiryTime - this.DECISION_BUFFER_MS;
 
+    console.log('Session timeout watching started. Expiry at:', new Date(expiryTime).toLocaleTimeString());
+    console.log('Current time:', new Date(now).toLocaleTimeString(), 'Decision at:', new Date(decisionTime).toLocaleTimeString());
+
     if (expiryTime <= now) {
       console.warn('Token already expired');
-      this.stopWatchingThenLogout();
+      this.logoutUser();
       return;
     }
 
     this.isWatching = true;
 
-    console.log('Session watch started');
-    console.log('Expiry:', new Date(expiryTime).toLocaleTimeString());
-    console.log('Decision at:', new Date(decisionTime).toLocaleTimeString());
-
     let hasActivity = false;
 
-    this.ngZone.runOutsideAngular(() => {
-      // 🔹 Activity tracking
-      merge(
-        fromEvent(document, 'mousemove'),
-        fromEvent(document, 'click'),
-        fromEvent(document, 'keydown'),
-        fromEvent(document, 'scroll')
-      )
-        .pipe(
-          throttleTime(1000),
-          takeUntil(this.destroy$)
-        )
-        .subscribe(() => {
-          hasActivity = true;
-          console.log('User activity detected');
-        });
+    // Track user activity
+    const activitySub = merge(
+      fromEvent(document, 'mousemove'),
+      fromEvent(document, 'click'),
+      fromEvent(document, 'keydown'),
+      fromEvent(document, 'scroll')
+    )
+      .pipe(throttleTime(1000), takeUntil(this.destroy$))
+      .subscribe(() => {
+        hasActivity = true;
+        console.log('User activity detected');
+      });
 
-      const delayMs = Math.max(0, decisionTime - now);
+    const timeUntilDecision = Math.max(0, decisionTime - now);
+    console.log(`Time until decision: ${(timeUntilDecision / 1000).toFixed(1)}s`);
 
-      console.log(`Time until decision: ${(delayMs / 1000).toFixed(1)}s`);
+    // Single timer until T - 45s
+    timer(timeUntilDecision)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        console.log(`Decision time reached. Activity detected: ${hasActivity}`);
+        activitySub.unsubscribe();
+        this.isWatching = false;
+        this.handleDecision(hasActivity);
+      });
 
-      timer(delayMs)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe(() => {
-          console.log(
-            `Decision time reached. Activity detected: ${hasActivity}`
-          );
-
-          this.ngZone.run(() => {
+    // Optional safety: if user returns to tab near expiry
+    fromEvent(document, 'visibilitychange')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          const currentTime = Date.now();
+          if (expiryTime - currentTime <= this.DECISION_BUFFER_MS && this.isWatching) {
+            console.log('User returned near expiry → forcing decision now');
+            activitySub.unsubscribe();
+            this.isWatching = false;
             this.handleDecision(hasActivity);
-          });
-        });
-    });
+          }
+        }
+      });
   }
 
   private handleDecision(hasActivity: boolean): void {
-    // 🔹 Stop current streams before proceeding
-    this.resetStreams();
-    this.isWatching = false;
-
     if (!hasActivity) {
       console.log('No activity detected → logging out');
-      this.authService.logout();
+      this.logoutUser();
       return;
     }
 
     console.log('User active → refreshing token');
-
     this.authService.refreshToken().subscribe({
       next: (res: TokenResponse) => {
-        console.log('Token refresh successful');
-
+        console.log('Token refresh successful, new expiry:', res);
         this.tokenStorageService.saveToken(res.accessToken);
         this.tokenStorageService.saveRefreshToken(res.refreshToken);
 
-        // 🔹 Restart fresh cycle
+        // Start a fresh watch with the new token
         this.startWatch();
       },
       error: (err) => {
         console.error('Token refresh failed:', err);
-        this.authService.logout();
+        this.logoutUser();
       },
     });
   }
 
   public stopWatchingThenLogout(): void {
     console.log('Stopping session watch and logging out');
-    this.resetStreams();
+    this.logoutUser();
+  }
+
+  private logoutUser(): void {
     this.isWatching = false;
+    this.resetStreams();
     this.authService.logout();
   }
 
   private resetStreams(): void {
-    // 🔹 Properly terminate ALL active streams
     this.destroy$.next();
     this.destroy$.complete();
     this.destroy$ = new Subject<void>();

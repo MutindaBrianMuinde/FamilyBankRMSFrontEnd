@@ -69,7 +69,7 @@ export class JwtInterceptor implements HttpInterceptor {
     // }
 
     this.sessionTimeoutService.stopWatchingThenLogout();
-    return throwError(() => new Error("No refresh token available"));
+    return throwError(() => new Error("Logged out due to Inactivity"));
   }
 
   private addTokenHeader(request: HttpRequest<any>, token: any): HttpRequest<any> {
