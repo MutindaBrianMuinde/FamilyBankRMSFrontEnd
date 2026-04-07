@@ -18,8 +18,8 @@ interface DecodedToken {
   providedIn: 'root',
 })
 export class SessionTimeout implements OnDestroy {
-  private readonly destroy$ = new Subject<void>();
-  private readonly DECISION_BUFFER_MS = 45_000; // 45 seconds before expiry
+  private destroy$ = new Subject<void>();
+  private readonly DECISION_BUFFER_MS = 45_000; // 45 seconds
   private isWatching = false;
 
   constructor(
@@ -29,11 +29,13 @@ export class SessionTimeout implements OnDestroy {
   ) {}
 
   startWatch(): void {
-    // Prevent multiple watches from being started
     if (this.isWatching) {
       console.log('Session watch already active');
       return;
     }
+
+    // 🔹 Reset previous lifecycle (CRITICAL FIX)
+    this.resetStreams();
 
     let decoded: DecodedToken | null = null;
     try {
@@ -54,17 +56,6 @@ export class SessionTimeout implements OnDestroy {
     const expiryTime = decoded.exp * 1000;
     const decisionTime = expiryTime - this.DECISION_BUFFER_MS;
 
-    console.log(
-      'Session timeout watching started. Expiry at:',
-      new Date(expiryTime).toLocaleTimeString()
-    );
-    console.log(
-      'Current time:',
-      new Date(now).toLocaleTimeString(),
-      'Decision at:',
-      new Date(decisionTime).toLocaleTimeString()
-    );
-
     if (expiryTime <= now) {
       console.warn('Token already expired');
       this.stopWatchingThenLogout();
@@ -73,12 +64,15 @@ export class SessionTimeout implements OnDestroy {
 
     this.isWatching = true;
 
-    // Activity tracking starts IMMEDIATELY when startWatch() is called
+    console.log('Session watch started');
+    console.log('Expiry:', new Date(expiryTime).toLocaleTimeString());
+    console.log('Decision at:', new Date(decisionTime).toLocaleTimeString());
+
     let hasActivity = false;
 
     this.ngZone.runOutsideAngular(() => {
-      // 🔹 Start tracking activity immediately - lasts until decision time
-      const activitySub = merge(
+      // 🔹 Activity tracking
+      merge(
         fromEvent(document, 'mousemove'),
         fromEvent(document, 'click'),
         fromEvent(document, 'keydown'),
@@ -89,18 +83,13 @@ export class SessionTimeout implements OnDestroy {
           takeUntil(this.destroy$)
         )
         .subscribe(() => {
-          console.log('User activity detected');
           hasActivity = true;
+          console.log('User activity detected');
         });
 
-      const timeUntilDecision = decisionTime - now;
+      const delayMs = Math.max(0, decisionTime - now);
 
-      console.log(
-        `Time until decision: ${(timeUntilDecision / 1000).toFixed(1)}s`
-      );
-
-      // 🔹 Wait until exactly exp-45s (or immediately if already passed), then evaluate and decide
-      const delayMs = Math.max(0, timeUntilDecision);
+      console.log(`Time until decision: ${(delayMs / 1000).toFixed(1)}s`);
 
       timer(delayMs)
         .pipe(takeUntil(this.destroy$))
@@ -108,52 +97,59 @@ export class SessionTimeout implements OnDestroy {
           console.log(
             `Decision time reached. Activity detected: ${hasActivity}`
           );
-          activitySub.unsubscribe();
-          this.isWatching = false;
-          this.ngZone.run(() => this.handleDecision(hasActivity));
+
+          this.ngZone.run(() => {
+            this.handleDecision(hasActivity);
+          });
         });
     });
   }
 
   private handleDecision(hasActivity: boolean): void {
-    // hasActivity = true → user was active from startWatch() until exp-45s
-    // hasActivity = false → user was inactive during this entire period
+    // 🔹 Stop current streams before proceeding
+    this.resetStreams();
+    this.isWatching = false;
 
     if (!hasActivity) {
-      console.log(
-        'No activity detected during watch period, logging out user'
-      );
-      this.stopWatchingThenLogout();
+      console.log('No activity detected → logging out');
+      this.authService.logout();
       return;
     }
 
-    console.log('User was active, refreshing token...');
+    console.log('User active → refreshing token');
 
     this.authService.refreshToken().subscribe({
       next: (res: TokenResponse) => {
-        console.log('Token refresh successful, new expiry:', res);
+        console.log('Token refresh successful');
+
         this.tokenStorageService.saveToken(res.accessToken);
         this.tokenStorageService.saveRefreshToken(res.refreshToken);
 
-        // After successful refresh, restart the watch cycle with new token
+        // 🔹 Restart fresh cycle
         this.startWatch();
       },
       error: (err) => {
         console.error('Token refresh failed:', err);
-        this.stopWatchingThenLogout();
+        this.authService.logout();
       },
     });
   }
 
   public stopWatchingThenLogout(): void {
     console.log('Stopping session watch and logging out');
+    this.resetStreams();
     this.isWatching = false;
-    this.destroy$.next();
     this.authService.logout();
   }
 
-  ngOnDestroy(): void {
+  private resetStreams(): void {
+    // 🔹 Properly terminate ALL active streams
     this.destroy$.next();
     this.destroy$.complete();
+    this.destroy$ = new Subject<void>();
+  }
+
+  ngOnDestroy(): void {
+    this.resetStreams();
   }
 }

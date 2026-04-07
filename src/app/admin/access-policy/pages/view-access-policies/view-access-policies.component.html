@@ -13,7 +13,7 @@
       (search)="searchAccessPolicies($event)"
       [columns]="columns"
       [data]="filteredAccessPolicies"
-      [actions]="actions"
+      [actions]="getActionButtons()"
       [isLoading]="isLoading"
       (add)="addNewAccessPolicy()"
       [pageSize]="pageSize"
