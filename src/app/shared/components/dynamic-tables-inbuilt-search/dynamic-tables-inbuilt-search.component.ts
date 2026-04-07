@@ -224,6 +224,8 @@ export class DynamicTablesInbuiltSearchComponent {
 
   onPermissionCategorySelected(event: any) {
     console.log("onPermissionCategorySelected", event.value);
+    //reset to first page on filter change
+    this.pageIndex = 0;
     this.permissionCategoryChanged.emit(event.value)
   }
 

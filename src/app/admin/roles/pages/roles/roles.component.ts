@@ -12,7 +12,7 @@ import { UserError } from "../../../../shared/data/error";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-import { Observable } from "rxjs";
+import { Observable, takeUntil } from "rxjs";
 import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 import { UserService } from "src/app/data/services/user.service";
 
@@ -57,9 +57,12 @@ export class RolesComponent implements OnInit {
       label: "Delete",
       icon: "delete",
       permission: this.PermissionsReference.DELETE_ROLE,
-      show: (row: any) => row.status == 1,
+      // show: (row: any) => row.status === 1,
       onClick: (row: any) => this.deleteRoleCall(row),
     },
+  ];
+
+  approvalActions: any[] = [
 
     //Approve Role
     {
@@ -74,11 +77,10 @@ export class RolesComponent implements OnInit {
     {
       label: 'Reject',
       icon: 'cancel',
-      permission: this.PermissionsReference.REJECT_ROLE,
+      permission: this.PermissionsReference.APPROVE_ROLE,
       onClick: (row: any) => this.openMakerCheckerDialog(row, "REJECT"),
       show: (row: any) => this.isRowPending(row?.approvalStatus)
-    },
-  ];
+    },]
 
   //Pagination
   pageSize = 10;
@@ -91,7 +93,7 @@ export class RolesComponent implements OnInit {
   lockedRoles: number = 0;
   selectedRoleCard: 'TOTAL' | 'ACTIVE' | 'INACTIVE' = 'TOTAL';
   roleStatus: 'ACTIVE' | 'INACTIVE' | null = null;
-  approvalStatus: 'APPROVED' | 'PENDING' | null = null;
+  approvalStatus: 'APPROVED' | 'PENDING_UPDATE_APPROVAL' | 'PENDING_DELETE_APPROVAL'| 'PENDING_ONBOARDING_APPROVAL' | null = null;
 
   statusCards = [
     {
@@ -119,7 +121,7 @@ export class RolesComponent implements OnInit {
     { label: 'Approved', value: 'APPROVED' },
     { label: 'Pending Creation Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
     { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
-    { label: 'Pending Deletion Approval', value: 'PENDING_DELETION_APPROVAL' },
+    { label: 'Pending Deletion Approval', value: 'PENDING_DELETE_APPROVAL' },
   ]
 
   constructor(
@@ -132,7 +134,7 @@ export class RolesComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.getRoles();
+    this.fetchRoles();
   }
 
   onHeaderButton(id: string) {
@@ -151,22 +153,30 @@ export class RolesComponent implements OnInit {
     this.getRoles();
   }
 
+  fetchRoles(){
+       if (this.approvalStatus === ('PENDING_UPDATE_APPROVAL')) {
+      this.getPendingRoles();
+    } else {
+      this.getRoles();
+    }
+  }
+
   getRoles(searchTerm: string = "") {
     const params = {
       pageNumber: this.pageNumber,
       pageSize: this.pageSize,
     }
     if (searchTerm) params['searchTerm'] = searchTerm;
-    if (this.roleStatus) params['roleStatus'] = this.roleStatus;
+    if (this.roleStatus) params['status'] = this.roleStatus === 'ACTIVE' ? 1 : 0;
     if (this.approvalStatus) params['approvalStatus'] = this.approvalStatus;
 
     this.roleService.getAllRoles(params, true).subscribe(
       (res) => {
-        this.Roles = res.roles;
-
+        this.Roles = res?.roles?.content || [];
+        this.tempRolesAnalytics()
         if (!!this.Roles) {
           this.isLoading = false;
-
+          this.totalDataCount = res?.roles?.totalElements || 0;
           this.dataSource = new MatTableDataSource<any>(this.Roles);
           this.dataSource.paginator = this.paginator;
           this.dataSource.sort = this.sort;
@@ -177,6 +187,44 @@ export class RolesComponent implements OnInit {
       }
     );
   }
+
+    getActionButtons(): any[] {
+    if(this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
+      return [...this.approvalActions]
+    }else {
+      return [...this.actions]
+    }
+  }
+
+  tempRolesAnalytics() {
+    this.totalRoles = this.Roles.length;
+    this.activeRoles = this.Roles.filter(role => role.status === 1).length;
+    this.lockedRoles = this.Roles.filter(role => role.status === 0).length;
+  }
+
+    getPendingRoles(searchTerm?: string) {
+      this.isLoading = true;
+      const params = {
+        pageNumber: this.pageNumber,
+        pageSize: this.pageSize,
+        updateRecordsType: 'ROLE'
+      }
+      if (searchTerm) params['searchTerm'] = searchTerm;
+      if (this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
+      if (this.roleStatus !== null) params['status'] = this.roleStatus;
+  
+      this.userService.searchDrafts(params)
+        .subscribe({
+          next: (res) => {
+            this.isLoading = false;
+            this.Roles = res?.result?.content || [];
+          },
+          error: (err) => {
+            this.isLoading = false;
+            throw err;
+          },
+        });
+    }
 
   hasAccess: boolean;
 
@@ -278,7 +326,7 @@ export class RolesComponent implements OnInit {
         this.roleStatus = 'INACTIVE'
         break;
     }
-    this.getRoles();
+    this.fetchRoles();
   }
 
       openMakerCheckerDialog(row: any, actionType: "APPROVE" | "REJECT") {
@@ -316,11 +364,11 @@ export class RolesComponent implements OnInit {
               this.snackbar.alertError('Rejection reason is required');
               return;
             }
-              apiCall = this.userService.approveUserRolePolicy(params);
+              apiCall = this.userService.makerCheckerApproval(params);
     
               apiCall.subscribe({
                 next: () => {
-                  this.getRoles()
+                  this.fetchRoles()
                   dialogRef.close();
                 },
                 error: (err) => {
@@ -335,13 +383,13 @@ export class RolesComponent implements OnInit {
   pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
     this.pageNumber = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.getRoles();
+    this.fetchRoles();
   }
 
-  filterByStatus(filterBy: 'APPROVED' | 'PENDING' | null) {
+  filterByStatus(filterBy:'APPROVED' | 'PENDING_UPDATE_APPROVAL' | 'PENDING_DELETE_APPROVAL'| 'PENDING_ONBOARDING_APPROVAL' | null) {
     console.log("Filtering by approval status:", filterBy);
     this.approvalStatus = filterBy;
     console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.roleStatus);
-    this.getRoles();
+    this.fetchRoles();
   }
 }

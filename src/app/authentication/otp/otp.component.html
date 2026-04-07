@@ -43,9 +43,9 @@
           <button
             type="button"
             (click)="resendOtp()"
-            [disabled]="loading"
+            [disabled]="loading || resendTimer > 0"
             class="w-full text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline">
-            Resend OTP
+            {{resendText}}
           </button>
         </form>
       </div>
