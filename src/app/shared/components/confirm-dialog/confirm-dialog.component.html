@@ -1,6 +1,7 @@
 <div class="relative bg-white rounded-xl border border-blue-200 w-full flex flex-col">
  <button
   (click)="onCancel()"
+  [disabled]="isLoading"
   class="absolute top-6 right-4 text-gray-400 hover:text-gray-600 transition"
 >
   <mat-icon class="!text-[20px]">close</mat-icon>
@@ -17,6 +18,7 @@
       <button
         type="button"
         (click)="onCancel()"
+        [disabled]="isLoading"
         class="w-32 h-10 text-sm font-medium text-red-400
                border border-red-600 rounded-md
                hover:bg-red-50 transition"
@@ -34,7 +36,8 @@
         }"
         class="w-32 h-10 text-sm font-medium rounded-md transition"
       >
-        {{ isLoading ? 'Saving...' : confirmText }}
+      <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
+        {{ isLoading ? 'Loading...' : confirmText }}
       </button>
     </div>
   </mat-dialog-content>
