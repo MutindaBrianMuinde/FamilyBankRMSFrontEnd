@@ -245,13 +245,15 @@ loadAllStatuses(): void {
 
 
 
-   private mapWithIndex(data: any[]): StatusCondition[] {
-    return (data || []).map((item, index) => ({
-      ...item,
-      index: index + 1,
-      moduleTypeName: this.moduleTypes.find(m => m.id === item.moduleTypeId)?.name || 'Unknown',
-    }));
-  }
+private mapWithIndex(data: any[]): StatusCondition[] {
+  return (data || []).map((item, index) => ({
+    ...item,
+    index: index + 1,
+    moduleTypeName: this.moduleTypes.find(m => m.id === item.moduleTypeId)?.name
+      || item.moduleName   // backend also returns moduleName directly
+      || 'Unknown', _tabStatus: item.status || (item.isActive ? 'ACTIVE' : 'INACTIVE'),
+  }));
+}
 
 
   //tabs switching
@@ -313,52 +315,6 @@ loadAllStatuses(): void {
         this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
     }
   }
-
-
-
-
-//  updateFilteredStatuses(): void {
-//     this.onApprovalStatusFilterChange(this.selectedApprovalStatus);
-//   }
-
-
-// onApprovalStatusFilterChange(statusId: string): void {
-//     this.selectedApprovalStatus = statusId as any;
-//     this.updateColumnsForStatus(this.selectedApprovalStatus);
-
-//     switch (statusId) {
-//       case 'APPROVED':
-//         this.filteredStatuses = [...this.approvedStatuses];
-//         this.activeActions = this.getActiveActions();
-//         break;
-//       case 'PENDING_ACTIVATION':
-//         this.filteredStatuses = [...this.pendingStatuses];
-//         this.activeActions = this.getPendingActions();
-//         break;
-//       case 'REJECTED':
-//         this.filteredStatuses = [...this.rejectedStatuses];
-//         this.activeActions = this.getActiveActions();
-//         break;
-//       default:
-//         this.filteredStatuses = [...this.approvedStatuses];
-//         this.activeActions = this.getActiveActions();
-//     }
-//   }
-
-
-
- 
-
-  // private handleStatusConditionsResponse(res: any[]) {
-  //   this.statusConditions = res.map(condition => ({
-  //     ...condition,
-  //     moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
-  //     conditionsCount: condition.conditions?.length || 0,
-  //     status: condition.status ?? condition.isActive ?? true,
-  //   }));
-  //   this.originalData = [...this.statusConditions];
-  //   this.isLoading = false;
-  // }
 
 
   private handleError(err: any) {
@@ -446,10 +402,10 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
         if (!result) return;
 
        const data = this.mapWithIndex(result.data);
-        this.activeStatuses   = data.filter((d: any) => d.status === 'ACTIVE');
-        this.pendingStatuses  = data.filter((d: any) => d.status === 'PENDING_ACTIVATION');
-        this.inactiveStatuses = data.filter((d: any) => d.status === 'INACTIVE');
-        this.rejectedStatuses = data.filter((d: any) => d.status === 'REJECTED');
+        this.activeStatuses   = data.filter((d: any) => d._tabStatus === 'ACTIVE');
+        this.pendingStatuses  = data.filter((d: any) => d._tabStatus === 'PENDING_ACTIVATION');
+        this.inactiveStatuses = data.filter((d: any) => d._tabStatus === 'INACTIVE');
+        this.rejectedStatuses = data.filter((d: any) => d._tabStatus === 'REJECTED');
         this.syncTab();
         this.isLoading = false;
       },

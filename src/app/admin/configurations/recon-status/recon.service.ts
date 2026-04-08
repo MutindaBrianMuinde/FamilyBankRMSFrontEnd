@@ -456,7 +456,7 @@ getReconStatusByModuleType(
       .set('action', action)
       .set('moduleTypeId', moduleTypeId);
 
-    return this.http.post<any>(`${this.reconStatusUrl}/review`, null, { params });
+    return this.http.put<any>(`${this.reconStatusUrl}/review`, null, { params });
   }
 
 getReconStatusByApprovalStatus(
