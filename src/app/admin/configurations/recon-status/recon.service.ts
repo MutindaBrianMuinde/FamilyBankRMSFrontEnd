@@ -209,33 +209,33 @@ export class ReconService {
   //   );
   // }
 
-deleteStatusCondition(id: number, moduleTypeId: number): Observable<void> {
-  console.log('Deleting status condition ID:', id);
+  deleteStatusCondition(id: number, moduleTypeId: number): Observable<void> {
+    console.log('Deleting status condition ID:', id);
 
-  return this.http.delete<void>(
-    `${this.reconStatusUrl}/permanent-delete`,
-    { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }
-  );
-}
+    return this.http.delete<void>(
+      `${this.reconStatusUrl}/permanent-delete`,
+      { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }
+    );
+  }
 
-deleteStatus(id: number, moduleTypeId: number): Observable<void> {
-  console.log('Soft deleting status condition ID:', id);
+  deleteStatus(id: number, moduleTypeId: number): Observable<void> {
+    console.log('Soft deleting status condition ID:', id);
 
-  return this.http.put<void>(
-    `${this.reconStatusUrl}/soft-delete`,
-    null,                          
-    { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }  
-  );
-}
+    return this.http.put<void>(
+      `${this.reconStatusUrl}/soft-delete`,
+      null,
+      { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }
+    );
+  }
 
-restoreStatus(id: number, moduleTypeId: number): Observable<void> {
-  console.log('Restoring status condition ID:', id);
+  restoreStatus(id: number, moduleTypeId: number): Observable<void> {
+    console.log('Restoring status condition ID:', id);
 
-  return this.http.put<void>(
-    `${this.reconStatusUrl}/restore`, null,
-    { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }
-  );
-}
+    return this.http.put<void>(
+      `${this.reconStatusUrl}/restore`, null,
+      { params: { id: id.toString(), moduleTypeId: moduleTypeId.toString() } }
+    );
+  }
 
 
   getReconsByModuleType(page: number, size: number, moduleTypeId: number): Observable<any[]> {
@@ -255,20 +255,20 @@ restoreStatus(id: number, moduleTypeId: number): Observable<void> {
 
 
   getAllRecons(page: number, size: number): Observable<any[]> {
-  const params = new HttpParams()
-    .set('page', page.toString())
-    .set('size', size.toString());
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
 
-  return this.http.get<any>(
-    `${environment.apiUrl}/api/v1/recon-management/recon-mgt-records`, { params }
-  ).pipe(
-    map(res => {
-      console.log('Get all recons response:', res);
-      const data = res.payload || res.entity?.data || res.data || [];
-      return Array.isArray(data) ? data : [];
-    })
-  );
-}
+    return this.http.get<any>(
+      `${environment.apiUrl}/api/v1/recon-management/recon-mgt-records`, { params }
+    ).pipe(
+      map(res => {
+        console.log('Get all recons response:', res);
+        const data = res.payload || res.entity?.data || res.data || [];
+        return Array.isArray(data) ? data : [];
+      })
+    );
+  }
 
 
   getAllModuleTypes(
@@ -288,11 +288,11 @@ restoreStatus(id: number, moduleTypeId: number): Observable<void> {
         const data = response.result?.data || response.data || [];
         return Array.isArray(data)
           ? data.filter(item => item.status === true)
-          .map(item => ({
-            id: item.id,
-            name: item.moduleName || item.name,
-            glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount
-          }))
+            .map(item => ({
+              id: item.id,
+              name: item.moduleName || item.name,
+              glNumberMatchWithStatementAccount: item.glNumberMatchWithStatementAccount
+            }))
           : [];
       }),
       catchError(error => {
@@ -440,6 +440,34 @@ restoreStatus(id: number, moduleTypeId: number): Observable<void> {
   //download A SINGLE RECORD FROM DB
 
 
+
+
+
+  //maker-checker
+
+  reviewReconStatus(id: number, action: 'Approve' | 'Reject', moduleTypeId: number): Observable<any> {
+    const params = new HttpParams()
+      .set('id', id)
+      .set('action', action)
+      .set('moduleTypeId', moduleTypeId);
+
+    return this.http.post<any>(`${this.reconStatusUrl}/review`, null, { params });
+  }
+
+  getReconStatusByApprovalStatus(
+    status: 'APPROVED' | 'PENDING_ACTIVATION' | 'REJECTED',
+    page = 0,
+    size = 1000
+  ): Observable<any> {
+    const params = new HttpParams()
+      .set('page', page)
+      .set('size', size)
+      .set('status', status);
+
+    return this.http.get<any>(`${this.reconStatusUrl}/all`, { params }).pipe(
+      map(response => response?.result?.data || response?.result || [])
+    );
+  }
 
   downloadDatabaseFile(sourceLocationId: number, dateStr: string): Observable<any> {
     const params = new HttpParams()
