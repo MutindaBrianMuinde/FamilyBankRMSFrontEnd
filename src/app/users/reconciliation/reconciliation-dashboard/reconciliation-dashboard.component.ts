@@ -1805,13 +1805,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       direction: 'desc',
       moduleTypeId: this.pendingViewState?.moduleTypeId,
       searchValue: searchTerm?.trim()?.toLowerCase(),
+      status: true,
     }
 
 
     this.configService.searchAllGlmaintenance(params).subscribe({
         next: (result) => {
           console.log("GL SEARCH",result.data)
-          this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId)
+          this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId && gl?.status === true)
           this.isLoading = false
         },
         error: (err) => {
