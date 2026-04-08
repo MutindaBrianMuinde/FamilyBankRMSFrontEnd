@@ -10,6 +10,7 @@ import { ViewReconStatusComponent } from "../view-recon-status/view-recon-status
 import { Subject, Observable } from "rxjs";
 import { debounceTime, distinctUntilChanged, switchMap } from "rxjs/operators";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
 
 interface ModuleType {
   id: number;
@@ -160,21 +161,32 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
     return this.moduleTypeHandler.moduleTypeOptions;
   }
 
-  loadStatusConditions(moduleTypeId: number | null = null): void {
+
+
+    loadAllStatuses(): void {
     this.isLoading = true;
-    this.selectedModuleTypeId = moduleTypeId;
-    if (moduleTypeId === null) {
-      this.reconService.getAllStatusConditions(0, 1000).subscribe({
-        next: (res) => this.handleStatusConditionsResponse(res),
-        error: (err) => this.handleError(err),
+
+    this.reconService.getReconStatusByApprovalStatus('APPROVED', 0, 1000, this.selectedModuleTypeId ?? undefined)
+      .subscribe(res => {
+        this.approvedStatuses = this.mapWithIndex(res);
+        this.updateFilteredStatuses();
       });
-    } else {
-      this.reconService.getReconStatusByModuleType(0, 10, moduleTypeId).subscribe({
-        next: (res) => this.handleStatusConditionsResponse(res),
-        error: (err) => this.handleError(err),
+
+    this.reconService.getReconStatusByApprovalStatus('PENDING_ACTIVATION', 0, 1000, this.selectedModuleTypeId ?? undefined)
+      .subscribe(res => {
+        this.pendingStatuses = this.mapWithIndex(res);
+        this.updateFilteredStatuses();
       });
-    }
+
+    this.reconService.getReconStatusByApprovalStatus('REJECTED', 0, 1000, this.selectedModuleTypeId ?? undefined)
+      .subscribe(res => {
+        this.rejectedStatuses = this.mapWithIndex(res);
+        this.updateFilteredStatuses();
+        this.isLoading = false;
+      });
   }
+
+ 
 
   private handleStatusConditionsResponse(res: any[]) {
     this.statusConditions = res.map(condition => ({
@@ -194,7 +206,8 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   }
 
   onModuleTypeFilterChange(moduleTypeId: number | null): void {
-    this.loadStatusConditions(moduleTypeId);
+    this.selectedModuleTypeId = moduleTypeId;
+    this.loadAllStatuses();
   }
 
 
