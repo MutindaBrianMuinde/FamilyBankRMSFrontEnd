@@ -19,6 +19,7 @@ import { TransferPointService } from "src/app/shared/services/transfer-point.ser
 import { getCookie } from "../recon-main-dashboard/recon-main-dashboard/globalFxn";
 import { AccessControlService } from "src/app/data/services/_AccessControlService.service";
 import { SessionTimeout } from "src/app/authservices/session-timeout-service/session-timeout";
+import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 @Component({
   selector: "app-sidebar",
   templateUrl: "./sidebar.component.html",
@@ -58,6 +59,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     private router: Router,
     private tokenStorageService: TokenStorageService,
     private accessControlService: AccessControlService,
+    private inactivityService: Inactivity,
     private snackbar: SnackbarService,
     private transferPointManService: TransferPointService
   ) {
@@ -304,8 +306,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   logout(): void {
-    this.sessionTimeoutService.stopWatchingThenLogout();
-    // this.authService.logout();
+    this.inactivityService.performLogout('Manual_Logout');
   }
 
   downloadUserGuide(): void {
