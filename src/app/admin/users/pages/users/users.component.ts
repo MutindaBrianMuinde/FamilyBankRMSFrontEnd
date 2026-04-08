@@ -109,10 +109,11 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
   columns = [
     { label: "#", field: "index" },
-    { label: "User", field: "user" },
-    { label: "Email", field: "email", width: "14ch" },
+    { label: "User", field: "user", width: "20ch" },
+    { label: "Email", field: "email",},
     { label: "Role", field: "roleName" },
     { label: "Status", field: "status", type: "badge" },
+    // {label: "Approval Status", field: "approvalStatus", type: "badge"}
   ];
 
   isRowPending(approvalStatus: string): boolean {
