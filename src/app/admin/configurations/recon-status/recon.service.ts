@@ -182,21 +182,23 @@ export class ReconService {
     const payload = { ...data, id: id };
     return this.http.put<StatusCondition>(`${this.reconStatusUrl}/update`, payload);
   }
-  getReconStatusByModuleType(page: number, size: number, moduleTypeId: number): Observable<StatusCondition[]> {
-    const params = new HttpParams()
-      .set('page', page.toString())
-      .set('size', size.toString())
-      .set('moduleTypeId', moduleTypeId.toString());
+  
+getReconStatusByModuleType(
+  page = 0,
+  size = 1000,
+  moduleTypeId: number,
+  status: string
+): Observable<any> {
+  const params = new HttpParams()
+    .set('page', page)
+    .set('size', size)
+    .set('moduleTypeId', moduleTypeId)
+    .set('status', status);
 
-    return this.http.get<any>(`${this.reconStatusUrl}/fetch-by-module-type`, { params }).pipe(
-      map(res => {
-        console.log('Get by module type response:', res);
-        // Match the structure from your actual API response
-        const data = res.entity?.data || res.data || res.result?.data || [];
-        return Array.isArray(data) ? data : [];
-      })
-    );
-  }
+  return this.http.get<any>(`${this.reconStatusUrl}/fetch-by-module-type`, { params }).pipe(
+    map(response => response?.result?.data || response?.result || [])
+  );
+}
 
   //soft delete
   // deleteStatusCondition(id: number): Observable<void> {
@@ -454,20 +456,20 @@ export class ReconService {
     return this.http.post<any>(`${this.reconStatusUrl}/review`, null, { params });
   }
 
-  getReconStatusByApprovalStatus(
-    status: 'APPROVED' | 'PENDING_ACTIVATION' | 'REJECTED',
-    page = 0,
-    size = 1000
-  ): Observable<any> {
-    const params = new HttpParams()
-      .set('page', page)
-      .set('size', size)
-      .set('status', status);
+getReconStatusByApprovalStatus(
+  status: string,
+  page = 0,
+  size = 1000
+): Observable<any> {
+  const params = new HttpParams()
+    .set('page', page)
+    .set('size', size)
+    .set('status', status);
 
-    return this.http.get<any>(`${this.reconStatusUrl}/all`, { params }).pipe(
-      map(response => response?.result?.data || response?.result || [])
-    );
-  }
+  return this.http.get<any>(`${this.reconStatusUrl}/all`, { params }).pipe(
+    map(response => response?.result?.data || response?.result || [])
+  );
+}
 
   downloadDatabaseFile(sourceLocationId: number, dateStr: string): Observable<any> {
     const params = new HttpParams()

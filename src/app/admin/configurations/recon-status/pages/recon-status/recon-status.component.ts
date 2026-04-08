@@ -17,6 +17,9 @@ interface ModuleType {
   name: string;
 }
 
+type ApprovalTab = 'ACTIVE' | 'PENDING_ACTIVATION' | 'INACTIVE' | 'REJECTED';
+
+
 @Component({
   selector: 'app-recon-status',
   templateUrl: './recon-status.component.html',
@@ -28,43 +31,54 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   private searchSubject = new Subject<string>();
 
 
-  approvedStatuses: StatusCondition[] = [];
+  // Four buckets matching backend statuses
+  activeStatuses: StatusCondition[]  = [];
   pendingStatuses: StatusCondition[] = [];
+  inactiveStatuses: StatusCondition[] = [];
   rejectedStatuses: StatusCondition[] = [];
   filteredStatuses: StatusCondition[] = [];
 
 
-  selectedApprovalStatus: 'APPROVED' | 'PENDING_ACTIVATION' | 'REJECTED' = 'PENDING_ACTIVATION';
-
-
-   approvalStatusOptions = [
-    { id: 'APPROVED',            name: 'APPROVED' },
-    { id: 'PENDING_ACTIVATION',  name: 'PENDING' },
-    { id: 'REJECTED',            name: 'REJECTED' },
-  ];
+  // selectedApprovalStatus: 'APPROVED' | 'PENDING_ACTIVATION' | 'REJECTED' = 'PENDING_ACTIVATION';
+    selectedApprovalStatus: ApprovalTab = 'PENDING_ACTIVATION';
 
 
 
-   statusCards = [
+  //  approvalStatusOptions = [
+  //   { id: 'APPROVED',            name: 'APPROVED' },
+  //   { id: 'PENDING_ACTIVATION',  name: 'PENDING' },
+  //   { id: 'REJECTED',            name: 'REJECTED' },
+  // ];
+
+
+
+ statusCards = [
     {
-      key: 'APPROVED',
-      title: 'Approved Statuses',
-      count: () => this.approvedStatuses.length,
+      key: 'ACTIVE',
+      title: 'Active',
+      count: () => this.activeStatuses.length,
       icon: 'approved.svg',
     },
     {
       key: 'PENDING_ACTIVATION',
-      title: 'Pending Approval',
+      title: 'Pending',
       count: () => this.pendingStatuses.length,
       icon: 'pending.svg',
     },
     {
+      key: 'INACTIVE',
+      title: 'Inactive',
+      count: () => this.inactiveStatuses.length,
+      icon: 'pending.svg',
+    },
+    {
       key: 'REJECTED',
-      title: 'Rejected Statuses',
+      title: 'Rejected',
       count: () => this.rejectedStatuses.length,
       icon: 'rejected.svg',
     },
   ];
+
 
 
   selectedModuleTypeId: number | null = null;
@@ -201,27 +215,34 @@ private readonly baseColumns = [
 
 
 loadAllStatuses(): void {
-  this.isLoading = true;
+    this.isLoading = true;
 
-  this.reconService.getReconStatusByApprovalStatus('APPROVED', 0, 1000)
-    .subscribe(res => {
-      this.approvedStatuses = this.mapWithIndex(res);
-      this.updateFilteredStatuses();
+    const fetch = (status: string) => this.selectedModuleTypeId
+      ? this.reconService.getReconStatusByModuleType(0, 1000, this.selectedModuleTypeId, status)
+      : this.reconService.getReconStatusByApprovalStatus(status, 0, 1000);
+
+    fetch('ACTIVE').subscribe(res => {
+      this.activeStatuses = this.mapWithIndex(res);
+      this.syncTab();
     });
 
-  this.reconService.getReconStatusByApprovalStatus('PENDING_ACTIVATION', 0, 1000)
-    .subscribe(res => {
+    fetch('PENDING_ACTIVATION').subscribe(res => {
       this.pendingStatuses = this.mapWithIndex(res);
-      this.updateFilteredStatuses();
+      this.syncTab();
     });
 
-  this.reconService.getReconStatusByApprovalStatus('REJECTED', 0, 1000)
-    .subscribe(res => {
+    fetch('INACTIVE').subscribe(res => {
+      this.inactiveStatuses = this.mapWithIndex(res);
+      this.syncTab();
+    });
+
+    fetch('REJECTED').subscribe(res => {
       this.rejectedStatuses = this.mapWithIndex(res);
-      this.updateFilteredStatuses();
+      this.syncTab();
       this.isLoading = false;
     });
-}
+  }
+
 
 
    private mapWithIndex(data: any[]): StatusCondition[] {
@@ -232,6 +253,12 @@ loadAllStatuses(): void {
     }));
   }
 
+
+  //tabs switching
+    // syncTab is only called internally after data loads — never changes selectedApprovalStatus
+  private syncTab(): void {
+    this.applyTab(this.selectedApprovalStatus);
+  }
 
  updateFilteredStatuses(): void {
     this.onApprovalStatusFilterChange(this.selectedApprovalStatus);
