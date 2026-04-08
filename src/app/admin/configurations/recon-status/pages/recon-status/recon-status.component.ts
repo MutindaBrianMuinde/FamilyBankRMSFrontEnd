@@ -25,6 +25,7 @@ interface ModuleType {
 export class ReconStatusComponent implements OnInit, OnDestroy {
   protected readonly PermissionsReference = PermissionsReference;
   private searchSubject = new Subject<string>();
+
   statusConditions: StatusCondition[] = [];
   originalData: StatusCondition[] = [];
   selectedModuleTypeId: number | null = null;
@@ -195,6 +196,54 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   onModuleTypeFilterChange(moduleTypeId: number | null): void {
     this.loadStatusConditions(moduleTypeId);
   }
+
+
+
+openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): void {
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: '1000px',
+      maxWidth: '90vw',
+      panelClass: 'app-maker-checker-dialog',
+      data: {
+        title: actionType === 'APPROVE' ? 'Approve Status Condition' : 'Reject Status Condition',
+        subtitle: 'Review details before confirming action',
+        status: row.status,
+        preSelectedAction: actionType,
+        fields: [
+          { label: 'Status Name',  value: row.statusName },
+          { label: 'Module Type',  value: row.moduleTypeName },
+          { label: 'Priority',     value: row.priority },
+        ],
+        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+          // Map to backend expected values
+          const action = decision === 'APPROVE' ? 'Approve' : 'Reject';
+
+          if (decision === 'REJECT' && !reason?.trim()) {
+            this.notificationService.alertError('Rejection reason is required');
+            return;
+          }
+
+          this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId).subscribe({
+            next: () => {
+              this.notificationService.alertSuccess(
+                `Status "${row.statusName}" ${decision.toLowerCase()}d successfully`
+              );
+              this.selectedApprovalStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+              this.loadAllStatuses();
+              dialogRef.close();
+            },
+            error: err => {
+              this.notificationService.alertError(
+                err.error?.message || `Failed to ${decision.toLowerCase()} status`
+              );
+            },
+          });
+        },
+      },
+    });
+  }
+
 
   refresh(): void {
     this.loadStatusConditions();
