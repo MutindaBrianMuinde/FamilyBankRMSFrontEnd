@@ -34,6 +34,8 @@ export class HttumRecordsComponent implements OnInit {
   ];
 
   selectedStatus: string = '';
+  currentPage = 0;
+  pageSize = 10;
 
   httumDataMap: Record<HttumStatus, any[]> = {
     Pending: [],
@@ -199,8 +201,8 @@ export class HttumRecordsComponent implements OnInit {
     this.isLoading = true;
 
     const params = new HttpParams()
-      .set("page", 0)
-      .set("size", 10)
+      .set("page", this.currentPage.toString())
+      .set("size", this.pageSize.toString())
       .set('moduleName', this.dateForm.value.moduleName)
       .set('date', this.dateForm.value.date)
       .set('status', status);
@@ -253,6 +255,12 @@ export class HttumRecordsComponent implements OnInit {
     }
   }
 
+  onPageChange(event: { pageIndex: number, pageSize: number }): void {
+    this.currentPage = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.loadHTTUMByStatus(this.selectedStatus);
+  }
+
   getModules(): void {
     this.isLoading = true;
 
@@ -296,6 +304,8 @@ export class HttumRecordsComponent implements OnInit {
   }
 
   updateSearch(event:any[],status){
+    this.currentPage = event[0];
+    this.pageSize = event[1];
     this.searchGen(event[0], event[1], event[2], status)
   }
 

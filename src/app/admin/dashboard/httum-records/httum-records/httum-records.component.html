@@ -87,6 +87,7 @@
             [data]="currentData"
             [actions]="action"
             [isLoading]="isLoading"
+            (pageChange)="onPageChange($event)"
             (statusChanged)="onStatusChange($event)"
             (search)="updateSearch($event, selectedStatus)"
             (triggerAnalytics)="loadHTTUMByStatus(selectedStatus)">

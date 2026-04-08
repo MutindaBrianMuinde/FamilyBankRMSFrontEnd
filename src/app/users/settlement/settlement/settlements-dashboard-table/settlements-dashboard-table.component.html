@@ -26,7 +26,7 @@
   </div>
 
   <!-- Source Filter -->
-  <div class="relative w-full max-w-[300px]" *ngIf="showModuleTypeFilter">
+  <!-- <div class="relative w-full max-w-[300px]" *ngIf="showModuleTypeFilter">
     <div class="relative flex items-center">
       <input
         type="text"
@@ -62,7 +62,7 @@
         {{ mod.name }}
       </mat-option>
     </mat-autocomplete>
-  </div>
+  </div> -->
 
 </div>
 
@@ -256,27 +256,39 @@
   </div>
 
   <!-- Pagination Footer -->
-  <div class="flex items-center justify-between px-4 py-3 text-sm border-t border-gray-300">
-    <span class="text-gray-500">
-      Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
-    </span>
+  <div
+    class="flex items-center justify-between w-full px-4 py-3 text-sm border-t border-gray-300">
+    <div class="flex-1">
+      <span class="text-gray-500">
+        Showing {{ pageStart }}–{{ pageEnd }} of {{ totalElements }}
+      </span>
+    </div>
 
-    <div class="flex items-center gap-1">
-      <button
-        (click)="prevPage()"
-        [disabled]="pageIndex === 0"
-        class="px-3 py-1 text-[#2a5caa] border rounded-md disabled:opacity-40">
-        ‹
-      </button>
+    <!-- Right side: Items per page + Navigation arrows -->
+    <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
+      <div class="flex items-center gap-2 text-gray-500">
+        <span class="whitespace-nowrap">Items per page:</span>
+        <mat-select [(ngModel)]="pageSize" (selectionChange)="onPageSizeChange()"
+          class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
+          style="font-family: Inter, Helvetica, Arial, sans-serif"
+          panelClass="custom-mat-select-panel">
+          <mat-option *ngFor="let size of rowsPerPageOptions" [value]="size">{{ size }}</mat-option>
+        </mat-select>
+      </div>
 
-      <span class="px-3 py-1 font-medium">{{ pageIndex + 1 }}</span>
-
-      <button
-        (click)="nextPage()"
-        [disabled]="pageIndex >= totalPages - 1"
-        class="px-3 py-1 text-[#2a5caa] border rounded-md disabled:opacity-40">
-        ›
-      </button>
+      <div class="flex items-center gap-1">
+        <button (click)="prevPage()" [disabled]="pageIndex === 0"
+          class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+          ‹
+        </button>
+        <span class="px-3 py-1 border border-gray-300 rounded-md text-[#2a5caa] bg-gray-50 font-medium">
+          {{ pageIndex + 1 }}
+        </span>
+        <button (click)="nextPage()" [disabled]="pageIndex === totalPages - 1"
+          class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+          ›
+        </button>
+      </div>
     </div>
   </div>
 </div>

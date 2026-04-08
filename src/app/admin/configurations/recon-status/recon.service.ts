@@ -254,6 +254,22 @@ restoreStatus(id: number, moduleTypeId: number): Observable<void> {
   }
 
 
+  getAllRecons(page: number, size: number): Observable<any[]> {
+  const params = new HttpParams()
+    .set('page', page.toString())
+    .set('size', size.toString());
+
+  return this.http.get<any>(
+    `${environment.apiUrl}/api/v1/recon-management/recon-mgt-records`, { params }
+  ).pipe(
+    map(res => {
+      console.log('Get all recons response:', res);
+      const data = res.payload || res.entity?.data || res.data || [];
+      return Array.isArray(data) ? data : [];
+    })
+  );
+}
+
 
   getAllModuleTypes(
     page: number = 0,

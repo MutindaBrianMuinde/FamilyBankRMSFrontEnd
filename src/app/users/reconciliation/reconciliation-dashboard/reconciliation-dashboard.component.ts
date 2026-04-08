@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { NavigationExtras, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { Location } from '@angular/common';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { firstValueFrom, takeUntil } from 'rxjs';
+import { firstValueFrom, take, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -17,7 +17,9 @@ import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { ReconDashboardTableComponent } from '../recon-dashboard-table/recon-dashboard-table.component';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { VarianceProfileComponent } from '../variance-profile/variance-profile.component';
+import { AccessControlService } from 'src/app/data/services/_AccessControlService.service';
 
+const Permissions = PermissionsReference;
 interface Card {
   title: string;
   subTitle: string;
@@ -236,7 +238,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
   private readonly moduleCards: Record<string, () => Card[]> = {
     default: () => [
-      { title: 'Total Transactions', subTitle: 'Generate All Transactions Records Excel', count: this.allRecords, icon: 'accounts_icon.svg' },
+      { ...this.getTotalCardDefinition(), count: this.allRecords, icon: 'accounts_icon.svg' },
       { title: 'Matched', subTitle: 'Generate Match Transactions Records Excel', count: this.matchedRecords, icon: 'accounts_icon.svg' },
       { title: 'Exceptions', subTitle: 'Generate Exception Transaction Records Excel', count: this.mismatchRecords, icon: 'accounts_icon.svg' },
       { title: 'Manual Matches', subTitle: 'Generate Manual Match Transactions Records Excel', count: this.manualRecords, icon: 'accounts_icon.svg' },
@@ -273,6 +275,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     private _datePipe: DatePipe,
     private changeDetector: ChangeDetectorRef,
     private location: Location,
+    private accessControlService: AccessControlService,
   ) {
     super();
   }
@@ -902,7 +905,6 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
-
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -1078,8 +1080,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   private buildCardsFromAnalytics(): void {
     const breakdown = this.latestStatusBreakdown || {};
     const totalCard = {
-      title: 'Total Transactions',
-      subTitle: 'Generate All Transactions Records Excel',
+      ...this.getTotalCardDefinition(),
       count: this.allRecords,
       icon: 'accounts_icon.svg',
       statusKey: 'All'
@@ -1129,8 +1130,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     const breakdown = this.latestStatusBreakdown || {};
 
     const totalCard = {
-      title: 'Total Transactions',
-      subTitle: 'Generate All Transactions Records Excel',
+      ...this.getTotalCardDefinition(),
       count: this.allRecords,
       icon: 'accounts_icon.svg',
       statusKey: 'All'
@@ -1175,8 +1175,38 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   onPageChange(event: { pageIndex: number, pageSize: number }): void {
     this.currentPage = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.getTransactionsByStatus(this.activeTab);
-    this.getHTTUMByFlag(this.activeTab);
+
+    // For multi-GL mode, keep the table input and fetch size aligned.
+    if (this.moduleMode !== 'single-gl') {
+      this.size = event.pageSize;
+    }
+
+    if (this.moduleMode === 'single-gl') {
+      this.fetchDataForCurrentTab();
+    } else {
+      this.getMultiGLData();
+    }
+  }
+
+  private async fetchDataForCurrentTab(): Promise<void> {
+    const hasSource = !!this.selectedSource;
+    const hasSearchValue = !!this.currentSearchValue?.trim();
+
+    if (hasSource) {
+      if (hasSearchValue) {
+        this.searchGen(this.currentPage, this.pageSize, this.currentSearchValue, this.activeTab);
+      } else {
+        await this.getTransactionsBySource(this.activeTab);
+      }
+    } else {
+      if (this.activeTab.includes('Pending Verification')) {
+        await this.getHTTUMByFlag(this.activeTab);
+      } else if (this.activeTab.includes('Upload File')) {
+        await this.getHTTUMByFlag(this.activeTab);
+      } else {
+        await this.getTransactionsByStatus(this.activeTab);
+      }
+    }
   }
 
   handleCardClick(card: Card): void {
@@ -1197,6 +1227,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
+      disableClose: true,
       data: {
         title: `Generate ${status} Transaction Records Excel`,
         message: `Are you sure you want to generate excel report?`,
@@ -1205,38 +1236,41 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        let params = new HttpParams()
-          .set("date", this.selectedProcessingDate)
-          .set("moduleId", this.selectedModuleTypeId)
-          .set("status", status)
-        params = this.appendSessionParam(params)
-        params = this.appendglMaintenanceId(params)
+    dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+      this.isLoading = true;
+      let params = new HttpParams()
+        .set("date", this.selectedProcessingDate)
+        .set("moduleId", this.selectedModuleTypeId)
+        .set("status", status)
+      params = this.appendSessionParam(params)
+      params = this.appendglMaintenanceId(params)
 
-        this.reconService.generateExcelReport(params).subscribe({
-          next: (res) => {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            const blob: any = new Blob([res.data], {
-              type: "octet/stream",
-            });
-            const url = window.URL.createObjectURL(blob);
-            a.href = url;
-            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-            this.snackbar.showNotification(
-              "Report generated successfully",
-              "snackbar-success"
-            );
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            this.snackbar.alertError("Excel File could not be generated");
-          }
-        });
-      }
+      this.reconService.generateExcelReport(params).subscribe({
+        next: (res) => {
+          const a = document.createElement("a");
+          document.body.appendChild(a);
+          const blob: any = new Blob([res.data], {
+            type: "octet/stream",
+          });
+          const url = window.URL.createObjectURL(blob);
+          a.href = url;
+          a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(url);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.showNotification(
+            "Report generated successfully",
+            "snackbar-success"
+          );
+        },
+        error: (err) => {
+          console.error('Delete failed:', err);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.alertError("Excel File could not be generated");
+        }
+      });
     });
   }
 
@@ -1244,6 +1278,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
+      disableClose: true,
       data: {
         title: `Generate Summary Transaction Records Excel`,
         message: `Are you sure you want to generate excel report?`,
@@ -1252,11 +1287,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        const params = new HttpParams()
+    dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+      this.isLoading = true;
+      let params = new HttpParams()
           .set("reconDate", this.selectedProcessingDate)
           .set("moduleTypeId", this.selectedModuleTypeId)
+
+        params = this.appendSessionParam(params);
         console.log("Parameters for Excel report generation:", params);
         this.reconService.generateSummaryExcelReport(params).subscribe({
           next: (res) => {
@@ -1270,14 +1307,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
             a.click();
             window.URL.revokeObjectURL(url);
+            this.isLoading = false;
+            dialogRef.close(true);
             this.snackbar.showNotification("Report generated successfully", "snackbar-success");
           },
           error: (err) => {
             console.error('Delete failed:', err);
+            this.isLoading = false;
+            dialogRef.close(true);
             this.snackbar.alertError("Excel File could not be generated");
           }
         });
-      }
     });
   }
 
@@ -1316,6 +1356,16 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     this.distributeCards();
   }
 
+  private getTotalCardDefinition(): Pick<Card, 'title' | 'subTitle'> {
+    const isFloat = this.selectedReconType === 'Float';
+    return {
+      title: isFloat ? 'Summary' : 'Total Transactions',
+      subTitle: isFloat
+        ? 'Generate Summary Transactions Records Excel'
+        : 'Generate All Transactions Records Excel'
+    };
+  }
+
   setTabs(moduleType: string): void {
     this.activeTab = this.allStatusTabs[0];
     this.updateColumns();
@@ -1350,13 +1400,13 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
           }
         }
 
-        // Add variance check if enabled
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ?
+        // Add variance check if enabled && user has access
+        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE,this.selectedModuleType.id)) ?
           ['Variance', ...tabs] : tabs;
 
       } else {
         // Multi-gl mode
-        this.allStatusTabs = this.selectedModuleType.varianceCheck ?
+        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE,this.selectedModuleType.id)) ?
           ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
     }
@@ -1509,6 +1559,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.error('Error loading modules', err);
+          const message = err?.error?.message || err?.message;
+          this.snackbar.alertError(message);
           this.isLoading = false;
         }
       });
@@ -1521,6 +1573,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   searchGen(page, size, value: string, status) {
+    this.currentPage = page; // Ensure currentPage is updated
+    this.pageSize = size;
+  
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("status", this.defaultTabsStatus(status))
@@ -1538,8 +1593,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .subscribe({
         next: (res) => {
           this.isLoading = false;
-          const rows = res?.entity?.data ?? [];
+          const rows = res?.entity?.content ?? [];
           this.tableData = rows;
+          this.totalElements = res?.entity?.totalElements ?? 0;
         },
       });
   }
@@ -1634,7 +1690,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       const params = {
         moduleTypeId: this.selectedModuleTypeId,
         date: this.selectedProcessingDate,
-        page: this.page,
+        page: this.currentPage,
         size: this.pageSize
       };
       try {
@@ -1749,13 +1805,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       direction: 'desc',
       moduleTypeId: this.pendingViewState?.moduleTypeId,
       searchValue: searchTerm?.trim()?.toLowerCase(),
+      status: true,
     }
 
 
     this.configService.searchAllGlmaintenance(params).subscribe({
         next: (result) => {
           console.log("GL SEARCH",result.data)
-          this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId)
+          this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId && gl?.status === true)
           this.isLoading = false
         },
         error: (err) => {

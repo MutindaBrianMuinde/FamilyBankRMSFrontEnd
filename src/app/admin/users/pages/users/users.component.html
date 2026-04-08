@@ -11,9 +11,16 @@
       searchPlaceholder="Search users..."
       [columns]="columns"
       [data]="filteredUsers"
-      [actions]="actions"
+      [actions]="getActionButtons()"
       [isLoading]="isLoading"
+      [customFilters]="approvalStatusFilters"
       (add)="addNewUser()"
+      (customFilterChange)="filterByStatus($event)"
+      (search)="getAllUsers($event)"
+      [pageSize]="pageSize"
+      [totalDataCount]="totalElements"
+      (paginationChange)="pageChangeEvent($event)"
+      [serverSideSearch]="true">
     >
       <div page-widgets class="kpi-grid mb-4">
         <app-card

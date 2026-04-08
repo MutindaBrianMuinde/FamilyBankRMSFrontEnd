@@ -46,7 +46,9 @@ const routes: Routes = [
     component: ManageAccessPolicyComponent,
     canActivate: [AuthGuard],
     data: { permissions: [
-    Permissions.CREATE_POLICY] },
+    Permissions.CREATE_POLICY,
+    Permissions.EDIT_POLICY
+  ] },
   },
   {
     path: '**',

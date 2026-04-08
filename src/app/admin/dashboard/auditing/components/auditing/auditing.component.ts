@@ -43,21 +43,23 @@ export class AuditingComponent implements OnInit {
     [],
   );
   totalRows = 0;
-  pageSize = 7;
+  pageSize = 10;
   currentPage = 0;
   pageSizeOptions = [10, 50, 100, 500, 1000, 10000];
+  rowsPerPage = 10;
+  rowsPerPageOptions: number[] = [10, 20, 50, 100, 500];
 
-  page = 1;
+  page = 0;
   audit: any;
 
   get startRecord(): number {
-    return this.auditData.length === 0
+    return this.totalRows === 0
       ? 0
-      : (this.page - 1) * this.pageSize + 1;
+      : this.page * this.pageSize + 1;
   }
 
   get endRecord(): number {
-    return Math.min(this.page * this.pageSize, this.totalRows);
+    return Math.min((this.page + 1) * this.pageSize, this.totalRows);
   }
 
   get totalPages(): number {
@@ -69,17 +71,17 @@ export class AuditingComponent implements OnInit {
   }
 
   prevPage() {
-    if (this.page > 1) {
+    if (this.page > 0) {
       this.page--;
-      this.currentPage = this.page - 1;
+      this.currentPage = this.page;
       this.fetchByDate();
     }
   }
 
   nextPage() {
-    if (this.page < this.totalPages) {
+    if (this.page < this.totalPages - 1) {
       this.page++;
-      this.currentPage = this.page - 1;
+      this.currentPage = this.page;
       this.fetchByDate();
     }
   }
@@ -103,9 +105,16 @@ export class AuditingComponent implements OnInit {
   }
 
   ngAfterViewInit(): void {
-    merge(this.sort.sortChange, this.paginator.page)
-      .pipe(tap(() => this.fetchByDate()))
-      .subscribe();
+    const observables = [];
+    if (this.sort) {
+      observables.push(this.sort.sortChange);
+    }
+    if (this.paginator) {
+      observables.push(this.paginator.page);
+    }
+    if (observables.length > 0) {
+      merge(...observables).pipe(tap(() => this.fetchByDate())).subscribe();
+    }
   }
 
   applyFilter(event: any) {
@@ -140,6 +149,7 @@ export class AuditingComponent implements OnInit {
           }));
 
           this.currentPage = res.result.currentPage;
+          this.page = this.currentPage;
           this.totalRows = res.result.totalItems;
 
           if (this.auditData.length === 0) {
@@ -150,9 +160,32 @@ export class AuditingComponent implements OnInit {
       });
   }
 
-  pageChanged(event: PageEvent) {
-    this.currentPage = event.pageIndex;
+  pageChanged(event: PageEvent | number) {
+    if (typeof event === 'number') {
+      this.rowsPerPage = event;
+      this.pageSize = event;
+      this.currentPage = 0;
+      this.page = 0;
+      this.fetchByDate();
+      return;
+    }
+
+    this.rowsPerPage = event.pageSize;
     this.pageSize = event.pageSize;
+    this.currentPage = event.pageIndex;
+    this.page = event.pageIndex;
+    this.fetchByDate();
+  }
+
+  setRowsPerPage(value: number): void {
+    if (this.pageSize === value) {
+      return;
+    }
+
+    this.rowsPerPage = value;
+    this.pageSize = value;
+    this.currentPage = 0;
+    this.page = 0;
     this.fetchByDate();
   }
 

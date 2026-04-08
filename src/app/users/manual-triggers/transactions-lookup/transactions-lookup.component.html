@@ -14,7 +14,7 @@
         ← Back
       </button>
     </div>
-    <div class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
+    <div *ngIf="!isSingleTableMode" class="bg-white rounded-xl p-3 mb-3 tailwind-only flex justify-between">
       <div class="relative w-full max-w-[650px]">
         <input type="text" placeholder="Search source,destination" [(ngModel)]="searchText" (input)="onSearch()"
           class="w-full pl-10 pr-10 py-2 text-sm text-gray-500 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#2a5caa] placeholder-gray-400 font-sans" />
@@ -38,12 +38,46 @@
         </select>
       </div>
     </div>
-    <div class="bg-white rounded-2xl border p-4 relative flex flex-col">
+    <div *ngIf="isSingleTableMode">
+      <div *ngIf="singleTableSelectionInstruction"
+        class="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
+        {{ singleTableSelectionInstruction }}
+      </div>
+
+      <app-dynamic-tables
+        #transactionsTable
+        [pageTitle]=""
+        [pageSubtitle]=""
+        [TableSubtitle]="'List of transactions available for matching'"
+        [showAddButton]="false"
+        [showExcel]="false"
+        [showPdf]="false"
+        [searchPlaceholder]="'Search transactions...'"
+        [columns]="singleTableColumns"
+        [data]="transactions"
+        [actions]="singleTableActions"
+        [isLoading]="isLoading"
+        [pageSize]="pageSize"
+        [maxVisibleActions]="1"
+        [noRecordsMessage]="'No transactions found.'"
+        [checkboxDisabled]="isSingleTableCheckboxDisabled"
+        (selectionChange)="onSingleTableSelectionChange($event)"
+        (selectionToggle)="onSingleTableSelectionToggle($event)">
+      </app-dynamic-tables>
+
+      <div class="flex justify-end mt-3">
+        <button (click)="selectTransactions()" [disabled]="!hasSelectedTransactions"
+          class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50">
+          Select
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="!isSingleTableMode" class="bg-white rounded-2xl border p-4 relative flex flex-col">
       <div *ngIf="selectionInstruction"
         class="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
         {{ selectionInstruction }}
       </div>
-
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div class="rounded-xl border border-gray-200 overflow-hidden">
           <div class="flex items-center justify-between border-b border-gray-200 bg-slate-50 px-4 py-3">
@@ -76,11 +110,6 @@
                     <span class="font-semibold text-gray-900 text-right">{{ tx.tranParticular || '-' }}</span>
                   </div>
                 </div>
-                <!-- View icon -->
-                <button (click)="openDetail(tx)"
-                  class="mt-2 flex items-center gap-1 text-xs text-[#2A5CAA] hover:underline focus:outline-none">
-                  <mat-icon class="!text-[14px] !h-[14px] !w-[14px] leading-none">visibility</mat-icon>
-                </button>
               </div>
             </div>
           </div>
@@ -140,11 +169,6 @@
                     <span class="font-semibold text-gray-900 text-right">{{ tx.tranParticular || '-' }}</span>
                   </div>
                 </div>
-                <!-- View icon -->
-                <button (click)="openDetail(tx)"
-                  class="mt-2 flex items-center gap-1 text-xs text-[#2A5CAA] hover:underline focus:outline-none">
-                  <mat-icon class="!text-[14px] !h-[14px] !w-[14px] leading-none">visibility</mat-icon>
-                </button>
               </div>
             </div>
           </div>
@@ -175,8 +199,14 @@
       </div>
 
       <div class="flex justify-end mt-1">
-        <button (click)="selectTransactions()" [disabled]="pairedTransactions.length === 0"
+        <button (click)="selectTransactions()" [disabled]="!hasSelectedTransactions"
           class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50">
+          Select
+        </button>
+      </div> -->
+      <div class="fixed bottom-6 right-6 z-50">
+        <button (click)="selectTransactions()" [disabled]="pairedTransactions.length === 0"
+          class="px-6 py-2 rounded-lg text-white bg-[#00A5E4] disabled:opacity-50 shadow-lg hover:bg-[#008fcf] transition">
           Select
         </button>
       </div>
@@ -187,42 +217,4 @@
   </div>
 </section>
 
-<!-- Transaction Detail Modal -->
-<div *ngIf="viewedTransaction" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
-  (click)="closeDetail()">
 
-  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
-    (click)="$event.stopPropagation()">
-
-    <!-- Header -->
-    <div class="flex items-center justify-between px-5 py-4 bg-[#2A5CAA]">
-      <div class="flex items-center gap-2 text-white">
-        <mat-icon class="!text-[18px] !h-[18px] !w-[18px]">receipt_long</mat-icon>
-        <span class="text-sm font-semibold tracking-wide">Transaction Details</span>
-      </div>
-      <button (click)="closeDetail()" class="text-white/80 hover:text-white">
-        <mat-icon class="!text-[18px] !h-[18px] !w-[18px]">close</mat-icon>
-      </button>
-    </div>
-
-    <!-- Body -->
-    <div class="px-5 py-4 space-y-2 text-sm">
-      <ng-container *ngFor="let field of detailFields">
-        <div
-          *ngIf="viewedTransaction[field.key] !== null && viewedTransaction[field.key] !== undefined && viewedTransaction[field.key] !== ''"
-          class="flex justify-between gap-4 border-b border-gray-100 pb-2">
-          <span class="text-gray-500 shrink-0">{{ field.label }}</span>
-          <span class="font-medium text-gray-800 text-right break-all">{{ viewedTransaction[field.key] }}</span>
-        </div>
-      </ng-container>
-    </div>
-
-    <!-- Footer -->
-    <div class="px-5 pb-4 flex justify-end">
-      <button (click)="closeDetail()"
-        class="px-5 py-2 rounded-lg text-sm font-medium text-white bg-[#2A5CAA] hover:bg-[#1f4a8a] transition">
-        Close
-      </button>
-    </div>
-  </div>
-</div>

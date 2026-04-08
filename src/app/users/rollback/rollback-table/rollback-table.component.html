@@ -136,86 +136,90 @@
             </div>
           </td>
         </tr>
-        <tr *ngFor="let row of pagedData; let i = index"
-          class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
-          <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
-            style="font-family: Inter, Helvetica, Arial, sans-serif"
-            [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
-            <ng-container [ngSwitch]="col.type">
-              <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
-                [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
-                {{ getStatusBadgeClass(row?.[col.field]).text }}
-              </span>
 
-              <!-- <span *ngSwitchCase="'date'" class="text-center block">
-                {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
-              </span> -->
+        <!-- ✅ Data Rows -->
+        <ng-container *ngIf="!isLoading">
+          <tr *ngFor="let row of pagedData; let i = index"
+            class="hover:bg-gray-50 transition odd:bg-white even:bg-gray-100">
+            <td *ngFor="let col of columns" class="px-3 py-0.5 text-sm text-gray-900"
+              style="font-family: Inter, Helvetica, Arial, sans-serif"
+              [ngClass]="{'text-center': col.type === 'badge' || col.type === 'date'}">
+              <ng-container [ngSwitch]="col.type">
+                <span *ngSwitchCase="'badge'" class="px-3 py-1 rounded-full text-[10px] font-bold w-24 text-center"
+                  [ngClass]="getStatusBadgeClass(row?.[col.field]).class">
+                  {{ getStatusBadgeClass(row?.[col.field]).text }}
+                </span>
 
-              <span *ngSwitchCase="'date'" class="text-center block">
-                <ng-container *ngIf="col.field === 'createdAt'; else normalField">
-                  {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy, HH:mm' }}
-                </ng-container>
-
-                <ng-template #normalField>
+                <!-- <span *ngSwitchCase="'date'" class="text-center block">
                   {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
-                </ng-template>
-              </span>
+                </span> -->
 
-              <span *ngSwitchDefault class="truncate block cursor-pointer text-left"
-                [style.maxWidth]="col.width || '100%'" [title]="row?.[col.field]">
-                <ng-container *ngIf="col.field === 'index'; else normalField">
-                  {{ getRowNumber(i) }}
+                <span *ngSwitchCase="'date'" class="text-center block">
+                  <ng-container *ngIf="col.field === 'createdAt'; else normalField">
+                    {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy, HH:mm' }}
+                  </ng-container>
+
+                  <ng-template #normalField>
+                    {{ formatBackendDate(row?.[col.field]) | date : 'MMM dd, yyyy' }}
+                  </ng-template>
+                </span>
+
+                <span *ngSwitchDefault class="truncate block cursor-pointer text-left"
+                  [style.maxWidth]="col.width || '100%'" [title]="row?.[col.field]">
+                  <ng-container *ngIf="col.field === 'index'; else normalField">
+                    {{ getRowNumber(i) }}
+                  </ng-container>
+
+                  <ng-template #normalField>
+                    {{ row?.[col.field] }}
+                  </ng-template>
+                </span>
+              </ng-container>
+            </td>
+
+            <td *ngIf="actions.length > 0" class="px-2 py-2 align-middle">
+              <div class="flex items-center justify-center gap-1.5 relative">
+                <!-- First maxVisibleActions buttons -->
+                <ng-container *ngFor="let action of getVisibleActions(row) | slice:0:maxVisibleActions; let i = index">
+                  <button *ngIf="!action.show || action.show(row)" (click)="action.onClick(row); $event.stopPropagation()"
+                    matTooltip="{{ !action.label ? getActionLabel(action.icon) : '' }}" matTooltipPosition="below"
+                    class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
+                    style="font-family: Inter, Helvetica, Arial, sans-serif">
+                    <mat-icon class="!text-[14px] leading-none text-black">{{ action.icon }}</mat-icon>
+                    <span *ngIf="action.label" class="text-[11px] leading-none tracking-tight text-black">
+                      {{ action.label }}
+                    </span>
+                  </button>
                 </ng-container>
 
-                <ng-template #normalField>
-                  {{ row?.[col.field] }}
-                </ng-template>
-              </span>
-            </ng-container>
-          </td>
-
-          <td *ngIf="actions.length > 0" class="px-2 py-2 align-middle">
-            <div class="flex items-center justify-center gap-1.5 relative">
-              <!-- First maxVisibleActions buttons -->
-              <ng-container *ngFor="let action of getVisibleActions(row) | slice:0:maxVisibleActions; let i = index">
-                <button *ngIf="!action.show || action.show(row)" (click)="action.onClick(row); $event.stopPropagation()"
-                  matTooltip="{{ !action.label ? getActionLabel(action.icon) : '' }}" matTooltipPosition="below"
-                  class="border !border-[#2a5caa] flex items-center px-1.5 py-[1px] rounded text-black hover:bg-gray-100 transition text-xs leading-none"
-                  style="font-family: Inter, Helvetica, Arial, sans-serif">
-                  <mat-icon class="!text-[14px] leading-none text-black">{{ action.icon }}</mat-icon>
-                  <span *ngIf="action.label" class="text-[11px] leading-none tracking-tight text-black">
-                    {{ action.label }}
-                  </span>
-                </button>
-              </ng-container>
-
-              <!-- Ellipsis button -->
-              <ng-container *ngIf="actions.length > maxVisibleActions">
-                <div class="relative">
-                  <button class="ellipsis-btn px-1 py-1 border text-[#000] !border-[#2A5CAA] rounded hover:bg-gray-100"
-                    (click)="toggleRowActions(row, $event); $event.stopPropagation()">
-                    ⋮
-                  </button>
-                  <!-- Dropdown -->
-                  <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 bg-white border 
-                    border-gray-300 rounded shadow-lg max-h-[120px] overflow-y-auto hide-scrollbar" 
-                    [style.bottom]="row.dropdownPosition === 'top' ? '100%' : 'auto'"
-                    [style.top]="row.dropdownPosition === 'top' ? 'auto' : '100%'"
-                    [style.marginBottom]="row.dropdownPosition === 'top' ? '4px' : '0'"
-                    [style.marginTop]="row.dropdownPosition === 'top' ? '0' : '4px'">
-                    <button *ngFor="let action of getVisibleActions(row) | slice:maxVisibleActions"
-                      (click)="action.onClick(row); closeRowActions(row); $event.stopPropagation()"
-                      class="flex items-center gap-1 px-2 py-1 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 rounded transition-colors"
-                      style="font-family: 'Inter', sans-serif;">
-                      <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
-                      <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
+                <!-- Ellipsis button -->
+                <ng-container *ngIf="actions.length > maxVisibleActions">
+                  <div class="relative">
+                    <button class="ellipsis-btn px-1 py-1 border text-[#000] !border-[#2A5CAA] rounded hover:bg-gray-100"
+                      (click)="toggleRowActions(row, $event); $event.stopPropagation()">
+                      ⋮
                     </button>
+                    <!-- Dropdown -->
+                    <div *ngIf="row.showMoreActions" class="absolute right-0 z-[10000] w-44 bg-white border 
+                      border-gray-300 rounded shadow-lg max-h-[120px] overflow-y-auto hide-scrollbar" 
+                      [style.bottom]="row.dropdownPosition === 'top' ? '100%' : 'auto'"
+                      [style.top]="row.dropdownPosition === 'top' ? 'auto' : '100%'"
+                      [style.marginBottom]="row.dropdownPosition === 'top' ? '4px' : '0'"
+                      [style.marginTop]="row.dropdownPosition === 'top' ? '0' : '4px'">
+                      <button *ngFor="let action of getVisibleActions(row) | slice:maxVisibleActions"
+                        (click)="action.onClick(row); closeRowActions(row); $event.stopPropagation()"
+                        class="flex items-center gap-1 px-2 py-1 w-full text-left text-sm text-[#000] font-normal hover:bg-[#e0ecff]/40 rounded transition-colors"
+                        style="font-family: 'Inter', sans-serif;">
+                        <mat-icon class="!text-[14px]">{{ action.icon }}</mat-icon>
+                        <span class="text-[12px]">{{ action.label || getActionLabel(action.icon) }}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </ng-container>
-            </div>
-          </td>
-        </tr>
+                </ng-container>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
       </tbody>
     </table>
   </div>
@@ -225,18 +229,32 @@
       Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
     </span>
 
-    <div class="flex items-center gap-1">
-      <button (click)="prevPage()" [disabled]="pageIndex === 0"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-        ‹
-      </button>
-      <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-        {{ pageIndex + 1 }}
-      </span>
-      <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
-        class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-        ›
-      </button>
+    <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
+      <div class="flex items-center gap-2 text-gray-500">
+        <span class="whitespace-nowrap">Items per page:</span>
+        <mat-select [(ngModel)]="rowsPerPage" (selectionChange)="setRowsPerPage(rowsPerPage)"
+          class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
+          style="font-family: Inter, Helvetica, Arial, sans-serif"
+          panelClass="custom-mat-select-panel">
+          <mat-option *ngFor="let n of rowsPerPageOptions" [value]="n">
+            {{ n }}
+          </mat-option>
+        </mat-select>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button (click)="prevPage()" [disabled]="pageIndex === 0"
+          class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+          ‹
+        </button>
+        <span class="px-3 py-1 border border-gray-300 rounded-md text-[#2a5caa] bg-gray-50 font-medium">
+          {{ pageIndex + 1 }}
+        </span>
+        <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
+          class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+          ›
+        </button>
+      </div>
     </div>
   </div>
 </div>

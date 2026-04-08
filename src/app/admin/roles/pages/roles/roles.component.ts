@@ -12,6 +12,9 @@ import { UserError } from "../../../../shared/data/error";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { Observable, takeUntil } from "rxjs";
+import { MakerCheckerComponent } from "src/app/shared/components/maker-checker/maker-checker.component";
+import { UserService } from "src/app/data/services/user.service";
 
 @Component({
   selector: "app-roles",
@@ -34,7 +37,9 @@ export class RolesComponent implements OnInit {
     { label: "Created Date", field: "creationDate", type: "date" },
     { label: "Status", field: "status", type: "badge" },
   ];
-
+ isRowPending(approvalStatus: string): boolean {
+    return approvalStatus?.toLowerCase().includes("pending");
+  }
   actions = [
     {
       label: "View",
@@ -52,21 +57,84 @@ export class RolesComponent implements OnInit {
       label: "Delete",
       icon: "delete",
       permission: this.PermissionsReference.DELETE_ROLE,
-      show: (row: any) => row.status == 1,
+      // show: (row: any) => row.status === 1,
       onClick: (row: any) => this.deleteRoleCall(row),
     },
   ];
 
+  approvalActions: any[] = [
+
+    //Approve Role
+    {
+      label: 'Approve',
+      icon: 'check_circle',
+      permission: this.PermissionsReference.APPROVE_ROLE,
+      onClick: (row: any) => this.openMakerCheckerDialog(row, "APPROVE"),
+      show: (row: any) => this.isRowPending(row?.approvalStatus)
+    },
+
+    //Reject Role
+    {
+      label: 'Reject',
+      icon: 'cancel',
+      permission: this.PermissionsReference.APPROVE_ROLE,
+      onClick: (row: any) => this.openMakerCheckerDialog(row, "REJECT"),
+      show: (row: any) => this.isRowPending(row?.approvalStatus)
+    },]
+
+  //Pagination
+  pageSize = 10;
+  totalDataCount = 0;
+  pageNumber: number = 0;
+
+  //Stats
+  totalRoles: number = 0;
+  activeRoles: number = 0;
+  lockedRoles: number = 0;
+  selectedRoleCard: 'TOTAL' | 'ACTIVE' | 'INACTIVE' = 'TOTAL';
+  roleStatus: 'ACTIVE' | 'INACTIVE' | null = null;
+  approvalStatus: 'APPROVED' | 'PENDING_UPDATE_APPROVAL' | 'PENDING_DELETE_APPROVAL'| 'PENDING_ONBOARDING_APPROVAL' | null = null;
+
+  statusCards = [
+    {
+      key: 'TOTAL',
+      title: 'Total Roles',
+      count: () => this.totalRoles,
+      icon: 'accounts_icon.svg'
+    },
+    {
+      key: 'ACTIVE',
+      title: 'Active Roles',
+      count: () => this.activeRoles,
+      icon: 'active_icon.svg'
+    },
+    {
+      key: 'INACTIVE',
+      title: 'Inactive Roles',
+      count: () => this.lockedRoles,
+      icon: 'locked_icon.svg'
+    }
+  ];
+
+
+  approvalStatusFilters: { label: string, value: any }[] = [
+    { label: 'Approved', value: 'APPROVED' },
+    { label: 'Pending Creation Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
+    { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
+    { label: 'Pending Deletion Approval', value: 'PENDING_DELETE_APPROVAL' },
+  ]
+
   constructor(
     private router: Router,
     private roleService: RoleService,
+    private userService: UserService,
     private snackbar: SnackbarService,
-     private dialog: MatDialog,
-     private notificationService: NotificationService,
-  ) {}
+    private dialog: MatDialog,
+    private notificationService: NotificationService,
+  ) { }
 
   ngOnInit(): void {
-    this.getRoles();
+    this.fetchRoles();
   }
 
   onHeaderButton(id: string) {
@@ -85,14 +153,30 @@ export class RolesComponent implements OnInit {
     this.getRoles();
   }
 
-  getRoles() {
-    this.roleService.getAllRoles().subscribe(
-      (res) => {
-        this.Roles = res.roles;
+  fetchRoles(){
+       if (this.approvalStatus === ('PENDING_UPDATE_APPROVAL')) {
+      this.getPendingRoles();
+    } else {
+      this.getRoles();
+    }
+  }
 
+  getRoles(searchTerm: string = "") {
+    const params = {
+      pageNumber: this.pageNumber,
+      pageSize: this.pageSize,
+    }
+    if (searchTerm) params['searchTerm'] = searchTerm;
+    if (this.roleStatus) params['status'] = this.roleStatus === 'ACTIVE' ? 1 : 0;
+    if (this.approvalStatus) params['approvalStatus'] = this.approvalStatus;
+
+    this.roleService.getAllRoles(params, true).subscribe(
+      (res) => {
+        this.Roles = res?.roles?.content || [];
+        this.tempRolesAnalytics()
         if (!!this.Roles) {
           this.isLoading = false;
-
+          this.totalDataCount = res?.roles?.totalElements || 0;
           this.dataSource = new MatTableDataSource<any>(this.Roles);
           this.dataSource.paginator = this.paginator;
           this.dataSource.sort = this.sort;
@@ -104,13 +188,51 @@ export class RolesComponent implements OnInit {
     );
   }
 
+    getActionButtons(): any[] {
+    if(this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
+      return [...this.approvalActions]
+    }else {
+      return [...this.actions]
+    }
+  }
+
+  tempRolesAnalytics() {
+    this.totalRoles = this.Roles.length;
+    this.activeRoles = this.Roles.filter(role => role.status === 1).length;
+    this.lockedRoles = this.Roles.filter(role => role.status === 0).length;
+  }
+
+    getPendingRoles(searchTerm?: string) {
+      this.isLoading = true;
+      const params = {
+        pageNumber: this.pageNumber,
+        pageSize: this.pageSize,
+        updateRecordsType: 'ROLE'
+      }
+      if (searchTerm) params['searchTerm'] = searchTerm;
+      if (this.approvalStatus !== null) params['approvalStatus'] = this.approvalStatus;
+      if (this.roleStatus !== null) params['status'] = this.roleStatus;
+  
+      this.userService.searchDrafts(params)
+        .subscribe({
+          next: (res) => {
+            this.isLoading = false;
+            this.Roles = res?.result?.content || [];
+          },
+          error: (err) => {
+            this.isLoading = false;
+            throw err;
+          },
+        });
+    }
+
   hasAccess: boolean;
 
   addRoleCall() {
     this.router.navigate(["/admin/roles/add"]);
   }
 
-    viewRoleCall(data: any) {
+  viewRoleCall(data: any) {
     this.router.navigate([
       '/admin/roles/view-role',
       data.id
@@ -127,38 +249,38 @@ export class RolesComponent implements OnInit {
   // }
 
   editRoleCall(data) {
-  this.router.navigate(['/admin/roles/edit', data.id]);
-}
+    this.router.navigate(['/admin/roles/edit', data.id]);
+  }
 
   deleteRoleCall(data: any) {
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: "600px",
-        data: {
-          title: "Delete Role",
-          message: `Are you sure you want to delete the role "${data.name}"? This action cannot be undone.`,
-          confirmText: "Delete",
-          cancelText: "Cancel",
-          
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: "600px",
+      data: {
+        title: "Delete Role",
+        message: `Are you sure you want to delete the role "${data.name}"? This action cannot be undone.`,
+        confirmText: "Delete",
+        cancelText: "Cancel",
+
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (!confirmed) return;
+      this.roleService.deactivateRole(data.id!).subscribe({
+        next: () => {
+          this.notificationService.alertSuccess(
+            "Role deleted successfully",
+          );
+          this.refresh();
+        },
+        error: (err) => {
+          this.notificationService.alertError(
+            err.error?.message || "Failed to delete Role",
+          );
         },
       });
-  
-      dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-        if (!confirmed) return;
-          this.roleService.deactivateRole(data.id!).subscribe({
-          next: () => {
-            this.notificationService.alertSuccess(
-              "Role deleted successfully",
-            );
-            this.refresh();
-          },
-          error: (err) => {
-            this.notificationService.alertError(
-              err.error?.message || "Failed to delete Role",
-            );
-          },
-        });
-      });
-    }
+    });
+  }
 
   activateRole(data) {
     if (this.hasAccess) {
@@ -187,5 +309,87 @@ export class RolesComponent implements OnInit {
     dialogConfig.data = {
       data: row,
     };
+  }
+
+
+  onRoleCardClick(cardKey: 'TOTAL' | 'ACTIVE' | 'INACTIVE') {
+    this.selectedRoleCard = cardKey;
+
+    switch (cardKey) {
+      case 'TOTAL':
+        this.roleStatus = null
+        break;
+      case 'ACTIVE':
+        this.roleStatus = 'ACTIVE'
+        break;
+      case 'INACTIVE':
+        this.roleStatus = 'INACTIVE'
+        break;
+    }
+    this.fetchRoles();
+  }
+
+      openMakerCheckerDialog(row: any, actionType: "APPROVE" | "REJECT") {
+        console.log("Opening Maker-Checker Dialog for action:", actionType, "on user:", row);
+        const actionLabel = actionType === "APPROVE" ? "Approve Role" : "Reject Role";
+    
+        const dialogRef = this.dialog.open(MakerCheckerComponent, {
+          disableClose: true,
+          width: "1000px",
+          maxWidth: "90vw",
+          panelClass: "app-maker-checker-dialog",
+          data: {
+            title: actionLabel,
+            subtitle: "Review details before confirming action",
+            status: row.status,
+            preSelectedAction: actionType,
+            fields: [
+              { label: "Role Name", value: row?.name },
+              { label: "Role Description", value: row?.description },
+              { label: "Created On", value: new Date(row?.creationDate).toLocaleString() },
+              { label: "Status", value: row?.status === 1 ? 'Active' : 'Inactive' },
+
+            ],
+
+            onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => {
+              let apiCall: Observable<any>;
+              const params = {
+                entityId: row?.id,
+                approvalStatus: actionType === "APPROVE" ? 'APPROVED' : 'REJECTED',
+                remarks: reason ?? '',
+                updateRecordsType: 'ROLE'
+              }
+    
+               if (decision === 'REJECTED' && !reason?.trim()) {
+              this.snackbar.alertError('Rejection reason is required');
+              return;
+            }
+              apiCall = this.userService.makerCheckerApproval(params);
+    
+              apiCall.subscribe({
+                next: () => {
+                  this.fetchRoles()
+                  dialogRef.close();
+                },
+                error: (err) => {
+  
+                }
+              });
+            }
+          }
+        });
+      }
+
+  pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
+    this.pageNumber = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.fetchRoles();
+  }
+
+  filterByStatus(filterBy:'APPROVED' | 'PENDING_UPDATE_APPROVAL' | 'PENDING_DELETE_APPROVAL'| 'PENDING_ONBOARDING_APPROVAL' | null) {
+    console.log("Filtering by approval status:", filterBy);
+    this.approvalStatus = filterBy;
+    console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.roleStatus);
+    this.fetchRoles();
   }
 }

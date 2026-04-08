@@ -19,20 +19,17 @@ export class AppComponent implements OnInit, OnDestroy {
 
     constructor(
         public _router: Router,
-        private bnIdle: BnNgIdleService,
-        private authService: AuthService
     ) {
         // Idle timeout: 5 minutes (300 seconds)
         // bn-ng-idle expects SECONDS, not milliseconds
-        this.idleSubscription = this.bnIdle.startWatching(30 * 60).subscribe((isIdle) => {
-            if (isIdle) {
-                console.log('User has been idle for 5 minutes, logging out...');
-                this.authService.logout();
-            }
-        });
+        // this.idleSubscription = this.bnIdle.startWatching(30 * 60).subscribe((isIdle) => {
+        //     if (isIdle) {
+        //         console.log('User has been idle for 5 minutes, logging out...');
+        //         this.authService.logout();
+        //     }
+        // });
 
         const isOldTab = localStorage.getItem("id");
-
         if (performance.navigation.type == performance.navigation.TYPE_RELOAD) {
             console.info("This page is reloaded");
         } else if (isOldTab) {
@@ -55,19 +52,19 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
-        // Validate token and start auto-refresh if valid
-        this.authService.validateToken().subscribe({
-            next: (isValid) => {
-                if (isValid) {
-                    console.log('Token validated, auto-refresh started');
-                } else {
-                    console.log('Token invalid');
-                }
-            },
-            error: (err) => {
-                console.error('Token validation error:', err);
-            }
-        });
+        // // Validate token and start auto-refresh if valid
+        // this.authService.validateToken().subscribe({
+        //     next: (isValid) => {
+        //         if (isValid) {
+        //             console.log('Token validated, auto-refresh started');
+        //         } else {
+        //             console.log('Token invalid');
+        //         }
+        //     },
+        //     error: (err) => {
+        //         console.error('Token validation error:', err);
+        //     }
+        // });
     }
 
     ngOnDestroy(): void {

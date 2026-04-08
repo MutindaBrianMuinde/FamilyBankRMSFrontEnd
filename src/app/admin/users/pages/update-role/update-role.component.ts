@@ -30,37 +30,42 @@ export class UpdateRoleComponent implements OnInit {
     this.account = data.account;
   }
 
-  submit(): void {
-    if (this.userForm.invalid) {
-      this.userForm.markAllAsTouched();
-      return;
-    }
-
-    this.loading = true;
-
-    const { roleId } = this.userForm.value;
-
-    this.userService.updateUserRole(this.account.email, roleId).subscribe({
-      next: (res) => {
-        if (res.statusCode === 200) {
-          this.snackbar.showNotification(
-            "User role updated successfully.",
-            "snackbar-success"
-          );
-          this.dialogRef.close(true);
-        } else {
-          this.error = res.message;
-        }
-      },
-      error: (error) => {
-        this.loading = false;
-        throw new UserError(error.message);
-      },
-      complete: () => {
-        this.loading = false;
-      }
-    });
+submit(): void {
+  if (this.userForm.invalid) {
+    this.userForm.markAllAsTouched();
+    return;
   }
+
+  this.loading = true;
+
+  const { roleId } = this.userForm.value;
+
+  this.userService.updateUserRole(this.account.email, roleId).subscribe({
+    next: (res) => {
+      this.loading = false;
+
+      if (res.statusCode === 200 || res.statusCode === 201) {
+        this.snackbar.showNotification(
+          "User role updated successfully.",
+          "snackbar-success"
+        );
+
+        // Close dialog and pass `true` to indicate success
+        this.dialogRef.close(true);
+      } else {
+        this.error = res.message || "Failed to update role";
+      }
+    },
+    error: (error) => {
+      this.loading = false;
+      this.snackbar.showNotification(
+        error?.message || "Failed to update role",
+        "snackbar-error"
+      );
+      throw new UserError(error.message);
+    }
+  });
+}
 
   ngOnInit(): void {
     this.userForm = this.fb.group({

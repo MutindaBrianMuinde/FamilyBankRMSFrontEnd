@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, EventEmitter, Inject, Output } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 export interface ConfirmDialogData {
@@ -16,6 +16,8 @@ export interface ConfirmDialogData {
     standalone: false
 })
 export class ConfirmDialogComponent {
+
+  @Output() confirmed = new EventEmitter<void>();
 
   title: string;
   message: string;
@@ -36,12 +38,22 @@ export class ConfirmDialogComponent {
   }
 
   onCancel(): void {
+    if (this.isLoading) {
+      return;
+    }
     this.dialogRef.close(false);
   }
 
   onConfirm(): void {
+    if (this.isLoading) {
+      return;
+    }
     this.isLoading = true;
-    this.dialogRef.close(true);
+    if (this.confirmed.observers.length) {
+      this.confirmed.emit();
+    } else {
+      this.dialogRef.close(true);
+    }
   }
 
 }

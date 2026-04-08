@@ -13,9 +13,14 @@
       (search)="searchAccessPolicies($event)"
       [columns]="columns"
       [data]="filteredAccessPolicies"
-      [actions]="actions"
+      [actions]="getActionButtons()"
       [isLoading]="isLoading"
       (add)="addNewAccessPolicy()"
+      [pageSize]="pageSize"
+      [totalDataCount]="totalDataCount"
+      (customFilterChange)="filterByStatus($event)"
+      [customFilters]="approvalStatusFilters"
+      (paginationChange)="pageChangeEvent($event)"
     >
       <div page-widgets class="kpi-grid mb-4">
         <app-card
@@ -26,7 +31,7 @@
             icon: card.icon,
             key: card.key
           }"
-          (cardClick)="onUserCardClick($event)"
+          (cardClick)="onPolicyCardClick($event)"
           [class.active]="selectedUserCard === card.key"
         ></app-card>
       </div>
