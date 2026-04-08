@@ -9,7 +9,6 @@
       [showAddButton]="true"
       searchPlaceholder="Search status conditions..."
       [buttonPermission]="PermissionsReference.CREATE_STATUS_CLASSIFICATION"
-      filterPlaceholder="Filter by Approval Status..."
       [showModuleTypeFilter]="true"
       [showExcel]="false"
       [showPdf]="false"
@@ -23,8 +22,8 @@
       [isLoading]="isLoading"
       [pageSize]="10">
 
-      <!-- KPI Cards — mirrors branches pattern -->
-      <div page-widgets class="kpi-grid mb-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- 4-column KPI cards -->
+      <div page-widgets class="kpi-grid mb-4 grid grid-cols-1 md:grid-cols-4 gap-4">
         <app-card
           *ngFor="let card of statusCards"
           [cardData]="{

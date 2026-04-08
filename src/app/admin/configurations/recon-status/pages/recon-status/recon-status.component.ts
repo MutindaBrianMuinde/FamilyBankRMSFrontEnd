@@ -27,100 +27,137 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   protected readonly PermissionsReference = PermissionsReference;
   private searchSubject = new Subject<string>();
 
-  statusConditions: StatusCondition[] = [];
-  originalData: StatusCondition[] = [];
+
+  approvedStatuses: StatusCondition[] = [];
+  pendingStatuses: StatusCondition[] = [];
+  rejectedStatuses: StatusCondition[] = [];
+  filteredStatuses: StatusCondition[] = [];
+
+
+  selectedApprovalStatus: 'APPROVED' | 'PENDING_ACTIVATION' | 'REJECTED' = 'PENDING_ACTIVATION';
+
+
+   approvalStatusOptions = [
+    { id: 'APPROVED',            name: 'APPROVED' },
+    { id: 'PENDING_ACTIVATION',  name: 'PENDING' },
+    { id: 'REJECTED',            name: 'REJECTED' },
+  ];
+
+
+
+   statusCards = [
+    {
+      key: 'APPROVED',
+      title: 'Approved Statuses',
+      count: () => this.approvedStatuses.length,
+      icon: 'approved.svg',
+    },
+    {
+      key: 'PENDING_ACTIVATION',
+      title: 'Pending Approval',
+      count: () => this.pendingStatuses.length,
+      icon: 'pending.svg',
+    },
+    {
+      key: 'REJECTED',
+      title: 'Rejected Statuses',
+      count: () => this.rejectedStatuses.length,
+      icon: 'rejected.svg',
+    },
+  ];
+
+
   selectedModuleTypeId: number | null = null;
   isLoading = true;
-
   currentPage = 0;
   pageSize = 10;
 
-  columns = [
+ 
+
+private readonly baseColumns = [
     { label: "#", field: "index", width: "5ch" },
     { label: "Status Name", field: "statusName" },
-    // { label: "Reason", field: "reason" },
-    {
-      label: "Module Type",
-      field: "moduleTypeName",
-      formatter: (row: StatusCondition) => row.moduleTypeName || "N/A",
-      width: "10ch"
-    },
+    { label: "Module Type", field: "moduleTypeName", width: "10ch" },
     { label: "Priority", field: "priority", width: "5ch" },
     {
-      label: "Carried Forward",
-      field: "isCarriedForward",
-      width: "10ch",
-      type: "badge",
+      label: "Carried Forward", field: "isCarriedForward", width: "10ch", type: "badge",
       formatter: (row: StatusCondition) => ({
         text: row.isCarriedForward ? "Yes" : "No",
         badgeClass: row.isCarriedForward ? "badge-success" : "badge-warning",
       })
     },
     {
-      label: "Manual Matching",
-      field: "hasManualMatching",
-      width: "10ch",
-      type: "badge",
+      label: "Manual Matching", field: "hasManualMatching", width: "10ch", type: "badge",
       formatter: (row: StatusCondition) => ({
         text: row.hasManualMatching ? "Yes" : "No",
         badgeClass: row.hasManualMatching ? "badge-info" : "badge-secondary",
       })
     },
-    {
-      label: "Status",
-      field: "status",
-      type: "badge",
-      formatter: (row: StatusCondition) => ({
-        text: row.status ? "Active" : "Inactive",
-        badgeClass: row.status ? "badge-success" : "badge-warning",
-      })
-    },
-    // { 
-    //   label: "Conditions Count", 
-    //   field: "conditionsCount",
-    //   formatter: (row: StatusCondition) => row.conditions?.length || 0
-    // },
   ];
 
-  actions = [
-    {
-      label: "View",
-      icon: "visibility",
-      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
-      onClick: (row: any) =>
-        this.router.navigate([
-          "/admin/configurations/recon-status/recon-configurations/view",
-          row.id,
-        ]),
-    },
-    {
-      label: "Edit",
-      icon: "edit",
-      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
-      onClick: (row: StatusCondition) => this.editStatusCondition(row),
-    },
-    {
-      label: "Delete",
-      icon: "delete",
-      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
-      color: "warn",
-      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
-    },
-   {
-    label: "Soft Delete",
-    icon: "delete",
-    permission: this.PermissionsReference.DEACTIVATE_STATUS_CLASSIFICATION,
-    color: "warn",
-    onClick: (row: StatusCondition) => this.softDeleteStatus(row),
-  },
-   {
-    label: "Restore",
-    icon: "restore",
-    permission: this.PermissionsReference.RESTORE_STATUS_CLASSIFICATION,
-    color: "warn",
-    onClick: (row: StatusCondition) => this.restoreStatus(row),
-  },
-  ];
+  private requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
+  private approvedByColumn  = { label: 'Approved By',  field: 'verifiedBy', width: '12ch' };
+  private rejectionReasonColumn = { label: 'Rejection Reason', field: 'reason', width: '20ch' };
+  private statusColumn = {
+    label: "Status", field: "status", type: "badge",
+    formatter: (row: StatusCondition) => ({
+      text: row.status ? "Active" : "Inactive",
+      badgeClass: row.status ? "badge-success" : "badge-warning",
+    })
+  };
+
+  columns: any[] = [];
+  activeActions: any[] = [];
+
+
+ getActiveActions() {
+    return [
+      {
+        label: "View", icon: "visibility",
+        permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+        onClick: (row: any) =>
+          this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+      },
+      {
+        label: "Edit", icon: "edit",
+        permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.editStatusCondition(row),
+      },
+      {
+        label: "Delete", icon: "delete",
+        permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+        color: "warn",
+        onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+      },
+      {
+        label: "Soft Delete", icon: "delete_outline",
+        permission: this.PermissionsReference.DEACTIVATE_STATUS_CLASSIFICATION,
+        color: "warn",
+        onClick: (row: StatusCondition) => this.softDeleteStatus(row),
+      },
+      {
+        label: "Restore", icon: "restore",
+        permission: this.PermissionsReference.RESTORE_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.restoreStatus(row),
+      },
+    ];
+  }
+
+  getPendingActions() {
+    return [
+      ...this.getActiveActions(),
+      {
+        label: "Approve", icon: "check_circle",
+        permission: this.PermissionsReference.APPROVE_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'APPROVE'),
+      },
+      {
+        label: "Reject", icon: "cancel",
+        permission: this.PermissionsReference.APPROVE_STATUS_CLASSIFICATION,
+        onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'REJECT'),
+      },
+    ];
+  }
 
   tableHeaderButtons = [
     { id: "create", label: "Add Status Condition", icon: "add", variant: "gradient" },
@@ -139,7 +176,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.moduleTypeHandler.loadModuleTypes(
       () => {
-        this.loadStatusConditions();
+        this.loadAllStatuses();
         this.onSearch();
       },
       (err) => {
@@ -163,41 +200,95 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
 
 
 
-    loadAllStatuses(): void {
-    this.isLoading = true;
+loadAllStatuses(): void {
+  this.isLoading = true;
 
-    this.reconService.getReconStatusByApprovalStatus('APPROVED', 0, 1000, this.selectedModuleTypeId ?? undefined)
-      .subscribe(res => {
-        this.approvedStatuses = this.mapWithIndex(res);
-        this.updateFilteredStatuses();
-      });
+  this.reconService.getReconStatusByApprovalStatus('APPROVED', 0, 1000)
+    .subscribe(res => {
+      this.approvedStatuses = this.mapWithIndex(res);
+      this.updateFilteredStatuses();
+    });
 
-    this.reconService.getReconStatusByApprovalStatus('PENDING_ACTIVATION', 0, 1000, this.selectedModuleTypeId ?? undefined)
-      .subscribe(res => {
-        this.pendingStatuses = this.mapWithIndex(res);
-        this.updateFilteredStatuses();
-      });
+  this.reconService.getReconStatusByApprovalStatus('PENDING_ACTIVATION', 0, 1000)
+    .subscribe(res => {
+      this.pendingStatuses = this.mapWithIndex(res);
+      this.updateFilteredStatuses();
+    });
 
-    this.reconService.getReconStatusByApprovalStatus('REJECTED', 0, 1000, this.selectedModuleTypeId ?? undefined)
-      .subscribe(res => {
-        this.rejectedStatuses = this.mapWithIndex(res);
-        this.updateFilteredStatuses();
-        this.isLoading = false;
-      });
+  this.reconService.getReconStatusByApprovalStatus('REJECTED', 0, 1000)
+    .subscribe(res => {
+      this.rejectedStatuses = this.mapWithIndex(res);
+      this.updateFilteredStatuses();
+      this.isLoading = false;
+    });
+}
+
+
+   private mapWithIndex(data: any[]): StatusCondition[] {
+    return (data || []).map((item, index) => ({
+      ...item,
+      index: index + 1,
+      moduleTypeName: this.moduleTypes.find(m => m.id === item.moduleTypeId)?.name || 'Unknown',
+    }));
+  }
+
+
+ updateFilteredStatuses(): void {
+    this.onApprovalStatusFilterChange(this.selectedApprovalStatus);
+  }
+
+
+onApprovalStatusFilterChange(statusId: string): void {
+    this.selectedApprovalStatus = statusId as any;
+    this.updateColumnsForStatus(this.selectedApprovalStatus);
+
+    switch (statusId) {
+      case 'APPROVED':
+        this.filteredStatuses = [...this.approvedStatuses];
+        this.activeActions = this.getActiveActions();
+        break;
+      case 'PENDING_ACTIVATION':
+        this.filteredStatuses = [...this.pendingStatuses];
+        this.activeActions = this.getPendingActions();
+        break;
+      case 'REJECTED':
+        this.filteredStatuses = [...this.rejectedStatuses];
+        this.activeActions = this.getActiveActions();
+        break;
+      default:
+        this.filteredStatuses = [...this.approvedStatuses];
+        this.activeActions = this.getActiveActions();
+    }
+  }
+
+  updateColumnsForStatus(status: string): void {
+    switch (status) {
+      case 'APPROVED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
+        break;
+      case 'PENDING_ACTIVATION':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
+        break;
+      case 'REJECTED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.rejectionReasonColumn, this.statusColumn];
+        break;
+      default:
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
+    }
   }
 
  
 
-  private handleStatusConditionsResponse(res: any[]) {
-    this.statusConditions = res.map(condition => ({
-      ...condition,
-      moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
-      conditionsCount: condition.conditions?.length || 0,
-      status: condition.status ?? condition.isActive ?? true,
-    }));
-    this.originalData = [...this.statusConditions];
-    this.isLoading = false;
-  }
+  // private handleStatusConditionsResponse(res: any[]) {
+  //   this.statusConditions = res.map(condition => ({
+  //     ...condition,
+  //     moduleTypeName: this.moduleTypes.find(m => m.id === condition.moduleTypeId)?.name || "Unknown",
+  //     conditionsCount: condition.conditions?.length || 0,
+  //     status: condition.status ?? condition.isActive ?? true,
+  //   }));
+  //   this.originalData = [...this.statusConditions];
+  //   this.isLoading = false;
+  // }
 
 
   private handleError(err: any) {
@@ -259,42 +350,38 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
 
 
   refresh(): void {
-    this.loadStatusConditions();
+    this.loadAllStatuses();
   }
 
-  onSearch(searchTerm?: string): void {
+ onSearch(searchTerm?: string): void {
     if (searchTerm !== undefined) {
       this.searchSubject.next(searchTerm);
       return;
     }
-
     this.searchSubject.pipe(
       debounceTime(400),
       distinctUntilChanged(),
       switchMap(term => {
         this.isLoading = true;
-        this.currentPage = 0;
-
         if (!term?.trim()) {
           return new Observable(observer => {
-            this.loadStatusConditions(this.selectedModuleTypeId);
+            this.loadAllStatuses();
             observer.complete();
           });
         }
-
-        return this.reconService.search({
-          searchValue: term.trim(),
-          page: this.currentPage,
-          size: this.pageSize,
-        });
+        return this.reconService.search({ searchValue: term.trim(), page: 0, size: this.pageSize });
       })
     ).subscribe({
       next: (result: ReconSearchResult) => {
         if (!result) return;
-        this.handleStatusConditionsResponse(result.data);
-        this.notificationService.alertSuccess(result.message || 'Search completed');
+        const data = this.mapWithIndex(result.data);
+        this.approvedStatuses = data.filter(d => (d as any).approvalStatus === 'APPROVED');
+        this.pendingStatuses  = data.filter(d => (d as any).approvalStatus === 'PENDING_ACTIVATION');
+        this.rejectedStatuses = data.filter(d => (d as any).approvalStatus === 'REJECTED');
+        this.updateFilteredStatuses();
+        this.isLoading = false;
       },
-      error: (err) => {
+      error: err => {
         this.notificationService.alertError(err.error?.message || 'Search failed');
         this.isLoading = false;
       }
