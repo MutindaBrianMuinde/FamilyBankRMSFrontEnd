@@ -255,46 +255,56 @@ loadAllStatuses(): void {
 
 
   //tabs switching
-    // syncTab is only called internally after data loads — never changes selectedApprovalStatus
   private syncTab(): void {
     this.applyTab(this.selectedApprovalStatus);
   }
 
- updateFilteredStatuses(): void {
-    this.onApprovalStatusFilterChange(this.selectedApprovalStatus);
+
+    // onStatusCardClick is the ONLY entry point that changes the selected tab
+  onStatusCardClick(key: string): void {
+    this.selectedApprovalStatus = key as ApprovalTab;
+    this.applyTab(this.selectedApprovalStatus);
   }
 
+ private applyTab(tab: ApprovalTab): void {
+    this.updateColumnsForStatus(tab);
 
-onApprovalStatusFilterChange(statusId: string): void {
-    this.selectedApprovalStatus = statusId as any;
-    this.updateColumnsForStatus(this.selectedApprovalStatus);
-
-    switch (statusId) {
-      case 'APPROVED':
-        this.filteredStatuses = [...this.approvedStatuses];
+    switch (tab) {
+      case 'ACTIVE':
+        this.filteredStatuses = [...this.activeStatuses];
         this.activeActions = this.getActiveActions();
         break;
       case 'PENDING_ACTIVATION':
         this.filteredStatuses = [...this.pendingStatuses];
         this.activeActions = this.getPendingActions();
         break;
+      case 'INACTIVE':
+        this.filteredStatuses = [...this.inactiveStatuses];
+        this.activeActions = this.getActiveActions();
+        break;
       case 'REJECTED':
         this.filteredStatuses = [...this.rejectedStatuses];
         this.activeActions = this.getActiveActions();
         break;
       default:
-        this.filteredStatuses = [...this.approvedStatuses];
-        this.activeActions = this.getActiveActions();
+        this.filteredStatuses = [...this.pendingStatuses];
+        this.activeActions = this.getPendingActions();
     }
   }
 
-  updateColumnsForStatus(status: string): void {
+
+
+
+   updateColumnsForStatus(status: ApprovalTab): void {
     switch (status) {
-      case 'APPROVED':
+      case 'ACTIVE':
         this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
         break;
       case 'PENDING_ACTIVATION':
         this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
+        break;
+      case 'INACTIVE':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
         break;
       case 'REJECTED':
         this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.rejectionReasonColumn, this.statusColumn];
@@ -303,6 +313,39 @@ onApprovalStatusFilterChange(statusId: string): void {
         this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
     }
   }
+
+
+
+
+//  updateFilteredStatuses(): void {
+//     this.onApprovalStatusFilterChange(this.selectedApprovalStatus);
+//   }
+
+
+// onApprovalStatusFilterChange(statusId: string): void {
+//     this.selectedApprovalStatus = statusId as any;
+//     this.updateColumnsForStatus(this.selectedApprovalStatus);
+
+//     switch (statusId) {
+//       case 'APPROVED':
+//         this.filteredStatuses = [...this.approvedStatuses];
+//         this.activeActions = this.getActiveActions();
+//         break;
+//       case 'PENDING_ACTIVATION':
+//         this.filteredStatuses = [...this.pendingStatuses];
+//         this.activeActions = this.getPendingActions();
+//         break;
+//       case 'REJECTED':
+//         this.filteredStatuses = [...this.rejectedStatuses];
+//         this.activeActions = this.getActiveActions();
+//         break;
+//       default:
+//         this.filteredStatuses = [...this.approvedStatuses];
+//         this.activeActions = this.getActiveActions();
+//     }
+//   }
+
+
 
  
 
@@ -360,7 +403,7 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
               this.notificationService.alertSuccess(
                 `Status "${row.statusName}" ${decision.toLowerCase()}d successfully`
               );
-              this.selectedApprovalStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+              this.selectedApprovalStatus = decision === 'APPROVE' ? 'ACTIVE' : 'REJECTED';
               this.loadAllStatuses();
               dialogRef.close();
             },
@@ -401,11 +444,13 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
     ).subscribe({
       next: (result: ReconSearchResult) => {
         if (!result) return;
-        const data = this.mapWithIndex(result.data);
-        this.approvedStatuses = data.filter(d => (d as any).approvalStatus === 'APPROVED');
-        this.pendingStatuses  = data.filter(d => (d as any).approvalStatus === 'PENDING_ACTIVATION');
-        this.rejectedStatuses = data.filter(d => (d as any).approvalStatus === 'REJECTED');
-        this.updateFilteredStatuses();
+
+       const data = this.mapWithIndex(result.data);
+        this.activeStatuses   = data.filter((d: any) => d.status === 'ACTIVE');
+        this.pendingStatuses  = data.filter((d: any) => d.status === 'PENDING_ACTIVATION');
+        this.inactiveStatuses = data.filter((d: any) => d.status === 'INACTIVE');
+        this.rejectedStatuses = data.filter((d: any) => d.status === 'REJECTED');
+        this.syncTab();
         this.isLoading = false;
       },
       error: err => {

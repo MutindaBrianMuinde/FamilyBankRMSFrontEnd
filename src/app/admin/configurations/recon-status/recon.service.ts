@@ -187,19 +187,22 @@ getReconStatusByModuleType(
   page = 0,
   size = 1000,
   moduleTypeId: number,
-  status: string
+  status?: string  // optional — omitted means fetch all regardless of status
 ): Observable<any> {
-  const params = new HttpParams()
+  let params = new HttpParams()
     .set('page', page)
     .set('size', size)
-    .set('moduleTypeId', moduleTypeId)
-    .set('status', status);
+    .set('moduleTypeId', moduleTypeId);
+
+  // Only append status if explicitly provided
+  if (status) {
+    params = params.set('status', status);
+  }
 
   return this.http.get<any>(`${this.reconStatusUrl}/fetch-by-module-type`, { params }).pipe(
-    map(response => response?.result?.data || response?.result || [])
+    map(response => response?.result?.data || response?.entity?.data || [])
   );
 }
-
   //soft delete
   // deleteStatusCondition(id: number): Observable<void> {
   //   console.log('Deleting status condition ID:', id);
@@ -467,7 +470,7 @@ getReconStatusByApprovalStatus(
     .set('status', status);
 
   return this.http.get<any>(`${this.reconStatusUrl}/all`, { params }).pipe(
-    map(response => response?.result?.data || response?.result || [])
+    map(response => response?.result?.data ||response?.entity?.data || [])
   );
 }
 
