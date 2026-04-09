@@ -359,7 +359,7 @@ export class SettlementService {
     if (params.search) {
       httpParams = httpParams.set('search', params.search);
     }
-    
+
     if (params.moduleTypeId) {
       httpParams = httpParams.set('moduleTypeId', params.moduleTypeId.toString());
     }
@@ -406,12 +406,33 @@ export class SettlementService {
       settlementDate: params.settlementDate,
     };
 
-    if (params.sessionId) {
+    if (params.sessionId !== undefined && params.sessionId !== null) {
       body.sessionId = params.sessionId;
     }
 
     return this.http.post(
       `${this.settlement_url}/posting-file`,
+      body,
+      { responseType: 'blob' as const }
+    );
+  }
+
+  generateActivityReport(params: {
+    moduleTypeId: number;
+    settlementDate: string;
+    sessionId?: number;
+  }): Observable<Blob> {
+    const body: any = {
+      moduleTypeId: params.moduleTypeId,
+      settlementDate: params.settlementDate,
+    };
+
+    if (params.sessionId !== undefined && params.sessionId !== null) {
+      body.sessionId = params.sessionId;
+    }
+
+    return this.http.post(
+      `${this.settlement_url}/activity-report`,
       body,
       { responseType: 'blob' as const }
     );
