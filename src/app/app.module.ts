@@ -65,6 +65,10 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { NgIdleModule } from '@ng-idle/core';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ComponentsModule } from "./shared/components/components.module";
+
 export function createTranslateLoader(http: HttpClient) {
   return new TranslateHttpLoader(http, 'assets/i18n/', '.json');
 }
@@ -82,9 +86,9 @@ export function createTranslateLoader(http: HttpClient) {
   ],
   imports: [
     BrowserModule,
-    CommonModule,                  // ← ngClass/ngStyle FIXED
+    CommonModule, // ← ngClass/ngStyle FIXED
     BrowserAnimationsModule,
-    AppRoutingModule,              // ← RouterModule included here
+    AppRoutingModule, // ← RouterModule included here
     HttpClientModule,
     FormsModule,
     ReactiveFormsModule,
@@ -97,24 +101,25 @@ export function createTranslateLoader(http: HttpClient) {
     MatButtonToggleModule,
     MatSlideToggleModule,
     MatTooltipModule,
-
     // 3rd Party
-    NgbModule,                     // ← ngbCollapse FIXED
+    NgbModule, // ← ngbCollapse FIXED
     ClickOutsideModule,
     // Feather Icons (CORRECT SYNTAX)
     // Feather Icons (CORRECT SYNTAX)
     FeatherModule.pick(icons),
     TranslateModule.forRoot({
-      loader: {
-        provide: TranslateLoader,
-        useFactory: createTranslateLoader,
-        deps: [HttpClient],
-      },
+        loader: {
+            provide: TranslateLoader,
+            useFactory: createTranslateLoader,
+            deps: [HttpClient],
+        },
     }),
-
     CoreModule,
     SharedModule,
-  ],
+    NgIdleModule.forRoot(),
+    NgIdleKeepaliveModule.forRoot(),
+    ComponentsModule
+],
   providers: [
     { provide: LocationStrategy, useClass: HashLocationStrategy },
     { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
