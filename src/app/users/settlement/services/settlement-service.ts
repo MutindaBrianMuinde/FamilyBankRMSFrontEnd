@@ -406,7 +406,7 @@ export class SettlementService {
       settlementDate: params.settlementDate,
     };
 
-    if (params.sessionId) {
+    if (params.sessionId !== undefined && params.sessionId !== null) {
       body.sessionId = params.sessionId;
     }
 
@@ -417,17 +417,24 @@ export class SettlementService {
     );
   }
 
-  generateActivityReport(payload: {
+  generateActivityReport(params: {
     moduleTypeId: number;
     settlementDate: string;
     sessionId?: number;
-  }): Observable<any> {
-    return this.http.post<any>(`${this.settlement_url}/activity-report`, payload).pipe(
-      map(response => response.result || response),
-      catchError(error => {
-        console.error('Error generating activity report:', error);
-        return throwError(() => error);
-      })
+  }): Observable<Blob> {
+    const body: any = {
+      moduleTypeId: params.moduleTypeId,
+      settlementDate: params.settlementDate,
+    };
+
+    if (params.sessionId !== undefined && params.sessionId !== null) {
+      body.sessionId = params.sessionId;
+    }
+
+    return this.http.post(
+      `${this.settlement_url}/activity-report`,
+      body,
+      { responseType: 'blob' as const }
     );
   }
 }

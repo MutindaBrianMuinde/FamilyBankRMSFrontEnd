@@ -114,7 +114,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   userStatus: 'ACTIVE' | 'INACTIVE' | null = null;
     approvalStatusFilters: { label: string, value: any }[] = [
     { label: 'Approved', value: 'APPROVED' },
-    { label: 'Pending Onboarding Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
+    { label: 'Pending Creation Approval', value: 'PENDING_ONBOARDING_APPROVAL' },
     { label: 'Pending Update Approval', value: 'PENDING_UPDATE_APPROVAL' },
     // { label: 'Pending Deletion Approval', value: 'PENDING_DELETE_APPROVAL' },
 
@@ -148,7 +148,10 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       permission: this.PermissionsReference.DELETE_POLICY,
       onClick: (row: User) => this.deleteAccessPolicy(row),
     },
+  ];
 
+  approvalActions = [
+    
     //Approve Access Policy
     {
       label: 'Approve',
@@ -166,8 +169,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       onClick: (row: User) => this.openMakerCheckerDialog(row, "REJECT"),
       show: (row: User) => this.isRowPending(row?.approvalStatus)
     },
-  ];
-
+  ]
 
   ngOnInit(): void {
     this.searchAccessPolicies();
@@ -426,5 +428,13 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     this.approvalStatus = filterBy;
     console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.userStatus);
     this.searchAccessPolicies();
+  }
+
+    getActionButtons(): any[] {
+    if(this.approvalStatus && this.approvalStatus.toLowerCase().includes("pending")) {
+      return [...this.approvalActions]
+    }else {
+      return [...this.actions]
+    }
   }
 }
