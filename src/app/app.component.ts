@@ -2,8 +2,9 @@ import { Component, OnDestroy, OnInit } from "@angular/core";
 import { Event, Router, NavigationStart, NavigationEnd } from "@angular/router";
 import { BnNgIdleService } from "bn-ng-idle";
 import { AuthService } from "./core/service/auth.service";
-import  md5  from "blueimp-md5"
-import { Subscription } from "rxjs";
+import md5 from "blueimp-md5"
+import { distinctUntilChanged, filter, Subject, Subscription, takeUntil } from "rxjs";
+import { Inactivity } from "./authservices/inactivity-service/inactivity";
 
 
 @Component({
@@ -16,23 +17,15 @@ export class AppComponent implements OnInit, OnDestroy {
 
     currentUrl: string;
     private idleSubscription: Subscription;
-
+    private destroy$ = new Subject<void>();
     constructor(
         public _router: Router,
-        private bnIdle: BnNgIdleService,
-        private authService: AuthService
+        private authService: AuthService,
+        private inactivityService: Inactivity
     ) {
-        // Idle timeout: 5 minutes (300 seconds)
-        // bn-ng-idle expects SECONDS, not milliseconds
-        this.idleSubscription = this.bnIdle.startWatching(30 * 60).subscribe((isIdle) => {
-            if (isIdle) {
-                console.log('User has been idle for 5 minutes, logging out...');
-                this.authService.logout();
-            }
-        });
+
 
         const isOldTab = localStorage.getItem("id");
-
         if (performance.navigation.type == performance.navigation.TYPE_RELOAD) {
             console.info("This page is reloaded");
         } else if (isOldTab) {
@@ -68,12 +61,23 @@ export class AppComponent implements OnInit, OnDestroy {
         //         console.error('Token validation error:', err);
         //     }
         // });
+        this.authService.isAuthenticated$
+            .pipe(
+                filter((isAuthenticated): isAuthenticated is boolean => isAuthenticated !== null), // 🚀 skip null
+                distinctUntilChanged(), // 🚀 avoid duplicate triggers
+                takeUntil(this.destroy$)
+            )
+            .subscribe((isAuthenticated) => {
+                if (isAuthenticated) {
+                    this.inactivityService.start();
+                } else {
+                    this.inactivityService.stop();
+                }
+            });
     }
 
     ngOnDestroy(): void {
-        // Clean up subscriptions
-        if (this.idleSubscription) {
-            this.idleSubscription.unsubscribe();
-        }
+        this.destroy$.next();
+        this.destroy$.complete();
     }
 }
