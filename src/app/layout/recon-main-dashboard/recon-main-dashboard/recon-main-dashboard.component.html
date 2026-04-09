@@ -1,47 +1,36 @@
 <section class="min-h-screen bg-gray-100 pt-10 pl-0 lg:pl-64 transition-all">
   <div class="max-w-7xl mx-auto px-6 py-6">
     <div *ngIf="isLoading" class="loading-overlay">
-      <mat-progress-spinner
-        mode="indeterminate"
-        diameter="60"
-      ></mat-progress-spinner>
+      <mat-progress-spinner mode="indeterminate" diameter="60"></mat-progress-spinner>
       <p>Loading analytics...</p>
     </div>
     <app-dashboard-banner></app-dashboard-banner>
     <app-dashboard-filter></app-dashboard-filter>
     <div class="dashboard-content" [class.loading]="isLoading">
       <div class="kpi-grid">
-        <app-card
-          [cardData]="{
+        <app-card [cardData]="{
             title: 'Total Transactions',
-            count: 10078,
+            count: reconciliationKpis.totalTransactions,
             icon: 'accounts_icon.svg',
-          }"
-        ></app-card>
+          }"></app-card>
 
-        <app-card
-          [cardData]="{
+        <app-card [cardData]="{
             title: 'Matched',
-            count: 10000,
+            count: reconciliationKpis.matched,
             icon: 'check_icon.svg',
-          }"
-        ></app-card>
+          }"></app-card>
 
-        <app-card
-          [cardData]="{
+        <app-card [cardData]="{
             title: 'Exceptions',
-            count: 60,
+            count: reconciliationKpis.exceptions,
             icon: 'alert_icon.svg',
-          }"
-        ></app-card>
+          }"></app-card>
 
-        <app-card
-          [cardData]="{
+        <app-card [cardData]="{
             title: 'Reversals',
-            count: 18,
+            count: reconciliationKpis.reversals,
             icon: 'undo_icon.svg',
-          }"
-        ></app-card>
+          }"></app-card>
       </div>
 
       <div class="graph-row">
@@ -51,94 +40,64 @@
         <div class="system-div">
           <div class="system-content">
             <div class="system-header">
-              <img
-                src="assets/images/icons/syshealth_icon.svg"
-                class="w-6 h-6"
-                alt="System"
-              />
+              <img src="assets/images/icons/syshealth_icon.svg" class="w-6 h-6" alt="System" />
               <span>System Health</span>
             </div>
-            <div
-              class="p-4 rounded-lg border border-gray-300 flex flex-col gap-4"
-            >
+            <div class="p-4 rounded-lg border border-gray-300 flex flex-col gap-4">
               <div class="flex flex-col gap-1" *ngIf="metrics.jvmMemory.max">
                 <div class="flex justify-between text-xs text-gray-500">
                   <span>{{ getJvmProgressData().label }}</span>
-                  <span
-                    >{{ getJvmProgressData().used }} /
-                    {{ getJvmProgressData().max }}</span
-                  >
+                  <span>{{ getJvmProgressData().used }} /
+                    {{ getJvmProgressData().max }}</span>
                 </div>
-                <div
-                  class="h-2 w-full bg-gray-200 rounded-full overflow-hidden"
-                >
-                  <div
-                    class="h-2 rounded-full"
-                    [class]="getJvmProgressData().colorClass"
-                    [style.width.%]="getJvmProgressData().percentage"
-                  ></div>
+                <div class="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+                  <div class="h-2 rounded-full" [class]="getJvmProgressData().colorClass"
+                    [style.width.%]="getJvmProgressData().percentage"></div>
                 </div>
               </div>
 
-              <div
-                class="flex flex-col gap-1 mt-2"
-                *ngIf="systemData.diskSpace.total"
-              >
+              <div class="flex flex-col gap-1 mt-2" *ngIf="systemData.diskSpace.total">
                 <div class="flex justify-between text-xs text-gray-500">
                   <span>{{ getDiskProgressData().label }}</span>
-                  <span
-                    >{{ getDiskProgressData().used }} /
-                    {{ getDiskProgressData().max }}</span
-                  >
+                  <span>{{ getDiskProgressData().used }} /
+                    {{ getDiskProgressData().max }}</span>
                 </div>
-                <div
-                  class="h-2 w-full bg-gray-200 rounded-full overflow-hidden"
-                >
-                  <div
-                    class="h-2 rounded-full"
-                    [class]="getDiskProgressData().colorClass"
-                    [style.width.%]="getDiskProgressData().percentage"
-                  ></div>
+                <div class="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+                  <div class="h-2 rounded-full" [class]="getDiskProgressData().colorClass"
+                    [style.width.%]="getDiskProgressData().percentage"></div>
                 </div>
               </div>
             </div>
 
             <div class="analytics">
-              <span
-                class="analytics-header flex items-center gap-1 !text-[16px]"
-                ><lucide-icon name="TrendingUp" class="w-6 h-6"></lucide-icon
-                >Http Performance</span
-              >
+              <span class="analytics-header flex items-center gap-1 !text-[16px]"><lucide-icon name="TrendingUp"
+                  class="w-6 h-6"></lucide-icon>Http Performance</span>
               <div class="analytics-row">
                 <div class="analytics-card light">
                   <span class="analytics-title">API Requests</span>
                   <span class="analytics-value">{{
                     metrics.httpRequests.total
-                  }}</span>
+                    }}</span>
                 </div>
                 <div class="analytics-card green">
                   <span class="analytics-title">Success</span>
-                  <span class="analytics-value"
-                    >{{
-                      (metrics.httpRequests.success /
-                        metrics.httpRequests.total) *
-                        100 | number: "1.0-0"
-                    }}%</span
-                  >
+                  <span class="analytics-value">{{
+                    (metrics.httpRequests.success /
+                    metrics.httpRequests.total) *
+                    100 | number: "1.0-0"
+                    }}%</span>
                 </div>
               </div>
               <div class="analytics-row">
                 <div class="analytics-card dark">
                   <span class="analytics-title">Avg. Response Time</span>
-                  <span class="analytics-value"
-                    >{{ metrics.responseTime.avg }}ms</span
-                  >
+                  <span class="analytics-value">{{ metrics.responseTime.avg }}ms</span>
                 </div>
                 <div class="analytics-card red">
                   <span class="analytics-title">Errors</span>
                   <span class="analytics-value">{{
                     metrics.httpRequests.errors
-                  }}</span>
+                    }}</span>
                 </div>
               </div>
             </div>

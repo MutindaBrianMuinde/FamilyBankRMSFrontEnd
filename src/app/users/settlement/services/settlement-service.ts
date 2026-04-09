@@ -359,7 +359,7 @@ export class SettlementService {
     if (params.search) {
       httpParams = httpParams.set('search', params.search);
     }
-    
+
     if (params.moduleTypeId) {
       httpParams = httpParams.set('moduleTypeId', params.moduleTypeId.toString());
     }
@@ -414,6 +414,20 @@ export class SettlementService {
       `${this.settlement_url}/posting-file`,
       body,
       { responseType: 'blob' as const }
+    );
+  }
+
+  generateActivityReport(payload: {
+    moduleTypeId: number;
+    settlementDate: string;
+    sessionId?: number;
+  }): Observable<any> {
+    return this.http.post<any>(`${this.settlement_url}/activity-report`, payload).pipe(
+      map(response => response.result || response),
+      catchError(error => {
+        console.error('Error generating activity report:', error);
+        return throwError(() => error);
+      })
     );
   }
 }
