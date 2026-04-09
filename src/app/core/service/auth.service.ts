@@ -139,7 +139,7 @@ export class AuthService {
         return this.http.post<any>(AUTH_API + "resend-otp", otp).pipe(this.accessPolicyService.handleResponse({showSuccess: true}))
     }
 
-    private isAuthenticated$ = new BehaviorSubject<boolean | null>(null);
+    isAuthenticated$ = new BehaviorSubject<boolean | null>(null);
 //  validateToken(): Observable<boolean> {
 //         const token = this._tokenStorage.getToken();
 //         if (!token) {

@@ -29,8 +29,10 @@ import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-inges
 import { ViewDetailsComponent } from './view-details/view-details.component';
 import { CardInputComponent } from './card-input/card-input.component';
 import { DynamicTablesInbuiltSearchComponent } from './dynamic-tables-inbuilt-search/dynamic-tables-inbuilt-search.component';
+import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
 @NgModule({
   declarations: [
+    IdleWarningComponent,
     FileUploadComponent,
     BreadcrumbComponent,
     BaseComponent,
@@ -79,7 +81,8 @@ import { DynamicTablesInbuiltSearchComponent } from './dynamic-tables-inbuilt-se
     DataIngestionTrendsComponent,
     ViewDetailsComponent,
     CardInputComponent,
-    DynamicTablesInbuiltSearchComponent
+    DynamicTablesInbuiltSearchComponent,
+    IdleWarningComponent,
   ],
 })
 export class ComponentsModule { }
