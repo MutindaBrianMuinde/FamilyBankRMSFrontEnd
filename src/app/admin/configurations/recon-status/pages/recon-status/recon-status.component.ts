@@ -135,18 +135,27 @@ private readonly baseColumns = [
         onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
       },
       {
-        label: "Soft Delete", icon: "delete_outline",
+        label: "Deactivative", icon: "delete_outline",
         permission: this.PermissionsReference.DEACTIVATE_STATUS_CLASSIFICATION,
         color: "warn",
         onClick: (row: StatusCondition) => this.softDeleteStatus(row),
       },
-      {
-        label: "Restore", icon: "restore",
-        permission: this.PermissionsReference.RESTORE_STATUS_CLASSIFICATION,
-        onClick: (row: StatusCondition) => this.restoreStatus(row),
-      },
+    
     ];
   }
+
+
+
+  getInactiveActions() {
+  return [
+          ...this.getActiveActions(),
+    {
+      label: "Restore", icon: "restore",
+      permission: this.PermissionsReference.RESTORE_STATUS_CLASSIFICATION,
+      onClick: (row: StatusCondition) => this.restoreStatus(row),
+    },
+  ];
+}
 
   getPendingActions() {
     return [
@@ -273,7 +282,7 @@ private mapWithIndex(data: any[]): StatusCondition[] {
         break;
       case 'INACTIVE':
         this.filteredStatuses = [...this.inactiveStatuses];
-        this.activeActions = this.getActiveActions();
+        this.activeActions = this.getInactiveActions();
         break;
       case 'REJECTED':
         this.filteredStatuses = [...this.rejectedStatuses];

@@ -450,14 +450,16 @@ getReconStatusByModuleType(
 
   //maker-checker
 
-  reviewReconStatus(id: number, action: 'Approve' | 'Reject', moduleTypeId: number): Observable<any> {
-    const params = new HttpParams()
-      .set('id', id)
-      .set('action', action)
-      .set('moduleTypeId', moduleTypeId);
+reviewReconStatus(id: number, action: 'Approve' | 'Reject', moduleTypeId: number, reason?: string): Observable<any> {
+  const body = {
+    id,
+    moduleTypeId,
+    action,
+    reason: reason || ''
+  };
 
-    return this.http.put<any>(`${this.reconStatusUrl}/review`, null, { params });
-  }
+  return this.http.put<any>(`${this.reconStatusUrl}/review`, body);
+}
 
 getReconStatusByApprovalStatus(
   status: string,
