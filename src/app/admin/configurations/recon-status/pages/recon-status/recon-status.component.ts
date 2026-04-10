@@ -346,7 +346,6 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
           { label: 'Priority',     value: row.priority },
         ],
         onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
-          // Map to backend expected values
           const action = decision === 'APPROVE' ? 'Approve' : 'Reject';
 
           if (decision === 'REJECT' && !reason?.trim()) {
@@ -354,7 +353,7 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
             return;
           }
 
-          this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId).subscribe({
+          this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId, reason).subscribe({
             next: () => {
               this.notificationService.alertSuccess(
                 `Status "${row.statusName}" ${decision.toLowerCase()}d successfully`
