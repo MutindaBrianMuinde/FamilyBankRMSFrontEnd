@@ -121,16 +121,16 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   pendingBranches: Branch[] = [];
   rejectedBranches: Branch[] = [];
 
-  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'PENDING';
+  selectedApprovalStatus: 'VERIFIED' | 'PENDING' | 'REJECTED' = 'PENDING';
   approvalStatusOptions = [
-    { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'VERIFIED', name: 'VERIFIED' },
     { id: 'PENDING', name: 'PENDING' },
     { id: 'REJECTED', name: 'REJECTED' },
   ];
 
   statusCards = [
     {
-      key: 'APPROVED',
+      key: 'VERIFIED',
       title: 'Approved Branches',
       count: () => this.approvedBranches.length,
       icon: 'approved.svg',
@@ -188,7 +188,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.isLoading = true;
 
     const requests: Observable<any>[] = [
-      this.settlementService.getBranchesByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.settlementService.getBranchesByApprovalStatus('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
@@ -245,7 +245,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
         if (!result) return;
         // Service map() already unwrapped result envelope
         const data = result?.data || result?.content || result || [];
-        this.approvedBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'APPROVED'));
+        this.approvedBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'VERIFIED'));
         this.pendingBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'PENDING'));
         this.rejectedBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'REJECTED'));
         this.updateFilteredBranches();
@@ -268,7 +268,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.updateColumnsForStatus(this.selectedApprovalStatus);
 
     switch (statusId) {
-      case 'APPROVED':
+      case 'VERIFIED':
         this.filteredBranches = [...this.approvedBranches];
         this.activeActions = this.getActiveActions();
         break;
@@ -287,9 +287,9 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     }
   }
 
-  updateColumnsForStatus(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+  updateColumnsForStatus(status: 'VERIFIED' | 'PENDING' | 'REJECTED'): void {
     switch (status) {
-      case 'APPROVED':
+      case 'VERIFIED':
         this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
         break;
       case 'PENDING':
@@ -305,7 +305,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   updateFilteredBranches(): void {
-    this.onApprovalStatusFilterChange(this.selectedApprovalStatus || 'APPROVED');
+    this.onApprovalStatusFilterChange(this.selectedApprovalStatus || 'VERIFIED');
   }
 
 
@@ -354,10 +354,10 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
       ],
 
 
-        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+        onConfirm: (decision: 'VERIFIED' | 'REJECT', reason?: string) => {
           let apiCall: Observable<any>;
 
-          if (decision === 'APPROVE') {
+          if (decision === 'VERIFIED') {
             apiCall = this.settlementService.approveBranch(row.id!);
           } else {
             if (!reason?.trim()) {
@@ -373,7 +373,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
                 `Branch "${row.name}" ${decision.toLowerCase()}d successfully`
               );
               // Switch view to reflect where the branch now lives
-              this.selectedApprovalStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+              this.selectedApprovalStatus = decision === 'VERIFIED' ? 'VERIFIED' : 'REJECTED';
               this.loadAllBranches();
               dialogRef.close();
             },

@@ -111,7 +111,7 @@ export class SettlementService {
   }
 
   getBranchesByApprovalStatus(
-    status: 'APPROVED' | 'PENDING' | 'REJECTED',
+    status: 'VERIFIED' | 'PENDING' | 'REJECTED',
     page = 0,
     size = 100,
     sortBy = 'id',
