@@ -28,7 +28,7 @@
           {{ isDownloading ? 'Downloading...' : 'Posting File' }}
         </button>
 
-        <ng-container *ngIf="selectedModuleType?.name?.toLowerCase() === 'moneygram'">
+        <ng-container *ngIf="isActivityReportModule(selectedModuleType?.name)">
           <button *appHasPermission="[PermissionsReference.DOWNLOAD_SETTLEMENTS_POSTING_FILE];"
             [disabled]="isDownloadingReport" (click)="downloadActivityReport()"
             class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"

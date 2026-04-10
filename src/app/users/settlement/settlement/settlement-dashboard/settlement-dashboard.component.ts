@@ -144,7 +144,18 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.getModules();
   }
 
+private normalizeNameForBackend(name: string): string {
+  const cleaned = name.replace(/[\s_]/g, '').toUpperCase();
+  if (cleaned === 'MONEYGRAM') return 'MONEYGRAM';
+  if (cleaned === 'WESTERNUNION') return 'WESTERNUNION';
+  return name;
+}
 
+isActivityReportModule(name?: string | null): boolean {
+  if (!name) return false;
+  const cleaned = name.replace(/[\s_]/g, '').toUpperCase();
+  return cleaned === 'MONEYGRAM' || cleaned === 'WESTERNUNION';
+}
   // Session Validator Helper
 
   private updateSessionValidator(module?: ModuleType): void {
@@ -661,10 +672,12 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   getSelectedModuleName(): string {
-    const selectedId = this.dateForm.get('moduleTypeId')?.value;
-    const module = this.moduleTypes.find(m => m.id === selectedId);
-    return module ? module.name.replace(/\s+/g, '_') : '';
-  }
+  const selectedId = this.dateForm.get('moduleTypeId')?.value;
+  const module = this.moduleTypes.find(m => m.id === selectedId);
+  if (!module) return '';
+  // Normalize for backend/filename use only — display name is untouched
+  return this.normalizeNameForBackend(module.name).replace(/\s+/g, '_');
+}
 
   getPageTitle(): string {
     const moduleName = this.getSelectedModuleName();
