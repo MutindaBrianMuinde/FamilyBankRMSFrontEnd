@@ -162,7 +162,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'Status Name', field: 'statusName' },
         { label: 'From', field: 'from' },
         { label: 'Include Pending', field: 'includePendingLabel' },
-        { label: 'Include Charges', field: 'includeChargesLabel' }
+        { label: 'Include Charges', field: 'includeChargesLabel' },
+        { label: 'Split Credits/Debits', field: 'splitCreditsDebitsLabel' }
     ];
     statusActions = [
         { label: 'Edit', icon: 'edit', onClick: (row: any) => this.editStatus(row) },
@@ -200,7 +201,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: ['', Validators.required],
             from: ['', Validators.required],
             includePending: [false],
-            includeCharges: [false]
+            includeCharges: [false],
+            splitCreditsDebits: [false]
         });
 
         this.calculationForm = this.fb.group({
@@ -672,6 +674,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s.from === val.from &&
             !!s.includePending === !!val.includePending &&
             !!s.includeCharges === !!val.includeCharges &&
+            !!s.splitCreditsDebits === !!val.splitCreditsDebits &&
             (!canUpdateExisting || idx !== this.editedStatusIndex)
         );
 
@@ -685,7 +688,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             ...val,
             statusName: selected ? selected.statusName : 'Unknown',
             includePendingLabel: val.includePending ? 'Yes' : 'No',
-            includeChargesLabel: val.includeCharges ? 'Yes' : 'No'
+            includeChargesLabel: val.includeCharges ? 'Yes' : 'No',
+            splitCreditsDebitsLabel: val.splitCreditsDebits ? 'Yes' : 'No'
         };
 
         if (canUpdateExisting) {
@@ -696,7 +700,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         } else {
             this.statuses = [...this.statuses, item];
         }
-        this.statusForm.reset({ statusId: '', from: '', includePending: false, includeCharges: false });
+        this.statusForm.reset({ statusId: '', from: '', includePending: false, includeCharges: false, splitCreditsDebits: false });
         this.saveDraft();
     }
 
@@ -710,7 +714,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: item?.statusId ?? '',
             from: this.normalizeEnumValue(item?.from || item?.obtainFrom),
             includePending: !!item?.includePending,
-            includeCharges: !!item?.includeCharges
+            includeCharges: !!item?.includeCharges,
+            splitCreditsDebits: !!item?.splitCreditsDebits
         });
     }
 
@@ -737,7 +742,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.availableSources.push(this.getBalanceSourceKey(b));
         });
         this.statuses.forEach(s => {
-            this.availableSources.push(this.getStatusSourceKey(s));
+            this.availableSources.push(...this.getStatusSourceKeys(s));
         });
         this.calculations.forEach(c => {
             if (!c.computed_name) {
@@ -884,7 +889,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     formatSource(source: string): string {
         if (!source) return '';
-        const sourceWithoutPrefix = source.replace(/^(balance|status)_/i, '');
+        const sourceWithoutPrefix = source
+            .replace(/^(balance|status)_/i, '')
+            .replace(/_split_credits_debits/ig, '');
+        const splitMatch = sourceWithoutPrefix.match(/^(.*)_(credit|debit)_(source|destination)$/i);
+        if (splitMatch) {
+            const baseName = (splitMatch[1] || '')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, l => l.toUpperCase())
+                .trim();
+            const creditDebit = (splitMatch[2] || '').toLowerCase();
+            const side = (splitMatch[3] || '').toLowerCase();
+            const label = `${creditDebit} ${baseName}`.replace(/\b\w/g, l => l.toUpperCase()).trim();
+            return baseName ? `${label} (${side})` : `${creditDebit} (${side})`;
+        }
         const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination)$/i);
 
         if (sourceMatch) {
@@ -1030,7 +1048,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             },
             customBalances: this.buildCustomBalancesPayload(),
             balances: this.balances.map(({ displayType, ...rest }) => rest),
-            statuses: this.statuses.map(({ includePendingLabel, includeChargesLabel, ...rest }) => rest)
+            statuses: this.statuses.map(({ includePendingLabel, includeChargesLabel, splitCreditsDebitsLabel, ...rest }) => rest)
         };
 
         if (this.mode === 'edit' && this.summaryId) {
@@ -1187,11 +1205,28 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private getStatusSourceKey(status: any): string {
+        return this.getStatusSourceKeyWithSplit(status);
+    }
+
+    private getStatusSourceKeys(status: any): string[] {
+        if (!status?.splitCreditsDebits) {
+            return [this.getStatusSourceKeyWithSplit(status)];
+        }
+
+        return [
+            this.getStatusSourceKeyWithSplit(status, 'debit'),
+            this.getStatusSourceKeyWithSplit(status, 'credit')
+        ];
+    }
+
+    private getStatusSourceKeyWithSplit(status: any, creditDebit?: 'credit' | 'debit'): string {
         const statusName = (status?.statusName || '').toLowerCase().trim().replace(/\s+/g, '_');
         const from = (status?.from || '').toLowerCase();
         const pendingSegment = status?.includePending ? '_plus_pending' : '';
         const chargesSegment = status?.includeCharges ? '_plus_charges' : '';
-        return `status_${statusName}${pendingSegment}${chargesSegment}_${from}`;
+        const splitSegment = status?.splitCreditsDebits ? '_split_credits_debits' : '';
+        const creditDebitSegment = creditDebit ? `_${creditDebit}` : '';
+        return `status_${statusName}${pendingSegment}${chargesSegment}${splitSegment}${creditDebitSegment}_${from}`;
     }
 
     private normalizeStatuses(statuses: any[]): any[] {
@@ -1200,8 +1235,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             from: this.normalizeEnumValue(status?.from || status?.obtainFrom),
             includePending: !!status?.includePending,
             includeCharges: !!status?.includeCharges,
+            splitCreditsDebits: !!status?.splitCreditsDebits,
             includePendingLabel: status?.includePending ? 'Yes' : 'No',
-            includeChargesLabel: status?.includeCharges ? 'Yes' : 'No'
+            includeChargesLabel: status?.includeCharges ? 'Yes' : 'No',
+            splitCreditsDebitsLabel: status?.splitCreditsDebits ? 'Yes' : 'No'
         }));
     }
 
@@ -1392,7 +1429,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s?.statusId == row?.statusId &&
             s?.from === row?.from &&
             !!s?.includePending === !!row?.includePending &&
-            !!s?.includeCharges === !!row?.includeCharges
+            !!s?.includeCharges === !!row?.includeCharges &&
+            !!s?.splitCreditsDebits === !!row?.splitCreditsDebits
         );
     }
 
