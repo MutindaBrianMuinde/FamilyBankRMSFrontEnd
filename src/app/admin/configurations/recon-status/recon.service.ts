@@ -73,7 +73,7 @@ export interface StatusCondition {
   conditions: Condition[];
   conditionsCount?: number;
   isActive?: boolean;
-  status?: boolean;
+  status: string; 
   createdAt?: string;
   createdBy?: string;
   updatedAt?: string;

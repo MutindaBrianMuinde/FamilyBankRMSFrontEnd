@@ -17,7 +17,7 @@ interface ModuleType {
   name: string;
 }
 
-type ApprovalTab = 'ACTIVE' | 'PENDING_ACTIVATION' | 'INACTIVE' | 'REJECTED';
+type ApprovalTab = 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'REJECTED';
 
 
 @Component({
@@ -51,7 +51,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
       icon: 'approved.svg',
     },
     {
-      key: 'PENDING_ACTIVATION',
+      key: 'PENDING',
       title: 'Pending',
       count: () => this.pendingStatuses.length,
       icon: 'pending.svg',
@@ -115,40 +115,80 @@ private readonly baseColumns = [
   activeActions: any[] = [];
 
 
- getActiveActions() {
-    return [
-      {
-        label: "View", icon: "visibility",
-        permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
-        onClick: (row: any) =>
-          this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
-      },
-      {
-        label: "Edit", icon: "edit",
-        permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
-        onClick: (row: StatusCondition) => this.editStatusCondition(row),
-      },
-      {
-        label: "Delete", icon: "delete",
-        permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
-        color: "warn",
-        onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
-      },
-      {
-        label: "Deactivative", icon: "delete_outline",
-        permission: this.PermissionsReference.DEACTIVATE_STATUS_CLASSIFICATION,
-        color: "warn",
-        onClick: (row: StatusCondition) => this.softDeleteStatus(row),
-      },
-    
-    ];
-  }
-
-
-
-  getInactiveActions() {
+getActiveActions() {
   return [
-          ...this.getActiveActions(),
+    {
+      label: "View", icon: "visibility",
+      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+      onClick: (row: any) =>
+        this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+    },
+    {
+      label: "Edit", icon: "edit",
+      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+      onClick: (row: StatusCondition) => this.editStatusCondition(row),
+    },
+    {
+      label: "Delete", icon: "delete",
+      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+      color: "warn",
+
+      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+    },
+    {
+      label: "Deactivate", icon: "delete_outline",
+      permission: this.PermissionsReference.DEACTIVATE_STATUS_CLASSIFICATION,
+      color: "warn",
+      hidden: (row: StatusCondition) => row.status === 'PENDING_DEACTIVATION',
+
+      onClick: (row: StatusCondition) => this.softDeleteStatus(row),
+    },
+  ];
+}
+
+getRejectedActions() {
+  return [
+    {
+      label: "View", icon: "visibility",
+      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+      onClick: (row: any) =>
+        this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+    },
+    {
+      label: "Edit", icon: "edit",
+      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+      onClick: (row: StatusCondition) => this.editStatusCondition(row),
+    },
+    {
+      label: "Delete", icon: "delete",
+      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+      color: "warn",
+      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+    },
+    // No Deactivate here
+  ];
+}
+
+getInactiveActions() {
+  return [
+    {
+      label: "View", icon: "visibility",
+      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+      onClick: (row: any) =>
+        this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+    },
+    {
+      label: "Edit", icon: "edit",
+      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+      onClick: (row: StatusCondition) => this.editStatusCondition(row),
+    },
+    {
+      label: "Delete", icon: "delete",
+      permission: this.PermissionsReference.DELETE_STATUS_CLASSIFICATION,
+      color: "warn",
+      hidden: (row: StatusCondition) => row.status === 'PENDING_DELETION',
+      onClick: (row: StatusCondition) => this.deleteStatusCondition(row),
+    },
     {
       label: "Restore", icon: "restore",
       permission: this.PermissionsReference.RESTORE_STATUS_CLASSIFICATION,
@@ -156,22 +196,32 @@ private readonly baseColumns = [
     },
   ];
 }
-
-  getPendingActions() {
-    return [
-      ...this.getActiveActions(),
-      {
-        label: "Approve", icon: "check_circle",
-        permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
-        onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'APPROVE'),
-      },
-      {
-        label: "Reject", icon: "cancel",
-        permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
-        onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'REJECT'),
-      },
-    ];
-  }
+getPendingActions() {
+  return [
+    {
+      label: "View", icon: "visibility",
+      permission: this.PermissionsReference.VIEW_STATUS_CLASSIFICATION,
+      onClick: (row: any) =>
+        this.router.navigate(["/admin/configurations/recon-status/recon-configurations/view", row.id]),
+    },
+    {
+      label: "Edit", icon: "edit",
+      permission: this.PermissionsReference.EDIT_STATUS_CLASSIFICATION,
+      onClick: (row: StatusCondition) => this.editStatusCondition(row),
+    },
+  
+    {
+      label: "Approve", icon: "check_circle",
+      permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
+      onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'APPROVE'),
+    },
+    {
+      label: "Reject", icon: "cancel",
+      permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
+      onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'REJECT'),
+    },
+  ];
+}
 
   tableHeaderButtons = [
     { id: "create", label: "Add Status Condition", icon: "add", variant: "gradient" },
@@ -276,7 +326,7 @@ private mapWithIndex(data: any[]): StatusCondition[] {
         this.filteredStatuses = [...this.activeStatuses];
         this.activeActions = this.getActiveActions();
         break;
-      case 'PENDING_ACTIVATION':
+      case 'PENDING':
         this.filteredStatuses = [...this.pendingStatuses];
         this.activeActions = this.getPendingActions();
         break;
@@ -286,7 +336,7 @@ private mapWithIndex(data: any[]): StatusCondition[] {
         break;
       case 'REJECTED':
         this.filteredStatuses = [...this.rejectedStatuses];
-        this.activeActions = this.getActiveActions();
+        this.activeActions = this.getRejectedActions();
         break;
       default:
         this.filteredStatuses = [...this.pendingStatuses];
@@ -302,7 +352,7 @@ private mapWithIndex(data: any[]): StatusCondition[] {
       case 'ACTIVE':
         this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
         break;
-      case 'PENDING_ACTIVATION':
+      case 'PENDING':
         this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
         break;
       case 'INACTIVE':
@@ -402,7 +452,7 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
 
        const data = this.mapWithIndex(result.data);
         this.activeStatuses   = data.filter((d: any) => d._tabStatus === 'ACTIVE');
-        this.pendingStatuses  = data.filter((d: any) => d._tabStatus === 'PENDING_ACTIVATION');
+        this.pendingStatuses  = data.filter((d: any) => d._tabStatus === 'PENDING');
         this.inactiveStatuses = data.filter((d: any) => d._tabStatus === 'INACTIVE');
         this.rejectedStatuses = data.filter((d: any) => d._tabStatus === 'REJECTED');
         this.syncTab();
