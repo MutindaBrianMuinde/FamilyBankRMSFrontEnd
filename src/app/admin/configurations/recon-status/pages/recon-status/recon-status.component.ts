@@ -39,16 +39,7 @@ export class ReconStatusComponent implements OnInit, OnDestroy {
   filteredStatuses: StatusCondition[] = [];
 
 
-  // selectedApprovalStatus: 'APPROVED' | 'PENDING_ACTIVATION' | 'REJECTED' = 'PENDING_ACTIVATION';
-    selectedApprovalStatus: ApprovalTab = 'PENDING_ACTIVATION';
-
-
-
-  //  approvalStatusOptions = [
-  //   { id: 'APPROVED',            name: 'APPROVED' },
-  //   { id: 'PENDING_ACTIVATION',  name: 'PENDING' },
-  //   { id: 'REJECTED',            name: 'REJECTED' },
-  // ];
+    selectedApprovalStatus: ApprovalTab = 'ACTIVE';
 
 
 
@@ -110,7 +101,7 @@ private readonly baseColumns = [
   ];
 
   private requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
-  private approvedByColumn  = { label: 'Approved By',  field: 'verifiedBy', width: '12ch' };
+  private approvedByColumn  = { label: 'Reviewed By',  field: 'reviewedBy', width: '12ch' };
   private rejectionReasonColumn = { label: 'Rejection Reason', field: 'reason', width: '20ch' };
   private statusColumn = {
     label: "Status", field: "status", type: "badge",
@@ -167,7 +158,7 @@ private readonly baseColumns = [
       },
       {
         label: "Reject", icon: "cancel",
-        permission: this.PermissionsReference.APPROVE_STATUS_CLASSIFICATION,
+        permission: this.PermissionsReference.REJECT_STATUS_CLASSIFICATION,
         onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'REJECT'),
       },
     ];
@@ -226,7 +217,7 @@ loadAllStatuses(): void {
       this.syncTab();
     });
 
-    fetch('PENDING_ACTIVATION').subscribe(res => {
+    fetch('PENDING').subscribe(res => {
       this.pendingStatuses = this.mapWithIndex(res);
       this.syncTab();
     });
