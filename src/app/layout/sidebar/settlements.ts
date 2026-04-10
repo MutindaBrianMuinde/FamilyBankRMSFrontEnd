@@ -1,31 +1,31 @@
 import { PermissionsReference } from "src/app/data/types/permissions-reference";
-const  permissions = PermissionsReference
+const permissions = PermissionsReference
 const settlements = [
-   
-    {
-      path: "",
-      title: "settlements",
-      moduleName: "",
-      iconType: "",
-      icon: "",
-      class: "",
-      groupTitle: true,
-      badge: "",
-      badgeClass: "",
-      role: ["ROLE_SUPERUSER"],
-      permissions: [permissions.GENERATE_REPORT],
-      subsidiary: [
-        "AdminModule",
-      ],
-      submenu: [],
-    },
- {
-    path: "/admin/configurations", // ADDED PATH like Audit has
+
+  {
+    path: "",
+    title: "settlements",
+    moduleName: "",
+    iconType: "",
+    icon: "",
+    class: "",
+    groupTitle: true,
+    badge: "",
+    badgeClass: "",
+    role: ["ROLE_SUPERUSER"],
+    permissions: [permissions.GENERATE_REPORT],
+    subsidiary: [
+      "AdminModule",
+    ],
+    submenu: [],
+  },
+  {
+    path: "/admin/configurations",
     title: "Configurations",
     moduleName: "ConfigurationsModule",
     iconType: "feather",
     icon: "settings",
-    class: "menu-toggle", // CHANGED: Same as Audit
+    class: "menu-toggle",
     groupTitle: false,
     badge: "",
     badgeClass: "",
@@ -33,7 +33,7 @@ const settlements = [
     permissions: [],
 
     submenu: [
-          {
+      {
         path: "/admin/configurations/settlement/gl-configs",
         title: "GL Configurations",
         moduleName: "glconfigs",
@@ -53,27 +53,7 @@ const settlements = [
         ],
         submenu: [],
       },
-          {
-        path: "/admin/configurations/settlement/branches",
-        title: "Branch Configurations",
-        moduleName: "branches",
-        iconType: "",
-        icon: "",
-        class: "ml-menu",
-        groupTitle: false,
-        badge: "",
-        badgeClass: "",
-        role: [""],
-        permissions: [
-          permissions.CREATE_BRANCH_CONFIG,
-          permissions.EDIT_BRANCH_CONFIG,
-          permissions.VIEW_BRANCH_CONFIG,   
-          permissions.APPROVE_BRANCH_CONFIG,
-        
-        ],
-        submenu: [],
-      },
-          {
+      {
         path: "/admin/configurations/settlement/rate-configs",
         title: "Rates Configurations",
         moduleName: "subsidiary",
@@ -93,8 +73,8 @@ const settlements = [
         ],
         submenu: [],
       },
-       
-          {
+
+      {
         path: "/admin/configurations/settlement/tariff-configs",
         title: "Rate Maintanance",
         moduleName: "tarriffs",
@@ -114,10 +94,63 @@ const settlements = [
         ],
         submenu: [],
       },
-     ],
+    ],
   },
-  
-{
+  {
+    path: "",
+    title: "Settlement Entities",
+    moduleName: "branches",
+    iconType: "feather",
+    icon: "share-2",
+    class: "menu-toggle",
+    groupTitle: false,
+    badge: "",
+    badgeClass: "",
+    role: [""],
+    permissions: [],
+
+    submenu: [
+      {
+        path: "/admin/configurations/settlement/branches",
+        title: "Branches",
+        moduleName: "branches",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: [""],
+        permissions: [
+          permissions.CREATE_BRANCH_CONFIG,
+          permissions.EDIT_BRANCH_CONFIG,
+          permissions.VIEW_BRANCH_CONFIG,
+          permissions.APPROVE_BRANCH_CONFIG,
+        ],
+        submenu: [],
+      },
+      {
+        path: "/admin/configurations/settlement/participants",
+        title: "Participants",
+        moduleName: "participant-configs",
+        iconType: "",
+        icon: "",
+        class: "ml-menu",
+        groupTitle: false,
+        badge: "",
+        badgeClass: "",
+        role: [""],
+        permissions: [
+          permissions.CREATE_BRANCH_CONFIG,
+          permissions.EDIT_BRANCH_CONFIG,
+          permissions.VIEW_BRANCH_CONFIG,
+          permissions.APPROVE_BRANCH_CONFIG,
+        ],
+        submenu: [],
+      },
+    ],
+  },
+  {
     path: "/admin/configurations/settlement/settlement-dashboard",
     title: "Settlement",
     moduleName: "Settlements",
@@ -130,16 +163,16 @@ const settlements = [
     role: ["ROLE_SUPERUSER", "All"],
     permissions: [
       permissions.INITIALIZE_SETTLEMENT,
-        permissions.CREATE_SUBSIDIARY,
-          permissions.EDIT_SUBSIDIARY,
-          permissions.VIEW_SUBSIDIARY,
-          permissions.DELETE_SUBSIDIARY,
-          permissions.CREATE_MODULE_TYPE,
+      permissions.CREATE_SUBSIDIARY,
+      permissions.EDIT_SUBSIDIARY,
+      permissions.VIEW_SUBSIDIARY,
+      permissions.DELETE_SUBSIDIARY,
+      permissions.CREATE_MODULE_TYPE,
     ],
 
     submenu: [],
   },
-  ];
-  
-  export { settlements };
-  
+];
+
+export { settlements };
+
