@@ -149,13 +149,13 @@ export class SettlementService {
     return this.http.delete(`${this.branchesUrl}/${id}`);
   }
 
-  uploadBranchesBulk(formData: FormData): Observable<any> {
-    return this.http.post(`${this.branchesUrl}/bulk-upload`, formData);
-  }
+uploadBranchesBulk(formData: FormData): Observable<any> {
+  return this.http.post(`${this.branchesUrl}/batch-upload`, formData);
+}
 
-  downloadBranchTemplate(): Observable<Blob> {
-    return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
-  }
+downloadBranchTemplate(): Observable<Blob> {
+  return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
+}
 
 
   approveBranch(id: number): Observable<any> {
