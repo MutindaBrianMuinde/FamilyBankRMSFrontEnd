@@ -153,12 +153,12 @@ private readonly baseColumns = [
       ...this.getActiveActions(),
       {
         label: "Approve", icon: "check_circle",
-        permission: this.PermissionsReference.APPROVE_STATUS_CLASSIFICATION,
+        permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
         onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'APPROVE'),
       },
       {
         label: "Reject", icon: "cancel",
-        permission: this.PermissionsReference.REJECT_STATUS_CLASSIFICATION,
+        permission: this.PermissionsReference.REVIEW_STATUS_CLASSIFICATION,
         onClick: (row: StatusCondition) => this.openMakerCheckerDialog(row, 'REJECT'),
       },
     ];
