@@ -419,6 +419,18 @@
                                         </button>
                                     </div>
 
+                                    <div class="border-t border-gray-200 pt-3">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Transaction Sections</p>
+                                        <p class="mt-1 text-xs text-gray-500">Drop a section block to control the order of transaction tables.</p>
+                                        <div class="mt-2 flex flex-wrap gap-2">
+                                            <button *ngFor="let src of transactionSectionSources" type="button" draggable="true"
+                                                (dragstart)="onExpressionTokenDragStart($event, { type: 'section', value: src })"
+                                                class="cursor-move rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-800 hover:bg-violet-100">
+                                                {{ formatSource(src) }}
+                                            </button>
+                                        </div>
+                                    </div>
+
                                     <div class="rounded-lg border border-gray-200 bg-white p-3 text-xs !text-gray-700">
                                         <p class="font-semibold !text-gray-900">How it works</p>
                                         <p class="mt-1 !text-gray-700">1. Select a cell.</p>

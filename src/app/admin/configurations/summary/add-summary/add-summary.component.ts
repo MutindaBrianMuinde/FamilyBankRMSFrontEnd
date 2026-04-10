@@ -49,7 +49,7 @@ interface CalculationStep {
     computed_name: string;
 }
 
-type WorksheetCellKind = 'empty' | 'source' | 'formula';
+type WorksheetCellKind = 'empty' | 'source' | 'formula' | 'section';
 
 interface WorksheetCell {
     address: string;
@@ -757,6 +757,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         });
     }
 
+    get transactionSectionSources(): string[] {
+        if (!this.statuses || this.statuses.length === 0) {
+            return [];
+        }
+        return this.statuses.flatMap((s) => this.getStatusSourceKeys(s));
+    }
+
     addCalculation(): void {
         if (this.calculationBuilderMode === 'grouped') {
             this.saveGroupedCalculation();
@@ -1028,24 +1035,37 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        this.applySelectedCellOutputName();
-        this.refreshCalculationsFromWorksheet();
+        if (this.calculationBuilderMode === 'worksheet') {
+            this.applySelectedCellOutputName();
+            this.refreshCalculationsFromWorksheet();
 
-        if (this.calculations.length === 0) {
-            this.notificationService.alertError('At least one named worksheet output is required');
-            return;
+            if (this.worksheetOutputCells.length === 0) {
+                this.notificationService.alertError('At least one named worksheet output is required');
+                return;
+            }
+        } else {
+            if (this.calculations.length === 0) {
+                this.notificationService.alertError('At least one calculation is required');
+                return;
+            }
         }
 
         this.isLoading = true;
 
         const payload: any = {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
-            summaryComputationTree: {
-                version: 2,
-                displayColumns: this.summaryDisplayColumns,
-                sheet: this.serializeWorksheet(),
-                calculations: this.serializeCalculations()
-            },
+            summaryComputationTree: this.calculationBuilderMode === 'worksheet'
+                ? {
+                    version: 2,
+                    displayColumns: this.summaryDisplayColumns,
+                    sheet: this.serializeWorksheet(),
+                    calculations: this.serializeCalculations()
+                }
+                : {
+                    version: 2,
+                    displayColumns: this.summaryDisplayColumns,
+                    calculations: this.serializeCalculations()
+                },
             customBalances: this.buildCustomBalancesPayload(),
             balances: this.balances.map(({ displayType, ...rest }) => rest),
             statuses: this.statuses.map(({ includePendingLabel, includeChargesLabel, splitCreditsDebitsLabel, ...rest }) => rest)
@@ -1852,6 +1872,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             if (payload?.type === 'source' && payload.value) {
                 this.setCellSource(address, payload.value);
             }
+            if (payload?.type === 'section' && payload.value) {
+                this.setCellSection(address, payload.value);
+            }
         } catch (error) {
             console.error('Failed to parse worksheet drag payload', error);
         }
@@ -1869,6 +1892,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         delete cell.formula;
         this.selectCell(normalizedAddress);
         this.refreshCalculationsFromWorksheet();
+        this.saveDraft();
+    }
+
+    setCellSection(address: string, source: string): void {
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        const cell = this.getWorksheetCell(normalizedAddress);
+        cell.kind = 'section';
+        cell.source = source;
+        delete cell.formula;
+        this.selectCell(normalizedAddress);
         this.saveDraft();
     }
 
@@ -1920,11 +1953,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(normalizedAddress);
         if (this.extractWorksheetColumn(address) === 'A') {
             if (cell.outputName) return cell.outputName;
+            if (cell.kind === 'section' && cell.source) return this.formatSource(cell.source);
             if (cell.kind === 'source' && cell.source) return this.formatSource(cell.source);
             if (cell.kind === 'formula' && cell.formula) return this.selectedCellAddress === normalizedAddress ? cell.formula : 'Formula';
             return '';
         }
         if (this.extractWorksheetColumn(address) !== 'D') {
+            return '';
+        }
+        if (cell.kind === 'section') {
             return '';
         }
         if (cell.kind === 'source' && cell.source) {
@@ -1942,6 +1979,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         if (cell.outputName || cell.kind === 'source' || (cell.kind === 'formula' && !!cell.formula)) {
             return '';
+        }
+        if (cell.kind === 'section') {
+            return 'Transaction Section';
         }
 
         if (this.extractWorksheetColumn(address) === 'A') {
@@ -1970,6 +2010,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
         if (cell.kind === 'source') {
             return 'border-amber-200 bg-amber-50';
+        }
+        if (cell.kind === 'section') {
+            return 'border-violet-200 bg-violet-50';
         }
         return 'border-gray-200 bg-white';
     }
