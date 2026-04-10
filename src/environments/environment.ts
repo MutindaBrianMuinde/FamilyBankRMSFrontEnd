@@ -1,6 +1,5 @@
 export const environment = {
   production: false,
-
   // vinamic: "http://192.168.1.172:3324",
 
   apiUrl: "http://localhost:3324",
@@ -9,7 +8,7 @@ export const environment = {
   // apiUrl: "http://172.16.1.249:3324",
   // baseUrl: "http://172.16.1.249:3324",
 
-  //   apiUrl: "https://reconmaster.emtechhouse.co.ke:3326",
+  // apiUrl: "https://reconmaster.emtechhouse.co.ke:3326",
   // baseUrl: "https://reconmaster.emtechhouse.co.ke:3326",
 
   // apiUrl: "http://10.104.55.90:3324",

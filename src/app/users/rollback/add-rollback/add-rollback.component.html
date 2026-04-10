@@ -31,7 +31,7 @@
                 <mat-option
                   *ngFor="let module of modules"
                   [value]="module.id">
-                  {{ module.name }}
+                  {{ module.moduleName }}
                 </mat-option>
               </mat-select>
               <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"

@@ -1,0 +1,23 @@
+ <div *ngIf="isWarning$ | async" class="idle-overlay">
+      <div class="idle-modal">
+        <div class="modal-header">
+          <h2>Session Expiring Soon</h2>
+        </div>
+        <div class="modal-body">
+          <p>Your session will expire due to inactivity in:</p>
+          <div class="countdown">
+            <span class="time">{{ (timeUntilLogout$ | async) / 1000 | number: '1.0-0' }}</span>
+            <span class="label">seconds</span>
+          </div>
+          <p class="info-text">Click "Continue Session" to stay logged in.</p>
+        </div>
+        <!-- <div class="modal-footer">
+          <button (click)="extendSession()" class="btn-primary">
+            Continue Session
+          </button>
+          <button (click)="logout()" class="btn-secondary">
+            Logout Now
+          </button>
+        </div> -->
+      </div>
+    </div>

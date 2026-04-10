@@ -8,6 +8,7 @@ import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-ser
 import { first, firstValueFrom } from "rxjs";
 import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { SessionTimeout } from "src/app/authservices/session-timeout-service/session-timeout";
+import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 
 @Component({
   selector: "app-otp",
@@ -33,6 +34,7 @@ export class OtpComponent implements OnInit {
     private accessPolicyService: AccessPolicy,
     private snackbar: SnackbarService,
     private sessionTimeoutService: SessionTimeout,
+    private inactivityService: Inactivity,
     private authService: AuthService
   ) { }
 
@@ -51,7 +53,8 @@ export class OtpComponent implements OnInit {
           this._tokenStorage.saveToken(res.user.token);
           this._tokenStorage.saveRefreshToken(res.user.refreshToken);
           this.firstTimeLogin = res?.user?.firstLogin;
-          this.sessionTimeoutService.startWatch()
+          // this.sessionTimeoutService.startWatch()
+          this.inactivityService.start();
           //Navigation Logic
           if (this.firstTimeLogin === 1) {
             this.snackbar.alertSuccess(res?.message)
