@@ -165,7 +165,7 @@ downloadBranchTemplate(): Observable<Blob> {
   }
 
   rejectBranch(id: number, reason: string): Observable<any> {
-    return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT', reason }).pipe(
+    return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT' }).pipe(
       map(response => response?.result || response)
     );
   }

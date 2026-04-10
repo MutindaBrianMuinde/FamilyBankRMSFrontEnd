@@ -111,6 +111,8 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
       {
         label: 'Reject',
         icon: 'cancel',
+        permission: this.PermissionsReference.APPROVE_BRANCH_CONFIG,
+
         onClick: (row: Branch) => this.openMakerCheckerDialog(row, 'REJECT'),
       },
     ];
