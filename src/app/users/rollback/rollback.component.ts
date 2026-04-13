@@ -305,7 +305,10 @@ export class RollbackComponent implements OnInit{
     const dialogRef = this.dialog.open(AddRollbackComponent, {
       width: '900px',
       autoFocus: true,
-      data: { actionType, data },
+      data: { 
+        actionType, 
+        rollback: data
+      },
     });
 
     dialogRef.afterClosed().subscribe((result) => {
