@@ -359,10 +359,10 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
         onConfirm: (decision: 'VERIFIED' | 'REJECT', reason?: string) => {
           const action: 'VERIFIED' | 'REJECTED' = decision === 'VERIFIED' ? 'VERIFIED' : 'REJECTED';
 
-          if (action === 'REJECTED' && !reason?.trim()) {
-            this.snackbar.alertError('Rejection reason is required');
-            return;
-          }
+          // if (action === 'REJECTED' && !reason?.trim()) {
+          //   this.snackbar.alertError('Rejection reason is required');
+          //   return;
+          // }
 
           this.settlementService.verifyBranch(row.id!, action, reason?.trim()).subscribe({
             next: () => {
