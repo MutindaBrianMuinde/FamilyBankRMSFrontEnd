@@ -191,10 +191,15 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         sessionId: formValue.sessionId
       };
 
-      const request$ = this.actionType === 'ADD' ? this.rollbackservice.createReconRollback(rollbackData)
-      : this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
-
-      this.handleRequest(request$);
+      if (this.actionType === 'ADD') {
+        const request$ = this.selectedModule?.processType === 'RECONCILIATION'
+          ? this.rollbackservice.createReconRollback(rollbackData)
+          : this.rollbackservice.createSettlementRollback(rollbackData);
+        this.handleRequest(request$);
+      } else {
+        const request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
+        this.handleRequest(request$);
+      }
       return;
     }
 
