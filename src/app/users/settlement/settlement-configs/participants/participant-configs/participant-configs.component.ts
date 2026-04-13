@@ -222,7 +222,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
     this.isLoading = true;
 
     const requests: Observable<any>[] = [
-      this.settlementService.getBranchesByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      // this.settlementService.getBranchesByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
