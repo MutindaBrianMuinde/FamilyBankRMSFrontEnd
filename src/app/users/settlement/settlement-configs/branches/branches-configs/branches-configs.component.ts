@@ -55,7 +55,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
 
   protected readonly PermissionsReference = PermissionsReference;
 
-
   @Input() columns: TableColumn[] = [];
 
   private searchSubject = new Subject<string>();
