@@ -51,7 +51,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   isDownloadingReport: boolean = false;
   isViewOnlyMode: boolean = false;
 
-  // ─── Preview state ───────────────────────────────────────────────────────────
+  // Preview state
   isPreviewing: boolean = false;
   previewData: any = null;
   previewPage: number = 0;
@@ -295,7 +295,7 @@ isActivityReportModule(name?: string | null): boolean {
     this.runPostReconLoad();
   }
 
-  // ─── Preview ─────────────────────────────────────────────────────────────────
+  //Preview
 
   async previewSettlement(page: number = 0): Promise<void> {
     const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
