@@ -158,17 +158,12 @@ downloadBranchTemplate(): Observable<Blob> {
 }
 
 
-  approveBranch(id: number): Observable<any> {
-    return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'APPROVE' }).pipe(
-      map(response => response?.result || response)
-    );
-  }
-
-  rejectBranch(id: number, reason: string): Observable<any> {
-    return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT', reason }).pipe(
-      map(response => response?.result || response)
-    );
-  }
+verifyBranch(id: number, action: 'VERIFIED' | 'REJECTED', reason?: string): Observable<any> {
+  const params = new HttpParams().set('action', action);
+  return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, {}, { params }).pipe(
+    map(response => response?.result || response)
+  );
+}
 
 
 

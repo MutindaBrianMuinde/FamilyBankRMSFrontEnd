@@ -5,12 +5,12 @@ export interface MakerCheckerData {
   title: string;
   subtitle?: string;
   status: boolean;
-  preSelectedAction: 'APPROVE' | 'REJECT';
+  preSelectedAction: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED';
   configType?: string;
   subsidiaryName?: string;
   extraFields?: Array<{ label: string; value: string }>;
-  fields: { label: string; value: any }[];  // ← generic key-value pairs
-  onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => void;
+  fields: { label: string; value: any }[];
+  onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => void;
 }
 
 @Component({
@@ -28,7 +28,7 @@ export class MakerCheckerComponent {
   extraFields: Array<{ label: string; value: string }> = [];
   fields: { label: string; value: any }[] = [];
 
-  decision: 'APPROVE' | 'REJECT';
+  decision: 'VERIFIED' | 'REJECTED';
   reason: string = '';
   loading: boolean = false;
 
@@ -42,22 +42,28 @@ export class MakerCheckerComponent {
     this.configType = data.configType;
     this.subsidiaryName = data.subsidiaryName;
     this.extraFields = data.extraFields || [];
-
-    // Pre-select the action chosen from the table
     this.fields = data.fields;
-    this.decision = data.preSelectedAction;
+    this.decision = this.normalizeDecision(data.preSelectedAction);
   }
 
-  onConfirm() {
-    if (this.decision === 'REJECT' && !this.reason.trim()) {
+  private normalizeDecision(action: string): 'VERIFIED' | 'REJECTED' {
+    if (action === 'APPROVE' || action === 'VERIFIED') return 'VERIFIED';
+    return 'REJECTED';
+  }
+
+  onConfirm(): void {
+    if (this.decision === 'REJECTED' && !this.reason.trim()) {
       alert('Rejection reason is required');
       return;
     }
     this.loading = true;
-    this.data.onConfirm(this.decision, this.decision === 'REJECT' ? this.reason.trim() : undefined);
+    this.data.onConfirm(
+      this.decision,
+      this.decision === 'REJECTED' ? this.reason.trim() : undefined
+    );
   }
 
-  onCancel() {
+  onCancel(): void {
     this.dialogRef.close();
   }
 }
