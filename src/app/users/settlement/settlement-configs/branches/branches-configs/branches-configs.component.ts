@@ -336,52 +336,46 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   }
 
 
- openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
-  const dialogRef = this.dialog.open(MakerCheckerComponent, {
-    disableClose: true,
-    width: '1000px',
-    maxWidth: '90vw',
-    panelClass: 'app-maker-checker-dialog',
-    data: {
-      title: actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch',
-      subtitle: 'Review details before confirming action',
-      status: row.status,
-      preSelectedAction: actionType,
-      fields: [                                   
-        { label: 'Branch Name',   value: row.name },
-        { label: 'Branch Code',   value: row.branchCode },
-        { label: 'Type',          value: row.type },
-        { label: 'Module Type',   value: row.moduleTypeName },
-        { label: 'Subsidiary',    value: row.subsidiaryName },
-      ],
+  openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: '1000px',
+      maxWidth: '90vw',
+      panelClass: 'app-maker-checker-dialog',
+      data: {
+        title: actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch',
+        subtitle: 'Review details before confirming action',
+        status: row.status,
+        preSelectedAction: actionType,
+        fields: [
+          { label: 'Branch Name', value: row.name },
+          { label: 'Branch Code', value: row.branchCode },
+          { label: 'Type', value: row.type },
+          { label: 'Module Type', value: row.moduleTypeName },
+          { label: 'Subsidiary', value: row.subsidiaryName },
+        ],
 
 
         onConfirm: (decision: 'VERIFIED' | 'REJECT', reason?: string) => {
-          let apiCall: Observable<any>;
+          const action: 'VERIFIED' | 'REJECTED' = decision === 'VERIFIED' ? 'VERIFIED' : 'REJECTED';
 
-          if (decision === 'VERIFIED') {
-            apiCall = this.settlementService.approveBranch(row.id!);
-          } else {
-            if (!reason?.trim()) {
-              this.snackbar.alertError('Rejection reason is required');
-              return;
-            }
-            apiCall = this.settlementService.rejectBranch(row.id!, reason.trim());
+          if (action === 'REJECTED' && !reason?.trim()) {
+            this.snackbar.alertError('Rejection reason is required');
+            return;
           }
 
-          apiCall.subscribe({
+          this.settlementService.verifyBranch(row.id!, action, reason?.trim()).subscribe({
             next: () => {
               this.snackbar.alertSuccess(
-                `Branch "${row.name}" ${decision.toLowerCase()}d successfully`
+                `Branch "${row.name}" ${action === 'VERIFIED' ? 'approved' : 'rejected'} successfully`
               );
-              // Switch view to reflect where the branch now lives
-              this.selectedApprovalStatus = decision === 'VERIFIED' ? 'VERIFIED' : 'REJECTED';
+              this.selectedApprovalStatus = action === 'VERIFIED' ? 'VERIFIED' : 'REJECTED';
               this.loadAllBranches();
               dialogRef.close();
             },
             error: err => {
               this.snackbar.alertError(
-                err.error?.message || `Failed to ${decision.toLowerCase()} branch`
+                err.error?.message || `Failed to ${action.toLowerCase()} branch`
               );
             },
           });
