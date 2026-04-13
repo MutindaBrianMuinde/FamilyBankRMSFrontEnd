@@ -346,7 +346,8 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
         title: actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch',
         subtitle: 'Review details before confirming action',
         status: row.status,
-        preSelectedAction: actionType,
+        preSelectedAction: actionType === 'APPROVE' ? 'VERIFIED' : 'REJECTED',
+
         fields: [
           { label: 'Branch Name', value: row.name },
           { label: 'Branch Code', value: row.branchCode },
