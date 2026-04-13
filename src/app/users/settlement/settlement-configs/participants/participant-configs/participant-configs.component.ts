@@ -24,6 +24,7 @@ interface Participant {
   id?: number;
   name: string;
   participantCode: string;
+  branchCode: string;
   legacyCode?: string;
   type: string;
 
@@ -383,7 +384,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
         preSelectedAction: actionType,
         fields: [
           { label: 'Participant Name', value: row.name },
-          { label: 'Participant Code', value: row.participantCode },
+          { label: 'Participant Code', value: row.branchCode },
           { label: 'Type', value: row.type },
           { label: 'Module Type', value: row.moduleTypeName },
           { label: 'Subsidiary', value: row.subsidiaryName },
