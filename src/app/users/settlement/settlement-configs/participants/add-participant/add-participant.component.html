@@ -111,7 +111,8 @@
             </div>
           </div>
 
-          <div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
               <label class="block text-xs font-medium text-gray-600 mb-1">Settlement Account *</label>
               <input type="text" formControlName="settlementAccount" placeholder="Enter settlement account"
                 [readonly]="mode === 'view'"
@@ -119,6 +120,26 @@
               <div *ngIf="participantForm.get('settlementAccount')?.invalid && participantForm.get('settlementAccount')?.touched"
                 class="text-red-600 text-xs mt-1">Settlement Account is required</div>
             </div>
+
+            <!-- Special Rate Code — only shown when isSpecialRate is checked -->
+            <div *ngIf="participantForm.get('isSpecialRate')?.value === 'Y'">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Special Rate Code *</label>
+              <input type="text" formControlName="specialRateCode" placeholder="Enter Special Rate Code"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="participantForm.get('specialRateCode')?.invalid && participantForm.get('specialRateCode')?.touched"
+                class="text-red-600 text-xs mt-1">Special Rate Code is required</div>
+            </div>
+          </div>
+
+          <!-- Special Rate Checkbox -->
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="isSpecialRate" formControlName="isSpecialRateCheck" [disabled]="mode === 'view'"
+              (change)="onSpecialRateChange($event)" class="w-4 h-4 accent-[#2A5CAA] cursor-pointer" />
+            <label for="isSpecialRate" class="text-sm font-medium text-gray-700 cursor-pointer">
+              Is Special Rate
+            </label>
+          </div>
 
           <!-- Buttons -->
           <div class="flex justify-end gap-3 pt-4">
