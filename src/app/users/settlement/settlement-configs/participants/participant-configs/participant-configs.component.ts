@@ -394,13 +394,13 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
           let apiCall: Observable<any>;
 
           if (decision === 'APPROVE') {
-            apiCall = this.settlementService.approveBranch(row.id!);
+            // apiCall = this.settlementService.approveBranch(row.id!);
           } else {
             if (!reason?.trim()) {
               this.snackbar.alertError('Rejection reason is required');
               return;
             }
-            apiCall = this.settlementService.rejectBranch(row.id!, reason.trim());
+            // apiCall = this.settlementService.rejectBranch(row.id!, reason.trim());
           }
 
           apiCall.subscribe({
