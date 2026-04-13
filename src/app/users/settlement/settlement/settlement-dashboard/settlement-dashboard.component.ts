@@ -53,10 +53,13 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // Preview state
   isPreviewing: boolean = false;
-  previewData: any = null;
-  previewPage: number = 0;
-  previewPageSize: number = 10;
+  previewParticipants: any[] = [];         
+  filteredParticipant: any | null = null;   
+  selectedPicCode: string = '';             
   hasPreviewedForSession: boolean = false;
+
+  participantPage: number = 0;
+  participantPageSize: number = 10;
 
   // Table
   tableData: any = null;
