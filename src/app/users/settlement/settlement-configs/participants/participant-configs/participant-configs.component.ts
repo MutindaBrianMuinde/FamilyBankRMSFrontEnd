@@ -24,6 +24,7 @@ interface Participant {
   id?: number;
   name: string;
   participantCode: string;
+  branchCode: string;
   legacyCode?: string;
   type: string;
 
@@ -222,7 +223,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
     this.isLoading = true;
 
     const requests: Observable<any>[] = [
-      this.settlementService.getBranchesByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.settlementService.getBranchesByApprovalStatus('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
       this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
@@ -383,7 +384,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
         preSelectedAction: actionType,
         fields: [
           { label: 'Participant Name', value: row.name },
-          { label: 'Participant Code', value: row.participantCode },
+          { label: 'Participant Code', value: row.branchCode },
           { label: 'Type', value: row.type },
           { label: 'Module Type', value: row.moduleTypeName },
           { label: 'Subsidiary', value: row.subsidiaryName },
