@@ -17,37 +17,97 @@
   <mat-dialog-content class="overflow-visible">
     <div class="px-2">
       <form [formGroup]="rollbackForm" class="space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
-            <div *ngIf="actionType === 'ADD'">
-              <label class="block text-xs font-medium text-gray-600 mb-1">
-                Module Type*
-              </label>
+        <div class="grid grid-cols-1 gap-6">
+          <!-- Row for Module Type, Session, and Recon Date -->
+          <div *ngIf="actionType === 'ADD'">
+            <!-- When module has sessions - 3 columns -->
+            <div *ngIf="selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Module Type*
+                  </label>
 
-              <mat-select formControlName="moduleTypeId"
-                placeholder="Select Module Type"
-                class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md 
-                text-gray-900 appearance-none">
-                <mat-option
-                  *ngFor="let module of modules"
-                  [value]="module.id">
-                  {{ module.moduleName }}
-                </mat-option>
-              </mat-select>
-              <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
-                class="text-red-600 text-xs mt-1">
-                Module Type is required
+                  <mat-select 
+                    formControlName="moduleTypeId"
+                    (selectionChange)="onModuleChange($event.value)"
+                    placeholder="Select Module Type"
+                    class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
+                    
+                    <mat-option *ngFor="let module of modules" [value]="module.id">
+                      {{ module.moduleName }}
+                    </mat-option>
+                  </mat-select>
+                  <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
+                    class="text-red-600 text-xs mt-1">
+                    Module Type is required
+                  </div>
+                </div>
+              </ng-container>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  Session*
+                </label>
+
+                <mat-select formControlName="sessionId" placeholder="Select Session"
+                  class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
+                  <mat-option *ngFor="let session of selectedModule?.sessions" [value]="session.id">
+                    {{ session.sessionName }}
+                  </mat-option>
+                </mat-select>
+
+                <div *ngIf="rollbackForm.get('sessionId')?.invalid && rollbackForm.get('sessionId')?.touched"
+                  class="text-red-600 text-xs mt-1">
+                  Session is required
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date*</label>
+                <input type="date" formControlName="reconDate" [max]="maxDate" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+                  focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+                <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
+                  class="text-red-600 text-xs mt-1">
+                  Recon Date is required
+                </div>
               </div>
             </div>
-          </ng-container>
 
-          <div *ngIf="actionType === 'ADD'">
-            <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date*</label>
-            <input type="date" formControlName="reconDate" [max]="maxDate" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
-              focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
-            <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
-              class="text-red-600 text-xs mt-1">
-              Recon Date is required
+            <!-- When module does NOT have sessions - 2 columns -->
+            <div *ngIf="!selectedModule?.hasSessions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ng-container *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
+                <div>
+                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                    Module Type*
+                  </label>
+
+                  <mat-select 
+                    formControlName="moduleTypeId"
+                    (selectionChange)="onModuleChange($event.value)"
+                    placeholder="Select Module Type"
+                    class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
+                    
+                    <mat-option *ngFor="let module of modules" [value]="module.id">
+                      {{ module.moduleName }}
+                    </mat-option>
+                  </mat-select>
+                  <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
+                    class="text-red-600 text-xs mt-1">
+                    Module Type is required
+                  </div>
+                </div>
+              </ng-container>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date*</label>
+                <input type="date" formControlName="reconDate" [max]="maxDate" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
+                  focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+                <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
+                  class="text-red-600 text-xs mt-1">
+                  Recon Date is required
+                </div>
+              </div>
             </div>
           </div>
 

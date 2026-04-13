@@ -25,6 +25,7 @@ export class RollbackComponent implements OnInit{
   searchReconDate: string | null = null;
   searchRequestedBy: string | null = null;
   searchDateFrom: string | null = null;
+  searchTerm: any;
 
   statusOptions = [
     { id: 'PENDING_APPROVAL', name: 'Pending' },
@@ -191,10 +192,14 @@ export class RollbackComponent implements OnInit{
   onSearchRollbacks(searchTerm: string): void {
     if (!searchTerm || searchTerm.trim() === '') {
       // Clear search parameters
+      this.searchTerm = null;
       this.searchReconDate = null;
       this.searchRequestedBy = null;
       this.searchDateFrom = null;
     } else {
+      // Set the search term for the API endpoint
+      this.searchTerm = searchTerm.trim();
+      
       // Parse search term to extract dates and requestedBy if provided
       const trimmedTerm = searchTerm.trim();
       
@@ -305,7 +310,10 @@ export class RollbackComponent implements OnInit{
     const dialogRef = this.dialog.open(AddRollbackComponent, {
       width: '900px',
       autoFocus: true,
-      data: { actionType, data },
+      data: { 
+        actionType, 
+        rollback: data
+      },
     });
 
     dialogRef.afterClosed().subscribe((result) => {
@@ -351,16 +359,8 @@ export class RollbackComponent implements OnInit{
         .set('page', this.currentPage.toString())
         .set('size', this.pageSize.toString());
 
-      if (this.searchReconDate) {
-        params = params.set('reconDate', this.searchReconDate);
-      }
-
-      if (this.searchDateFrom) {
-        params = params.set('dateFrom', this.searchDateFrom);
-      }
-
-      if (this.searchRequestedBy) {
-        params = params.set('requestedBy', this.searchRequestedBy);
+      if (this.searchTerm) {
+        params = params.set('searchTerm', this.searchTerm);
       }
 
       params = params.append('sortBy', 'id');

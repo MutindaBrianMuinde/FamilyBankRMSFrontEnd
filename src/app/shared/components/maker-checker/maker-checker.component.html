@@ -12,27 +12,27 @@
   <mat-dialog-content>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-2">
 
-      <!-- ✅ CHANGED: was hardcoded GL fields, now dynamic -->
       <div *ngFor="let field of fields">
         <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
         <input type="text" [value]="field.value ?? '—'" disabled
           class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
 
-      <!-- ✅ UNCHANGED: status always present -->
       <div>
         <label class="block text-xs font-medium text-gray-600 mb-1">Status</label>
         <input type="text" [value]="status ? 'Active' : 'Inactive'" disabled
           class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
+
       <div *ngFor="let field of extraFields">
         <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
-        <input type="text" [value]="field.value" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+        <input type="text" [value]="field.value" disabled
+          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
     </div>
 
-    <!-- ✅ UNCHANGED: rejection reason -->
-    <div *ngIf="decision === 'REJECT'">
+    <div *ngIf="decision === 'REJECTED'">
+      <!-- ↑ normalized in .ts so both 'REJECT' and 'REJECTED' inputs land here -->
       <label class="block text-xs font-medium text-gray-600 mb-1">
         Rejection Reason <span class="text-red-600">*</span>
       </label>
@@ -46,7 +46,6 @@
     </div>
   </mat-dialog-content>
 
-  <!-- ✅ UNCHANGED: footer buttons -->
   <div class="px-8 py-4 border-t flex justify-end gap-4">
     <button
       (click)="onCancel()"
@@ -56,15 +55,15 @@
     </button>
     <button
       (click)="onConfirm()"
-      [disabled]="loading || (decision === 'REJECT' && reason.trim() === '')"
+      [disabled]="loading || (decision === 'REJECTED' && reason.trim() === '')"
       class="w-52 h-10 text-sm font-medium text-white rounded-md transition"
       [ngClass]="{
-        'bg-[#00a5e4] hover:bg-[#2A5CAA]': decision === 'APPROVE',
-        'bg-[#00a5e5] hover:bg-[#2A5CAE]': decision === 'REJECT',
-        'opacity-50 cursor-not-allowed': loading || (decision === 'REJECT' && reason.trim() === '')
+        'bg-[#00a5e4] hover:bg-[#2A5CAA]': decision === 'VERIFIED',
+        'bg-[#00a5e5] hover:bg-[#2A5CAE]': decision === 'REJECTED',
+        'opacity-50 cursor-not-allowed': loading || (decision === 'REJECTED' && reason.trim() === '')
       }"
     >
-      {{ loading ? 'Processing...' : 'Confirm ' + (decision === 'APPROVE' ? 'Approval' : 'Rejection') }}
+      {{ loading ? 'Processing...' : 'Confirm ' + (decision === 'VERIFIED' ? 'Approval' : 'Rejection') }}
     </button>
   </div>
 </div>
