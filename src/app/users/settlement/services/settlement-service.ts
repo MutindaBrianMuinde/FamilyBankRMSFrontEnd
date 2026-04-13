@@ -111,7 +111,7 @@ export class SettlementService {
   }
 
   getBranchesByApprovalStatus(
-    status: 'APPROVED' | 'PENDING' | 'REJECTED',
+    status: 'VERIFIED' | 'PENDING' | 'REJECTED',
     page = 0,
     size = 100,
     sortBy = 'id',
@@ -149,13 +149,13 @@ export class SettlementService {
     return this.http.delete(`${this.branchesUrl}/${id}`);
   }
 
-  uploadBranchesBulk(formData: FormData): Observable<any> {
-    return this.http.post(`${this.branchesUrl}/bulk-upload`, formData);
-  }
+uploadBranchesBulk(formData: FormData): Observable<any> {
+  return this.http.post(`${this.branchesUrl}/batch-upload`, formData);
+}
 
-  downloadBranchTemplate(): Observable<Blob> {
-    return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
-  }
+downloadBranchTemplate(): Observable<Blob> {
+  return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
+}
 
 
   approveBranch(id: number): Observable<any> {
@@ -359,7 +359,7 @@ export class SettlementService {
     if (params.search) {
       httpParams = httpParams.set('search', params.search);
     }
-    
+
     if (params.moduleTypeId) {
       httpParams = httpParams.set('moduleTypeId', params.moduleTypeId.toString());
     }
@@ -406,12 +406,33 @@ export class SettlementService {
       settlementDate: params.settlementDate,
     };
 
-    if (params.sessionId) {
+    if (params.sessionId !== undefined && params.sessionId !== null) {
       body.sessionId = params.sessionId;
     }
 
     return this.http.post(
       `${this.settlement_url}/posting-file`,
+      body,
+      { responseType: 'blob' as const }
+    );
+  }
+
+  generateActivityReport(params: {
+    moduleTypeId: number;
+    settlementDate: string;
+    sessionId?: number;
+  }): Observable<Blob> {
+    const body: any = {
+      moduleTypeId: params.moduleTypeId,
+      settlementDate: params.settlementDate,
+    };
+
+    if (params.sessionId !== undefined && params.sessionId !== null) {
+      body.sessionId = params.sessionId;
+    }
+
+    return this.http.post(
+      `${this.settlement_url}/activity-report`,
       body,
       { responseType: 'blob' as const }
     );
