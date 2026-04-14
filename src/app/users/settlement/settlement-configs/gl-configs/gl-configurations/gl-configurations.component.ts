@@ -314,33 +314,35 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
         configType: row.configType,
         subsidiaryName: row.subsidiaryName,
         preSelectedAction: actionType,
-        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
-          let apiCall: Observable<any>;
 
-          if (decision === 'APPROVE') {
-            apiCall = this.configService.approveSettlementGlConfig(row.id!);
-          } else {
-            if (!reason?.trim()) {
-              this.notificationService.alertError('Rejection reason is required');
-              return;
-            }
-            apiCall = this.configService.rejectSettlementGlConfig(row.id!, reason.trim());
-          }
+     onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
+  let apiCall: Observable<any>;
 
-          apiCall.subscribe({
-            next: () => {
-              this.notificationService.alertSuccess(
-                `Settlement GL Config "${row.glAccount}" ${decision.toLowerCase()}d successfully`
-              );
-              this.loadAllConfigs();
-              dialogRef.close();
-            },
-            error: (err) => {
-              const errorMsg = err.error?.message || `Failed to ${decision.toLowerCase()} GL config`;
-              this.notificationService.alertError(errorMsg);
-            }
-          });
-        }
+  if (decision === 'VERIFIED' || decision === 'APPROVE' as any) {
+    apiCall = this.configService.approveSettlementGlConfig(row.id!);
+  } else {
+    if (!reason?.trim()) {
+      this.notificationService.alertError('Rejection reason is required');
+      return;
+    }
+    apiCall = this.configService.rejectSettlementGlConfig(row.id!, reason.trim());
+  }
+
+  apiCall.subscribe({
+    next: () => {
+      const actionWord = (decision === 'VERIFIED' || decision === 'APPROVE' as any) ? 'approved' : 'rejected';
+      this.notificationService.alertSuccess(
+        `Settlement GL Config "${row.glAccount}" ${actionWord} successfully`
+      );
+      this.loadAllConfigs();
+      dialogRef.close();
+    },
+    error: (err) => {
+      const errorMsg = err.error?.message || 'Failed to process GL config';
+      this.notificationService.alertError(errorMsg);
+    }
+  });
+}
       }
     });
   }
