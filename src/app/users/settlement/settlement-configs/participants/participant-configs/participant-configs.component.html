@@ -17,26 +17,23 @@
       (add)="addParticipant()"
       (search)="onSearchParticipants($event)"
       [pageSize]="10"
+      [isLoading]="isLoading"
       [serverSideSearch]="true">
 
-     <div page-widgets class="kpi-grid mb-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-  <app-card
-    *ngFor="let card of statusCards"
-    [cardData]="{
-      title: card.title,
-      count: card.count(),
-      icon: card.icon,
-      key: card.key
-    }"
-    (cardClick)="onStatusCardClick($event)"
-    [class.active]="selectedApprovalStatus === card.key">
-  </app-card>
-</div>
+      <div page-widgets class="kpi-grid mb-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <app-card
+          *ngFor="let card of statusCards"
+          [cardData]="{
+            title: card.title,
+            count: card.count(),
+            icon: card.icon,
+            key: card.key
+          }"
+          (cardClick)="onStatusCardClick($event)"
+          [class.active]="selectedApprovalStatus === card.key">
+        </app-card>
+      </div>
 
     </app-dynamic-tables>
-
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-    </div>
   </div>
 </section>
