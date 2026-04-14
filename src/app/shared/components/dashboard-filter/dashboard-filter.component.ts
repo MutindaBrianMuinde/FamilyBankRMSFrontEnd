@@ -31,6 +31,7 @@ export class DashboardFilterComponent {
 
   subsidiaries: any[] = [];
   moduleTypes: any[] = [];
+  allModules: any[] = [];
   glAccounts: GlMaintenance[] = [];
   totalElements: number = 0;
   placeholdername: string = "Select Subsidiary";
@@ -68,6 +69,13 @@ export class DashboardFilterComponent {
     if (this.filterConfig.filterByGlAccount) {
       this.loadGLAccounts();
     }
+
+    // Listen to module type selection changes to filter GL accounts
+    this.filterForm.get('moduleType')?.valueChanges.subscribe((selectedModuleName: string) => {
+      this.filterGLAccountsByModule(selectedModuleName);
+      // Reset GL account selection when module changes
+      this.filterForm.patchValue({ glAccount: '' }, { emitEvent: false });
+    });
   }
 
   openDatePicker() {
@@ -132,7 +140,13 @@ export class DashboardFilterComponent {
       .getAllModuleTypes(this.page, this.size, this.sortBy, this.direction)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = res|| [];
+          // Store full module objects with their glMaintenances
+          this.allModules = res?.result?.data || res || [];
+          // Create moduleTypes array with just the module names for display
+          this.moduleTypes = this.allModules.map((module: any) => ({
+            moduleName: module.moduleName,
+            id: module.id
+          }));
           this.isLoading = false;
         },
         error: (err) => {
@@ -171,5 +185,28 @@ export class DashboardFilterComponent {
         this.notificationService.alertError(errorMsg);
       },
     });
+  }
+
+  filterGLAccountsByModule(selectedModuleName: string): void {
+    if (!selectedModuleName || selectedModuleName.trim() === '') {
+      // If no module is selected, show all GL accounts
+      this.glAccounts = [];
+      return;
+    }
+
+    // Find the selected module in the allModules array
+    const selectedModule = this.allModules.find(
+      (module: any) => module.moduleName === selectedModuleName
+    );
+
+    if (selectedModule && selectedModule.glMaintenances) {
+      // Filter GL accounts to only show those associated with the selected module
+      this.glAccounts = selectedModule.glMaintenances.filter(
+        (gl: any) => gl.status === true
+      );
+    } else {
+      // If module not found or has no GL accounts, show empty
+      this.glAccounts = [];
+    }
   }
 }

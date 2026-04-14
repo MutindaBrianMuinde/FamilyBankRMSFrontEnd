@@ -61,8 +61,12 @@
         <!-- <button (click)="resetToDefault()" class="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 transition">
             Reset to Default
         </button> -->
-        <button (click)="savePreferences()" class="px-4 py-2 bg-[#2A5CAA] text-white text-sm  rounded-lg">
-            Save Changes
+        <button (click)="savePreferences()" [disabled]="isSaving()" class="px-4 py-2 bg-[#2A5CAA] text-white text-sm rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+            <span *ngIf="!isSaving()">Save Changes</span>
+            <span *ngIf="isSaving()" class="flex items-center gap-2">
+                <mat-spinner diameter="16"></mat-spinner>
+                Saving...
+            </span>
         </button>
     </div>
 </div>
