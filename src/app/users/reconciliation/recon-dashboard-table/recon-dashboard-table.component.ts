@@ -566,7 +566,7 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   clearSearch() {
-    this.searchText = '';
+    this.searchValue = '';
     this.search.emit('');
     this.onSearchChange(''); 
   }

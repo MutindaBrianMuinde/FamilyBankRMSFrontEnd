@@ -40,7 +40,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Module Name", field: "moduleTypeName" },
     { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -50,7 +50,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Module Name", field: "moduleTypeName" },
     { label: "Rejection Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -60,7 +60,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Module Name", field: "moduleTypeName" },
     { label: "Approval Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -70,7 +70,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Module Name", field: "moduleTypeName" },
     { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
