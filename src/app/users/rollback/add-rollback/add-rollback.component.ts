@@ -114,23 +114,26 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
         moduleTypeId: data.moduleTypeId,
         sessionId: data.sessionId ?? null
       });
-
-      // ✅ CRITICAL: set module immediately
-      this.selectedModule = {
-        id: data.moduleTypeId,
-        moduleName: '',
-        processType: data.processType,
-        hasSessions: !!data.sessionId,
-        sessions: [],
-        glMaintenances: []
-      };
     }
 
+    // Always load modules to get processType and other module details
     this.loadModules();
   }
 
   get dialogTitle(): string {
-    return `${this.actionType.charAt(0) + this.actionType.slice(1).toLowerCase()} Rollback`;
+    const actionTypeFormatted = this.actionType.charAt(0) + this.actionType.slice(1).toLowerCase();
+    const processTypeFormatted = this.selectedModule?.processType 
+      ? this.selectedModule.processType.charAt(0) + this.selectedModule.processType.slice(1).toLowerCase()
+      : '';
+    return `${actionTypeFormatted} ${processTypeFormatted} Rollback`;
+  }
+
+  get dialogDescription(): string {
+    const actionTypeFormatted = this.actionType.toLowerCase();
+    const processTypeFormatted = this.selectedModule?.processType 
+      ? this.selectedModule.processType.toLowerCase()
+      : '';
+    return `Fill in the form below to ${actionTypeFormatted} ${processTypeFormatted} rollback`;
   }
 
   loadModules(): void {
@@ -154,6 +157,11 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
             sessions: m.sessions || [],
             glMaintenances: m.glMaintenances
           }));
+
+        // For UPDATE/VERIFY actions, find and set the selected module
+        if (this.selectedRollback?.moduleTypeId && this.actionType !== 'ADD') {
+          this.selectedModule = this.modules.find(m => m.id === this.selectedRollback.moduleTypeId) || null;
+        }
 
         this.loading = false;
       },
@@ -213,9 +221,13 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       moduleTypeId: this.selectedRollback.moduleTypeId
     };
 
-    const request$ = this.selectedRollback.processType === 'RECONCILIATION'
-    ? this.rollbackservice.verifyReconRollback(verifyPayload)
-    : this.rollbackservice.verifySettlementRollback(verifyPayload);
+    // Route to appropriate verify endpoint based on processType from loaded module
+    const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
+    console.log('Selected Module for Verify:', this.selectedModule);
+    console.log('process type', this.selectedModule?.processType);
+    const request$ = isReconciliation
+      ? this.rollbackservice.verifyReconRollback(verifyPayload)
+      : this.rollbackservice.verifySettlementRollback(verifyPayload);
 
     this.handleRequest(request$);
   }
