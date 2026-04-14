@@ -1,0 +1,366 @@
+import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { Observable } from 'rxjs';
+import { NotificationService } from 'src/app/data/services/notification.service';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { MakerCheckerComponent } from 'src/app/shared/components/maker-checker/maker-checker.component';
+import {
+  ManualBalancePagedResult,
+  ManualBalanceRecord,
+  ManualBalancesService,
+} from '../manual-balances.service';
+
+@Component({
+  selector: 'app-manual-balances',
+  standalone: false,
+  templateUrl: './manual-balances.component.html',
+  styleUrls: ['./manual-balances.component.sass'],
+})
+export class ManualBalancesComponent implements OnInit {
+  protected readonly PermissionsReference = PermissionsReference;
+
+  balances: ManualBalanceRecord[] = [];
+  approvedBalances: ManualBalanceRecord[] = [];
+  pendingBalances: ManualBalanceRecord[] = [];
+  rejectedBalances: ManualBalanceRecord[] = [];
+  approvedCount = 0;
+  pendingCount = 0;
+  rejectedCount = 0;
+  isLoading = true;
+
+  pageIndex = 0;
+  pageSize = 10;
+  sortBy = 'id';
+  direction = 'desc';
+  totalItems = 0;
+  activeActions: any[] = [];
+  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'APPROVED';
+
+  baseColumns = [
+    { label: '#', field: 'index', width: '5ch' },
+    { label: 'GL Account', field: 'glAccount', width: '10ch' },
+    { label: 'GL Name', field: 'glName', width: '14ch' },
+    { label: 'Module', field: 'moduleName', width: '12ch' },
+    {
+      label: 'Source Type',
+      field: 'sourceType',
+      formatter: (row: ManualBalanceRecord) =>
+        String(row.sourceType === 'OTHER' ? row.customSource || 'OTHER' : row.sourceType).toUpperCase(),
+      width: '12ch',
+    },
+    { label: 'Recon Date', field: 'reconDate', type: 'date', width: '10ch' },
+    { label: 'Opening Balance', field: 'openingBalance', width: '10ch' },
+    { label: 'Closing Balance', field: 'closingBalance', width: '10ch' },
+    {
+      label: 'Session',
+      field: 'sessionName',
+      formatter: (row: ManualBalanceRecord) => row.sessionName || 'N/A',
+      width: '8ch',
+    },
+  ];
+  requestedByColumn = { label: 'Requested By', field: 'createdBy', width: '12ch' };
+  approvedByColumn = { label: 'Approved By', field: 'verifiedBy', width: '12ch' };
+  rejectionReasonColumn = { label: 'Rejection Reason', field: 'reason', width: '16ch' };
+  statusColumn = { label: 'Status', field: 'status', type: 'badge', width: '8ch' };
+  columns: any[] = [];
+
+  statusCards = [
+    {
+      key: 'PENDING' as const,
+      title: 'Pending Approval',
+      count: () => this.pendingCount,
+      icon: 'pending.svg',
+    },
+    {
+      key: 'APPROVED' as const,
+      title: 'Approved Balances',
+      count: () => this.approvedCount,
+      icon: 'approved.svg',
+    },
+    {
+      key: 'REJECTED' as const,
+      title: 'Rejected Balances',
+      count: () => this.rejectedCount,
+      icon: 'rejected.svg',
+    },
+  ];
+  approvalStatusOptions = [
+    { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'PENDING', name: 'PENDING' },
+    { id: 'REJECTED', name: 'REJECTED' },
+  ];
+
+  constructor(
+    private manualBalancesService: ManualBalancesService,
+    private notificationService: NotificationService,
+    private dialog: MatDialog,
+    private router: Router,
+    private route: ActivatedRoute,
+  ) {}
+
+  ngOnInit(): void {
+    this.loadBalances();
+  }
+
+  loadBalances(): void {
+    this.isLoading = true;
+    this.manualBalancesService
+      .getManualBalancesByApprovalStatus(
+        this.selectedApprovalStatus,
+        this.pageIndex,
+        this.pageSize,
+        this.sortBy,
+        this.direction,
+      )
+      .subscribe({
+        next: (response: ManualBalancePagedResult) => {
+          this.balances = response.data;
+          this.totalItems = response.totalItems;
+          this.loadStatusSnapshots();
+        },
+        error: (error) => {
+          this.notificationService.alertError(error?.error?.message || 'Failed to load manual balances');
+          this.isLoading = false;
+        },
+      });
+  }
+
+  onPaginationChange(event: { pageNumber: number; pageSize: number }): void {
+    this.pageIndex = event.pageNumber;
+    this.pageSize = event.pageSize;
+    this.loadBalances();
+  }
+
+  onApprovalStatusFilterChange(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+    this.selectedApprovalStatus = status;
+    this.pageIndex = 0;
+    this.updateColumnsForStatus(status);
+    this.activeActions = status === 'PENDING' ? this.getPendingActions() : this.getStandardActions();
+    this.loadBalances();
+  }
+
+  onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+    this.onApprovalStatusFilterChange(status);
+  }
+
+  addManualBalance(): void {
+    this.router.navigate(['add'], { relativeTo: this.route });
+  }
+
+  viewBalance(row: ManualBalanceRecord): void {
+    this.router.navigate(['view', row.id], { relativeTo: this.route });
+  }
+
+  editBalance(row: ManualBalanceRecord): void {
+    this.router.navigate(['edit', row.id], { relativeTo: this.route });
+  }
+
+  deleteBalance(row: ManualBalanceRecord): void {
+    const sourceLabel =
+      row.sourceType === 'OTHER' ? row.customSource || 'OTHER' : row.sourceType;
+
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '600px',
+      data: {
+        title: 'Delete Manual Balance',
+        message: `Are you sure you want to delete the manual balance for "${row.glName}" with source "${String(sourceLabel).toUpperCase()}"?`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+
+      this.manualBalancesService.deleteManualBalance(row.id).subscribe({
+        next: () => {
+          this.notificationService.alertSuccess('Manual balance deleted successfully');
+          this.loadBalances();
+        },
+        error: (error) => {
+          this.notificationService.alertError(error?.error?.message || 'Failed to delete manual balance');
+        },
+      });
+    });
+  }
+
+  openMakerCheckerDialog(row: ManualBalanceRecord, actionType: 'APPROVE' | 'REJECT'): void {
+    const sourceLabel =
+      row.sourceType === 'OTHER' ? row.customSource || 'OTHER' : row.sourceType;
+    const actionLabel = actionType === 'APPROVE' ? 'Approve Manual Balance' : 'Reject Manual Balance';
+
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: '1000px',
+      maxWidth: '90vw',
+      panelClass: 'app-maker-checker-dialog',
+      data: {
+        title: actionLabel,
+        subtitle: 'Review manual balance details before confirming action',
+        glName: row.glName,
+        glNumber: row.glAccount,
+        glAccount: row.glAccount,
+        statementAccountNumber: '',
+        moduleTypeName: row.moduleName,
+        currencyName: '',
+        status: row.status,
+        preSelectedAction: actionType,
+        configType: 'Manual Balance',
+        extraFields: [
+          { label: 'Recon Date', value: row.reconDate || '' },
+          { label: 'Source', value: String(sourceLabel).toUpperCase() },
+          { label: 'Session', value: row.sessionName || 'N/A' },
+          { label: 'Opening Balance', value: String(row.openingBalance ?? 'N/A') },
+          { label: 'Closing Balance', value: String(row.closingBalance ?? 'N/A') },
+        ],
+        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
+          let apiCall: Observable<any>;
+
+          if (decision === 'APPROVE') {
+            apiCall = this.manualBalancesService.approveManualBalance(row.id);
+          } else {
+            if (!reason?.trim()) {
+              this.notificationService.alertError('Rejection reason is required');
+              return;
+            }
+            apiCall = this.manualBalancesService.rejectManualBalance(row.id, reason.trim());
+          }
+
+          apiCall.subscribe({
+            next: () => {
+              this.notificationService.alertSuccess(
+                `Manual balance "${row.glName}" ${decision.toLowerCase()}d successfully`,
+              );
+              this.loadBalances();
+              dialogRef.close();
+            },
+            error: (err) => {
+              const errorMsg = err.error?.message || `Failed to ${decision.toLowerCase()} manual balance`;
+              this.notificationService.alertError(errorMsg);
+            },
+          });
+        },
+      },
+    });
+  }
+
+  private loadStatusSnapshots(): void {
+    this.manualBalancesService
+      .getManualBalancesByApprovalStatus('APPROVED', 0, this.pageSize, this.sortBy, this.direction)
+      .subscribe({
+        next: (response) => {
+          this.approvedBalances = response.data;
+          this.approvedCount = response.totalItems;
+        },
+      });
+
+    this.manualBalancesService
+      .getManualBalancesByApprovalStatus('PENDING', 0, this.pageSize, this.sortBy, this.direction)
+      .subscribe({
+        next: (response) => {
+          this.pendingBalances = response.data;
+          this.pendingCount = response.totalItems;
+        },
+      });
+
+    this.manualBalancesService
+      .getManualBalancesByApprovalStatus('REJECTED', 0, this.pageSize, this.sortBy, this.direction)
+      .subscribe({
+        next: (response) => {
+          this.rejectedBalances = response.data;
+          this.rejectedCount = response.totalItems;
+          this.updateColumnsForStatus(this.selectedApprovalStatus);
+          this.activeActions =
+            this.selectedApprovalStatus === 'PENDING' ? this.getPendingActions() : this.getStandardActions();
+          this.isLoading = false;
+        },
+        error: () => {
+          this.isLoading = false;
+        },
+      });
+  }
+
+  private getStandardActions() {
+    return [
+      {
+        label: 'View',
+        icon: 'visibility',
+        permission: this.PermissionsReference.VIEW_MANUAL_BALANCE,
+        onClick: (row: ManualBalanceRecord) => this.viewBalance(row),
+      },
+      {
+        label: 'Edit',
+        icon: 'edit',
+        permission: this.PermissionsReference.EDIT_MANUAL_BALANCE,
+        onClick: (row: ManualBalanceRecord) => this.editBalance(row),
+      },
+      {
+        label: 'Delete',
+        icon: 'delete',
+        color: 'warn',
+        permission: this.PermissionsReference.DELETE_MANUAL_BALANCE,
+        onClick: (row: ManualBalanceRecord) => this.deleteBalance(row),
+      },
+    ];
+  }
+
+  private getPendingActions() {
+    return [
+      {
+        label: 'View',
+        icon: 'visibility',
+        permission: this.PermissionsReference.VIEW_MANUAL_BALANCE,
+        onClick: (row: ManualBalanceRecord) => this.viewBalance(row),
+      },
+      {
+        label: 'Edit',
+        icon: 'edit',
+        permission: this.PermissionsReference.EDIT_MANUAL_BALANCE,
+        onClick: (row: ManualBalanceRecord) => this.editBalance(row),
+      },
+      {
+        label: 'Approve',
+        icon: 'check_circle',
+        permission: this.PermissionsReference.APPROVE_MANUAL_BALANCE,
+        onClick: (row: ManualBalanceRecord) => this.openMakerCheckerDialog(row, 'APPROVE'),
+      },
+      {
+        label: 'Reject',
+        icon: 'cancel',
+        permission: this.PermissionsReference.REJECT_MANUAL_BALANCE,
+        onClick: (row: ManualBalanceRecord) => this.openMakerCheckerDialog(row, 'REJECT'),
+      },
+      {
+        label: 'Delete',
+        icon: 'delete',
+        color: 'warn',
+        permission: this.PermissionsReference.DELETE_MANUAL_BALANCE,
+        onClick: (row: ManualBalanceRecord) => this.deleteBalance(row),
+      },
+    ];
+  }
+
+  private updateColumnsForStatus(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+    switch (status) {
+      case 'APPROVED':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
+        break;
+      case 'PENDING':
+        this.columns = [...this.baseColumns, this.requestedByColumn, this.statusColumn];
+        break;
+      case 'REJECTED':
+        this.columns = [
+          ...this.baseColumns,
+          this.requestedByColumn,
+          this.approvedByColumn,
+          this.rejectionReasonColumn,
+          this.statusColumn,
+        ];
+        break;
+    }
+  }
+}

@@ -4,9 +4,9 @@
     <div class="mb-6 flex items-start justify-between">
       <div>
         <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
-          {{ mode ==='edit' ? 'Edit HTTUM Config' : 'Add HTTUM Config' }}
+          {{ mode ==='edit' ? 'Edit Upload File Config' : 'Add Upload File Config' }}
         </h4>
-        <p class="text-sm text-gray-500">Configure HTTUM Configurations</p>
+        <p class="text-sm text-gray-500">Configure Upload File Configurations</p>
       </div>
 
       <button
@@ -30,10 +30,10 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="px-4 pt-3 pb-1">
         <h3 class="text-base font-semibold !text-[#2A5CAA]">
-          {{ mode === 'edit' ? 'Update HTTUM Config' : 'Create HTTUM Config' }}
+          {{ mode === 'edit' ? 'Update Upload File Config' : 'Create Upload File Config' }}
         </h3>
         <p class="text-xs text-gray-500 mt-1">
-          {{ mode === 'edit' ? 'Update the HTTUM details below' : 'Fill in the details to create a new HTTUM config' }}
+          {{ mode === 'edit' ? 'Update the upload file details below' : 'Fill in the details to create a new upload file config' }}
         </p>
         <span *ngIf="draftSaved" class="inline-block mt-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
           Draft auto-saved
@@ -109,7 +109,7 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Module Type -->
-            <div>
+            <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
               <mat-select formControlName="moduleTypeId" placeholder="Select Module Type"
                 class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
@@ -228,7 +228,7 @@
               </svg>
               GL Entry Configurations
             </span>
-            <p class="text-xs text-gray-500 mt-1">Configure GL entries for httum transactions</p>
+            <p class="text-xs text-gray-500 mt-1">Configure GL entries for upload file transactions</p>
           </div>
 
           <!-- Add GL Entry Form -->
@@ -362,7 +362,7 @@
                     </svg>
                     Narration Configurations
                   </span>
-                  <p class="text-xs text-gray-500 mt-1">Configure Narration entries for httum transactions</p>
+                  <p class="text-xs text-gray-500 mt-1">Configure Narration entries for upload file transactions</p>
                 </div>
                 
                 <div formGroupName="narrationConfig" class="space-y-4">

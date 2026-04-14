@@ -35,7 +35,7 @@
               Module Type *
             </label>
 
-            <div class="relative flex items-center">
+            <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
               <input type="text" formControlName="moduleTypeSearch" [matAutocomplete]="autoModuleType"
                 placeholder="Select module type..."
                 class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 cursor-pointer placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
@@ -63,7 +63,7 @@
             </label>
             <input type="date" [max]="maxDate"
               [value]="step1Form.value.transactionDate ? (step1Form.value.transactionDate | date:'yyyy-MM-dd') : ''"
-              (change)="step1Form.patchValue({ transactionDate: $event.target.valueAsDate })"
+              (change)="step1Form.patchValue({ transactionDate: $event.target.valueAsDate }); onLookupContextChanged()"
               formControlName="transactionDate" placeholder="YYYY-MM-DD"
               class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
           </div>
@@ -72,6 +72,7 @@
               Action*
             </label>
             <select [(ngModel)]="model.action" name="action"
+              (ngModelChange)="onActionChange()"
               class="w-full h-10 px-3 !text-[11px] border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
               <option value="MATCH">MATCH</option>
               <option value="UNMATCH">UNMATCH</option>
@@ -100,6 +101,63 @@
           <textarea [(ngModel)]="model.reason" name="reason" rows="3"
             class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"></textarea>
         </div>
+
+        <div *ngIf="showInlineTransactions && model.action === 'MATCH'" class="mb-6">
+          <div *ngIf="singleTableSelectionInstruction"
+            class="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
+            {{ singleTableSelectionInstruction }}
+          </div>
+
+          <app-dynamic-tables
+            #transactionsTable
+            [pageTitle]="''"
+            [pageSubtitle]="'Select matching source and destination records below'"
+            [TableSubtitle]="'List of transactions available for matching'"
+            [showAddButton]="false"
+            [showExcel]="false"
+            [showPdf]="false"
+            [columns]="singleTableColumns"
+            [data]="transactions"
+            [actions]="singleTableActions"
+            [isLoading]="isLoadingTransactions"
+            [pageSize]="20"
+            [maxVisibleActions]="1"
+            [noRecordsMessage]="'No transactions found.'"
+            [checkboxDisabled]="isSingleTableCheckboxDisabled"
+            (selectionChange)="onSingleTableSelectionChange($event)"
+            (selectionToggle)="onSingleTableSelectionToggle($event)">
+          </app-dynamic-tables>
+        </div>
+
+        <div *ngIf="viewedTransaction"
+          class="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-4">
+          <div class="w-full max-w-3xl rounded-xl bg-white shadow-xl">
+            <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+              <div>
+                <h3 class="text-lg font-semibold !text-[#2A5CAA]">Transaction Details</h3>
+                <p class="text-sm text-gray-500">Review the selected transaction</p>
+              </div>
+              <button type="button" (click)="closeDetail()" class="text-gray-500 hover:text-gray-700">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 px-5 py-5 max-h-[70vh] overflow-y-auto">
+              <div *ngFor="let field of detailFields" class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ field.label }}</p>
+                <p class="mt-1 text-sm text-gray-900 break-words">{{ viewedTransaction?.[field.key] || '-' }}</p>
+              </div>
+            </div>
+
+            <div class="flex justify-end border-t border-gray-200 px-5 py-4">
+              <button type="button" (click)="closeDetail()"
+                class="rounded-md bg-[#2A5CAA] px-4 py-2 text-sm font-medium text-white hover:bg-[#1F4E8C] transition">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div class="flex justify-end gap-4 pt-2">
           <button type="button" (click)="close()"
             class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition">

@@ -47,12 +47,13 @@
               </div>
             </div>
             <!-- Subsidiary -->
-            <div class="mb-4">
+            <div class="mb-4" >
               <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary *</label>
 
-              <div class="relative flex items-center">
+              <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_SUBSIDIARY]; warnUser: true">
                 <input type="text" formControlName="subsidiarySearch" [matAutocomplete]="autoSubsidiary"
                   placeholder="Select subsidiary..."
+                  
                   class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
 
                 <!-- Dropdown arrow -->

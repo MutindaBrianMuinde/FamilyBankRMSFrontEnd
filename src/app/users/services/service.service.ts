@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Console } from 'console';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
+import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { environment } from 'src/environments/environment';
 
@@ -38,9 +39,13 @@ export enum TransactionCategory {
 }
 
 export enum SourceCategory {
-  SOURCE = 'Source',
-  BRIDGE = 'Bridge',
-  DESTINATION = 'Destination'
+  SOURCE = 'SOURCE',
+  BRIDGE = 'BRIDGE',
+  DESTINATION = 'DESTINATION',
+  OTHER = 'OTHER',
+  SETTLEMENT = 'SETTLEMENT',
+  COMMISSION = 'COMMISSION',
+  SUMMARY = 'SUMMARY'
 }
 
 export interface NarrationConfig {
@@ -102,25 +107,26 @@ export class ServiceService {
 
   constructor(
     private _http: HttpClient,
-    private snackbar: SnackbarService
+    private snackbar: SnackbarService,
+    private tokenStorageService: TokenStorageService,
   ) { }
 
-   handleResponse({ showSuccess = true }: { showSuccess?: boolean; } = {}) {
-      return (source$: Observable<any>) =>
-        source$.pipe(
-          tap((response: any) => {
-            if (showSuccess && response) {
-              const successMsg = response.message ?? response?.result?.message ?? 'Success';
-              this.snackbar.alertSuccess(successMsg);
-            }
-          }),
-          catchError((error) => {
-            const errorMsg =  error?.error?.message ?? error?.message ?? 'Something went wrong';
-            this.snackbar.alertError(errorMsg);
-            return throwError(() => error);
-          })
-        );
-    }
+  handleResponse({ showSuccess = true }: { showSuccess?: boolean; } = {}) {
+    return (source$: Observable<any>) =>
+      source$.pipe(
+        tap((response: any) => {
+          if (showSuccess && response) {
+            const successMsg = response.message ?? response?.result?.message ?? 'Success';
+            this.snackbar.alertSuccess(successMsg);
+          }
+        }),
+        catchError((error) => {
+          const errorMsg = error?.error?.message ?? error?.message ?? 'Something went wrong';
+          this.snackbar.alertError(errorMsg);
+          return throwError(() => error);
+        })
+      );
+  }
 
   private draftKey = 'initiateReconDraft';
 
@@ -144,12 +150,12 @@ export class ServiceService {
       .set('moduleTypeId', params.moduleTypeId)
       .set('date', params.date);
 
-    return this._http.post<any>(url, null, { params: httpParams }).pipe(this.handleResponse({showSuccess}));
+    return this._http.post<any>(url, null, { params: httpParams }).pipe(this.handleResponse({ showSuccess }));
   }
   //Get Variance computed on specific Dates
   public getVariancebyDate(params: { moduleTypeId: any, date: any, page: number, size: number }, showSuccess: boolean = true): Observable<any> {
     const url = `${environment.baseUrl}/api/v1/variance-calculation/fetch-by-date`
-    return this._http.get<any>(url, { params }).pipe(this.handleResponse({showSuccess}));
+    return this._http.get<any>(url, { params }).pipe(this.handleResponse({ showSuccess }));
   }
 
   //Get Variance History
@@ -173,9 +179,24 @@ export class ServiceService {
     return this._http.get<any>(API_URL, { params });
   }
 
-  public fetchModules(params: any): Observable<any> {
+  public fetchModules(params: HttpParams, returnAccessibleModulesOnly?: boolean): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/module-type/getAll`;
-    return this._http.get<any>(API_URL, { params });
+   
+    //In Bank User Pages, only granted modules should be returned
+    //append the policyIds in the GET Request
+    if (returnAccessibleModulesOnly) {
+      const policyIds = this.tokenStorageService
+        .getPolicies()
+        .map(policy => policy?.policyDetails?.id)
+        .filter(id => !!id);
+
+      policyIds.forEach(id => {
+        params = params.append('policyIds', id);
+      });
+    }
+    console.log("Final httpParams", params);
+
+    return this._http.get<any>(API_URL, { params: params });
   }
 
   public getBySource(params: any): Observable<any> {
@@ -231,16 +252,24 @@ export class ServiceService {
 
 
   // Rollback Services
-  createRollback(body: { glMaintenanceId: number[]; reconDate: string; reason: string }) {
+  createReconRollback(body: { moduleTypeId: number[]; reconDate: string; reason: string }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
+  }
+
+  createSettlementRollback(body: { moduleTypeId: number[]; reconDate: string; reason: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request-settlement-rollback`, body);
   }
 
   updateRollback(id: number, body: { reason: string }) {
     return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
   }
 
-  verifyRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string }) {
+  verifyReconRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string, moduleTypeId: number }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
+  }
+
+  verifySettlementRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string, moduleTypeId: number }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks-settlement`, body);
   }
 
   fetchRollbackById(id: number): Observable<any> {
@@ -431,6 +460,34 @@ export class ServiceService {
     });
   }
 
+  getTransactionsForManualMatching(
+    reconDate: string,
+    moduleId: number,
+    page: number = 0,
+    size: number = 200,
+    glMaintenanceId?: number,
+    sessionId?: number
+  ): Observable<any> {
+    const params: any = {
+      reconDate,
+      moduleId: moduleId.toString(),
+      page: page.toString(),
+      size: size.toString()
+    };
+
+    if (glMaintenanceId != null) {
+      params.glMaintenanceId = glMaintenanceId.toString();
+    }
+
+    if (sessionId != null) {
+      params.sessionId = sessionId.toString();
+    }
+
+    return this._http.get(`${environment.baseUrl}/api/v1/manual-execution/transactions/`, {
+      params
+    });
+  }
+
   manualMatch(body: {
     transactionPairs: { leftTransactionId: number; rightTransactionId: number }[];
     reason: string;
@@ -454,6 +511,7 @@ export class ServiceService {
   clearDraft() {
     sessionStorage.removeItem(this.draftKey);
   }
+
 
   fetchPendingManualExecutions(page = 0, size = 200): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;

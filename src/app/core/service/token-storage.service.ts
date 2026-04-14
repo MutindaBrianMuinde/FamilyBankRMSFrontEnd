@@ -4,6 +4,7 @@ import {User} from "../models/user";
 const TOKEN_KEY = 'auth-token';
 const REFRESH_TOKEN_KEY = 'refresh-token';
 const USER_KEY = 'auth-user';
+const USER_ACCESS_POLICIES = 'user-access-policies';
 
 @Injectable({
   providedIn: 'root'
@@ -12,6 +13,21 @@ export class TokenStorageService {
 
   constructor() { }
 
+  
+  public savePolicies(policies: any[]): void {
+    window.sessionStorage.removeItem(USER_ACCESS_POLICIES);
+    window.sessionStorage.setItem(USER_ACCESS_POLICIES, JSON.stringify(policies));
+  }
+
+  public getPolicies(): any[] {
+     const policies = window.sessionStorage.getItem(USER_ACCESS_POLICIES);
+    if (policies) {
+      return JSON.parse(policies);
+    }
+
+    return [];
+  }
+
   public saveToken(token: string): void {
     window.sessionStorage.removeItem(TOKEN_KEY);
     window.sessionStorage.setItem(TOKEN_KEY, token);
@@ -19,6 +35,20 @@ export class TokenStorageService {
 
   public getToken(): string | null {
     return window.sessionStorage.getItem(TOKEN_KEY);
+  }
+
+  public decodeJWT(): any {
+    const token = this.getToken();
+    if (!token) {
+      return null;
+    }
+    try {
+      const payload = token.split('.')[1];
+      return JSON.parse(atob(payload));
+    } catch (error) {
+      console.error('Error decoding JWT:', error);
+      return null;
+    }
   }
 
   public saveRefreshToken(token: string): void {

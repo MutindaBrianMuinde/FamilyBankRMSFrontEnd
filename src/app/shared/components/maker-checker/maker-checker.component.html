@@ -11,43 +11,31 @@
 
   <mat-dialog-content>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-2">
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">GL Name</label>
-        <input type="text" [value]="glName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+
+      <div *ngFor="let field of fields">
+        <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
+        <input type="text" [value]="field.value ?? '—'" disabled
+          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">GL Number</label>
-        <input type="text" [value]="glNumber" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Statement Account No.</label>
-        <input type="text" [value]="statementAccountNumber" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Module Type</label>
-        <input type="text" [value]="moduleTypeName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Currency</label>
-        <input type="text" [value]="currencyName" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
-      </div>
+
       <div>
         <label class="block text-xs font-medium text-gray-600 mb-1">Status</label>
-        <input type="text" [value]="status ? 'Active' : 'Inactive'" disabled class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+        <input type="text" [value]="status ? 'Active' : 'Inactive'" disabled
+          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
+      </div>
+
+      <div *ngFor="let field of extraFields">
+        <label class="block text-xs font-medium text-gray-600 mb-1">{{ field.label }}</label>
+        <input type="text" [value]="field.value" disabled
+          class="w-full h-10 px-3 text-sm border rounded-md bg-gray-50" />
       </div>
     </div>
 
-    <!-- Selected Action (read-only) -->
-    <!-- <div class="mb-4">
-      <label class="block text-xs font-medium text-gray-600 mb-1">Selected Action</label>
-      <div class="text-sm font-medium" [ngClass]="decision === 'APPROVE' ? 'text-green-600' : 'text-red-600'">
-        {{ decision === 'APPROVE' ? 'Approve GL Account' : 'Reject GL Account' }}
-      </div>
-    </div> -->
-
-    <!-- Reason – only for Reject -->
-    <div *ngIf="decision === 'REJECT'">
-      <label class="block text-xs font-medium text-gray-600 mb-1">Rejection Reason <span class="text-red-600">*</span></label>
+    <div *ngIf="decision === 'REJECTED'">
+      <!-- ↑ normalized in .ts so both 'REJECT' and 'REJECTED' inputs land here -->
+      <label class="block text-xs font-medium text-gray-600 mb-1">
+        Rejection Reason <span class="text-red-600">*</span>
+      </label>
       <textarea
         rows="2"
         [(ngModel)]="reason"
@@ -65,18 +53,17 @@
     >
       Cancel
     </button>
-
     <button
       (click)="onConfirm()"
-      [disabled]="loading || (decision === 'REJECT' && reason.trim() === '')"
+      [disabled]="loading || (decision === 'REJECTED' && reason.trim() === '')"
       class="w-52 h-10 text-sm font-medium text-white rounded-md transition"
       [ngClass]="{
-        'bg-[#00a5e4] hover:bg-[#2A5CAA]': decision === 'APPROVE',
-        'bg-[#00a5e5] hover:bg-[#2A5CAE]': decision === 'REJECT',
-        'opacity-50 cursor-not-allowed': loading || (decision === 'REJECT' && reason.trim() === '')
+        'bg-[#00a5e4] hover:bg-[#2A5CAA]': decision === 'VERIFIED',
+        'bg-[#00a5e5] hover:bg-[#2A5CAE]': decision === 'REJECTED',
+        'opacity-50 cursor-not-allowed': loading || (decision === 'REJECTED' && reason.trim() === '')
       }"
     >
-      {{ loading ? 'Processing...' : 'Confirm ' + (decision === 'APPROVE' ? 'Approval' : 'Rejection') }}
+      {{ loading ? 'Processing...' : 'Confirm ' + (decision === 'VERIFIED' ? 'Approval' : 'Rejection') }}
     </button>
   </div>
 </div>

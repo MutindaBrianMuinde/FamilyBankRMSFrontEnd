@@ -11,6 +11,7 @@ import { MatSort } from '@angular/material/sort';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { AddSubsidiaryComponent } from '../add-subsidiary/add-subsidiary.component';
 import { MatDialog } from '@angular/material/dialog';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-view-subsidiary',
@@ -19,6 +20,7 @@ import { MatDialog } from '@angular/material/dialog';
   styleUrl: './view-subsidiary.component.sass'
 })
 export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   private subject = new Subject<void>();
   subsidiary!: any;
   loading = true;
@@ -66,6 +68,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
           next: (res) => {
             const users = res.users ?? [];
             if (this.subsidiary) {
+              this.getAllUsers();
               this.buildView(this.subsidiary, users);
             }
           },
@@ -95,7 +98,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.subject))
       .subscribe({
         next: (res) => {
-          this.users = res.users;
+          this.users = res.users.content;
 
           console.log("Users ", this.users);
 
@@ -151,15 +154,32 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
       });
   }
 
-  formatDotNetDate(dateArray: number[]): string {
-    if (!dateArray || dateArray.length < 3) return '';
-    const [year, month, day] = dateArray;
-    const jsDate = new Date(year, month - 1, day);
-    const dayStr = jsDate.getDate().toString().padStart(2, '0');
-    const monthStr = (jsDate.getMonth() + 1).toString().padStart(2, '0');
-    const yearStr = jsDate.getFullYear();
-
-    return `${dayStr}/${monthStr}/${yearStr}`;
+  formatReconDateTime(dateTimeString: string): string {
+    if (!dateTimeString) return '-';
+    
+    try {
+      // Handle format like "2026-03-19 10:33:49"
+      const date = new Date(dateTimeString);
+      if (!isNaN(date.getTime())) {
+        const year = date.getFullYear();
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const day = date.getDate().toString().padStart(2, '0');
+        const hours = date.getHours().toString().padStart(2, '0');
+        const minutes = date.getMinutes().toString().padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+      
+      // Fallback to string parsing
+      const parts = dateTimeString.split(' ');
+      if (parts.length === 2) {
+        const datePart = parts[0];
+        const timePart = parts[1].substring(0, 5);
+        return `${datePart}, ${timePart}`;
+      }
+      return dateTimeString;
+    } catch (e) {
+      return dateTimeString;
+    }
   }
 
   buildView(data: any, users: any[] = []): void {
@@ -170,13 +190,14 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
 
     this.rightColumnFields = [
       { label: 'Subsidiary shortname', value: data.shortName },
-      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
+      { label: 'Created On', value: this.formatReconDateTime(data.createdAt) },
     ];
 
     this.entityActions = [
       {
         label: 'Edit',
         icon: 'edit.svg',
+        permission: this.permissionsReference.EDIT_SUBSIDIARY,
         onClick: () => this.editSubsidiary()
       }
     ];
@@ -201,6 +222,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_MODULE_TYPE,
             onClick: (row: any) => this.router.navigate(["/admin/configurations/module-types/view", row.id]),
           }
         ]
@@ -220,6 +242,7 @@ export class ViewSubsidiaryComponent implements OnInit, OnDestroy {
           {
             label: 'View',
             icon: 'visibility',
+            permission: this.permissionsReference.VIEW_USER,
             onClick: (row: any) => this.viewUser(row)
           }
         ]

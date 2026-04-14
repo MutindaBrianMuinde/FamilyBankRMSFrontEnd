@@ -13,8 +13,7 @@ import {
 import { debounceTime, distinctUntilChanged, Subject, Subscription, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ColumnPreferenceModalComponent } from '../column-preference-modal/column-preference-modal.component';
-import { FormBuilder, FormGroup } from '@angular/forms';
-import { filter } from 'rxjs';
+import { FormGroup } from '@angular/forms';
 import { ServiceService } from '../../services/service.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
@@ -23,6 +22,7 @@ import { MatAutocomplete } from '@angular/material/autocomplete';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface VerifyResponse {
   data: {
@@ -43,6 +43,7 @@ export interface ModuleTypeOption {
   styleUrl: './recon-dashboard-table.component.sass'
 })
 export class ReconDashboardTableComponent implements OnChanges {
+  protected readonly PermissionsReference = PermissionsReference;
   @Input() moduleMode = "";
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
@@ -64,6 +65,8 @@ export class ReconDashboardTableComponent implements OnChanges {
   @Output() rowClick = new EventEmitter<any>();
   @Output() update: EventEmitter<number[]> = new EventEmitter<number[]>();
   @Output() triggerAnalytics: EventEmitter<void> = new EventEmitter<void>();
+  @Output() validateExceptions = new EventEmitter<number[]>();
+  @Output() verifyPendingExceptions = new EventEmitter<number[]>();
   @Output() columnsChanged = new EventEmitter<any>();
   @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
 
@@ -107,6 +110,9 @@ export class ReconDashboardTableComponent implements OnChanges {
   selection = new SelectionModel<any>(true, []);
   private search$ = new Subject<string>();
 
+  rowsPerPage = 10;
+  rowsPerPageOptions: number[] = [10, 50, 100, 500, 1000, 10000];
+
   constructor(
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
@@ -148,14 +154,14 @@ export class ReconDashboardTableComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     console.log('tab', this.activeTab);
     console.log('form', this.form);
-    if (changes['columns'] && this.showSelectColumn) {
+    if (changes['columns']) {
       const hasSelect = this.columns.some(c => c.field === 'select');
-      if (!hasSelect) {
-        this.columns = [
-          { field: 'select', label: '', type: 'checkbox' },
-          ...this.columns
-        ];
-      }
+      // if (!hasSelect) {
+      //   this.columns = [
+      //     { field: 'select', label: '', type: 'checkbox' },
+      //     ...this.columns
+      //   ];
+      // }
     }
 
     if (changes['moduleTypes'] && this.moduleTypes?.length) {
@@ -174,9 +180,12 @@ export class ReconDashboardTableComponent implements OnChanges {
 
     if (changes['data'] && this.data) {
       this.filteredData = [...this.data];
-      this.pageIndex = 0;
       this.selection.clear();
       this.updatePagedData();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -263,9 +272,15 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   updatePagedData(): void {
+    // When the parent component is using server-side paging, `data` already contains
+    // only the current page rows. Do not slice it again, otherwise page 2+ becomes empty.
+    if (this.totalElements > this.filteredData.length) {
+      this.pagedData = [...this.filteredData];
+      return;
+    }
+
     const startIndex = this.pageIndex * this.pageSize;
-    const endIndex = startIndex + this.pageSize;
-    this.pagedData = this.filteredData.slice(startIndex, endIndex);
+    this.pagedData = this.filteredData.slice(startIndex, startIndex + this.pageSize);
   }
 
   onSearchChange(value: string) { 
@@ -290,13 +305,47 @@ export class ReconDashboardTableComponent implements OnChanges {
     this.updatePagedData();
   }
 
-  get showSelectColumn(): boolean {
-    return ['Validate HTTUM', 'Verify HTTUM'].includes(this.TableSubtitle);
+  // Validate exceptions method
+  validateSelectedExceptions() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before validating exceptions records');
+      return;
+    }
+
+    const exceptionIds = this.selection.selected
+      .map(selected => selected.id)
+      .filter(id => !!id);
+
+    if (!exceptionIds.length) {
+      this.snackbar.alertError('Please select exception record(s) to validate.');
+      return;
+    }
+
+    this.validateExceptions.emit(exceptionIds);
+  }
+
+  // Verify pending exceptions method
+  verifySelectedPendingExceptions() {
+    if (!this.form) {
+      this.snackbar.alertError('Please fill out the filters before verifying records');
+      return;
+    }
+
+    const exceptionIds = this.selection.selected
+      .map(selected => selected.rrn)
+      .filter(rrn => !!rrn);
+
+    if (!exceptionIds.length) {
+      this.snackbar.alertError('Please select record(s) to verify.');
+      return;
+    }
+
+    this.verifyPendingExceptions.emit(exceptionIds);
   }
 
   validateHTTUM() {
     if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before validating HTTUM records');
+      this.snackbar.alertError('Please fill out the filters before validating upload file records');
       return;
     }
 
@@ -308,8 +357,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Validate HTTUM Transaction Record(s)',
-        message: `Are you sure you want to validate the HTTUM record(s)?`,
+        title: 'Validate Upload File Transaction Record(s)',
+        message: `Are you sure you want to validate the record(s)?`,
         confirmText: 'Validate',
         cancelText: 'Cancel',
       }
@@ -340,7 +389,7 @@ export class ReconDashboardTableComponent implements OnChanges {
 
   verifyHTTUM() {
     if (!this.form) {
-      this.snackbar.alertError('Please fill out the filters before verifying HTTUM records');
+      this.snackbar.alertError('Please fill out the filters before verifying upload file records');
       return;
     }
 
@@ -355,8 +404,8 @@ export class ReconDashboardTableComponent implements OnChanges {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Verify HTTUM Transaction Record(s)',
-        message: `Are you sure you want to verify the HTTUM record(s)?`,
+        title: 'Verify Upload File Transaction Record(s)',
+        message: `Are you sure you want to verify the record(s)?`,
         confirmText: 'Verify',
         cancelText: 'Cancel',
       }
@@ -421,15 +470,23 @@ export class ReconDashboardTableComponent implements OnChanges {
   }
 
   goToPage(index: number): void {
-    this.pageChange.emit({
-      pageIndex: index,
-      pageSize: this.pageSize
-    });
+    if (index !== this.pageIndex && index >= 0 && index < this.totalPages) {
+      this.pageChange.emit({
+        pageIndex: index,
+        pageSize: this.pageSize
+      });
+    }
   }
 
-  get canShowActionButton(): boolean {
-    return (this.TableSubtitle === 'Validate HTTUM' || this.TableSubtitle === 'Verify HTTUM') 
-    && this.selection.hasValue();
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
+    this.pageChange.emit({
+      pageIndex: this.pageIndex,
+      pageSize: this.pageSize
+    });
   }
 
   formatBackendDate(value: any): Date | null {
@@ -475,6 +532,22 @@ export class ReconDashboardTableComponent implements OnChanges {
       text: String(status),
       class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
     };
+  }
+
+  getBoolBadgeClass(status: any): { text: string; class: string } {
+    const value = String(status)?.toLowerCase();
+    if (status === true || status === 1 || value === 'true') {
+      return {
+        text: 'Yes',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      }
+    }
+    if (status === false || status === 0 || value === 'false') {
+      return {
+        text: 'No',
+        class: 'text-white bg-[#2A5CAA]'
+      }
+    }
   }
 
   getActionLabel(icon: string): string {

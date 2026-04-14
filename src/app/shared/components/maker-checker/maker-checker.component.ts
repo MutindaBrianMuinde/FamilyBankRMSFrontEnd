@@ -4,14 +4,13 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 export interface MakerCheckerData {
   title: string;
   subtitle?: string;
-  glName: string;
-  glNumber: string;
-  statementAccountNumber: string;
-  moduleTypeName: string;
-  currencyName: string;
   status: boolean;
-  preSelectedAction: 'APPROVE' | 'REJECT';
-  onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => void;
+  preSelectedAction: 'APPROVE' | 'REJECT' | 'VERIFIED' | 'REJECTED';
+  configType?: string;
+  subsidiaryName?: string;
+  extraFields?: Array<{ label: string; value: string }>;
+  fields: { label: string; value: any }[];
+  onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => void;
 }
 
 @Component({
@@ -23,14 +22,13 @@ export interface MakerCheckerData {
 export class MakerCheckerComponent {
   title: string;
   subtitle?: string;
-  glName!: string;
-  glNumber!: string;
-  statementAccountNumber!: string;
-  moduleTypeName!: string;
-  currencyName!: string;
   status!: boolean;
+  configType?: string;
+  subsidiaryName?: string;
+  extraFields: Array<{ label: string; value: string }> = [];
+  fields: { label: string; value: any }[] = [];
 
-  decision: 'APPROVE' | 'REJECT';
+  decision: 'VERIFIED' | 'REJECTED';
   reason: string = '';
   loading: boolean = false;
 
@@ -40,29 +38,32 @@ export class MakerCheckerComponent {
   ) {
     this.title = data.title;
     this.subtitle = data.subtitle;
-    this.glName = data.glName;
-    this.glNumber = data.glNumber;
-    this.statementAccountNumber = data.statementAccountNumber;
-    this.moduleTypeName = data.moduleTypeName;
-    this.currencyName = data.currencyName;
     this.status = data.status;
-
-    // Pre-select the action chosen from the table
-    this.decision = data.preSelectedAction;
+    this.configType = data.configType;
+    this.subsidiaryName = data.subsidiaryName;
+    this.extraFields = data.extraFields || [];
+    this.fields = data.fields;
+    this.decision = this.normalizeDecision(data.preSelectedAction);
   }
 
-  onConfirm() {
-    if (this.decision === 'REJECT' && !this.reason.trim()) {
+  private normalizeDecision(action: string): 'VERIFIED' | 'REJECTED' {
+    if (action === 'APPROVE' || action === 'VERIFIED') return 'VERIFIED';
+    return 'REJECTED';
+  }
+
+  onConfirm(): void {
+    if (this.decision === 'REJECTED' && !this.reason.trim()) {
       alert('Rejection reason is required');
       return;
     }
-
     this.loading = true;
-    this.data.onConfirm(this.decision, this.decision === 'REJECT' ? this.reason.trim() : undefined);
-    // Dialog will be closed by parent after API response
+    this.data.onConfirm(
+      this.decision,
+      this.decision === 'REJECTED' ? this.reason.trim() : undefined
+    );
   }
 
-  onCancel() {
+  onCancel(): void {
     this.dialogRef.close();
   }
 }

@@ -36,6 +36,7 @@ export class ColumnPreferenceModalComponent implements OnInit {
 
   searchTerm: string = '';
   selectedColumns = signal<Set<string>>(new Set());
+  isSaving = signal<boolean>(false);
 
 
 
@@ -98,6 +99,7 @@ export class ColumnPreferenceModalComponent implements OnInit {
   }
 
   savePreferences() {
+    this.isSaving.set(true);
     const payload = {
       id:  this.data.id,
       email: this.data.email,
@@ -112,10 +114,12 @@ export class ColumnPreferenceModalComponent implements OnInit {
       .subscribe({
         next: (response: any) => {
           console.log('Table preference saved successfully', response);
+          this.isSaving.set(false);
           this.dialogRef.close({ columnPreference: this.selectedColumns() })
         },
         error: (error: any) => {
           console.error('Error fetching any details', error);
+          this.isSaving.set(false);
           return throwError(() => new Error(error.message));
         }
       })

@@ -16,6 +16,7 @@ import { AuthService } from "../../../../core/service/auth.service";
 import { TokenStorageService } from "../../../../core/service/token-storage.service";
 import { User } from "../../../../core/models/user";
 import {UserError} from "../../../../shared/data/error";
+import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
 
 @Component({
     selector: "app-change-password",
@@ -39,6 +40,7 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
     private authService: AuthService,
     private snackbar: SnackbarService,
     private notificationAPI: NotificationService,
+    private accessPolicyService: AccessPolicy,
     private tokenStorage: TokenStorageService
   ) {
     super();
@@ -61,14 +63,15 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
   get f() {
     return this.updatePassword.controls;
   }
+  
+onSubmit() {
+  this.loading = true;
 
-  onSubmit() {
-    this.loading = true;
-    const user = {
-      email: this.tokenStorage.getUser().email,
-      password: this.updatePassword.value.newPassword,
-      previousPassword: this.updatePassword.value.oldPassword,
-    };
+  const user = {
+    email: this.tokenStorage.getUser().email,
+    password: this.updatePassword.value.newPassword,
+    previousPassword: this.updatePassword.value.oldPassword,
+  };
 
     this.authService.changePassword(user).subscribe(
       (res) => {
@@ -77,16 +80,10 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
           this.snackbar.showNotification(res.message, "snackbar-success");
           const currentUser = this.tokenStorage.getUser();
           this.tokenStorage.saveUser(currentUser);
-          this.router.navigate(["/recon-dashboard/home"],{
-            state:{
-              data: [""]
-            }
-          }).then(()=>{
-            this.loading = false;
-          });
-        } else {
-          this.loading = false;
-          throw new UserError(res.message);
+          this.getRolePolicies(currentUser.roles.id);
+        }else {
+          this.loading = false; 
+          this.snackbar.alertError(res.message);
         }
       },
       (err) => {
@@ -96,6 +93,41 @@ export class ChangePasswordComponent extends BaseComponent implements OnInit {
 
       }
     );
+  }
+
+  
+  getRolePolicies(roleId: number) {
+
+    const params = { roleId: roleId };
+    this.accessPolicyService.getRolePolicies(params).subscribe({
+      next: (response: any) => {
+        console.log("Fetched access policies:", response.result);
+        this.tokenStorage.savePolicies(response.result);
+        this.router
+            .navigate(["/recon-dashboard/home"], {
+              state: {
+                data: [""],
+              },
+            })
+            .then(() => {
+              this.loading = false;
+            });
+      },
+      error: (error: any) => {
+        this.loading = false
+        console.log('error loading access policies', error);
+
+        this.router
+            .navigate(["/recon-dashboard/home"], {
+              state: {
+                data: [""],
+              },
+            })
+            .then(() => {
+              this.loading = false;
+            });
+      }
+    })
   }
 
   passwordValidation(): ValidatorFn {

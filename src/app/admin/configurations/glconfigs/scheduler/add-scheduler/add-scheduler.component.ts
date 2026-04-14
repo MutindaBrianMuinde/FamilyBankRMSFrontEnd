@@ -1,0 +1,183 @@
+import { Component } from '@angular/core';
+import { FormGroup, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ConfigshandlerService } from '../../services/configshandler.service';
+import { NotificationService } from 'src/app/data/services/notification.service';
+
+export enum ScheduleType {
+  EMAIL = "EMAIL",
+  SFTP = "SFTP",
+  API = "API",
+  LOCAL = "LOCAL",
+  DATABASE = "DATABASE",
+
+}
+
+export interface FileSource {
+  id?: number;
+  scheduleType: "EMAIL" | "SFTP" | "API" | "DATABASE";
+  localPath?: string;
+  remotePath?: string;
+  hostname?: string;
+  port?: number;
+  username: string;
+  password?: string;
+  apiKey?: string;
+  query?: string;
+  status: boolean;
+  reconFileConfigId: number;
+  databaseType?: string;
+  databaseName?: string;
+  collectionName?: string;
+  authDatabase?: string;
+  clientId?: string;
+  clientSecret?: string;
+  emailAccountType?: string;
+}
+
+@Component({
+  selector: 'app-add-scheduler',
+  standalone: false,
+  templateUrl: './add-scheduler.component.html',
+  styleUrl: './add-scheduler.component.sass',
+})
+export class AddSchedulerComponent {
+  mainForm: FormGroup;
+  scheduleTypes = Object.values(ScheduleType);
+  sourceLocations: any[] = [];
+  showApiConfiguration = false;
+  isLoading = true;
+  fileSources: FileSource[] = [];
+  filteredFileSources: FileSource[] = [];
+  isEditMode = false;
+  schedulerId: number | null = null;
+
+  constructor(
+    private fb: UntypedFormBuilder,
+    private router: Router,
+    private route: ActivatedRoute,
+    private configService: ConfigshandlerService,
+    private notificationService: NotificationService,
+  ) {
+  }
+
+  ngOnInit(): void {
+    this.initForm();
+
+    this.route.paramMap.subscribe(params => {
+      const id = params.get('id');
+      if (id) {
+        this.isEditMode = true;
+        this.schedulerId = +id;
+
+        this.loadFileSources(() => {
+          this.loadSchedulerById(this.schedulerId!);
+        });
+      } else {
+        this.loadFileSources();
+      }
+    });
+  }
+
+  initForm(): void {
+    this.mainForm = this.fb.group({
+      scheduleType: ['', Validators.required],
+      sourceLocationId: [null, Validators.required],
+      inputTime: [''],
+      frequency: ['DAILY', Validators.required],
+      customRegex: ['']
+    });
+  }
+
+  loadSchedulerById(id: number): void {
+    this.isLoading = true;
+
+    this.configService.getSchedulerConfigById(id).subscribe({
+      next: (res: any) => {
+        const data = res.result || res;
+
+        console.log('Edit data:', data);
+        console.log('File sources:', this.fileSources.find(s => s.id === data.sourceLocationId));
+        this.mainForm.patchValue({
+          scheduleType: data.scheduleType,
+          sourceLocationId: data.sourceLocationId,
+          inputTime: data.inputTime,
+          frequency: data.frequency,
+          customRegex: data.customRegex,
+        }, { emitEvent: false });
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.notificationService.alertError(err.error?.message || 'Failed to load scheduler');
+      }
+    });
+  }
+
+  loadFileSources(callback?: () => void): void {
+    this.configService.getAllFileSourcesForDropdown().subscribe({
+      next: (res: any) => {
+        const rawData = (res.result?.data || res.data || res) || [];
+
+        this.fileSources = rawData.map((item: any) => ({
+          ...item,
+          id: Number(item.id),
+          reconFileConfigId: item.reconFileConfig?.id ?? "N/A",
+          reconFileConfigName: item.reconFileConfig?.fileName ?? "N/A",
+          scheduleType: item.scheduleType ?? "N/A",
+          status: item.status ?? false,
+        }));
+
+        this.filteredFileSources = [...this.fileSources];
+
+        if (callback) callback();
+      }
+    });
+  }
+
+  onscheduleTypeChange(): void {
+    const scheduleType = this.mainForm.get('scheduleType')?.value;
+    this.showApiConfiguration = scheduleType === ScheduleType.API;
+  }
+
+  onSubmit(): void {
+    if (this.mainForm.invalid) {
+      this.mainForm.markAllAsTouched();
+      return;
+    }
+
+    this.isLoading = true;
+
+    const payload = {
+      ...this.mainForm.value,
+      enabled: true
+    };
+
+    const request$ = this.isEditMode
+      ? this.configService.updateSchedulerConfig(this.schedulerId!, payload)
+      : this.configService.createSchedulerConfig(payload);
+
+    request$.subscribe({
+      next: () => {
+        this.notificationService.alertSuccess(
+          this.isEditMode
+            ? "Scheduler updated successfully"
+            : "Scheduler created successfully"
+        );
+
+        this.router.navigate(['/admin/configurations/file-scheduler']);
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.notificationService.alertError(
+          err.error?.message || "Operation failed"
+        );
+      }
+    });
+  }
+
+  onCancel(): void {
+    this.router.navigate(['/admin/configurations/file-scheduler']);
+  }
+}

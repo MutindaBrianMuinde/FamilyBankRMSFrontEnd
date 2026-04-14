@@ -37,7 +37,7 @@ import { MainDashboardComponent } from './layout/app-layout/main-layout/main-das
 
 // Interceptors & Services
 import { fakeBackendProvider } from './core/interceptor/fake-backend';
-import { ErrorInterceptor } from './core/interceptor/error.interceptor';
+// import { ErrorInterceptor } from './core/interceptor/error.interceptor';
 import { JwtInterceptor } from './core/interceptor/jwt.interceptor';
 import { LocationStrategy, HashLocationStrategy } from '@angular/common';
 import { TranslateModule, TranslateLoader } from '@ngx-translate/core';
@@ -65,6 +65,10 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { NgIdleModule } from '@ng-idle/core';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ComponentsModule } from "./shared/components/components.module";
+
 export function createTranslateLoader(http: HttpClient) {
   return new TranslateHttpLoader(http, 'assets/i18n/', '.json');
 }
@@ -82,9 +86,9 @@ export function createTranslateLoader(http: HttpClient) {
   ],
   imports: [
     BrowserModule,
-    CommonModule,                  // ← ngClass/ngStyle FIXED
+    CommonModule, // ← ngClass/ngStyle FIXED
     BrowserAnimationsModule,
-    AppRoutingModule,              // ← RouterModule included here
+    AppRoutingModule, // ← RouterModule included here
     HttpClientModule,
     FormsModule,
     ReactiveFormsModule,
@@ -97,29 +101,30 @@ export function createTranslateLoader(http: HttpClient) {
     MatButtonToggleModule,
     MatSlideToggleModule,
     MatTooltipModule,
-
     // 3rd Party
-    NgbModule,                     // ← ngbCollapse FIXED
+    NgbModule, // ← ngbCollapse FIXED
     ClickOutsideModule,
     // Feather Icons (CORRECT SYNTAX)
     // Feather Icons (CORRECT SYNTAX)
     FeatherModule.pick(icons),
     TranslateModule.forRoot({
-      loader: {
-        provide: TranslateLoader,
-        useFactory: createTranslateLoader,
-        deps: [HttpClient],
-      },
+        loader: {
+            provide: TranslateLoader,
+            useFactory: createTranslateLoader,
+            deps: [HttpClient],
+        },
     }),
-
     CoreModule,
     SharedModule,
-  ],
+    NgIdleModule.forRoot(),
+    NgIdleKeepaliveModule.forRoot(),
+    ComponentsModule
+],
   providers: [
     { provide: LocationStrategy, useClass: HashLocationStrategy },
     { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },    // ← FIXED
-    { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },  // ← FIXED
+    // { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },  // ← FIXED
     {
       provide: LOCALE_ID,
       useFactory: (ls: LanguageService) => sessionStorage.getItem('lang') || 'en',

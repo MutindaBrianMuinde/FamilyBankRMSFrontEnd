@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 @Component({
   selector: 'app-httum-config',
@@ -14,6 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
   styleUrl: './httum-config.component.sass',
 })
 export class HttumConfigComponent implements OnInit {
+  protected readonly PermissionsReference = PermissionsReference;
   allData: { PENDING: any[]; APPROVED: any[]; PENDING_DELETE: any[] } = {
     PENDING: [],
     APPROVED: [],
@@ -54,6 +56,7 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "View",
       icon: "visibility",
+      permission: this.PermissionsReference.VIEW_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.viewHTTUMConfig(row)
     },
   ];
@@ -63,16 +66,19 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.editHTTUMConfig(row),
     },
     {
       label: "Approve",
       icon: "check_circle",
+      permission: this.PermissionsReference.APPROVE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.approveHTTTUMConfig(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.PermissionsReference.DELETE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.deleteHTTUMConfig(row),
     },
   ];
@@ -82,6 +88,7 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Approve",
       icon: "check_circle",
+      permission: this.PermissionsReference.APPROVE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.approveHTTTUMConfig(row),
     },
   ];
@@ -91,11 +98,13 @@ export class HttumConfigComponent implements OnInit {
     {
       label: "Edit",
       icon: "edit",
+      permission: this.PermissionsReference.EDIT_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.editHTTUMConfig(row),
     },
     {
       label: "Delete",
       icon: "delete",
+      permission: this.PermissionsReference.DELETE_HTTUM_CONFIGURATION,
       onClick: (row: any) => this.deleteHTTUMConfig(row),
     },
   ];
@@ -221,12 +230,12 @@ export class HttumConfigComponent implements OnInit {
   }
 
   addHTTUMConfig(): void {
-    console.log('Navigating to add HTTUM config...');
-    this.router.navigate(['/admin/dashboard/httum-config/add']);
+    console.log('Navigating to add upload file config...');
+    this.router.navigate(['/admin/dashboard/upload-file-config/add']);
   }
 
   viewHTTUMConfig(row: any) {
-    console.log('Navigating to view HTTUM config...', row);
+    console.log('Navigating to view upload file config...', row);
     const navigationExtras: NavigationExtras = {
       queryParams: {
         status: row.approvalStatus,
@@ -234,7 +243,7 @@ export class HttumConfigComponent implements OnInit {
     };
     console.log('view', navigationExtras)
 
-    this.router.navigate(['/admin/dashboard/httum-config/view', row.id], navigationExtras);
+    this.router.navigate(['/admin/dashboard/upload-file-config/view', row.id], navigationExtras);
   }
 
   editHTTUMConfig(row: any): void {
@@ -284,7 +293,7 @@ export class HttumConfigComponent implements OnInit {
         this.isLoading = false;
       },
       error: (err) => {
-        console.error('Error searching HTTUM configs', err);
+        console.error('Error searching upload file configs', err);
         this.isLoading = false;
       },
     });
@@ -296,8 +305,8 @@ export class HttumConfigComponent implements OnInit {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '600px',
         data: {
-          title: 'Delete HTTUM Configuration',
-          message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
+          title: 'Delete Upload File Configuration',
+          message: `Are you sure you want to delete this configuration "${data.moduleName}"?`,
           confirmText: 'Delete',
           cancelText: 'Cancel',
         }
@@ -307,7 +316,7 @@ export class HttumConfigComponent implements OnInit {
         if (result) {
           this.httumService.verifyHTTUMConfig(data.id).subscribe({
             next: (res) => {
-              this.snackbar.alertSuccess(`Successfully deleted HTTUM Configuration: "${data.moduleName}"`);
+              this.snackbar.alertSuccess(`Successfully deleted Upload File Configuration: "${data.moduleName}"`);
               this.loadAllHTTUMConfig(); 
             },
             error: (err) => {
@@ -325,8 +334,8 @@ export class HttumConfigComponent implements OnInit {
       const dialogRef = this.dialog.open(ConfirmDialogComponent, {
         width: '600px',
         data: {
-          title: 'Approve HTTUM Configuration',
-          message: `Are you sure you want to approve the HTTUM configuration "${data.moduleName}"?`,
+          title: 'Approve Upload File Configuration',
+          message: `Are you sure you want to approve this configuration "${data.moduleName}"?`,
           confirmText: 'Approve',
           cancelText: 'Cancel',
         }
@@ -358,8 +367,8 @@ export class HttumConfigComponent implements OnInit {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
       data: {
-        title: 'Delete HTTUM Configuration',
-        message: `Are you sure you want to delete the HTTUM configuration "${data.moduleName}"?`,
+        title: 'Delete Upload File Configuration',
+        message: `Are you sure you want to delete this configuration "${data.moduleName}"?`,
         confirmText: 'Delete',
         cancelText: 'Cancel',
       }

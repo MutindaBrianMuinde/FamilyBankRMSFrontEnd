@@ -4,12 +4,17 @@ import { AuthService } from "../../core/service/auth.service";
 import { Router } from "@angular/router";
 import { TokenStorageService } from "../../core/service/token-storage.service";
 import { UserService } from "../../data/services/user.service";
+import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-service/access-policy";
+import { first, firstValueFrom } from "rxjs";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
+import { SessionTimeout } from "src/app/authservices/session-timeout-service/session-timeout";
+import { Inactivity } from "src/app/authservices/inactivity-service/inactivity";
 
 @Component({
-    selector: "app-otp",
-    templateUrl: "./otp.component.html",
-    styleUrls: ["./otp.component.css"],
-    standalone: false
+  selector: "app-otp",
+  templateUrl: "./otp.component.html",
+  styleUrls: ["./otp.component.css"],
+  standalone: false
 })
 export class OtpComponent implements OnInit {
   otpForm: UntypedFormGroup = new UntypedFormGroup({
@@ -17,65 +22,150 @@ export class OtpComponent implements OnInit {
   });
   error: string;
   loading: boolean = false;
+  resendingOtp: boolean = false;
+  firstTimeLogin: any;
   hasAcceptedTerms: any;
 
   constructor(
     private _auth: AuthService,
     private _router: Router,
     private _tokenStorage: TokenStorageService,
-    private _userService: UserService
+    private _userService: UserService,
+    private accessPolicyService: AccessPolicy,
+    private snackbar: SnackbarService,
+    private sessionTimeoutService: SessionTimeout,
+    private inactivityService: Inactivity,
+    private authService: AuthService
   ) { }
 
   ngOnInit(): void {
     this.hasAcceptedTerms = this._tokenStorage.getUser().hasAcceptedTerms;
+    this.startResendTimer();
   }
 
-  validateOtp() {
+  async validateOtp() {
     this.loading = true;
     const user = this._tokenStorage.getUser();
     this._auth.verifyOtp({ otp: this.otpForm.value.otp, email: user.email }).subscribe({
-      next: (res) => {
+      next: async (res) => {
         if (!!res && res.status == 200) {
           this._tokenStorage.saveUser(res.user);
           this._tokenStorage.saveToken(res.user.token);
           this._tokenStorage.saveRefreshToken(res.user.refreshToken);
-          if (res.user.firstLogin == 1) {
+          this.firstTimeLogin = res?.user?.firstLogin;
+          // this.sessionTimeoutService.startWatch()
+          this.inactivityService.start();
+          //Navigation Logic
+          if (this.firstTimeLogin === 1) {
+            this.snackbar.alertSuccess(res?.message)
+            console.log("Navigate to change password")
             this._router.navigateByUrl("/change-password").then(() => {
               this.loading = false;
             });
           } else {
-            this._router
-              .navigate(["/recon-dashboard/home"], {
-                state: {
-                  data: [""],
-                },
-              })
-              .then(() => {
-                this.loading = false;
-              });
+            await this.getRolePolicies(res?.user?.roles?.id);
+            this.snackbar.alertSuccess(res?.message)
+
           }
         }
       },
       error: (err) => {
-        this.error = err.message;
+        this.snackbar.alertError(err?.error?.message)
+        this.error = err?.error?.message;
         this.loading = false;
       },
     });
   }
 
+
+
+  async getRolePolicies(roleId: number) {
+    this.loading = true;
+
+    try {
+      const params = { roleId };
+
+      const response: any = await firstValueFrom(
+        this.accessPolicyService.getRolePolicies(params)
+      );
+
+      console.log('Fetched access policies:', response.result);
+
+      this._tokenStorage.savePolicies(response.result);
+
+      await this._router.navigate(['/recon-dashboard/home'], {
+        state: {
+          data: ['']
+        }
+      });
+
+    } catch (error) {
+      console.error('error loading access policies', error);
+    } finally {
+      this.loading = false;
+    }
+  }
+
   resendOtp() {
+    if(this.resendTimer > 0) return; // Prevent resending if timer is still active
+    this.resendingOtp = true;
     const user = this._tokenStorage.getUser()
     this._auth.resendOtp({ email: user.email }).subscribe({
       next: (res) => {
         this.loading = false;
+        this.resendingOtp = false;
         this._tokenStorage.saveToken(res.authToken);
+        this.startResendTimer();
       },
       error: (err) => {
+        this.resendingOtp = false;
         this.error = "Could not resend OTP try again later";
       },
-      complete: () => (this.loading = false),
+      complete: () => {(this.loading = false); this.resendingOtp=false}
     });
   }
+
+
+  resendTimer: number = 0;       // seconds remaining
+  resendInterval: any = null;
+
+  // ==========================
+  // Start countdown timer
+  // ==========================
+  startResendTimer() {
+    this.resendTimer = 180; // 3 minutes
+
+    this.resendInterval = setInterval(() => {
+      this.resendTimer--;
+
+      if (this.resendTimer <= 0) {
+        clearInterval(this.resendInterval);
+      }
+    }, 1000);
+  }
+
+  // ==========================
+  // Text to show on UI
+  // ==========================
+  get resendText(): string {
+    if (this.resendTimer <= 0) {
+      if(this.resendingOtp) {
+        return 'Resending OTP...';
+      }
+      return 'Resend OTP';
+    }
+
+    if (this.resendTimer > 60) {
+      const mins = Math.floor(this.resendTimer / 60);
+      const secs = this.resendTimer % 60;
+
+      return `Resend OTP in... ${mins} min${mins > 1 ? 's' : ''} ${secs} sec${secs > 1 ? 's' : ''}`;
+    }
+
+    return `Resend OTP in... ${this.resendTimer}s`;
+  }
+
+
 
   acceptTerms(): void {
     this._userService.acceptTerms().subscribe({

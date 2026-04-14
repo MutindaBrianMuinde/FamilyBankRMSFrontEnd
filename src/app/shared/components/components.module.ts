@@ -28,8 +28,11 @@ import { ReconDashboardCardComponent } from "./recon-dashboard-card/recon-dashbo
 import { DataIngestionTrendsComponent } from "./data-ingestion-trends/data-ingestion-trends.component";
 import { ViewDetailsComponent } from './view-details/view-details.component';
 import { CardInputComponent } from './card-input/card-input.component';
+import { DynamicTablesInbuiltSearchComponent } from './dynamic-tables-inbuilt-search/dynamic-tables-inbuilt-search.component';
+import { IdleWarningComponent } from "./idle-warning/idle-warning.component";
 @NgModule({
   declarations: [
+    IdleWarningComponent,
     FileUploadComponent,
     BreadcrumbComponent,
     BaseComponent,
@@ -49,6 +52,7 @@ import { CardInputComponent } from './card-input/card-input.component';
     DataIngestionTrendsComponent,
     ViewDetailsComponent,
     CardInputComponent,
+    DynamicTablesInbuiltSearchComponent,
   ],
   imports: [
     CommonModule,
@@ -76,7 +80,9 @@ import { CardInputComponent } from './card-input/card-input.component';
     ProgressBarComponent,
     DataIngestionTrendsComponent,
     ViewDetailsComponent,
-    CardInputComponent
+    CardInputComponent,
+    DynamicTablesInbuiltSearchComponent,
+    IdleWarningComponent,
   ],
 })
-export class ComponentsModule {}
+export class ComponentsModule { }

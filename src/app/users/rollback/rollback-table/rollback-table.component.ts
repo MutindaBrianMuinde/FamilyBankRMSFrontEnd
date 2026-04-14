@@ -6,6 +6,7 @@ import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 export interface ModuleTypeOption {
   id: string  | null; 
@@ -19,6 +20,7 @@ export interface ModuleTypeOption {
   styleUrl: './rollback-table.component.sass',
 })
 export class RollbackTableComponent implements OnChanges, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
@@ -26,6 +28,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   @Input() pageSubtitle = '';
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
+  @Input() buttonPermission: string = '';
   @Input() showAddButton = true;
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
@@ -33,6 +36,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
+  @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
@@ -60,13 +64,16 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
   private destroy$ = new Subject<void>();
   private valueChangesSub?: Subscription;
 
-  pageIndex = 0;
-  pageSize = 10;
+  @Input()pageIndex = 0;
+  @Input() pageSize = 10;
 
   @Output() rowClick = new EventEmitter<any>();
 
   filteredData: any[] = [];
   pagedData: any[] = [];
+
+  rowsPerPage = 10;
+  rowsPerPageOptions: number[] = [5, 10, 20, 50, 100];
 
   constructor() {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
@@ -120,6 +127,10 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
 
     if (changes['data']) {
       this.applyFilter();
+    }
+
+    if (changes['pageSize']) {
+      this.rowsPerPage = this.pageSize;
     }
   }
 
@@ -208,6 +219,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
 
   onSearch(): void {
     this.pageIndex = 0;
+    this.search.emit(this.searchText);
     this.applyFilter();
   }
 
@@ -257,6 +269,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     if (this.pageIndex > 0) {
       this.pageIndex--;
       this.updatePagedData();
+      this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
     }
   }
 
@@ -264,7 +277,16 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     if (this.pageIndex < this.totalPages.length - 1) {
       this.pageIndex++;
       this.updatePagedData();
+      this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
     }
+  }
+
+  setRowsPerPage(n: number) {
+    this.rowsPerPage = n;
+    this.pageSize = n;
+    this.pageIndex = 0;
+    this.updatePagedData();
+    this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
   }
 
   toggleRowActions(row: any, event: MouseEvent): void {
@@ -366,6 +388,7 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     this.searchText = '';
     this.search.emit('');
     this.applyFilter();
+    this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
   }
 
   getRowNumber(index: number): number {

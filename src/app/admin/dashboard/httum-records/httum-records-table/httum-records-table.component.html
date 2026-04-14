@@ -43,8 +43,8 @@
         </mat-autocomplete>
     </div>
 
-    <ng-container>
-        <button *ngIf="pageTitle === 'Pending HTTUM'" [hidden]="!selection.hasValue()"
+    <ng-container *appHasPermission="[PermissionsReference.APPROVE_HTTUM]; warnUser: true">
+        <button *ngIf="pageTitle === 'Pending Upload File'" [hidden]="!selection.hasValue()"
             (click)="verifyHTTUM()"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
@@ -57,8 +57,8 @@
         </button>
     </ng-container>
 
-    <ng-container>
-        <button *ngIf="pageTitle === 'Verified HTTUM'"
+    <ng-container *appHasPermission="[PermissionsReference.POST_HTTUM]; warnUser: true">
+        <button *ngIf="pageTitle === 'Verified Upload File'"
             (click)="postHTTUM()"
             class="w-[140px] text-white text-sm px-4 py-2 rounded-md transition-all duration-200 hover:brightness-110 active:brightness-95"
             style="font-family: Inter, Helvetica, Arial, sans-serif;
@@ -240,18 +240,32 @@
             Showing {{ pageStart }}–{{ pageEnd }} of {{ filteredData.length }}
         </span>
 
-        <div class="flex items-center gap-1">
-            <button (click)="prevPage()" [disabled]="pageIndex === 0"
-                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                ‹
-            </button>
-            <span class="px-3 py-1 border rounded-md text-[#2a5caa]">
-                {{ pageIndex + 1 }}
-            </span>
-            <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
-                class="px-3 py-1 text-[#2a5caa] !border rounded-md disabled:opacity-40">
-                ›
-            </button>
+        <div class="flex items-center justify-end gap-4 sm:gap-6 flex-1">
+            <div class="flex items-center gap-2 text-gray-500">
+                <span class="whitespace-nowrap">Items per page:</span>
+                <mat-select [(ngModel)]="rowsPerPage" (selectionChange)="setRowsPerPage(rowsPerPage)"
+                    class="!border !border-gray-300 !rounded-md !px-2 !py-1 !h-8 !text-sm !w-20 !bg-white"
+                    style="font-family: Inter, Helvetica, Arial, sans-serif"
+                    panelClass="custom-mat-select-panel">
+                    <mat-option *ngFor="let n of rowsPerPageOptions" [value]="n">
+                        {{ n }}
+                    </mat-option>
+                </mat-select>
+            </div>
+
+            <div class="flex items-center gap-1">
+                <button (click)="prevPage()" [disabled]="pageIndex === 0"
+                    class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                    ‹
+                </button>
+                <span class="px-3 py-1 border border-gray-300 rounded-md text-[#2a5caa] bg-gray-50 font-medium">
+                    {{ pageIndex + 1 }}
+                </span>
+                <button (click)="nextPage()" [disabled]="pageIndex === totalPages.length - 1"
+                    class="px-3 py-1 text-[#2a5caa] !border border-gray-300 rounded-md disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                    ›
+                </button>
+            </div>
         </div>
     </div>
 </div>

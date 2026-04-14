@@ -1,0 +1,145 @@
+
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
+    <!-- Page Header -->
+    <div class="mb-6 flex items-start justify-between">
+      <div>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">
+          Rate-Config
+        </h4>
+        <p class="text-sm text-gray-500">Add or update Rate-Config</p>
+      </div>
+
+      <button (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+        ← Back
+      </button>
+    </div>
+
+    <!-- Main Card -->
+    <div class="bg-white rounded-lg border border-blue-200">
+      <div class="px-4 pt-3 pb-1">
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">
+          {{ mode === 'edit' ? 'Edit Rate-Config' : 'Configure Rate-Config' }}
+        </h3>
+        <p class="text-xs text-gray-500">
+          {{
+          mode === 'edit' ? 'Fill in the form below to update a Rate-Config' :
+          'Fill in the form below to create a Rate-Config'
+          }}
+        </p>
+      </div>
+
+      <div class="px-6 pt-0.5 pb-6">
+        <form [formGroup]="rateConfigForm" class="space-y-4">
+          <!-- Process Type & Recon Type -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Process Type -->
+              <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                Rate Type *
+              </label>
+ 
+              <div class="relative flex items-center">
+ 
+                <mat-select formControlName="rateType" placeholder="Select Rate Type">
+                  <mat-option *ngFor="let type of rateType" [value]="type">
+                    {{ type }}
+                  </mat-option>
+                </mat-select>
+              </div>
+ 
+              <div *ngIf="
+                  rateConfigForm.get('rateType')?.invalid &&
+                  rateConfigForm.get('rateType')?.touched
+                " class="text-red-600 text-xs mt-1">
+                Rate Type is required
+              </div>
+            </div>
+ 
+            <!-- Subsidiary -->
+            <div class="mb-4" >
+              <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary *</label>
+ 
+              <!-- <div class="relative flex items-center" *appHasPermission="[permissionsReference.VIEW_SUBSIDIARY]; warnUser: true"> -->
+              <div class="relative flex items-center">
+                <input type="text" formControlName="subsidiarySearch" [matAutocomplete]="autoSubsidiary"
+                  placeholder="Select subsidiary..."
+                  
+                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+ 
+                <!-- Dropdown arrow -->
+                <img src="assets/images/down-arrow.png" alt="dropdown icon"
+                  class="w-3 h-3 absolute right-3 pointer-events-none" />
+ 
+                <mat-autocomplete #autoSubsidiary="matAutocomplete" (optionSelected)="onSubsidiarySelected($event)">
+                  <mat-option *ngFor="let subsidiary of filteredSubsidiaries | async" [value]="subsidiary">
+                    {{ subsidiary.name }}
+                    <span *ngIf="subsidiary.code" class="text-gray-500">({{ subsidiary.code }})</span>
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+ 
+              <div *ngIf="
+                rateConfigForm.get('subsidiarySearch')?.invalid &&
+                rateConfigForm.get('subsidiarySearch')?.touched
+              " class="text-red-600 text-xs mt-1">
+                Subsidiary is required
+              </div>
+            </div>
+ 
+          </div>
+ 
+ 
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          
+             <!-- <div *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true"> -->
+             <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module *</label>
+              <mat-select formControlName="moduleTypeId" [disabled]="mode === 'view'" placeholder="Select Module"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-gray-50 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                <!-- <mat-option value="">Select Module Type</mat-option> -->
+                <mat-option *ngFor="let module of modules" [value]="module.id">
+                  {{ module.name }}
+                </mat-option>
+              </mat-select>
+              <div *ngIf="rateConfigForm.get('moduleTypeId')?.invalid && rateConfigForm.get('moduleTypeId')?.touched" class="text-red-600 text-xs mt-1">
+                Module is required
+              </div>
+            </div>
+ 
+                  <div class="mb-4">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Percentage *</label>
+              <input type="number" formControlName="percentage" placeholder="Enter Percentage"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="rateConfigForm.get('percentage')?.touched && rateConfigForm.get('percentage')?.invalid" class="text-red-600 text-xs mt-1">
+                <span *ngIf="rateConfigForm.get('percentage')?.errors?.['required']">Percentage is required</span>
+                <span *ngIf="rateConfigForm.get('percentage')?.errors?.['min']">Percentage cannot be negative</span>
+                <span *ngIf="rateConfigForm.get('percentage')?.errors?.['max']">Percentage cannot exceed 100</span>
+              </div>
+            </div>
+          </div>
+
+
+
+      
+          <!-- Buttons -->
+          <div class="flex justify-end gap-3 mt-6">
+            <button type="button" (click)="onCancel()" class="w-32 h-10 text-sm font-medium text-red-400
+               border border-red-600 rounded-md
+               hover:bg-red-50 transition">
+              Cancel
+            </button>
+            <button type="button" (click)="onSubmit()"
+              class="w-32 h-10 text-sm font-medium text-white
+               bg-[#00A5E4] rounded-md
+               hover:bg-[#2A5CAA]
+               disabled:opacity-50 disabled:cursor-not-allowed transition">
+              {{ loading ? 'Saving...' : (mode === 'edit' ? 'Update' : 'Submit') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

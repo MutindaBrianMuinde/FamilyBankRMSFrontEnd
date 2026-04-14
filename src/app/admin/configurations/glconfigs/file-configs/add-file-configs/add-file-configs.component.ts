@@ -2,29 +2,32 @@ import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { Subject } from "rxjs";
-import {
-  takeUntil,
-  debounceTime,
-  distinctUntilChanged,
-  finalize,
-} from "rxjs/operators";
-import { Observable } from "rxjs";
+import { takeUntil, finalize } from "rxjs/operators";
 import { NotificationService } from "src/app/data/services/notification.service";
 import { ConfigshandlerService } from "../../services/configshandler.service";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { MatchingConfigurationsService } from "../../../matching-configurations.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 export enum FileType {
   CORE = "CORE",
   THIRD_PARTY = "THIRDPARTY",
   FLOAT = "FLOAT",
   BRIDGE = "BRIDGE",
+  CHARGES = "CHARGES",
+  SETTLEMENT = "SETTLEMENT",
+  COMMISSIONS = "COMMISSIONS",
 }
 
 export enum SourceType {
-  source = "SOURCE",
-  destination = "DESTINATION",
-  bridge = "BRIDGE",
+  SOURCE = "SOURCE",
+  DESTINATION = "DESTINATION",
+  SETTLEMENT = "SETTLEMENT",
+  OTHER = "OTHER",
+  BRIDGE = "BRIDGE",
+  COMMISSION = "COMMISSION",
+  SUMMARY = "SUMMARY",
 }
 
 interface LookupItem {
@@ -47,7 +50,7 @@ interface FileConfigurationData {
   fileHasDate: boolean;
   fileDateFormat: string;
   status: boolean;
-  // sessionId?: number | null;
+  sessionId?: number | null;
 }
 
 @Component({
@@ -57,6 +60,8 @@ interface FileConfigurationData {
   styleUrl: "./add-file-configs.component.scss",
 })
 export class AddFileConfigsComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
+
   configForm: FormGroup;
   SourceTypes: SourceType[] = Object.values(SourceType);
   fileTypes: FileType[] = Object.values(FileType);
@@ -82,12 +87,14 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     "yyyy.MM.dd",
     "dd-MM-yy",
   ];
+
   loading = false;
   uploadingFile = false;
   downloadingTemplate = false;
   templateDownloaded = false;
   currentUploadStep = 1;
   showBulkUpload = false;
+
   glAccounts: LookupItem[] = [];
   loadingGLAccounts = false;
 
@@ -98,6 +105,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
   mode: "add" | "edit" | "view" = "add";
   fileConfigurationId?: number;
   selectedFile: File | null = null;
+
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -107,6 +115,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configservice: ConfigshandlerService,
     private matchingService: MatchingConfigurationsService,
+    private snackbar: SnackbarService,
     private snackBar: MatSnackBar,
   ) {
     this.configForm = this.createForm();
@@ -128,12 +137,13 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     this.setupFileDateFormatValidation();
   }
 
+  //Reactive listeners 
+
   private listenToGLChanges(): void {
     this.configForm
       .get("glMaintenanceId")
       ?.valueChanges.pipe(takeUntil(this.destroy$))
       .subscribe((glId: number | null) => {
-        // Reset session state
         this.sessions = [];
         this.hasSessions = false;
         this.configForm.get("sessionId")?.setValue(null);
@@ -154,10 +164,12 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           fileDateFormatControl?.setValidators([Validators.required]);
         } else {
           fileDateFormatControl?.clearValidators();
+          fileDateFormatControl?.setValue("");
         }
         fileDateFormatControl?.updateValueAndValidity();
       });
   }
+
 
   private fetchSessionsForGL(glMaintenanceId: number): void {
     this.loadingSessions = true;
@@ -183,52 +195,8 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           }
         },
         error: () => {
-          // If endpoint errors (e.g. no sessions), treat as no sessions
           this.sessions = [];
           this.hasSessions = false;
-        },
-      });
-  }
-
-  private setupRouteParams(): void {
-    this.route.queryParamMap.subscribe((params) => {
-      const id = params.get("id");
-      const modeParam = params.get("mode");
-      if (modeParam) this.mode = modeParam as "add" | "edit" | "view";
-      if (id) {
-        this.fileConfigurationId = +id;
-        this.loadFileConfiguration(+id);
-      }
-    });
-  }
-
-  private loadFileConfiguration(id: number): void {
-    this.configservice
-      .getFileConfigurationById(id)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          const data = res.result || res;
-          this.populateForm(data);
-
-          if (data.glMaintenanceId) {
-            this.fetchSessionsForGLThenPatch(
-              data.glMaintenanceId,
-              data.sessionId,
-            );
-          }
-
-          if (this.mode === "view") {
-            this.configForm.disable();
-          } else if (this.mode === "edit") {
-            this.configForm.enable();
-          }
-        },
-        error: () => {
-          this.snackBar.open("Failed to load File Configuration", "Close", {
-            duration: 3000,
-          });
-          this.router.navigate(["/admin/configurations/file-configs"]);
         },
       });
   }
@@ -254,10 +222,13 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
               name: s.sessionName || s.name || `Session ${s.id}`,
             }));
             this.hasSessions = true;
-            // Patch the sessionId without triggering the valueChanges listener loop
+            // Patch without re-triggering the valueChanges listener
             this.configForm
               .get("sessionId")
               ?.setValue(sessionId ?? null, { emitEvent: false });
+          } else {
+            this.sessions = [];
+            this.hasSessions = false;
           }
         },
         error: () => {
@@ -267,41 +238,48 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       });
   }
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+
+  private setupRouteParams(): void {
+    this.route.queryParamMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((params) => {
+        const id = params.get("id");
+        const modeParam = params.get("mode");
+        if (modeParam) this.mode = modeParam as "add" | "edit" | "view";
+        if (id) {
+          this.fileConfigurationId = +id;
+          this.loadFileConfiguration(+id);
+        }
+      });
   }
 
-  private createForm(): FormGroup {
-    return this.fb.group({
-      fileName: ["", [Validators.required, Validators.maxLength(100)]],
-      fileExtension: [""],
-      // fileExtension: ["", [Validators.required, Validators.maxLength(20)]],
-      fileType: ["", Validators.required],
-      sourceType: ["", Validators.required],
-      glMaintenanceId: [null, Validators.required],
-      fileHasDate: [true],
-      fileDateFormat: ["", Validators.required],
-      status: [true],
-      // sessionId: [null],
-    });
-  }
+  private loadFileConfiguration(id: number): void {
+    this.configservice
+      .getFileConfigurationById(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const data = res.result || res;
+          this.populateForm(data);
 
-  private populateForm(fileConfig: any): void {
-    this.configForm.patchValue(
-      {
-        fileName: fileConfig.fileName,
-        fileExtension: fileConfig.fileExtension,
-        fileType: fileConfig.fileType,
-        sourceType: fileConfig.sourceType,
-        glMaintenanceId: fileConfig.glMaintenanceId,
-        fileHasDate: fileConfig.fileHasDate ?? true,
-        fileDateFormat: fileConfig.fileDateFormat,
-        status: fileConfig.status ?? true,
-        // sessionId: fileConfig.sessionId ?? null,
-      },
-      { emitEvent: false },
-    );
+          if (data.glMaintenanceId) {
+            this.fetchSessionsForGLThenPatch(
+              data.glMaintenanceId,
+              data.sessionId ?? null,
+            );
+          }
+
+          if (this.mode === "view") {
+            this.configForm.disable();
+          } else if (this.mode === "edit") {
+            this.configForm.enable();
+          }
+        },
+        error: () => {
+          this.snackbar.alertError("Failed to load File Configuration");
+          this.router.navigate(["/admin/configurations/file-configs"]);
+        },
+      });
   }
 
   private loadGLAccounts(): void {
@@ -327,12 +305,43 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           console.error("Error loading GL accounts:", error);
-          this.snackBar.open("Failed to load GL accounts", "Close", {
-            duration: 2000,
-          });
+          this.snackbar.alertError("Failed to load GL accounts");
         },
       });
   }
+
+
+  private createForm(): FormGroup {
+    return this.fb.group({
+      fileName: ["", [Validators.required, Validators.maxLength(100)]],
+      fileExtension: [""],
+      fileType: ["", Validators.required],
+      sourceType: ["", Validators.required],
+      glMaintenanceId: [null, Validators.required],
+      fileHasDate: [true],
+      fileDateFormat: ["", Validators.required],
+      status: [true],
+      sessionId: [null],
+    });
+  }
+
+  private populateForm(fileConfig: any): void {
+    this.configForm.patchValue(
+      {
+        fileName: fileConfig.fileName,
+        fileExtension: fileConfig.fileExtension,
+        fileType: fileConfig.fileType,
+        sourceType: fileConfig.sourceType,
+        glMaintenanceId: fileConfig.glMaintenanceId,
+        fileHasDate: fileConfig.fileHasDate ?? true,
+        fileDateFormat: fileConfig.fileDateFormat,
+        status: fileConfig.status ?? true,
+        sessionId: fileConfig.sessionId ?? null,
+      },
+      { emitEvent: false },
+    );
+  }
+
 
   toggleBulkUpload(): void {
     this.showBulkUpload = !this.showBulkUpload;
@@ -359,16 +368,15 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           this.templateDownloaded = true;
           this.downloadingTemplate = false;
           this.currentUploadStep = 2;
-          this.snackBar.open("Template downloaded successfully", "Close", {
-            duration: 2000,
-          });
+          this.snackbar.showNotification(
+            "Template downloaded successfully",
+            "snackbar-success",
+          );
         },
         error: (error) => {
           console.error("Failed to download template:", error);
           this.downloadingTemplate = false;
-          this.snackBar.open("Failed to download template", "Close", {
-            duration: 2000,
-          });
+          this.snackbar.alertError("Failed to download template");
         },
       });
   }
@@ -383,14 +391,13 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       if (allowedTypes.includes(file.type)) {
         this.selectedFile = file;
         this.currentUploadStep = 3;
-        this.snackBar.open(`File selected: ${file.name}`, "Close", {
-          duration: 2000,
-        });
+        this.snackbar.showNotification(
+          `File selected: ${file.name}`,
+          "snackbar-success",
+        );
       } else {
-        this.snackBar.open(
+        this.snackbar.alertError(
           "Please select a valid Excel file (.xls or .xlsx)",
-          "Close",
-          { duration: 2000 },
         );
         event.target.value = "";
       }
@@ -399,9 +406,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
 
   uploadBulkFile(): void {
     if (!this.selectedFile) {
-      this.snackBar.open("Please select a file first", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Please select a file first");
       return;
     }
     this.uploadingFile = true;
@@ -413,10 +418,9 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: any) => {
           this.uploadingFile = false;
-          this.snackBar.open(
+          this.snackbar.showNotification(
             res.message || "File configurations uploaded successfully",
-            "Close",
-            { duration: 5000 },
+            "snackbar-success",
           );
           this.router.navigate(["/admin/configurations/file-configs"]);
         },
@@ -425,7 +429,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           this.uploadingFile = false;
           const errorMessage =
             error?.error?.message || error?.message || "Bulk upload failed";
-          this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+          this.snackbar.alertError(errorMessage);
         },
       });
   }
@@ -434,11 +438,10 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     if (this.mode === "view") return;
     if (!this.configForm.valid) {
       this.configForm.markAllAsTouched();
-      this.snackBar.open("Please complete all required fields", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Please complete all required fields");
       return;
     }
+
     this.loading = true;
     const fileConfigData: FileConfigurationData = {
       glMaintenanceId: this.configForm.value.glMaintenanceId!,
@@ -451,8 +454,11 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
         ? (this.configForm.value.fileDateFormat ?? "")
         : "",
       status: this.configForm.value.status ?? true,
-      // sessionId: this.hasSessions ? (this.configForm.value.sessionId ?? null) : null,
+      sessionId: this.hasSessions
+        ? (this.configForm.value.sessionId ?? null)
+        : null,
     };
+
     const apiCall =
       this.mode === "edit"
         ? this.configservice.updateFileConfiguration(
@@ -460,6 +466,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
             fileConfigData,
           )
         : this.configservice.createFileConfiguration(fileConfigData);
+
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
@@ -467,7 +474,7 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           this.mode === "edit"
             ? "File Configuration updated successfully!"
             : "File Configuration added successfully!";
-        this.snackBar.open(successMessage, "Close", { duration: 2000 });
+        this.snackbar.showNotification(successMessage, "snackbar-success");
         this.router.navigate(["/admin/configurations/file-configs"]);
       },
       error: (error: any) => {
@@ -477,11 +484,12 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
           error.error?.message ||
           error.message ||
           "Failed to save File Configuration";
-        this.snackBar.open(errorMessage, "Close", { duration: 5000 });
+        this.snackbar.alertError(errorMessage);
       },
     });
   }
 
+  // Navigation
   onClose(): void {
     this.router.navigate(["/admin/configurations/file-configs"]);
   }
@@ -490,11 +498,18 @@ export class AddFileConfigsComponent implements OnInit, OnDestroy {
     this.router.navigate(["/admin/configurations/file-configs"]);
   }
 
+  //Utilities
+
   trackByIndex(index: number): number {
     return index;
   }
 
   getStatusText(status: boolean): string {
     return status ? "Active" : "Inactive";
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }

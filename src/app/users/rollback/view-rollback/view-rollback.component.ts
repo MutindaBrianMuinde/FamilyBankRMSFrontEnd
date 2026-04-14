@@ -106,7 +106,7 @@ export class ViewRollbackComponent {
             rightColumn: [
               { label: 'Checker Reason', value: rollbackData.verifierRemarks },
               { label: 'Verified By', value: rollbackData.verifiedBy },
-              { label: 'Verified At', value: this.formatDotNetDate(rollbackData.verifiedAt) },
+              { label: 'Verified At', value: this.formatReconDateTime(rollbackData.verifiedAt) },
             ]
           };
 
@@ -145,25 +145,44 @@ export class ViewRollbackComponent {
         }
       });
   }
-  
-  formatDotNetDate(dateArray: number[]): string {
-    if (!dateArray || dateArray.length < 3) return '';
-    const [year, month, day] = dateArray;
-    const jsDate = new Date(year, month - 1, day);
-    return `${jsDate.getDate().toString().padStart(2, '0')}/` +
-    `${(jsDate.getMonth() + 1).toString().padStart(2, '0')}/` +
-    `${jsDate.getFullYear()}`;
+
+  formatReconDateTime(dateTimeString: string): string {
+    if (!dateTimeString) return '-';
+    
+    try {
+      // Handle format like "2026-03-19 10:33:49"
+      const date = new Date(dateTimeString);
+      if (!isNaN(date.getTime())) {
+        const year = date.getFullYear();
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const day = date.getDate().toString().padStart(2, '0');
+        const hours = date.getHours().toString().padStart(2, '0');
+        const minutes = date.getMinutes().toString().padStart(2, '0');
+        return `${year}-${month}-${day}, ${hours}:${minutes}`;
+      }
+      
+      // Fallback to string parsing
+      const parts = dateTimeString.split(' ');
+      if (parts.length === 2) {
+        const datePart = parts[0];
+        const timePart = parts[1].substring(0, 5);
+        return `${datePart}, ${timePart}`;
+      }
+      return dateTimeString;
+    } catch (e) {
+      return dateTimeString;
+    }
   }
   
   buildView(data: any) {
     this.leftColumnFields = [
-      { label: 'GL Account', value: Array.isArray(data.glMaintenanceName) ? data.glMaintenanceName[0] : data.glMaintenanceName },
-      { label: 'Recon Date', value: this.formatDotNetDate(data.reconDate) },
+      { label: 'Module Name', value: data.moduleTypeName },
+      { label: 'Recon Date', value: data.reconDate },
     ];
   
     this.rightColumnFields = [
       { label: 'Status', value: data.requestStatus },
-      { label: 'Created On', value: this.formatDotNetDate(data.createdAt) },
+      { label: 'Created On', value: this.formatReconDateTime(data.createdAt) },
     ];
   
     this.entityActions = [

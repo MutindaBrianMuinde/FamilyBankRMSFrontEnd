@@ -16,9 +16,9 @@
     <div class="bg-white rounded-lg border border-blue-200">
       <div class="flex items-center justify-between px-4 pt-4 pb-2">
         <div>
-          <h3 class="text-base font-semibold !text-[#2A5CAA]">New User</h3>
+          <h3 class="text-base font-semibold !text-[#2A5CAA]">{{ editMode ? 'Edit User' : 'New User' }}</h3>
           <p class="text-xs text-gray-500">
-            Fill in the form below to add a New User
+            Fill in the form below to {{ editMode ? 'edit the user' : 'add a new user' }}
           </p>
         </div>
       </div>
@@ -99,7 +99,7 @@
 
             <button
               type="button"
-              (click)="addUser()"
+              (click)="submit()"
               [disabled]="!userForm.valid || loading"
               class="w-32 h-10 text-sm font-medium text-white bg-[#00A5E4] rounded-md hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed transition"
             >

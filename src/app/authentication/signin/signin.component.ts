@@ -3,12 +3,13 @@ import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms
 import { ActivatedRoute, Router } from "@angular/router";
 import { AuthService } from "src/app/core/service/auth.service";
 import { TokenStorageService } from "src/app/core/service/token-storage.service";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 import { UnsubscribeOnDestroyAdapter } from "src/app/shared/UnsubscribeOnDestroyAdapter";
 
 @Component({
     selector: "app-signin",
     templateUrl: "./signin.component.html",
-    styleUrls: [],  // Remove reference to CSS file since using Tailwind
+    styleUrls: [], 
     standalone: false
 })
 export class SigninComponent
@@ -25,15 +26,14 @@ export class SigninComponent
         private route: ActivatedRoute,
         private router: Router,
         private authService: AuthService,
-        private tokenStorage: TokenStorageService
+        private tokenStorage: TokenStorageService,
+        private snackbar: SnackbarService
     ) {
         super();
 
     }
   
     ngOnInit() {
-
-        // Push a dummy state to prevent back navigation
         history.pushState(null, '', window.location.href);
         window.onpopstate = () => {
             history.pushState(null, '', window.location.href);
@@ -50,8 +50,6 @@ export class SigninComponent
     ngOnDestroy(): void {
         window.onpopstate = null;
     }
-
-    //helper for better UX
     markAsTouched(controlName: string) {
   this.authForm.get(controlName)?.markAsTouched();
 }
@@ -73,7 +71,6 @@ export class SigninComponent
             }
             this.authService.login(auth).subscribe({
                 next: (res) => {
-                    if (!!res && res.status == 200) {
                         const user = {
                             email: this.authForm.value.eHolder,
                             hasAcceptedTerms: res.hasAcceptedTerms
@@ -88,14 +85,10 @@ export class SigninComponent
                             this.loading = false;
                         });
                         this.submitted = false;
-                    } else {
-                        this.error = res.message;
-                        this.submitted = false;
-                        this.loading = false;
-                    }
                 },
                 error: (err) => {
-                    this.error = err;
+                    console.log(err);
+                    this.snackbar.alertError(err?.error?.message ?? "An error occurred during login.");
                     this.submitted = false;
                     this.loading = false;
                 },

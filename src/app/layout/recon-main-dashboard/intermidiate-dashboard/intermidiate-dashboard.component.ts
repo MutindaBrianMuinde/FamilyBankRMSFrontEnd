@@ -62,38 +62,38 @@ export class IntermidiateDashboardComponent implements OnInit {
   /***********************************************************************************************************************************************************************************
      * Opens the module selected
      */
-  openModule(subsidiary: string[], country: any) {
-    const stringfiedSubsidiary = JSON.stringify(subsidiary);
-    this.setCookie('selected_Subsidiary', stringfiedSubsidiary); // save the selected subsidiary in the cookies
+  // openModule(subsidiary: string[], country: any) {
+  //   const stringfiedSubsidiary = JSON.stringify(subsidiary);
+  //   this.setCookie('selected_Subsidiary', stringfiedSubsidiary); // save the selected subsidiary in the cookies
 
-    //Navigation to internal Modules per subsidiary 
-    const route = "/admin/dashboard";
+  //   //Navigation to internal Modules per subsidiary 
+  //   const route = "/admin/dashboard";
 
-    //Create a set of the needed unique values from the subs
-    let subsidiaries = new Set<string>();
-    for (let sidebarItem of this.sidebarItems) {
-      sidebarItem.subsidiary.forEach(sub => {
-        subsidiaries.add(sub)
-      })
-    }
+  //   //Create a set of the needed unique values from the subs
+  //   let subsidiaries = new Set<string>();
+  //   for (let sidebarItem of this.sidebarItems) {
+  //     sidebarItem.subsidiary.forEach(sub => {
+  //       subsidiaries.add(sub)
+  //     })
+  //   }
 
-    // Store the set in an array
-    let mySubsidiaries: string[] = Array.from(subsidiaries);
+  //   // Store the set in an array
+  //   let mySubsidiaries: string[] = Array.from(subsidiaries);
 
-    // Check for subsidiary access
-    if (mySubsidiaries.includes(country)) {
-      this.router.navigate([route])
-    } else {
-      //Access denied alert
-      Swal.fire({
-        title: "ACCESS DENIED",
-        text: "You do not have the privilege to access this resource!!!!",
-        icon: "error",
-        showCancelButton: false,
-        confirmButtonText: "OK"
-      });
-    }
-  }
+  //   // Check for subsidiary access
+  //   if (mySubsidiaries.includes(country)) {
+  //     this.router.navigate([route])
+  //   } else {
+  //     //Access denied alert
+  //     Swal.fire({
+  //       title: "ACCESS DENIED",
+  //       text: "You do not have the privilege to access this resource!!!!",
+  //       icon: "error",
+  //       showCancelButton: false,
+  //       confirmButtonText: "OK"
+  //     });
+  //   }
+  // }
 
   /***********************************************************************************************************************************************************************************
      * Set cookie function 

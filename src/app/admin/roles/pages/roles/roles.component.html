@@ -7,22 +7,37 @@
       [TableSubtitle]="'List of all configured roles in the system.'"
       [addButtonLabel]="'Add Role'"
       [showAddButton]="true"
+      [buttonPermission]="PermissionsReference.CREATE_ROLE"
       searchPlaceholder="Search roles..."
       [columns]="columns"
       [data]="Roles"
-      [actions]="actions"
+      [actions]="getActionButtons()"
+      [isLoading]="isLoading"
       (add)="addRoleCall()"
+      [customFilters]="approvalStatusFilters"
+      (customFilterChange)="filterByStatus($event)"
+      (search)="getRoles($event)"
+      [pageSize]="pageSize"
+      [totalDataCount]="totalDataCount"
+      (paginationChange)="pageChangeEvent($event)"
+      [serverSideSearch]="true"
     >
-    </app-dynamic-tables>
 
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner
-        color="primary"
-        [diameter]="40"
-        mode="indeterminate"
-      ></mat-progress-spinner>
-    </div>
+     <div page-widgets class="kpi-grid mb-4">
+        <app-card
+          *ngFor="let card of statusCards"
+          [cardData]="{
+            title: card.title,
+            count: card.count(),
+            icon: card.icon,
+            key: card.key
+          }"
+          (cardClick)="onRoleCardClick($event)"
+          [class.active]="selectedRoleCard === card.key"
+        ></app-card>
+      </div>
+
+    </app-dynamic-tables>
   </div>
 </section>
 

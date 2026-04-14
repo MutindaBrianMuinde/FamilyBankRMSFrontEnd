@@ -3,9 +3,9 @@
         <div class="flex justify-between items-start mb-4">
             <div>
                 <h2 class="text-lg font-semibold !text-[#2A5CAA]" style="font-family: Inter, Helvetica, Arial, sans-serif">
-                HTTUM Records
+                Upload File Records
                 </h2>
-                <p class="text-sm text-gray-500">Manage system httum records</p>
+                <p class="text-sm text-gray-500">Manage system upload file records</p>
             </div>
         </div>
 
@@ -55,7 +55,7 @@
                     </div>
 
                     <!-- Module Type -->
-                    <div class="md:col-span-1">
+                    <div class="md:col-span-1" *appHasPermission="[permissionsReference.VIEW_MODULE_TYPE]; warnUser: true">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Module Type</label>
                         <mat-select formControlName="moduleName" placeholder="Select Module" (change)="onModuleTypeChange($event.target.value)"
                             class="w-full rounded-lg border border-gray-300 h-[35px] pl-3 pr-10 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-gray-700">
@@ -82,22 +82,15 @@
         <app-httum-records-table
             [pageTitle]="currentStatusLabel"
             [TableSubtitle]="currentTableSubtitle"
-            searchPlaceholder="Search HTTUM records..."
+            searchPlaceholder="Search upload file records..."
             [columns]="currentColumns"
             [data]="currentData"
             [actions]="action"
+            [isLoading]="isLoading"
+            (pageChange)="onPageChange($event)"
             (statusChanged)="onStatusChange($event)"
             (search)="updateSearch($event, selectedStatus)"
             (triggerAnalytics)="loadHTTUMByStatus(selectedStatus)">
         </app-httum-records-table>
-
-        <!-- LOADER (Global, but can add per tab if needed) -->
-        <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-            <mat-progress-spinner
-                color="primary"
-                [diameter]="40"
-                mode="indeterminate"
-            ></mat-progress-spinner>
-        </div>
     </div>
 </section>

@@ -10,6 +10,7 @@ import {
   ViewChild,
   Pipe,
   HostListener,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatAutocomplete } from '@angular/material/autocomplete';
@@ -19,10 +20,21 @@ import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { SelectionModel } from '@angular/cdk/collections';
+import { PermissionsReference } from 'src/app/data/types/permissions-reference';
+import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 
 export interface ModuleTypeOption {
   id: number | null;
   name: string;
+}
+
+export interface TableAction<T = any> {
+  label: string;
+  icon: string;
+  permission?: Permissions;
+  show?: (row: T) => boolean;
+  onClick: (row: T) => void;
 }
 
 @Component({
@@ -32,7 +44,9 @@ export interface ModuleTypeOption {
   styleUrl: './dynamic-tables.component.scss',
 })
 export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
-
+  protected readonly permissionsReference = PermissionsReference
+  @Input() actions: TableAction[] = [];
+  @Input() userPermissions: Permissions[] = [];
   @Input() showModuleTypeFilter = false;
   @Input() moduleTypes: ModuleTypeOption[] = [];
 
@@ -41,20 +55,21 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() TableSubtitle = '';
   @Input() addButtonLabel = 'Add';
   @Input() showAddButton = true;
+  @Input() buttonPermission: string = '';
   @Output() add = new EventEmitter<void>();
   @Input() isLoading = false;
   @Input() noRecordsMessage = 'No records available at the moment.';
   @Input() serverSideSearch = false;
 
-
-
+  @Input() totalDataCount: number = 0;
+  @Output() paginationChange = new EventEmitter<{ pageNumber: number; pageSize: number }>();
 
   searchText: string = '';
   @Output() search = new EventEmitter<string>();
 
   @Input() columns: any[] = [];
   @Input() data: any[] = [];
-  @Input() actions: any[] = [];
+  // @Input() actions: any[] = [];
   @Input() buttons: string[] = [];
 
   @Input() showExcel: boolean = true;
@@ -65,6 +80,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() ModuleTypefilter = '';
 
   @Input() maxVisibleActions: number = 2;
+  @Input() customFilters: { label: string; value: any }[] = [];
+  @Input() customFilterLabel = 'Filter by Approval Status';
+  @Output() customFilterChange = new EventEmitter<string>();
+  selectedCustomFilter: any = null;
 
   module = '';
   component = 'recon-status';
@@ -84,19 +103,31 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
 
   @Input() pageIndex = 0;
-  @Input() pageSize = 100;
+  @Input() pageSize = 10;
+  @Input() checkboxDisabled: (row: any) => boolean = () => false;
+  pageSizeOptions: number[] = [5, 10, 25, 50, 100];
 
   @Output() rowClick = new EventEmitter<any>();
+  @Output() selectionChange = new EventEmitter<any[]>();
+  @Output() selectionToggle = new EventEmitter<{ row: any; selected: boolean }>();
 
+  // kept for backward compatibility with non-server-side users
   filteredData: any[] = [];
   pagedData: any[] = [];
 
-  constructor() {
+  rowsPerPage = 10;
+  rowsPerPageOptions = [5, 10, 20, 50, 100];
+
+  constructor(
+    private cdr: ChangeDetectorRef,
+    private tokenStorage: TokenStorageService,
+  ) {
     this.moduleControl.setValue(this.allOption, { emitEvent: false });
     this.filteredModuleTypes = [this.allOption];
   }
 
   ngOnInit(): void {
+    this.userPermissions = this.tokenStorage.getPolicies();
     this.valueChangesSub = this.moduleControl.valueChanges
       .pipe(
         debounceTime(350),
@@ -118,7 +149,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
         const selected = value as ModuleTypeOption;
         this.moduleTypeChanged.emit(selected.id);
       });
-    this.applyFilter();
+    this.syncDisplayData();
   }
 
   ngOnDestroy(): void {
@@ -142,7 +173,27 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     if (changes['data']) {
-      this.applyFilter();
+      this.syncDisplayData();
+    }
+  }
+
+  /**
+   * True when the backend is driving pagination (totalDataCount provided).
+   * Falls back to client-side slicing when totalDataCount is 0 / not supplied.
+   */
+  get isServerPaginated(): boolean {
+    return this.totalDataCount > 0;
+  }
+
+  /** Syncs filteredData/pagedData from incoming data. */
+  syncDisplayData(): void {
+    this.filteredData = [...(this.data || [])];
+    if (this.isServerPaginated) {
+      // Server already returned the right page — show as-is
+      this.pagedData = [...this.filteredData];
+    } else {
+      // Client-side: slice the full dataset
+      this.updatePagedData();
     }
   }
 
@@ -203,8 +254,12 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     }, 200);
   }
 
-  onModuleBlur(): void {
+  onCustomFilterChange(filterBy: string){
+    console.log("Custom filter changed:", filterBy);
+    this.customFilterChange.emit(filterBy);
+  }
 
+  onModuleBlur(): void {
     if (this.isSelecting) {
       return;
     }
@@ -244,25 +299,21 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   onSearch(): void {
     this.pageIndex = 0;
     this.search.emit(this.searchText);
-    // Only do client-side filtering if not server-side
     if (!this.serverSideSearch) {
       this.applyFilter();
     }
   }
 
+  /** Client-side filter — only used when serverSideSearch is false */
   applyFilter(): void {
     const term = this.searchText?.trim().toLowerCase();
-
-    if (!term) {
-      this.filteredData = [...this.data];
-    } else {
-      this.filteredData = this.data.filter(row =>
-        Object.values(row).some(value =>
-          String(value).toLowerCase().includes(term)
-        )
-      );
-    }
-
+    this.filteredData = !term
+      ? [...this.data]
+      : this.data.filter(row =>
+          Object.values(row).some(value =>
+            String(value).toLowerCase().includes(term)
+          )
+        );
     this.pageIndex = 0;
     this.updatePagedData();
   }
@@ -272,37 +323,68 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.pagedData = this.filteredData.slice(start, start + this.pageSize);
   }
 
+  pageChangeEvent(): void {
+    this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
+  }
+
+  onPageSizeChange(): void {
+    this.pageIndex = 0;
+    if (this.serverSideSearch || this.isServerPaginated) {
+      this.pageChangeEvent();
+    } else {
+      this.updatePagedData();
+    }
+  }
+
   get totalPages(): number[] {
-    return Array.from(
-      { length: Math.ceil(this.filteredData.length / this.pageSize) },
-      (_, i) => i
-    );
+    const count = (this.serverSideSearch || this.isServerPaginated)
+      ? Math.ceil(this.totalDataCount / this.pageSize)
+      : Math.ceil(this.filteredData.length / this.pageSize);
+    return Array.from({ length: count }, (_, i) => i);
   }
 
   get pageStart(): number {
-    return this.filteredData.length ? this.pageIndex * this.pageSize + 1 : 0;
+    return this.data.length ? this.pageIndex * this.pageSize + 1 : 0;
   }
 
   get pageEnd(): number {
-    return Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+    return (this.serverSideSearch || this.isServerPaginated)
+      ? Math.min((this.pageIndex + 1) * this.pageSize, this.totalDataCount)
+      : Math.min((this.pageIndex + 1) * this.pageSize, this.filteredData.length);
+  }
+
+  get totalElements(): number {
+    return (this.serverSideSearch || this.isServerPaginated) ? this.totalDataCount : this.filteredData.length;
   }
 
   goToPage(index: number): void {
     this.pageIndex = index;
-    this.updatePagedData();
+    if (this.serverSideSearch || this.isServerPaginated) {
+      this.pageChangeEvent();
+    } else {
+      this.updatePagedData();
+    }
   }
 
   prevPage(): void {
     if (this.pageIndex > 0) {
       this.pageIndex--;
-      this.updatePagedData();
+      if (this.serverSideSearch || this.isServerPaginated) {
+        this.pageChangeEvent();
+      } else {
+        this.updatePagedData();
+      }
     }
   }
 
   nextPage(): void {
     if (this.pageIndex < this.totalPages.length - 1) {
       this.pageIndex++;
-      this.updatePagedData();
+      if (this.serverSideSearch || this.isServerPaginated) {
+        this.pageChangeEvent();
+      } else {
+        this.updatePagedData();
+      }
     }
   }
 
@@ -325,30 +407,22 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
 
   toggleRowActions(row: any, event: MouseEvent): void {
     const button = event.currentTarget as HTMLElement;
-    const dropdownHeight = 160; // match your max-h
+    const dropdownHeight = 160;
     const viewportWidth = window.innerWidth;
-
-    // Close other dropdowns
     this.pagedData.forEach(r => {
       if (r !== row) {
         r.showMoreActions = false;
         r.dropdownPosition = null;
       }
     });
-
-    // If already open, close it
     if (row.showMoreActions) {
       row.showMoreActions = false;
       row.dropdownPosition = null;
       return;
     }
-
-    // Decide dropdown position
     if (viewportWidth < 850) {
-      // small screens → always bottom
       row.dropdownPosition = 'top';
     } else {
-      // full screen → flip if not enough space
       const rect = button.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       const spaceAbove = rect.top;
@@ -443,7 +517,6 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   clearSearch() {
     this.searchText = '';
     this.search.emit('');
-    // Only do client-side filtering if not server-side
     if (!this.serverSideSearch) {
       this.applyFilter();
     }
@@ -453,14 +526,40 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     return index + 1 + this.pageIndex * this.pageSize;
   }
 
-  getVisibleActions(row: any): any[] {
-    return this.actions.filter(action =>
-      !action.show || action.show(row)
+  // getVisibleActions(row: any): any[] {
+  //   return this.actions.filter(action =>
+  //     !action.show || action.show(row)
+  //   );
+  // }
+
+  getVisibleActions(row: any): TableAction[] {
+    // Flatten all permissions from all policies
+    const userPermissionNames = this.userPermissions
+      .flatMap((policy: any) => policy.permissions || [])
+      .map((perm: any) => perm.permissionName);
+
+    return this.actions.filter(action => {
+      const passesShow = !action.show || action.show(row);
+      const passesPermission =
+        !action.permission || userPermissionNames.includes(action.permission);
+
+      return passesShow && passesPermission;
+    });
+  }
+
+  hasAnyVisibleActions(): boolean {
+    const userPermissionNames = this.userPermissions
+      .flatMap((policy: any) => policy.permissions || [])
+      .map((perm: any) => perm.permissionName);
+
+    return this.actions.some(action =>
+      !action.permission || userPermissionNames.includes(action.permission)
     );
   }
 
   exportToExcel(): void {
-    const exportData = this.filteredData.map(row => {
+    const source = (this.serverSideSearch || this.isServerPaginated) ? this.data : this.filteredData;
+    const exportData = source.map(row => {
       const obj: any = {};
       this.columns.forEach(col => {
         if (col.type === 'badge') {
@@ -481,13 +580,14 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   exportToPDF(): void {
-    if (!this.filteredData.length) return;
+    const source = (this.serverSideSearch || this.isServerPaginated) ? this.data : this.filteredData;
+    if (!source.length) return;
 
     const doc = new jsPDF();
 
     const head = [this.columns.map(col => col.label)];
 
-    const body = this.filteredData.map(row =>
+    const body = source.map(row =>
       this.columns.map(col => {
         if (col.type === 'badge') {
           return this.getStatusBadgeClass(row[col.field]).text;
@@ -510,4 +610,42 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     doc.save(`${this.pageTitle || 'export'}.pdf`);
   }
 
+  selection = new SelectionModel<any>(true, []);
+  isAllSelected() {
+    const numSelected = this.selection.selected.length;
+    const numRows = (this.serverSideSearch || this.isServerPaginated) ? this.data.length : this.filteredData.length;
+    return numSelected === numRows;
+  }
+
+  masterToggle(event: Event): void {
+    event.stopPropagation();
+
+    const rows = (this.serverSideSearch || this.isServerPaginated) ? this.data : this.filteredData;
+    if (this.isAllSelected()) {
+      this.selection.clear();
+    } else {
+      rows.forEach(row => this.selection.select(row));
+    }
+    this.cdr.detectChanges();
+    this.selectionChange.emit(this.selection.selected);
+  }
+
+  isIndeterminate(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = (this.serverSideSearch || this.isServerPaginated) ? this.data.length : this.filteredData.length;
+    return numSelected > 0 && numSelected < numRows;
+  }
+
+  toggleRow(row: any, event: Event): void {
+    event.stopPropagation();
+    this.selection.toggle(row);
+    this.cdr.detectChanges();
+    this.selectionToggle.emit({ row, selected: this.selection.isSelected(row) });
+    this.selectionChange.emit(this.selection.selected);
+  }
+
+  syncSelectionState(): void {
+    this.cdr.detectChanges();
+    this.selectionChange.emit(this.selection.selected);
+  }
 }

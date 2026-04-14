@@ -25,24 +25,24 @@ export class VarianceProfileComponent {
       glNumber: data?.glNumber,
       currency: data?.currency,
       sourceVariance: data?.sourceVariance,
-      destinationVariance: data?.destinationVariance,
-      netComputedVariance: data?.netComputedVariance,
+      destVariance: data?.destinationVariance,
+      netVariance: data?.netComputedVariance,
       hasMTs: data?.hasMTs,
       leftData: {
         prevSourceClosingBal: data?.prevSourceClosingBal,
-        currentSourceClosingBal: data?.currentSourceClosingBal,
-        currentSourceDebits: data?.currentSourceDebits,
-        currentSourceCredits: data?.currentSourceCredits,
         sourceDebitsCarriedForward: data?.sourceDebitsCarriedForward,
         sourceCreditsCarriedForward: data?.sourceCreditsCarriedForward,
+        currentSourceDebits: data?.currentSourceDebits,
+        currentSourceCredits: data?.currentSourceCredits,
+        currentSourceClosingBal: data?.currentSourceClosingBal,
       },
       rightData: {
-        prevDestinationClosingBal: data?.prevDestinationClosingBal,
-        currentDestinationClosingBal: data?.currentDestinationClosingBal,
-        currentDestinationDebits: data?.currentDestinationDebits,
-        currentDestinationCredits: data?.currentDestinationCredits,
-        destinationDebitsCarriedForward: data?.destinationDebitsCarriedForward,
-        destinationCreditsCarriedForward: data?.destinationCreditsCarriedForward,
+        prevDestClosingBal: data?.prevDestinationClosingBal,
+        destDebitsCarriedForward: data?.destinationDebitsCarriedForward,
+        destCreditsCarriedForward: data?.destinationCreditsCarriedForward,
+        currentDestDebits: data?.currentDestinationDebits,
+        currentDestCredits: data?.currentDestinationCredits,
+        currentDestClosingBal: data?.currentDestinationClosingBal,
       },
     }
 
@@ -51,6 +51,17 @@ export class VarianceProfileComponent {
      this.rightDetails = this.getDetailArray(this.varianceDetails.rightData);
   }
 
+  getHasMTs(hasMTs: boolean): {text: string, class: string} {
+    if( hasMTs === true) {
+      return {
+        text: 'Yes',
+        class: 'text-[#2A5CAA] bg-[#2A5CAA]/10'
+      }}else 
+        return {
+          text: 'No',
+          class: 'text-white bg-[#2A5CAA]'
+        }
+  }
   onClose() {
     this.dialogRef.close();
   }

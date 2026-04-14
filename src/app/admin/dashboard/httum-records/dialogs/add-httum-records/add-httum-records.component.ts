@@ -101,7 +101,7 @@ export class AddHttumRecordsComponent implements OnInit {
     Promise.all(updates)
       .then(() => {
         this.dialogRef.close(true);
-        this.snackbar.showNotification("HTTUM Records updated successfully", "snackbar-success");
+        this.snackbar.showNotification("Upload File Records updated successfully", "snackbar-success");
       })
       .catch(err => {
         this.dialogRef.close();

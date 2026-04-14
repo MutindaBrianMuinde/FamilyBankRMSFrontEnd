@@ -27,6 +27,8 @@ import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { ConfirmDialogComponent } from "src/app/shared/components/confirm-dialog/confirm-dialog.component";
 import { ReconService } from "../../../recon-status/recon.service";
 import { MoverService } from "../mover.service";
+import { PermissionsReference } from "src/app/data/types/permissions-reference";
+import { SnackbarService } from "src/app/shared/services/snackbar.service";
 
 export enum SourceType {
   EMAIL = "EMAIL",
@@ -109,6 +111,7 @@ interface ReconFileConfig {
   styleUrls: ["./add-src-location.component.scss"],
 })
 export class AddSrcLocationComponent implements OnInit, OnDestroy {
+  protected readonly permissionsReference = PermissionsReference;
   mainForm: UntypedFormGroup;
   loading = false;
   isEditMode = false;
@@ -219,6 +222,7 @@ export class AddSrcLocationComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private configService: ConfigshandlerService,
     private reconService: ReconService,
+    private snackbar: SnackbarService,
     private snackBar: MatSnackBar,
     private http: HttpClient,
     private cd: ChangeDetectorRef,
@@ -427,7 +431,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
     let url = this.apiTesterForm.value.url;
 
     if (!url) {
-      this.snackBar.open("Please enter a URL", "Close", { duration: 2000 });
+      this.snackbar.alertError("Please enter a URL");
       return;
     }
 
@@ -463,9 +467,7 @@ onEmailProviderChange(provider: EmailAccountType): void {
         try {
           body = body ? JSON.parse(body) : {};
         } catch {
-          this.snackBar.open("Invalid JSON in request body", "Close", {
-            duration: 3000,
-          });
+          this.snackbar.alertError("Invalid JSON in request body");
           return;
         }
         break;
@@ -535,19 +537,15 @@ onEmailProviderChange(provider: EmailAccountType): void {
         this.statusCode = response.status;
         this.apiResponse = response.body;
         this.apiLoading = false;
-        this.snackBar.open(`Request successful - ${response.status}`, "Close", {
-          duration: 2000,
-        });
+        this.snackbar.showNotification(`Request successful - ${response.status}`, 'snackbar-success');
       },
       error: (error: any) => {
         this.responseTime = Date.now() - startTime;
         this.statusCode = error.status || 0;
         this.apiResponse = error.error || { message: error.message };
         this.apiLoading = false;
-        this.snackBar.open(
-          `Request failed - ${error.status || "Network Error"}`,
-          "Close",
-          { duration: 3000 }
+        this.snackbar.alertError(
+          `Request failed - ${error.status || "Network Error"}`
         );
       },
     });
@@ -597,26 +595,26 @@ onEmailProviderChange(provider: EmailAccountType): void {
     return headers;
   }
 
+
   private loadReconFileConfigs(): void {
-    this.configService
-      .getAllFileConfigurations()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          const configs = res.result?.data || res;
-          this.reconFileConfigs = configs.map((config: any) => ({
-            id: config.id,
-            fileName: config.fileName,
-          }));
-        },
-        error: (error: any) => {
-          console.error("Failed to load recon file configs:", error);
-          this.snackBar.open("Failed to load recon file configs", "Close", {
-            duration: 3000,
-          });
-        },
-      });
-  }
+  this.configService
+    .getAllFileConfigurationsForDropdown()
+    .pipe(takeUntil(this.destroy$))
+    .subscribe({
+      next: (res: any) => {
+        const configs = res.result?.data || res;
+
+        this.reconFileConfigs = configs.map((config: any) => ({
+          id: config.id,
+          fileName: config.fileName,
+        }));
+      },
+      error: (error: any) => {
+        console.error("Failed to load recon file configs:", error);
+        this.snackbar.alertError("Failed to load recon file configs");
+      },
+    });
+}
 
   private createForm(): UntypedFormGroup {
     const formConfig: any = {
@@ -637,7 +635,6 @@ onEmailProviderChange(provider: EmailAccountType): void {
     this.showApiConfiguration = sourceType === SourceType.API;
 
     if (!this.showApiConfiguration) {
-      // Keep sourceType, reconFileConfigId, and status - remove others
       Object.keys(this.mainForm.controls).forEach((key) => {
         if (key !== "sourceType" && key !== "status" && key !== "reconFileConfigId") {
           this.mainForm.removeControl(key);
@@ -669,9 +666,7 @@ connectionTested = false;
 onSubmit(): void {
   if (this.showApiConfiguration) {
     if (!this.apiConfigForm.valid) {
-      this.snackBar.open("Please complete all required fields", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Please complete all required fields");
       this.apiConfigForm.markAllAsTouched();
       return;
     }
@@ -688,9 +683,7 @@ onSubmit(): void {
     const sourceType = this.mainForm.get("sourceType")?.value;
     
     if (!this.mainForm.valid) {
-      this.snackBar.open("Please complete all required fields", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Please complete all required fields");
       Object.keys(this.mainForm.controls).forEach((key) =>
         this.mainForm.get(key)?.markAsTouched()
       );
@@ -699,9 +692,7 @@ onSubmit(): void {
 
     // SFTP/DATABASE: Check if connection tested
     if ((sourceType === SourceType.SFTP || sourceType === SourceType.DATABASE) && !this.connectionTested) {
-      this.snackBar.open("Please test the connection first before submitting", "Close", {
-        duration: 3000,
-      });
+      this.snackbar.alertError("Please test the connection first before submitting");
       return;
     }
 
@@ -734,7 +725,7 @@ onSubmit(): void {
           ? `${sourceType} Source updated successfully!`
           : `${sourceType} Source created successfully!`;
 
-        this.snackBar.open(successMessage, "Close", { duration: 2000 });
+        this.snackbar.showNotification(successMessage, 'snackbar-success');
 
         // AUTO-OPEN MOVE FILES DIALOG for all source types
         setTimeout(() => {
@@ -744,10 +735,8 @@ onSubmit(): void {
       error: (error: any) => {
         this.loading = false;
         console.error("Failed to save File Source:", error);
-        this.snackBar.open(
-          error.error?.message || "Failed to save File Source",
-          "Close",
-          { duration: 5000 }
+        this.snackbar.alertError(
+          error.error?.message || "Failed to save File Source"
         );
       },
     });
@@ -759,9 +748,7 @@ testConfiguration(): void {
   const sourceType = this.mainForm.get("sourceType")?.value;
   
   if (!this.mainForm.valid) {
-    this.snackBar.open("Please fill in all required fields before testing", "Close", {
-      duration: 2000,
-    });
+    this.snackbar.alertError("Please fill in all required fields before testing");
     Object.keys(this.mainForm.controls).forEach((key) =>
       this.mainForm.get(key)?.markAsTouched()
     );
@@ -787,17 +774,13 @@ testConfiguration(): void {
         next: (response: any) => {
           this.testingConnection = false;
           this.connectionTested = true;
-          this.snackBar.open("Connection test successful! You can now submit the configuration.", "Close", {
-            duration: 3000,
-          });
+          this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
         },
         error: (error: any) => {
           this.testingConnection = false;
           this.connectionTested = false;
-          this.snackBar.open(
-            error.error?.message || "Connection test failed",
-            "Close",
-            { duration: 5000 }
+          this.snackbar.alertError(
+            error.error?.message || "Connection test failed"
           );
         },
       });
@@ -819,17 +802,13 @@ testConfiguration(): void {
         next: (response: any) => {
           this.testingConnection = false;
           this.connectionTested = true;
-          this.snackBar.open("Connection test successful! You can now submit the configuration.", "Close", {
-            duration: 3000,
-          });
+          this.snackbar.showNotification("Connection test successful! You can now submit the configuration.", 'snackbar-success');
         },
         error: (error: any) => {
           this.testingConnection = false;
           this.connectionTested = false;
-          this.snackBar.open(
-            error.error?.message || "Connection test failed",
-            "Close",
-            { duration: 5000 }
+          this.snackbar.alertError(
+            error.error?.message || "Connection test failed"
           );
         },
       });
@@ -946,9 +925,7 @@ private populateForm(fileSource: any): void {
 
   saveApiConfiguration(): void {
     if (!this.apiConfigForm.valid) {
-      this.snackBar.open("Configuration is invalid. Please review.", "Close", {
-        duration: 2000,
-      });
+      this.snackbar.alertError("Configuration is invalid. Please review.");
       return;
     }
 
@@ -1000,18 +977,14 @@ private populateForm(fileSource: any): void {
     apiCall.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.loading = false;
-        this.snackBar.open("API Configuration saved successfully!", "Close", {
-          duration: 3000,
-        });
+        this.snackbar.showNotification("API Configuration saved successfully!", 'snackbar-success');
         this.router.navigate(["/admin/configurations/src-location/file-sources"]);
       },
       error: (error: any) => {
         this.loading = false;
         console.error("Failed to save API Source:", error);
-        this.snackBar.open(
-          error.error?.message || "Failed to save API Source",
-          "Close",
-          { duration: 5000 }
+        this.snackbar.alertError(
+          error.error?.message || "Failed to save API Source"
         );
       },
     });

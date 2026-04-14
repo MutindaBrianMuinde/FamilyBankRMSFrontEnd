@@ -9,16 +9,19 @@
     searchPlaceholder="Search GL Accounts..." 
     filterPlaceholder="Filter by Approval Status..."
     [showModuleTypeFilter]="false"
+    [buttonPermission]="PermissionsReference.CREATE_GL_MAINTENANCE"
     [moduleTypes]="approvalStatusOptions"
     (moduleTypeChanged)="onApprovalStatusFilterChange($event)"
     [columns]="columns" 
     [data]="filteredGLs"
     [actions]="activeActions" 
+    [isLoading]="isLoading"
     (add)="addGLAccount()" 
     (search)="onSearchGLs($event)"
-    [pageSize]="10"    
+    [pageSize]="pageSize"
+    [totalDataCount]="totalElements"
+    (paginationChange)="pageChangeEvent($event)"
     [serverSideSearch]="true">
->
       <div page-widgets class="kpi-grid mb-4">
         <app-card
           *ngFor="let card of statusCards"
@@ -34,8 +37,5 @@
         </app-card>
       </div>
     </app-dynamic-tables>
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-    </div>
   </div>
 </section>
