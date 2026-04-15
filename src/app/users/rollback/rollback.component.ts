@@ -25,6 +25,7 @@ export class RollbackComponent implements OnInit{
   searchReconDate: string | null = null;
   searchRequestedBy: string | null = null;
   searchDateFrom: string | null = null;
+  searchTerm: any;
 
   statusOptions = [
     { id: 'PENDING_APPROVAL', name: 'Pending' },
@@ -39,7 +40,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Module Name", field: "moduleTypeName" },
     { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -49,7 +50,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Module Name", field: "moduleTypeName" },
     { label: "Rejection Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -59,7 +60,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy", width: "12ch" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Module Name", field: "moduleTypeName" },
     { label: "Approval Reason", field: "verifierRemarks", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -69,7 +70,7 @@ export class RollbackComponent implements OnInit{
     { label: "Recon Date", field: "reconDate", type: "date" },
     { label: "Rollback Date", field: "createdAt", type: "date" },
     { label: "Requested By", field: "requestedBy" },
-    { label: "Gl Maintenance", field: "glMaintenanceName" },
+    { label: "Module Name", field: "moduleTypeName" },
     { label: "Pending Reason", field: "reason", width: "20ch" },
     { label: "Status", field: "requestStatus", type: "badge" },
   ];
@@ -191,10 +192,14 @@ export class RollbackComponent implements OnInit{
   onSearchRollbacks(searchTerm: string): void {
     if (!searchTerm || searchTerm.trim() === '') {
       // Clear search parameters
+      this.searchTerm = null;
       this.searchReconDate = null;
       this.searchRequestedBy = null;
       this.searchDateFrom = null;
     } else {
+      // Set the search term for the API endpoint
+      this.searchTerm = searchTerm.trim();
+      
       // Parse search term to extract dates and requestedBy if provided
       const trimmedTerm = searchTerm.trim();
       
@@ -305,7 +310,10 @@ export class RollbackComponent implements OnInit{
     const dialogRef = this.dialog.open(AddRollbackComponent, {
       width: '900px',
       autoFocus: true,
-      data: { actionType, data },
+      data: { 
+        actionType, 
+        rollback: data
+      },
     });
 
     dialogRef.afterClosed().subscribe((result) => {
@@ -351,16 +359,8 @@ export class RollbackComponent implements OnInit{
         .set('page', this.currentPage.toString())
         .set('size', this.pageSize.toString());
 
-      if (this.searchReconDate) {
-        params = params.set('reconDate', this.searchReconDate);
-      }
-
-      if (this.searchDateFrom) {
-        params = params.set('dateFrom', this.searchDateFrom);
-      }
-
-      if (this.searchRequestedBy) {
-        params = params.set('requestedBy', this.searchRequestedBy);
+      if (this.searchTerm) {
+        params = params.set('searchTerm', this.searchTerm);
       }
 
       params = params.append('sortBy', 'id');

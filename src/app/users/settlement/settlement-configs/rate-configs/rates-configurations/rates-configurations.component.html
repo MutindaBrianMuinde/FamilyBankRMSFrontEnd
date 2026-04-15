@@ -4,12 +4,7 @@
     <app-dynamic-tables [pageTitle]="'Rate-configurations'" [pageSubtitle]="'Manage system rate-configurations'"
       [TableSubtitle]="'List of all configured rate-configurations in the system.'" [addButtonLabel]="'Add Rate Config'"
       [showAddButton]="true" [buttonPermission]="permissionsReference.CREATE_RATES_CONFIG" searchPlaceholder="Search rate-configurations..." [columns]="columns" [data]="rateConfigs"
-      [actions]="actions" (add)="addRates()" [serverSideSearch]="true" (search)="onSearch($event)">
+      [actions]="actions" (add)="addRates()" [isLoading]="isLoading" [serverSideSearch]="true" (search)="onSearch($event)">
     </app-dynamic-tables>
-
-    <!-- LOADER -->
-    <div *ngIf="isLoading" class="tbl-spinner mt-4 flex justify-center">
-      <mat-progress-spinner color="primary" [diameter]="40" mode="indeterminate"></mat-progress-spinner>
-    </div>
   </div>
 </section>

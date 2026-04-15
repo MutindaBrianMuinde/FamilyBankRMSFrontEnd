@@ -158,17 +158,12 @@ downloadBranchTemplate(): Observable<Blob> {
 }
 
 
-  approveBranch(id: number): Observable<any> {
-    return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'APPROVE' }).pipe(
-      map(response => response?.result || response)
-    );
-  }
-
-  rejectBranch(id: number, reason: string): Observable<any> {
-    return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT', reason }).pipe(
-      map(response => response?.result || response)
-    );
-  }
+verifyBranch(id: number, action: 'VERIFIED' | 'REJECTED', reason?: string): Observable<any> {
+  const params = new HttpParams().set('action', action);
+  return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, {}, { params }).pipe(
+    map(response => response?.result || response)
+  );
+}
 
 
 
@@ -384,16 +379,12 @@ downloadBranchTemplate(): Observable<Blob> {
   }
 
 
-  previewSettlement(
-    body: { moduleTypeId: number; settlementDate: string; sessionId?: number },
-    pagination: { page: number; size: number }
-  ): Observable<any> {
-    const params = new HttpParams()
-      .set('page', pagination.page.toString())
-      .set('size', pagination.size.toString());
-
-    return this.http.post(`${this.settlement_url}/preview`, body, { params });
-  }
+// settlement-service.ts
+previewSettlement(
+  body: { moduleTypeId: number; settlementDate: string; sessionId?: number }
+): Observable<any[]> {
+  return this.http.post<any[]>(`${this.settlement_url}/preview`, body);
+}
 
 
   downloadTransactions(params: {

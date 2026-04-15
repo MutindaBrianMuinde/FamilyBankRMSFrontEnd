@@ -176,7 +176,7 @@ export class ViewRollbackComponent {
   
   buildView(data: any) {
     this.leftColumnFields = [
-      { label: 'GL Account', value: Array.isArray(data.glMaintenanceName) ? data.glMaintenanceName[0] : data.glMaintenanceName },
+      { label: 'Module Name', value: data.moduleTypeName },
       { label: 'Recon Date', value: data.reconDate },
     ];
   

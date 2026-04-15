@@ -72,6 +72,19 @@ participantForm!: FormGroup;
       this.participantId = +id;
       this.loadParticipant(this.participantId);
     }
+
+    this.participantForm.get('isSpecialRate')!.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(val => {
+        const ctrl = this.participantForm.get('specialRateCode')!;
+        if (val === 'Y') {
+          ctrl.setValidators([Validators.required]);
+        } else {
+          ctrl.clearValidators();
+          ctrl.reset('');
+        }
+        ctrl.updateValueAndValidity();
+      });
   }
 
   ngOnDestroy(): void {
@@ -98,6 +111,9 @@ participantForm!: FormGroup;
       commissionAccount: [''],
       fxgainAccount: [''],
       sharedAccount: [''],
+      isSpecialRate: ['N'],
+      isSpecialRateCheck: [false],
+      specialRateCode: [''],
     });
   }
 
@@ -172,7 +188,15 @@ private loadCurrencies(): void {
     );
   }
 
- onCurrencySelected(event: any): void {
+  onSpecialRateChange(event: any): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.participantForm.patchValue({
+      isSpecialRate: checked ? 'Y' : 'N',
+      isSpecialRateCheck: checked,
+    });
+  }
+
+  onCurrencySelected(event: any): void {
     const c = event.option.value as LookupItem;
     this.participantForm.patchValue({
       currency:       c.code || c.name,
@@ -202,6 +226,8 @@ private loadCurrencies(): void {
 }
 
   private populate(data: any): void {
+    const isSpecial = data.isSpecialRate === 'Y';
+
     this.participantForm.patchValue({
       name: data.name,
       participantCode: data.branchCode, // backend still branchCode
@@ -215,6 +241,9 @@ private loadCurrencies(): void {
       commissionAccount: data.commissionAccount || '',
       fxgainAccount: data.fxgainAccount || '',
       sharedAccount: data.sharedAccount || '',
+      isSpecialRate: data.isSpecialRate || 'N',
+      isSpecialRateCheck: isSpecial,
+      specialRateCode: data.specialRateCode || '',
     });
 
     setTimeout(() => {
@@ -264,8 +293,12 @@ private loadCurrencies(): void {
       commissionAccount: fv.commissionAccount,
       fxgainAccount: fv.fxgainAccount,
       sharedAccount: fv.sharedAccount,
-      isSpecialRate: 'N',
+      isSpecialRate: fv.isSpecialRate,
     };
+
+    if (fv.isSpecialRate === 'Y') {
+      payload.specialRateCode = fv.specialRateCode;
+    }
 
     const req$ = this.mode === 'edit'
       ? this.settlementService.updateBranch(this.participantId!, payload)
