@@ -142,18 +142,19 @@
   </div>
 
   <!-- Participant Tab Strip -->
-  <div class="flex flex-wrap gap-2 mb-4 bg-gray-100 rounded-xl p-2 border border-gray-200">
-    <button
-      *ngFor="let p of previewParticipants"
-      type="button"
-      (click)="selectParticipant(p.picCode)"
-      class="px-4 py-1.5 rounded-full text-xs font-semibold border transition-all"
-      [ngClass]="selectedPicCode === p.picCode
-        ? 'bg-[#2a5caa] text-white border-[#2a5caa] shadow-sm'
-        : 'bg-white text-[#2a5caa] border-[#2a5caa] hover:bg-[#2a5caa] hover:text-white'">
-      {{ p.participantName }}
-    </button>
-  </div>
+<!-- Participant Tab Strip -->
+<div class="flex flex-wrap gap-2 mb-4 bg-gray-100 rounded-xl p-2 border border-gray-200">
+  <button
+    *ngFor="let p of previewParticipants"
+    type="button"
+    (click)="selectParticipant(p.picCode)"
+    class="px-4 py-1.5 rounded-full text-xs font-semibold border transition-all"
+    [ngClass]="selectedPicCode === p.picCode
+      ? 'bg-[#1a4a99] text-white border-[#1a4a99] shadow-sm'
+      : 'bg-[#2a5caa] text-white border-[#2a5caa] hover:bg-[#1a4a99] hover:border-[#1a4a99]'">
+    {{ p.participantName }}
+  </button>
+</div>  
 
   <!--  Participant Card -->
   <div *ngIf="filteredParticipant" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
