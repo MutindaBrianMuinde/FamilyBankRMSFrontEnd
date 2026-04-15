@@ -395,30 +395,30 @@ openMakerCheckerDialog(row: StatusCondition, actionType: 'APPROVE' | 'REJECT'): 
           { label: 'Module Type',  value: row.moduleTypeName },
           { label: 'Priority',     value: row.priority },
         ],
-        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
-          const action = decision === 'APPROVE' ? 'Approve' : 'Reject';
+       onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
+  const action = decision === 'VERIFIED' ? 'Approve' : 'Reject'; 
 
-          if (decision === 'REJECT' && !reason?.trim()) {
-            this.notificationService.alertError('Rejection reason is required');
-            return;
-          }
+  if (decision === 'REJECTED' && !reason?.trim()) {
+    this.notificationService.alertError('Rejection reason is required');
+    return;
+  }
 
-          this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId, reason).subscribe({
-            next: () => {
-              this.notificationService.alertSuccess(
-                `Status "${row.statusName}" ${decision.toLowerCase()}d successfully`
-              );
-              this.selectedApprovalStatus = decision === 'APPROVE' ? 'ACTIVE' : 'REJECTED';
-              this.loadAllStatuses();
-              dialogRef.close();
-            },
-            error: err => {
-              this.notificationService.alertError(
-                err.error?.message || `Failed to ${decision.toLowerCase()} status`
-              );
-            },
-          });
-        },
+  this.reconService.reviewReconStatus(row.id!, action, row.moduleTypeId, reason).subscribe({
+    next: () => {
+      this.notificationService.alertSuccess(
+        `Status "${row.statusName}" ${decision === 'VERIFIED' ? 'approved' : 'rejected'} successfully`
+      );
+      this.selectedApprovalStatus = decision === 'VERIFIED' ? 'ACTIVE' : 'REJECTED';
+      this.loadAllStatuses();
+      dialogRef.close();
+    },
+    error: err => {
+      this.notificationService.alertError(
+        err.error?.message || `Failed to ${decision === 'VERIFIED' ? 'approve' : 'reject'} status`
+      );
+    },
+  });
+},
       },
     });
   }
