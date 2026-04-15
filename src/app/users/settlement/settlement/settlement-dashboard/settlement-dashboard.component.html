@@ -421,7 +421,7 @@
     <app-settlements-dashboard-table #settlementTable [backendData]="tableData" [pageTitle]="getPageTitle()"
       [TableSubtitle]="getTableSubtitle()" [columns]="displayedColumns" [actions]="actions"
       [showModuleTypeFilter]="true" [moduleTypes]="sourceOptions" (pageChange)="onPageChange($event)"
-      (search)="onSearch($event)">
+      (search)="onSearch($event)" [isLoading]="isLoading">
     </app-settlements-dashboard-table>
 
   </div>
