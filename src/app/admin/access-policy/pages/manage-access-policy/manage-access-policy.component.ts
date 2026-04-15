@@ -132,8 +132,8 @@ export class ManageAccessPolicyComponent {
   searchModuleTypes(searchTerm?: string) {
     this.loading=true
     const params = {
-      page: this.page,
-      size: this.size,
+      page: 0,
+      size: 1000,
       direction: this.direction,
       sortBy: this.sortBy,
       keyword: searchTerm ? searchTerm : ''
