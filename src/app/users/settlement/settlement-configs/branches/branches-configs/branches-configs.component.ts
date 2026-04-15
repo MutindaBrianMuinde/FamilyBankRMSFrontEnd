@@ -162,7 +162,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   pageSize = 100;
   sortField = 'id';
   sortBy = 'id';
-  direction = 'desc';
+  sortDirection = 'desc';
 
   constructor(
     public dialog: MatDialog,
@@ -190,9 +190,9 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.isLoading = true;
 
     const requests: Observable<any>[] = [
-      this.settlementService.getBranchesByApprovalStatus('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.direction),
-      this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.direction),
-      this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.direction),
+      this.settlementService.getBranchesByApprovalStatus('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
 
     requests[0].subscribe(res => {
@@ -238,7 +238,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
         }
 
         return this.settlementService.getAllBranches(
-          this.currentPage, this.pageSize, this.sortBy, this.direction,
+          this.currentPage, this.pageSize, this.sortBy, this.sortDirection,
           { searchValue: term.trim() }
         );
       })
@@ -331,7 +331,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
 
   onSortChange(event: any): void {
     this.sortField = event.active;
-    this.direction = event.direction;
+    this.sortDirection = event.direction;
     this.loadAllBranches();
   }
 
