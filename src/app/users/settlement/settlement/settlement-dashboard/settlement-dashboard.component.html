@@ -81,7 +81,6 @@
           <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_SETTLEMENT, selectedModuleTypeId]">
             <div class="md:col-span-1 flex justify-start md:justify-end gap-2" *ngIf="!isViewOnlyMode">
 
-              <!-- Preview button: only shown when module has sessions AND settlement not yet initiated -->
               <button *ngIf="selectedModuleType?.hasSessions && !isSettlementDisabled" type="button"
                 [disabled]="isLoading || isPreviewing || dateForm.invalid" (click)="previewSettlement()" class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
                        transition disabled:opacity-50 disabled:cursor-not-allowed" style="background-color: #00a5e4">
@@ -89,9 +88,7 @@
                 {{ isPreviewing ? 'Loading...' : 'Preview' }}
               </button>
 
-              <!-- Initiate Settlement button:
-                   - For modules WITHOUT sessions: always shown (original behaviour)
-                   - For modules WITH sessions: only shown after preview has been done -->
+            
               <button type="submit"
                 [disabled]="isLoading || dateForm.invalid || isSettlementDisabled || (selectedModuleType?.hasSessions && !hasPreviewedForSession)"
                 class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
@@ -104,7 +101,7 @@
           </ng-container>
         </div>
 
-        <!-- Hint: preview required -->
+      
         <p *ngIf="selectedModuleType?.hasSessions && !hasPreviewedForSession && !isSettlementDisabled && !isViewOnlyMode"
           class="text-sm text-blue-600 mt-4 mb-0">
           Please preview the settlement records before initiating settlement.
@@ -124,10 +121,10 @@
       </div>
     </div>
 
-<!-- Preview Section  -->
+
 <div *ngIf="previewParticipants.length > 0" class="mb-6">
 
-  <!-- Section header + clear -->
+  
   <div class="flex items-center justify-between mb-3">
     <h3 class="text-sm font-semibold text-blue-800">
       Settlement Preview
@@ -141,24 +138,23 @@
     </button>
   </div>
 
-  <!-- Participant Tab Strip -->
-  <div class="flex flex-wrap gap-2 mb-4 bg-gray-100 rounded-xl p-2 border border-gray-200">
-    <button
-      *ngFor="let p of previewParticipants"
-      type="button"
-      (click)="selectParticipant(p.picCode)"
-      class="px-4 py-1.5 rounded-full text-xs font-semibold border transition-all"
-      [ngClass]="selectedPicCode === p.picCode
-        ? 'bg-[#2a5caa] text-white border-[#2a5caa] shadow-sm'
-        : 'bg-white text-[#2a5caa] border-[#2a5caa] hover:bg-[#2a5caa] hover:text-white'">
-      {{ p.participantName }}
-    </button>
-  </div>
 
-  <!--  Participant Card -->
+<div class="flex flex-wrap gap-2 mb-4 bg-gray-100 rounded-xl p-2 border border-gray-200">
+  <button
+    *ngFor="let p of previewParticipants"
+    type="button"
+    (click)="selectParticipant(p.picCode)"
+    class="px-4 h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed text-xs"
+    [ngClass]="selectedPicCode === p.picCode
+      ? 'opacity-90'
+      : ''"
+    [style.background-color]="selectedPicCode === p.picCode ? '#2a5caa' : '#00a5e4'">
+    {{ p.participantName }}
+  </button>
+</div>
+
   <div *ngIf="filteredParticipant" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 
-    <!-- Card header -->
     <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between"
       style="background-color: #eef3fb;">
       <div>
@@ -172,10 +168,8 @@
       </div>
     </div>
 
-    <!-- Summary Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
 
-      <!-- Credits -->
       <div class="rounded-xl border border-green-200 bg-white px-4 py-3 shadow-sm">
         <p class="text-[10px] font-bold text-green-700 uppercase tracking-widest mb-2">Credits</p>
         <div class="flex items-center justify-between text-xs mb-1">
@@ -337,81 +331,77 @@
       </table>
     </div>
 
-    <!-- Table Paginator -->
-    <div *ngIf="participantTotalPages > 1"
-      class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 bg-white">
+ <!-- Table Paginator -->
+<div *ngIf="participantTotalPages > 1"
+  class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 bg-white">
 
-      <!-- Record count -->
-      <span class="text-xs text-gray-600 font-medium">
-        Page
-        <span class="text-[#2a5caa] font-semibold">{{ participantPage + 1 }}</span>
-        of
-        <span class="text-[#2a5caa] font-semibold">{{ participantTotalPages }}</span>
-        &nbsp;·&nbsp;
-        <span class="text-[#2a5caa]">{{ filteredParticipant.rows.length | number }} total rows</span>
-      </span>
+  <!-- Record count -->
+  <span class="text-xs text-gray-600 font-medium">
+    Page
+    <span class="text-gray-800 font-semibold">{{ participantPage + 1 }}</span>
+    of
+    <span class="text-gray-800 font-semibold">{{ participantTotalPages }}</span>
+    &nbsp;·&nbsp;
+    <span class="text-gray-700">{{ filteredParticipant.rows.length | number }} total rows</span>
+  </span>
 
-      <!-- Page buttons -->
-      <div class="flex items-center gap-1.5">
+  <!-- Page buttons -->
+  <div class="flex items-center gap-1.5">
 
-        <!-- Prev -->
-        <button
-          type="button"
-          [disabled]="participantPage === 0"
-          (click)="changeParticipantPage(participantPage - 1)"
-          class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
-                 bg-white text-[#2a5caa] border-[#2a5caa]
-                 hover:bg-[#2a5caa] hover:text-white
-                 disabled:opacity-40 disabled:cursor-not-allowed
-                 disabled:border-gray-300 disabled:text-gray-400
-                 disabled:hover:bg-white disabled:hover:text-gray-400">
-          ← Prev
-        </button>
+   <!-- Prev -->
+<button
+  type="button"
+  [disabled]="participantPage === 0"
+  (click)="changeParticipantPage(participantPage - 1)"
+  class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
+         bg-[#2a5caa] text-white border-[#2a5caa]
+         hover:bg-[#1a4a99] hover:border-[#1a4a99]
+         disabled:opacity-40 disabled:cursor-not-allowed">
+  ← Prev
+</button>
 
-        <!-- Page number pills -->
-        <ng-container *ngFor="let p of getParticipantPageRange()">
-          <button
-            type="button"
-            (click)="changeParticipantPage(p)"
-            class="w-8 h-8 text-xs rounded-full border font-semibold transition-all"
-            [ngClass]="p === participantPage
-              ? 'bg-[#2a5caa] text-white border-[#2a5caa]'
-              : 'bg-white text-[#2a5caa] border-[#2a5caa] hover:bg-[#2a5caa] hover:text-white'">
-            {{ p + 1 }}
-          </button>
-        </ng-container>
+    <!-- Page number pills -->
+    <ng-container *ngFor="let p of getParticipantPageRange()">
+      <button
+        type="button"
+        (click)="changeParticipantPage(p)"
+        class="w-8 h-8 text-xs rounded-full border font-semibold transition-all"
+        [ngClass]="p === participantPage
+          ? 'bg-gray-800 text-white border-gray-800'
+          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'">
+        {{ p + 1 }}
+      </button>
+    </ng-container>
 
-        <!-- Next -->
-        <button
-          type="button"
-          [disabled]="participantPage >= participantTotalPages - 1"
-          (click)="changeParticipantPage(participantPage + 1)"
-          class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
-                 bg-white text-[#2a5caa] border-[#2a5caa]
-                 hover:bg-[#2a5caa] hover:text-white
-                 disabled:opacity-40 disabled:cursor-not-allowed
-                 disabled:border-gray-300 disabled:text-gray-400
-                 disabled:hover:bg-white disabled:hover:text-gray-400">
-          Next →
-        </button>
-      </div>
+  <!-- Next -->
+<button
+  type="button"
+  [disabled]="participantPage >= participantTotalPages - 1"
+  (click)="changeParticipantPage(participantPage + 1)"
+  class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
+         bg-[#2a5caa] text-white border-[#2a5caa]
+         hover:bg-[#1a4a99] hover:border-[#1a4a99]
+         disabled:opacity-40 disabled:cursor-not-allowed">
+  Next →
+</button>
+  </div>
 
-      <!-- Rows per page -->
-      <div class="flex items-center gap-2">
-        <span class="text-xs text-gray-600 font-medium">Rows per page:</span>
-        <select
-          [value]="participantPageSize"
-          (change)="onParticipantPageSizeChange(+$any($event.target).value)"
-          class="text-xs border border-[#2a5caa] rounded-full px-3 py-1.5 bg-white
-                 text-[#2a5caa] font-semibold focus:outline-none
-                 focus:ring-2 focus:ring-[#2a5caa] cursor-pointer">
-          <option [value]="10">10</option>
-          <option [value]="25">25</option>
-          <option [value]="50">50</option>
-        </select>
-      </div>
+  <!-- Rows per page -->
+  <div class="flex items-center gap-2">
+    <span class="text-xs text-gray-600 font-medium">Rows per page:</span>
+    <select
+      [value]="participantPageSize"
+      (change)="onParticipantPageSizeChange(+$any($event.target).value)"
+      class="text-xs border border-gray-300 rounded-full px-3 py-1.5 bg-white
+             text-gray-700 font-semibold focus:outline-none
+             focus:ring-2 focus:ring-gray-400 cursor-pointer">
+      <option [value]="10">10</option>
+      <option [value]="25">25</option>
+      <option [value]="50">50</option>
+    </select>
+  </div>
 
-    </div>
+</div>
 
   </div>
 </div>
