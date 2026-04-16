@@ -113,7 +113,7 @@ export class SettlementService {
   getBranchesByApprovalStatus(
     status: 'VERIFIED' | 'PENDING' | 'REJECTED',
     page = 0,
-    size = 100,
+    size = 10,
     sortBy = 'id',
     direction = 'desc'
   ): Observable<any> {
@@ -125,7 +125,6 @@ export class SettlementService {
       .set('direction', direction);
 
     return this.http.get<any>(this.branchesUrl, { params }).pipe(
-      map(response => response?.result?.data || [])
     );
   }
 
