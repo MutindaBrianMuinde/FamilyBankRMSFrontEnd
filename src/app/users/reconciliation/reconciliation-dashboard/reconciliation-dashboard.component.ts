@@ -1301,34 +1301,34 @@ private openFileMissingDialog(responseBody: any): void {
     dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
       this.isLoading = true;
       let params = new HttpParams()
-          .set("reconDate", this.selectedProcessingDate)
-          .set("moduleTypeId", this.selectedModuleTypeId)
+        .set("reconDate", this.selectedProcessingDate)
+        .set("moduleTypeId", this.selectedModuleTypeId)
 
-        params = this.appendSessionParam(params);
-        console.log("Parameters for Excel report generation:", params);
-        this.reconService.generateSummaryExcelReport(params).subscribe({
-          next: (res) => {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            const blob: any = new Blob([res.data], {
-              type: "octet/stream",
-            });
-            const url = window.URL.createObjectURL(blob);
-            a.href = url;
-            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-            this.isLoading = false;
-            dialogRef.close(true);
-            this.snackbar.showNotification("Report generated successfully", "snackbar-success");
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            this.isLoading = false;
-            dialogRef.close(true);
-            this.snackbar.alertError("Excel File could not be generated");
-          }
-        });
+      params = this.appendSessionParam(params);
+      console.log("Parameters for Excel report generation:", params);
+      this.reconService.generateSummaryExcelReport(params).subscribe({
+        next: (res) => {
+          const a = document.createElement("a");
+          document.body.appendChild(a);
+          const blob: any = new Blob([res.data], {
+            type: "octet/stream",
+          });
+          const url = window.URL.createObjectURL(blob);
+          a.href = url;
+          a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(url);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+        },
+        error: (err) => {
+          console.error('Delete failed:', err);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.alertError("Excel File could not be generated");
+        }
+      });
     });
   }
 
