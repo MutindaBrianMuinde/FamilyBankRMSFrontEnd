@@ -272,7 +272,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     switch (statusId) {
       case 'VERIFIED':
         this.filteredBranches = [...this.approvedBranches];
-        this.totalElements = this.approvedBranches.length;
         this.activeActions = this.getActiveActions();
         break;
       case 'PENDING':
