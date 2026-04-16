@@ -141,8 +141,18 @@ getAllRecons(moduleTypeId: number): void {
 }
 
 private handleReconsResponse(res: any[]) {
-  this.recons = res.map((recon, index) => {
+const data = res?.payload || res?.entity?.data || res?.data || res?.result?.data || res?.result?.content || [];
+const list: any[] = Array.isArray(data) ? data : [];
 
+
+  this.totalElements =
+    res?.totalElements ??
+    res?.result?.totalElements ??
+    res?.entity?.totalElements ??
+    res?.payload?.totalElements ??
+    list.length;
+
+  this.recons = res.map((recon, index) => {
     let sessionName: string | null = null;
     if (recon.sessions && Array.isArray(recon.sessions) && recon.sessions.length > 0) {
       sessionName = recon.sessions
@@ -169,7 +179,7 @@ private handleReconsResponse(res: any[]) {
       startTime: recon.startTime,
       endTime: recon.endTime,
       status: recon.status,
-      sessionName,  // null if no sessions
+      sessionName,  
     };
   });
 
@@ -214,6 +224,17 @@ fetchAllRecons(): void {
     this.moduleTypeHandler.loadModuleTypes()
   }
 
+
+
+pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+  this.page = event.pageNumber;
+  this.size = event.pageSize;
+  if (this.selectedModuleTypeId !== null) {
+    this.getAllRecons(this.selectedModuleTypeId);
+  } else {
+    this.fetchAllRecons();
+  }
+}
 
   gotoRecon(): void {
     this.router.navigate([
