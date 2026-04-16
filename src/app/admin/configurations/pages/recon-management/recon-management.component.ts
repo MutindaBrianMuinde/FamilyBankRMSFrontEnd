@@ -140,7 +140,7 @@ getAllRecons(moduleTypeId: number): void {
   });
 }
 
-private handleReconsResponse(res: any[]) {
+private handleReconsResponse(res: any) {
 const data = res?.payload || res?.entity?.data || res?.data || res?.result?.data || res?.result?.content || [];
 const list: any[] = Array.isArray(data) ? data : [];
 
