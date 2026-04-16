@@ -109,12 +109,11 @@ export class UsersComponent extends BaseComponent implements OnInit {
 
   columns = [
     { label: "#", field: "index" },
-    { label: "Firstname", field: "firstName" },
-    { label: "Lastname", field: "lastName" },
-    { label: "Username", field: "username", width: "14ch" },
-    { label: "Email", field: "email", width: "14ch" },
+    { label: "User", field: "user", width: "20ch" },
+    { label: "Email", field: "email",},
     { label: "Role", field: "roleName" },
     { label: "Status", field: "status", type: "badge" },
+    // {label: "Approval Status", field: "approvalStatus", type: "badge"}
   ];
 
   isRowPending(approvalStatus: string): boolean {
@@ -240,6 +239,7 @@ export class UsersComponent extends BaseComponent implements OnInit {
           this.users = Users.map((user: any, index: number) => ({
             ...user,
             index: index + 1,
+            user: `${user.firstName} ${user.lastName}`,
             roleName: user?.roles?.name
           }))
           console.log("Fetched users:", this.users);
@@ -282,7 +282,8 @@ export class UsersComponent extends BaseComponent implements OnInit {
           this.users = res.result.content?.map((user: any, index: number) => ({
             ...user,
             index: index + 1,
-            roleName: user?.roles?.name
+            user: `${user.firstName} ${user.lastName}`,
+            roleName: user?.roleConfig?.name
           }));
 
           this.filteredUsers = [...this.users];

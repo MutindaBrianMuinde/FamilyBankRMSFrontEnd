@@ -306,9 +306,9 @@ const routes: Routes = [
   {
     path: 'summary',
     canActivate: [AuthGuard],
-    // data: { permissions: [
-    //   Permissions.VIEW_SUMMARY_CONFIGURATION
-    // ]},
+    data: { permissions: [
+      Permissions.VIEW_SUMMARY_CONFIGURATION
+    ]},
     component: SummaryListComponent,
   },
   {

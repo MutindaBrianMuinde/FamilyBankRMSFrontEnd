@@ -33,6 +33,7 @@ interface EngineContextPayload {
   description?: string;
   engageValueStreaming: boolean;
   engageMultiPairerResolution: boolean;
+  isControlledGl: boolean;
 }
 
 interface ModuleTypeLookup {
@@ -98,7 +99,8 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       active: [true],
       description: [''],
       engageValueStreaming: [false],
-      engageMultiPairerResolution: [false]
+      engageMultiPairerResolution: [false],
+      isControlledGl: [false]
     });
   }
 
@@ -191,7 +193,8 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       active: data.active ?? true,
       description: data.description || '',
       engageValueStreaming: data.engageValueStreaming ?? false,
-      engageMultiPairerResolution: data.engageMultiPairerResolution ?? false
+      engageMultiPairerResolution: data.engageMultiPairerResolution ?? false,
+      isControlledGl: data.isControlledGl ?? false
     });
   }
 
@@ -211,6 +214,7 @@ export class AddEngineContextComponent implements OnInit, OnDestroy {
       active: formValue.active ?? true,
       engageValueStreaming: formValue.engageValueStreaming ?? false,
       engageMultiPairerResolution: formValue.engageMultiPairerResolution ?? false,
+      isControlledGl: formValue.isControlledGl ?? false,
     };
 
     // Only include other optional fields if they have values

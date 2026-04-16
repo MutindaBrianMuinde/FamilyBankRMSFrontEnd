@@ -87,7 +87,10 @@ export class RolesLookupComponent extends BaseComponent implements OnInit {
 
   fetchAllRoles() {
     this.isLoading = true;
-    this.roleService.getAllActiveRoles()
+    const params = {
+      status: 1
+    }
+    this.roleService.getAllActiveRoles(params)
       .pipe(takeUntil(this.subject))
       .subscribe(
         (res) => {
@@ -113,7 +116,10 @@ export class RolesLookupComponent extends BaseComponent implements OnInit {
   }
 
   fetchAllMeetings() {
-    this.roleService.getAllActiveRoles()
+    const params = {
+      status: 1
+    }
+    this.roleService.getAllActiveRoles(params)
       .pipe(takeUntil(this.subject))
       .subscribe(
         (res) => {

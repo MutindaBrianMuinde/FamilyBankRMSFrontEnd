@@ -20,12 +20,23 @@
           {{ isLoading ? 'Loading...' : 'Refresh' }}
         </button>
 
-        <button *appHasPermission="[PermissionsReference.DOWNLOAD_SETTLEMENTS_POSTING_FILE];" [disabled]="isDownloading" (click)="downloadTransactions()" matTooltip="Download posting file"
+        <button *appHasPermission="[PermissionsReference.DOWNLOAD_SETTLEMENTS_POSTING_FILE];" [disabled]="isDownloading"
+          (click)="downloadPostingFile()" matTooltip="Download posting file"
           class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
           style="background-color: #00a5e4">
           <i-feather name="download" class="w-4 h-4"></i-feather>
-          {{ isDownloading ? 'Downloading...' : 'Download' }}
+          {{ isDownloading ? 'Downloading...' : 'Posting File' }}
         </button>
+
+        <ng-container *ngIf="selectedModuleType?.name?.toLowerCase() === 'moneygram'">
+          <button *appHasPermission="[PermissionsReference.DOWNLOAD_SETTLEMENTS_POSTING_FILE];"
+            [disabled]="isDownloadingReport" (click)="downloadActivityReport()"
+            class="flex items-center gap-2 px-4 py-2 text-white rounded-lg shadow-sm transition disabled:opacity-50"
+            style="background-color: #00a5e4">
+            <i-feather name="download" class="w-4 h-4"></i-feather>
+            {{ isDownloadingReport ? 'Downloading...' : 'Activity Report' }}
+          </button>
+        </ng-container>
       </div>
     </div>
 
@@ -71,14 +82,9 @@
             <div class="md:col-span-1 flex justify-start md:justify-end gap-2" *ngIf="!isViewOnlyMode">
 
               <!-- Preview button: only shown when module has sessions AND settlement not yet initiated -->
-              <button
-                *ngIf="selectedModuleType?.hasSessions && !isSettlementDisabled"
-                type="button"
-                [disabled]="isLoading || isPreviewing || dateForm.invalid"
-                (click)="previewSettlement()"
-                class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
-                       transition disabled:opacity-50 disabled:cursor-not-allowed"
-                style="background-color: #00a5e4">
+              <button *ngIf="selectedModuleType?.hasSessions && !isSettlementDisabled" type="button"
+                [disabled]="isLoading || isPreviewing || dateForm.invalid" (click)="previewSettlement()" class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
+                       transition disabled:opacity-50 disabled:cursor-not-allowed" style="background-color: #00a5e4">
                 <span *ngIf="isPreviewing" class="spinner-border spinner-border-sm mr-2"></span>
                 {{ isPreviewing ? 'Loading...' : 'Preview' }}
               </button>
@@ -86,12 +92,10 @@
               <!-- Initiate Settlement button:
                    - For modules WITHOUT sessions: always shown (original behaviour)
                    - For modules WITH sessions: only shown after preview has been done -->
-              <button
-                type="submit"
+              <button type="submit"
                 [disabled]="isLoading || dateForm.invalid || isSettlementDisabled || (selectedModuleType?.hasSessions && !hasPreviewedForSession)"
                 class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
-                       transition disabled:opacity-50 disabled:cursor-not-allowed"
-                style="background-color: #2a5caa">
+                       transition disabled:opacity-50 disabled:cursor-not-allowed" style="background-color: #2a5caa">
                 <span *ngIf="isLoading" class="spinner-border spinner-border-sm mr-2"></span>
                 {{ isLoading ? 'Loading...' : 'Initiate Settlement' }}
               </button>
@@ -102,7 +106,7 @@
 
         <!-- Hint: preview required -->
         <p *ngIf="selectedModuleType?.hasSessions && !hasPreviewedForSession && !isSettlementDisabled && !isViewOnlyMode"
-           class="text-sm text-blue-600 mt-4 mb-0">
+          class="text-sm text-blue-600 mt-4 mb-0">
           Please preview the settlement records before initiating settlement.
         </p>
 
@@ -131,8 +135,7 @@
             Showing {{ previewData.content.length }} of {{ previewData.totalElements | number }} records
           </p>
         </div>
-        <button type="button" (click)="clearPreview()"
-          class="text-xs text-blue-700 hover:text-blue-900 underline">
+        <button type="button" (click)="clearPreview()" class="text-xs text-blue-700 hover:text-blue-900 underline">
           Clear preview
         </button>
       </div>
@@ -154,13 +157,12 @@
           </thead>
           <tbody>
             <tr *ngFor="let row of previewData.content; let i = index"
-                class="border-b last:border-0 hover:bg-gray-50 transition-colors">
+              class="border-b last:border-0 hover:bg-gray-50 transition-colors">
               <td class="px-4 py-3 text-gray-500 text-xs">
                 {{ previewPage * previewPageSize + i + 1 }}
               </td>
               <td class="px-4 py-3">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-                  [ngClass]="row.transactionType === 'D'
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium" [ngClass]="row.transactionType === 'D'
                     ? 'bg-red-50 text-red-700'
                     : 'bg-green-50 text-green-700'">
                   {{ row.transactionType === 'D' ? 'Debit' : 'Credit' }}
@@ -192,31 +194,24 @@
           &nbsp;·&nbsp; {{ previewData.totalElements | number }} total records
         </span>
         <div class="flex items-center gap-2">
-          <button type="button"
-            [disabled]="previewPage === 0 || isPreviewing"
-            (click)="changePreviewPage(previewPage - 1)"
-            class="px-3 py-1.5 text-xs rounded border text-gray-600 bg-white hover:bg-gray-100
+          <button type="button" [disabled]="previewPage === 0 || isPreviewing"
+            (click)="changePreviewPage(previewPage - 1)" class="px-3 py-1.5 text-xs rounded border text-gray-600 bg-white hover:bg-gray-100
                    disabled:opacity-40 disabled:cursor-not-allowed transition">
             ← Prev
           </button>
 
           <!-- Page number pills -->
           <ng-container *ngFor="let p of getPreviewPageRange()">
-            <button type="button"
-              (click)="changePreviewPage(p)"
-              [disabled]="isPreviewing"
-              class="px-3 py-1.5 text-xs rounded border transition disabled:opacity-40"
-              [ngClass]="p === previewPage
+            <button type="button" (click)="changePreviewPage(p)" [disabled]="isPreviewing"
+              class="px-3 py-1.5 text-xs rounded border transition disabled:opacity-40" [ngClass]="p === previewPage
                 ? 'bg-[#2a5caa] text-white border-[#2a5caa]'
                 : 'bg-white text-gray-600 hover:bg-gray-100'">
               {{ p + 1 }}
             </button>
           </ng-container>
 
-          <button type="button"
-            [disabled]="previewPage >= previewData.totalPages - 1 || isPreviewing"
-            (click)="changePreviewPage(previewPage + 1)"
-            class="px-3 py-1.5 text-xs rounded border text-gray-600 bg-white hover:bg-gray-100
+          <button type="button" [disabled]="previewPage >= previewData.totalPages - 1 || isPreviewing"
+            (click)="changePreviewPage(previewPage + 1)" class="px-3 py-1.5 text-xs rounded border text-gray-600 bg-white hover:bg-gray-100
                    disabled:opacity-40 disabled:cursor-not-allowed transition">
             Next →
           </button>

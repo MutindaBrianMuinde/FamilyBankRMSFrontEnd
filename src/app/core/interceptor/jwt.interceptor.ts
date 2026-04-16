@@ -9,27 +9,29 @@ import { SessionTimeout } from "src/app/authservices/session-timeout-service/ses
 export class JwtInterceptor implements HttpInterceptor {
   private isRefreshing = false;
   private refreshTokenSubject: BehaviorSubject<string | null> = new BehaviorSubject<string | null>(null);
-  
-  constructor(private tokenStorage: TokenStorageService, private authService: AuthService, private sessionTimeoutService: SessionTimeout) {}
 
- intercept(
-  request: HttpRequest<any>,
-  next: HttpHandler
-): Observable<HttpEvent<any>> {
+  constructor(private tokenStorage: TokenStorageService, private authService: AuthService, private sessionTimeoutService: SessionTimeout) { }
 
-  const token = this.tokenStorage.getToken();
+  intercept(
+    request: HttpRequest<any>,
+    next: HttpHandler
+  ): Observable<HttpEvent<any>> {
 
-  let cloneReq = request.clone({
-    withCredentials: true //this is the key for cookies
-  });
+    const token = this.tokenStorage.getToken();
 
-  if (token) {
-    cloneReq = cloneReq.clone({
-      headers: cloneReq.headers.set('Authorization', `Bearer ${token}`)
+    //Cookies
+    let cloneReq = request.clone({
+      withCredentials: true
     });
-  }
 
-  return next.handle(cloneReq).pipe(
+    //Access Token
+    if (token) {
+      cloneReq = cloneReq.clone({
+        headers: cloneReq.headers.set('Authorization', `Bearer ${token}`)
+      });
+    }
+
+    return next.handle(cloneReq).pipe(
       catchError((error: HttpErrorResponse) => {
         // Handle 401 → token refresh
         if (error.status === 401 && error.error?.message === "Expired Access token!!") {
@@ -42,34 +44,34 @@ export class JwtInterceptor implements HttpInterceptor {
         return throwError(() => error);
       })
     );
-}
+  }
 
-    private handle401Error(
-      request: HttpRequest<any>,
-      next: HttpHandler
-    ): Observable<HttpEvent<any>> {
-      // if (!this.isRefreshing) {
-      //   this.isRefreshing = true;
-      //   this.refreshTokenSubject.next(null);
-  
-      //   const refreshToken = this.tokenStorage.getRefreshToken();
-      //   if (!refreshToken) {
-      //     this.isRefreshing = false;
-      //     this.authService.logout();
-      //     return throwError(() => new Error("No refresh token available"));
-      //   }
-      // } else {
-      //   return this.refreshTokenSubject.pipe(
-      //     filter((token) => token !== null),
-      //     take(1),
-      //     switchMap((token) => next.handle(this.addTokenHeader(request, token!)))
-      //   );
-      // }
+  private handle401Error(
+    request: HttpRequest<any>,
+    next: HttpHandler
+  ): Observable<HttpEvent<any>> {
+    // if (!this.isRefreshing) {
+    //   this.isRefreshing = true;
+    //   this.refreshTokenSubject.next(null);
 
-      this.sessionTimeoutService.stopWatchingThenLogout();
-      return throwError(() => new Error("No refresh token available"));
-    }
-    
+    //   const refreshToken = this.tokenStorage.getRefreshToken();
+    //   if (!refreshToken) {
+    //     this.isRefreshing = false;
+    //     this.authService.logout();
+    //     return throwError(() => new Error("No refresh token available"));
+    //   }
+    // } else {
+    //   return this.refreshTokenSubject.pipe(
+    //     filter((token) => token !== null),
+    //     take(1),
+    //     switchMap((token) => next.handle(this.addTokenHeader(request, token!)))
+    //   );
+    // }
+
+    this.sessionTimeoutService.stopWatchingThenLogout();
+    return throwError(() => new Error("Logged out due to Inactivity"));
+  }
+
   private addTokenHeader(request: HttpRequest<any>, token: any): HttpRequest<any> {
     return request.clone({
       setHeaders: {

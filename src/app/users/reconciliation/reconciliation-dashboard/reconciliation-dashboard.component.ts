@@ -4,7 +4,7 @@ import { HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { Location } from '@angular/common';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import { firstValueFrom, takeUntil } from 'rxjs';
+import { firstValueFrom, take, takeUntil } from 'rxjs';
 import { BaseComponent } from 'src/app/shared/components/base/base.component';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -1227,6 +1227,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
+      disableClose: true,
       data: {
         title: `Generate ${status} Transaction Records Excel`,
         message: `Are you sure you want to generate excel report?`,
@@ -1235,38 +1236,41 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        let params = new HttpParams()
-          .set("date", this.selectedProcessingDate)
-          .set("moduleId", this.selectedModuleTypeId)
-          .set("status", status)
-        params = this.appendSessionParam(params)
-        params = this.appendglMaintenanceId(params)
+    dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+      this.isLoading = true;
+      let params = new HttpParams()
+        .set("date", this.selectedProcessingDate)
+        .set("moduleId", this.selectedModuleTypeId)
+        .set("status", status)
+      params = this.appendSessionParam(params)
+      params = this.appendglMaintenanceId(params)
 
-        this.reconService.generateExcelReport(params).subscribe({
-          next: (res) => {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            const blob: any = new Blob([res.data], {
-              type: "octet/stream",
-            });
-            const url = window.URL.createObjectURL(blob);
-            a.href = url;
-            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-            this.snackbar.showNotification(
-              "Report generated successfully",
-              "snackbar-success"
-            );
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            this.snackbar.alertError("Excel File could not be generated");
-          }
-        });
-      }
+      this.reconService.generateExcelReport(params).subscribe({
+        next: (res) => {
+          const a = document.createElement("a");
+          document.body.appendChild(a);
+          const blob: any = new Blob([res.data], {
+            type: "octet/stream",
+          });
+          const url = window.URL.createObjectURL(blob);
+          a.href = url;
+          a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(url);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.showNotification(
+            "Report generated successfully",
+            "snackbar-success"
+          );
+        },
+        error: (err) => {
+          console.error('Delete failed:', err);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.alertError("Excel File could not be generated");
+        }
+      });
     });
   }
 
@@ -1274,6 +1278,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
+      disableClose: true,
       data: {
         title: `Generate Summary Transaction Records Excel`,
         message: `Are you sure you want to generate excel report?`,
@@ -1282,11 +1287,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        const params = new HttpParams()
+    dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+      this.isLoading = true;
+      let params = new HttpParams()
           .set("reconDate", this.selectedProcessingDate)
           .set("moduleTypeId", this.selectedModuleTypeId)
+
+        params = this.appendSessionParam(params);
+        params = this.appendglMaintenanceId(params);
         console.log("Parameters for Excel report generation:", params);
         this.reconService.generateSummaryExcelReport(params).subscribe({
           next: (res) => {
@@ -1300,14 +1308,17 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
             a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
             a.click();
             window.URL.revokeObjectURL(url);
+            this.isLoading = false;
+            dialogRef.close(true);
             this.snackbar.showNotification("Report generated successfully", "snackbar-success");
           },
           error: (err) => {
             console.error('Delete failed:', err);
+            this.isLoading = false;
+            dialogRef.close(true);
             this.snackbar.alertError("Excel File could not be generated");
           }
         });
-      }
     });
   }
 
@@ -1549,6 +1560,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         },
         error: (err) => {
           console.error('Error loading modules', err);
+          const message = err?.error?.message || err?.message;
+          this.snackbar.alertError(message);
           this.isLoading = false;
         }
       });
@@ -1793,13 +1806,14 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       direction: 'desc',
       moduleTypeId: this.pendingViewState?.moduleTypeId,
       searchValue: searchTerm?.trim()?.toLowerCase(),
+      status: true,
     }
 
 
     this.configService.searchAllGlmaintenance(params).subscribe({
         next: (result) => {
           console.log("GL SEARCH",result.data)
-          this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId)
+          this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId && gl?.status === true)
           this.isLoading = false
         },
         error: (err) => {

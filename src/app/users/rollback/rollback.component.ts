@@ -22,6 +22,9 @@ export class RollbackComponent implements OnInit{
   isLoading = true;
   currentPage = 0;
   pageSize = 10;
+  searchReconDate: string | null = null;
+  searchRequestedBy: string | null = null;
+  searchDateFrom: string | null = null;
 
   statusOptions = [
     { id: 'PENDING_APPROVAL', name: 'Pending' },
@@ -185,6 +188,75 @@ export class RollbackComponent implements OnInit{
     this.onApprovalStatusFilterChange(this.selectedStatus || null);
   }
 
+  onSearchRollbacks(searchTerm: string): void {
+    if (!searchTerm || searchTerm.trim() === '') {
+      // Clear search parameters
+      this.searchReconDate = null;
+      this.searchRequestedBy = null;
+      this.searchDateFrom = null;
+    } else {
+      // Parse search term to extract dates and requestedBy if provided
+      const trimmedTerm = searchTerm.trim();
+      
+      // Clear previous search parameters
+      this.searchReconDate = null;
+      this.searchRequestedBy = null;
+      this.searchDateFrom = null;
+      
+      // Check for 'MMM dd, yyyy, HH:mm' format first (more specific pattern)
+      const mmmDdyyyyHhMmPattern = /([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4}),\s+(\d{1,2}):(\d{2})/;
+      const mmmHhMmMatch = trimmedTerm.match(mmmDdyyyyHhMmPattern);
+      
+      if (mmmHhMmMatch) {
+        // Convert 'MMM dd, yyyy, HH:mm' to 'yyyy-MM-dd' for dateFrom
+        const [_, month, day, year] = mmmHhMmMatch;
+        const monthObj = new Date(`${month} 1, 2000`);
+        const monthNum = String(monthObj.getMonth() + 1).padStart(2, '0');
+        const dayNum = String(day).padStart(2, '0');
+        this.searchDateFrom = `${year}-${monthNum}-${dayNum}`;
+        
+        // Remove the date from search term to get requestedBy
+        const remainingTerm = trimmedTerm.replace(mmmDdyyyyHhMmPattern, '').trim();
+        this.searchRequestedBy = remainingTerm || null;
+      } else {
+        // Check for 'MMM dd, yyyy' format
+        const mmmDdyyyyPattern = /([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4})/;
+        const mmmMatch = trimmedTerm.match(mmmDdyyyyPattern);
+        
+        if (mmmMatch) {
+          // Convert 'MMM dd, yyyy' to 'yyyy-MM-dd' for reconDate
+          const [_, month, day, year] = mmmMatch;
+          const monthObj = new Date(`${month} 1, 2000`);
+          const monthNum = String(monthObj.getMonth() + 1).padStart(2, '0');
+          const dayNum = String(day).padStart(2, '0');
+          this.searchReconDate = `${year}-${monthNum}-${dayNum}`;
+          
+          // Remove the date from search term to get requestedBy
+          const remainingTerm = trimmedTerm.replace(mmmDdyyyyPattern, '').trim();
+          this.searchRequestedBy = remainingTerm || null;
+        } else {
+          // Check for other date patterns (YYYY-MM-DD or MM/DD/YYYY)
+          const datePattern = /\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}/;
+          const dateMatch = trimmedTerm.match(datePattern);
+          
+          if (dateMatch) {
+            this.searchReconDate = dateMatch[0];
+            // Remove the date from search term to get requestedBy
+            const remainingTerm = trimmedTerm.replace(datePattern, '').trim();
+            this.searchRequestedBy = remainingTerm || null;
+          } else {
+            // No date found, use as requestedBy
+            this.searchRequestedBy = trimmedTerm;
+          }
+        }
+      }
+    }
+    
+    // Reset to first page and load data
+    this.currentPage = 0;
+    this.searchRollbacks();
+  }
+
   private normalizeRollback(row: any): any {
     return {
       ...row,
@@ -268,5 +340,52 @@ export class RollbackComponent implements OnInit{
 
   rejectRollback(data: any): void {
     this.openRollbackDialog("REJECT", data);
+  }
+
+  searchRollbacks(): void {
+    this.isLoading = true;
+
+    const baseParams = (status: string) => {
+      let params = new HttpParams()
+        .set('requestStatus', status)
+        .set('page', this.currentPage.toString())
+        .set('size', this.pageSize.toString());
+
+      if (this.searchReconDate) {
+        params = params.set('reconDate', this.searchReconDate);
+      }
+
+      if (this.searchDateFrom) {
+        params = params.set('dateFrom', this.searchDateFrom);
+      }
+
+      if (this.searchRequestedBy) {
+        params = params.set('requestedBy', this.searchRequestedBy);
+      }
+
+      params = params.append('sortBy', 'id');
+      params = params.append('sortBy', 'asc');
+
+      return params;
+    };
+
+    forkJoin({
+      approved: this.rollbackService.fetchRollback(baseParams('APPROVED')),
+      pending: this.rollbackService.fetchRollback(baseParams('PENDING_APPROVAL')),
+      rejected: this.rollbackService.fetchRollback(baseParams('REJECTED')),
+    }).subscribe({
+      next: ({ approved, pending, rejected }) => {
+        this.approvedRollbacks = (approved.result?.data || []).map(r => this.normalizeRollback(r));
+        this.pendingRollbacks = (pending.result?.data || []).map(r => this.normalizeRollback(r));
+        this.rejectedRollbacks = (rejected.result?.data || []).map(r => this.normalizeRollback(r));
+
+        this.updateFilteredRollbacks();
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error loading rollbacks', err);
+        this.isLoading = false;
+      }
+    });
   }
 }

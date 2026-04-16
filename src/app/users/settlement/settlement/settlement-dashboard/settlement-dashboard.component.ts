@@ -48,6 +48,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   isLoading: boolean = false;
   isDownloading: boolean = false;
+  isDownloadingReport: boolean = false;
   isViewOnlyMode: boolean = false;
 
   // ─── Preview state ───────────────────────────────────────────────────────────
@@ -130,8 +131,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   ngOnInit(): void {
-   
-     // Register sessionId validator toggling ONCE
+
+    // Register sessionId validator toggling ONCE
     this.dateForm.get('moduleTypeId')?.valueChanges
       .pipe(takeUntil(this.subject))
       .subscribe((moduleId) => {
@@ -144,8 +145,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
 
-// Session Validator Helper
- 
+  // Session Validator Helper
+
   private updateSessionValidator(module?: ModuleType): void {
     const sessionCtrl = this.dateForm.get('sessionId');
     if (module?.hasSessions) {
@@ -162,31 +163,31 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   private checkNavigationState(): void {
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras?.state || window.history.state;
- 
+
     if (state?.reconDate && state?.moduleName && state?.navigationId) {
       this.isViewOnlyMode = true;
       this.selectedProcessingDate = state.reconDate;
- 
+
       const matchingModule = this.moduleTypes.find(m => m.name === state.moduleName);
       if (!matchingModule) return;
- 
+
       this.selectedModuleType = matchingModule;
       this.selectedModuleTypeId = matchingModule.id;
       this.selectedSessionId = state.sessionId ?? matchingModule.sessions[0]?.id ?? 0;
- 
+
       this.sessions = matchingModule.hasSessions
         ? matchingModule.sessions.map(s => ({ id: s.id, sessionName: s.sessionName }))
         : [];
- 
+
       // Patch without emitting so valueChanges subscriber does NOT fire
       this.dateForm.patchValue({
         reconDate: state.reconDate,
         moduleTypeId: matchingModule.id,
         sessionId: this.selectedSessionId || null
       }, { emitEvent: false });
- 
+
       this.dateForm.disable();
- 
+
       // Only now trigger a single data load
       this.runPostReconLoad();
     }
@@ -196,13 +197,13 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   getModules(): void {
     this.isLoading = true;
- 
+
     const params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'asc');
- 
+
     this.reconService.fetchModules(params).subscribe({
       next: (res: any) => {
         this.moduleTypes = (res.result?.data || [])
@@ -220,10 +221,10 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
               sessionOrder: s.sessionOrder
             })) || []
           }));
- 
+
         this.isLoading = false;
- 
-      
+
+
         this.checkNavigationState();
       },
       error: (err) => {
@@ -551,7 +552,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // ─── Download ────────────────────────────────────────────────────────────────
 
-  downloadTransactions(): void {
+  downloadPostingFile(): void {
     if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
       this.snackbar.alertError('Please select a module type and date first');
       return;
@@ -559,11 +560,9 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
     this.isDownloading = true;
 
-    this.settlementService.downloadTransactions({
-      moduleTypeId: this.selectedModuleTypeId,
-      sessionId: this.selectedSessionId,
-      settlementDate: this.selectedProcessingDate,
-    }).subscribe({
+    this.settlementService.downloadTransactions(
+      this.buildSettlementPayload()
+    ).subscribe({
       next: (blob: Blob) => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -581,6 +580,61 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
         this.snackbar.alertError(err?.error?.message || 'Failed to download transactions');
       }
     });
+  }
+
+  downloadActivityReport(): void {
+    if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
+      this.snackbar.alertError('Please select a module type and date first');
+      return;
+    }
+
+    this.isDownloadingReport = true;
+
+    this.settlementService.generateActivityReport(
+     this.buildSettlementPayload()
+    ).subscribe({
+      next: (blob: Blob) => {
+        this.triggerDownload(blob, 'Activity_Report', 'xlsx');
+        this.isDownloadingReport = false;
+      },
+      error: () => {
+        this.isDownloadingReport = false;
+        this.snackbar.alertError('Failed to download activity report');
+      }
+    });
+  }
+
+  private buildSettlementPayload(): {
+    moduleTypeId: number;
+    settlementDate: string;
+    sessionId?: number;
+  } {
+    const payload: any = {
+      moduleTypeId: this.selectedModuleTypeId,
+      settlementDate: this.selectedProcessingDate,
+    };
+
+    if (this.selectedModuleType?.hasSessions && this.selectedSessionId !== null && this.selectedSessionId !== undefined) {
+      payload.sessionId = this.selectedSessionId;
+    }
+
+    return payload;
+  }
+
+  private triggerDownload(blob: Blob, type: string, extension: string): void {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+
+    a.href = url;
+    a.download = `${this.getSelectedModuleName()}_${type}_${this.selectedProcessingDate}.${extension}`;
+
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    window.URL.revokeObjectURL(url);
+
+    this.snackbar.showNotification(`${type} downloaded successfully`, 'snackbar-success');
   }
 
   viewRecord(row: any) {

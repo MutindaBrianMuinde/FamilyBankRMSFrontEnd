@@ -92,6 +92,7 @@ ngOnInit() {
     const params = {
       pageNumber: this.page,
       pageSize: this.size,
+      policiesStatus: 'ACTIVE'
     }
     if(searchTerm) params['policyName'] = searchTerm;
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
