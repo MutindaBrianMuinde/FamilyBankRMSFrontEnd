@@ -48,6 +48,7 @@ private updateColumns(showSession: boolean): void {
 
 
   isLoading = true;
+  totalElements = 0;
 
   page = 0;
   size = 10;
@@ -152,7 +153,7 @@ private handleReconsResponse(res: any[]) {
     }
 
     return {
-      index: index + 1,
+      index: index + 1 + this.page * this.size,
       reconDate: recon.reconDate,
       reconType: recon.reconType,
       processType: recon.processType,
