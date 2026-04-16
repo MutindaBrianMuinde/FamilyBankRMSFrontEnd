@@ -193,18 +193,18 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     ];
 
     requests[0].subscribe(res => {
-      this.approvedBranches = this.mapWithIndex(res || []);  // res IS the array
-      this.totalElements = this.approvedBranches.length;
+      this.approvedBranches = this.mapWithIndex(res?.result?.data || res || []);  
+      this.totalElements =res?.result?.totalElements ?? res?.result?.totalItems ?? this.approvedBranches.length;
       this.updateFilteredBranches();
     });
 
     requests[1].subscribe(res => {
-      this.pendingBranches = this.mapWithIndex(res || []);
+      this.pendingBranches = this.mapWithIndex(res?.result?.data || res || []);
       this.updateFilteredBranches();
     });
 
     requests[2].subscribe(res => {
-      this.rejectedBranches = this.mapWithIndex(res || []);
+      this.rejectedBranches = this.mapWithIndex(res?.result?.data || res || []);
       this.updateFilteredBranches();
       this.isLoading = false;
     });
