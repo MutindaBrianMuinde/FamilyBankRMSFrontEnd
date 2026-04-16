@@ -325,8 +325,8 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     );
   }
 
-  onPageChange(event: any): void {
-    this.currentPage = event.pageIndex;
+pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
     this.loadAllBranches();
   }
