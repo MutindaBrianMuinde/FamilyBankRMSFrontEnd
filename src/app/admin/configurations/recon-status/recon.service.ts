@@ -250,11 +250,7 @@ getReconStatusByModuleType(
       .set('moduleTypeId', moduleTypeId.toString());
 
     return this.http.get<any>(`${environment.apiUrl}/api/v1/recon-management/recon-mgt-records`, { params }).pipe(
-      map(res => {
-        console.log('Get recons response:', res);
-        const data = res.payload || res.entity?.data || res.data || [];
-        return Array.isArray(data) ? data : [];
-      })
+    
     );
   }
 
