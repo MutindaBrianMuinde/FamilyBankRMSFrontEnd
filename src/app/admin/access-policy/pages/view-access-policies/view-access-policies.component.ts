@@ -53,7 +53,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   filteredAccessPolicies: any[] = [];
     //Pagination & Sorting
   pageNumber: number = 0;
-  pageSize: number = 100;
+  pageSize: number = 10;
   totalDataCount: number = 0;
   direction: string = 'asc';
   sortBy: string = 'id';
@@ -223,7 +223,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       .subscribe({
         next: (res) => {
           this.isLoading = false;
-          this.totalDataCount = res?.result?.totalDataCount;
+          this.totalDataCount = res?.result?.totalElements;
           this.accessPolicies = res.result?.content || [];
           this.remapAccessPolicies();
         },
@@ -248,7 +248,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
         this.accessPolicies = response.result?.content || [];
-        this.totalDataCount = response?.result?.totalDataCount
+        this.totalDataCount = response?.result?.totalElements
         this.remapAccessPolicies();
         console.log('Fetched access policies:', this.accessPolicies);
         this.isLoading = false;
