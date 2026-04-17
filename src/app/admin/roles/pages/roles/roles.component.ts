@@ -52,6 +52,7 @@ export class RolesComponent implements OnInit {
       icon: "edit",
       permission: this.PermissionsReference.EDIT_ROLE,
       onClick: (row: any) => this.editRoleCall(row),
+      show: (row: any) => (row.approvalStatus !== 'PENDING_ONBOARDING_APPROVAL')
     },
     {
       label: "Delete",
