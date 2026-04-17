@@ -416,8 +416,8 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       });
     }
 
-    pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
-    this.pageNumber = event.pageIndex;
+    pageChangeEvent(event: { pageNumber: number; pageSize: number }) {
+    this.pageNumber = event.pageNumber;
     this.pageSize = event.pageSize;
     this.searchAccessPolicies();
   }
