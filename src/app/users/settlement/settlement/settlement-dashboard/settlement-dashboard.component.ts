@@ -48,14 +48,18 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   isLoading: boolean = false;
   isDownloading: boolean = false;
+  isDownloadingReport: boolean = false;
   isViewOnlyMode: boolean = false;
 
-  // ─── Preview state ───────────────────────────────────────────────────────────
+  // Preview state
   isPreviewing: boolean = false;
-  previewData: any = null;
-  previewPage: number = 0;
-  previewPageSize: number = 10;
+  previewParticipants: any[] = [];         
+  filteredParticipant: any | null = null;   
+  selectedPicCode: string = '';             
   hasPreviewedForSession: boolean = false;
+
+  participantPage: number = 0;
+  participantPageSize: number = 10;
 
   // Table
   tableData: any = null;
@@ -130,8 +134,8 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   }
 
   ngOnInit(): void {
-   
-     // Register sessionId validator toggling ONCE
+
+    // Register sessionId validator toggling ONCE
     this.dateForm.get('moduleTypeId')?.valueChanges
       .pipe(takeUntil(this.subject))
       .subscribe((moduleId) => {
@@ -143,9 +147,20 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.getModules();
   }
 
+private normalizeNameForBackend(name: string): string {
+  const cleaned = name.replace(/[\s_]/g, '').toUpperCase();
+  if (cleaned === 'MONEYGRAM') return 'MONEYGRAM';
+  if (cleaned === 'WESTERNUNION') return 'WESTERNUNION';
+  return name;
+}
 
-// Session Validator Helper
- 
+isActivityReportModule(name?: string | null): boolean {
+  if (!name) return false;
+  const cleaned = name.replace(/[\s_]/g, '').toUpperCase();
+  return cleaned === 'MONEYGRAM' || cleaned === 'WESTERNUNION';
+}
+  // Session Validator Helper
+
   private updateSessionValidator(module?: ModuleType): void {
     const sessionCtrl = this.dateForm.get('sessionId');
     if (module?.hasSessions) {
@@ -162,31 +177,31 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   private checkNavigationState(): void {
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras?.state || window.history.state;
- 
+
     if (state?.reconDate && state?.moduleName && state?.navigationId) {
       this.isViewOnlyMode = true;
       this.selectedProcessingDate = state.reconDate;
- 
+
       const matchingModule = this.moduleTypes.find(m => m.name === state.moduleName);
       if (!matchingModule) return;
- 
+
       this.selectedModuleType = matchingModule;
       this.selectedModuleTypeId = matchingModule.id;
       this.selectedSessionId = state.sessionId ?? matchingModule.sessions[0]?.id ?? 0;
- 
+
       this.sessions = matchingModule.hasSessions
         ? matchingModule.sessions.map(s => ({ id: s.id, sessionName: s.sessionName }))
         : [];
- 
+
       // Patch without emitting so valueChanges subscriber does NOT fire
       this.dateForm.patchValue({
         reconDate: state.reconDate,
         moduleTypeId: matchingModule.id,
         sessionId: this.selectedSessionId || null
       }, { emitEvent: false });
- 
+
       this.dateForm.disable();
- 
+
       // Only now trigger a single data load
       this.runPostReconLoad();
     }
@@ -196,13 +211,13 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   getModules(): void {
     this.isLoading = true;
- 
+
     const params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
       .set('sortBy', 'id')
       .set('direction', 'asc');
- 
+
     this.reconService.fetchModules(params).subscribe({
       next: (res: any) => {
         this.moduleTypes = (res.result?.data || [])
@@ -220,10 +235,10 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
               sessionOrder: s.sessionOrder
             })) || []
           }));
- 
+
         this.isLoading = false;
- 
-      
+
+
         this.checkNavigationState();
       },
       error: (err) => {
@@ -283,63 +298,78 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.runPostReconLoad();
   }
 
-  // ─── Preview ─────────────────────────────────────────────────────────────────
+  //Preview
 
-  async previewSettlement(page: number = 0): Promise<void> {
-    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-    const sessionId = this.dateForm.get('sessionId')?.value;
-    const reconDate = this.dateForm.get('reconDate')?.value;
+async previewSettlement(): Promise<void> {
+  const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+  const sessionId    = this.dateForm.get('sessionId')?.value;
+  const reconDate    = this.dateForm.get('reconDate')?.value;
 
-    if (!moduleTypeId || !sessionId || !reconDate) {
-      this.snackbar.alertError('Please select a module type, session, and date before previewing.');
-      return;
+  if (!moduleTypeId || !sessionId || !reconDate) {
+    this.snackbar.alertError('Please select a module type, session, and date before previewing.');
+    return;
+  }
+
+  this.isPreviewing = true;
+  const settlementDate = this._datePipe.transform(reconDate, 'yyyy-MM-dd')!;
+
+  try {
+    const response = await firstValueFrom(
+      this.settlementService.previewSettlement({
+        moduleTypeId: Number(moduleTypeId),
+        settlementDate,
+        sessionId: Number(sessionId)
+      }).pipe(takeUntil(this.subject))
+    );
+
+    this.previewParticipants = response || [];
+    // Auto-select first participant
+    if (this.previewParticipants.length) {
+      this.selectParticipant(this.previewParticipants[0].picCode);
     }
+    this.hasPreviewedForSession = true;
+  } catch (error: any) {
+    const message = error?.error?.message || error?.message || 'Failed to load preview data';
+    this.snackbar.alertError(message);
+    this.previewParticipants = [];
+    this.hasPreviewedForSession = false;
+  } finally {
+    this.isPreviewing = false;
+  }
+}
 
-    this.isPreviewing = true;
-    this.previewPage = page;
+selectParticipant(picCode: string): void {
+  this.selectedPicCode = picCode;
+  this.participantPage = 0;
+  this.filteredParticipant = this.previewParticipants.find(p => p.picCode === picCode) || null;
+}
 
-    const settlementDate = this._datePipe.transform(reconDate, 'yyyy-MM-dd')!;
+get pagedParticipantRows(): any[] {
+  if (!this.filteredParticipant) return [];
+  const start = this.participantPage * this.participantPageSize;
+  return this.filteredParticipant.rows.slice(start, start + this.participantPageSize);
+}
 
-    const requestBody = {
-      moduleTypeId: Number(moduleTypeId),
-      settlementDate,
-      sessionId: Number(sessionId)
-    };
+get participantTotalPages(): number {
+  if (!this.filteredParticipant) return 0;
+  return Math.ceil(this.filteredParticipant.rows.length / this.participantPageSize);
+}
 
-    try {
-      const response = await firstValueFrom(
-        this.settlementService.previewSettlement(
-          requestBody,
-          { page: this.previewPage, size: this.previewPageSize }
-        ).pipe(takeUntil(this.subject))
-      );
+changeParticipantPage(page: number): void {
+  if (page < 0 || page >= this.participantTotalPages) return;
+  this.participantPage = page;
+}
 
-      this.previewData = response;
-      this.hasPreviewedForSession = true;
-    } catch (error: any) {
-      const message = error?.error?.message || error?.message || 'Failed to load preview data';
-      this.snackbar.alertError(message);
-      this.previewData = null;
-      this.hasPreviewedForSession = false;
-    } finally {
-      this.isPreviewing = false;
-    }
+
+
+  onParticipantPageSizeChange(newSize: number): void {
+    this.participantPageSize = newSize;
+    this.participantPage = 0;
   }
 
-  changePreviewPage(page: number): void {
-    if (page < 0 || (this.previewData && page >= this.previewData.totalPages)) return;
-    this.previewSettlement(page);
-  }
-
-  onPreviewPageSizeChange(event: any): void {
-    this.previewPageSize = Number(event.target.value);
-    this.previewSettlement(0);
-  }
-
-  getPreviewPageRange(): number[] {
-    if (!this.previewData) return [];
-    const total = this.previewData.totalPages;
-    const current = this.previewPage;
+  getParticipantPageRange(): number[] {
+    const total = this.participantTotalPages;
+    const current = this.participantPage;
     const maxPills = 5;
 
     if (total <= maxPills) {
@@ -357,11 +387,26 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     return Array.from({ length: end - start }, (_, i) => start + i);
   }
 
-  clearPreview(): void {
-    this.previewData = null;
-    this.hasPreviewedForSession = false;
-    this.previewPage = 0;
-  }
+
+clearPreview(): void {
+  this.previewParticipants = [];
+  this.filteredParticipant = null;
+  this.selectedPicCode = '';
+  this.hasPreviewedForSession = false;
+  this.participantPage = 0;
+}
+
+// Also update resetPreview():
+private resetPreview(): void {
+  this.previewParticipants = [];
+  this.filteredParticipant = null;
+  this.selectedPicCode = '';
+  this.hasPreviewedForSession = false;
+  this.participantPage = 0;
+}
+
+
+
 
   // ─── Settlement Initiation ───────────────────────────────────────────────────
 
@@ -551,7 +596,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
   // ─── Download ────────────────────────────────────────────────────────────────
 
-  downloadTransactions(): void {
+  downloadPostingFile(): void {
     if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
       this.snackbar.alertError('Please select a module type and date first');
       return;
@@ -559,11 +604,9 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
 
     this.isDownloading = true;
 
-    this.settlementService.downloadTransactions({
-      moduleTypeId: this.selectedModuleTypeId,
-      sessionId: this.selectedSessionId,
-      settlementDate: this.selectedProcessingDate,
-    }).subscribe({
+    this.settlementService.downloadTransactions(
+      this.buildSettlementPayload()
+    ).subscribe({
       next: (blob: Blob) => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -583,6 +626,61 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     });
   }
 
+  downloadActivityReport(): void {
+    if (!this.selectedModuleTypeId || !this.selectedProcessingDate) {
+      this.snackbar.alertError('Please select a module type and date first');
+      return;
+    }
+
+    this.isDownloadingReport = true;
+
+    this.settlementService.generateActivityReport(
+     this.buildSettlementPayload()
+    ).subscribe({
+      next: (blob: Blob) => {
+        this.triggerDownload(blob, 'Activity_Report', 'xlsx');
+        this.isDownloadingReport = false;
+      },
+      error: () => {
+        this.isDownloadingReport = false;
+        this.snackbar.alertError('Failed to download activity report');
+      }
+    });
+  }
+
+  private buildSettlementPayload(): {
+    moduleTypeId: number;
+    settlementDate: string;
+    sessionId?: number;
+  } {
+    const payload: any = {
+      moduleTypeId: this.selectedModuleTypeId,
+      settlementDate: this.selectedProcessingDate,
+    };
+
+    if (this.selectedModuleType?.hasSessions && this.selectedSessionId !== null && this.selectedSessionId !== undefined) {
+      payload.sessionId = this.selectedSessionId;
+    }
+
+    return payload;
+  }
+
+  private triggerDownload(blob: Blob, type: string, extension: string): void {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+
+    a.href = url;
+    a.download = `${this.getSelectedModuleName()}_${type}_${this.selectedProcessingDate}.${extension}`;
+
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    window.URL.revokeObjectURL(url);
+
+    this.snackbar.showNotification(`${type} downloaded successfully`, 'snackbar-success');
+  }
+
   viewRecord(row: any) {
     this.dialog.open(SettlementProfileComponent, {
       width: '30%',
@@ -600,17 +698,19 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.currentPage = 0;
   }
 
-  private resetPreview(): void {
-    this.previewData = null;
-    this.hasPreviewedForSession = false;
-    this.previewPage = 0;
-  }
+  // private resetPreview(): void {
+  //   this.previewData = null;
+  //   this.hasPreviewedForSession = false;
+  //   this.previewPage = 0;
+  // }
 
   getSelectedModuleName(): string {
-    const selectedId = this.dateForm.get('moduleTypeId')?.value;
-    const module = this.moduleTypes.find(m => m.id === selectedId);
-    return module ? module.name.replace(/\s+/g, '_') : '';
-  }
+  const selectedId = this.dateForm.get('moduleTypeId')?.value;
+  const module = this.moduleTypes.find(m => m.id === selectedId);
+  if (!module) return '';
+  // Normalize for backend/filename use only — display name is untouched
+  return this.normalizeNameForBackend(module.name).replace(/\s+/g, '_');
+}
 
   getPageTitle(): string {
     const moduleName = this.getSelectedModuleName();

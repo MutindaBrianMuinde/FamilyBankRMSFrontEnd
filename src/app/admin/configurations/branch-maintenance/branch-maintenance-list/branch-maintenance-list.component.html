@@ -4,6 +4,7 @@
             [TableSubtitle]="'List of all configured branches.'" [addButtonLabel]="'Add Branch Config'"
             [showAddButton]="true" 
             searchPlaceholder="Search branches..." [columns]="columns" [data]="branches" [actions]="actions"
+            [buttonPermission]="PermissionsReference.CREATE_FLOAT_BRANCH_CONFIG"
             [totalDataCount]="totalDataCount" [pageIndex]="page" [pageSize]="size"
             (paginationChange)="pageChangeEvent($event)" (search)="searchEvent($event)"
             (add)="onHeaderButton('create')" [isLoading]="isLoading">

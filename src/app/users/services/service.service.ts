@@ -1,6 +1,5 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Console } from 'console';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
@@ -252,16 +251,24 @@ export class ServiceService {
 
 
   // Rollback Services
-  createRollback(body: { moduleTypeId: number[]; reconDate: string; reason: string }) {
+  createReconRollback(body: { moduleTypeId: number[]; reconDate: string; reason: string }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request`, body);
+  }
+
+  createSettlementRollback(body: { moduleTypeId: number[]; reconDate: string; reason: string }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/request-settlement-rollback`, body);
   }
 
   updateRollback(id: number, body: { reason: string }) {
     return this._http.put<any>(`${environment.baseUrl}/api/v1/rollbacks/update-rollback?id=${id}`, body);
   }
 
-  verifyRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string, moduleTypeId: number }) {
+  verifyReconRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string, moduleTypeId: number }) {
     return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks`, body);
+  }
+
+  verifySettlementRollback(body: { entityId: number; action: 'APPROVE' | 'REJECT'; remarks: string, moduleTypeId: number }) {
+    return this._http.post<any>(`${environment.baseUrl}/api/v1/rollbacks/verify-rollbacks-settlement`, body);
   }
 
   fetchRollbackById(id: number): Observable<any> {

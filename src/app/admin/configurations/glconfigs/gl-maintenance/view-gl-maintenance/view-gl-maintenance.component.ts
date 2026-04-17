@@ -284,8 +284,8 @@ export class ViewGlMaintenanceComponent implements OnInit {
         data: mappedRecons,
         columns: [
           { label: 'GL Count', field: 'glCount' },
-          { label: 'Recon Date', field: 'reconDate' },
           { label: 'Processing Time(s)', field: 'processingTimeSeconds' },
+          { label: 'Recon Date', field: 'reconDate' },
           { label: 'Module', field: 'moduleName' },
           { label: 'Process Type', field: 'processType' },
           { label: 'Recon Type', field: 'reconType' },

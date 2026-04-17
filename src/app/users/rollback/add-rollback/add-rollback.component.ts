@@ -3,8 +3,9 @@ import { HttpParams } from '@angular/common/http';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationService } from 'src/app/data/services/notification.service';
 import { ServiceService } from '../../services/service.service';
+import { ReconService } from 'src/app/admin/configurations/recon-status/recon.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { finalize, Subject, takeUntil } from 'rxjs';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 
 interface GLMaintenance {
@@ -15,16 +16,34 @@ interface GLMaintenance {
   status: boolean;
 }
 
+interface Session {
+  id: number;
+  sessionName: string;
+  sessionOrder: number;
+}
+
 interface Module {
   id: number;
   moduleName: string;
+  processType: string;
+  hasSessions: boolean;
+  sessions: Session[];
   glMaintenances: GLMaintenance[];
 }
 
-interface RollbackDialogData {
-  actionType: ActionType;
-  data?: any;
-  glAccounts?: any[];
+interface RollbackRequest {
+  moduleTypeId: number[];
+  reconDate: string;
+  reason: string;
+  sessionId?: number;
+}
+
+interface VerifyRollbackRequest {
+  entityId: number;
+  action: 'APPROVE' | 'REJECT';
+  remarks: string;
+  moduleTypeId: number;
+  sessionId?: number;
 }
 
 type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
@@ -37,13 +56,17 @@ type ActionType = 'ADD' | 'UPDATE' | 'APPROVE' | 'REJECT';
 })
 export class AddRollbackComponent implements OnInit, OnDestroy {
   protected readonly permissionsReference = PermissionsReference;
+
   rollbackForm!: FormGroup;
   actionType!: ActionType;
-  loading = false;
-  isReadonly = false;
-  loadingGLAccounts = false;
+  selectedRollback: any;
 
-  modules: { id: number; name: string }[] = [];
+  loading = false;
+  modules: Module[] = [];
+  loadingReconDates = false;
+  loadingModules = false;
+  selectedModule: Module | null = null;
+  availableReconDates: string[] = [];
 
   private destroy$ = new Subject<void>();
   maxDate = new Date().toISOString().split('T')[0];
@@ -53,20 +76,24 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private fb: FormBuilder,
     private rollbackservice: ServiceService,
-    @Inject(MAT_DIALOG_DATA) public dialogData: RollbackDialogData
+    private reconService: ReconService,
+    @Inject(MAT_DIALOG_DATA) public dialogData: any
   ) {}
 
   ngOnInit(): void {
     this.actionType = this.dialogData.actionType;
+    this.selectedRollback = this.dialogData.rollback; // ✅ FIXED SOURCE OF TRUTH
 
     this.rollbackForm = this.fb.group({
-      id: [''],
-      moduleTypeId: [''],
-      reconDate: [''],
-      reason: [''],
+      id: [this.selectedRollback?.id],
+      moduleTypeId: [this.selectedRollback?.moduleTypeId],
+      reconDate: [this.selectedRollback?.reconDate],
+      reason: [this.selectedRollback?.reason],
+      sessionId: [this.selectedRollback?.sessionId],
       remarks: ['']
     });
 
+    // ✅ VALIDATIONS
     if (this.actionType === 'ADD') {
       this.rollbackForm.get('moduleTypeId')?.setValidators([Validators.required]);
       this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
@@ -81,135 +108,196 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       this.rollbackForm.get('remarks')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
-    // IMPORTANT
-    Object.keys(this.rollbackForm.controls).forEach(key => {
-      this.rollbackForm.get(key)?.updateValueAndValidity();
-    });
+    this.rollbackForm.updateValueAndValidity();
 
-    this.loadGLAccounts();
-
-    if (this.dialogData.data) {
-      const data = this.dialogData.data;
+    // ✅ PATCH DATA (IMPORTANT FOR VERIFY)
+    if (this.dialogData?.rollback) {
+      const data = this.dialogData.rollback;
 
       this.rollbackForm.patchValue({
         id: data.id,
-        reconDate: data.reconDate,
-        reason: data.reason || '',
-        remarks: data.remarks || ''
+        moduleTypeId: data.moduleTypeId,
+        sessionId: data.sessionId ?? null
       });
     }
+
+    // Always load modules to get processType and other module details
+    this.loadModules();
   }
 
   get dialogTitle(): string {
-    switch (this.actionType) {
-      case 'ADD': return 'Add Rollback';
-      case 'UPDATE': return 'Update Rollback';
-      case 'APPROVE': return 'Approve Rollback';
-      case 'REJECT': return 'Reject Rollback';
-      default: return 'Rollback';
-    }
+    const actionTypeFormatted = this.actionType.charAt(0) + this.actionType.slice(1).toLowerCase();
+    const processTypeFormatted = this.selectedModule?.processType 
+      ? this.selectedModule.processType.charAt(0) + this.selectedModule.processType.slice(1).toLowerCase()
+      : '';
+    return `${actionTypeFormatted} ${processTypeFormatted} Rollback`;
   }
 
-  loadGLAccounts(): void {
-    this.loading = true;
+  get dialogDescription(): string {
+    const actionTypeFormatted = this.actionType.toLowerCase();
+    const processTypeFormatted = this.selectedModule?.processType 
+      ? this.selectedModule.processType.toLowerCase()
+      : '';
+    return `Fill in the form below to ${actionTypeFormatted} ${processTypeFormatted} rollback`;
+  }
+
+  loadModules(): void {
+    this.loadingModules = true;
 
     const params = new HttpParams()
       .set('page', 0)
       .set('size', 1000)
-      .set('sortBy', "id")
-      .set('direction', "asc");
-    this.rollbackservice
-      .fetchModules(params, true)
-      .subscribe({
-        next: (res: any) => {
-          this.modules = (res.result?.data || []).filter((module: any) => module.status === true)
-            .map((item: any) => ({
-              id: item.id,
-              name: item.moduleName,
-            }));
+      .set('sortBy', 'id')
+      .set('direction', 'asc');
 
-          console.log('Fetched modules:', this.modules);
-          this.loading = false;
-        },
-        error: (err) => {
-          console.error('Error loading modules', err);
-          this.loading = false;
+    this.rollbackservice.fetchModules(params, true).pipe(
+      finalize(() => {
+        this.loadingModules = false;
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: (res: any) => {
+        this.modules = (res.result?.data || [])
+          .filter((m: any) => m.status)
+          .map((m: any) => ({
+            id: m.id,
+            moduleName: m.moduleName,
+            processType: m.processType,
+            hasSessions: m.hasSessions,
+            sessions: m.sessions || [],
+            glMaintenances: m.glMaintenances
+          }));
+
+        // For UPDATE/VERIFY actions, find and set the selected module
+        if (this.selectedRollback?.moduleTypeId && this.actionType !== 'ADD') {
+          this.selectedModule = this.modules.find(m => m.id === this.selectedRollback.moduleTypeId) || null;
         }
-      });
+
+        this.loading = false;
+      },
+      error: () => (this.loading = false)
+    });
   }
 
-  // onModuleChange(moduleId: number): void {
-  //   const selectedModule = this.modules.find(m => m.id === moduleId);
+  onModuleChange(moduleId: number): void {
+    this.selectedModule = this.modules.find(m => m.id === moduleId) || null;
 
-  //   if (!selectedModule) {
-  //     this.rollbackForm.patchValue({ glMaintenanceId: [] });
-  //     return;
-  //   }
-
-  //   const glIds = selectedModule.glMaintenances
-  //   .filter(gl => gl.status === true) 
-  //   .map(gl => gl.id);
-
-  //   console.log('GL Maintenance IDs:', glIds);
-  // }
-
-  onSubmit() {
-    if (this.rollbackForm.invalid) return;
-
-    this.loading = true;
-    const formValue = this.rollbackForm.value;
-    let request$;
-
-    switch (this.actionType) {
-      case 'ADD':
-        // const selectedModule = this.modules.find(
-        //   m => m.id === formValue.glMaintenanceId
-        // );
-
-        // const glIds = selectedModule ? selectedModule.glMaintenances
-        //   .filter(gl => gl.status === true)
-        //   .map(gl => gl.id)
-        // : [];
-
-        request$ = this.rollbackservice.createRollback({
-          // glMaintenanceId: glIds,
-          moduleTypeId: formValue.moduleTypeId,
-          reconDate: formValue.reconDate,
-          reason: formValue.reason
-        });
-      break;
-
-      case 'UPDATE':
-        request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
-      break;
-
-      case 'APPROVE':
-      case 'REJECT':
-        request$ = this.rollbackservice.verifyRollback({
-          entityId: formValue.id,
-          action: this.actionType,
-          remarks: formValue.remarks,
-          moduleTypeId: formValue.moduleTypeId,
-        });
-      break;
+    if (this.selectedModule?.hasSessions) {
+      this.rollbackForm.get('sessionId')?.setValidators([Validators.required]);
+    } else {
+      this.rollbackForm.get('sessionId')?.clearValidators();
+      this.rollbackForm.get('sessionId')?.setValue(null);
     }
-    console.log('request', request$)
 
-    request$?.subscribe({
-      next: (res) => {
-        console.log('submitted', res);
-        this.notificationService.alertSuccess(res.message);
-        this.dialogRef.close('success');
+    this.rollbackForm.get('sessionId')?.updateValueAndValidity();
+
+    // Fetch available recon dates for completed reconciliations
+    this.loadAvailableReconDates(moduleId);
+  }
+
+  private loadAvailableReconDates(moduleTypeId: number): void {
+    this.loadingReconDates = true;
+    this.reconService.getReconsByModuleType(0, 1000, moduleTypeId).pipe(
+      finalize(() => {
+        this.loadingReconDates = false;
+      }),
+      takeUntil(this.destroy$),
+      ).subscribe({
+      next: (res: any) => {
+        // Extract payload from response (same structure as recon-management)
+        const recons = res?.payload || [];
+        
+        // Filter for COMPLETED status only
+        const completedRecons = recons.filter((recon: any) => recon.status === 'COMPLETED');
+        
+        // Extract unique reconDates and filter out null/undefined values
+        const uniqueDates = Array.from(
+          new Set(
+            completedRecons
+              .map((recon: any) => recon.reconDate)
+              .filter((date: string) => date !== null && date !== undefined && date !== '')
+          )
+        ).sort() as string[];
+
+        this.availableReconDates = uniqueDates;
+
+        // Clear the current reconDate selection since we have new dates
+        this.rollbackForm.get('reconDate')?.setValue(null);
+        this.rollbackForm.get('reconDate')?.updateValueAndValidity();
       },
-      error: (err) => {
-        this.loading = false;
-        this.notificationService.alertError(err.error.message);
-        this.dialogRef.close('error');
+      error: (err: any) => {
+        console.error('Error loading recon dates:', err);
+        this.availableReconDates = [];
       }
     });
   }
 
-  onClose() {
+  onSubmit(): void {
+    if (this.rollbackForm.invalid) return;
+
+    const formValue = this.rollbackForm.value;
+
+    // =========================
+    // ADD / UPDATE
+    // =========================
+    if (this.actionType === 'ADD' || this.actionType === 'UPDATE') {
+
+      const rollbackData: RollbackRequest = {
+        moduleTypeId: formValue.moduleTypeId,
+        reconDate: formValue.reconDate,
+        reason: formValue.reason,
+        sessionId: formValue.sessionId
+      };
+
+      if (this.actionType === 'ADD') {
+        const request$ = this.selectedModule?.processType === 'RECONCILIATION'
+          ? this.rollbackservice.createReconRollback(rollbackData)
+          : this.rollbackservice.createSettlementRollback(rollbackData);
+        this.handleRequest(request$);
+      } else {
+        const request$ = this.rollbackservice.updateRollback(formValue.id, { reason: formValue.reason });
+        this.handleRequest(request$);
+      }
+      return;
+    }
+
+    // =========================
+    // VERIFY (APPROVE / REJECT)
+    // =========================
+    const verifyPayload: VerifyRollbackRequest = {
+      entityId: formValue.id,
+      action: this.actionType,
+      remarks: formValue.remarks,
+      moduleTypeId: this.selectedRollback.moduleTypeId
+    };
+
+    // Route to appropriate verify endpoint based on processType from loaded module
+    const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
+    console.log('Selected Module for Verify:', this.selectedModule);
+    console.log('process type', this.selectedModule?.processType);
+    const request$ = isReconciliation
+      ? this.rollbackservice.verifyReconRollback(verifyPayload)
+      : this.rollbackservice.verifySettlementRollback(verifyPayload);
+
+    this.handleRequest(request$);
+  }
+
+  private handleRequest(request$: any): void {
+    this.loading = true;
+
+    request$.subscribe({
+      next: (res: any) => {
+        this.notificationService.alertSuccess(res.message);
+        this.dialogRef.close('success');
+      },
+      error: (err: any) => {
+        this.loading = false;
+        this.notificationService.alertError(err.error.message);
+      }
+    });
+  }
+
+  onClose(): void {
     this.dialogRef.close();
   }
 

@@ -111,9 +111,9 @@ export class SettlementService {
   }
 
   getBranchesByApprovalStatus(
-    status: 'APPROVED' | 'PENDING' | 'REJECTED',
+    status: 'VERIFIED' | 'PENDING' | 'REJECTED',
     page = 0,
-    size = 100,
+    size = 10,
     sortBy = 'id',
     direction = 'desc'
   ): Observable<any> {
@@ -125,7 +125,6 @@ export class SettlementService {
       .set('direction', direction);
 
     return this.http.get<any>(this.branchesUrl, { params }).pipe(
-      map(response => response?.result?.data || [])
     );
   }
 
@@ -149,26 +148,21 @@ export class SettlementService {
     return this.http.delete(`${this.branchesUrl}/${id}`);
   }
 
-  uploadBranchesBulk(formData: FormData): Observable<any> {
-    return this.http.post(`${this.branchesUrl}/bulk-upload`, formData);
-  }
+uploadBranchesBulk(formData: FormData): Observable<any> {
+  return this.http.post(`${this.branchesUrl}/batch-upload`, formData);
+}
 
-  downloadBranchTemplate(): Observable<Blob> {
-    return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
-  }
+downloadBranchTemplate(): Observable<Blob> {
+  return this.http.get(`${this.branchesUrl}/template`, { responseType: 'blob' });
+}
 
 
-  approveBranch(id: number): Observable<any> {
-    return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'APPROVE' }).pipe(
-      map(response => response?.result || response)
-    );
-  }
-
-  rejectBranch(id: number, reason: string): Observable<any> {
-    return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, { action: 'REJECT', reason }).pipe(
-      map(response => response?.result || response)
-    );
-  }
+verifyBranch(id: number, action: 'VERIFIED' | 'REJECTED', reason?: string): Observable<any> {
+  const params = new HttpParams().set('action', action);
+  return this.http.put<any>(`${this.branchesUrl}/${id}/verify`, {}, { params }).pipe(
+    map(response => response?.result || response)
+  );
+}
 
 
 
@@ -359,7 +353,7 @@ export class SettlementService {
     if (params.search) {
       httpParams = httpParams.set('search', params.search);
     }
-    
+
     if (params.moduleTypeId) {
       httpParams = httpParams.set('moduleTypeId', params.moduleTypeId.toString());
     }
@@ -384,16 +378,12 @@ export class SettlementService {
   }
 
 
-  previewSettlement(
-    body: { moduleTypeId: number; settlementDate: string; sessionId?: number },
-    pagination: { page: number; size: number }
-  ): Observable<any> {
-    const params = new HttpParams()
-      .set('page', pagination.page.toString())
-      .set('size', pagination.size.toString());
-
-    return this.http.post(`${this.settlement_url}/preview`, body, { params });
-  }
+// settlement-service.ts
+previewSettlement(
+  body: { moduleTypeId: number; settlementDate: string; sessionId?: number }
+): Observable<any[]> {
+  return this.http.post<any[]>(`${this.settlement_url}/preview`, body);
+}
 
 
   downloadTransactions(params: {
@@ -406,12 +396,33 @@ export class SettlementService {
       settlementDate: params.settlementDate,
     };
 
-    if (params.sessionId) {
+    if (params.sessionId !== undefined && params.sessionId !== null) {
       body.sessionId = params.sessionId;
     }
 
     return this.http.post(
       `${this.settlement_url}/posting-file`,
+      body,
+      { responseType: 'blob' as const }
+    );
+  }
+
+  generateActivityReport(params: {
+    moduleTypeId: number;
+    settlementDate: string;
+    sessionId?: number;
+  }): Observable<Blob> {
+    const body: any = {
+      moduleTypeId: params.moduleTypeId,
+      settlementDate: params.settlementDate,
+    };
+
+    if (params.sessionId !== undefined && params.sessionId !== null) {
+      body.sessionId = params.sessionId;
+    }
+
+    return this.http.post(
+      `${this.settlement_url}/activity-report`,
       body,
       { responseType: 'blob' as const }
     );

@@ -1,8 +1,9 @@
 import { Component, OnInit, ViewChild } from "@angular/core";
+import { ReconMainDashboardService } from "../recon-main-dashboard.service";
 import { FormControl } from "@angular/forms";
 import { ChartConfiguration, ChartData, ChartType } from "chart.js";
 import { BaseChartDirective } from "ng2-charts";
-import { forkJoin } from "rxjs";
+import { forkJoin, Observable, tap } from "rxjs";
 import { SystemMonitoringService } from "src/app/admin/dashboard/system-monitoring/system-monitoring.service";
 
 export interface Metrics {
@@ -38,6 +39,13 @@ export class ReconMainDashboardComponent implements OnInit {
     httpRequests: { total: 0, success: 0, errors: 0 },
     responseTime: { avg: 0, p95: 0, p99: 0 },
     threadPool: { active: 0, max: 0 },
+  };
+
+  reconciliationKpis = {
+    totalTransactions: 0,
+    matched: 0,
+    exceptions: 0,
+    reversals: 0
   };
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
   selectedPeriod = new FormControl("day");
@@ -98,62 +106,95 @@ export class ReconMainDashboardComponent implements OnInit {
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
   }
 
-  constructor(private systemService: SystemMonitoringService) {}
+  constructor(
+    private systemService: SystemMonitoringService,
+    private reconService: ReconMainDashboardService
+  ) { }
 
   ngOnInit(): void {
-    this.loadSystemMonitoringData();
-    this.loadMetrics();
+    this.isLoading = true;
     // setInterval(() => this.loadMetrics(), 5000);
+
+    this.loadDashboard(this.selectedPeriod.value || 'month');
+
+    this.selectedPeriod.valueChanges.subscribe(period => {
+      this.loadDashboard(period || 'month');
+    });
   }
 
-  loadMetrics() {
-    forkJoin({
+  loadMetrics(): Observable<any> {
+    return forkJoin({
       total: this.systemService.getHttpRequests(),
       success: this.systemService.getHttpRequestsByOutcome("SUCCESS"),
       clientError: this.systemService.getHttpRequestsByOutcome("CLIENT_ERROR"),
-    }).subscribe(({ total, success, clientError }) => {
-      const totalCount =
-        total.measurements.find((m) => m.statistic === "COUNT")?.value ?? 0;
+    }).pipe(
+      // Use tap to perform side effects without affecting the stream
+      tap(({ total, success, clientError }) => {
+        const totalCount =
+          total.measurements.find((m) => m.statistic === "COUNT")?.value ?? 0;
 
-      const totalTime =
-        total.measurements.find((m) => m.statistic === "TOTAL_TIME")?.value ??
-        0;
+        const totalTime =
+          total.measurements.find((m) => m.statistic === "TOTAL_TIME")?.value ??
+          0;
 
-      const successCount =
-        success.measurements.find((m) => m.statistic === "COUNT")?.value ?? 0;
+        const successCount =
+          success.measurements.find((m) => m.statistic === "COUNT")?.value ?? 0;
 
-      const clientErrorCount =
-        clientError.measurements.find((m) => m.statistic === "COUNT")?.value ??
-        0;
+        const clientErrorCount =
+          clientError.measurements.find((m) => m.statistic === "COUNT")?.value ??
+          0;
 
-      this.metrics.httpRequests = {
-        total: totalCount,
-        success: successCount,
-        errors: clientErrorCount, // ← THIS WAS THE ISSUE
-      };
+        this.metrics.httpRequests = {
+          total: totalCount,
+          success: successCount,
+          errors: clientErrorCount,
+        };
 
-      this.metrics.responseTime.avg =
-        totalCount > 0 ? Math.round((totalTime / totalCount) * 1000) : 0;
+        this.metrics.responseTime.avg =
+          totalCount > 0 ? Math.round((totalTime / totalCount) * 1000) : 0;
+      })
+    );
+  }
+
+  loadDashboard(period: string) {
+    this.isLoading = true;
+
+    forkJoin({
+      system: this.loadSystemMonitoringData(),
+      metrics: this.loadMetrics(),
+      reconciliation: this.reconService.getReconciliationOverview(period)
+    }).subscribe({
+      next: ({ reconciliation }) => {
+        this.reconciliationKpis = {
+          totalTransactions: reconciliation?.kpis?.totalTransactions ?? 0,
+          matched: reconciliation?.kpis?.matched ?? 0,
+          exceptions: reconciliation?.kpis?.exceptions ?? 0,
+          reversals: reconciliation?.kpis?.reversals ?? 0
+        };
+
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Failed to load dashboard data', err);
+        this.isLoading = false;
+      }
     });
   }
 
-  loadSystemMonitoringData(): void {
-    forkJoin({
-      used: this.systemService.getJvmMemoryUsed(),
-      total: this.systemService.getJvmMemoryTotal(),
-    }).subscribe(({ used, total }) => {
+ loadSystemMonitoringData(): Observable<any> {
+  return forkJoin({
+    used: this.systemService.getJvmMemoryUsed(),
+    total: this.systemService.getJvmMemoryTotal(),
+    health: this.systemService.getHealth(), // bring into forkJoin
+  }).pipe(
+    tap(({ used, total, health }) => {
       this.metrics.jvmMemory.used = used.measurements?.[0]?.value ?? 0;
       this.metrics.jvmMemory.max = total.measurements?.[0]?.value ?? 0;
-    });
-
-    // Disk usage
-    this.systemService.getHealth().subscribe((health) => {
-      this.systemData.diskSpace.total =
-        health.components.diskSpace.details.total ?? 0;
-      this.systemData.diskSpace.free =
-        health.components.diskSpace.details.free ?? 0;
-    });
-  }
+      this.systemData.diskSpace.total = health.components.diskSpace.details.total ?? 0;
+      this.systemData.diskSpace.free = health.components.diskSpace.details.free ?? 0;
+    })
+  );
+}
 
   refresh(): void {
     this.isRefreshing = true;

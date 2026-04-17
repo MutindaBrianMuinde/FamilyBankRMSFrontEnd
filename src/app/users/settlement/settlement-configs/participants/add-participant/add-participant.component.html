@@ -1,0 +1,164 @@
+<section class="min-h-screen bg-gray-100 pt-17 pl-0 lg:pl-64 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-6">
+
+    <!-- Header -->
+    <div class="mb-6 flex items-start justify-between">
+      <div>
+        <h4 class="text-[15px] font-semibold !text-[#2A5CAA]">Participants</h4>
+        <p class="text-sm text-gray-500">Add or update participant</p>
+      </div>
+
+      <button (click)="onCancel()"
+        class="flex items-center gap-2 px-4 py-2 rounded-lg text-[15px] font-medium text-white bg-[#2A5CAA]">
+        ← Back
+      </button>
+    </div>
+
+    <!-- Card -->
+    <div class="bg-white rounded-lg border border-blue-200">
+
+      <!-- Title -->
+      <div class="px-4 pt-3 pb-2">
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">
+          {{ mode === 'view' ? 'View Participant' : mode === 'edit' ? 'Edit Participant' : 'Create Participant' }}
+        </h3>
+        <p class="text-xs text-gray-500">
+          {{ mode === 'view'
+          ? 'Participant details'
+          : mode === 'edit'
+          ? 'Update participant details'
+          : 'Fill in participant details' }}
+        </p>
+      </div>
+
+      <div class="px-6 pb-6 pt-2">
+        <form [formGroup]="participantForm" class="space-y-5">
+
+          <!-- Row 1 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Participant Name *</label>
+              <input type="text" formControlName="name" placeholder="Enter participant Name"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="participantForm.get('name')?.invalid && participantForm.get('name')?.touched"
+                class="text-red-600 text-xs mt-1">Participant Name is required</div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Participant Identifiation Code *</label>
+              <input type="text" formControlName="participantCode" placeholder="Enter participant Code"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="participantForm.get('participantCode')?.invalid && participantForm.get('participantCode')?.touched"
+                class="text-red-600 text-xs mt-1">Participant Code is required</div>
+            </div>
+          </div>
+
+          <!-- Row 2 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Legacy Code </label>
+              <input type="text" formControlName="legacyCode" placeholder="Enter Legacy Code"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Currency *</label>
+              <div class="relative flex items-center">
+                <input type="text" formControlName="currencySearch" [matAutocomplete]="autoCurrency"
+                  placeholder="Select currency..." [readonly]="mode === 'view'"
+                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <img src="assets/images/down-arrow.png" alt="dropdown"
+                  class="w-3 h-3 absolute right-3 pointer-events-none" />
+                <mat-autocomplete #autoCurrency="matAutocomplete" (optionSelected)="onCurrencySelected($event)">
+                  <mat-option *ngFor="let c of filteredCurrencies | async" [value]="c">
+                    {{ c.name }}<span *ngIf="c.code" class="text-gray-500"> ({{ c.code }})</span>
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+              <div *ngIf="participantForm.get('currencySearch')?.invalid && participantForm.get('currencySearch')?.touched"
+                class="text-red-600 text-xs mt-1">Currency is required</div>
+            </div>
+          </div>
+
+          <!-- Row 3 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+             <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Subsidiary *</label>
+              <div class="relative flex items-center">
+                <input type="text" formControlName="subsidiarySearch" [matAutocomplete]="autoSubsidiary"
+                  placeholder="Select subsidiary..." [readonly]="mode === 'view'"
+                  class="w-full h-10 px-3 pr-10 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+                <img src="assets/images/down-arrow.png" alt="dropdown"
+                  class="w-3 h-3 absolute right-3 pointer-events-none" />
+                <mat-autocomplete #autoSubsidiary="matAutocomplete" (optionSelected)="onSubsidiarySelected($event)">
+                  <mat-option *ngFor="let s of filteredSubsidiaries | async" [value]="s">
+                    {{ s.name }}<span *ngIf="s.code" class="text-gray-500"> ({{ s.code }})</span>
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+              <div *ngIf="participantForm.get('subsidiarySearch')?.invalid && participantForm.get('subsidiarySearch')?.touched"
+                class="text-red-600 text-xs mt-1">Subsidiary is required</div>
+            </div>
+             <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Module Type *</label>
+              <mat-select formControlName="moduleTypeId" placeholder="Select Module Type">
+                <mat-option *ngFor="let m of moduleTypes" [value]="m.id">{{ m.name }}</mat-option>
+              </mat-select>
+              <div *ngIf="loadingModuleTypes" class="text-blue-600 text-xs mt-1">Loading module types...</div>
+              <div *ngIf="participantForm.get('moduleTypeId')?.invalid && participantForm.get('moduleTypeId')?.touched"
+                class="text-red-600 text-xs mt-1">Module Type is required</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Settlement Account *</label>
+              <input type="text" formControlName="settlementAccount" placeholder="Enter settlement account"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="participantForm.get('settlementAccount')?.invalid && participantForm.get('settlementAccount')?.touched"
+                class="text-red-600 text-xs mt-1">Settlement Account is required</div>
+            </div>
+
+            <!-- Special Rate Code — only shown when isSpecialRate is checked -->
+            <div *ngIf="participantForm.get('isSpecialRate')?.value === 'Y'">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Special Rate Code *</label>
+              <input type="text" formControlName="specialRateCode" placeholder="Enter Special Rate Code"
+                [readonly]="mode === 'view'"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500" />
+              <div *ngIf="participantForm.get('specialRateCode')?.invalid && participantForm.get('specialRateCode')?.touched"
+                class="text-red-600 text-xs mt-1">Special Rate Code is required</div>
+            </div>
+          </div>
+
+          <!-- Special Rate Checkbox -->
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="isSpecialRate" formControlName="isSpecialRateCheck" [disabled]="mode === 'view'"
+              (change)="onSpecialRateChange($event)" class="w-4 h-4 accent-[#2A5CAA] cursor-pointer" />
+            <label for="isSpecialRate" class="text-sm font-medium text-gray-700 cursor-pointer">
+              Is Special Rate
+            </label>
+          </div>
+
+          <!-- Buttons -->
+          <div class="flex justify-end gap-3 pt-4">
+
+            <button type="button" (click)="onCancel()"
+              class="w-32 h-10 text-sm font-medium text-red-500 border border-red-500 rounded-md hover:bg-red-50">
+              Cancel
+            </button>
+
+            <button *ngIf="mode !== 'view'" type="button" (click)="onSubmit()" [disabled]="loading"
+              class="w-32 h-10 text-sm font-medium text-white bg-[#2A5CAA] rounded-md hover:bg-blue-700 disabled:opacity-50">
+
+              {{ loading ? 'Saving...' : (mode === 'edit' ? 'Update' : 'Submit') }}
+            </button>
+
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
