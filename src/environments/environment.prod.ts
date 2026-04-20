@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  apiUrl: "http://172.16.12.228:3324",
-  baseUrl: "http://172.16.12.228:3324",
+  apiUrl: "http://recon.familybank.co.ke:3324",
+  baseUrl: "http://recon.familybank.co.ke:3324",
 
   sessionExpiration: 5,
 };
