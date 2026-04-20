@@ -48,9 +48,10 @@ private updateColumns(showSession: boolean): void {
 
 
   isLoading = true;
+  totalElements = 0;
 
   page = 0;
-  size = 100000;
+  size = 10;
   sortBy = "id";
   direction = "asc";
 
@@ -107,29 +108,9 @@ private updateColumns(showSession: boolean): void {
 
 
 
-  // ngOnInit(): void {
-  //   this.moduleTypeHandler.loadModuleTypes(
-  //     () => {
-  //       if (this.moduleTypes.length > 0) {
-  //         this.selectedModuleTypeId = this.moduleTypes[0].id;
-  //         this.getAllRecons(this.moduleTypes[0].id);
-  //       } else {
-  //         this.isLoading = false;
-  //       }
-  //     },
-  //     (err) => {
-  //       this.snackbar.alertError('Failed to load module types');
-  //       this.isLoading = false;
-  //     }
-  //   );
-  // }
-
-
-
 ngOnInit(): void {
   this.moduleTypeHandler.loadModuleTypes(
     () => {
-      // Always start with all records — module type filter is optional
       this.fetchAllRecons();
     },
     (err) => {
@@ -147,23 +128,6 @@ ngOnInit(): void {
     return this.moduleTypeHandler.moduleTypeOptions;
   }
 
-  // Update getAllRecons method
-  // getAllRecons(moduleTypeId: number | null): void {
-  //   if (!moduleTypeId) {
-  //     this.isLoading = false;
-  //     this.recons = [];
-  //     return;
-  //   }
-
-  //   this.isLoading = true;
-  //   this.selectedModuleTypeId = moduleTypeId;
-
-  //   this.reconService.getReconsByModuleType(this.page, this.size, moduleTypeId).subscribe({
-  //     next: (res) => this.handleReconsResponse(res),
-  //     error: (err) => this.handleError(err),
-  //   });
-  // }
-
 
 
 getAllRecons(moduleTypeId: number): void {
@@ -176,10 +140,14 @@ getAllRecons(moduleTypeId: number): void {
   });
 }
 
-  // Add response handler
-private handleReconsResponse(res: any[]) {
-  this.recons = res.map((recon, index) => {
+private handleReconsResponse(res: any) {
+const data = res?.payload || [];
+const list: any[] = Array.isArray(data) ? data : [];
 
+ this.totalElements = res?.totalItems ?? list.length;
+  this.page = res?.currentPage ?? this.page;
+
+  this.recons = list.map((recon, index) => {
     let sessionName: string | null = null;
     if (recon.sessions && Array.isArray(recon.sessions) && recon.sessions.length > 0) {
       sessionName = recon.sessions
@@ -190,7 +158,7 @@ private handleReconsResponse(res: any[]) {
     }
 
     return {
-      index: index + 1,
+      index: index + 1 + this.page * this.size,
       reconDate: recon.reconDate,
       reconType: recon.reconType,
       processType: recon.processType,
@@ -206,7 +174,7 @@ private handleReconsResponse(res: any[]) {
       startTime: recon.startTime,
       endTime: recon.endTime,
       status: recon.status,
-      sessionName,  // null if no sessions
+      sessionName,  
     };
   });
 
@@ -217,7 +185,6 @@ private handleReconsResponse(res: any[]) {
   this.isLoading = false;
 }
 
-  // Update handleError to use notificationService
   private handleError(err: any) {
     this.isLoading = false;
     this.recons = [];
@@ -252,6 +219,17 @@ fetchAllRecons(): void {
     this.moduleTypeHandler.loadModuleTypes()
   }
 
+
+
+pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+  this.page = event.pageNumber;
+  this.size = event.pageSize;
+  if (this.selectedModuleTypeId !== null) {
+    this.getAllRecons(this.selectedModuleTypeId);
+  } else {
+    this.fetchAllRecons();
+  }
+}
 
   gotoRecon(): void {
     this.router.navigate([

@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
 import { ServiceService } from 'src/app/users/services/service.service';
 import { MatDialog } from '@angular/material/dialog';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, take, takeUntil } from 'rxjs';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { NavigationExtras, Router } from '@angular/router';
@@ -338,6 +338,7 @@ export class HttumRecordsComponent implements OnInit {
 
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '600px',
+      disableClose: true,
       data: {
         title: `Generate ${status} upload file records excel`,
         message: `Are you sure you want to generate excel report?`,
@@ -346,35 +347,35 @@ export class HttumRecordsComponent implements OnInit {
       }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        const params = new HttpParams()
-          .set("reconType", this.dateForm.value.moduleName)
-          .set("postStatus", status)
-          .set("date", date);
-        this.httumService.generateHTTUMExcelReport(params).subscribe({
-          next: (res) => {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            const blob: any = new Blob([res.data], {
-              type: "octet/stream",
-            });
-            const url = window.URL.createObjectURL(blob);
-            a.href = url;
-            a.download = `UPLOAD_FILE_${this.dateForm.value.moduleName}_${status}_${date}.xlsx`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-
-            this.snackbar.showNotification(
-              "Report generated successfully",
-              "snackbar-success"
-            );
-          },
-          error: () => {
-            this.snackbar.alertError("Excel File could not be generated");
-          }
-        });
-      }
+    dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
+      this.isLoading = true;
+      const params = new HttpParams()
+        .set("reconType", this.dateForm.value.moduleName)
+        .set("postStatus", status)
+        .set("date", date);
+      this.httumService.generateHTTUMExcelReport(params).subscribe({
+        next: (res) => {
+          const a = document.createElement("a");
+          document.body.appendChild(a);
+          const blob: any = new Blob([res.data], {
+            type: "octet/stream",
+          });
+          const url = window.URL.createObjectURL(blob);
+          a.href = url;
+          a.download = `UPLOAD_FILE_${this.dateForm.value.moduleName}_${status}_${date}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(url);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+        },
+        error: (err) => {
+          console.log("Error generating excel report", err);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.alertError("Excel File could not be generated");
+        }
+      });
     });
   }
 }

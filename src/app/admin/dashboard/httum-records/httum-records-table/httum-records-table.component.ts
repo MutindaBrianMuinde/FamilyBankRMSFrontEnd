@@ -460,7 +460,7 @@ export class HttumRecordsTableComponent implements OnChanges, OnDestroy {
   }
 
   clearSearch() {
-    this.searchText = '';
+    this.searchValue = '';
     this.search.emit('');
     this.onSearchChange(''); 
   }

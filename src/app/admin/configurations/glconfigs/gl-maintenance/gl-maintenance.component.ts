@@ -197,6 +197,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       this.activeGLs = res.result?.data || res.result?.content || res;
       this.totalElements = res.result?.totalElements ?? res.result?.totalItems ?? this.activeGLs.length;
       this.updateFilteredGLs();
+      console.log(res);
     });
     requests[1].subscribe(res => {
       this.pendingGLs = res.result?.data || res.result?.content || res;

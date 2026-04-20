@@ -1,6 +1,5 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Console } from 'console';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
