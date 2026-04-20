@@ -130,7 +130,8 @@ export class UsersComponent extends BaseComponent implements OnInit {
     {
       label: "Edit",
       icon: "edit",
-      onClick: (row: User) => this.EditUser(row)
+      onClick: (row: User) => this.EditUser(row),
+      show: (row: any) => (row.approvalStatus !== 'PENDING_ONBOARDING_APPROVAL')
     },
     {
       label: "Lock",

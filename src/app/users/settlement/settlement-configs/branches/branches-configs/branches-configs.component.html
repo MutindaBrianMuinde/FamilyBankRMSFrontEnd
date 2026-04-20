@@ -16,7 +16,9 @@
       [actions]="activeActions"
       (add)="addBranch()"
       (search)="onSearchBranches($event)"
-      [pageSize]="10"
+      [pageSize]="pageSize"
+      [totalDataCount]="totalElements"
+      (paginationChange)="pageChangeEvent($event)"
       [isLoading]="isLoading"
       [serverSideSearch]="true">
 

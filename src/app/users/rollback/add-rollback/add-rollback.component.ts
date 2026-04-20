@@ -203,18 +203,21 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       }),
       takeUntil(this.destroy$),
       ).subscribe({
-      next: (recons: any[]) => {
+      next: (res: any) => {
+        // Extract payload from response (same structure as recon-management)
+        const recons = res?.payload || [];
+        
         // Filter for COMPLETED status only
-        const completedRecons = recons.filter(recon => recon.status === 'COMPLETED');
+        const completedRecons = recons.filter((recon: any) => recon.status === 'COMPLETED');
         
         // Extract unique reconDates and filter out null/undefined values
         const uniqueDates = Array.from(
           new Set(
             completedRecons
-              .map(recon => recon.reconDate)
-              .filter(date => date !== null && date !== undefined && date !== '')
+              .map((recon: any) => recon.reconDate)
+              .filter((date: string) => date !== null && date !== undefined && date !== '')
           )
-        ).sort();
+        ).sort() as string[];
 
         this.availableReconDates = uniqueDates;
 
