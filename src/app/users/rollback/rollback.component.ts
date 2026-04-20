@@ -142,7 +142,8 @@ export class RollbackComponent implements OnInit{
   onRollbackPaginationChange(event: { pageNumber: number; pageSize: number }): void {
     this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
-    this.loadAllRollbacks();
+    // Don't reload data here - pagination is handled client-side by the child component
+    // which has access to the full dataset already
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED') {
