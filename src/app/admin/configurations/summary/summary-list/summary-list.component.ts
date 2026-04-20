@@ -23,6 +23,7 @@ export class SummaryListComponent implements OnInit {
     columns = [
         { label: "#", field: "index" },
         { label: "Module Name", field: "moduleTypeName" },
+        { label: "Scope", field: "summaryScopeLabel" },
         { label: "Created By", field: "createdBy" },
         { label: "Created At", field: "createdAt", type: "date" },
         {
@@ -117,6 +118,8 @@ export class SummaryListComponent implements OnInit {
                     } else if (!summary.moduleTypeName) {
                         summary.moduleTypeName = `Module ${summary.moduleTypeId}`;
                     }
+                    const scope = (summary.summaryScope || 'GENERAL').toString().toUpperCase();
+                    summary.summaryScopeLabel = scope === 'PER_GL' ? 'Per GL' : 'General';
                 });
 
                 console.log('Enriched summaries:', this.summaries);
