@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  apiUrl: "/api",
-  baseUrl: "/api",
+  apiUrl: "",
+  baseUrl: "",
 
   sessionExpiration: 5,
 };
