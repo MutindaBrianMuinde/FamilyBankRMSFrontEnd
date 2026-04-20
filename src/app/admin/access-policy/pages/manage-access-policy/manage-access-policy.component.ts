@@ -1,9 +1,10 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
 import { FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms';
 import { ConfigshandlerService } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { ModuleTypeOption } from 'src/app/shared/components/dynamic-tables/dynamic-tables.component';
 import { AccessPolicy } from '../../data/access-policy-service/access-policy';
-import { filter, firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, takeUntil,  } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatSelectChange } from '@angular/material/select';
 import { access } from 'fs';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -41,7 +42,7 @@ export class ManageAccessPolicyComponent {
     { label: 'Permission Description', field: 'permissionDescription' },
     { label: 'Category', field: 'permissionCategory' },
   ]
-
+  private destroyRef = inject(DestroyRef)
   constructor(
     private formBuilder: FormBuilder,
     private configService: ConfigshandlerService,
@@ -132,8 +133,8 @@ export class ManageAccessPolicyComponent {
   searchModuleTypes(searchTerm?: string) {
     this.loading=true
     const params = {
-      page: this.page,
-      size: this.size,
+      page: 0,
+      size: 1000,
       direction: this.direction,
       sortBy: this.sortBy,
       keyword: searchTerm ? searchTerm : ''
@@ -141,6 +142,7 @@ export class ManageAccessPolicyComponent {
 
     this.configService
       .searchAllModuleTypes(params)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
 
         next: (res: any) => {

@@ -306,9 +306,9 @@ const routes: Routes = [
   {
     path: 'summary',
     canActivate: [AuthGuard],
-    // data: { permissions: [
-    //   Permissions.VIEW_SUMMARY_CONFIGURATION
-    // ]},
+    data: { permissions: [
+      Permissions.VIEW_SUMMARY_CONFIGURATION
+    ]},
     component: SummaryListComponent,
   },
   {
@@ -353,7 +353,10 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     data: {
       permissions: [
-  
+        Permissions.CREATE_FLOAT_BRANCH_CONFIG,
+        Permissions.EDIT_FLOAT_BRANCH_CONFIG,
+        Permissions.VIEW_FLOAT_BRANCH_CONFIG,
+        Permissions.DELETE_FLOAT_BRANCH_CONFIG
       ]
     },
     children: [

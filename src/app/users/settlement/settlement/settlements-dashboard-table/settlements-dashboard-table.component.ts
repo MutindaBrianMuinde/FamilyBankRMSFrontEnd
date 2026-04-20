@@ -75,7 +75,7 @@ export class SettlementsDashboardTableComponent implements OnInit, OnChanges, On
   @Output() pageChange = new EventEmitter<{ pageIndex: number; pageSize: number }>();
 
   // ─── State ───────────────────────────────────────────────────────────────────
-  isLoading = false;
+  @Input() isLoading = false;
   readonly noRecordsMessage = 'No records found.';
 
   private destroy$ = new Subject<void>();

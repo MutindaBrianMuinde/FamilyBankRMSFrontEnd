@@ -5,7 +5,7 @@
         {{ dialogTitle }}
       </h3>
       <p class="text-xs text-gray-500">
-        Fill in the form below to {{ actionType | lowercase }} rollback
+        {{ dialogDescription }}
       </p>
     </div>
 
@@ -38,6 +38,7 @@
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
+                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -65,8 +66,16 @@
 
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date*</label>
-                <input type="date" formControlName="reconDate" [max]="maxDate" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
-                  focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+                <mat-select formControlName="reconDate" placeholder="Select Recon Date"
+                  class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
+                  <mat-option *ngIf="availableReconDates.length === 0" readonly>
+                    No successful recons done
+                  </mat-option>
+                  <mat-option *ngFor="let date of availableReconDates" [value]="date">
+                    {{ date }}
+                  </mat-option>
+                </mat-select>
+                <div *ngIf="loadingReconDates" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
                   class="text-red-600 text-xs mt-1">
                   Recon Date is required
@@ -92,6 +101,7 @@
                       {{ module.moduleName }}
                     </mat-option>
                   </mat-select>
+                  <div *ngIf="loadingModules" class="text-blue-600 text-xs mt-1">Loading modules...</div>
                   <div *ngIf="rollbackForm.get('moduleTypeId')?.invalid && rollbackForm.get('moduleTypeId')?.touched"
                     class="text-red-600 text-xs mt-1">
                     Module Type is required
@@ -101,8 +111,16 @@
 
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date*</label>
-                <input type="date" formControlName="reconDate" [max]="maxDate" class="w-full rounded-lg border border-gray-300 bg-white px-3 h-[35px] focus:ring-1 focus:ring-blue-500 
-                  focus:border-blue-500 !text-gray-500 !placeholder-gray-800 placeholder-sm placeholder-font-Inter" />
+                <mat-select formControlName="reconDate" placeholder="Select Recon Date"
+                  class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
+                  <mat-option *ngIf="availableReconDates.length === 0" readonly>
+                    No successful recons done
+                  </mat-option>
+                  <mat-option *ngFor="let date of availableReconDates" [value]="date">
+                    {{ date }}
+                  </mat-option>
+                </mat-select>
+                <div *ngIf="loadingReconDates" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
                   class="text-red-600 text-xs mt-1">
                   Recon Date is required

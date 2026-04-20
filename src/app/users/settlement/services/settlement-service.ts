@@ -113,7 +113,7 @@ export class SettlementService {
   getBranchesByApprovalStatus(
     status: 'VERIFIED' | 'PENDING' | 'REJECTED',
     page = 0,
-    size = 100,
+    size = 10,
     sortBy = 'id',
     direction = 'desc'
   ): Observable<any> {
@@ -125,7 +125,6 @@ export class SettlementService {
       .set('direction', direction);
 
     return this.http.get<any>(this.branchesUrl, { params }).pipe(
-      map(response => response?.result?.data || [])
     );
   }
 
@@ -379,16 +378,12 @@ verifyBranch(id: number, action: 'VERIFIED' | 'REJECTED', reason?: string): Obse
   }
 
 
-  previewSettlement(
-    body: { moduleTypeId: number; settlementDate: string; sessionId?: number },
-    pagination: { page: number; size: number }
-  ): Observable<any> {
-    const params = new HttpParams()
-      .set('page', pagination.page.toString())
-      .set('size', pagination.size.toString());
-
-    return this.http.post(`${this.settlement_url}/preview`, body, { params });
-  }
+// settlement-service.ts
+previewSettlement(
+  body: { moduleTypeId: number; settlementDate: string; sessionId?: number }
+): Observable<any[]> {
+  return this.http.post<any[]>(`${this.settlement_url}/preview`, body);
+}
 
 
   downloadTransactions(params: {

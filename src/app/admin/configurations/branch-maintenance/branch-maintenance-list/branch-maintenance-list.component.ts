@@ -48,20 +48,20 @@ export class BranchMaintenanceListComponent implements OnInit {
         {
             label: "View",
             icon: "visibility",
-            // permission: this.PermissionsReference.VIEW_BRANCH_MAINTENANCE,
+            permission: this.PermissionsReference.VIEW_FLOAT_BRANCH_CONFIG,
             onClick: (row: BranchMaintenanceConfig) => this.viewBranch(row),
         },
         {
             label: "Edit",
             icon: "edit",
-            // permission: this.PermissionsReference.EDIT_BRANCH_MAINTENANCE,
+            permission: this.PermissionsReference.EDIT_FLOAT_BRANCH_CONFIG,
             onClick: (row: BranchMaintenanceConfig) => this.editBranch(row),
         },
         {
             label: "Delete",
             icon: "delete",
             color: "warn",
-            // permission: this.PermissionsReference.DELETE_BRANCH_MAINTENANCE,
+            permission: this.PermissionsReference.DELETE_FLOAT_BRANCH_CONFIG,
             onClick: (row: BranchMaintenanceConfig) => this.deleteBranch(row),
         },
     ];
