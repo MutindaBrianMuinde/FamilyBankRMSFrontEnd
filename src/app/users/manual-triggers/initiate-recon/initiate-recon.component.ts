@@ -387,7 +387,11 @@ export class InitiateReconComponent {
       return false;
     }
 
-    return this.normalizeSource(row.source) === this.normalizeSource(this.pendingSingleSelection.source);
+    if (this.normalizeSource(row.source) === this.normalizeSource(this.pendingSingleSelection.source)) {
+      return true;
+    }
+
+    return !this.isWithinTolerance(this.pendingSingleSelection, row);
   };
 
   onSingleTableSelectionToggle(event: { row: any; selected: boolean }): void {
@@ -447,6 +451,17 @@ export class InitiateReconComponent {
     }
 
     if (this.normalizeSource(target.source) === this.normalizeSource(this.pendingSingleSelection.source)) {
+      target.selected = false;
+      this.transactionsTable?.syncSelectionState();
+      return;
+    }
+
+    if (!this.isWithinTolerance(this.pendingSingleSelection, target)) {
+      const tolerance = this.getApplicableTolerance(this.pendingSingleSelection, target);
+      const toleranceText = tolerance == null ? "configured tolerance" : tolerance;
+      this.notificationService.alertError(
+        `Selected transaction is outside allowed tolerance (${toleranceText}).`
+      );
       target.selected = false;
       this.transactionsTable?.syncSelectionState();
       return;
@@ -537,6 +552,52 @@ export class InitiateReconComponent {
 
   private normalizeSource(source: any): string {
     return String(source ?? "").trim().toUpperCase();
+  }
+
+  private getNumericValue(value: any): number | null {
+    if (value == null || value === "") {
+      return null;
+    }
+
+    if (typeof value === "number") {
+      return Number.isFinite(value) ? value : null;
+    }
+
+    const parsed = Number(String(value).replace(/,/g, "").trim());
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private getApplicableTolerance(first: any, second: any): number | null {
+    const candidates = [
+      first?.glTolerance,
+      second?.glTolerance,
+      first?.tolerance,
+      second?.tolerance,
+    ];
+
+    for (const candidate of candidates) {
+      const parsed = this.getNumericValue(candidate);
+      if (parsed != null) {
+        return parsed;
+      }
+    }
+
+    return null;
+  }
+
+  private isWithinTolerance(first: any, second: any): boolean {
+    const tolerance = this.getApplicableTolerance(first, second);
+    if (tolerance == null) {
+      return true;
+    }
+
+    const firstAmount = this.getNumericValue(first?.tranAmount);
+    const secondAmount = this.getNumericValue(second?.tranAmount);
+    if (firstAmount == null || secondAmount == null) {
+      return true;
+    }
+
+    return Math.abs(firstAmount - secondAmount) <= Math.abs(tolerance);
   }
 
   private updateSingleTableInstruction(): void {
