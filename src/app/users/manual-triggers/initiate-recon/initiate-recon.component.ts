@@ -45,6 +45,7 @@ export class InitiateReconComponent {
   singleTableSelectionInstruction = "";
   pendingSingleSelection: any = null;
   pairedSingleSelections = new Map<number, number>();
+  private suppressSingleTableSelectionChange = false;
   viewedTransaction: any = null;
 
   singleTableColumns = [
@@ -330,7 +331,11 @@ export class InitiateReconComponent {
 
     if (!Array.isArray(this.model.transactionIds) || this.model.transactionIds.length === 0) {
       this.singleTableSelectionInstruction = "";
-      setTimeout(() => this.transactionsTable?.syncSelectionState());
+      this.suppressSingleTableSelectionChange = true;
+      setTimeout(() => {
+        this.transactionsTable?.syncSelectionState();
+        this.suppressSingleTableSelectionChange = false;
+      });
       return;
     }
 
@@ -348,7 +353,11 @@ export class InitiateReconComponent {
     }));
 
     this.updateSingleTableInstruction();
-    setTimeout(() => this.transactionsTable?.syncSelectionState());
+    this.suppressSingleTableSelectionChange = true;
+    setTimeout(() => {
+      this.transactionsTable?.syncSelectionState();
+      this.suppressSingleTableSelectionChange = false;
+    });
   }
 
   private resetInlineTransactionState(): void {
@@ -395,11 +404,12 @@ export class InitiateReconComponent {
       }
 
       const partnerId = this.pairedSingleSelections.get(target.id);
-      if (partnerId) {
+      if (partnerId != null) {
         this.pairedSingleSelections.delete(target.id);
         const partner = this.transactions.find(tx => tx.id === partnerId);
         if (partner) {
           partner.selected = false;
+          this.transactionsTable?.selection.deselect(partner);
         }
       } else {
         for (const [leftId, rightId] of this.pairedSingleSelections.entries()) {
@@ -408,6 +418,7 @@ export class InitiateReconComponent {
             const partner = this.transactions.find(tx => tx.id === leftId);
             if (partner) {
               partner.selected = false;
+              this.transactionsTable?.selection.deselect(partner);
             }
             break;
           }
@@ -455,6 +466,10 @@ export class InitiateReconComponent {
   }
 
   onSingleTableSelectionChange(rows: any[]): void {
+    if (this.suppressSingleTableSelectionChange) {
+      return;
+    }
+
     const selectedIds = new Set(rows.map(row => row.id));
     const currentlySelected = this.transactions.filter(tx => selectedIds.has(tx.id));
     this.transactions = this.transactions.map(tx => ({
@@ -467,9 +482,23 @@ export class InitiateReconComponent {
     }
 
     for (const [leftId, rightId] of Array.from(this.pairedSingleSelections.entries())) {
-      if (!selectedIds.has(leftId) || !selectedIds.has(rightId)) {
-        this.pairedSingleSelections.delete(leftId);
+      const leftSelected = selectedIds.has(leftId);
+      const rightSelected = selectedIds.has(rightId);
+      if (leftSelected && rightSelected) {
+        continue;
       }
+
+      const counterpartId = leftSelected ? rightId : (rightSelected ? leftId : null);
+      if (counterpartId != null) {
+        selectedIds.delete(counterpartId);
+        const counterpart = this.transactions.find(tx => tx.id === counterpartId);
+        if (counterpart) {
+          counterpart.selected = false;
+          this.transactionsTable?.selection.deselect(counterpart);
+        }
+      }
+
+      this.pairedSingleSelections.delete(leftId);
     }
 
     if (!this.pendingSingleSelection && currentlySelected.length === 1 && !this.isAlreadyPaired(currentlySelected[0].id)) {
@@ -491,7 +520,11 @@ export class InitiateReconComponent {
 
     this.model.transactionIds = pairedIds;
     this.model.transactions = displayStrings.join(", ");
-    setTimeout(() => this.transactionsTable?.syncSelectionState());
+    this.suppressSingleTableSelectionChange = true;
+    setTimeout(() => {
+      this.transactionsTable?.syncSelectionState();
+      this.suppressSingleTableSelectionChange = false;
+    });
   }
 
   private isAlreadyPaired(transactionId: number): boolean {
