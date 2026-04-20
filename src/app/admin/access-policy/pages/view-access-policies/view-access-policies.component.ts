@@ -53,7 +53,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   filteredAccessPolicies: any[] = [];
     //Pagination & Sorting
   pageNumber: number = 0;
-  pageSize: number = 100;
+  pageSize: number = 10;
   totalDataCount: number = 0;
   direction: string = 'asc';
   sortBy: string = 'id';
@@ -138,7 +138,8 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       label: "Edit",
       icon: "edit",
       permission: this.PermissionsReference.EDIT_POLICY,
-      onClick: (row: User) => this.editAccessPolicy(row)
+      onClick: (row: any) => this.editAccessPolicy(row),
+      show: (row: any) => (row.approvalStatus !== 'PENDING_ONBOARDING_APPROVAL')
     },
 
     //Delete Access Policy
@@ -146,7 +147,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       label: "Delete",
       icon: "delete",
       permission: this.PermissionsReference.DELETE_POLICY,
-      onClick: (row: User) => this.deleteAccessPolicy(row),
+      onClick: (row: any) => this.deleteAccessPolicy(row),
     },
   ];
 
@@ -157,8 +158,8 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       label: 'Approve',
       icon: 'check_circle',
       permission: this.PermissionsReference.APPROVE_POLICY,
-      onClick: (row: User) => this.openMakerCheckerDialog(row, "APPROVE"),
-      show: (row: User) => this.isRowPending(row?.approvalStatus)
+      onClick: (row: any) => this.openMakerCheckerDialog(row, "APPROVE"),
+      show: (row: any) => this.isRowPending(row?.approvalStatus)
     },
 
     //Reject Access Policy
@@ -166,8 +167,8 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       label: 'Reject',
       icon: 'cancel',
       permission: this.PermissionsReference.APPROVE_POLICY,
-      onClick: (row: User) => this.openMakerCheckerDialog(row, "REJECT"),
-      show: (row: User) => this.isRowPending(row?.approvalStatus)
+      onClick: (row: any) => this.openMakerCheckerDialog(row, "REJECT"),
+      show: (row: any) => this.isRowPending(row?.approvalStatus)
     },
   ]
 
@@ -223,7 +224,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       .subscribe({
         next: (res) => {
           this.isLoading = false;
-          this.totalDataCount = res?.result?.totalDataCount;
+          this.totalDataCount = res?.result?.totalElements;
           this.accessPolicies = res.result?.content || [];
           this.remapAccessPolicies();
         },
@@ -248,7 +249,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
         this.accessPolicies = response.result?.content || [];
-        this.totalDataCount = response?.result?.totalDataCount
+        this.totalDataCount = response?.result?.totalElements
         this.remapAccessPolicies();
         console.log('Fetched access policies:', this.accessPolicies);
         this.isLoading = false;
@@ -416,8 +417,8 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
       });
     }
 
-    pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
-    this.pageNumber = event.pageIndex;
+    pageChangeEvent(event: { pageNumber: number; pageSize: number }) {
+    this.pageNumber = event.pageNumber;
     this.pageSize = event.pageSize;
     this.searchAccessPolicies();
   }
@@ -427,7 +428,7 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
     console.log("Filtering by approval status:", filterBy);
     this.approvalStatus = filterBy;
     console.log("Current filters - Approval Status:", this.approvalStatus, "User Status:", this.userStatus);
-    this.searchAccessPolicies();
+    this.fetchAccessPolicies()
   }
 
     getActionButtons(): any[] {

@@ -52,6 +52,7 @@ export class RolesComponent implements OnInit {
       icon: "edit",
       permission: this.PermissionsReference.EDIT_ROLE,
       onClick: (row: any) => this.editRoleCall(row),
+      show: (row: any) => (row.approvalStatus !== 'PENDING_ONBOARDING_APPROVAL')
     },
     {
       label: "Delete",
@@ -380,8 +381,8 @@ export class RolesComponent implements OnInit {
         });
       }
 
-  pageChangeEvent(event: { pageIndex: number; pageSize: number }) {
-    this.pageNumber = event.pageIndex;
+  pageChangeEvent(event: { pageNumber: number; pageSize: number }) {
+    this.pageNumber = event.pageNumber;
     this.pageSize = event.pageSize;
     this.fetchRoles();
   }

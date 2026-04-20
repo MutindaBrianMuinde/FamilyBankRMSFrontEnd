@@ -13,6 +13,9 @@ import { ViewBranchesComponent } from './settlement-configs/branches/view-branch
 import { AddTariffComponent } from './settlement-configs/tariffs/add-tariff/add-tariff.component';
 import { SettlementDashboardComponent } from './settlement/settlement-dashboard/settlement-dashboard.component';
 import { ViewTariffComponent } from './settlement-configs/tariffs/view-tariff/view-tariff.component';
+import { ParticipantConfigsComponent } from './settlement-configs/participants/participant-configs/participant-configs.component';
+import { AddParticipantComponent } from './settlement-configs/participants/add-participant/add-participant.component';
+import { ViewParticipantComponent } from './settlement-configs/participants/view-participant/view-participant.component';
 
 
 
@@ -27,6 +30,16 @@ const routes: Routes = [
     { path: 'edit/:id', component: AddBranchesComponent },
   ]
 
+  },
+
+  {
+  path: 'participants',
+  children: [
+    { path: '', component: ParticipantConfigsComponent },
+    { path: 'configure', component: AddParticipantComponent },
+    { path: 'view/:id', component: ViewParticipantComponent },
+    { path: 'edit/:id', component: AddParticipantComponent },
+  ]
   },
 
   {

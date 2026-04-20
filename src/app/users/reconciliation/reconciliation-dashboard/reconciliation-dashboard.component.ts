@@ -675,40 +675,51 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
 
-  private openFileMissingDialog(responseBody: any): void {
-    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-      disableClose: true,
-      width: '520px',
-      maxWidth: '90vw',
-      panelClass: 'app-confirm-dialog',
-      data: {
-        title: 'Missing Reconciliation File',
-        message: `
+private openFileMissingDialog(responseBody: any): void {
+  const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
+  const missingCount: number = responseBody.missingCount ?? missingFiles.length;
+
+  const filesListHtml = missingFiles
+    .map(f => `<li class="missing-file-item">${f.missingFile}</li>`)
+    .join('');
+
+  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+    disableClose: true,
+    width: '520px',
+    maxWidth: '90vw',
+    panelClass: 'app-confirm-dialog',
+    data: {
+      title: 'Missing Reconciliation File',
+      message: `
         <div class="space-y-3 mt-2">
           <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
             ${(responseBody.status as string).replace(/_/g, ' ')}
           </span>
           <p class="text-sm text-gray-700 leading-relaxed">${responseBody.message}</p>
           <div class="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">Missing File</p>
-            <p class="text-sm font-medium text-red-800 break-all">${responseBody.missingFile}</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-500 mb-1">
+              Missing File${missingCount !== 1 ? 's' : ''} (${missingCount})
+            </p>
+            <ul style="margin: 0; padding-left: 1rem; list-style: disc;">
+              ${filesListHtml}
+            </ul>
           </div>
         </div>
       `,
-        confirmText: 'Proceed Anyway',
-        cancelText: 'Investigate',
-        isWarning: false,
-      }
-    });
+      confirmText: 'Proceed Anyway',
+      cancelText: 'Investigate',
+      isWarning: false,
+    }
+  });
 
-    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-      if (confirmed) {
-        this.initReconDate(true);
-      } else {
-        this.router.navigate(['/users/reconciliation-dashboard']);
-      }
-    });
-  }
+  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+    if (confirmed) {
+      this.initReconDate(true);
+    } else {
+      this.router.navigate(['/users/reconciliation-dashboard']);
+    }
+  });
+}
 
 
   async getCheckedExists() {
@@ -1290,35 +1301,34 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     dialogRef.componentInstance.confirmed.pipe(take(1)).subscribe(() => {
       this.isLoading = true;
       let params = new HttpParams()
-          .set("reconDate", this.selectedProcessingDate)
-          .set("moduleTypeId", this.selectedModuleTypeId)
+        .set("reconDate", this.selectedProcessingDate)
+        .set("moduleTypeId", this.selectedModuleTypeId)
 
-        params = this.appendSessionParam(params);
-        params = this.appendglMaintenanceId(params);
-        console.log("Parameters for Excel report generation:", params);
-        this.reconService.generateSummaryExcelReport(params).subscribe({
-          next: (res) => {
-            const a = document.createElement("a");
-            document.body.appendChild(a);
-            const blob: any = new Blob([res.data], {
-              type: "octet/stream",
-            });
-            const url = window.URL.createObjectURL(blob);
-            a.href = url;
-            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-            this.isLoading = false;
-            dialogRef.close(true);
-            this.snackbar.showNotification("Report generated successfully", "snackbar-success");
-          },
-          error: (err) => {
-            console.error('Delete failed:', err);
-            this.isLoading = false;
-            dialogRef.close(true);
-            this.snackbar.alertError("Excel File could not be generated");
-          }
-        });
+      params = this.appendSessionParam(params);
+      console.log("Parameters for Excel report generation:", params);
+      this.reconService.generateSummaryExcelReport(params).subscribe({
+        next: (res) => {
+          const a = document.createElement("a");
+          document.body.appendChild(a);
+          const blob: any = new Blob([res.data], {
+            type: "octet/stream",
+          });
+          const url = window.URL.createObjectURL(blob);
+          a.href = url;
+          a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+          a.click();
+          window.URL.revokeObjectURL(url);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.showNotification("Report generated successfully", "snackbar-success");
+        },
+        error: (err) => {
+          console.error('Delete failed:', err);
+          this.isLoading = false;
+          dialogRef.close(true);
+          this.snackbar.alertError("Excel File could not be generated");
+        }
+      });
     });
   }
 

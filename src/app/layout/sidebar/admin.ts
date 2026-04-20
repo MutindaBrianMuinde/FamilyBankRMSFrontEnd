@@ -349,13 +349,12 @@ const admin = [
     badge: "",
     badgeClass: "",
     role: ["ROLE_SUPERUSER"],
-    // permissions: [
-    //   permissions.CREATE_BRANCH_MAINTENANCE,
-    //   permissions.EDIT_BRANCH_MAINTENANCE,
-    //   permissions.VIEW_BRANCH_MAINTENANCE,
-    //   permissions.DELETE_BRANCH_MAINTENANCE,
-      
-    // ],
+    permissions: [
+      permissions.CREATE_FLOAT_BRANCH_CONFIG,
+      permissions.EDIT_FLOAT_BRANCH_CONFIG,
+      permissions.VIEW_FLOAT_BRANCH_CONFIG,
+      permissions.DELETE_FLOAT_BRANCH_CONFIG,
+    ],
 
     submenu: [],
   },

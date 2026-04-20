@@ -197,6 +197,7 @@ export class GlMaintenanceComponent implements OnInit, AfterViewInit {
       this.activeGLs = res.result?.data || res.result?.content || res;
       this.totalElements = res.result?.totalElements ?? res.result?.totalItems ?? this.activeGLs.length;
       this.updateFilteredGLs();
+      console.log(res);
     });
     requests[1].subscribe(res => {
       this.pendingGLs = res.result?.data || res.result?.content || res;
@@ -416,33 +417,32 @@ openMakerCheckerDialog(row: GLAccount, actionType: "APPROVE" | "REJECT") {
         { label: 'Module Type',          value: row.moduleTypeName },
         { label: 'Currency',             value: row.currencyName },
       ],
-      onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
-        let apiCall: Observable<any>;
+     onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
+  let apiCall: Observable<any>;
 
-        if (decision === 'APPROVE') {
-          apiCall = this.configService.approveGLAccount(row.id!);
-        } else {
-          if (!reason?.trim()) {
-            this.notificationService.alertError('Rejection reason is required');
-            return;
-          }
-          apiCall = this.configService.rejectGLAccount(row.id!, reason.trim());
-        }
+  if (decision === 'VERIFIED' || decision === 'APPROVE' as any) {
+    apiCall = this.configService.approveGLAccount(row.id!);
+  } else {
+    if (!reason?.trim()) {
+      this.notificationService.alertError('Rejection reason is required');
+      return;
+    }
+    apiCall = this.configService.rejectGLAccount(row.id!, reason.trim());
+  }
 
-        apiCall.subscribe({
-          next: () => {
-            this.notificationService.alertSuccess(
-              `GL Account "${row.glName}" ${decision.toLowerCase()}d successfully`
-            );
-            this.loadAllGLAccounts();
-            dialogRef.close();
-          },
-          error: (err) => {
-            const errorMsg = err.error?.message || `Failed to ${decision.toLowerCase()} GL account`;
-            this.notificationService.alertError(errorMsg);
-          }
-        });
-      }
+  apiCall.subscribe({
+    next: () => {
+      const actionWord = (decision === 'VERIFIED' || decision === 'APPROVE' as any) ? 'approved' : 'rejected';
+      this.notificationService.alertSuccess(`GL Account "${row.glName}" ${actionWord} successfully`);
+      this.loadAllGLAccounts();
+      dialogRef.close();
+    },
+    error: (err) => {
+      const errorMsg = err.error?.message || `Failed to process GL account`;
+      this.notificationService.alertError(errorMsg);
+    }
+  });
+}
     }
   });
 }

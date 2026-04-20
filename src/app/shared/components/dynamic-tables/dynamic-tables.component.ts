@@ -23,6 +23,7 @@ import autoTable from 'jspdf-autotable';
 import { SelectionModel } from '@angular/cdk/collections';
 import { PermissionsReference } from 'src/app/data/types/permissions-reference';
 import { TokenStorageService } from 'src/app/core/service/token-storage.service';
+import { MatOptionSelectionChange } from '@angular/material/core';
 
 export interface ModuleTypeOption {
   id: number | null;
@@ -83,7 +84,7 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   @Input() customFilters: { label: string; value: any }[] = [];
   @Input() customFilterLabel = 'Filter by Approval Status';
   @Output() customFilterChange = new EventEmitter<string>();
-  selectedCustomFilter: any = null;
+  selectedCustomFilter: string | null = null
 
   module = '';
   component = 'recon-status';
@@ -253,10 +254,24 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
       this.isSelecting = false;
     }, 200);
   }
+  currentCustomFilterBy: string | null = null
 
-  onCustomFilterChange(filterBy: string){
+  onCustomFilterChange(filterBy: string | null, event: MatOptionSelectionChange) {
+    console.log("Event",event)
+    if (!event.isUserInput) return;
     console.log("Custom filter changed:", filterBy);
-    this.customFilterChange.emit(filterBy);
+    console.log("Previous Customer Filter by", this.currentCustomFilterBy);
+    if (this.currentCustomFilterBy === filterBy) {
+      // Deselect
+      this.currentCustomFilterBy = null;
+      this.selectedCustomFilter = null; // 
+    } else {
+      // Select
+      this.currentCustomFilterBy = filterBy;
+      this.selectedCustomFilter = filterBy; // keep UI in sync
+    }
+    console.log("Current Custom Filter By", this.currentCustomFilterBy)
+    this.customFilterChange.emit(this.currentCustomFilterBy);
   }
 
   onModuleBlur(): void {
@@ -310,10 +325,10 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
     this.filteredData = !term
       ? [...this.data]
       : this.data.filter(row =>
-          Object.values(row).some(value =>
-            String(value).toLowerCase().includes(term)
-          )
-        );
+        Object.values(row).some(value =>
+          String(value).toLowerCase().includes(term)
+        )
+      );
     this.pageIndex = 0;
     this.updatePagedData();
   }
@@ -324,6 +339,8 @@ export class DynamicTablesComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   pageChangeEvent(): void {
+    console.log("pagenumber", this.pageIndex)
+    console.log("pagesize", this.pageSize)
     this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
   }
 

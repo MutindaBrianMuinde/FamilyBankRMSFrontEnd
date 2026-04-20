@@ -29,11 +29,12 @@ interface Branch {
   settlementAccount?: string;
   fxgainAccount?: string;
   sharedAccount?: string;
-  status: boolean;
+  status: string;
   approvalStatus: string;
   createdBy?: string;
   verifiedBy?: string;
   reason?: string;
+  index?: number;
 }
 
 export interface TableColumn {
@@ -55,12 +56,10 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
 
   protected readonly PermissionsReference = PermissionsReference;
 
-
   @Input() columns: TableColumn[] = [];
 
   private searchSubject = new Subject<string>();
   activeActions: any[] = [];
-
 
   baseColumns = [
     { label: '#', field: 'index', width: '5ch' },
@@ -76,7 +75,6 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   approvedByColumn = { label: 'Approved By', field: 'verifiedBy', width: '12ch' };
   rejectionReasonColumn = { label: 'Rejection Reason', field: 'reason', width: '20ch' };
   statusColumn = { label: 'Status', field: 'status', type: 'badge', width: '12ch' };
-
 
   getActiveActions() {
     return [
@@ -105,33 +103,33 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
         label: 'Approve',
         icon: 'check_circle',
         permission: this.PermissionsReference.APPROVE_BRANCH_CONFIG,
-
         onClick: (row: Branch) => this.openMakerCheckerDialog(row, 'APPROVE'),
       },
       {
         label: 'Reject',
         icon: 'cancel',
+        permission: this.PermissionsReference.APPROVE_BRANCH_CONFIG,
         onClick: (row: Branch) => this.openMakerCheckerDialog(row, 'REJECT'),
       },
     ];
   }
-
 
   filteredBranches: Branch[] = [];
   approvedBranches: Branch[] = [];
   pendingBranches: Branch[] = [];
   rejectedBranches: Branch[] = [];
 
-  selectedApprovalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' = 'PENDING';
+  selectedApprovalStatus: 'VERIFIED' | 'PENDING' | 'REJECTED' = 'VERIFIED'; // ← default to VERIFIED
+
   approvalStatusOptions = [
-    { id: 'APPROVED', name: 'APPROVED' },
+    { id: 'VERIFIED', name: 'VERIFIED' },
     { id: 'PENDING', name: 'PENDING' },
     { id: 'REJECTED', name: 'REJECTED' },
   ];
 
   statusCards = [
     {
-      key: 'APPROVED',
+      key: 'VERIFIED',
       title: 'Approved Branches',
       count: () => this.approvedBranches.length,
       icon: 'approved.svg',
@@ -158,10 +156,11 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 100;
+  pageSize = 10;
   sortField = 'id';
   sortBy = 'id';
-  sortDirection = 'desc';
+  direction = 'desc';
+  totalElements = 0;
 
   constructor(
     public dialog: MatDialog,
@@ -184,37 +183,40 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.searchSubject.complete();
   }
 
-
   loadAllBranches(): void {
     this.isLoading = true;
 
     const requests: Observable<any>[] = [
-      this.settlementService.getBranchesByApprovalStatus('APPROVED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
-      this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
-      this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.settlementService.getBranchesByApprovalStatus('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.direction),
+      this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.direction),
+      this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.direction),
     ];
 
     requests[0].subscribe(res => {
-      this.approvedBranches = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.approvedBranches = this.mapWithIndex(res?.result?.data || res || []);  
+      this.totalElements =res?.result?.totalElements ?? res?.result?.totalItems ?? this.approvedBranches.length;
       this.updateFilteredBranches();
     });
 
     requests[1].subscribe(res => {
-      this.pendingBranches = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.pendingBranches = this.mapWithIndex(res?.result?.data || res || []);
       this.updateFilteredBranches();
     });
 
     requests[2].subscribe(res => {
-      this.rejectedBranches = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.rejectedBranches = this.mapWithIndex(res?.result?.data || res || []);
       this.updateFilteredBranches();
       this.isLoading = false;
     });
   }
 
   private mapWithIndex(data: any[]): Branch[] {
-    return data.map((item, index) => ({ ...item, index: index + 1 }));
+    return data.map((item, index) => ({
+      ...item,
+      index: index + 1,
+      approvalStatus: item.approvalStatus ?? item.status, // ← derive approvalStatus from status if missing
+    }));
   }
-
 
   onSearchBranches(searchTerm?: string): void {
     if (searchTerm !== undefined) {
@@ -237,18 +239,18 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
         }
 
         return this.settlementService.getAllBranches(
-          this.currentPage, this.pageSize, this.sortBy, this.sortDirection,
+          this.currentPage, this.pageSize, this.sortBy, this.direction,
           { searchValue: term.trim() }
         );
       })
     ).subscribe({
       next: (result: any) => {
         if (!result) return;
-        // Service map() already unwrapped result envelope
-        const data = result?.data || result?.content || result || [];
-        this.approvedBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'APPROVED'));
-        this.pendingBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'PENDING'));
-        this.rejectedBranches = this.mapWithIndex(data.filter((b: any) => b.approvalStatus === 'REJECTED'));
+        const data = result?.result?.data || result?.data || result?.content || result || [];
+        this.approvedBranches = this.mapWithIndex(data.filter((b: any) => (b.approvalStatus ?? b.status) === 'VERIFIED'));
+        this.pendingBranches = this.mapWithIndex(data.filter((b: any) => (b.approvalStatus ?? b.status) === 'PENDING'));
+        this.rejectedBranches = this.mapWithIndex(data.filter((b: any) => (b.approvalStatus ?? b.status) === 'REJECTED'));
+        this.totalElements = data.length;
         this.updateFilteredBranches();
         this.isLoading = false;
       },
@@ -259,8 +261,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     });
   }
 
-
-  onStatusCardClick(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+  onStatusCardClick(status: 'VERIFIED' | 'PENDING' | 'REJECTED'): void { // ← fixed type
     this.onApprovalStatusFilterChange(status);
   }
 
@@ -269,28 +270,31 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.updateColumnsForStatus(this.selectedApprovalStatus);
 
     switch (statusId) {
-      case 'APPROVED':
+      case 'VERIFIED':
         this.filteredBranches = [...this.approvedBranches];
         this.activeActions = this.getActiveActions();
         break;
       case 'PENDING':
         this.filteredBranches = [...this.pendingBranches];
+        this.totalElements = this.pendingBranches.length;
         this.activeActions = this.getPendingActions();
         break;
       case 'REJECTED':
         this.filteredBranches = [...this.rejectedBranches];
+        this.totalElements = this.rejectedBranches.length;
         this.activeActions = this.getActiveActions();
         break;
       default:
         this.filteredBranches = [...this.approvedBranches, ...this.pendingBranches, ...this.rejectedBranches];
+        this.totalElements = this.filteredBranches.length;
         this.activeActions = this.getActiveActions();
         break;
     }
   }
 
-  updateColumnsForStatus(status: 'APPROVED' | 'PENDING' | 'REJECTED'): void {
+  updateColumnsForStatus(status: 'VERIFIED' | 'PENDING' | 'REJECTED'): void {
     switch (status) {
-      case 'APPROVED':
+      case 'VERIFIED':
         this.columns = [...this.baseColumns, this.requestedByColumn, this.approvedByColumn, this.statusColumn];
         break;
       case 'PENDING':
@@ -306,9 +310,8 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   updateFilteredBranches(): void {
-    this.onApprovalStatusFilterChange(this.selectedApprovalStatus || 'APPROVED');
+    this.onApprovalStatusFilterChange(this.selectedApprovalStatus || 'VERIFIED');
   }
-
 
   addBranch(): void {
     this.router.navigate(['/admin/configurations/settlement/branches/configure']);
@@ -321,66 +324,51 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     );
   }
 
-
-  onPageChange(event: any): void {
-    this.currentPage = event.pageIndex;
+pageChangeEvent(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
     this.loadAllBranches();
   }
 
   onSortChange(event: any): void {
     this.sortField = event.active;
-    this.sortDirection = event.direction;
+    this.direction = event.direction;
     this.loadAllBranches();
   }
 
+  openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
+    const dialogRef = this.dialog.open(MakerCheckerComponent, {
+      disableClose: true,
+      width: '1000px',
+      maxWidth: '90vw',
+      panelClass: 'app-maker-checker-dialog',
+      data: {
+        title: actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch',
+        subtitle: 'Review details before confirming action',
+        status: row.status,
+        preSelectedAction: actionType === 'APPROVE' ? 'VERIFIED' : 'REJECTED',
+        fields: [
+          { label: 'Branch Name', value: row.name },
+          { label: 'Branch Code', value: row.branchCode },
+          { label: 'Type', value: row.type },
+          { label: 'Module Type', value: row.moduleTypeName },
+          { label: 'Subsidiary', value: row.subsidiaryName },
+        ],
+        onConfirm: (decision: 'VERIFIED' | 'REJECT', reason?: string) => {
+          const action: 'VERIFIED' | 'REJECTED' = decision === 'VERIFIED' ? 'VERIFIED' : 'REJECTED';
 
- openMakerCheckerDialog(row: Branch, actionType: 'APPROVE' | 'REJECT'): void {
-  const dialogRef = this.dialog.open(MakerCheckerComponent, {
-    disableClose: true,
-    width: '1000px',
-    maxWidth: '90vw',
-    panelClass: 'app-maker-checker-dialog',
-    data: {
-      title: actionType === 'APPROVE' ? 'Approve Branch' : 'Reject Branch',
-      subtitle: 'Review details before confirming action',
-      status: row.status,
-      preSelectedAction: actionType,
-      fields: [                                   
-        { label: 'Branch Name',   value: row.name },
-        { label: 'Branch Code',   value: row.branchCode },
-        { label: 'Type',          value: row.type },
-        { label: 'Module Type',   value: row.moduleTypeName },
-        { label: 'Subsidiary',    value: row.subsidiaryName },
-      ],
-
-
-        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
-          let apiCall: Observable<any>;
-
-          if (decision === 'APPROVE') {
-            apiCall = this.settlementService.approveBranch(row.id!);
-          } else {
-            if (!reason?.trim()) {
-              this.snackbar.alertError('Rejection reason is required');
-              return;
-            }
-            apiCall = this.settlementService.rejectBranch(row.id!, reason.trim());
-          }
-
-          apiCall.subscribe({
+          this.settlementService.verifyBranch(row.id!, action, reason?.trim()).subscribe({
             next: () => {
               this.snackbar.alertSuccess(
-                `Branch "${row.name}" ${decision.toLowerCase()}d successfully`
+                `Branch "${row.name}" ${action === 'VERIFIED' ? 'approved' : 'rejected'} successfully`
               );
-              // Switch view to reflect where the branch now lives
-              this.selectedApprovalStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+              this.selectedApprovalStatus = action === 'VERIFIED' ? 'VERIFIED' : 'REJECTED';
               this.loadAllBranches();
               dialogRef.close();
             },
             error: err => {
               this.snackbar.alertError(
-                err.error?.message || `Failed to ${decision.toLowerCase()} branch`
+                err.error?.message || `Failed to ${action.toLowerCase()} branch`
               );
             },
           });
