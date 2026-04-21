@@ -17,6 +17,15 @@ interface LookupItem {
   id: number;
   name: string;
   code?: string;
+  hasManyToManyManualMatching?: boolean;
+}
+
+interface GlTab {
+  id: number;
+  glName: string;
+  glNumber: string;
+  label: string;
+  tolerance?: number | null;
 }
 
 @Component({
@@ -47,6 +56,11 @@ export class InitiateReconComponent {
   pairedSingleSelections = new Map<number, number>();
   private suppressSingleTableSelectionChange = false;
   viewedTransaction: any = null;
+  manualManyToManyNetAmount = 0;
+  manualManyToManyWithinTolerance: boolean | null = null;
+  glTabs: GlTab[] = [];
+  selectedGlTabId: number | null = null;
+  isLoadingGlTabs = false;
 
   singleTableColumns = [
     { label: "Select", field: "select", type: "checkbox" },
@@ -153,7 +167,7 @@ export class InitiateReconComponent {
 
     if (this.model.action === "MATCH" && this.step1Form.value.moduleTypeId && this.step1Form.value.transactionDate) {
       this.showInlineTransactions = true;
-      this.fetchTransactionsForManualMatching();
+      this.loadGlTabsAndFetchTransactions(this.step1Form.value.moduleTypeId);
     }
   }
 
@@ -168,7 +182,8 @@ export class InitiateReconComponent {
       this.moduleTypes = Array.isArray(data) ? data.filter((module: any) => module.status === true)
         .map((item: any) => ({
           id: item.id,
-          name: item.moduleName || item.name
+          name: item.moduleName || item.name,
+          hasManyToManyManualMatching: item.hasManyToManyManualMatching ?? false
         })) : [];
 
       let moduleToRestore = null;
@@ -280,7 +295,7 @@ export class InitiateReconComponent {
     }
 
     this.showInlineTransactions = true;
-    this.fetchTransactionsForManualMatching();
+    this.loadGlTabsAndFetchTransactions(moduleTypeId);
   }
 
   onActionChange(): void {
@@ -308,7 +323,8 @@ export class InitiateReconComponent {
     const formattedDate = transactionDate.toISOString().split("T")[0];
     this.isLoadingTransactions = true;
 
-    this.reconService.getTransactionsForManualMatching(formattedDate, moduleTypeId, 0, 200).subscribe({
+    const glMaintenanceId = this.selectedGlTabId ?? undefined;
+    this.reconService.getTransactionsForManualMatching(formattedDate, moduleTypeId, 0, 200, glMaintenanceId).subscribe({
       next: (res) => {
         const content = res?.entity?.content || [];
         this.transactions = content.map((tx: any) => ({
@@ -325,9 +341,85 @@ export class InitiateReconComponent {
     });
   }
 
+  private loadGlTabsAndFetchTransactions(moduleTypeId: number): void {
+    this.isLoadingGlTabs = true;
+    this.reconService.getActiveGlMaintenanceByModuleType(moduleTypeId).subscribe({
+      next: (gls) => {
+        const list = Array.isArray(gls) ? gls : [];
+        this.glTabs = list.map((gl: any) => ({
+          id: gl.id,
+          glName: gl.glName,
+          glNumber: gl.glNumber,
+          label: this.buildGlTabLabel(gl),
+          tolerance: this.getNumericValue(gl?.tolerance)
+        }));
+
+        if (this.glTabs.length > 1) {
+          this.selectedGlTabId = this.glTabs[0].id;
+        } else if (this.glTabs.length === 1) {
+          this.selectedGlTabId = this.glTabs[0].id;
+        } else {
+          this.selectedGlTabId = null;
+        }
+
+        this.fetchTransactionsForManualMatching();
+        this.isLoadingGlTabs = false;
+      },
+      error: () => {
+        this.glTabs = [];
+        this.selectedGlTabId = null;
+        // Fallback to module-level fetch if GL tabs fail to load.
+        this.fetchTransactionsForManualMatching();
+        this.isLoadingGlTabs = false;
+      }
+    });
+  }
+
+  private buildGlTabLabel(gl: any): string {
+    const glNumber = String(gl?.glNumber ?? "").trim();
+    const glName = String(gl?.glName ?? "").trim();
+
+    if (glNumber && glName) {
+      return `${glNumber} - ${glName}`;
+    }
+    if (glNumber) {
+      return glNumber;
+    }
+    if (glName) {
+      return glName;
+    }
+    return `GL ${gl?.id ?? ""}`.trim();
+  }
+
+  onGlTabSelected(glMaintenanceId: number): void {
+    if (this.selectedGlTabId === glMaintenanceId) {
+      return;
+    }
+
+    this.selectedGlTabId = glMaintenanceId;
+    this.clearCurrentSelectionState();
+    this.fetchTransactionsForManualMatching();
+  }
+
   private restoreSelectedTransactionPairs(): void {
     this.pairedSingleSelections.clear();
     this.pendingSingleSelection = null;
+
+    if (this.isManyToManyManualEnabled()) {
+      const selectedIds = new Set<number>(Array.isArray(this.model.transactionIds) ? this.model.transactionIds : []);
+      this.transactions = this.transactions.map((tx) => ({
+        ...tx,
+        selected: selectedIds.has(tx.id),
+      }));
+      this.singleTableSelectionInstruction = "";
+      this.updateManualManyToManyNetAmount(this.transactions.filter(tx => tx.selected));
+      this.suppressSingleTableSelectionChange = true;
+      setTimeout(() => {
+        this.transactionsTable?.syncSelectionState();
+        this.suppressSingleTableSelectionChange = false;
+      });
+      return;
+    }
 
     if (!Array.isArray(this.model.transactionIds) || this.model.transactionIds.length === 0) {
       this.singleTableSelectionInstruction = "";
@@ -362,15 +454,27 @@ export class InitiateReconComponent {
 
   private resetInlineTransactionState(): void {
     this.transactions = [];
+    this.glTabs = [];
+    this.selectedGlTabId = null;
+    this.clearCurrentSelectionState();
+  }
+
+  private clearCurrentSelectionState(): void {
     this.pendingSingleSelection = null;
     this.pairedSingleSelections.clear();
     this.singleTableSelectionInstruction = "";
+    this.manualManyToManyNetAmount = 0;
+    this.manualManyToManyWithinTolerance = null;
     this.viewedTransaction = null;
     this.model.transactionIds = [];
     this.model.transactions = "";
   }
 
   isSingleTableCheckboxDisabled = (row: any): boolean => {
+    if (this.isManyToManyManualEnabled()) {
+      return false;
+    }
+
     if (!row) {
       return false;
     }
@@ -395,6 +499,10 @@ export class InitiateReconComponent {
   };
 
   onSingleTableSelectionToggle(event: { row: any; selected: boolean }): void {
+    if (this.isManyToManyManualEnabled()) {
+      return;
+    }
+
     const { row, selected } = event;
     const target = this.transactions.find(tx => tx.id === row?.id);
 
@@ -485,6 +593,23 @@ export class InitiateReconComponent {
       return;
     }
 
+    if (this.isManyToManyManualEnabled()) {
+      const selectedIds = new Set(rows.map(row => row.id));
+      // Keep original row object references so DynamicTables selection highlighting remains in sync.
+      this.transactions.forEach(tx => {
+        tx.selected = selectedIds.has(tx.id);
+      });
+
+      this.pendingSingleSelection = null;
+      this.pairedSingleSelections.clear();
+      this.singleTableSelectionInstruction = "";
+
+      this.model.transactionIds = rows.map(row => row.id);
+      this.model.transactions = this.model.transactionIds.join(", ");
+      this.updateManualManyToManyNetAmount(rows);
+      return;
+    }
+
     const selectedIds = new Set(rows.map(row => row.id));
     const currentlySelected = this.transactions.filter(tx => selectedIds.has(tx.id));
     this.transactions = this.transactions.map(tx => ({
@@ -552,6 +677,47 @@ export class InitiateReconComponent {
 
   private normalizeSource(source: any): string {
     return String(source ?? "").trim().toUpperCase();
+  }
+
+  isManyToManyManualEnabled(): boolean {
+    const selectedModuleTypeId = this.step1Form?.value?.moduleTypeId;
+    if (!selectedModuleTypeId) {
+      return false;
+    }
+
+    const selectedModule = this.moduleTypes.find(m => m.id === selectedModuleTypeId);
+    return Boolean(selectedModule?.hasManyToManyManualMatching);
+  }
+
+  private updateManualManyToManyNetAmount(selectedRows: any[]): void {
+    this.manualManyToManyNetAmount = selectedRows.reduce((runningTotal, row) => {
+      const amount = this.getNumericValue(row?.tranAmount) ?? 0;
+      const type = String(row?.tranType ?? "").trim().toUpperCase();
+      if (type === "C") {
+        return runningTotal + amount;
+      }
+      if (type === "D") {
+        return runningTotal - amount;
+      }
+      return runningTotal;
+    }, 0);
+
+    const tolerance = this.getSelectedGlTolerance();
+    if (tolerance == null) {
+      this.manualManyToManyWithinTolerance = null;
+      return;
+    }
+
+    this.manualManyToManyWithinTolerance =
+      Math.abs(this.manualManyToManyNetAmount) <= Math.abs(tolerance);
+  }
+
+  private getSelectedGlTolerance(): number | null {
+    if (this.selectedGlTabId == null) {
+      return null;
+    }
+    const selectedTab = this.glTabs.find(tab => tab.id === this.selectedGlTabId);
+    return this.getNumericValue(selectedTab?.tolerance);
   }
 
   private getNumericValue(value: any): number | null {
@@ -632,8 +798,8 @@ export class InitiateReconComponent {
     ? value.toLowerCase() 
     : (value?.name || '').toLowerCase();
   
-  return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
-}
+    return this.moduleTypes.filter(m => m.name.toLowerCase().includes(filterValue));
+  }
 
   onModuleTypeSelected(event: any): void {
     const moduleType = event.option.value as LookupItem;
@@ -644,6 +810,6 @@ export class InitiateReconComponent {
     this.onLookupContextChanged();
   }
   displayModuleType = (item: LookupItem): string => {
-    return item?.name || '';
+    return item.name || '';
   }
 }

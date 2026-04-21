@@ -103,6 +103,35 @@
         </div>
 
         <div *ngIf="showInlineTransactions && model.action === 'MATCH'" class="mb-6">
+          <div *ngIf="isLoadingGlTabs" class="mb-3 text-sm text-blue-600">
+            Loading GL tabs...
+          </div>
+
+          <div *ngIf="!isLoadingGlTabs && glTabs.length > 1" class="mb-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              *ngFor="let glTab of glTabs"
+              (click)="onGlTabSelected(glTab.id)"
+              class="px-3 py-1.5 rounded-md border text-xs font-medium transition min-w-[160px] text-left"
+              [ngClass]="selectedGlTabId === glTab.id
+                ? 'bg-[#2A5CAA] text-white border-[#2A5CAA]'
+                : 'bg-white !text-[#2A5CAA] border-blue-200 hover:bg-blue-50'">
+              {{ glTab.label || glTab.glNumber || glTab.glName || ('GL ' + glTab.id) }}
+            </button>
+          </div>
+
+          <div *ngIf="isManyToManyManualEnabled()"
+            class="mb-3 flex items-center justify-between text-sm text-gray-600">
+            <span>List of transactions available for matching</span>
+            <span
+              class="font-semibold"
+              [ngClass]="manualManyToManyWithinTolerance === null
+                ? 'text-[#2A5CAA]'
+                : (manualManyToManyWithinTolerance ? 'text-green-600' : 'text-red-600')">
+              C - D: {{ manualManyToManyNetAmount | number:'1.2-2' }}
+            </span>
+          </div>
+
           <div *ngIf="singleTableSelectionInstruction"
             class="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
             {{ singleTableSelectionInstruction }}
@@ -112,7 +141,7 @@
             #transactionsTable
             [pageTitle]="''"
             [pageSubtitle]="'Select matching source and destination records below'"
-            [TableSubtitle]="'List of transactions available for matching'"
+            [TableSubtitle]="isManyToManyManualEnabled() ? '' : 'List of transactions available for matching'"
             [showAddButton]="false"
             [showExcel]="false"
             [showPdf]="false"
