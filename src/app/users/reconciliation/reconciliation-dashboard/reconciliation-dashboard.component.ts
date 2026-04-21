@@ -1305,6 +1305,7 @@ private openFileMissingDialog(responseBody: any): void {
         .set("moduleTypeId", this.selectedModuleTypeId)
 
       params = this.appendSessionParam(params);
+      params = this.appendglMaintenanceId(params);
       console.log("Parameters for Excel report generation:", params);
       this.reconService.generateSummaryExcelReport(params).subscribe({
         next: (res) => {
@@ -1315,7 +1316,13 @@ private openFileMissingDialog(responseBody: any): void {
           });
           const url = window.URL.createObjectURL(blob);
           a.href = url;
-          a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+
+          //Include GL Name if in GL Recon View
+          if (this.isGlReconView){
+            a.download = `${this.getSelectedModuleName()}_${this.pendingViewState.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+          }else {
+            a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+          }
           a.click();
           window.URL.revokeObjectURL(url);
           this.isLoading = false;
