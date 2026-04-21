@@ -1561,7 +1561,7 @@ private openFileMissingDialog(responseBody: any): void {
       .fetchModules(params, true)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true && module.processType === 'RECONCILIATION')
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
