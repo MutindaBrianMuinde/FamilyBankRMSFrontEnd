@@ -17,6 +17,8 @@
       (add)="addParticipant()"
       (search)="onSearchParticipants($event)"
       [pageSize]="10"
+      [totalDataCount]="totalElements"
+      (paginationChange)="onPageChange($event)"
       [isLoading]="isLoading"
       [serverSideSearch]="true">
 

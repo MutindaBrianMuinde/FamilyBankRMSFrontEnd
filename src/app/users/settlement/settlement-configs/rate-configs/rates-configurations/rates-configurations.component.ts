@@ -49,7 +49,7 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
   rateConfigs: any[] = [];
 
   page = 0;
-  size = 10;
+  size = 1000;
   sortBy = "id";
   direction = "desc";
   totalItems = 0;
@@ -169,6 +169,12 @@ export class RatesConfigurationsComponent implements OnInit, OnDestroy {
 
 
   refresh(): void {
+    this.getRateConfigs();
+  }
+
+  onPageChange(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;
     this.getRateConfigs();
   }
 

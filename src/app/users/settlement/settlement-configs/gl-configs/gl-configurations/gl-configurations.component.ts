@@ -107,8 +107,9 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 100;
+  pageSize = 10;
   sortField = "id";
+  totalElements = 0;
   sortBy = "id";
   sortDirection = "desc";
 
@@ -165,7 +166,11 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
       this.configService.getSettlementGlConfigsByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
 
-    requests[0].subscribe(res => { this.activeConfigs = res.result?.data || res.content || []; this.updateFilteredConfigs(); });
+    requests[0].subscribe(res => { 
+      this.activeConfigs = res.result?.data || res.content || []; 
+      this.totalElements =res?.result?.totalElements ?? res?.result?.totalItems ?? this.activeConfigs.length;
+      this.updateFilteredConfigs(); 
+    });
     requests[1].subscribe(res => { this.pendingConfigs = res.result?.data || res.content || []; this.updateFilteredConfigs(); });
     requests[2].subscribe(res => { this.rejectedConfigs = res.result?.data || res.content || []; this.updateFilteredConfigs(); this.isLoading = false; });
   }
@@ -280,8 +285,8 @@ export class GlConfigurationsComponent implements OnInit, AfterViewInit, OnDestr
     this.router.navigate(['/admin/configurations/settlement/gl-configs/add']);
   }
 
-  onPageChange(event: any): void {
-    this.currentPage = event.pageIndex;
+  onPageChange(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
     this.loadAllConfigs();
   }
