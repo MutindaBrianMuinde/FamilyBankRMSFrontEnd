@@ -53,8 +53,9 @@
           <app-dynamic-tables-inbuilt-search [pageTitle]="'Access Policies'"
             [TableSubtitle] [TableSubtitle]="'List of all access policies'" [columns]="accessPoliciesTableColumns"
             (selectionChange)="handleAccessPolicySelection($event)" [data]="filteredAccessPolicies" [actions]="[]" [selectedData]="selectedPolicies"
-            [showSearch]="true" (search)="searchAccessPolicies($event)" [buttons]="[]" [showExcel]="false"
-            [showPdf]="false" [showAddButton]="false"></app-dynamic-tables-inbuilt-search>
+            [showSearch]="true" (search)="searchAccessPolicies($event)" [buttons]="[]" [showExcel]="false" [isLoading]="isLoading"
+            [showPdf]="false" [showAddButton]="false" [pageSize]="10" [totalDataCount]="totalItems" (paginationChange)="onPageChange($event)">
+          </app-dynamic-tables-inbuilt-search>
         </div>
 
         <div class="flex justify-end gap-4 pt-4">

@@ -92,7 +92,7 @@ export class DynamicTablesInbuiltSearchComponent {
 
 
   pageIndex = 0;
-  pageSize = 10;
+  @Input() pageSize = 10;
 
   @Output() rowClick = new EventEmitter<any>();
 

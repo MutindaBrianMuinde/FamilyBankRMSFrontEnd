@@ -52,7 +52,8 @@ export class AddRoleComponent extends BaseComponent implements OnInit {
   filteredAccessPolicies: any[]=[]
     //Pagination & Sorting
   page: number = 0;
-  size: number = 10;
+  size: number = 100;
+  totalItems: number = 0;
   direction: string = 'asc';
   sortBy: string = 'id';
 
@@ -98,6 +99,7 @@ ngOnInit() {
     this.accessPolicyService.searchAccessPolicies(params).subscribe({
       next: (response: any) => {
         this.accessPolicies = response.result?.content || [];
+        this.totalItems = response.result?.totalElements || 0;
         this.remapAccessPolicies();
         this.isLoading = false;
       },
@@ -122,6 +124,11 @@ ngOnInit() {
     console.log("this.filteredAccessPolicies", this.filteredAccessPolicies);
   }
   
+  onPageChange(event: { pageNumber: number; pageSize: number }): void {
+    this.page = event.pageNumber;
+    this.size = event.pageSize;
+    this.searchAccessPolicies();
+  }
 
   handleAccessPolicySelection(selectedPolicies: Set<string>) {
     if (selectedPolicies) {
@@ -131,21 +138,21 @@ ngOnInit() {
     }
   }
 
-loadRole(id: string) {
-  this.roleService.getRoleById(id, true).subscribe({
-    next: (response: any) => {
-      this.rolesData = response?.role
-      this.selectedPolicies = (this.rolesData?.policyDetails || []).map((policy: any) => policy.id).map(String)
-      this.roleForm.get('roleName')?.setValue(this.rolesData?.name);
-      this.roleForm.get('roleDescription')?.setValue(this.rolesData?.description);
-      this.roleForm.get('policyIds')?.setValue(this.selectedPolicies);
-    },
-    error: (err) => {
-      this.notificationAPI.alertError(err.error?.message || 'Failed to load role');
-      this.router.navigate(['/admin/roles/view']);
-    }
-  });
-}
+  loadRole(id: string) {
+    this.roleService.getRoleById(id, true).subscribe({
+      next: (response: any) => {
+        this.rolesData = response?.role
+        this.selectedPolicies = (this.rolesData?.policyDetails || []).map((policy: any) => policy.id).map(String)
+        this.roleForm.get('roleName')?.setValue(this.rolesData?.name);
+        this.roleForm.get('roleDescription')?.setValue(this.rolesData?.description);
+        this.roleForm.get('policyIds')?.setValue(this.selectedPolicies);
+      },
+      error: (err) => {
+        this.notificationAPI.alertError(err.error?.message || 'Failed to load role');
+        this.router.navigate(['/admin/roles/view']);
+      }
+    });
+  }
 
 
   onSubmit() {``
