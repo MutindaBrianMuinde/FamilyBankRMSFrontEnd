@@ -527,6 +527,11 @@ export class ServiceService {
     return this._http.get<any>(API_URL, { params });
   }
 
+  fetchManualMatchBatchTransactions(batchId: string): Observable<any> {
+    const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/batch/${batchId}`;
+    return this._http.get<any>(API_URL);
+  }
+
   fetchActiveManualRequests(page = 0, size = 200): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/by-status`;
 
@@ -550,10 +555,14 @@ export class ServiceService {
   }
 
   approveManualRequest(requestId: number): Observable<any> {
+    return this.approveManualRequests([requestId]);
+  }
+
+  approveManualRequests(transactionIds: number[]): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/review`;
 
     const payload = {
-      transactionIds: [requestId],
+      transactionIds,
       decision: 'APPROVED',
       comments: ''
     };
@@ -562,10 +571,14 @@ export class ServiceService {
   }
 
   rejectManualRequest(requestId: number, reason: string): Observable<any> {
+    return this.rejectManualRequests([requestId], reason);
+  }
+
+  rejectManualRequests(transactionIds: number[], reason: string): Observable<any> {
     const API_URL = `${environment.baseUrl}/api/v1/manual-execution/manual-match/review`;
 
     const payload = {
-      transactionIds: [requestId],
+      transactionIds,
       decision: 'REJECTED',
       comments: reason
     };

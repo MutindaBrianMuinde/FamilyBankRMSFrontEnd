@@ -8,19 +8,19 @@ export interface MakerCheckerData {
   title: string;
   subtitle: string;
   requestId: number;
+  batchId?: string;
   preSelectedAction: 'APPROVED' | 'REJECTED';
   onConfirm: (decision: 'APPROVED' | 'REJECTED', reason?: string) => void;
 }
 
-interface TransactionPair {
-  leftRrn: string;
-  leftTranParticular: string;
-  leftTranType: string;
-  leftTranAmount: string;
-  rightRrn: string;
-  rightTranParticular: string;
-  rightTranType: string;
-  rightTranAmount: string;
+interface BatchTransaction {
+  id: number;
+  rrn: string;
+  source: string;
+  tranType: string;
+  tranAmount: string | number;
+  tranParticular: string;
+  status: string;
 }
 
 @Component({
@@ -32,7 +32,8 @@ interface TransactionPair {
 export class ManualMatchingMakerCheckerComponent implements OnInit {
   form: FormGroup;
   decision: 'APPROVED' | 'REJECTED';
-  pair: TransactionPair | null = null;
+  transactions: BatchTransaction[] = [];
+  selectedTransactionIds = new Set<number>();
   isLoading = false;
   title: string;
   subtitle?: string;
@@ -61,24 +62,15 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
 
   loadTransactions() {
     this.isLoading = true;
-    this.reconService.fetchPendingManualExecutions(0, 200).subscribe({
+    if (!this.data.batchId) {
+      this.isLoading = false;
+      return;
+    }
+
+    this.reconService.fetchManualMatchBatchTransactions(this.data.batchId).subscribe({
       next: (res) => {
-        const allRequests = res.entity?.content || [];
-        const request = allRequests.find(r => r.id === this.data.requestId);
-
-        if (request) {
-          this.pair = {
-            leftRrn: request.leftRrn,
-            leftTranParticular: request.leftTranParticular,
-            leftTranType: request.leftTranType,
-            leftTranAmount: request.leftTranAmount,
-            rightRrn: request.rightRrn,
-            rightTranParticular: request.rightTranParticular,
-            rightTranType: request.rightTranType,
-            rightTranAmount: request.rightTranAmount
-          };
-        }
-
+        this.transactions = res?.entity || [];
+        this.selectedTransactionIds = new Set(this.transactions.map(tx => Number(tx.id)));
         this.isLoading = false;
       },
       error: (err) => {
@@ -88,13 +80,43 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
     });
   }
 
+  isSelected(id: number): boolean {
+    return this.selectedTransactionIds.has(Number(id));
+  }
+
+  toggleSelection(transactionId: number): void {
+    const id = Number(transactionId);
+    if (this.selectedTransactionIds.has(id)) {
+      this.selectedTransactionIds.delete(id);
+    } else {
+      this.selectedTransactionIds.add(id);
+    }
+  }
+
+  toggleSelectAll(checked: boolean): void {
+    if (checked) {
+      this.selectedTransactionIds = new Set(this.transactions.map(tx => Number(tx.id)));
+      return;
+    }
+    this.selectedTransactionIds.clear();
+  }
+
+  get allSelected(): boolean {
+    return this.transactions.length > 0 && this.selectedTransactionIds.size === this.transactions.length;
+  }
+
   onConfirm() {
-    if (!this.pair) return;
+    if (!this.transactions.length) return;
+    const selectedIds = Array.from(this.selectedTransactionIds.values());
+    if (selectedIds.length === 0) {
+      this.notificationService.alertError('Select at least one transaction');
+      return;
+    }
 
     this.isLoading = true;
 
     if (this.decision === 'APPROVED') {
-      this.reconService.approveManualRequest(this.data.requestId).subscribe({
+      this.reconService.approveManualRequests(selectedIds).subscribe({
         next: (res) => {
           this.isLoading = false;
           this.notificationService.alertSuccess('Request approved successfully');
@@ -115,7 +137,7 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
 
       const reason = this.form.value.reason;
 
-      this.reconService.rejectManualRequest(this.data.requestId, reason).subscribe({
+      this.reconService.rejectManualRequests(selectedIds, reason).subscribe({
         next: (res) => {
           this.isLoading = false;
           this.notificationService.alertSuccess('Request rejected successfully');
@@ -130,12 +152,12 @@ export class ManualMatchingMakerCheckerComponent implements OnInit {
     }
   }
   approve() {
-    if (!this.pair) return;
+    if (!this.transactions.length) return;
     this.data.onConfirm('APPROVED');
   }
 
   reject() {
-    if (!this.pair) return;
+    if (!this.transactions.length) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

@@ -43,6 +43,7 @@ import { ColumnPreferenceModalComponent } from './reconciliation/column-preferen
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { ManualMatchingMakerCheckerComponent } from "./manual-triggers/manual-matching-maker-checker/manual-matching-maker-checker.component";
 import { ViewTransactionComponent } from './manual-triggers/view-transaction/view-transaction.component';
+import { RejectReasonDialogComponent } from './manual-triggers/view-transaction/reject-reason-dialog.component';
 import { TransactionProfileComponent } from './reconciliation/transaction-profile/transaction-profile.component';
 import { EngineContextComponent } from "./engine/engine-context/engine-context.component";
 import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
@@ -68,6 +69,7 @@ import { VarianceProfileComponent } from './reconciliation/variance-profile/vari
     GlReconAnalyticsComponent,
     ManualMatchingMakerCheckerComponent,
     ViewTransactionComponent,
+    RejectReasonDialogComponent,
     TransactionProfileComponent,
     ViewEngineContextComponent,
     VarianceProfileComponent

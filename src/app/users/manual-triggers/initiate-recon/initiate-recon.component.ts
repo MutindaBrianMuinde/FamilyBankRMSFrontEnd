@@ -65,7 +65,6 @@ export class InitiateReconComponent {
   singleTableColumns = [
     { label: "Select", field: "select", type: "checkbox" },
     { label: "#", field: "index", width: "5ch" },
-    { label: "ID", field: "id", width: "8ch" },
     { label: "Source", field: "source", width: "10ch" },
     { label: "RRN", field: "rrn", width: "12ch" },
     { label: "Type", field: "tranType", width: "10ch" },
@@ -219,19 +218,24 @@ export class InitiateReconComponent {
       this.notificationService.alertError('No transactions selected');
       return;
     }
-    const transactionPairs = [];
-    for (let i = 0; i < this.model.transactionIds.length; i += 2) {
-      transactionPairs.push({
-        leftTransactionId: this.model.transactionIds[i],
-        rightTransactionId: this.model.transactionIds[i + 1],
-      });
-    }
-
-    const payload = {
-      transactionPairs,
+    const isManualManyToMany = this.isManyToManyManualEnabled();
+    const payload: any = {
       reason: this.model.reason || 'Manual match',
       manualMatchAction: this.model.action,
     };
+
+    if (isManualManyToMany) {
+      payload.transactionIds = [...this.model.transactionIds];
+    } else {
+      const transactionPairs = [];
+      for (let i = 0; i < this.model.transactionIds.length; i += 2) {
+        transactionPairs.push({
+          leftTransactionId: this.model.transactionIds[i],
+          rightTransactionId: this.model.transactionIds[i + 1],
+        });
+      }
+      payload.transactionPairs = transactionPairs;
+    }
 
     this.loading = true;
     this.reconService.manualMatch(payload).subscribe({
