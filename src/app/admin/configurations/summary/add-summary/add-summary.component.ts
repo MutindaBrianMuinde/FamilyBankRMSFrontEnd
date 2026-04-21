@@ -131,7 +131,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'Recon Date', value: 'reconDate' },
         { label: 'GL Number', value: 'glNumber' },
         { label: 'GL Name', value: 'glName' },
-        { label: 'Module Name', value: 'moduleName' }
+        { label: 'Module Name', value: 'moduleName' },
+        { label: 'Statement Account', value: 'statementAccount' },
+        { label: 'Currency', value: 'transactionCurrency' }
     ];
 
     availableStatusColumnOptions: Array<{ field: string; label: string }> = [
