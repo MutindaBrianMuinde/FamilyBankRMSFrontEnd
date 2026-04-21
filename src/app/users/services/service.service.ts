@@ -487,6 +487,10 @@ export class ServiceService {
     });
   }
 
+  getActiveGlMaintenanceByModuleType(moduleTypeId: number): Observable<any> {
+    return this._http.get(`${environment.baseUrl}/api/v1/gl-maintenance/module-type/${moduleTypeId}`);
+  }
+
   manualMatch(body: {
     transactionPairs: { leftTransactionId: number; rightTransactionId: number }[];
     reason: string;
