@@ -49,7 +49,7 @@ interface CalculationStep {
     computed_name: string;
 }
 
-type WorksheetCellKind = 'empty' | 'source' | 'formula';
+type WorksheetCellKind = 'empty' | 'source' | 'formula' | 'section';
 
 interface WorksheetCell {
     address: string;
@@ -72,6 +72,12 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     mode: 'add' | 'edit' | 'view' = 'add';
     summaryId: number | null = null;
     moduleTypes: any[] = [];
+    allGlMaintenances: any[] = [];
+    moduleGlOptions: any[] = [];
+    showSummaryScopeSelector: boolean = false;
+    allModuleGlSelected: boolean = false;
+    moduleTypesLoading: boolean = false;
+    glsLoading: boolean = false;
 
     // Forms
     step1Form: FormGroup;
@@ -96,6 +102,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     selectedCellAddress: string = 'A1';
     selectedCellFormula: string = '';
     selectedCellOutputName: string = '';
+    selectedWorksheetCellKind: WorksheetCellKind = 'empty';
+    selectedWorksheetCellSource: string = '';
+    showWorksheetTips: boolean = false;
 
     // UI Helpers
     isLoading: boolean = false;
@@ -115,6 +124,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     selectedSummaryDisplayColumnLabel: string = '';
     summaryDisplayColumnSearch: string = '';
     selectedSummaryDisplayColumnTemplate: string = '';
+    headerRows: Array<{ label: string; type: string; value?: string; field?: string; template?: string }> = [];
+    headerForm: FormGroup;
+    headerOrientation: 'HORIZONTAL' | 'VERTICAL' = 'HORIZONTAL';
+    headerFieldOptions: Array<{ label: string; value: string }> = [
+        { label: 'Recon Date', value: 'reconDate' },
+        { label: 'GL Number', value: 'glNumber' },
+        { label: 'GL Name', value: 'glName' },
+        { label: 'Module Name', value: 'moduleName' }
+    ];
 
     availableStatusColumnOptions: Array<{ field: string; label: string }> = [
         { field: 'reconDate', label: 'Date' },
@@ -162,7 +180,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         { label: 'Status Name', field: 'statusName' },
         { label: 'From', field: 'from' },
         { label: 'Include Pending', field: 'includePendingLabel' },
-        { label: 'Include Charges', field: 'includeChargesLabel' }
+        { label: 'Include Charges', field: 'includeChargesLabel' },
+        { label: 'Split Credits/Debits', field: 'splitCreditsDebitsLabel' }
     ];
     statusActions = [
         { label: 'Edit', icon: 'edit', onClick: (row: any) => this.editStatus(row) },
@@ -186,7 +205,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.selectedGroupId = this.draftExpression.id;
 
         this.step1Form = this.fb.group({
-            moduleTypeId: ['', Validators.required]
+            moduleTypeId: ['', Validators.required],
+            summaryScope: ['GENERAL'],
+            glMaintenanceId: [null],
+            glMaintenanceIds: [[]]
         });
 
         this.balanceForm = this.fb.group({
@@ -200,11 +222,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: ['', Validators.required],
             from: ['', Validators.required],
             includePending: [false],
-            includeCharges: [false]
+            includeCharges: [false],
+            splitCreditsDebits: [false]
         });
 
         this.calculationForm = this.fb.group({
             computed_name: ['', Validators.required]
+        });
+
+        this.headerForm = this.fb.group({
+            label: ['', Validators.required],
+            type: ['text', Validators.required],
+            value: [''],
+            field: [''],
+            template: ['']
         });
 
         this.resetSummaryDisplayColumns();
@@ -316,6 +347,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     ngOnInit(): void {
         this.loadModuleTypes();
+        this.loadGlMaintenances();
         this.route.params.subscribe(params => {
             if (params['id']) {
                 this.summaryId = +params['id'];
@@ -334,11 +366,31 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             .subscribe(id => {
                 if (id) {
                     this.loadStatuses(id);
+                    this.updateModuleGlOptions(Number(id));
                 } else {
                     this.availableStatuses = [];
+                    this.moduleGlOptions = [];
+                    this.showSummaryScopeSelector = false;
+                    this.step1Form.patchValue({ summaryScope: 'GENERAL', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
                 }
                 this.saveDraft();
             });
+
+        this.step1Form.get('summaryScope')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(scope => {
+                if (scope !== 'PER_GL') {
+                    this.step1Form.patchValue({ glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
+                    this.allModuleGlSelected = false;
+                } else if (this.moduleGlOptions.length > 0 && (this.step1Form.get('glMaintenanceIds')?.value || []).length === 0) {
+                    this.step1Form.patchValue({ glMaintenanceIds: [this.moduleGlOptions[0].id] }, { emitEvent: false });
+                }
+                this.saveDraft();
+            });
+
+        this.step1Form.get('glMaintenanceIds')?.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(() => this.onGlSelectionChange());
 
         this.balanceForm.get('type')?.valueChanges
             .pipe(takeUntil(this.destroy$))
@@ -373,10 +425,89 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     loadModuleTypes(): void {
+        this.moduleTypesLoading = true;
         this.matchingService.getAllModuleTypes(0, 1000, "id", "asc").subscribe({
-            next: (types) => this.moduleTypes = types,
-            error: () => this.notificationService.alertError('Failed to load module types')
+            next: (types) => {
+                this.moduleTypes = types;
+                const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
+                if (moduleTypeId) {
+                    this.updateModuleGlOptions(Number(moduleTypeId));
+                }
+                this.moduleTypesLoading = false;
+            },
+            error: () => {
+                this.moduleTypesLoading = false;
+                this.notificationService.alertError('Failed to load module types');
+            }
         });
+    }
+
+    loadGlMaintenances(): void {
+        this.glsLoading = true;
+        this.matchingService.getAllGlMaintenances(0, 2000, "id", "asc").subscribe({
+            next: (gls) => {
+                this.allGlMaintenances = gls || [];
+                const moduleTypeId = this.step1Form.get('moduleTypeId')?.value;
+                if (moduleTypeId) {
+                    this.updateModuleGlOptions(Number(moduleTypeId));
+                }
+                this.glsLoading = false;
+            },
+            error: () => {
+                this.glsLoading = false;
+                this.notificationService.alertError('Failed to load GL accounts');
+            }
+        });
+    }
+
+    private updateModuleGlOptions(moduleTypeId: number): void {
+        const moduleType = this.moduleTypes.find((type) => Number(type.id) === Number(moduleTypeId));
+        const moduleGlIds = Array.isArray(moduleType?.glMaintenances)
+            ? moduleType.glMaintenances.map((gl: any) => Number(gl?.id ?? gl))
+            : [];
+
+        const activeGlOptions = moduleGlIds.length > 0
+            ? this.allGlMaintenances.filter((gl) => moduleGlIds.includes(Number(gl.id)) && gl.status)
+            : this.allGlMaintenances.filter((gl) => gl.status);
+
+        this.moduleGlOptions = activeGlOptions;
+        const currentScope = this.step1Form.get('summaryScope')?.value || 'GENERAL';
+        this.showSummaryScopeSelector = activeGlOptions.length > 1
+            || (this.mode !== 'add' && currentScope === 'PER_GL');
+        this.syncSelectAllState();
+
+        if (!this.showSummaryScopeSelector) {
+            this.step1Form.patchValue({ summaryScope: 'GENERAL', glMaintenanceId: null, glMaintenanceIds: [] }, { emitEvent: false });
+            return;
+        }
+
+        if (currentScope === 'PER_GL' && (this.step1Form.get('glMaintenanceIds')?.value || []).length === 0) {
+            const fallbackGl = activeGlOptions[0];
+            if (fallbackGl) {
+                this.step1Form.patchValue({ glMaintenanceIds: [fallbackGl.id] }, { emitEvent: false });
+            }
+        }
+    }
+
+    toggleSelectAllGl(): void {
+        if (this.allModuleGlSelected) {
+            this.step1Form.patchValue({ glMaintenanceIds: [] });
+        } else {
+            const allIds = this.moduleGlOptions.map((gl) => gl.id);
+            this.step1Form.patchValue({ glMaintenanceIds: allIds });
+        }
+        this.syncSelectAllState();
+    }
+
+    onGlSelectionChange(): void {
+        this.syncSelectAllState();
+        this.saveDraft();
+    }
+
+    private syncSelectAllState(): void {
+        const selected = this.step1Form.get('glMaintenanceIds')?.value || [];
+        this.allModuleGlSelected = this.moduleGlOptions.length > 0
+            && selected.length === this.moduleGlOptions.length;
     }
 
     loadStatuses(moduleTypeId: number): void {
@@ -390,8 +521,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.isLoading = true;
         this.summaryService.getById(id).subscribe({
             next: (data) => {
-                this.step1Form.patchValue({ moduleTypeId: data.moduleTypeId });
-                if (data.moduleTypeId) this.loadStatuses(data.moduleTypeId);
+                this.step1Form.patchValue({
+                    moduleTypeId: data.moduleTypeId,
+                    summaryScope: data.summaryScope || 'GENERAL',
+                    glMaintenanceId: data.glMaintenanceId ?? null,
+                    glMaintenanceIds: data.glMaintenanceIds ?? []
+                });
+                if (data.moduleTypeId) {
+                    this.loadStatuses(data.moduleTypeId);
+                    this.updateModuleGlOptions(Number(data.moduleTypeId));
+                }
 
                 // Map backend data to frontend lists
                 if (data.balances) {
@@ -465,6 +604,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     }
                 }
 
+                if (data.headerConfig) {
+                    this.headerRows = Array.isArray(data.headerConfig) ? data.headerConfig : [];
+                }
+                if (data.headerOrientation) {
+                    this.headerOrientation = data.headerOrientation === 'VERTICAL' ? 'VERTICAL' : 'HORIZONTAL';
+                }
+
                 this.isLoading = false;
                 this.updateAvailableSources();
             },
@@ -488,6 +634,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const draft = {
             step1: this.step1Form.value,
             summaryDisplayColumns: this.summaryDisplayColumns,
+            headerRows: this.headerRows,
+            headerOrientation: this.headerOrientation,
             balances: this.balances,
             statuses: this.statuses,
             calculations: this.calculations,
@@ -511,6 +659,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
                     this.loadStatuses(draft.step1.moduleTypeId);
                 }
                 this.summaryDisplayColumns = this.normalizeStatusDisplayColumns(draft.summaryDisplayColumns);
+                this.headerRows = draft.headerRows || [];
+                this.headerOrientation = draft.headerOrientation === 'VERTICAL' ? 'VERTICAL' : 'HORIZONTAL';
                 this.balances = (draft.balances || []).map((b: any) => this.withBalanceDisplay({
                     ...b,
                     from: b.from || b.obtainFrom || ''
@@ -543,27 +693,27 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     // --- Step Navigation (Aligned with Matching Config) ---
     changeStep(delta: number): void {
         const next = this.currentStep + delta;
-        if (next < 1 || next > 4) return;
+        if (next < 1 || next > 5) return;
 
         if (delta > 0) {
             if (this.currentStep === 1 && this.step1Form.invalid) return;
 
-            // Step 2: Balances Validation
-            if (this.currentStep === 2) {
+            // Step 3: Balances Validation
+            if (this.currentStep === 3) {
                 if (this.includeBalances && this.balances.length === 0) {
                     this.notificationService.alertError('Please add at least one balance or disable balances');
                     return;
                 }
             }
 
-            // Step 3: Statuses Validation
-            if (this.currentStep === 3) {
+            // Step 4: Statuses Validation
+            if (this.currentStep === 4) {
                 if (this.includeStatuses && this.statuses.length === 0) {
                     this.notificationService.alertError('Please add at least one status or disable statuses');
                     return;
                 }
 
-                // Check before entering Step 4: Must have at least one source
+                // Check before entering Step 5: Must have at least one source
                 const hasBalances = this.includeBalances && this.balances.length > 0;
                 const hasStatuses = this.includeStatuses && this.statuses.length > 0;
 
@@ -574,7 +724,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             }
         }
 
-        if (next === 4) {
+        if (next === 5) {
             this.updateAvailableSources();
         }
 
@@ -672,6 +822,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s.from === val.from &&
             !!s.includePending === !!val.includePending &&
             !!s.includeCharges === !!val.includeCharges &&
+            !!s.splitCreditsDebits === !!val.splitCreditsDebits &&
             (!canUpdateExisting || idx !== this.editedStatusIndex)
         );
 
@@ -685,7 +836,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             ...val,
             statusName: selected ? selected.statusName : 'Unknown',
             includePendingLabel: val.includePending ? 'Yes' : 'No',
-            includeChargesLabel: val.includeCharges ? 'Yes' : 'No'
+            includeChargesLabel: val.includeCharges ? 'Yes' : 'No',
+            splitCreditsDebitsLabel: val.splitCreditsDebits ? 'Yes' : 'No'
         };
 
         if (canUpdateExisting) {
@@ -696,7 +848,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         } else {
             this.statuses = [...this.statuses, item];
         }
-        this.statusForm.reset({ statusId: '', from: '', includePending: false, includeCharges: false });
+        this.statusForm.reset({ statusId: '', from: '', includePending: false, includeCharges: false, splitCreditsDebits: false });
         this.saveDraft();
     }
 
@@ -710,7 +862,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             statusId: item?.statusId ?? '',
             from: this.normalizeEnumValue(item?.from || item?.obtainFrom),
             includePending: !!item?.includePending,
-            includeCharges: !!item?.includeCharges
+            includeCharges: !!item?.includeCharges,
+            splitCreditsDebits: !!item?.splitCreditsDebits
         });
     }
 
@@ -737,7 +890,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             this.availableSources.push(this.getBalanceSourceKey(b));
         });
         this.statuses.forEach(s => {
-            this.availableSources.push(this.getStatusSourceKey(s));
+            this.availableSources.push(...this.getStatusSourceKeys(s));
         });
         this.calculations.forEach(c => {
             if (!c.computed_name) {
@@ -752,6 +905,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         });
     }
 
+    get transactionSectionSources(): string[] {
+        if (!this.statuses || this.statuses.length === 0) {
+            return [];
+        }
+        return this.statuses.flatMap((s) => this.getStatusSourceKeys(s));
+    }
+
     addCalculation(): void {
         if (this.calculationBuilderMode === 'grouped') {
             this.saveGroupedCalculation();
@@ -760,11 +920,6 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.applySelectedCellOutputName();
         this.refreshCalculationsFromWorksheet();
-
-        if (!this.hasNamedOutputs()) {
-            this.notificationService.alertError('Assign at least one output name to a worksheet cell');
-            return;
-        }
 
         this.updateAvailableSources();
         this.calculations = [...this.calculations];
@@ -884,7 +1039,20 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     formatSource(source: string): string {
         if (!source) return '';
-        const sourceWithoutPrefix = source.replace(/^(balance|status)_/i, '');
+        const sourceWithoutPrefix = source
+            .replace(/^(balance|status)_/i, '')
+            .replace(/_split_credits_debits/ig, '');
+        const splitMatch = sourceWithoutPrefix.match(/^(.*)_(credit|debit)_(source|destination)$/i);
+        if (splitMatch) {
+            const baseName = (splitMatch[1] || '')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, l => l.toUpperCase())
+                .trim();
+            const creditDebit = (splitMatch[2] || '').toLowerCase();
+            const side = (splitMatch[3] || '').toLowerCase();
+            const label = `${creditDebit} ${baseName}`.replace(/\b\w/g, l => l.toUpperCase()).trim();
+            return baseName ? `${label} (${side})` : `${creditDebit} (${side})`;
+        }
         const sourceMatch = sourceWithoutPrefix.match(/^(.*)_(source|destination)$/i);
 
         if (sourceMatch) {
@@ -1010,27 +1178,53 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             return;
         }
 
-        this.applySelectedCellOutputName();
-        this.refreshCalculationsFromWorksheet();
-
-        if (this.calculations.length === 0) {
-            this.notificationService.alertError('At least one named worksheet output is required');
+        if (this.showSummaryScopeSelector && this.step1Form.value.summaryScope === 'PER_GL' && (this.step1Form.value.glMaintenanceIds || []).length === 0) {
+            this.notificationService.alertError('Select at least one GL account for per-GL summaries');
             return;
+        }
+
+        if (this.calculationBuilderMode === 'worksheet') {
+            this.applySelectedCellOutputName();
+            this.refreshCalculationsFromWorksheet();
+
+            if (!this.hasWorksheetContent()) {
+                this.notificationService.alertError('Add at least one worksheet item (section, value, or calculation)');
+                return;
+            }
+        } else {
+            if (this.calculations.length === 0) {
+                this.notificationService.alertError('At least one calculation is required');
+                return;
+            }
         }
 
         this.isLoading = true;
 
         const payload: any = {
             moduleTypeId: Number(this.step1Form.value.moduleTypeId),
-            summaryComputationTree: {
-                version: 2,
-                displayColumns: this.summaryDisplayColumns,
-                sheet: this.serializeWorksheet(),
-                calculations: this.serializeCalculations()
-            },
+            summaryScope: this.step1Form.value.summaryScope || 'GENERAL',
+            glMaintenanceId: null,
+            glMaintenanceIds: this.step1Form.value.summaryScope === 'PER_GL'
+                ? (this.step1Form.value.glMaintenanceIds || []).map((id: any) => Number(id))
+                : [],
+            headerConfig: this.headerRows,
+            headerOrientation: this.headerOrientation,
+            submissionSource: this.calculationBuilderMode === 'worksheet' ? 'WORKSHEET' : 'BUILDER',
+            summaryComputationTree: this.calculationBuilderMode === 'worksheet'
+                ? {
+                    version: 2,
+                    displayColumns: this.summaryDisplayColumns,
+                    sheet: this.serializeWorksheet(),
+                    calculations: this.serializeCalculations()
+                }
+                : {
+                    version: 2,
+                    displayColumns: this.summaryDisplayColumns,
+                    calculations: this.serializeCalculations()
+                },
             customBalances: this.buildCustomBalancesPayload(),
             balances: this.balances.map(({ displayType, ...rest }) => rest),
-            statuses: this.statuses.map(({ includePendingLabel, includeChargesLabel, ...rest }) => rest)
+            statuses: this.statuses.map(({ includePendingLabel, includeChargesLabel, splitCreditsDebitsLabel, ...rest }) => rest)
         };
 
         if (this.mode === 'edit' && this.summaryId) {
@@ -1187,11 +1381,28 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
     }
 
     private getStatusSourceKey(status: any): string {
+        return this.getStatusSourceKeyWithSplit(status);
+    }
+
+    private getStatusSourceKeys(status: any): string[] {
+        if (!status?.splitCreditsDebits) {
+            return [this.getStatusSourceKeyWithSplit(status)];
+        }
+
+        return [
+            this.getStatusSourceKeyWithSplit(status, 'debit'),
+            this.getStatusSourceKeyWithSplit(status, 'credit')
+        ];
+    }
+
+    private getStatusSourceKeyWithSplit(status: any, creditDebit?: 'credit' | 'debit'): string {
         const statusName = (status?.statusName || '').toLowerCase().trim().replace(/\s+/g, '_');
         const from = (status?.from || '').toLowerCase();
         const pendingSegment = status?.includePending ? '_plus_pending' : '';
         const chargesSegment = status?.includeCharges ? '_plus_charges' : '';
-        return `status_${statusName}${pendingSegment}${chargesSegment}_${from}`;
+        const splitSegment = status?.splitCreditsDebits ? '_split_credits_debits' : '';
+        const creditDebitSegment = creditDebit ? `_${creditDebit}` : '';
+        return `status_${statusName}${pendingSegment}${chargesSegment}${splitSegment}${creditDebitSegment}_${from}`;
     }
 
     private normalizeStatuses(statuses: any[]): any[] {
@@ -1200,8 +1411,10 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             from: this.normalizeEnumValue(status?.from || status?.obtainFrom),
             includePending: !!status?.includePending,
             includeCharges: !!status?.includeCharges,
+            splitCreditsDebits: !!status?.splitCreditsDebits,
             includePendingLabel: status?.includePending ? 'Yes' : 'No',
-            includeChargesLabel: status?.includeCharges ? 'Yes' : 'No'
+            includeChargesLabel: status?.includeCharges ? 'Yes' : 'No',
+            splitCreditsDebitsLabel: status?.splitCreditsDebits ? 'Yes' : 'No'
         }));
     }
 
@@ -1241,6 +1454,43 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             template: type === 'template' ? template : ''
         }];
         this.resetSummaryDisplaySelection();
+        this.saveDraft();
+    }
+
+    addHeaderRow(): void {
+        if (this.headerForm.invalid) {
+            this.headerForm.markAllAsTouched();
+            return;
+        }
+
+        const formValue = this.headerForm.value;
+        const type = formValue.type;
+        const newRow: any = {
+            label: (formValue.label || '').trim(),
+            type
+        };
+
+        if (type === 'text') {
+            newRow.value = (formValue.value || '').trim();
+        } else if (type === 'field') {
+            newRow.field = formValue.field;
+        } else if (type === 'template') {
+            newRow.template = (formValue.template || '').trim();
+        }
+
+        if (!newRow.label || (type === 'text' && !newRow.value) || (type === 'field' && !newRow.field) || (type === 'template' && !newRow.template)) {
+            this.notificationService.alertError('Fill all required header fields');
+            return;
+        }
+
+        this.headerRows = [...this.headerRows, newRow];
+        this.headerForm.reset({ label: '', type: 'text', value: '', field: '', template: '' });
+        this.saveDraft();
+    }
+
+    removeHeaderRow(index: number): void {
+        this.headerRows.splice(index, 1);
+        this.headerRows = [...this.headerRows];
         this.saveDraft();
     }
 
@@ -1392,7 +1642,8 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             s?.statusId == row?.statusId &&
             s?.from === row?.from &&
             !!s?.includePending === !!row?.includePending &&
-            !!s?.includeCharges === !!row?.includeCharges
+            !!s?.includeCharges === !!row?.includeCharges &&
+            !!s?.splitCreditsDebits === !!row?.splitCreditsDebits
         );
     }
 
@@ -1814,6 +2065,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
             if (payload?.type === 'source' && payload.value) {
                 this.setCellSource(address, payload.value);
             }
+            if (payload?.type === 'section' && payload.value) {
+                this.setCellSection(address, payload.value);
+            }
         } catch (error) {
             console.error('Failed to parse worksheet drag payload', error);
         }
@@ -1831,6 +2085,16 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         delete cell.formula;
         this.selectCell(normalizedAddress);
         this.refreshCalculationsFromWorksheet();
+        this.saveDraft();
+    }
+
+    setCellSection(address: string, source: string): void {
+        const normalizedAddress = this.normalizeWorksheetAddress(address);
+        const cell = this.getWorksheetCell(normalizedAddress);
+        cell.kind = 'section';
+        cell.source = source;
+        delete cell.formula;
+        this.selectCell(normalizedAddress);
         this.saveDraft();
     }
 
@@ -1857,8 +2121,93 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         cell.kind = 'formula';
         cell.formula = formula;
         delete cell.source;
+        this.selectedWorksheetCellKind = 'formula';
         this.refreshCalculationsFromWorksheet();
         this.saveDraft();
+    }
+
+    applySelectedWorksheetCell(): void {
+        if (this.selectedWorksheetCellKind === 'formula') {
+            this.applyFormulaToSelectedCell();
+            return;
+        }
+
+        if (this.selectedWorksheetCellKind === 'section') {
+            if (!this.selectedWorksheetCellSource) {
+                this.notificationService.alertError('Select a section before applying.');
+                return;
+            }
+            this.setCellSection(this.selectedCellAddress, this.selectedWorksheetCellSource);
+            return;
+        }
+
+        if (this.selectedWorksheetCellKind === 'source') {
+            if (!this.selectedWorksheetCellSource) {
+                this.notificationService.alertError('Select a value before applying.');
+                return;
+            }
+            this.setCellSource(this.selectedCellAddress, this.selectedWorksheetCellSource);
+            return;
+        }
+
+        if (this.selectedWorksheetCellKind === 'empty') {
+            this.clearSelectedWorksheetCell();
+        }
+    }
+
+    onSelectedCellKindChange(kind: WorksheetCellKind): void {
+        this.selectedWorksheetCellKind = kind;
+        const address = this.selectedCellAddress;
+
+        if (kind === 'empty') {
+            this.clearSelectedWorksheetCell();
+            return;
+        }
+
+        if (kind === 'source') {
+            if (this.selectedWorksheetCellSource) {
+                this.setCellSource(address, this.selectedWorksheetCellSource);
+            } else {
+                const cell = this.getWorksheetCell(address);
+                cell.kind = 'source';
+                delete cell.formula;
+                this.saveDraft();
+            }
+            return;
+        }
+
+        if (kind === 'section') {
+            if (this.selectedWorksheetCellSource) {
+                this.setCellSection(address, this.selectedWorksheetCellSource);
+            } else {
+                const cell = this.getWorksheetCell(address);
+                cell.kind = 'section';
+                delete cell.formula;
+                this.saveDraft();
+            }
+            return;
+        }
+
+        if (kind === 'formula') {
+            const cell = this.getWorksheetCell(address);
+            cell.kind = 'formula';
+            delete cell.source;
+            this.saveDraft();
+        }
+    }
+
+    onSelectedCellSourceChange(source: string): void {
+        this.selectedWorksheetCellSource = source;
+        if (!source) return;
+
+        if (this.selectedWorksheetCellKind === 'section') {
+            this.setCellSection(this.selectedCellAddress, source);
+            return;
+        }
+
+        if (this.selectedWorksheetCellKind === 'source') {
+            this.setCellSource(this.selectedCellAddress, source);
+        }
     }
 
     clearSelectedWorksheetCell(): void {
@@ -1882,11 +2231,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         const cell = this.getWorksheetCell(normalizedAddress);
         if (this.extractWorksheetColumn(address) === 'A') {
             if (cell.outputName) return cell.outputName;
+            if (cell.kind === 'section' && cell.source) return this.formatSource(cell.source);
             if (cell.kind === 'source' && cell.source) return this.formatSource(cell.source);
             if (cell.kind === 'formula' && cell.formula) return this.selectedCellAddress === normalizedAddress ? cell.formula : 'Formula';
             return '';
         }
         if (this.extractWorksheetColumn(address) !== 'D') {
+            return '';
+        }
+        if (cell.kind === 'section') {
             return '';
         }
         if (cell.kind === 'source' && cell.source) {
@@ -1905,12 +2258,15 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.outputName || cell.kind === 'source' || (cell.kind === 'formula' && !!cell.formula)) {
             return '';
         }
+        if (cell.kind === 'section') {
+            return 'Transaction Section';
+        }
 
         if (this.extractWorksheetColumn(address) === 'A') {
             return 'Label';
         }
         if (this.extractWorksheetColumn(address) === 'D') {
-            return 'Drop value or add formula';
+            return 'Select value or add formula';
         }
         return '';
     }
@@ -1933,6 +2289,9 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (cell.kind === 'source') {
             return 'border-amber-200 bg-amber-50';
         }
+        if (cell.kind === 'section') {
+            return 'border-violet-200 bg-violet-50';
+        }
         return 'border-gray-200 bg-white';
     }
 
@@ -1945,25 +2304,46 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         return this.worksheetOutputCells.length > 0;
     }
 
+    hasWorksheetEntries(): boolean {
+        return this.hasWorksheetContent();
+    }
+
+    isSubmitDisabled(): boolean {
+        if (this.isLoading) {
+            return true;
+        }
+        if (this.calculationBuilderMode === 'worksheet') {
+            return !this.hasWorksheetEntries();
+        }
+        return this.calculations.length === 0;
+    }
+
     private hasWorksheetContent(): boolean {
         return Object.values(this.worksheetCells).some((cell) => cell.kind !== 'empty' || !!cell.outputName);
     }
 
     private initializeWorksheet(): void {
-        this.worksheetCells = {};
-        for (const row of this.worksheetRows) {
-            for (const column of this.worksheetColumns) {
-                const address = `${column}${row}`;
-                this.worksheetCells[address] = this.createEmptyWorksheetCell(address);
-            }
-        }
+        this.worksheetCells = this.createEmptyWorksheetCells();
         this.selectedCellAddress = 'D1';
         this.selectedCellFormula = '';
         this.selectedCellOutputName = '';
+        this.selectedWorksheetCellKind = 'empty';
+        this.selectedWorksheetCellSource = '';
     }
 
     private createEmptyWorksheetCell(address: string): WorksheetCell {
         return { address, kind: 'empty' };
+    }
+
+    private createEmptyWorksheetCells(): Record<string, WorksheetCell> {
+        const cells: Record<string, WorksheetCell> = {};
+        for (const row of this.worksheetRows) {
+            for (const column of this.worksheetColumns) {
+                const address = `${column}${row}`;
+                cells[address] = this.createEmptyWorksheetCell(address);
+            }
+        }
+        return cells;
     }
 
     private getWorksheetCell(address: string): WorksheetCell {
@@ -1973,10 +2353,13 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         return this.worksheetCells[address];
     }
 
+
     private syncSelectedCellEditor(): void {
         const cell = this.getWorksheetCell(this.selectedCellAddress);
         this.selectedCellFormula = cell.formula || '';
         this.selectedCellOutputName = cell.outputName || '';
+        this.selectedWorksheetCellKind = cell.kind || 'empty';
+        this.selectedWorksheetCellSource = cell.source || '';
         this.calculationForm.patchValue(
             { computed_name: cell.outputName || '' },
             { emitEvent: false }
@@ -2038,6 +2421,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
         this.syncSelectedCellEditor();
     }
+
 
     private buildWorksheetFromCalculations(): void {
         this.initializeWorksheet();
