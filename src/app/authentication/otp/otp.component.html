@@ -15,7 +15,7 @@
           Enter one time OTP to Login
         </p>
       </div>
-      <div *ngIf="hasAcceptedTerms">
+      <div>
         <form [formGroup]="otpForm" (ngSubmit)="validateOtp()" class="space-y-4">
           <input
             type="text"

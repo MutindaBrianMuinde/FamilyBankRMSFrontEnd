@@ -4,7 +4,8 @@
     <app-dynamic-tables [pageTitle]="'Rate-configurations'" [pageSubtitle]="'Manage system rate-configurations'"
       [TableSubtitle]="'List of all configured rate-configurations in the system.'" [addButtonLabel]="'Add Rate Config'"
       [showAddButton]="true" [buttonPermission]="permissionsReference.CREATE_RATES_CONFIG" searchPlaceholder="Search rate-configurations..." [columns]="columns" [data]="rateConfigs"
-      [actions]="actions" (add)="addRates()" [isLoading]="isLoading" [serverSideSearch]="true" (search)="onSearch($event)">
+      [actions]="actions" (add)="addRates()" [isLoading]="isLoading" [serverSideSearch]="true" (search)="onSearch($event)"
+      [pageSize]="10" [totalDataCount]="totalItems" (paginationChange)="onPageChange($event)">
     </app-dynamic-tables>
   </div>
 </section>

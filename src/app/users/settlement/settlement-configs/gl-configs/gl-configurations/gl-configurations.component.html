@@ -17,7 +17,9 @@
       [actions]="activeActions" 
       (add)="addConfig()" 
       (search)="onSearchConfigs($event)"
-      [pageSize]="10"    
+      [pageSize]="pageSize"    
+      [totalDataCount]="totalElements"
+      (paginationChange)="onPageChange($event)"
       [isLoading]="isLoading"
       [serverSideSearch]="true">
 

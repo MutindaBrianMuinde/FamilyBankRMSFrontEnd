@@ -1,1 +1,25 @@
-<p>view-participant works!</p>
+<app-view-details
+  *ngIf="!loading"
+  [headerTitle]="headerTitle"
+  [headerSubtitle]="headerSubtitle"
+  backButtonLabel="Back"
+  [backButtonClick]="back.bind(this)"
+
+  [entityName]="participant.name"
+  [entityStatus]="participant.status"
+  entityImage="assets/images/icons/active_icon.svg"
+
+  [leftColumnFields]="leftColumnFields"
+  [rightColumnFields]="rightColumnFields"
+  [entityActions]="entityActions"
+
+  [tabs]="tabs">
+</app-view-details>
+
+<!-- Loading State -->
+<div *ngIf="loading" class="flex items-center justify-center min-h-screen">
+  <div class="text-center">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2A5CAA] mx-auto"></div>
+    <p class="mt-4 text-gray-600">Loading participant details...</p>
+  </div>
+</div>

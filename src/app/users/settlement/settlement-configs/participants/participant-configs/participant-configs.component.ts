@@ -1,6 +1,6 @@
 import { SelectionModel } from '@angular/cdk/collections';
 import { Subject, Observable, of } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap, finalize, takeUntil } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, switchMap, finalize, takeUntil, tap } from 'rxjs/operators';
 import {
   Component,
   OnInit,
@@ -185,7 +185,8 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
   isLoading = true;
 
   currentPage = 0;
-  pageSize = 100;
+  pageSize = 10;
+  totalElements = 0;
   sortField = 'id';
   sortBy = 'id';
   sortDirection = 'desc';
@@ -228,18 +229,34 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
       this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
     ];
 
-    requests[0].subscribe(res => {
-      this.approvedParticipants = this.mapWithIndex(res?.data || res?.content || res || []);
+    requests[0].pipe(
+      finalize(() => {
+        this.isLoading = false;
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe(res => {
+      this.approvedParticipants = this.mapWithIndex(res?.result?.data || res?.content || res || []);
+      this.totalElements = res?.result?.totalElements ?? res?.result?.totalItems ?? this.approvedParticipants.length;
       this.updateFilteredParticipants();
     });
 
-    requests[1].subscribe(res => {
+    requests[1].pipe(
+      finalize(() => {
+        this.isLoading = false;
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe(res => {
       this.pendingParticipants = this.mapWithIndex(res?.data || res?.content || res || []);
       this.updateFilteredParticipants();
     });
 
-    requests[2].subscribe(res => {
-      this.rejectedParticipants = this.mapWithIndex(res?.data || res?.content || res || []);
+    requests[2].pipe(
+      finalize(() => {
+        this.isLoading = false;
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe(res => {
+      this.rejectedParticipants = this.mapWithIndex(res?.result?.data || res?.content || res || []);
       this.updateFilteredParticipants();
       this.isLoading = false;
     });
@@ -259,9 +276,10 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
     this.searchSubject.pipe(
       debounceTime(400),
       distinctUntilChanged(),
-      switchMap(term => {
+      tap(() => {
         this.isLoading = true;
-
+      }),
+      switchMap(term => {
         if (!term?.trim()) {
           this.loadAllParticipants();
           return of([]);
@@ -273,18 +291,22 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
           this.sortBy,
           this.sortDirection,
           { searchValue: term.trim() }
-        );
+        ).pipe(
+        finalize(() => {
+          this.isLoading = false;
+        })
+      );
       }),
       takeUntil(this.destroy$)
-    ).subscribe({
+      ).subscribe({
       next: (result: any) => {
         if (!result) return;
 
-        const data = result?.data || result?.content || result || [];
+        const data = result?.result?.data || result?.content || result || [];
 
-        this.approvedParticipants = this.mapWithIndex(data.filter((x: any) => x.approvalStatus === 'APPROVED'));
-        this.pendingParticipants = this.mapWithIndex(data.filter((x: any) => x.approvalStatus === 'PENDING'));
-        this.rejectedParticipants = this.mapWithIndex(data.filter((x: any) => x.approvalStatus === 'REJECTED'));
+        this.approvedParticipants = this.mapWithIndex(data.filter((x: any) => x.status === 'VERIFIED'));
+        this.pendingParticipants = this.mapWithIndex(data.filter((x: any) => x.status === 'PENDING'));
+        this.rejectedParticipants = this.mapWithIndex(data.filter((x: any) => x.status === 'REJECTED'));
 
         this.updateFilteredParticipants();
         this.isLoading = false;
@@ -369,6 +391,12 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
       ['/admin/configurations/settlement/participants/view', row.id],
       { state: { participant: row } }
     );
+  }
+
+  onPageChange(event: { pageNumber: number; pageSize: number }): void {
+    this.currentPage = event.pageNumber;
+    this.pageSize = event.pageSize;
+    this.loadAllParticipants();
   }
 
   openMakerCheckerDialog(row: Participant, actionType: 'APPROVE' | 'REJECT'): void {

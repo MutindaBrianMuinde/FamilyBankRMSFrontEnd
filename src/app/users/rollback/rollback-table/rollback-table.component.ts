@@ -227,13 +227,13 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     const term = this.searchText?.trim().toLowerCase();
 
     if (term) {
-      this.filteredData = [...this.data];
-    } else {
       this.filteredData = this.data.filter(row =>
         Object.values(row).some(value =>
           String(value).toLowerCase().includes(term)
         )
       );
+    } else {
+      this.filteredData = [...this.data];
     }
 
     this.pageIndex = 0;
@@ -269,7 +269,6 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     if (this.pageIndex > 0) {
       this.pageIndex--;
       this.updatePagedData();
-      this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
     }
   }
 
@@ -277,7 +276,6 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     if (this.pageIndex < this.totalPages.length - 1) {
       this.pageIndex++;
       this.updatePagedData();
-      this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
     }
   }
 
@@ -286,7 +284,8 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     this.pageSize = n;
     this.pageIndex = 0;
     this.updatePagedData();
-    this.paginationChange.emit({ pageNumber: this.pageIndex, pageSize: this.pageSize });
+    // Don't emit paginationChange here - let parent handle page/size changes only
+    // This prevents backend reload when just changing page size locally
   }
 
   toggleRowActions(row: any, event: MouseEvent): void {
