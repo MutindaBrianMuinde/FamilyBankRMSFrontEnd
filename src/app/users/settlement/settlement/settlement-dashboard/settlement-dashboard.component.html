@@ -122,290 +122,290 @@
     </div>
 
 
-<div *ngIf="previewParticipants.length > 0" class="mb-6">
+    <div *ngIf="previewParticipants.length > 0" class="mb-6">
 
-  
-  <div class="flex items-center justify-between mb-3">
-    <h3 class="text-sm font-semibold text-blue-800">
-      Settlement Preview
-      <span class="ml-2 text-xs font-normal text-blue-500">
-        {{ previewParticipants.length }} participant(s) found
-      </span>
-    </h3>
-    <button type="button" (click)="clearPreview()"
-      class="text-xs text-red-500 hover:text-red-700 underline font-medium">
-      Clear preview
-    </button>
-  </div>
-
-
-<div class="flex flex-wrap gap-2 mb-4 bg-gray-100 rounded-xl p-2 border border-gray-200">
-  <button
-    *ngFor="let p of previewParticipants"
-    type="button"
-    (click)="selectParticipant(p.picCode)"
-    class="px-4 h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed text-xs"
-    [ngClass]="selectedPicCode === p.picCode
-      ? 'opacity-90'
-      : ''"
-    [style.background-color]="selectedPicCode === p.picCode ? '#2a5caa' : '#00a5e4'">
-    {{ p.participantName }}
-  </button>
-</div>
-
-  <div *ngIf="filteredParticipant" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-
-    <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between"
-      style="background-color: #eef3fb;">
-      <div>
-        <h4 class="text-sm font-semibold text-[#2a5caa]">
-          {{ filteredParticipant.participantName }}
-          <span class="ml-1 text-xs font-normal text-blue-400">(PIC: {{ filteredParticipant.picCode }})</span>
-        </h4>
-        <p class="text-xs text-blue-500 mt-0.5">
-          {{ filteredParticipant.rows.length | number }} transaction(s)
-        </p>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
-
-      <div class="rounded-xl border border-green-200 bg-white px-4 py-3 shadow-sm">
-        <p class="text-[10px] font-bold text-green-700 uppercase tracking-widest mb-2">Credits</p>
-        <div class="flex items-center justify-between text-xs mb-1">
-          <span class="text-gray-500 font-medium">Total Amount</span>
-          <span class="font-bold text-green-700">
-            {{ filteredParticipant.summary.totalCreditAmount | number:'1.2-2' }}
+      
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-blue-800">
+          Settlement Preview
+          <span class="ml-2 text-xs font-normal text-blue-500">
+            {{ previewParticipants.length }} participant(s) found
           </span>
-        </div>
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-gray-500 font-medium">Count</span>
-          <span class="font-semibold text-green-600">
-            {{ filteredParticipant.summary.totalCreditCount | number }}
-          </span>
-        </div>
+        </h3>
+        <button type="button" (click)="clearPreview()"
+          class="text-xs text-red-500 hover:text-red-700 underline font-medium">
+          Clear preview
+        </button>
       </div>
 
-      <!-- Debits -->
-      <div class="rounded-xl border border-red-200 bg-white px-4 py-3 shadow-sm">
-        <p class="text-[10px] font-bold text-red-700 uppercase tracking-widest mb-2">Debits</p>
-        <div class="flex items-center justify-between text-xs mb-1">
-          <span class="text-gray-500 font-medium">Total Amount</span>
-          <span class="font-bold text-red-700">
-            {{ filteredParticipant.summary.totalDebitAmount | number:'1.2-2' }}
-          </span>
-        </div>
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-gray-500 font-medium">Count</span>
-          <span class="font-semibold text-red-600">
-            {{ filteredParticipant.summary.totalDebitCount | number }}
-          </span>
-        </div>
+
+      <div class="flex flex-wrap gap-2 mb-4 bg-gray-100 rounded-xl p-2 border border-gray-200">
+        <button
+          *ngFor="let p of previewParticipants"
+          type="button"
+          (click)="selectParticipant(p.picCode)"
+          class="px-4 h-[35px] rounded-lg text-white font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed text-xs"
+          [ngClass]="selectedPicCode === p.picCode
+            ? 'opacity-90'
+            : ''"
+          [style.background-color]="selectedPicCode === p.picCode ? '#2a5caa' : '#00a5e4'">
+          {{ p.participantName }}
+        </button>
       </div>
 
-      <!-- Charges -->
-      <div class="rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-sm">
-        <p class="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-2">Charges</p>
-        <div class="flex items-center justify-between text-xs mb-1">
-          <span class="text-gray-500 font-medium">Total Amount</span>
-          <span class="font-bold text-amber-700">
-            {{ filteredParticipant.summary.totalChargeAmount | number:'1.2-2' }}
-          </span>
-        </div>
-        <div class="flex items-center justify-between text-xs mb-1">
-          <span class="text-gray-500 font-medium">Count</span>
-          <span class="font-semibold text-amber-600">
-            {{ filteredParticipant.summary.totalChargeCount | number }}
-          </span>
-        </div>
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-gray-500 font-medium">VAT Amount</span>
-          <span *ngIf="filteredParticipant.summary.vatApplicable; else noVat"
-            class="font-semibold text-amber-600">
-            {{ filteredParticipant.summary.vatAmount | number:'1.2-2' }}
-          </span>
-          <ng-template #noVat>
-            <span class="text-gray-400 font-medium">N/A</span>
-          </ng-template>
-        </div>
-      </div>
+      <div *ngIf="filteredParticipant" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 
-      <!-- Net Settlement -->
-      <div class="rounded-xl bg-white px-4 py-3 shadow-sm"
-        [ngClass]="filteredParticipant.summary.netSettlement >= 0
-          ? 'border border-green-300'
-          : 'border border-red-300'">
-        <p class="text-[10px] font-bold uppercase tracking-widest mb-2"
-          [ngClass]="filteredParticipant.summary.netSettlement >= 0 ? 'text-green-700' : 'text-red-700'">
-          Net Settlement
-        </p>
-        <div class="flex items-center justify-between text-xs mb-1">
-          <span class="text-gray-500 font-medium">Net Amount</span>
-          <span class="font-bold text-sm"
-            [ngClass]="filteredParticipant.summary.netSettlement >= 0 ? 'text-green-700' : 'text-red-700'">
-            {{ filteredParticipant.summary.netSettlement | number:'1.2-2' }}
-          </span>
+        <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between"
+          style="background-color: #eef3fb;">
+          <div>
+            <h4 class="text-sm font-semibold text-[#2a5caa]">
+              {{ filteredParticipant.participantName }}
+              <span class="ml-1 text-xs font-normal text-blue-400">(PIC: {{ filteredParticipant.picCode }})</span>
+            </h4>
+            <p class="text-xs text-blue-500 mt-0.5">
+              {{ filteredParticipant.rows.length | number }} transaction(s)
+            </p>
+          </div>
         </div>
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-gray-500 font-medium">Position</span>
-          <span class="font-semibold px-2 py-0.5 rounded-full text-[10px]"
-            [ngClass]="filteredParticipant.summary.netSettlement >= 0
-              ? 'bg-green-100 text-green-700'
-              : 'bg-red-100 text-red-700'">
-            {{ filteredParticipant.summary.netSettlement >= 0 ? 'Net Payable' : 'Net Receivable' }}
-          </span>
-        </div>
-      </div>
 
-    </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
 
-    <!--  Transactions Table  -->
-    <div class="overflow-x-auto bg-white">
-      <table class="w-full text-sm text-left">
-        <thead class="border-b border-gray-200" style="background-color: #eef3fb;">
-          <tr>
-            <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">#</th>
-            <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Type</th>
-            <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">GL Account</th>
-            <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Reference No.</th>
-            <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Settlement Date</th>
-            <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide text-right">Amount</th>
-            <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Particulars</th>
-            <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Fin. Cycle</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            *ngFor="let row of pagedParticipantRows; let i = index"
-            class="border-b border-gray-100 last:border-0 transition-colors"
-            [ngClass]="i % 2 === 0 ? 'bg-white' : 'bg-gray-50'">
-
-            <td class="px-4 py-3 text-gray-600 text-xs font-medium">
-              {{ participantPage * participantPageSize + i + 1 }}
-            </td>
-
-            <td class="px-4 py-3">
-              <span
-                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold"
-                [ngClass]="row.transactionType === 'D'
-                  ? 'bg-red-100 text-red-700'
-                  : 'bg-green-100 text-green-700'">
-                {{ row.transactionType === 'D' ? 'Debit' : 'Credit' }}
+          <div class="rounded-xl border border-green-200 bg-white px-4 py-3 shadow-sm">
+            <p class="text-[10px] font-bold text-green-700 uppercase tracking-widest mb-2">Credits</p>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-gray-500 font-medium">Total Amount</span>
+              <span class="font-bold text-green-700">
+                {{ filteredParticipant.summary.totalCreditAmount | number:'1.2-2' }}
               </span>
-            </td>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-500 font-medium">Count</span>
+              <span class="font-semibold text-green-600">
+                {{ filteredParticipant.summary.totalCreditCount | number }}
+              </span>
+            </div>
+          </div>
 
-            <td class="px-4 py-3 text-gray-800 font-mono text-xs max-w-[160px] truncate"
-              [title]="row.glAccount">
-              {{ row.glAccount }}
-            </td>
+          <!-- Debits -->
+          <div class="rounded-xl border border-red-200 bg-white px-4 py-3 shadow-sm">
+            <p class="text-[10px] font-bold text-red-700 uppercase tracking-widest mb-2">Debits</p>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-gray-500 font-medium">Total Amount</span>
+              <span class="font-bold text-red-700">
+                {{ filteredParticipant.summary.totalDebitAmount | number:'1.2-2' }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-500 font-medium">Count</span>
+              <span class="font-semibold text-red-600">
+                {{ filteredParticipant.summary.totalDebitCount | number }}
+              </span>
+            </div>
+          </div>
 
-            <td class="px-4 py-3 text-gray-700 text-xs font-medium">
-              {{ row.referenceNumber }}
-            </td>
+          <!-- Charges -->
+          <div class="rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-sm">
+            <p class="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-2">Charges</p>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-gray-500 font-medium">Total Amount</span>
+              <span class="font-bold text-amber-700">
+                {{ filteredParticipant.summary.totalChargeAmount | number:'1.2-2' }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-gray-500 font-medium">Count</span>
+              <span class="font-semibold text-amber-600">
+                {{ filteredParticipant.summary.totalChargeCount | number }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-500 font-medium">VAT Amount</span>
+              <span *ngIf="filteredParticipant.summary.vatApplicable; else noVat"
+                class="font-semibold text-amber-600">
+                {{ filteredParticipant.summary.vatAmount | number:'1.2-2' }}
+              </span>
+              <ng-template #noVat>
+                <span class="text-gray-400 font-medium">N/A</span>
+              </ng-template>
+            </div>
+          </div>
 
-            <td class="px-4 py-3 text-gray-700 text-xs">
-              {{ row.settlementDate | date:'dd MMM yyyy' }}
-            </td>
+          <!-- Net Settlement -->
+          <div class="rounded-xl bg-white px-4 py-3 shadow-sm"
+            [ngClass]="filteredParticipant.summary.netSettlement >= 0
+              ? 'border border-green-300'
+              : 'border border-red-300'">
+            <p class="text-[10px] font-bold uppercase tracking-widest mb-2"
+              [ngClass]="filteredParticipant.summary.netSettlement >= 0 ? 'text-green-700' : 'text-red-700'">
+              Net Settlement
+            </p>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-gray-500 font-medium">Net Amount</span>
+              <span class="font-bold text-sm"
+                [ngClass]="filteredParticipant.summary.netSettlement >= 0 ? 'text-green-700' : 'text-red-700'">
+                {{ filteredParticipant.summary.netSettlement | number:'1.2-2' }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-500 font-medium">Position</span>
+              <span class="font-semibold px-2 py-0.5 rounded-full text-[10px]"
+                [ngClass]="filteredParticipant.summary.netSettlement >= 0
+                  ? 'bg-green-100 text-green-700'
+                  : 'bg-red-100 text-red-700'">
+                {{ filteredParticipant.summary.netSettlement >= 0 ? 'Net Payable' : 'Net Receivable' }}
+              </span>
+            </div>
+          </div>
 
-            <td class="px-4 py-3 text-gray-800 font-semibold text-xs text-right">
-              {{ row.settlementAmount | number:'1.2-2' }}
-            </td>
+        </div>
 
-            <td class="px-4 py-3 text-gray-600 text-xs max-w-[200px] truncate"
-              [title]="row.transParticular">
-              {{ row.transParticular }}
-            </td>
+        <!--  Transactions Table  -->
+        <div class="overflow-x-auto bg-white">
+          <table class="w-full text-sm text-left">
+            <thead class="border-b border-gray-200" style="background-color: #eef3fb;">
+              <tr>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">#</th>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Type</th>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">GL Account</th>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Reference No.</th>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Settlement Date</th>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide text-right">Amount</th>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Particulars</th>
+                <th class="px-4 py-3 text-xs font-semibold text-[#2a5caa] uppercase tracking-wide">Fin. Cycle</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let row of pagedParticipantRows; let i = index"
+                class="border-b border-gray-100 last:border-0 transition-colors"
+                [ngClass]="i % 2 === 0 ? 'bg-white' : 'bg-gray-50'">
 
-            <td class="px-4 py-3 text-gray-600 text-xs">
-              {{ row.finCycle }}
-            </td>
-          </tr>
+                <td class="px-4 py-3 text-gray-600 text-xs font-medium">
+                  {{ participantPage * participantPageSize + i + 1 }}
+                </td>
 
-          <!-- Empty state -->
-          <tr *ngIf="pagedParticipantRows.length === 0">
-            <td colspan="8" class="px-4 py-10 text-center">
-              <p class="text-sm text-gray-500">No transactions for this participant.</p>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+                <td class="px-4 py-3">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold"
+                    [ngClass]="row.transactionType === 'D'
+                      ? 'bg-red-100 text-red-700'
+                      : 'bg-green-100 text-green-700'">
+                    {{ row.transactionType === 'D' ? 'Debit' : 'Credit' }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3 text-gray-800 font-mono text-xs max-w-[160px] truncate"
+                  [title]="row.glAccount">
+                  {{ row.glAccount }}
+                </td>
+
+                <td class="px-4 py-3 text-gray-700 text-xs font-medium">
+                  {{ row.referenceNumber }}
+                </td>
+
+                <td class="px-4 py-3 text-gray-700 text-xs">
+                  {{ row.settlementDate | date:'dd MMM yyyy' }}
+                </td>
+
+                <td class="px-4 py-3 text-gray-800 font-semibold text-xs text-right">
+                  {{ row.settlementAmount | number:'1.2-2' }}
+                </td>
+
+                <td class="px-4 py-3 text-gray-600 text-xs max-w-[200px] truncate"
+                  [title]="row.transParticular">
+                  {{ row.transParticular }}
+                </td>
+
+                <td class="px-4 py-3 text-gray-600 text-xs">
+                  {{ row.finCycle }}
+                </td>
+              </tr>
+
+              <!-- Empty state -->
+              <tr *ngIf="pagedParticipantRows.length === 0">
+                <td colspan="8" class="px-4 py-10 text-center">
+                  <p class="text-sm text-gray-500">No transactions for this participant.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Table Paginator -->
+        <div *ngIf="participantTotalPages > 1"
+          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 bg-white">
+
+          <!-- Record count -->
+          <span class="text-xs text-gray-600 font-medium">
+            Page
+            <span class="text-gray-800 font-semibold">{{ participantPage + 1 }}</span>
+            of
+            <span class="text-gray-800 font-semibold">{{ participantTotalPages }}</span>
+            &nbsp;·&nbsp;
+            <span class="text-gray-700">{{ filteredParticipant.rows.length | number }} total rows</span>
+          </span>
+
+          <!-- Page buttons -->
+          <div class="flex items-center gap-1.5">
+
+            <!-- Prev -->
+            <button
+              type="button"
+              [disabled]="participantPage === 0"
+              (click)="changeParticipantPage(participantPage - 1)"
+              class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
+                    bg-[#2a5caa] text-white border-[#2a5caa]
+                    hover:bg-[#1a4a99] hover:border-[#1a4a99]
+                    disabled:opacity-40 disabled:cursor-not-allowed">
+              ← Prev
+            </button>
+
+            <!-- Page number pills -->
+            <ng-container *ngFor="let p of getParticipantPageRange()">
+              <button
+                type="button"
+                (click)="changeParticipantPage(p)"
+                class="w-8 h-8 text-xs rounded-full border font-semibold transition-all"
+                [ngClass]="p === participantPage
+                  ? 'bg-gray-800 text-white border-gray-800'
+                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'">
+                {{ p + 1 }}
+              </button>
+            </ng-container>
+
+            <!-- Next -->
+            <button
+              type="button"
+              [disabled]="participantPage >= participantTotalPages - 1"
+              (click)="changeParticipantPage(participantPage + 1)"
+              class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
+                    bg-[#2a5caa] text-white border-[#2a5caa]
+                    hover:bg-[#1a4a99] hover:border-[#1a4a99]
+                    disabled:opacity-40 disabled:cursor-not-allowed">
+              Next →
+            </button>
+          </div>
+
+          <!-- Rows per page -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-gray-600 font-medium">Rows per page:</span>
+            <select
+              [value]="participantPageSize"
+              (change)="onParticipantPageSizeChange(+$any($event.target).value)"
+              class="text-xs border border-gray-300 rounded-full px-3 py-1.5 bg-white
+                    text-gray-700 font-semibold focus:outline-none
+                    focus:ring-2 focus:ring-gray-400 cursor-pointer">
+              <option [value]="10">10</option>
+              <option [value]="25">25</option>
+              <option [value]="50">50</option>
+            </select>
+          </div>
+
+        </div>
+
+      </div>
     </div>
-
- <!-- Table Paginator -->
-<div *ngIf="participantTotalPages > 1"
-  class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 bg-white">
-
-  <!-- Record count -->
-  <span class="text-xs text-gray-600 font-medium">
-    Page
-    <span class="text-gray-800 font-semibold">{{ participantPage + 1 }}</span>
-    of
-    <span class="text-gray-800 font-semibold">{{ participantTotalPages }}</span>
-    &nbsp;·&nbsp;
-    <span class="text-gray-700">{{ filteredParticipant.rows.length | number }} total rows</span>
-  </span>
-
-  <!-- Page buttons -->
-  <div class="flex items-center gap-1.5">
-
-   <!-- Prev -->
-<button
-  type="button"
-  [disabled]="participantPage === 0"
-  (click)="changeParticipantPage(participantPage - 1)"
-  class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
-         bg-[#2a5caa] text-white border-[#2a5caa]
-         hover:bg-[#1a4a99] hover:border-[#1a4a99]
-         disabled:opacity-40 disabled:cursor-not-allowed">
-  ← Prev
-</button>
-
-    <!-- Page number pills -->
-    <ng-container *ngFor="let p of getParticipantPageRange()">
-      <button
-        type="button"
-        (click)="changeParticipantPage(p)"
-        class="w-8 h-8 text-xs rounded-full border font-semibold transition-all"
-        [ngClass]="p === participantPage
-          ? 'bg-gray-800 text-white border-gray-800'
-          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'">
-        {{ p + 1 }}
-      </button>
-    </ng-container>
-
-  <!-- Next -->
-<button
-  type="button"
-  [disabled]="participantPage >= participantTotalPages - 1"
-  (click)="changeParticipantPage(participantPage + 1)"
-  class="px-3 py-1.5 text-xs rounded-full border font-semibold transition-all
-         bg-[#2a5caa] text-white border-[#2a5caa]
-         hover:bg-[#1a4a99] hover:border-[#1a4a99]
-         disabled:opacity-40 disabled:cursor-not-allowed">
-  Next →
-</button>
-  </div>
-
-  <!-- Rows per page -->
-  <div class="flex items-center gap-2">
-    <span class="text-xs text-gray-600 font-medium">Rows per page:</span>
-    <select
-      [value]="participantPageSize"
-      (change)="onParticipantPageSizeChange(+$any($event.target).value)"
-      class="text-xs border border-gray-300 rounded-full px-3 py-1.5 bg-white
-             text-gray-700 font-semibold focus:outline-none
-             focus:ring-2 focus:ring-gray-400 cursor-pointer">
-      <option [value]="10">10</option>
-      <option [value]="25">25</option>
-      <option [value]="50">50</option>
-    </select>
-  </div>
-
-</div>
-
-  </div>
-</div>
-<!--/Preview Section  -->
+    <!--/Preview Section  -->
 
     <!-- Main Settlement Table -->
     <app-settlements-dashboard-table #settlementTable [backendData]="tableData" [pageTitle]="getPageTitle()"

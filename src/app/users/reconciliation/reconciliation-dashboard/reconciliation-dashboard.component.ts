@@ -1561,7 +1561,8 @@ private openFileMissingDialog(responseBody: any): void {
       .fetchModules(params, true)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true && module.processType === 'RECONCILIATION')
+          this.moduleTypes = (res.result?.data || [])
+            .filter((module: any) => module.status === true && module.processType === 'RECONCILIATION')
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
@@ -1618,7 +1619,7 @@ private openFileMissingDialog(responseBody: any): void {
           this.isLoading = false;
           const rows = res?.entity?.content ?? [];
           this.tableData = rows;
-          this.totalElements = res?.entity?.totalElements ?? 0;
+          this.totalElements = res?.entity?.totalItems ?? 0;
         },
       });
   }

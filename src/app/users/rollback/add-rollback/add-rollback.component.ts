@@ -158,7 +158,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: any) => {
         this.modules = (res.result?.data || [])
-          .filter((m: any) => m.status)
+          .filter((m: any) => m.status === true)
           .map((m: any) => ({
             id: m.id,
             moduleName: m.moduleName,

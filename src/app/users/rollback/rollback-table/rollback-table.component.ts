@@ -284,8 +284,6 @@ export class RollbackTableComponent implements OnChanges, OnDestroy {
     this.pageSize = n;
     this.pageIndex = 0;
     this.updatePagedData();
-    // Don't emit paginationChange here - let parent handle page/size changes only
-    // This prevents backend reload when just changing page size locally
   }
 
   toggleRowActions(row: any, event: MouseEvent): void {
