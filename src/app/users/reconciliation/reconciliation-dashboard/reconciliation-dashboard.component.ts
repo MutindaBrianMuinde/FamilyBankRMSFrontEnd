@@ -179,7 +179,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   defaultTabs: string[] = ['All Records', 'Matches', 'Pending', 'Manual', 'Validate Upload File', 'Verify Upload File'];
   allStatusTabs: string[] = [...this.defaultTabs];
   exceptionsStatusKey: string = 'Exception';
-  
+
 
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Reconciliation']
@@ -344,7 +344,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   get placeholder(): string {
-    if(this.isGlReconView){
+    if (this.isGlReconView) {
       return `Search ${this.selectedModuleType.name} GLs...`
     }
   }
@@ -516,7 +516,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   }
 
   public async runPostReconLoad(fromInitiateRecon?: boolean) {
-    console.log("frominitiaterecon",fromInitiateRecon)
+    console.log("frominitiaterecon", fromInitiateRecon)
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
@@ -535,7 +535,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.moduleMode = 'multi-gl';
       //Set Multi GL Mode Tabs and select the first Tab
       this.rebuildTabs()
-      if(fromInitiateRecon === undefined) this.onMultiGLTabChange(this.allStatusTabs[0]);
+      if (fromInitiateRecon === undefined) this.onMultiGLTabChange(this.allStatusTabs[0]);
     }
     //Single GL Module (Default) / GL Recon View
     else {
@@ -545,8 +545,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       this.displayedActions = this.actions
       this.rebuildTabs()
       await this.getTablePreferences();
-      if(fromInitiateRecon === undefined) this.onTabChange(this.allStatusTabs[0]);
-      
+      if (fromInitiateRecon === undefined) this.onTabChange(this.allStatusTabs[0]);
+
     }
   }
 
@@ -675,22 +675,22 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
 
 
 
-private openFileMissingDialog(responseBody: any): void {
-  const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
-  const missingCount: number = responseBody.missingCount ?? missingFiles.length;
+  private openFileMissingDialog(responseBody: any): void {
+    const missingFiles: { missingFile: string }[] = responseBody.missingFiles || [];
+    const missingCount: number = responseBody.missingCount ?? missingFiles.length;
 
-  const filesListHtml = missingFiles
-    .map(f => `<li class="missing-file-item">${f.missingFile}</li>`)
-    .join('');
+    const filesListHtml = missingFiles
+      .map(f => `<li class="missing-file-item">${f.missingFile}</li>`)
+      .join('');
 
-  const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-    disableClose: true,
-    width: '520px',
-    maxWidth: '90vw',
-    panelClass: 'app-confirm-dialog',
-    data: {
-      title: 'Missing Reconciliation File',
-      message: `
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      disableClose: true,
+      width: '520px',
+      maxWidth: '90vw',
+      panelClass: 'app-confirm-dialog',
+      data: {
+        title: 'Missing Reconciliation File',
+        message: `
         <div class="space-y-3 mt-2">
           <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
             ${(responseBody.status as string).replace(/_/g, ' ')}
@@ -706,20 +706,20 @@ private openFileMissingDialog(responseBody: any): void {
           </div>
         </div>
       `,
-      confirmText: 'Proceed Anyway',
-      cancelText: 'Investigate',
-      isWarning: false,
-    }
-  });
+        confirmText: 'Proceed Anyway',
+        cancelText: 'Investigate',
+        isWarning: false,
+      }
+    });
 
-  dialogRef.afterClosed().subscribe((confirmed: boolean) => {
-    if (confirmed) {
-      this.initReconDate(true);
-    } else {
-      this.router.navigate(['/users/reconciliation-dashboard']);
-    }
-  });
-}
+    dialogRef.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        this.initReconDate(true);
+      } else {
+        this.router.navigate(['/users/reconciliation-dashboard']);
+      }
+    });
+  }
 
 
   async getCheckedExists() {
@@ -1269,7 +1269,14 @@ private openFileMissingDialog(responseBody: any): void {
           });
           const url = window.URL.createObjectURL(blob);
           a.href = url;
-          a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+
+          //File Name
+          if (this.isGlReconView) {
+            a.download = `${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+          } else {
+            a.download = `${this.getSelectedModuleName()}_${status}_Report_${this.selectedProcessingDate}.xlsx`;
+
+          }
           a.click();
           window.URL.revokeObjectURL(url);
           this.isLoading = false;
@@ -1322,9 +1329,9 @@ private openFileMissingDialog(responseBody: any): void {
           a.href = url;
 
           //Include GL Name if in GL Recon View
-          if (this.isGlReconView){
-            a.download = `${this.getSelectedModuleName()}_${this.pendingViewState.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
-          }else {
+          if (this.isGlReconView) {
+            a.download = `${this.getSelectedModuleName()}_${this.pendingViewState?.glName}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
+          } else {
             a.download = `${this.getSelectedModuleName()}_Summary_Report_${this.selectedProcessingDate}.xlsx`;
           }
           a.click();
@@ -1423,12 +1430,12 @@ private openFileMissingDialog(responseBody: any): void {
         }
 
         // Add variance check if enabled && user has access
-        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE,this.selectedModuleType.id)) ?
+        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id)) ?
           ['Variance', ...tabs] : tabs;
 
       } else {
         // Multi-gl mode
-        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE,this.selectedModuleType.id)) ?
+        this.allStatusTabs = (this.selectedModuleType.varianceCheck && this.accessControlService.canAccessResource(Permissions.CHECK_VARIANCE, this.selectedModuleType.id)) ?
           ['Variance', ...this.multiGLModuleTabs] : this.multiGLModuleTabs;
       }
     }
@@ -1598,7 +1605,7 @@ private openFileMissingDialog(responseBody: any): void {
   searchGen(page, size, value: string, status) {
     this.currentPage = page; // Ensure currentPage is updated
     this.pageSize = size;
-  
+
     this.isLoading = true;
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
@@ -1815,10 +1822,10 @@ private openFileMissingDialog(responseBody: any): void {
   }
 
   // GL Search in GL RECON VIEW
-    glSearchControl = new FormControl<any>(null);
-    glSearchValue: string = ''
-    filteredGLs: any[] = [];
-  getGLs(searchTerm?: string){
+  glSearchControl = new FormControl<any>(null);
+  glSearchValue: string = ''
+  filteredGLs: any[] = [];
+  getGLs(searchTerm?: string) {
     console.log("in ")
     if (!this.isGlReconView) return;
     console.log("Getting...")
@@ -1834,15 +1841,15 @@ private openFileMissingDialog(responseBody: any): void {
 
 
     this.configService.searchAllGlmaintenance(params).subscribe({
-        next: (result) => {
-          console.log("GL SEARCH",result.data)
-          this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId && gl?.status === true)
-          this.isLoading = false
-        },
-        error: (err) => {
-          this.isLoading = false;
-        }
-      });
+      next: (result) => {
+        console.log("GL SEARCH", result.data)
+        this.filteredGLs = (result?.data ?? []).filter((gl: any) => gl?.moduleTypeId === this.selectedModuleTypeId && gl?.status === true)
+        this.isLoading = false
+      },
+      error: (err) => {
+        this.isLoading = false;
+      }
+    });
   }
   displayGL(option: any): string {
     return option && typeof option === 'object' ? option.glName : (option || '');
@@ -1876,7 +1883,7 @@ private openFileMissingDialog(responseBody: any): void {
   }
 
   onGLSelected(gl: any): void {
-    console.log("Selected GL",gl)
+    console.log("Selected GL", gl)
     this.isSelecting = true;
     this.glSearchValue = gl?.glName || ''
     this.selectedGlMaintenance = gl
@@ -1903,7 +1910,7 @@ private openFileMissingDialog(responseBody: any): void {
       );
 
       if (matched) {
-       this.selectedGlMaintenance = matched
+        this.selectedGlMaintenance = matched
       }
     }
   }
@@ -1916,8 +1923,8 @@ private openFileMissingDialog(responseBody: any): void {
   clearGLFilter(): void {
   }
 
-  goBack(){
+  goBack() {
     this.pendingViewState.isGlReconView = false
-    this.router.navigate(['/users/reconciliation-dashboard'], {state: this.pendingViewState})
+    this.router.navigate(['/users/reconciliation-dashboard'], { state: this.pendingViewState })
   }
 }
