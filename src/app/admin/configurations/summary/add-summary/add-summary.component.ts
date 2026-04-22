@@ -9,6 +9,10 @@ import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ReconService } from '../../recon-status/recon.service';
+import {
+    WorksheetCellConfigDialogComponent,
+    WorksheetCellConfigDialogResult
+} from './worksheet-cell-config-dialog.component';
 
 interface CalculationOperand {
     source: string;
@@ -777,13 +781,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         }
 
         if (canUpdateExisting) {
+            const previousItem = this.balances[this.editedBalanceIndex];
             this.balances[this.editedBalanceIndex] = this.withBalanceDisplay(val);
             this.balances = [...this.balances];
+            this.propagateEditedSourceReferences(
+                previousItem ? [this.getBalanceSourceKey(previousItem)] : [],
+                [this.getBalanceSourceKey(val)]
+            );
             this.isEditingBalance = false;
             this.editedBalanceIndex = -1;
         } else {
             this.balances = [...this.balances, this.withBalanceDisplay(val)];
         }
+        this.updateAvailableSources();
         this.balanceForm.reset({ type: '', from: '', balanceName: '', calculation: '' });
         this.saveDraft();
     }
@@ -808,6 +818,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (actualIndex > -1) {
             this.balances.splice(actualIndex, 1);
             this.balances = [...this.balances];
+            this.updateAvailableSources();
             this.saveDraft();
         }
     }
@@ -843,13 +854,19 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         };
 
         if (canUpdateExisting) {
+            const previousItem = this.statuses[this.editedStatusIndex];
             this.statuses[this.editedStatusIndex] = item;
             this.statuses = [...this.statuses];
+            this.propagateEditedSourceReferences(
+                previousItem ? this.getStatusSourceKeys(previousItem) : [],
+                this.getStatusSourceKeys(item)
+            );
             this.isEditingStatus = false;
             this.editedStatusIndex = -1;
         } else {
             this.statuses = [...this.statuses, item];
         }
+        this.updateAvailableSources();
         this.statusForm.reset({ statusId: '', from: '', includePending: false, includeCharges: false, splitCreditsDebits: false });
         this.saveDraft();
     }
@@ -874,6 +891,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         if (actualIndex > -1) {
             this.statuses.splice(actualIndex, 1);
             this.statuses = [...this.statuses];
+            this.updateAvailableSources();
             this.saveDraft();
         }
     }
@@ -1384,6 +1402,109 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
 
     private getStatusSourceKey(status: any): string {
         return this.getStatusSourceKeyWithSplit(status);
+    }
+
+    private propagateEditedSourceReferences(oldSources: string[], newSources: string[]): void {
+        const renameMap = this.buildSourceRenameMap(oldSources, newSources);
+        if (renameMap.size === 0) {
+            return;
+        }
+
+        this.renameWorksheetCellSources(renameMap);
+        this.renameCalculationSources(renameMap);
+        this.renameDraftExpressionSources(renameMap);
+
+        if (this.selectedWorksheetCellSource) {
+            this.selectedWorksheetCellSource = renameMap.get(this.selectedWorksheetCellSource) || this.selectedWorksheetCellSource;
+        }
+
+        if (this.calculationBuilderMode === 'worksheet') {
+            this.refreshCalculationsFromWorksheet();
+            this.syncSelectedCellEditor();
+        } else {
+            this.buildWorksheetFromCalculations();
+        }
+    }
+
+    private buildSourceRenameMap(oldSources: string[], newSources: string[]): Map<string, string> {
+        const oldList = (oldSources || []).filter(Boolean);
+        const newList = (newSources || []).filter(Boolean);
+        const map = new Map<string, string>();
+
+        if (oldList.length === 0 || newList.length === 0) {
+            return map;
+        }
+
+        if (oldList.length === newList.length) {
+            for (let index = 0; index < oldList.length; index++) {
+                if (oldList[index] !== newList[index]) {
+                    map.set(oldList[index], newList[index]);
+                }
+            }
+            return map;
+        }
+
+        if (newList.length === 1) {
+            oldList.forEach((source) => {
+                if (source !== newList[0]) {
+                    map.set(source, newList[0]);
+                }
+            });
+            return map;
+        }
+
+        if (oldList.length === 1) {
+            if (oldList[0] !== newList[0]) {
+                map.set(oldList[0], newList[0]);
+            }
+            return map;
+        }
+
+        const lastNew = newList[newList.length - 1];
+        oldList.forEach((source, index) => {
+            const mapped = newList[index] || lastNew;
+            if (source !== mapped) {
+                map.set(source, mapped);
+            }
+        });
+        return map;
+    }
+
+    private renameWorksheetCellSources(renameMap: Map<string, string>): void {
+        Object.values(this.worksheetCells).forEach((cell) => {
+            if (!cell?.source) {
+                return;
+            }
+            cell.source = renameMap.get(cell.source) || cell.source;
+        });
+    }
+
+    private renameCalculationSources(renameMap: Map<string, string>): void {
+        this.calculations.forEach((calculation) => {
+            this.renameGroupNodeSources(calculation.expression, renameMap);
+        });
+        this.calculations = [...this.calculations];
+    }
+
+    private renameDraftExpressionSources(renameMap: Map<string, string>): void {
+        this.renameGroupNodeSources(this.draftExpression, renameMap);
+    }
+
+    private renameGroupNodeSources(group: CalculationGroupNode, renameMap: Map<string, string>): void {
+        if (!group?.items?.length) {
+            return;
+        }
+
+        group.items.forEach((item) => {
+            if (item.type === 'source') {
+                item.source = renameMap.get(item.source) || item.source;
+                return;
+            }
+
+            if (item.type === 'group') {
+                this.renameGroupNodeSources(item, renameMap);
+            }
+        });
     }
 
     private getStatusSourceKeys(status: any): string[] {
@@ -2050,6 +2171,78 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.syncSelectedCellEditor();
     }
 
+    isWorksheetEditableCell(address: string): boolean {
+        const column = this.extractWorksheetColumn(address);
+        return column === 'A' || column === 'D';
+    }
+
+    openWorksheetCellConfig(address?: string): void {
+        const targetAddress = this.normalizeWorksheetAddress(address || this.selectedCellAddress);
+        this.selectCell(targetAddress);
+
+        if (!this.isWorksheetEditableCell(targetAddress)) {
+            this.notificationService.alertError('Only columns A and D can be configured.');
+            return;
+        }
+
+        const cell = this.getWorksheetCell(targetAddress);
+        const dialogRef = this.dialog.open(WorksheetCellConfigDialogComponent, {
+            disableClose: true,
+            width: '520px',
+            maxWidth: '90vw',
+            data: {
+                address: targetAddress,
+                kind: cell.kind || 'empty',
+                source: cell.source || '',
+                formula: cell.formula || '',
+                outputName: cell.outputName || '',
+                valueOptions: this.availableSources.map((source) => ({
+                    value: source,
+                    label: this.formatSource(source)
+                })),
+                sectionOptions: this.transactionSectionSources.map((source) => ({
+                    value: source,
+                    label: this.formatSource(source)
+                }))
+            }
+        });
+
+        dialogRef.afterClosed().subscribe((result: WorksheetCellConfigDialogResult | null) => {
+            if (!result) {
+                return;
+            }
+
+            this.selectCell(targetAddress);
+            this.selectedWorksheetCellKind = result.kind;
+            this.selectedWorksheetCellSource = result.source || '';
+            this.selectedCellFormula = result.formula || '';
+
+            let applied = true;
+            if (result.kind === 'source') {
+                this.setCellSource(targetAddress, this.selectedWorksheetCellSource);
+            } else if (result.kind === 'section') {
+                this.setCellSection(targetAddress, this.selectedWorksheetCellSource);
+            } else if (result.kind === 'formula') {
+                applied = this.applyFormulaToSelectedCell();
+            } else {
+                this.clearSelectedWorksheetCell();
+            }
+
+            if (!applied) {
+                return;
+            }
+
+            this.calculationForm.patchValue(
+                { computed_name: result.outputName || '' },
+                { emitEvent: false }
+            );
+            this.applySelectedCellOutputName();
+            this.refreshCalculationsFromWorksheet();
+            this.updateAvailableSources();
+            this.saveDraft();
+        });
+    }
+
     allowWorksheetDrop(event: DragEvent): void {
         event.preventDefault();
         if (event.dataTransfer) {
@@ -2100,23 +2293,23 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.saveDraft();
     }
 
-    applyFormulaToSelectedCell(): void {
+    applyFormulaToSelectedCell(): boolean {
         const formula = (this.selectedCellFormula || '').trim();
         if (!formula) {
             this.notificationService.alertError('Enter a formula such as =A1-(B1+C1)');
-            return;
+            return false;
         }
 
         if (!formula.startsWith('=')) {
             this.notificationService.alertError('Formulas must start with =');
-            return;
+            return false;
         }
 
         try {
             this.parseFormulaToExpression(formula, new Set<string>());
         } catch (error: any) {
             this.notificationService.alertError(error?.message || 'Invalid formula');
-            return;
+            return false;
         }
 
         const cell = this.getWorksheetCell(this.selectedCellAddress);
@@ -2126,6 +2319,7 @@ export class AddSummaryComponent implements OnInit, OnDestroy {
         this.selectedWorksheetCellKind = 'formula';
         this.refreshCalculationsFromWorksheet();
         this.saveDraft();
+        return true;
     }
 
     applySelectedWorksheetCell(): void {

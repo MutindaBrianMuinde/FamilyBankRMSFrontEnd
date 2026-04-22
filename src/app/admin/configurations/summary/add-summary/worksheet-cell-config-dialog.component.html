@@ -1,0 +1,80 @@
+<div class="relative bg-white rounded-xl border border-blue-200 w-full flex flex-col">
+    <button
+        type="button"
+        (click)="onCancel()"
+        class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition"
+    >
+        <mat-icon class="!text-[20px]">close</mat-icon>
+    </button>
+
+    <div class="px-8 pt-6 border-b">
+        <h3 class="text-base font-semibold !text-[#2A5CAA]">Configure Cell {{ data.address }}</h3>
+        <p class="text-xs text-gray-500 mt-1">Choose value source, section, or formula for this worksheet cell.</p>
+    </div>
+
+    <mat-dialog-content class="overflow-visible px-8 py-4 space-y-3">
+        <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Cell Type</label>
+            <mat-select
+                [(ngModel)]="kind"
+                (selectionChange)="onKindChange($event.value)"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+            >
+                <mat-option value="empty">Empty</mat-option>
+                <mat-option value="source">Value</mat-option>
+                <mat-option value="section">Section</mat-option>
+                <mat-option value="formula">Calculation</mat-option>
+            </mat-select>
+        </div>
+
+        <div *ngIf="kind === 'source' || kind === 'section'">
+            <label class="block text-xs font-medium text-gray-600 mb-1">{{ sourceLabel }}</label>
+            <mat-select
+                [(ngModel)]="source"
+                class="w-full h-10 text-sm border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+            >
+                <mat-option value="">Select {{ sourceLabel }}</mat-option>
+                <mat-option *ngFor="let option of sourceOptions" [value]="option.value">
+                    {{ option.label }}
+                </mat-option>
+            </mat-select>
+        </div>
+
+        <div *ngIf="kind === 'formula'">
+            <label class="block text-xs font-medium text-gray-600 mb-1">Cell Formula</label>
+            <input
+                [(ngModel)]="formula"
+                placeholder="=A1-(B1+C1)"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            >
+            <p class="text-[11px] text-gray-500 mt-1">Formula must begin with <span class="font-semibold">=</span>.</p>
+        </div>
+
+        <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Output Name</label>
+            <input
+                [(ngModel)]="outputName"
+                placeholder="Optional output name"
+                class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            >
+        </div>
+    </mat-dialog-content>
+
+    <div class="px-8 py-4 border-t flex justify-end gap-3">
+        <button
+            type="button"
+            (click)="onCancel()"
+            class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition"
+        >
+            Cancel
+        </button>
+        <button
+            type="button"
+            (click)="onConfirm()"
+            [disabled]="!canSave"
+            class="w-32 h-10 text-sm font-medium rounded-md transition text-white bg-[#00A5E4] hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+            Apply
+        </button>
+    </div>
+</div>
