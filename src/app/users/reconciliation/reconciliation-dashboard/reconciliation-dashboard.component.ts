@@ -898,6 +898,7 @@ private openFileMissingDialog(responseBody: any): void {
 
     const statusValue = customStatus || this.defaultTabsStatus(status);
 
+    this.isLoading = true;
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('status', statusValue)
@@ -916,6 +917,7 @@ private openFileMissingDialog(responseBody: any): void {
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
+      this.isLoading = false;
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -930,6 +932,7 @@ private openFileMissingDialog(responseBody: any): void {
       return;
     }
 
+    this.isLoading = true;
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('verifiedFlag', this.defaultTabsStatus(status))
@@ -946,7 +949,7 @@ private openFileMissingDialog(responseBody: any): void {
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
-
+      this.isLoading = false;
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -958,6 +961,7 @@ private openFileMissingDialog(responseBody: any): void {
       return;
     }
 
+    this.isLoading = true;
     let params = new HttpParams()
       .set('date', this.selectedProcessingDate)
       .set('status', this.defaultTabsStatus(status))
@@ -978,7 +982,7 @@ private openFileMissingDialog(responseBody: any): void {
       const rows = response?.entity?.content ?? [];
       this.tableData = rows;
       this.totalElements = response?.entity?.totalElements ?? 0;
-
+      this.isLoading = false;
     } catch (error) {
       console.error("Error", error);
       this.isLoading = false;
@@ -1557,7 +1561,7 @@ private openFileMissingDialog(responseBody: any): void {
       .fetchModules(params, true)
       .subscribe({
         next: (res: any) => {
-          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true)
+          this.moduleTypes = (res.result?.data || []).filter((module: any) => module.status === true && module.processType === 'RECONCILIATION')
             .map((item: any) => ({
               id: item.id,
               name: item.moduleName,
@@ -1594,6 +1598,7 @@ private openFileMissingDialog(responseBody: any): void {
     this.currentPage = page; // Ensure currentPage is updated
     this.pageSize = size;
   
+    this.isLoading = true;
     let params = new HttpParams()
       .set("date", this.selectedProcessingDate)
       .set("status", this.defaultTabsStatus(status))
