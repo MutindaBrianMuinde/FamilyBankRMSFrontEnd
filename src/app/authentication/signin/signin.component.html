@@ -3,11 +3,17 @@
 >
   <div class="flex items-center justify-center px-6 lg:px-16 h-full">
     <div class="w-full max-w-[439px] scale-[1] origin-center">
-      <img
+      <!-- <img
         src="assets/images/family-logo.svg"
         alt="Reconmaster Logo"
         class="mb-4"
         style="width: 230.51px; height: 60.6px"
+      /> -->
+      <img
+        src="assets/images/dropdown (2).png"
+        alt="Reconmaster Logo"
+        class="mb-4"
+        style="width: 210.51px; height: 85.6px"
       />
       <div class="mb-2">
         <p
@@ -34,8 +40,16 @@
             class="w-full h-[42px] rounded-[5px] border border-gray-300 px-4 pr-10 mt-4 text-[14px] font-inter font-normal placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
           />
 
-           <button type="button" (click)="hide = !hide" class="absolute right-3 top-1/2 text-gray-500">
-            <i class="bi" [class.bi-eye]="hide" [class.bi-eye-slash]="!hide"></i>
+          <button
+            type="button"
+            (click)="hide = !hide"
+            class="absolute right-3 top-1/2 text-gray-500"
+          >
+            <i
+              class="bi"
+              [class.bi-eye]="hide"
+              [class.bi-eye-slash]="!hide"
+            ></i>
           </button>
         </div>
         <div *ngIf="error" class="text-red-600 text-sm text-center">

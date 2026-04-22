@@ -6,6 +6,7 @@ import { ManualTriggersComponent } from "./manual-triggers/manual-triggers/manua
 import { InitiateReconComponent } from "./manual-triggers/initiate-recon/initiate-recon.component";
 import { RollbackComponent } from "./rollback/rollback.component";
 import { TransactionsLookupComponent } from "./manual-triggers/transactions-lookup/transactions-lookup.component";
+import { ViewTransactionComponent } from "./manual-triggers/view-transaction/view-transaction.component";
 import { ViewRollbackComponent } from "./rollback/view-rollback/view-rollback.component";
 import { EngineContextComponent } from "./engine/engine-context/engine-context.component";
 import { AddEngineContextComponent } from "./engine/add-engine-context/add-engine-context.component";
@@ -54,6 +55,12 @@ const routes: Routes = [
       Permissions.APPROVE_MANUAL_MATCHING
     ] },
     component: ManualTriggersComponent,
+  },
+  {
+    path: "manual-triggers/view/:batchId",
+    canActivate: [AuthGuard],
+    data: { permissions: [Permissions.VIEW_MANUAL_MATCHING] },
+    component: ViewTransactionComponent,
   },
   {
     path: "engine-context",
