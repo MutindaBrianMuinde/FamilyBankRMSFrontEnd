@@ -82,7 +82,7 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.actionType = this.dialogData.actionType;
-    this.selectedRollback = this.dialogData.rollback; // ✅ FIXED SOURCE OF TRUTH
+    this.selectedRollback = this.dialogData.rollback;
 
     this.rollbackForm = this.fb.group({
       id: [this.selectedRollback?.id],
@@ -96,7 +96,6 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
     // ✅ VALIDATIONS
     if (this.actionType === 'ADD') {
       this.rollbackForm.get('moduleTypeId')?.setValidators([Validators.required]);
-      this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
       this.rollbackForm.get('reason')?.setValidators([Validators.required, Validators.maxLength(500)]);
     }
 
@@ -191,8 +190,18 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
 
     this.rollbackForm.get('sessionId')?.updateValueAndValidity();
 
-    // Fetch available recon dates for completed reconciliations
-    this.loadAvailableReconDates(moduleId);
+    // Set validators and load data based on process type
+    const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
+    this.rollbackForm.get('reconDate')?.setValidators([Validators.required]);
+    this.rollbackForm.get('reconDate')?.updateValueAndValidity();
+
+    if (isReconciliation) {
+      // Fetch available recon dates for completed reconciliations
+      this.loadAvailableReconDates(moduleId);
+    } else {
+      // Settlement process type - no need to load recon dates
+      this.availableReconDates = [];
+    }
   }
 
   private loadAvailableReconDates(moduleTypeId: number): void {
@@ -250,7 +259,8 @@ export class AddRollbackComponent implements OnInit, OnDestroy {
       };
 
       if (this.actionType === 'ADD') {
-        const request$ = this.selectedModule?.processType === 'RECONCILIATION'
+        const isReconciliation = this.selectedModule?.processType?.toUpperCase() === 'RECONCILIATION';
+        const request$ = isReconciliation
           ? this.rollbackservice.createReconRollback(rollbackData)
           : this.rollbackservice.createSettlementRollback(rollbackData);
         this.handleRequest(request$);
