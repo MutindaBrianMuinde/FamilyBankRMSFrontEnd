@@ -143,8 +143,8 @@ export class SettlementService {
   direction = 'desc'
 ): Observable<any> {
   return forkJoin({
-    branches: this.getBranchesByApprovalStatus(status, 0, 9999, sortBy, direction, 'Branch'),
-    agents: this.getBranchesByApprovalStatus(status, 0, 9999, sortBy, direction, 'Agent'),
+    branches: this.getBranchesByApprovalStatus(status, page, size, sortBy, direction, 'Branch'),
+    agents: this.getBranchesByApprovalStatus(status, page, size, sortBy, direction, 'Agent'),
   }).pipe(
     map(({ branches, agents }) => {
       const branchData = branches?.result?.data || [];
@@ -420,26 +420,45 @@ previewSettlement(
 }
 
 
-  downloadTransactions(params: {
-    moduleTypeId: number;
-    settlementDate: string;
-    sessionId?: number;
-  }): Observable<Blob> {
-    const body: any = {
-      moduleTypeId: params.moduleTypeId,
-      settlementDate: params.settlementDate,
-    };
+ downloadTransactions(params: {
+  moduleTypeId: number;
+  settlementDate: string;
+  sessionId?: number;
+}): Observable<Blob> {
+  const body: any = {
+    moduleTypeId: params.moduleTypeId,
+    settlementDate: params.settlementDate,
+  };
 
-    if (params.sessionId !== undefined && params.sessionId !== null) {
-      body.sessionId = params.sessionId;
-    }
-
-    return this.http.post(
-      `${this.settlement_url}/posting-file`,
-      body,
-      { responseType: 'blob' as const }
-    );
+  if (params.sessionId !== undefined && params.sessionId !== null) {
+    body.sessionId = params.sessionId;
   }
+
+  return this.http.post(
+    `${this.settlement_url}/posting-file`,
+    body,
+    { responseType: 'blob' as const }
+  ).pipe(
+    catchError((err): Observable<never> => {
+      if (err.error instanceof Blob) {
+        return new Observable<never>(observer => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result as string);
+              observer.error({ ...err, error: parsed });
+            } catch {
+              observer.error(err);
+            }
+          };
+          reader.onerror = () => observer.error(err);
+          reader.readAsText(err.error);
+        });
+      }
+      return throwError(() => err);
+    })
+  );
+}
 
   generateActivityReport(params: {
     moduleTypeId: number;

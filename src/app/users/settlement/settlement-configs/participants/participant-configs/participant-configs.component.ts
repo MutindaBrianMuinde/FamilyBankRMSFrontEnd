@@ -195,7 +195,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
     private router: Router,
     private settlementService: SettlementService,
     private snackbar: SnackbarService,
-  ) {}
+  ) { }
 
   // =========================
   // Lifecycle
@@ -221,8 +221,8 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
   // =========================
 
   private extractData(res: any): any[] {
-  return res?.result?.data || res?.data || res?.content || [];
-}
+    return res?.result?.data || res?.data || res?.content || [];
+  }
 
   loadAllParticipants(): void {
     this.isLoading = true;
@@ -376,53 +376,43 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
     );
   }
 
-  openMakerCheckerDialog(row: Participant, actionType: 'APPROVE' | 'REJECT'): void {
-    const dialogRef = this.dialog.open(MakerCheckerComponent, {
-      disableClose: true,
-      width: '1000px',
-      maxWidth: '90vw',
-      panelClass: 'app-maker-checker-dialog',
-      data: {
-        title: actionType === 'APPROVE' ? 'Approve Participant' : 'Reject Participant',
-        subtitle: 'Review details before confirming action',
-        status: row.status,
-        preSelectedAction: actionType,
-        fields: [
-          { label: 'Participant Name', value: row.name },
-          { label: 'Participant Code', value: row.branchCode },
-          { label: 'Type', value: row.type },
-          { label: 'Module Type', value: row.moduleTypeName },
-          { label: 'Subsidiary', value: row.subsidiaryName },
-        ],
-
-        onConfirm: (decision: 'APPROVE' | 'REJECT', reason?: string) => {
-          let apiCall: Observable<any>;
-
-          if (decision === 'APPROVE') {
-            // apiCall = this.settlementService.approveBranch(row.id!);
-          } else {
-            if (!reason?.trim()) {
-              this.snackbar.alertError('Rejection reason is required');
-              return;
-            }
-            // apiCall = this.settlementService.rejectBranch(row.id!, reason.trim());
-          }
-
-          apiCall.subscribe({
-            next: () => {
-              this.snackbar.alertSuccess(
-                `Participant "${row.name}" ${decision.toLowerCase()}d successfully`
-              );
-              this.selectedApprovalStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
-              this.loadAllParticipants();
-              dialogRef.close();
-            },
-            error: err => {
-              this.snackbar.alertError(err.error?.message || `Failed to ${decision.toLowerCase()} participant`);
-            },
-          });
-        },
+   openMakerCheckerDialog(row: Participant, actionType: 'APPROVE' | 'REJECT'): void {
+  const dialogRef = this.dialog.open(MakerCheckerComponent, {
+    disableClose: true,
+    width: '1000px',
+    maxWidth: '90vw',
+    panelClass: 'app-maker-checker-dialog',
+    data: {
+      title: actionType === 'APPROVE' ? 'Approve Participant' : 'Reject Participant',
+      subtitle: 'Review details before confirming action',
+      status: row.status,
+      preSelectedAction: actionType === 'APPROVE' ? 'VERIFIED' : 'REJECTED',
+      fields: [
+        { label: 'Participant Name', value: row.name },
+        { label: 'Participant Code', value: row.branchCode },
+        { label: 'Type', value: row.type },
+        { label: 'Module Type', value: row.moduleTypeName },
+        { label: 'Subsidiary', value: row.subsidiaryName },
+      ],
+      onConfirm: (decision: 'VERIFIED' | 'REJECTED', reason?: string) => {
+        this.settlementService.verifyBranch(row.id!, decision, reason?.trim()).subscribe({
+          next: () => {
+            this.snackbar.alertSuccess(
+              `Participant "${row.name}" ${decision === 'VERIFIED' ? 'approved' : 'rejected'} successfully`
+            );
+            // ↓ map 'VERIFIED' → 'APPROVED' to match selectedApprovalStatus type
+            this.selectedApprovalStatus = decision === 'VERIFIED' ? 'APPROVED' : 'REJECTED';
+            this.loadAllParticipants();
+            dialogRef.close();
+          },
+          error: err => {
+            this.snackbar.alertError(
+              err.error?.message || `Failed to ${decision === 'VERIFIED' ? 'approve' : 'reject'} participant`
+            );
+          },
+        });
       },
-    });
-  }
+    },
+  });
+}
 }

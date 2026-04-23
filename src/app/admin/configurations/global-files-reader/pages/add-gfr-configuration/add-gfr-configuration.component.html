@@ -4144,16 +4144,16 @@
                     </div>
                     <div>
                       <label class="block text-xs font-medium text-gray-600 mb-1">Match Type</label>
-                      <select [(ngModel)]="
+                      <mat-select [(ngModel)]="
                           balanceConfig.openingBalanceRule.identifierMatchType
                         "
                         class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:ring-1 focus:ring-cyan-600 focus:border-cyan-600">
-                        <option value="CONTAINS">Contains</option>
-                        <option value="EQUALS">Equals</option>
-                        <option value="STARTS_WITH">Starts With</option>
-                        <option value="ENDS_WITH">Ends With</option>
-                        <option value="REGEX">Regex</option>
-                      </select>
+                        <mat-option value="CONTAINS">Contains</mat-option>
+                        <mat-option value="EQUALS">Equals</mat-option>
+                        <mat-option value="STARTS_WITH">Starts With</mat-option>
+                        <mat-option value="ENDS_WITH">Ends With</mat-option>
+                        <mat-option value="REGEX">Regex</mat-option>
+                      </mat-select>
                     </div>
                   </div>
                   <div>
@@ -4479,19 +4479,11 @@
         <div *ngIf="currentStep === 6" class="mt-8 flex justify-between">
           <button (click)="goToStep(5)"
             class="px-6 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-gray-50 flex items-center space-x-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
             <span>Previous</span>
           </button>
           <button (click)="goToStep(7)"
             class="px-6 py-2 bg-[#00A5E4] text-white rounded-md hover:bg-[#2A5CAA] transition flex items-center space-x-2 shadow-sm">
             <span>Next: Review & Save</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
           </button>
         </div>
       </div>
@@ -4801,10 +4793,10 @@
           <div class="mt-8 pt-8 border-t border-gray-200 flex items-center gap-4">
             <button (click)="goToStep(6)"
               class="px-8 py-3 border border-gray-300 rounded text-gray-700 font-medium hover:bg-gray-50 transition-colors">
-              ← Previous
+              Previous
             </button>
             <button (click)="saveConfiguration()"
-              class="flex-1 px-8 py-3.5 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 transition-all shadow-sm">
+              class="flex-1 px-4 py-3 bg-[#00A5E4] text-white rounded font-bold hover:bg-[#2A5CAA] transition-all shadow-sm">
               Save Configuration
             </button>
           </div>
