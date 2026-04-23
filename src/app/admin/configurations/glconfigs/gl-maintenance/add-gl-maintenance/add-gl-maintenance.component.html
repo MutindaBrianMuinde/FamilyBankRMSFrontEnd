@@ -72,12 +72,8 @@
 
             <button type="button" (click)="fileInput.click()"
               class="w-full h-10 text-sm font-medium text-[#2A5CAA] border border-blue-600 rounded-md hover:bg-blue-50">
-              Select File
+              {{ selectedFile ? selectedFile.name : 'Select File' }}
             </button>
-
-            <p *ngIf="selectedFile" class="text-xs text-gray-600 mt-2 truncate">
-              {{ selectedFile.name }}
-            </p>
           </div>
 
           <!-- UPLOAD -->
