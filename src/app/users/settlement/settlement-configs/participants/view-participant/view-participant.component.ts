@@ -4,12 +4,6 @@ import { Subject, takeUntil } from 'rxjs';
 import { SnackbarService } from 'src/app/shared/services/snackbar.service';
 import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
 import { SettlementService } from '../../../services/settlement-service';
-import { Component, OnInit, ViewChild, OnDestroy } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
-import { SnackbarService } from 'src/app/shared/services/snackbar.service';
-import { ViewDetailsComponent, ViewTab } from 'src/app/shared/components/view-details/view-details.component';
-import { SettlementService } from '../../../services/settlement-service';
 
 @Component({
   selector: 'app-view-participant',
