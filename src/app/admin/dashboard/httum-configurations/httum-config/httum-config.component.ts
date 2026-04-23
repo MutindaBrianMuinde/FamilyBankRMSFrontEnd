@@ -32,8 +32,8 @@ export class HttumConfigComponent implements OnInit {
   pendingDeletionSearchResults: any[] = [];
 
   isLoading = true;
-  page = 0;
-  size = 10;
+  currentPage = 0;
+  pageSize = 10;
 
   statusOptions = [
     { id: 'APPROVED', name: 'APPROVED' },
@@ -273,8 +273,8 @@ export class HttumConfigComponent implements OnInit {
 
     const baseParams = (status: string) => {
       return new HttpParams()
-        .set("page", page)
-        .set("size", size)
+        .set('page', this.currentPage.toString())
+        .set('size', this.pageSize.toString())
         .set("status", status)
         .set("searchValue", value);
     };

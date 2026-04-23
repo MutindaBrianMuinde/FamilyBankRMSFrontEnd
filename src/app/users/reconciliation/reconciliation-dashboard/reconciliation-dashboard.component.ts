@@ -1612,8 +1612,8 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
       .set("status", this.defaultTabsStatus(status))
       .set("source", this.selectedSource)
       .set("search", value)
-      .set("page", page)
-      .set("size", size)
+      .set("page", this.currentPage.toString())
+      .set("size", this.pageSize.toString())
       .set("moduleId", this.selectedModuleTypeId)
 
     params = this.appendSessionParam(params);
