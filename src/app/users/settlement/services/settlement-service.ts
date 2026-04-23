@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { catchError, forkJoin, map, Observable, throwError } from 'rxjs';
 import { SubsidiarySearchResult } from 'src/app/admin/configurations/glconfigs/services/configshandler.service';
 import { environment } from 'src/environments/environment';
 
@@ -94,6 +94,7 @@ export class SettlementService {
       status?: string;
       moduleTypeId?: number;
       subsidiaryId?: number;
+      branchType?: string;
     } = {}
   ): Observable<any> {
     let params = new HttpParams()
@@ -106,6 +107,7 @@ export class SettlementService {
     if (filters.status) params = params.set('status', filters.status);
     if (filters.moduleTypeId != null) params = params.set('moduleTypeId', filters.moduleTypeId);
     if (filters.subsidiaryId != null) params = params.set('subsidiaryId', filters.subsidiaryId);
+    if (filters.branchType) params = params.set('branchType', filters.branchType);
 
     return this.http.get<any>(this.branchesUrl, { params });
   }
@@ -115,18 +117,50 @@ export class SettlementService {
     page = 0,
     size = 10,
     sortBy = 'id',
-    direction = 'desc'
+    direction = 'desc',
+    branchType?: string
   ): Observable<any> {
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('status', status)
       .set('page', page)
       .set('size', size)
       .set('sortBy', sortBy)
       .set('direction', direction);
 
+    if (branchType) {
+      params = params.set('branchType', branchType);
+    }
+
     return this.http.get<any>(this.branchesUrl, { params }).pipe(
     );
   }
+
+  getBranchesByApprovalStatusCombined(
+  status: 'VERIFIED' | 'PENDING' | 'REJECTED',
+  page = 0,
+  size = 10,
+  sortBy = 'id',
+  direction = 'desc'
+): Observable<any> {
+  return forkJoin({
+    branches: this.getBranchesByApprovalStatus(status, page, size, sortBy, direction, 'Branch'),
+    agents: this.getBranchesByApprovalStatus(status, page, size, sortBy, direction, 'Agent'),
+  }).pipe(
+    map(({ branches, agents }) => {
+      const branchData = branches?.result?.data || [];
+      const agentData = agents?.result?.data || [];
+      const combined = [...branchData, ...agentData];
+
+      return {
+        result: {
+          data: combined,
+          totalItems: (branches?.result?.totalItems ?? 0) + (agents?.result?.totalItems ?? 0),
+          totalElements: (branches?.result?.totalElements ?? 0) + (agents?.result?.totalElements ?? 0),
+        }
+      };
+    })
+  );
+}
 
   getBranchById(id: number) {
     return this.http.get(`${this.branchesUrl}/${id}`);
@@ -386,26 +420,45 @@ previewSettlement(
 }
 
 
-  downloadTransactions(params: {
-    moduleTypeId: number;
-    settlementDate: string;
-    sessionId?: number;
-  }): Observable<Blob> {
-    const body: any = {
-      moduleTypeId: params.moduleTypeId,
-      settlementDate: params.settlementDate,
-    };
+ downloadTransactions(params: {
+  moduleTypeId: number;
+  settlementDate: string;
+  sessionId?: number;
+}): Observable<Blob> {
+  const body: any = {
+    moduleTypeId: params.moduleTypeId,
+    settlementDate: params.settlementDate,
+  };
 
-    if (params.sessionId !== undefined && params.sessionId !== null) {
-      body.sessionId = params.sessionId;
-    }
-
-    return this.http.post(
-      `${this.settlement_url}/posting-file`,
-      body,
-      { responseType: 'blob' as const }
-    );
+  if (params.sessionId !== undefined && params.sessionId !== null) {
+    body.sessionId = params.sessionId;
   }
+
+  return this.http.post(
+    `${this.settlement_url}/posting-file`,
+    body,
+    { responseType: 'blob' as const }
+  ).pipe(
+    catchError((err): Observable<never> => {
+      if (err.error instanceof Blob) {
+        return new Observable<never>(observer => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result as string);
+              observer.error({ ...err, error: parsed });
+            } catch {
+              observer.error(err);
+            }
+          };
+          reader.onerror = () => observer.error(err);
+          reader.readAsText(err.error);
+        });
+      }
+      return throwError(() => err);
+    })
+  );
+}
 
   generateActivityReport(params: {
     moduleTypeId: number;
@@ -427,4 +480,26 @@ previewSettlement(
       { responseType: 'blob' as const }
     );
   }
+
+  downloadParticipantFile(params: {
+  moduleTypeId: number;
+  settlementDate: string;
+  sessionId?: number;
+  picCode: number | string;
+}): Observable<Blob> {
+  const body: any = {
+    moduleTypeId: params.moduleTypeId,
+    settlementDate: params.settlementDate,
+  };
+
+  if (params.sessionId !== undefined && params.sessionId !== null) {
+    body.sessionId = params.sessionId;
+  }
+
+  return this.http.post(
+    `${this.settlement_url}/participant-file?picCode=${params.picCode}`,
+    body,
+    { responseType: 'blob' as const }
+  );
+}
 }
