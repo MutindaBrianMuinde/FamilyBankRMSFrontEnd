@@ -9,15 +9,20 @@ import { AccessPolicy } from "src/app/admin/access-policy/data/access-policy-ser
   providedIn: "root",
 })
 export class UserService {
-  user_url = `${environment.apiUrl}/users/`;
+  user_url = `${environment.apiUrl}/api/v1/users/`;
 
-  constructor(private http: HttpClient, private accessPolicyService: AccessPolicy) { }
+  constructor(
+    private http: HttpClient,
+    private accessPolicyService: AccessPolicy,
+  ) {}
 
   getUserById(userId: number, showSuccess?: boolean): Observable<any> {
-    const getUserDetailsUrl = `${environment.apiUrl}/users/get-user-by-id`;
-    return this.http.get<any>(getUserDetailsUrl, {
-      params: { id: userId }
-    }).pipe(this.accessPolicyService.handleResponse({showSuccess}))
+    const getUserDetailsUrl = `${environment.apiUrl}/api/v1/users/get-user-by-id`;
+    return this.http
+      .get<any>(getUserDetailsUrl, {
+        params: { id: userId },
+      })
+      .pipe(this.accessPolicyService.handleResponse({ showSuccess }));
   }
 
   fetchAllActiveAccounts(): Observable<any> {
@@ -29,23 +34,26 @@ export class UserService {
   fetchAllUserAccounts(params?: any): Observable<any> {
     const fetchAllUserAccountsUrl = `${this.user_url}all-accounts`;
 
-    if(params) {
+    if (params) {
       return this.http.get<any>(fetchAllUserAccountsUrl, { params });
-    }else
-    {
+    } else {
       return this.http.get<any>(fetchAllUserAccountsUrl);
     }
   }
 
   fetchAllPendingUserAccounts(params: any): Observable<any> {
     const fetchAllPendingUserAccountsUrl = `${this.user_url}pending-accounts`;
-    return this.http.get<any>(fetchAllPendingUserAccountsUrl, { params }).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+    return this.http
+      .get<any>(fetchAllPendingUserAccountsUrl, { params })
+      .pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
   }
 
   createUserAccounts(user: User): Observable<any> {
     const createUserAccountsUrl = `${this.user_url}create-user`;
 
-    return this.http.post<any>(createUserAccountsUrl, user).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+    return this.http
+      .post<any>(createUserAccountsUrl, user)
+      .pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
   }
 
   deleteUserAccount(userId): Observable<any> {
@@ -90,31 +98,30 @@ export class UserService {
     return this.http.put<any>(updateUserPasswordUrl, passwordDetails);
   }
 
-
   updateUserRole(email: string, roleId: string): Observable<any> {
-  const requestBody = {
-    email,
-    roleId
-  };
+    const requestBody = {
+      email,
+      roleId,
+    };
 
-  const url = `${this.user_url}update-user-role`;
-  return this.http.put(url, requestBody);
-}
+    const url = `${this.user_url}update-user-role`;
+    return this.http.put(url, requestBody);
+  }
 
   resetUserPassword(email: string): Observable<any> {
     const requestBody = { email: email };
 
     const url = `${this.user_url}reset-password`;
-    return this.http.post(url, requestBody)
+    return this.http.post(url, requestBody);
   }
 
   updateUser(userId, user): Observable<any> {
     const updateUserUrl = `${this.user_url}update-user/${userId}`;
 
-    return this.http.put<any>(updateUserUrl, user).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+    return this.http
+      .put<any>(updateUserUrl, user)
+      .pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
   }
-
-
 
   getUserAnalytics() {
     return this.http.get<any>(`${this.user_url}analytics`);
@@ -122,7 +129,7 @@ export class UserService {
 
   kickOut(email) {
     const url = `${this.user_url}admin-kick-out`;
-    return this.http.post(url, email)
+    return this.http.post(url, email);
   }
 
   acceptTerms(): Observable<any> {
@@ -131,20 +138,27 @@ export class UserService {
 
   //Maker Checker Approval
 
-    makerCheckerApproval(params: any, showSuccess: boolean=true): Observable<any> {
+  makerCheckerApproval(
+    params: any,
+    showSuccess: boolean = true,
+  ): Observable<any> {
     const approveUrl = `${environment.apiUrl}/api/v1/approval/approve`;
-    return this.http.post<any>(approveUrl, params).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+    return this.http
+      .post<any>(approveUrl, params)
+      .pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
   }
 
   searchDrafts(params: any): Observable<any> {
     const searchDraftsUrl = `${environment.apiUrl}/api/v1/approval/search-drafts`;
-    return this.http.get<any>(searchDraftsUrl, { params }).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+    return this.http
+      .get<any>(searchDraftsUrl, { params })
+      .pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
   }
-
 
   getDraftDetailsById(params: any): Observable<any> {
     const getDraftDetailsByIdUrl = `${environment.apiUrl}/api/v1/approval/get-draft-by-id`;
-    return this.http.get<any>(getDraftDetailsByIdUrl, { params }).pipe(this.accessPolicyService.handleResponse({showSuccess: true}));
+    return this.http
+      .get<any>(getDraftDetailsByIdUrl, { params })
+      .pipe(this.accessPolicyService.handleResponse({ showSuccess: true }));
   }
-
 }

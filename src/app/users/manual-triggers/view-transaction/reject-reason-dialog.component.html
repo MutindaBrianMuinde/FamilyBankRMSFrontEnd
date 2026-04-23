@@ -1,0 +1,44 @@
+<div class="relative bg-white rounded-xl border border-blue-200 w-full flex flex-col">
+  <button
+    (click)="onCancel()"
+    class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition"
+  >
+    <mat-icon class="!text-[20px]">close</mat-icon>
+  </button>
+
+  <div class="px-8 pt-6 border-b">
+    <h3 class="text-base font-semibold !text-[#2A5CAA]">{{ data.title || 'Reject Transactions' }}</h3>
+    <p class="text-xs text-gray-500 mt-1">{{ data.subtitle || 'Provide a reason to reject selected transactions.' }}</p>
+  </div>
+
+  <mat-dialog-content class="overflow-visible px-8 py-4">
+    <label class="block text-xs font-medium text-gray-600 mb-1">
+      Rejection Reason <span class="text-red-600">*</span>
+    </label>
+    <textarea
+      rows="3"
+      [(ngModel)]="reason"
+      placeholder="Enter reason for rejection"
+      class="w-full px-3 py-2 text-sm border rounded-md"
+      [ngClass]="{ 'border-red-500': reason.trim() === '' }"
+    ></textarea>
+  </mat-dialog-content>
+
+  <div class="px-8 py-4 border-t flex justify-end gap-3">
+    <button
+      type="button"
+      (click)="onCancel()"
+      class="w-32 h-10 text-sm font-medium text-red-400 border border-red-600 rounded-md hover:bg-red-50 transition"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      (click)="onConfirm()"
+      [disabled]="reason.trim() === ''"
+      class="w-32 h-10 text-sm font-medium rounded-md transition text-white bg-[#00A5E4] hover:bg-[#2A5CAA] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      Confirm
+    </button>
+  </div>
+</div>

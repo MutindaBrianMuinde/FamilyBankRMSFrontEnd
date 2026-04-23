@@ -31,8 +31,7 @@
       </div>
     </div>
 
-    <div *ngIf="decision === 'REJECTED'">
-      <!-- ↑ normalized in .ts so both 'REJECT' and 'REJECTED' inputs land here -->
+    <div *ngIf="decision === 'REJECT'">
       <label class="block text-xs font-medium text-gray-600 mb-1">
         Rejection Reason <span class="text-red-600">*</span>
       </label>
@@ -55,15 +54,15 @@
     </button>
     <button
       (click)="onConfirm()"
-      [disabled]="loading || (decision === 'REJECTED' && reason.trim() === '')"
+      [disabled]="loading || (decision === 'REJECT' && reason.trim() === '')"
       class="w-52 h-10 text-sm font-medium text-white rounded-md transition"
       [ngClass]="{
-        'bg-[#00a5e4] hover:bg-[#2A5CAA]': decision === 'VERIFIED',
-        'bg-[#00a5e5] hover:bg-[#2A5CAE]': decision === 'REJECTED',
-        'opacity-50 cursor-not-allowed': loading || (decision === 'REJECTED' && reason.trim() === '')
+        'bg-[#00a5e4] hover:bg-[#2A5CAA]': decision === 'APPROVE',
+        'bg-[#00a5e5] hover:bg-[#2A5CAE]': decision === 'REJECT',
+        'opacity-50 cursor-not-allowed': loading || (decision === 'REJECT' && reason.trim() === '')
       }"
     >
-      {{ loading ? 'Processing...' : 'Confirm ' + (decision === 'VERIFIED' ? 'Approval' : 'Rejection') }}
+      {{ loading ? 'Processing...' : 'Confirm ' + (decision === 'APPROVE' ? 'Approval' : 'Rejection') }}
     </button>
   </div>
 </div>

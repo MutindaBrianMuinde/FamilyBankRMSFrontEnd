@@ -264,12 +264,12 @@ export class ViewAccessPoliciesComponent extends BaseComponent implements OnInit
   remapAccessPolicies(){
     this.filteredAccessPolicies  = this.accessPolicies.map((policy: any) => {
       return {
-        id: policy?.policyDetails?.id,
-        policyName: policy?.policyDetails?.policyName,
-        policyDescription: policy?.policyDetails?.policyDescription,
-        policyStatus: policy?.policyDetails?.policyStatus,
-        approvalStatus: policy?.policyDetails?.approvalStatus,
-        moduleIds: policy?.moduleIds
+        id: policy?.policyDetails?.id ?? policy?.policiesConfig?.id,
+        policyName: policy?.policyDetails?.policyName  ?? policy?.policiesConfig?.policyName,
+        policyDescription: policy?.policyDetails?.policyDescription ?? policy?.policiesConfig?.policyDescription,
+        policyStatus: policy?.policyDetails?.policyStatus ?? policy?.policiesConfig?.policiesStatus,
+        approvalStatus: policy?.policyDetails?.approvalStatus ?? policy?.policiesConfig?.approvalStatus,
+        moduleIds: policy?.moduleIds ?? policy?.moduleTypesIds
       }
     })
   }

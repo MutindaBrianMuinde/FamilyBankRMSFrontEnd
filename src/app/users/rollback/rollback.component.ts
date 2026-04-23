@@ -142,7 +142,6 @@ export class RollbackComponent implements OnInit{
   onRollbackPaginationChange(event: { pageNumber: number; pageSize: number }): void {
     this.currentPage = event.pageNumber;
     this.pageSize = event.pageSize;
-    this.loadAllRollbacks();
   }
 
   onStatusCardClick(status: 'APPROVED' | 'PENDING_APPROVAL' | 'REJECTED') {

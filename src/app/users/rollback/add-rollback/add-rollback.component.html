@@ -65,8 +65,13 @@
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date*</label>
-                <mat-select formControlName="reconDate" placeholder="Select Recon Date"
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
+                </label>
+                
+                <!-- Default: Dropdown for Recon Dates (shown for reconciliation and when no module selected) -->
+                <mat-select *ngIf="selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" 
+                  formControlName="reconDate" placeholder="Select Recon Date"
                   class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
                   <mat-option *ngIf="availableReconDates.length === 0" readonly>
                     No successful recons done
@@ -75,10 +80,19 @@
                     {{ date }}
                   </mat-option>
                 </mat-select>
-                <div *ngIf="loadingReconDates" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
+
+                <!-- Settlement - Date Picker (only shown for settlement process type) -->
+                <input *ngIf="selectedModule?.processType?.toUpperCase() === 'SETTLEMENT'"
+                  type="date" 
+                  formControlName="reconDate"
+                  [max]="maxDate"
+                  placeholder="Select Settlement Date"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+
+                <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
                   class="text-red-600 text-xs mt-1">
-                  Recon Date is required
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date is required
                 </div>
               </div>
             </div>
@@ -110,8 +124,13 @@
               </ng-container>
 
               <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Recon Date*</label>
-                <mat-select formControlName="reconDate" placeholder="Select Recon Date"
+                <label class="block text-xs font-medium text-gray-600 mb-1">
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date*
+                </label>
+                
+                <!-- Default: Dropdown for Recon Dates (shown for reconciliation and when no module selected) -->
+                <mat-select *ngIf="selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" 
+                  formControlName="reconDate" placeholder="Select Recon Date"
                   class="w-full h-10 pr-8 text-sm border border-gray-300 rounded-md">
                   <mat-option *ngIf="availableReconDates.length === 0" readonly>
                     No successful recons done
@@ -120,10 +139,19 @@
                     {{ date }}
                   </mat-option>
                 </mat-select>
-                <div *ngIf="loadingReconDates" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
+
+                <!-- Settlement - Date Picker (only shown for settlement process type) -->
+                <input *ngIf="selectedModule?.processType?.toUpperCase() === 'SETTLEMENT'"
+                  type="date" 
+                  formControlName="reconDate"
+                  [max]="maxDate"
+                  placeholder="Select Settlement Date"
+                  class="w-full h-10 px-3 text-sm border border-gray-300 rounded-md text-gray-900 focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+
+                <div *ngIf="loadingReconDates && selectedModule?.processType?.toUpperCase() !== 'SETTLEMENT'" class="text-blue-600 text-xs mt-1">Loading recon dates...</div>
                 <div *ngIf="rollbackForm.get('reconDate')?.invalid && rollbackForm.get('reconDate')?.touched"
                   class="text-red-600 text-xs mt-1">
-                  Recon Date is required
+                  {{ (selectedModule?.processType?.toUpperCase() === 'SETTLEMENT' ? 'Settlement' : 'Recon') }} Date is required
                 </div>
               </div>
             </div>

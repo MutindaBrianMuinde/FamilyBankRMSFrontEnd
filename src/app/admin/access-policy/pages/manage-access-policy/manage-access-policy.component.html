@@ -107,7 +107,7 @@
                         [totalDataCount]="totalDataCount" (selectionChange)="handlePermissionSelection($event)"
                         [selectedData]="selectedPermissions" [data]="permissions" [actions]="[]" [showSearch]="true"
                         (search)="searchPermissions($event)" [buttons]="[]" [showExcel]="false" [showPdf]="false"
-                        [showAddButton]="false" [showPermissionFilter]="true"
+                        [showAddButton]="false" [showPermissionFilter]="true" [isLoading]="loading"
                         (permissionCategoryChanged)="filterByPermissionCategory($event)"
                         (paginationChange)="pageChangeEvent($event)"></app-dynamic-tables-inbuilt-search>
                 </div>
