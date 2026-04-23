@@ -74,7 +74,7 @@ export class RoleService {
   }
 
   getAnalytics(params: {dateOfCount?: string, countEntityType: string}){
-    const analyticsUrl = `${environment.apiUrl}/api/v1/role-count/get-role-count`;
+    const analyticsUrl = `${environment.apiUrl}/api/v1/role-count/get-count`;
     return this.http.get<any>(analyticsUrl, { params })
   }
 
