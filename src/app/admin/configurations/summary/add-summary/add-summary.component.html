@@ -550,13 +550,13 @@
                                             <span>Canvas Tips</span>
                                             <span class="text-[11px]">{{ showWorksheetTips ? 'Hide' : 'Show' }}</span>
                                         </button>
-                                        <p class="mt-1 text-xs text-gray-500">Click a cell, then choose Value, Section, or Calculation right inside the grid.</p>
+                                        <p class="mt-1 text-xs text-gray-500">Click a cell, then use Configure to set Value, Section, or Calculation in a popup.</p>
                                     </div>
 
                                     <div *ngIf="showWorksheetTips" class="rounded-lg border border-gray-200 bg-white p-3 text-xs !text-gray-700">
                                         <p class="font-semibold !text-gray-900">How it works</p>
                                         <p class="mt-1 !text-gray-700">1. Select a cell.</p>
-                                        <p class="!text-gray-700">2. Use the cell dropdown to set Value, Section, or Calculation.</p>
+                                        <p class="!text-gray-700">2. Click Configure to choose Value, Section, or Calculation.</p>
                                         <p class="!text-gray-700">3. For calculations, type a formula like <span class="font-semibold !text-gray-900">=A1-(B1+C1)</span>.</p>
                                         <p class="!text-gray-700">4. Give the cell an output name to include it in the summary.</p>
                                     </div>
@@ -606,6 +606,11 @@
                                                 <p class="text-xs text-gray-500">Cells display sample values. Formula cells preview using the references you type.</p>
                                             </div>
                                             <div class="flex items-center gap-2">
+                                                <button *ngIf="mode !== 'view'" type="button" (click)="openWorksheetCellConfig()"
+                                                    [disabled]="!isWorksheetEditableCell(selectedCellAddress)"
+                                                    class="rounded-md border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-semibold text-cyan-700 hover:bg-cyan-100 disabled:opacity-50 disabled:cursor-not-allowed">
+                                                    Configure
+                                                </button>
                                                 <button type="button" (click)="addCalculation()"
                                                     class="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
                                                     Refresh Outputs
@@ -642,34 +647,15 @@
                                                                 {{ getWorksheetCellDisplay(col + row) || (col === 'A' || col === 'D' ? '--' : '') }}
                                                             </div>
                                                             <div *ngIf="selectedCellAddress === (col + row)" class="space-y-1">
-                                                                <mat-select [(ngModel)]="selectedWorksheetCellKind" [ngModelOptions]="{standalone: true}"
-                                                                    (selectionChange)="onSelectedCellKindChange($event.value)"
-                                                                    class="w-full h-7 text-[11px] border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                                                                    <mat-option value="empty">Empty</mat-option>
-                                                                    <mat-option value="source">Value</mat-option>
-                                                                    <mat-option value="section">Section</mat-option>
-                                                                    <mat-option value="formula">Calculation</mat-option>
-                                                                </mat-select>
-
-                                                                <mat-select *ngIf="selectedWorksheetCellKind === 'source'"
-                                                                    [(ngModel)]="selectedWorksheetCellSource" [ngModelOptions]="{standalone: true}"
-                                                                    (selectionChange)="onSelectedCellSourceChange($event.value)"
-                                                                    class="w-full h-7 text-[11px] border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                                                                    <mat-option value="">Select Value</mat-option>
-                                                                    <mat-option *ngFor="let src of availableSources" [value]="src">
-                                                                        {{ formatSource(src) }}
-                                                                    </mat-option>
-                                                                </mat-select>
-
-                                                                <mat-select *ngIf="selectedWorksheetCellKind === 'section'"
-                                                                    [(ngModel)]="selectedWorksheetCellSource" [ngModelOptions]="{standalone: true}"
-                                                                    (selectionChange)="onSelectedCellSourceChange($event.value)"
-                                                                    class="w-full h-7 text-[11px] border border-gray-300 rounded-md text-gray-900 bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none">
-                                                                    <mat-option value="">Select Section</mat-option>
-                                                                    <mat-option *ngFor="let src of transactionSectionSources" [value]="src">
-                                                                        {{ formatSource(src) }}
-                                                                    </mat-option>
-                                                                </mat-select>
+                                                                <div class="text-[13px] font-semibold text-gray-900 truncate">
+                                                                    {{ getWorksheetCellDisplay(col + row) || (col === 'A' || col === 'D' ? '--' : '') }}
+                                                                </div>
+                                                                <button *ngIf="mode !== 'view' && isWorksheetEditableCell(col + row)"
+                                                                    type="button"
+                                                                    (click)="$event.stopPropagation(); openWorksheetCellConfig(col + row)"
+                                                                    class="w-full h-7 rounded-md border border-cyan-200 bg-cyan-50 text-[11px] font-semibold text-cyan-700 hover:bg-cyan-100">
+                                                                    Configure
+                                                                </button>
                                                             </div>
                                                             <div class="text-[10px] text-gray-500 truncate" *ngIf="getWorksheetCellCaption(col + row)">
                                                                 {{ getWorksheetCellCaption(col + row) }}

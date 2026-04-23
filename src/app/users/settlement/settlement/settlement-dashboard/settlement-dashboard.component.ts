@@ -49,6 +49,7 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
   isLoading: boolean = false;
   isDownloading: boolean = false;
   isDownloadingReport: boolean = false;
+  isDownloadingParticipantFile: boolean = false;
   isViewOnlyMode: boolean = false;
 
   // Preview state
@@ -643,6 +644,29 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
       }
     });
   }
+
+  downloadParticipantFile(): void {
+  if (!this.filteredParticipant?.picCode) {
+    this.snackbar.alertError('Please select a participant first');
+    return;
+  }
+
+  this.isDownloadingParticipantFile = true;
+
+  this.settlementService.downloadParticipantFile({
+    ...this.buildSettlementPayload(),
+    picCode: this.filteredParticipant.picCode
+  }).subscribe({
+    next: (blob: Blob) => {
+      this.triggerDownload(blob, `${this.filteredParticipant.participantName}_Participant_File`, 'xlsx');
+      this.isDownloadingParticipantFile = false;
+    },
+    error: (err) => {
+      this.isDownloadingParticipantFile = false;
+      this.snackbar.alertError(err?.error?.message || 'Failed to download participant file');
+    }
+  });
+}
 
   private buildSettlementPayload(): {
     moduleTypeId: number;
