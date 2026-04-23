@@ -53,14 +53,28 @@
             ></span>
             {{ loading ? "Verifying..." : "Verify" }}
           </button>
-          <button
+
+          <div class="flex flex-row justify-between mt-1">
+            <button
             type="button"
             (click)="resendOtp()"
             [disabled]="loading || resendTimer > 0"
-            class="w-full text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline"
+            class="text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline"
           >
             {{ resendText }}
           </button>
+
+          <!-- Back to Login Button -->
+           <button
+            type="button"
+            (click)="backToLogin()"
+            class="text-center text-sm font-inter font-medium text-[#2A5CAA] hover:underline"
+           >
+          ← Back To Login
+           </button>
+
+          </div>
+          
         </form>
       </div>
 
