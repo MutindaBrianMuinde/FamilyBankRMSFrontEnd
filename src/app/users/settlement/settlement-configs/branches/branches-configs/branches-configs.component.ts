@@ -131,19 +131,19 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     {
       key: 'VERIFIED',
       title: 'Approved Branches',
-      count: () => this.approvedBranches.length,
+      count: () => this.approvedTotal,
       icon: 'approved.svg',
     },
     {
       key: 'PENDING',
       title: 'Pending Approval',
-      count: () => this.pendingBranches.length,
+      count: () => this.pendingTotal,
       icon: 'pending.svg',
     },
     {
       key: 'REJECTED',
       title: 'Rejected Branches',
-      count: () => this.rejectedBranches.length,
+      count: () => this.rejectedTotal,
       icon: 'rejected.svg',
     },
   ];
@@ -161,6 +161,11 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
   sortBy = 'id';
   direction = 'desc';
   totalElements = 0;
+
+  // Add these properties
+approvedTotal = 0;
+pendingTotal = 0;
+rejectedTotal = 0;
 
   constructor(
     public dialog: MatDialog,
@@ -183,32 +188,35 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.searchSubject.complete();
   }
 
-  loadAllBranches(): void {
-    this.isLoading = true;
+loadAllBranches(): void {
+  this.isLoading = true;
 
-    const requests: Observable<any>[] = [
-      this.settlementService.getBranchesByApprovalStatus('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.direction),
-      this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.direction),
-      this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.direction),
-    ];
+  const requests: Observable<any>[] = [
+    this.settlementService.getBranchesByApprovalStatusCombined('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.direction),
+    this.settlementService.getBranchesByApprovalStatusCombined('PENDING', this.currentPage, this.pageSize, this.sortField, this.direction),
+    this.settlementService.getBranchesByApprovalStatusCombined('REJECTED', this.currentPage, this.pageSize, this.sortField, this.direction),
+  ];
 
-    requests[0].subscribe(res => {
-      this.approvedBranches = this.mapWithIndex(res?.result?.data || res || []);  
-      this.totalElements =res?.result?.totalElements ?? res?.result?.totalItems ?? this.approvedBranches.length;
-      this.updateFilteredBranches();
-    });
+  requests[0].subscribe(res => {
+    this.approvedBranches = this.mapWithIndex(res?.result?.data || res || []);
+    this.approvedTotal = res?.result?.totalItems ?? res?.result?.totalElements ?? this.approvedBranches.length; // ← capture total
+    this.totalElements = this.approvedTotal;
+    this.updateFilteredBranches();
+  });
 
-    requests[1].subscribe(res => {
-      this.pendingBranches = this.mapWithIndex(res?.result?.data || res || []);
-      this.updateFilteredBranches();
-    });
+  requests[1].subscribe(res => {
+    this.pendingBranches = this.mapWithIndex(res?.result?.data || res || []);
+    this.pendingTotal = res?.result?.totalItems ?? res?.result?.totalElements ?? this.pendingBranches.length; // ← capture total
+    this.updateFilteredBranches();
+  });
 
-    requests[2].subscribe(res => {
-      this.rejectedBranches = this.mapWithIndex(res?.result?.data || res || []);
-      this.updateFilteredBranches();
-      this.isLoading = false;
-    });
-  }
+  requests[2].subscribe(res => {
+    this.rejectedBranches = this.mapWithIndex(res?.result?.data || res || []);
+    this.rejectedTotal = res?.result?.totalItems ?? res?.result?.totalElements ?? this.rejectedBranches.length; // ← capture total
+    this.updateFilteredBranches();
+    this.isLoading = false;
+  });
+}
 
   private mapWithIndex(data: any[]): Branch[] {
     return data.map((item, index) => ({
@@ -240,7 +248,7 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
 
         return this.settlementService.getAllBranches(
           this.currentPage, this.pageSize, this.sortBy, this.direction,
-          { searchValue: term.trim() }
+          { searchValue: term.trim(), branchType: 'Branch' }
         );
       })
     ).subscribe({
@@ -265,32 +273,33 @@ export class BranchesConfigsComponent implements OnInit, AfterViewInit, OnDestro
     this.onApprovalStatusFilterChange(status);
   }
 
-  onApprovalStatusFilterChange(statusId: string): void {
-    this.selectedApprovalStatus = statusId as any;
-    this.updateColumnsForStatus(this.selectedApprovalStatus);
+ onApprovalStatusFilterChange(statusId: string): void {
+  this.selectedApprovalStatus = statusId as any;
+  this.updateColumnsForStatus(this.selectedApprovalStatus);
 
-    switch (statusId) {
-      case 'VERIFIED':
-        this.filteredBranches = [...this.approvedBranches];
-        this.activeActions = this.getActiveActions();
-        break;
-      case 'PENDING':
-        this.filteredBranches = [...this.pendingBranches];
-        this.totalElements = this.pendingBranches.length;
-        this.activeActions = this.getPendingActions();
-        break;
-      case 'REJECTED':
-        this.filteredBranches = [...this.rejectedBranches];
-        this.totalElements = this.rejectedBranches.length;
-        this.activeActions = this.getActiveActions();
-        break;
-      default:
-        this.filteredBranches = [...this.approvedBranches, ...this.pendingBranches, ...this.rejectedBranches];
-        this.totalElements = this.filteredBranches.length;
-        this.activeActions = this.getActiveActions();
-        break;
-    }
+  switch (statusId) {
+    case 'VERIFIED':
+      this.filteredBranches = [...this.approvedBranches];
+      this.totalElements = this.approvedTotal; 
+      this.activeActions = this.getActiveActions();
+      break;
+    case 'PENDING':
+      this.filteredBranches = [...this.pendingBranches];
+      this.totalElements = this.pendingTotal; 
+      this.activeActions = this.getPendingActions();
+      break;
+    case 'REJECTED':
+      this.filteredBranches = [...this.rejectedBranches];
+      this.totalElements = this.rejectedTotal; 
+      this.activeActions = this.getActiveActions();
+      break;
+    default:
+      this.filteredBranches = [...this.approvedBranches, ...this.pendingBranches, ...this.rejectedBranches];
+      this.totalElements = this.approvedTotal + this.pendingTotal + this.rejectedTotal;
+      this.activeActions = this.getActiveActions();
+      break;
   }
+}
 
   updateColumnsForStatus(status: 'VERIFIED' | 'PENDING' | 'REJECTED'): void {
     switch (status) {

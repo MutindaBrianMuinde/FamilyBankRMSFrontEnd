@@ -81,7 +81,7 @@
           <ng-container *appHasPermission="[PermissionsReference.INITIALIZE_SETTLEMENT, selectedModuleTypeId]">
             <div class="md:col-span-1 flex justify-start md:justify-end gap-2" *ngIf="!isViewOnlyMode">
 
-              <button *ngIf="selectedModuleType?.hasSessions && !isSettlementDisabled" type="button"
+              <button *ngIf="selectedModuleType?.hasSessions" type="button"
                 [disabled]="isLoading || isPreviewing || dateForm.invalid" (click)="previewSettlement()" class="w-full md:w-[140px] h-[35px] rounded-lg text-white font-medium hover:opacity-90
                        transition disabled:opacity-50 disabled:cursor-not-allowed" style="background-color: #00a5e4">
                 <span *ngIf="isPreviewing" class="spinner-border spinner-border-sm mr-2"></span>
@@ -158,7 +158,7 @@
     <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between"
       style="background-color: #eef3fb;">
       <div>
-        <h4 class="text-sm font-semibold text-[#2a5caa]">
+        <h4 class="text-sm font-semibold !text-[#2a5caa]">
           {{ filteredParticipant.participantName }}
           <span class="ml-1 text-xs font-normal text-blue-400">(PIC: {{ filteredParticipant.picCode }})</span>
         </h4>
@@ -166,6 +166,16 @@
           {{ filteredParticipant.rows.length | number }} transaction(s)
         </p>
       </div>
+      <button 
+    *ngIf="filteredParticipant.participantName !== 'CBK SETTLEMENT'"
+    type="button" 
+    (click)="downloadParticipantFile()" 
+    [disabled]="isDownloadingParticipantFile"
+    class="flex items-center gap-2 px-3 py-1.5 text-white text-xs rounded-lg shadow-sm transition disabled:opacity-50"
+    style="background-color: #00a5e4">
+    <i-feather name="download" class="w-3.5 h-3.5"></i-feather>
+    {{ isDownloadingParticipantFile ? 'Downloading...' : 'Participant File' }}
+</button>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">

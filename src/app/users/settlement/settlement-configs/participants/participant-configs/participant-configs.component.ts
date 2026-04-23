@@ -84,7 +84,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
     { label: '#', field: 'index', width: '5ch' },
     { label: 'Participant Name', field: 'name', width: '15ch' },
     // { label: 'Participant Code', field: 'participantCode', width: '12ch' },
-    { label: 'Legacy Code', field: 'legacyCode', width: '12ch' },
+    { label: 'Settlement Account', field: 'settlementAccount', width: '20ch' },
     // { label: 'Type', field: 'type', width: '10ch' },
     // { label: 'Subsidiary', field: 'subsidiaryName', width: '12ch' },
     // { label: 'Module Type', field: 'moduleTypeName', width: '12ch' },
@@ -219,27 +219,32 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
   // =========================
   // Load
   // =========================
+
+  private extractData(res: any): any[] {
+  return res?.result?.data || res?.data || res?.content || [];
+}
+
   loadAllParticipants(): void {
     this.isLoading = true;
 
     const requests: Observable<any>[] = [
-      this.settlementService.getBranchesByApprovalStatus('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
-      this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
-      this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection),
+      this.settlementService.getBranchesByApprovalStatus('VERIFIED', this.currentPage, this.pageSize, this.sortField, this.sortDirection, 'Participant'),
+      this.settlementService.getBranchesByApprovalStatus('PENDING', this.currentPage, this.pageSize, this.sortField, this.sortDirection, 'Participant'),
+      this.settlementService.getBranchesByApprovalStatus('REJECTED', this.currentPage, this.pageSize, this.sortField, this.sortDirection, 'Participant'),
     ];
 
     requests[0].subscribe(res => {
-      this.approvedParticipants = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.approvedParticipants = this.mapWithIndex(this.extractData(res));
       this.updateFilteredParticipants();
     });
 
     requests[1].subscribe(res => {
-      this.pendingParticipants = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.pendingParticipants = this.mapWithIndex(this.extractData(res));
       this.updateFilteredParticipants();
     });
 
     requests[2].subscribe(res => {
-      this.rejectedParticipants = this.mapWithIndex(res?.data || res?.content || res || []);
+      this.rejectedParticipants = this.mapWithIndex(this.extractData(res));
       this.updateFilteredParticipants();
       this.isLoading = false;
     });
@@ -272,7 +277,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
           this.pageSize,
           this.sortBy,
           this.sortDirection,
-          { searchValue: term.trim() }
+          { searchValue: term.trim(), branchType: 'Participant' }
         );
       }),
       takeUntil(this.destroy$)
@@ -280,7 +285,7 @@ export class ParticipantConfigsComponent implements OnInit, AfterViewInit, OnDes
       next: (result: any) => {
         if (!result) return;
 
-        const data = result?.data || result?.content || result || [];
+        const data = this.extractData(result);
 
         this.approvedParticipants = this.mapWithIndex(data.filter((x: any) => x.approvalStatus === 'APPROVED'));
         this.pendingParticipants = this.mapWithIndex(data.filter((x: any) => x.approvalStatus === 'PENDING'));
