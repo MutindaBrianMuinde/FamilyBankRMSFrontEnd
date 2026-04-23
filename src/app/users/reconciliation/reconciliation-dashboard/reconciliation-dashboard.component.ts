@@ -49,6 +49,7 @@ interface ModuleType {
   id: number;
   name: string;
   currency: string;
+  statementAccountNumber: string | null;
   glMaintenances: any[],
   varianceCheck: boolean,
   hasSessions: boolean;
@@ -184,7 +185,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
   //Multiple-GL Module Settings
   multiGLModuleTabs: string[] = ['Reconciliation']
   varianceTabColumns: string[] = ['glName', 'glNumber', 'statementAccountNumber', 'hasMTs', 'currency', 'currentSourceClosingBal', 'currentDestinationClosingBal', 'netComputedVariance'];
-  reconTabColumns: string[] = ['glNumber', 'glName',]; //From this list, append reconstatuses + Actions
+  reconTabColumns: string[] = ['glName','glNumber']; //From this list, append reconstatuses + Actions
   isSelecting: boolean;
 
   defaultTabsStatus(defaultTabName: string): string {
@@ -219,8 +220,10 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     completionTime: 'Completion Time',
     hasMTs: 'Has Stmt Files',
     statementAccountNumber: 'Stmt Acc No',
-    currentSourceClosingBal: 'Src. Bal',
-    currentDestinationClosingBal: 'Dest. Bal',
+    currentSourceClosingBal: 'Src. Closing Bal',
+    sourceClosingBal: 'Src. Closing Bal',
+    destinationClosingBal: 'Dest. Closing Bal',
+    currentDestinationClosingBal: 'Dest. Closing Bal', 
     netComputedVariance: 'Net Variance'
   };
 
@@ -1494,6 +1497,9 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     // Reset selectedSessionId when module changes
     this.selectedSessionId = 0; // or undefined
 
+    //Rest reconTabColumns when module changes
+    this.reconTabColumns = ['glName','glNumber']
+
     // Handle sessions
     this.sessions = selectedModule?.hasSessions ? selectedModule.sessions : [];
     if (selectedModule?.hasSessions && this.sessions.length) {
@@ -1772,8 +1778,25 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
     if (!this.selectedProcessingDate || !this.selectedModuleTypeId) {
       return;
     }
-    const reconTabCols = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount', 'totalAmount']
-    this.updateColumns(reconTabCols)
+
+    //If Module has StatementAccNumber & column doesn't exist yet, Create it 
+    if(this.selectedModuleType.statementAccountNumber !== null && !this.reconTabColumns.includes('stmtAcctNumber')){
+      this.reconTabColumns.push('stmtAcctNumber')
+    }
+
+    //If Module has varianceCheck, add Variance Columns only if they don't exist already
+    if(this.selectedModuleType.varianceCheck) {
+
+      if(!this.reconTabColumns.includes('netVariance')){
+        this.reconTabColumns  = [...this.reconTabColumns,'currency','sourceClosingBal','destinationClosingBal','netVariance']
+      }
+
+    //Display Recon Summary
+    }else {
+          this.reconTabColumns = [...this.reconTabColumns, ...this.multiGLModuleAnalytics?.[0]?.distinctStatuses, 'totalCount', 'totalAmount']
+    }
+
+    this.updateColumns(this.reconTabColumns)
     this.actions = this.glTableActions
     this.tableData = this.multiGLModuleAnalytics?.map((glBreakDown: any) => {
       const row: any = {
@@ -1783,7 +1806,7 @@ export class ReconciliationDashboardComponent extends BaseComponent implements O
         reconDate: glBreakDown?.reconDate,
       };
 
-      reconTabCols.forEach((col: string) => {
+      this.reconTabColumns.forEach((col: string) => {
 
         // Skip base fields
         if (col === 'glName' || col === 'glNumber') return;
