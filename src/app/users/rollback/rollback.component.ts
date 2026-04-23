@@ -19,13 +19,17 @@ export class RollbackComponent implements OnInit{
   approvedRollbacks: any[] = [];
   rejectedRollbacks: any[] = [];
   filteredRollbacks: any[] = [];
+  totalApprovedCount = 0;
+  totalPendingCount = 0;
+  totalRejectedCount = 0;
   isLoading = true;
   currentPage = 0;
-  pageSize = 10;
+  pageSize = 100;
   searchReconDate: string | null = null;
   searchRequestedBy: string | null = null;
   searchDateFrom: string | null = null;
   searchTerm: any;
+  currentSearchParsed: any = null;
 
   statusOptions = [
     { id: 'PENDING_APPROVAL', name: 'Pending' },
@@ -112,19 +116,19 @@ export class RollbackComponent implements OnInit{
     {
       key: 'PENDING_APPROVAL',
       title: 'Pending',
-      count: () => this.pendingRollbacks.length,
+      count: () => this.totalPendingCount,
       icon: 'pending.svg'
     },
     {
       key: 'APPROVED',
       title: 'Approved',
-      count: () => this.approvedRollbacks.length,
+      count: () => this.totalApprovedCount,
       icon: 'approved.svg'
     },
     {
       key: 'REJECTED',
       title: 'Rejected',
-      count: () => this.rejectedRollbacks.length,
+      count: () => this.totalRejectedCount,
       icon: 'rejected.svg'
     }
   ];
@@ -154,19 +158,18 @@ export class RollbackComponent implements OnInit{
     switch (statusId) {
       case 'APPROVED':
         this.allColumns = this.approvedColumns;
-        this.filteredRollbacks = [...this.approvedRollbacks];
       break;
 
       case 'PENDING_APPROVAL':
         this.allColumns = this.pendingColumns;
-        this.filteredRollbacks = [...this.pendingRollbacks];
       break;
 
       case 'REJECTED':
         this.allColumns = this.rejectedColumns;
-        this.filteredRollbacks = [...this.rejectedRollbacks];
       break;
     }
+
+    this.applyFilter();
   }
 
   get currentActions(): any[] {
@@ -191,6 +194,7 @@ export class RollbackComponent implements OnInit{
   onSearchRollbacks(searchTerm: string): void {
     if (!searchTerm || searchTerm.trim() === '') {
       // Clear search parameters
+      this.currentSearchParsed = null;
       this.searchTerm = null;
       this.searchReconDate = null;
       this.searchRequestedBy = null;
@@ -254,11 +258,50 @@ export class RollbackComponent implements OnInit{
           }
         }
       }
+
+      this.currentSearchParsed = {
+        searchReconDate: this.searchReconDate,
+        searchRequestedBy: this.searchRequestedBy,
+        searchDateFrom: this.searchDateFrom
+      };
     }
     
-    // Reset to first page and load data
+    // Reset to first page and apply filter
     this.currentPage = 0;
-    this.searchRollbacks();
+    this.applyFilter();
+  }
+
+  applyFilter(): void {
+    let data: any[] = [];
+    switch (this.selectedStatus) {
+      case 'APPROVED':
+        data = this.approvedRollbacks;
+        break;
+      case 'PENDING_APPROVAL':
+        data = this.pendingRollbacks;
+        break;
+      case 'REJECTED':
+        data = this.rejectedRollbacks;
+        break;
+    }
+    if (this.currentSearchParsed) {
+      this.filteredRollbacks = data.filter(row => this.matchesSearch(row, this.currentSearchParsed));
+    } else {
+      this.filteredRollbacks = [...data];
+    }
+  }
+
+  matchesSearch(row: any, parsed: any): boolean {
+    if (parsed.searchReconDate) {
+      if (!row.reconDate || !row.reconDate.includes(parsed.searchReconDate)) return false;
+    }
+    if (parsed.searchRequestedBy) {
+      if (!row.requestedBy || !row.requestedBy.toLowerCase().includes(parsed.searchRequestedBy.toLowerCase())) return false;
+    }
+    if (parsed.searchDateFrom) {
+      if (!row.createdAt || !row.createdAt.startsWith(parsed.searchDateFrom)) return false;
+    }
+    return true;
   }
 
   private normalizeRollback(row: any): any {
@@ -294,6 +337,10 @@ export class RollbackComponent implements OnInit{
         this.approvedRollbacks = (approved.result?.data || []).map(r => this.normalizeRollback(r));
         this.pendingRollbacks = (pending.result?.data || []).map(r => this.normalizeRollback(r));
         this.rejectedRollbacks = (rejected.result?.data || []).map(r => this.normalizeRollback(r));
+
+        this.totalApprovedCount = this.approvedRollbacks.length;
+        this.totalPendingCount = this.pendingRollbacks.length;
+        this.totalRejectedCount = this.rejectedRollbacks.length;
 
         this.updateFilteredRollbacks();
         this.isLoading = false;
