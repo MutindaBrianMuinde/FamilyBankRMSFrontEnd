@@ -148,20 +148,20 @@ export class SettlementDashboardComponent extends BaseComponent implements OnIni
     this.getModules();
   }
 
-private normalizeNameForBackend(name: string): string {
-  const cleaned = name.replace(/[\s_]/g, '').toUpperCase();
-  if (cleaned === 'MONEYGRAM') return 'MONEYGRAM';
-  if (cleaned === 'WESTERNUNION') return 'WESTERNUNION';
-  return name;
-}
+  private normalizeNameForBackend(name: string): string {
+    const cleaned = name.replace(/[\s_]/g, '').toUpperCase();
+    if (cleaned === 'MONEYGRAM') return 'MONEYGRAM';
+    if (cleaned === 'WESTERNUNION') return 'WESTERNUNION';
+    return name;
+  }
 
-isActivityReportModule(name?: string | null): boolean {
-  if (!name) return false;
-  const cleaned = name.replace(/[\s_]/g, '').toUpperCase();
-  return cleaned === 'MONEYGRAM' || cleaned === 'WESTERNUNION';
-}
+  isActivityReportModule(name?: string | null): boolean {
+    if (!name) return false;
+    const cleaned = name.replace(/[\s_]/g, '').toUpperCase();
+    return cleaned === 'MONEYGRAM' || cleaned === 'WESTERNUNION';
+  }
+
   // Session Validator Helper
-
   private updateSessionValidator(module?: ModuleType): void {
     const sessionCtrl = this.dateForm.get('sessionId');
     if (module?.hasSessions) {
@@ -174,7 +174,6 @@ isActivityReportModule(name?: string | null): boolean {
   }
 
   // ─── Navigation State (view-only mode from settlement management) ───────────
-
   private checkNavigationState(): void {
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras?.state || window.history.state;
@@ -209,7 +208,6 @@ isActivityReportModule(name?: string | null): boolean {
   }
 
   // ─── Module Loading ──────────────────────────────────────────────────────────
-
   getModules(): void {
     this.isLoading = true;
 
@@ -250,7 +248,6 @@ isActivityReportModule(name?: string | null): boolean {
   }
 
   // ─── Form Change Handlers ────────────────────────────────────────────────────
-
   onModuleTypeChange(moduleTypeId: number): void {
     this.selectedModuleTypeId = moduleTypeId;
     const selectedModule = this.moduleTypes.find(m => m.id === moduleTypeId) || null;
@@ -300,66 +297,65 @@ isActivityReportModule(name?: string | null): boolean {
   }
 
   //Preview
+  async previewSettlement(): Promise<void> {
+    const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
+    const sessionId    = this.dateForm.get('sessionId')?.value;
+    const reconDate    = this.dateForm.get('reconDate')?.value;
 
-async previewSettlement(): Promise<void> {
-  const moduleTypeId = this.dateForm.get('moduleTypeId')?.value;
-  const sessionId    = this.dateForm.get('sessionId')?.value;
-  const reconDate    = this.dateForm.get('reconDate')?.value;
-
-  if (!moduleTypeId || !sessionId || !reconDate) {
-    this.snackbar.alertError('Please select a module type, session, and date before previewing.');
-    return;
-  }
-
-  this.isPreviewing = true;
-  const settlementDate = this._datePipe.transform(reconDate, 'yyyy-MM-dd')!;
-
-  try {
-    const response = await firstValueFrom(
-      this.settlementService.previewSettlement({
-        moduleTypeId: Number(moduleTypeId),
-        settlementDate,
-        sessionId: Number(sessionId)
-      }).pipe(takeUntil(this.subject))
-    );
-
-    this.previewParticipants = response || [];
-    // Auto-select first participant
-    if (this.previewParticipants.length) {
-      this.selectParticipant(this.previewParticipants[0].picCode);
+    if (!moduleTypeId || !sessionId || !reconDate) {
+      this.snackbar.alertError('Please select a module type, session, and date before previewing.');
+      return;
     }
-    this.hasPreviewedForSession = true;
-  } catch (error: any) {
-    const message = error?.error?.message || error?.message || 'Failed to load preview data';
-    this.snackbar.alertError(message);
-    this.previewParticipants = [];
-    this.hasPreviewedForSession = false;
-  } finally {
-    this.isPreviewing = false;
+
+    this.isPreviewing = true;
+    const settlementDate = this._datePipe.transform(reconDate, 'yyyy-MM-dd')!;
+
+    try {
+      const response = await firstValueFrom(
+        this.settlementService.previewSettlement({
+          moduleTypeId: Number(moduleTypeId),
+          settlementDate,
+          sessionId: Number(sessionId)
+        }).pipe(takeUntil(this.subject))
+      );
+
+      this.previewParticipants = response || [];
+      // Auto-select first participant
+      if (this.previewParticipants.length) {
+        this.selectParticipant(this.previewParticipants[0].picCode);
+      }
+      this.hasPreviewedForSession = true;
+    } catch (error: any) {
+      const message = error?.error?.message || error?.message || 'Failed to load preview data';
+      this.snackbar.alertError(message);
+      this.previewParticipants = [];
+      this.hasPreviewedForSession = false;
+    } finally {
+      this.isPreviewing = false;
+    }
   }
-}
 
-selectParticipant(picCode: string): void {
-  this.selectedPicCode = picCode;
-  this.participantPage = 0;
-  this.filteredParticipant = this.previewParticipants.find(p => p.picCode === picCode) || null;
-}
+  selectParticipant(picCode: string): void {
+    this.selectedPicCode = picCode;
+    this.participantPage = 0;
+    this.filteredParticipant = this.previewParticipants.find(p => p.picCode === picCode) || null;
+  }
 
-get pagedParticipantRows(): any[] {
-  if (!this.filteredParticipant) return [];
-  const start = this.participantPage * this.participantPageSize;
-  return this.filteredParticipant.rows.slice(start, start + this.participantPageSize);
-}
+  get pagedParticipantRows(): any[] {
+    if (!this.filteredParticipant) return [];
+    const start = this.participantPage * this.participantPageSize;
+    return this.filteredParticipant.rows.slice(start, start + this.participantPageSize);
+  }
 
-get participantTotalPages(): number {
-  if (!this.filteredParticipant) return 0;
-  return Math.ceil(this.filteredParticipant.rows.length / this.participantPageSize);
-}
+  get participantTotalPages(): number {
+    if (!this.filteredParticipant) return 0;
+    return Math.ceil(this.filteredParticipant.rows.length / this.participantPageSize);
+  }
 
-changeParticipantPage(page: number): void {
-  if (page < 0 || page >= this.participantTotalPages) return;
-  this.participantPage = page;
-}
+  changeParticipantPage(page: number): void {
+    if (page < 0 || page >= this.participantTotalPages) return;
+    this.participantPage = page;
+  }
 
 
 
@@ -389,22 +385,22 @@ changeParticipantPage(page: number): void {
   }
 
 
-clearPreview(): void {
-  this.previewParticipants = [];
-  this.filteredParticipant = null;
-  this.selectedPicCode = '';
-  this.hasPreviewedForSession = false;
-  this.participantPage = 0;
-}
+  clearPreview(): void {
+    this.previewParticipants = [];
+    this.filteredParticipant = null;
+    this.selectedPicCode = '';
+    this.hasPreviewedForSession = false;
+    this.participantPage = 0;
+  }
 
-// Also update resetPreview():
-private resetPreview(): void {
-  this.previewParticipants = [];
-  this.filteredParticipant = null;
-  this.selectedPicCode = '';
-  this.hasPreviewedForSession = false;
-  this.participantPage = 0;
-}
+  // Also update resetPreview():
+  private resetPreview(): void {
+    this.previewParticipants = [];
+    this.filteredParticipant = null;
+    this.selectedPicCode = '';
+    this.hasPreviewedForSession = false;
+    this.participantPage = 0;
+  }
 
 
 

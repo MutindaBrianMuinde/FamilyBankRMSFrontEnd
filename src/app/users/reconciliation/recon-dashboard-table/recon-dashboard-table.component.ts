@@ -146,6 +146,7 @@ export class ReconDashboardTableComponent implements OnChanges {
       debounceTime(400), 
       distinctUntilChanged())
       .subscribe(value => { 
+        this.pageIndex = 0; // Reset to first page when searching
         this.searchEm.emit([ this.pageIndex, this.pageSize, value ]); 
     });
     this.updatePagedData();
@@ -182,6 +183,13 @@ export class ReconDashboardTableComponent implements OnChanges {
       this.filteredData = [...this.data];
       this.selection.clear();
       this.updatePagedData();
+      this.cdr.detectChanges();
+    }
+
+    if (changes['pageIndex']) {
+      this.pageIndex = changes['pageIndex'].currentValue;
+      this.updatePagedData();
+      this.cdr.detectChanges();
     }
 
     if (changes['pageSize']) {
